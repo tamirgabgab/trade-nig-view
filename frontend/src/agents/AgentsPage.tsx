@@ -1,5 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
+import { PROFILE_IDS, useStrategyCatalog } from '../api/strategies.ts';
+import { useProfileStore } from '../store/profileStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import { PageHeader } from '../components/PageHeader.tsx';
 import settings from '../components/SettingsDialog.module.css';
 import planner from '../planner/Planner.module.css';
@@ -31,6 +34,32 @@ const GUIDE = {
  */
 export function AgentsPage({ className }: { className: string | undefined }) {
   const [tab, setTab] = useState<Tab>('recommendations');
+  const go = useUiStore((s) => s.agentsGo);
+  const shown = useUiStore((s) => s.view === 'agents');
+  const saved = useStrategyCatalog().data?.saved;
+  // A way here from a model (UX6): its tab, which takes the model.
+  const [went, setWent] = useState<number | null>(null);
+  // Off while a model led here (its profile is the one asked for), on again once Agents is left.
+  const [auto, setAuto] = useState(true);
+  if (go !== null && go.seq !== went) {
+    setWent(go.seq);
+    setTab(go.tab);
+    setAuto(false);
+  }
+  if (!shown && !auto) setAuto(true);
+  // Opened on a profile with no saved model: the newest model's profile instead (UX6).
+  useEffect(() => {
+    if (!shown || !auto || saved === undefined) return;
+    const models = saved.filter((s) => s.model);
+    const { profile, setProfile } = useProfileStore.getState();
+    if (models.some((m) => m.profile === profile)) return;
+    const newest = models.reduce<(typeof models)[number] | undefined>(
+      (best, m) => (best === undefined || m.updatedAt > best.updatedAt ? m : best),
+      undefined,
+    );
+    const id = PROFILE_IDS.find((p) => p === newest?.profile);
+    if (id !== undefined) setProfile(id);
+  }, [shown, saved, auto]);
   return (
     <section className={[planner.shell, className].join(' ')} aria-label="Agents">
       <PageHeader

@@ -1,4 +1,4 @@
-r"""A regular buyer, an ESPP buyer and an RSU holder from one day :math:`t_0` (ES3a, ADR 0108).
+r"""A regular buyer, an ESPP buyer and an RSU holder from one day :math:`t_0` (ES3a, ADR 0109).
 
 The chart's Equity compare panel, and later ES3b, ES3c, ES3 and ES4, follow three people from the
 same day: one who bought a share at the price :math:`R_0 = S_{t_0}`, one whose ESPP bought it at

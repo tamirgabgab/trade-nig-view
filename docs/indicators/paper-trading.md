@@ -49,17 +49,17 @@ week: the tweak would be a new trial on data the old agent has already shown you
 
 A paper agent can also run on a **replay** window, a stretch of the past. That is for the mechanics (does the agent equal
 the backtest, does it ever look ahead) and for known-answer tests on synthetic markets. A window that ends before the last
-day of the model's data is in-sample: the model was chosen on it, so the journal and the recommendation tickets mark such
-bars **In-sample**. The Evaluation tab exists only for accounts and forward paper agents; a replay is refused, because
+day of the model's data is in-sample: the model was chosen on it, so the journal and the recommendations mark such bars
+**In-sample**. The Track record tab exists only for accounts and forward paper agents; a replay is refused, because
 its band would be its own backtest.
 
 ## No edge is an answer
 
-When a profile has no model that beats buy-and-hold after costs, the app does not invent a pick. The board says **No edge
-found: hold the index**, and an account refuses a model that was saved with no edge. Most models on real symbols are
-expected to land below a Deflated Sharpe of 0.95; finding that out on paper costs nothing, and finding it out with real
-money does. The same holds one level down: the [meta-label filter](learn:meta-labeling) says "No edge found" when it does
-not beat 1,000 random filters.
+When a profile has no model that beats buy-and-hold after costs, the app does not invent a pick. The Recommendations
+tab says **No edge found: hold the index**, and an account refuses a model that was saved with no edge. Most models on
+real symbols are expected to land below a Deflated Sharpe of 0.95; finding that out on paper costs nothing, and
+finding it out with real money does. The same holds one level down: the [meta-label filter](learn:meta-labeling) says
+"No edge found" when it does not beat 1,000 random filters.
 
 The app also recommends only where it validated: the symbols a profile's model was walked forward on, not the rest of the
 universe.
@@ -100,7 +100,7 @@ For daily returns the bracket is within a few percent of 1, so $\mathrm{MinTRL} 
 sessions. In years it is about $2.71 / SR_{\text{annual}}^2$: halve the Sharpe ratio and the record must be four times as
 long.
 
-The Evaluation tab uses the second formula twice and adds two small ones: how many months are left, and the Sharpe ratio
+The Track record tab uses the second formula twice and adds two small ones: how many months are left, and the Sharpe ratio
 over a sliding quarter:
 
 $$
@@ -156,7 +156,7 @@ that is $\widehat{SR} = 1/\sqrt{252} = 0.0630$. From the app's own function:
 - **Inside:** the record is within what the model's history made likely. That is no evidence against the model, and no
   proof of it. Early on the band is wide and almost everything is inside.
 - **Below:** the last final session is under the simultaneous lower band. If the edge were as the history showed, 95 % of
-  records would never get there. The tab's label becomes "Evaluation (below the band)", a note appears once when it
+  records would never get there. The tab's label becomes "Track record (below the band)", a note appears once when it
   crosses and once when it comes back, and **the account runs on as before**: the app flags, it does not stop. Over a
   whole record that line has a false alarm rate of 5 %, not 5 % a day.
 - **Above:** better than 95 % of the paths. A note in the tab only. A record far above its band is as likely to be
@@ -177,13 +177,13 @@ that is $\widehat{SR} = 1/\sqrt{252} = 0.0630$. From the app's own function:
 | Compare with | 60 common sessions | the chance that one forward record is better than another |
 
 Below its threshold a statistic says "Not enough yet (12 of 60 daily returns)". It never shows a number it cannot stand
-behind. For where to click, see [Evaluation](learn:guide-agents#evaluation).
+behind. For where to click, see [Track record](learn:guide-agents#track-record).
 
 ### Two MinTRLs
 
-The leaderboard's evidence on a recommendation ticket also has a MinTRL, but against the best Sharpe expected from the
-model's trials, not against 0 (see [Reading a recommendation](learn:reading-a-recommendation)). The Evaluation tab's is
-against 0 on one trial, because the forward record is one trial. They answer different questions and are not comparable.
+The leaderboard's evidence on a recommendation also has a MinTRL, but against the best Sharpe expected from the
+model's trials, not against 0 (see [Reading a recommendation](learn:reading-a-recommendation)). The Track record tab's
+is against 0 on one trial, because the forward record is one trial. They answer different questions and are not comparable.
 
 ## Where it comes from
 
@@ -194,7 +194,7 @@ against 0 on one trial, because the forward record is one trial. They answer dif
   draws from a fixed seed. The simultaneous band ranks each path by its lowest rank over all sessions and takes the
   value that at most 5 % of the paths cross.
 - **Pre-registration and the journal:** `docs/PHASE5_PLAN.md` (design principles 1 to 7) and the frame of the agent in ADR
-  0086; the accounts in ADR 0090; the evaluation in ADR 0095.
+  0086; the accounts in ADR 0090; the Track record tab in ADR 0095.
 - **The 2.7 years:** MinTRL for an annual Sharpe of 1, normal returns, 95 %, computed by the app's `min_track_record`.
 
 ## Limits

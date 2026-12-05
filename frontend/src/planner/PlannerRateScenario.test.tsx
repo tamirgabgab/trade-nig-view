@@ -27,7 +27,7 @@ describe('PlannerRateScenario', () => {
     const user = userEvent.setup();
     stubApi({ '/api/markets/macro': { body: MACRO } });
     renderWithQuery(<PlannerInflation />);
-    await user.click(screen.getByRole('checkbox', { name: 'Use a rate and inflation scenario' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Use a rate path' }));
     await vi.waitFor(() => {
       expect(scenario().steps).toEqual([{ month: 0, rate: 4.25, inflation: 2.5 }]);
     });
@@ -36,7 +36,7 @@ describe('PlannerRateScenario', () => {
     expect(scenario().steps[1]).toEqual({ month: 36, rate: 4.25, inflation: 2.5 });
     await user.click(screen.getByRole('button', { name: 'Remove step 2' }));
     expect(scenario().steps).toHaveLength(1);
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Scenario' }), 'period');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Path' }), 'period');
     expect(screen.getByLabelText('Period from')).toHaveValue('01/2008'); // MM/YYYY (UX2)
     expect(scenario().kind).toBe('period');
   });
@@ -48,7 +48,7 @@ describe('PlannerRateScenario', () => {
     const { inflation } = usePlannerStore.getState().form;
     usePlannerStore.getState().update({ inflation: { ...inflation, scenario: typed } });
     renderWithQuery(<PlannerInflation />);
-    await user.click(screen.getByRole('checkbox', { name: 'Use a rate and inflation scenario' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Use a rate path' }));
     expect(scenario().steps).toEqual(typed.steps);
   });
 
@@ -60,7 +60,7 @@ describe('PlannerRateScenario', () => {
     renderWithQuery(<PlannerHomeTracks />);
     const rate = screen.getByRole('combobox', { name: 'Bank of Israel rate' });
     expect(rate).toBeDisabled();
-    expect(rate).toHaveDisplayValue('From the scenario');
+    expect(rate).toHaveDisplayValue('From the rate path');
     expect(screen.getByRole('spinbutton', { name: 'Assumed rate %' })).toBeDisabled();
   });
 });

@@ -127,7 +127,9 @@ export function SectorResults({
               {formatFraction(run.sectors.reduce((x, s) => x + (s.attribution[k]?.share ?? 0), 0))}
             </td>
             <td>{whole.strategy.trades}</td>
-            <td colSpan={asked ? 5 : 4}>The watchlist&apos;s portfolio (the Portfolio tab)</td>
+            <td colSpan={asked ? 5 : 4}>
+              All the watchlist&apos;s symbols together (the All symbols together tab)
+            </td>
           </tr>
         </tbody>
       </table>

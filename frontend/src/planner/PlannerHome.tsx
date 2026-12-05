@@ -14,6 +14,9 @@ import { PlannerGuide } from './PlannerGuide.tsx';
 import { PlannerSlot } from './PlannerSlot.tsx';
 import { useHomeTaxes } from './useHomeTaxes.ts';
 import { Button } from '../components/Button.tsx';
+import { undoable } from './scenarioState.ts';
+import { PlannerError } from './PlannerError.tsx';
+import { problemOf, type PlannerProblem } from './plannerProblem.tsx';
 
 /**
  * The planner's apartment side: a purchase with a mortgage, held and sold on one day. The inputs
@@ -26,7 +29,7 @@ export function PlannerHome({ hidden }: { hidden: boolean }) {
   const { taxes } = useHomeTaxes();
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<HomeResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<PlannerProblem | null>(null);
 
   const ready = taxes !== null && home.start !== '' && home.end !== '';
   const run = () => {
@@ -36,7 +39,7 @@ export function PlannerHome({ hidden }: { hidden: boolean }) {
     runHome(toHomeRequest(home, inflation, taxes))
       .then(setResult)
       .catch((cause: unknown) => {
-        setError(cause instanceof Error ? cause.message : 'The request failed');
+        setError(problemOf(cause));
         // Never an error above the results of an earlier, different plan.
         setResult(null);
       })
@@ -68,15 +71,17 @@ export function PlannerHome({ hidden }: { hidden: boolean }) {
           <Button variant="primary" type="submit" disabled={running || !ready}>
             {running ? 'Running…' : 'Run'}
           </Button>
-          <Button onClick={reset}>Reset inputs</Button>
+          <Button
+            onClick={() => {
+              undoable('Inputs reset', reset);
+            }}
+          >
+            Reset inputs
+          </Button>
         </div>
       </form>
       <div className={styles.results} aria-live="polite" aria-busy={running}>
-        {error !== null && (
-          <p className={styles.error} role="alert">
-            {error}
-          </p>
-        )}
+        {error !== null && <PlannerError problem={error} />}
         {result === null && (
           <PlannerGuide
             answers="What an apartment bought with a mortgage costs while it is held, and what it nets when it is sold."

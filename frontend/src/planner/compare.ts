@@ -7,6 +7,8 @@ import {
   type ScenarioResult,
   type TaxBracket,
 } from '../api/planner.ts';
+import { formatDay } from '../components/calendar.ts';
+import { format } from '../components/formatNumber.ts';
 import { toHomeRequest, type HomeForm } from '../store/plannerHomeStore.ts';
 import {
   toRequest,
@@ -103,4 +105,75 @@ export async function scenarioEffect(
     ratesPath({ start: result.start, end: result.end, inflation }),
   ]);
   return { without, path };
+}
+
+const shekels = (value: number) => format(value, 'money', { currency: '₪' });
+
+/** One line of what an option holds (UX7): its apartment, its own deposits and its mix. */
+export function optionSummary(holds: OptionContents, market: PlannerForm, home: HomeForm): string {
+  const parts: string[] = [];
+  if (holds.home) {
+    const tracks =
+      home.tracks.length === 1 ? '1 track' : `${format(home.tracks.length, 'count')} tracks`;
+    parts.push(
+      `an apartment of ${shekels(home.price)} with ${shekels(home.equity)} down and ${tracks}, ` +
+        `${formatDay(home.start)} to ${formatDay(home.end)}`,
+    );
+  }
+  if (holds.deposits) {
+    const count = market.deposits.length + market.recurring.length;
+    parts.push(count === 1 ? 'its own deposit' : `its own ${format(count, 'count')} deposits`);
+  }
+  const total = market.assets.reduce((sum, a) => sum + a.weight, 0);
+  const mix = market.assets
+    .map((a) => `${a.symbol} ${format(total > 0 ? (a.weight / total) * 100 : 0, 'percent')}`)
+    .join(', ');
+  return [...parts, `the mix ${mix === '' ? 'empty' : mix}`].join('; ');
+}
+
+/** An input's value as a line of text: numbers, dates and switches as the app shows them. */
+function shownValue(value: unknown): string {
+  if (typeof value === 'number') return format(value, Number.isInteger(value) ? 'count' : 'number');
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (typeof value === 'string')
+    return /^\d{4}-\d{2}-\d{2}$/.test(value) ? formatDay(value) : value;
+  return '—'; // null: an input left empty
+}
+
+/** "dividendYield" -> "dividend yield"; a list's index counts from 1. */
+const words = (key: string) =>
+  /^\d+$/.test(key)
+    ? format(Number(key) + 1, 'count')
+    : key.replace(/([A-Z])/g, ' $1').toLowerCase();
+
+/** Every leaf of a form, by its path. */
+function leaves(value: unknown, path: string[], out: Map<string, unknown>): Map<string, unknown> {
+  if (value !== null && typeof value === 'object') {
+    for (const [key, inner] of Object.entries(value)) leaves(inner, [...path, words(key)], out);
+  } else out.set(path.join(' › '), value);
+  return out;
+}
+
+/** An input whose value differs between the two options: its name and each option's value. */
+export interface Difference {
+  input: string;
+  a: string;
+  b: string;
+}
+
+/**
+ * The inputs option B's tabs hold otherwise than option A's (UX7). The inflation is left out:
+ * a comparison runs on option A's.
+ */
+export function differences(
+  market: Record<Slot, PlannerForm>,
+  home: Record<Slot, HomeForm>,
+): Difference[] {
+  const of = (slot: Slot) =>
+    leaves({ market: { ...market[slot], inflation: null }, apartment: home[slot] }, [], new Map());
+  const [a, b] = [of('a'), of('b')];
+  const inputs = [...new Set([...a.keys(), ...b.keys()])];
+  return inputs
+    .filter((input) => JSON.stringify(a.get(input)) !== JSON.stringify(b.get(input)))
+    .map((input) => ({ input, a: shownValue(a.get(input)), b: shownValue(b.get(input)) }));
 }

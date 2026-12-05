@@ -15,7 +15,8 @@ advice.
   Withdraw forms. **Option B is the same as option A** makes B a copy of A; untick it to give B its own forms.
   Ticking it again when the forms differ asks first (**Replace option B with option A** or **Keep both options**).
 - **Run** (or **Run with these inputs** in "What this tab answers") runs the tab; **Reset inputs** restores the
-  tab's defaults for the option on screen.
+  tab's defaults for the option on screen, with a toast ("Inputs reset") whose **Undo** puts them back.
+- Each tab's sections are cards; the short notes on them link here and to the learn pages for the rest.
 - The forms and your saved tax tables are kept in this browser; saved scenarios are kept by the app.
 - **Inflation** is one setting shared by every tab and both options:
   - **Index:** **Assumed (mean, spread, persistence)** or **Actual CPI (from 1994)**.
@@ -23,20 +24,23 @@ advice.
     AR(1) model, $\pi_y = \mu + \varphi(\pi_{y-1} - \mu) + \sigma\sqrt{1-\varphi^2}\,\varepsilon$, floored at
     −50 %.
   - **Draw a path:** draws one path (seed 1); without it the path is the mean.
-  - **Use a rate and inflation scenario:** replaces all of the above and every Bank of Israel rate, see
-    [A rate and inflation scenario](#a-rate-and-inflation-scenario).
+  - **Use a rate path:** replaces all of the above and every Bank of Israel rate, see [A rate path](#a-rate-path).
 - After a run, **Download CSV: …** beside a table downloads it.
-- When an input stops a run, the message names it: **Go to the field** focuses it, and a date button such as
-  **Start on 22/02/2021** applies the first date the data allows.
+- When an input stops a run (in Market, Apartment, Compare or Withdraw), the message names it, and **Go to the field**
+  switches to the input's tab and option, scrolls to it and focuses it; it reads **Go to the field (option B)** when
+  the input is option B's. A date button such as **Start on 22/02/2021** applies the first date the data allows.
+- **Compare** and **Withdraw** runs go on when you leave the Planner: the top bar shows their share done, and a toast
+  with **Show** says when one is done ([The right end of the toolbar](learn:guide-chart#the-right-end-of-the-toolbar)).
+  Loading a saved scenario stops them.
 
-## A rate and inflation scenario
+## A rate path
 
-Under **Inflation**, **Use a rate and inflation scenario** replaces the index chosen there, and every Bank of Israel
-rate of the plan, with one path: in every tab and for both options.
+Under **Inflation**, **Use a rate path** replaces the index chosen there, and every Bank of Israel rate of the plan,
+with one path: in every tab and for both options.
 
-![The scenario in the Inflation section: today's values, then 3.25 % and 5 % inflation from month 24](img/planner-rate-scenario-form.png)
+![The rate path in the Inflation section: today's values, then 3.25 % and 5 % inflation from month 24](img/planner-rate-scenario-form.png)
 
-- **Scenario:** **Steps: a rate and an inflation from a month on**, or **A period of history, moved to the plan's
+- **Path:** **Steps: a rate and an inflation from a month on**, or **A period of history, moved to the plan's
   start**.
 - **Steps:** each row holds from its month until the next row's: **Step 2 from month** (the first row is month 0,
   the plan's first day), **Step 2 rate %** (the Bank of Israel rate) and **Step 2 inflation %** (a year, spread
@@ -54,16 +58,16 @@ rate of the plan, with one path: in every tab and for both options.
   window's in **Run history**, and is one path in every simulated world (the CPI and the rate are then not
   resampled). What came before the plan stays on history: Withdraw indexes the cost of an apartment bought before
   its first day by the actual CPI.
-- **Your quotes follow it.** The fixed and variable rates you type are today's quotes: with a scenario, a track that
-  is not CPI-linked gets its rate plus the scenario's rate on its purchase day less today's. A first step at today's
+- **Your quotes follow it.** The fixed and variable rates you type are today's quotes: with a rate path, a track
+  that is not CPI-linked gets its rate plus the path's rate on its purchase day less today's. A first step at today's
   rate moves nothing. Prime tracks follow the rate by themselves; linked tracks keep their real rate; Withdraw's
   mortgage exists already and does not move. In **Run history** and **Simulate** this follows Compare's **Move the
   tracks' rates with the Bank of Israel rate of each start** box.
-- The Apartment tab's **Bank of Israel rate** then reads **From the scenario**, and its assumed rate and shock are
+- The Apartment tab's **Bank of Israel rate** then reads **From the rate path**, and its assumed rate and shock are
   off.
-- **Compare** runs the plan with and without the scenario, under its results (see [Compare](#compare)).
+- **Compare** runs the plan with and without the rate path, under its results (see [Compare](#compare)).
 
-The scenario is kept with the forms and with a saved scenario; one saved before it existed loads with the box off.
+The rate path is kept with the forms and with a saved scenario; one saved before it existed loads with the box off.
 
 ## Market
 
@@ -125,25 +129,31 @@ every year.
 
 An apartment bought with equity and a mortgage, held and sold.
 
-- **Apartment:** **Price ₪**, **Equity ₪** (the loan is the price less the equity), **Bought on** and **Sold on**
-  (the sale is on the last whole month from the purchase, on or before "Sold on").
+- **Apartment:** **Price ₪**, **Equity ₪** (the loan is the price less the equity), **Bought on** and **Sold on** (the
+  sale is on the last whole month from the purchase, on or before "Sold on"). When **Bought on**, **Sold on**,
+  **Equity ₪** or the tracks stop a run (a sale less than a month after the purchase, more years than allowed, an
+  equity above the price, a loan with no track, dates past the published data), the message names the input, with **Go
+  to the field**.
 - **Value path:** **Assumed growth** (**Growth % a year**, **Growth standard deviation %** and **Draw a value
   path**, seed 2) or **Dwelling price index (CBS)** with its **Region of the index** (all of Israel or one of six
   districts). Past the index's last publication the value is held flat, with a warning. **Own volatility % a
-  year** is the apartment's own noise around the index, used only by simulations.
+  year** is the apartment's own noise around the index (one apartment moves more than the average, by that much a
+  year), used only by simulations.
 - **Mortgage**, up to three tracks:
   - **Track 1 type:** fixed or variable rate, unlinked or CPI-linked, or prime. Choosing a type fills a starting
     rate.
   - **Track 1 share** (of the loan), **Track 1 years**.
   - The rate: **Track 1 rate %** (fixed), **Track 1 spread on prime %** (prime is the Bank of Israel rate plus 1.5
     plus this spread) or **Track 1 first rate %** (variable: it moves with the Bank of Israel rate at each reset,
-    **Track 1 rate resets every (years)**). Rates do not go below 0.
+    **Track 1 rate resets every (years)**, by the Bank of Israel rate's change since the last reset). Rates do not
+    go below 0. With a [rate path](#a-rate-path) on, the path sets the rates.
   - **Track 1 repayment:** Spitzer (equal payments), equal principal, grace then Spitzer, or a balloon.
     **Track 1 grace months** and **Track 1: the interest accrues until the principal is paid** (full grace).
   - A CPI-linked balance grows with the index of the payment's month (no "known index" lag).
   - **Remove track 1**, **Add track**.
 - **Bank of Israel rate:** **Assumed** (**Assumed rate %**, with a **Rate shock %** from **Shock after (months)**
-  on) or **Actual (Bank of Israel)**, the rate published on or before each month.
+  on: it moves the assumed rate once, to test the payments) or **Actual (Bank of Israel)**, the rate published on or
+  before each month.
 - **Rent:** **Rent** (**I live in it** counts the rent you save as income, **Rented out** counts what you receive,
   or **Not counted**), **Rent ₪ a month**, **Rent grows** (with the CPI, with the value, or a fixed **Rent growth %
   a year**), **Vacancy %** and **Tax on the rent %** (rented out only; 10 % by default, no source).
@@ -177,39 +187,55 @@ An apartment bought with equity and a mortgage, held and sold.
 ## Compare
 
 The apartment against the market on the same money: on each day, both options spend the larger of their two
-outflows, and an option that spends less invests the difference in its market mix (or in the other option's mix
-if it has none). See [Same money](learn:same-money).
+outflows (an apartment's equity and purchase costs, then its monthly payment and owner costs less rent, or a
+deposit), and an option that spends less invests the difference in its market mix (or in the other option's mix if
+it has none). See [Same money](learn:same-money).
 
 - **The two options:** **Option A: apartment**, **Option A: its own market deposits**, and the same for B. By
-  default A holds the apartment and B nothing, so B invests what A spends.
+  default A holds the apartment and B nothing, so B invests what A spends. Both options come from the Market and
+  Apartment tabs (option B's own forms once **Option B is the same as option A** is unticked).
+- **The card's summary:** a line for each option (its apartment: price, equity, tracks and dates; its own deposits;
+  its mix). When option B has its own forms, **N inputs differ** opens a table of only the inputs that differ
+  (**Input**, **Option A**, **Option B**); the inflation is left out, since a comparison runs on option A's. With no
+  apartment and no deposit in either option, the run stops and **Go to the field** leads to this card.
 - **Forced sale discount %:** the price cut in the liquidity table, a sale under pressure.
-- **Compare:** runs the plan once. The comparison ends on the later apartment sale (or on option A's market end
-  with no apartment). The results: each option's end value and yearly return, the net worth over time, the
+- **Compare:** runs the plan once. Each apartment sells on its own **Sold on**; the comparison ends on the later
+  sale (or on option A's market end with no apartment), and an earlier sale's net waits in its option's mix until
+  then. The results: each option's end value and yearly return, the net worth over time, the
   sensitivity of the gap to ±1 point of growth, mortgage rate and market return, ±10 % of rent and ±5 points of
   tax, a split of the apartment's result into appreciation, rent, leverage and costs, and who leads at each
   possible exit.
 - **History:** **First start**, **Last start** (empty: as far as the data goes), **A start every** (1, 3, 6 or 12
-  months) and **Move the tracks' rates with the Bank of Israel rate of each start**. **Run history** runs the same
+  months) and **Move the tracks' rates with the Bank of Israel rate of each start** (it needs **Actual (Bank of
+  Israel)** rates in the Apartment tab: your rates are then today's quotes, and a fixed or variable track that is
+  not CPI-linked moves by the Bank of Israel rate on the window's purchase day less today's). The apartment's value,
+  the rates and the CPI follow history only where their tab reads them from history. **Run history** runs the same
   plan from every start: the share of starts each option won (a tie counts half), and the breakeven growth, market
   return, rate shift and rent. Overlapping windows are not independent; the page counts how many are. Every window
   uses the same rent yield, since there is no rent history.
 - **Simulation:** **Simulation method** (**Block bootstrap**: months of the past drawn in blocks of **Block length
-  (months)**, every series of a month moving together; or **Monte Carlo**: a modelled market, its mean and
-  volatility estimated from the mix's history or entered), **Worlds** (10 to 10,000), **Monthly net income ₪** and
-  **Payment stress above % of income** (0 income skips the stress check). **Simulate** runs the plan in every world;
+  (months)**, every series of a month moving together, the market as the mix's own history; or **Monte Carlo**: the
+  market as one modelled asset in shekels, not the mix, its mean and volatility estimated from the mix's history or
+  entered, and an assumed apartment value tied to it by the correlation), **Worlds** (10 to 10,000), **Monthly net
+  income ₪** (it rises with the CPI) and **Payment stress above % of income** (0 income skips the stress check).
+  Each world is another history: what a tab reads from history (the apartment's value, the rates, the CPI) is cut
+  from it in blocks in both methods, and what it assumes is drawn from its mean and spread, whatever its "draw a
+  path" box says; the Bank of Israel rate jumps where blocks meet. **Simulate** runs the plan in every world;
   under the buttons a bar shows its share done and the time left, and **Cancel** stops it.
 - After Simulate: **Measure** (the end value or the yearly return, real or nominal) and the range **Lower bound a**
   to **Upper bound b**, as sliders and as fields: each option's share of worlds in the range, with a 95 % interval
   of the simulation's error only.
-- **With and without the rate and inflation scenario** (when the scenario is on): after **Compare**, **Run history**
-  or **Simulate**, a table of each option's end value and the gap, nominal and real, for the plan with the scenario
-  and without it (the index chosen under Inflation and each apartment's own rate), and two charts of the scenario's
-  path beside history's: the Bank of Israel rate, and the CPI from 100 on the first day. History stops where its
+- **With and without the rate path** (when the rate path is on): after **Compare**, **Run history** or
+  **Simulate**, a table of each option's end value and the gap, nominal and real, for the plan with the rate path and
+  without it (the index chosen under Inflation and each apartment's own rate), and two charts of the path beside
+  history's: the Bank of Israel rate, and the CPI from 100 on the first day. History stops where its
   data does.
 
-  ![With and without the scenario: the table and the path against history](img/planner-rate-scenario.png)
+  ![With and without the rate path: the table and the path against history](img/planner-rate-scenario.png)
 - **Saved scenarios:** **Scenario name** and **Save scenario** save the Market, Apartment and Compare tabs; once
-  one exists, **Saved scenario** with **Load scenario** and **Delete scenario**.
+  one exists, **Saved scenario** with **Load scenario** (it replaces what the tabs hold, with a toast whose **Undo**
+  puts them back) and **Delete scenario**. **Its option to load as B** (**Option A** at first) and **Load as option
+  B** load that one option of the saved scenario as option B, keeping option A (with **Undo** too).
 - More in [Overlapping windows](learn:overlapping-windows), [Simulated worlds](learn:simulated-worlds),
   [Risk metrics](learn:risk-metrics) and [What the answer depends on](learn:what-the-answer-depends-on).
 
@@ -218,9 +244,11 @@ if it has none). See [Same money](learn:same-money).
 A monthly withdrawal from an account, net of tax and fees, until the account or the years run out.
 
 - **The account:** **The account is** (**A capital I enter**, or **What the Market tab's plan accumulated**, its
-  lots sold first-in first-out from the plan's end day). For a capital: **Starting capital ₪**, **Cost share %**
-  (the part of the capital that is cost, not gain) and **The account grows by** (the Market tab's mix, or an
-  assumed **Yearly return %**).
+  lots sold first-in first-out from the plan's end day: the oldest lot first within each asset, each lot taxed on
+  its own, so its capital and cost are not typed and there are no bounds). For a capital: **Starting capital ₪**,
+  **Cost share %** (the part of the capital that is cost, not gain; the rest is gain, taxed when sold) and **The
+  account grows by** (the Market tab's mix over history from the start day, or an assumed **Yearly return %**, an
+  effective yearly rate in shekels, the same every month; both with the Market tab's fees and taxes).
 - **Include an apartment I own:** adds an apartment held from the first day: **Value today ₪**, **It grows by** (an
   assumed **Yearly growth %** or the dwelling index), **The apartment is** (lived in, or rented out with its **Rent ₪
   a month**, **Vacancy %** and **Rent tax %**), its **Maintenance % a year** and **Insurance ₪ a year**, a fixed-rate
@@ -230,23 +258,30 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
   split), from **Cost ₪ (optional)** and **Bought on** when you know them. Only cash counts: a lived-in apartment
   gives none, and a debt left after a sale bears no interest.
 - **The withdrawals:** **Starts on**, **Years**, and **Withdrawal rule**: **A fixed amount** (**Amount ₪ a month,
-  net**, **Rises with the CPI**) or **A percent of the account** (**Sold % a year**, one twelfth sold each month).
+  net**, in shekels of the first day; **Rises with the CPI** keeps its buying power by the Market tab's inflation)
+  or **A percent of the account** (**Sold % a year**, one twelfth sold each month, so the income moves with the
+  market). The first withdrawal is a month after the start. The withdrawals alone never empty the account; a fee
+  larger than what is left can. An error about **Starts on** or **Years** leads to its field with **Go to the
+  field**.
 - Each month: dividends join the cost, the fee is paid, and a share of every holding is sold; the tax is on the
   gain of what is sold, less any loss carried, and nothing is refunded.
 - **Run:** the plan, plus the same plan with a cost share of 0 % and of 100 %, the bounds of the tax.
-- **Run history** and **Simulate**: every start the mix allows, or simulated worlds, under **History and simulated
-  worlds** (**The worlds' market**: cut from the mix's history in blocks of **Block, months**, or a modelled market,
-  **Estimate it from the mix** or its **Mean % a year** and **Volatility % a year**; **Worlds**, **Seed**, and
-  **Sustainable: lasts in %**, the share of starts or worlds that must last, for the sustainable amount).
-- **Run the deposit years in every realization** (with **What the Market tab's plan accumulated**): Run history
-  and Simulate repeat the Market tab's deposits on every start and world, then withdraw from the lots they built;
-  each savings vehicle runs alone beside the account. Its fields: **Born on** and **Until age** (it sets **Years**),
+- **Run history** and **Simulate**: every start (month) the mix's history allows, or simulated worlds, under **History
+  and simulated worlds** (**The worlds' market**: cut from the mix's history in blocks of **Block, months**, so what
+  moved together still does, or a modelled market, **Estimate it from the mix** or its **Mean % a year** and
+  **Volatility % a year**; an assumed return has no history, so only the modelled market runs it, with that return as
+  its mean; **Worlds**, **Seed**, and **Sustainable: lasts in %**, the share of starts or worlds that must last, for
+  the sustainable amount).
+- **Run the deposit years in every realization** (with **What the Market tab's plan accumulated**): Run history and
+  Simulate repeat the Market tab's deposits on every start and world, then withdraw from the lots they built; each
+  savings vehicle runs alone beside the account. Its fields: **Born on** and **Until age** (it sets **Years**),
   **Capital on the first day ₪** with **Its cost share %**, **Study fund before its lock, tax %**, **Retirement age**
-  (67; from it a study fund unlocks 3 years after its first deposit, not 6), and **Provident fund taken as**: a
-  **Lump sum** (the default: 25 % of the real gain at any age) or an **Annuity** (untaxed from 60). Under History
-  and simulated worlds, **Worlds** has its own default (500), and **Shift each world's mean by its uncertainty** is
-  off unless ticked. It holds no apartment: The apartment section is
-  hidden while it is ticked.
+  (67; from it a study fund unlocks 3 years after its first deposit, not 6), and **Provident fund taken as**: a **Lump
+  sum** (the default: 25 % of the real gain at any age) or an **Annuity** (untaxed from 60). Under History and
+  simulated worlds, **Worlds** has its own default (500), and **Shift each world's mean by its uncertainty** is off
+  unless ticked: a mean measured on history is uncertain, and the box shifts each world's mean by a random draw of
+  that uncertainty (the CPI and the shekel rate keep theirs). Run history draws the months past the data the same way.
+  It holds no apartment: The apartment section is hidden while it is ticked.
 - With both phases, the results mark the months drawn past the data: a note, a dashed line where they start,
   lighter curves, and a `source` column in the files. With savings vehicles, **Each vehicle alone, from the same
   deposits** compares them, and **Find each vehicle's sustainable amount** searches each one's amount (until an

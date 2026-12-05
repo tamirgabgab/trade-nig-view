@@ -15,6 +15,7 @@ import { PROBLEM_FIELDS, fieldError, useFieldProblem } from './plannerProblem.ts
 import { maskClock, parseClock } from '../components/dateText.ts';
 import { PatternField } from '../components/PatternField.tsx';
 import { Button } from '../components/Button.tsx';
+import { Card } from '../components/Card.tsx';
 
 const NEW_DEPOSIT: PlannerDeposit = { date: '', amount: 10_000, time: '' };
 const NEW_RECURRING: PlannerRecurring = {
@@ -66,8 +67,7 @@ export function PlannerDeposits() {
       </tr>
     );
   return (
-    <fieldset className={styles.section}>
-      <legend>Deposits (₪)</legend>
+    <Card title="Deposits (₪)" className={styles.section}>
       <table className={`${styles.rows} ${styles.deposits}`}>
         <thead>
           <tr>
@@ -256,6 +256,6 @@ export function PlannerDeposits() {
         />
         {fieldError(sellId, sellProblem)}
       </label>
-    </fieldset>
+    </Card>
   );
 }

@@ -456,6 +456,25 @@ describe('PlannerCompare', () => {
     expect(sent[1]?.home?.price).toBe(4_444_444);
   });
 
+  it('says what each option holds and lists the inputs that differ (UX7)', async () => {
+    const user = userEvent.setup();
+    stubApi({ '/api/planner/tax-presets': { body: TAX_PRESETS } });
+    usePlannerStore.setState({ same: false, other: { ...DEFAULT_FORM, end: '2030-01-02' } });
+    usePlannerHomeStore.setState({ other: { ...DEFAULT_HOME, price: 3_000_000 } });
+    renderWithQuery(<PlannerCompare hidden={false} />);
+    const line = (option: string) => screen.getByText(option, { selector: 'dt' }).nextSibling;
+    expect(line('Option A')).toHaveTextContent(/^an apartment of ₪[\d,]+\.00 with ₪/);
+    expect(line('Option B')).toHaveTextContent(/^the mix SPY 100\.00%$/);
+    await user.click(screen.getByText('2 inputs differ'));
+    const table = screen.getByRole('table', { name: 'Inputs that differ' });
+    expect(within(table).getByRole('row', { name: /market › end/ })).toHaveTextContent(
+      '02/01/202502/01/2030',
+    );
+    expect(within(table).getByRole('row', { name: /apartment › price/ })).toHaveTextContent(
+      '3,000,000',
+    );
+  });
+
   it('shows why a comparison cannot run and drops the earlier results', async () => {
     const user = userEvent.setup();
     let fail = false;
@@ -480,7 +499,7 @@ describe('PlannerCompare', () => {
   });
 });
 
-describe('PlannerCompare with a rate and inflation scenario', () => {
+describe('PlannerCompare with a rate path', () => {
   it('runs the plan without it too, and shows both beside the scenario’s path', async () => {
     const user = userEvent.setup();
     const sent: unknown[] = [];
@@ -515,13 +534,15 @@ describe('PlannerCompare with a rate and inflation scenario', () => {
       expect(compare).toBeEnabled();
     });
     await user.click(compare);
-    const table = await screen.findByRole('table', { name: 'With and without the scenario' });
+    const table = await screen.findByRole('table', {
+      name: 'Results with and without the rate path',
+    });
     expect(sent).toEqual([{ steps: [{ month: 0, rate_pct: 4.5, inflation_pct: 2.5 }] }, null]);
     expect(within(table).getByText('Apartment minus market').closest('tr')).toHaveTextContent(
       'Apartment minus market−₪400,000.00−₪150,000.00',
     );
     expect(
-      screen.getByText(/^Without the scenario: assumed inflation of 2.5% a year/),
+      screen.getByText(/^Without the rate path: assumed inflation of 2.5% a year/),
     ).toBeVisible();
     expect(
       screen.getByRole('img', {
@@ -554,9 +575,11 @@ describe('PlannerCompare with a rate and inflation scenario', () => {
     });
     await user.click(compare);
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Without the rate and inflation scenario: The historical CPI is used from 1994 on',
+      'Without the rate path: The historical CPI is used from 1994 on',
     );
     expect(screen.getByRole('heading', { name: 'Breakeven rates' })).toBeVisible();
-    expect(screen.queryByRole('table', { name: 'With and without the scenario' })).toBeNull();
+    expect(
+      screen.queryByRole('table', { name: 'Results with and without the rate path' }),
+    ).toBeNull();
   });
 });

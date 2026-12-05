@@ -68,7 +68,7 @@ export function WatchlistResults({
   }
   if (r === undefined) return null;
 
-  // One choice for the Portfolio and the Sectors tabs: it stays when the tab changes.
+  // One choice for the All symbols together and the Sectors tabs: it stays when the tab changes.
   const weighting = (
     <SegmentedControl
       label="Weighting"
@@ -117,7 +117,7 @@ export function WatchlistResults({
           {p.strategy.trades} allocations; {p.skipped} entries not taken (no cash left, or no
           forecast yet). Against equal-weight buy-and-hold of the symbols.
         </p>
-        <MetricsTable label="Portfolio" strategy={p.strategy} held={p.buy_and_hold} />
+        <MetricsTable label="All symbols together" strategy={p.strategy} held={p.buy_and_hold} />
       </>
     );
   }

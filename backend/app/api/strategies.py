@@ -62,6 +62,9 @@ class StrategySummary(BaseModel):
     updated_at: str
     kind: str
     profile: str
+    model: bool = Field(
+        default=False, description="Saved from a leaderboard (a model), not written by hand"
+    )
 
 
 class SymbolEvidence(BaseModel):
@@ -238,6 +241,7 @@ def strategy_catalog(
             updated_at=updated_at,
             kind=_field(doc, "kind"),
             profile=_field(doc, "profile"),
+            model=isinstance(doc.get("model"), dict),
         )
         for name, revision, updated_at, doc in store.list()
     ]

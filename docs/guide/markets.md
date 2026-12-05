@@ -38,8 +38,9 @@ each, all the same size.
 
 - **Period:** 1D (the day's change, the default), 1W, 1M, 3M, YTD, 1Y or 3Y (the total return over that period,
   dividends included). It also sets the **Up** and **Down** lists of the movers.
-- **A sector's name** (a button): opens the Sectors view on its Returns tab (not on that sector). The sector's ETF
-  return, or the TA35 index return for Tel Aviv, is in the sector's title.
+- **A sector's name** (a button): opens the Sectors view on its Returns tab with that sector's row open (its
+  members) and scrolled to. The sector's ETF return, or the TA35 index return for Tel Aviv, is in the sector's
+  title.
 - **A stock's tile** (e.g. "AAPL +0.8%: Apple Inc., the day. Chart it"): coloured green up and red down, stronger
   as the move nears the period's full scale (±3 % a day up to ±60 % over 3 years). Click to chart it.
 - A plain tile has no value: at 1D, a stock whose last session is not its market's day (see below); over a period,

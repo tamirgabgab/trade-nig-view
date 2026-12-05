@@ -108,15 +108,12 @@ for (const width of [1280, 1440]) {
       'New paper agent',
     );
 
-    // An account's and a portfolio's amount (the panels open without a saved model).
+    // A portfolio's amount. An account needs a saved model with an edge (UX6): without one its
+    // button is disabled and says why.
     await agents.getByRole('tab', { name: 'Accounts' }).click();
     const accounts = agents.getByRole('tabpanel', { name: 'Accounts' });
-    await accounts.getByRole('button', { name: 'Start an account' }).click();
-    checked += await checkMoneyFields(
-      agents.getByRole('complementary', { name: /^Start the / }),
-      'Start an account',
-    );
-    await page.keyboard.press('Escape');
+    await expect(accounts.getByRole('button', { name: 'Start an account' })).toBeDisabled();
+    await expect(accounts.getByText(/beats buy-and-hold: save one/)).toBeVisible();
     await accounts.getByRole('button', { name: /^Portfolio / }).click();
     await accounts.getByRole('button', { name: 'Start a portfolio' }).click();
     checked += await checkMoneyFields(

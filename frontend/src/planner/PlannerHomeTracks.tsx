@@ -1,4 +1,5 @@
 import { Plus, X } from 'lucide-react';
+import { useId } from 'react';
 
 import panel from '../components/IndicatorSettingsPanel.module.css';
 import {
@@ -13,6 +14,7 @@ import { PlannerField } from './PlannerField.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
 import { Button } from '../components/Button.tsx';
+import { Card } from '../components/Card.tsx';
 
 const TYPES = [
   ['fixed', 'Fixed rate, unlinked'],
@@ -51,15 +53,20 @@ export function PlannerHomeTracks() {
   // A rate and inflation scenario (the Market tab's Inflation) sets the rate of every apartment.
   const fromScenario = usePlannerStore((s) => s.form.inflation.scenario.on);
   const assumed = rates.mode === 'assumed' && !fromScenario;
+  const id = useId();
   return (
-    <fieldset className={styles.section}>
-      <legend>Mortgage</legend>
+    <Card title="Mortgage" className={styles.section}>
       {tracks.map((track, index) => {
         const name = `Track ${String(index + 1)}`;
         const variable = track.type.startsWith('variable');
         return (
-          <fieldset key={index} className={styles.track}>
-            <legend>
+          <div
+            key={index}
+            role="group"
+            aria-labelledby={`${id}-${String(index)}`}
+            className={styles.track}
+          >
+            <h3 id={`${id}-${String(index)}`} className={styles.trackHead}>
               {name}
               <button
                 type="button"
@@ -71,9 +78,11 @@ export function PlannerHomeTracks() {
               >
                 <X size={14} aria-hidden="true" />
               </button>
-            </legend>
+            </h3>
             <div className={styles.grid}>
               <PlannerSelect
+                // An error about the tracks leads to the first one (or to Add track).
+                id={index === 0 ? 'planner-home-tracks' : undefined}
                 label={`${name} type`}
                 text="Type"
                 className={styles.wide}
@@ -159,10 +168,11 @@ export function PlannerHomeTracks() {
                 The interest accrues, unpaid (full grace)
               </label>
             </div>
-          </fieldset>
+          </div>
         );
       })}
       <Button
+        id={tracks.length === 0 ? 'planner-home-tracks' : undefined}
         disabled={tracks.length >= 3}
         onClick={() => {
           update({ tracks: [...tracks, newTrack('fixed', 33)] });
@@ -176,7 +186,7 @@ export function PlannerHomeTracks() {
           <PlannerSelect
             label="Bank of Israel rate"
             value="scenario"
-            options={[['scenario', 'From the scenario']]}
+            options={[['scenario', 'From the rate path']]}
             disabled
             onChange={() => undefined}
           />
@@ -226,13 +236,10 @@ export function PlannerHomeTracks() {
         />
       </div>
       <p className={styles.note}>
-        Prime is the Bank of Israel rate + 1.5%. A variable track moves at each reset by the Bank of
-        Israel rate’s change since the last one. A shock moves the assumed rate once, to test the
-        payments.
-        {fromScenario &&
-          ' The rate and inflation scenario (the Market tab’s Inflation) sets the rate now, and moves the fixed and variable quotes by its rate on the purchase day less today’s.'}
+        Prime is the Bank of Israel rate + 1.5%; a shock moves the assumed rate once.
+        {fromScenario && ' The rate path (the Market tab’s Inflation) sets the rates.'}
       </p>
       <PlannerLearn page="mortgage-tracks">Mortgage tracks</PlannerLearn>
-    </fieldset>
+    </Card>
   );
 }

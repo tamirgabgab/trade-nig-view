@@ -32,7 +32,7 @@ describe('indicator actions', () => {
     removeIndicator(uid, 'EMA 9');
     expect(useIndicatorStore.getState().instances).toEqual([]);
     expect(useUiStore.getState().settingsFor).toBeNull();
-    useUiStore.getState().toast?.undo?.();
+    useUiStore.getState().toast?.action?.run();
     expect(useIndicatorStore.getState().instances.map((i) => i.uid)).toEqual([uid]);
   });
 });

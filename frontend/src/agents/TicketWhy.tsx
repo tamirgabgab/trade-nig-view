@@ -66,7 +66,7 @@ export function TicketWhy({ ticket, board }: { ticket: Ticket; board: Board }) {
         </>
       )}
       {info.data?.enabled === false ? (
-        why === null && <ClaudeOff to="explain a ticket" />
+        why === null && <ClaudeOff to="explain a recommendation" />
       ) : (
         <p>
           <Button

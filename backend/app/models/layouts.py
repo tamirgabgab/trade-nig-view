@@ -100,7 +100,7 @@ EsppSource = Literal["close", "open", "hl2", "oc2"]
 
 
 class EquityCompareSettings(BaseModel):
-    """The chart's Equity compare panel (ES3a, ADR 0108): t0, its terms and what it shows.
+    """The chart's Equity compare panel (ES3a, ADR 0109): t0, its terms and what it shows.
     Rates and p, q are fractions; every field has its default, so a partial state is read."""
 
     model_config = ConfigDict(extra="forbid")

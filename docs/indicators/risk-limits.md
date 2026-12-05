@@ -13,14 +13,14 @@ The model decides what to trade. The limits decide how much money an entry may g
 enter at all. They act on **new entries only**: a position already held is never cut, and an exit is never blocked.
 Every cut is counted and written in the journal. Nothing is cut silently.
 
-The same rules size the **recommended portfolio** under a profile's board ("how would 100,000 split over these five
-tickets?") and gate a live account's entries. The first is a plan, the second is what happens.
+The same rules size the **Capital split** under a profile's recommendations ("how would 100,000 split over these
+five recommendations?") and gate a live account's entries. The first is a plan, the second is what happens.
 
 ## Formula
 
 ### The weights
 
-An entry asks for a share $w$ of the equity. With $N$ the number of symbols the account (or the board's five tickets)
+An entry asks for a share $w$ of the equity. With $N$ the number of symbols the account (or the five recommendations)
 trades:
 
 $$
@@ -31,7 +31,7 @@ $$
 
 | Symbol | Meaning | Units / typical range |
 |---|---|---|
-| $N$ | the number of symbols: 5 on a board, the number of sleeves (symbols of every model) in an account | 5 on a board |
+| $N$ | the number of symbols: 5 for the recommendations, the number of sleeves (symbols of every model) in an account | 5 for the recommendations |
 | $\tau$ | the target volatility of **Risk parity** (**Target volatility %**) | 10 % a year at first |
 | $\sigma_i$ | the volatility forecast a year of symbol $i$ at the close before the entry (a HAR forecast); none yet: no allocation | 10 % to 60 % a year |
 | $W_m$ | **Fixed**: the weight of model $m$, in % of the equity; the weights add up to 100 % at most | 0 to 100 |
@@ -105,10 +105,10 @@ A new account starts with its profile's limits. Each can be turned off in the st
 
 ## Worked example
 
-### The recommended portfolio
+### Capital split
 
-A Swing board with 100,000 dollars. Four of its five tickets leave a position (A, B, C, D); the fifth has nothing to
-do. The limits are Swing's: exposure 100 %, 25 % a symbol, 10 positions.
+A Swing model's recommendations with 100,000 dollars. Four of its five recommendations leave a position (A, B, C, D);
+the fifth has nothing to do. The limits are Swing's: exposure 100 %, 25 % a symbol, 10 positions.
 
 **Equal.** A fifth each, $w = 1/5 = 20\,\%$: 20,000 dollars each, 80,000 in all, **cash left 20,000**. No limit cuts.
 
@@ -122,12 +122,12 @@ do. The limits are Swing's: exposure 100 %, 25 % a symbol, 10 positions.
 | D | 40 % | 5.0 % | 5,000 | 5,000 | |
 
 **Cash left 43,333** of 100,000. A calm symbol gets more than a wild one, until the per-symbol limit cuts it. The
-divisor stays 5 even though four tickets hold: the fifth's share is cash.
+divisor stays 5 even though four recommendations hold: the fifth's share is cash.
 
-**The exposure limit.** If all five tickets had $\sigma = 5\,\%$, each would ask 40,000. The per-symbol limit trims each
-to 25,000 (125,000 in all). The exposure room is 100,000, so each is scaled by $100{,}000 / 125{,}000 = 0.8$ to
-20,000. The **Cut by** column says "per-symbol limit": it names the first limit that cut the entry, and the amount is
-after all of them.
+**The exposure limit.** If all five recommendations had $\sigma = 5\,\%$, each would ask 40,000. The per-symbol limit
+trims each to 25,000 (125,000 in all). The exposure room is 100,000, so each is scaled by
+$100{,}000 / 125{,}000 = 0.8$ to 20,000. The **Cut by** column says "per-symbol limit": it names the first limit that
+cut the entry, and the amount is after all of them.
 
 ### An account's entries
 
@@ -157,7 +157,7 @@ switch trips. A `kill` row is written with that drawdown, each sleeve exits at i
   positions, today's change, the fall from the peak, and how many entries were blocked or trimmed, by limit.
 - **A `block` row** in the journal names the limit and the dollars asked and given. A given of 0 is "blocked"; a
   given above 0 is "trimmed". A daily loss `stop` row shows the day's change.
-- **Cut by** on the board is the same idea for a plan: the limit that cut a ticket's share.
+- **Cut by** on the **Capital split** is the same idea for a plan: the limit that cut a recommendation's share.
 - **The kill switch is for good.** After it the account enters nothing and holds nothing. It cannot be paused or
   resumed. **Reset** retires it (it stays in the history) and starts a new account; **Retire** ends it.
 - **Notes.** A daily loss stop and the kill switch each make a note, shown as a message and, with the page hidden,
@@ -216,7 +216,7 @@ starting capital: an account that falls from its start is killed at $(1 - K/100)
   later.
 - **A kill ends the account.** There is no way back but a new account, and the new one starts flat with no memory of
   the old one's peak.
-- **The portfolio on the board is a plan.** It does not look at the positions you hold elsewhere, and it uses the
+- **The Capital split is a plan.** It does not look at the positions you hold elsewhere, and it uses the
   profile's default limits, not an account's edited ones.
 - **Weights are not a forecast.** Risk parity assumes the volatility forecast is right; a forecast a year is
   uncertain ([Realized volatility](learn:realized-volatility)).

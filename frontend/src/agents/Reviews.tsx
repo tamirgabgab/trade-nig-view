@@ -83,8 +83,8 @@ export function Reviews() {
           {last !== undefined && `Last review ${agoText(last.made_at, now)}. `}
           Claude reads the profile&apos;s live account, the portfolios with its models and its
           forward paper agents since the last review, their forward results, the reconciliation and
-          the board; never symbols, dates or the holdout. It changes nothing; its hypotheses are
-          walked forward and counted as the profile&apos;s trials.
+          the recommendations; never symbols, dates or the holdout. It changes nothing; its
+          hypotheses are walked forward and counted as the profile&apos;s trials.
         </p>
         {info.data?.enabled === false && <ClaudeOff to="review the records" />}
         {pending && (

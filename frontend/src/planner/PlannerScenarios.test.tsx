@@ -1,9 +1,10 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { TaxPresets } from '../api/planner.ts';
-import { sanitizeHome, usePlannerHomeStore } from '../store/plannerHomeStore.ts';
-import { sanitizePersisted, usePlannerStore } from '../store/plannerStore.ts';
+import { DEFAULT_HOME, sanitizeHome, usePlannerHomeStore } from '../store/plannerHomeStore.ts';
+import { DEFAULT_FORM, sanitizePersisted, usePlannerStore } from '../store/plannerStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import { TAX_PRESETS } from '../test/plannerHomeBody.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { PlannerScenarios } from './PlannerScenarios.tsx';
@@ -119,6 +120,47 @@ describe('PlannerScenarios', () => {
     expect(usePlannerHomeStore.getState().home.price).toBe(4_444_444);
     // Its name is ready for saving it again after a change.
     expect(screen.getByRole('textbox', { name: 'Scenario name' })).toHaveValue('Haifa');
+    // Undo puts back what the tabs held before it (UX7), and starts their results again.
+    const loads = usePlannerStore.getState().loads;
+    act(() => {
+      useUiStore.getState().toast?.action?.run();
+    });
+    expect(usePlannerStore.getState().form.end).not.toBe('2033-03-03');
+    expect(usePlannerHomeStore.getState().home.price).not.toBe(4_444_444);
+    expect(usePlannerStore.getState().loads).toBe(loads + 1);
+  });
+
+  it('loads one option of a scenario as option B, option A as it is (UX7)', async () => {
+    const user = userEvent.setup();
+    // Saved apart: option B of "Haifa" holds an apartment of 3,333,333 and its own end.
+    usePlannerStore.setState({ same: false, other: { ...DEFAULT_FORM, end: '2030-03-03' } });
+    usePlannerHomeStore.setState({ other: { ...DEFAULT_HOME, price: 3_333_333 } });
+    usePlannerStore.getState().setContents('b', { home: true });
+    const state = captureScenario(PRESETS);
+    usePlannerStore.setState({ ...sanitizePersisted(null) });
+    usePlannerHomeStore.setState({ ...sanitizeHome(null) });
+    usePlannerHomeStore.getState().update({ price: 1_111_111 });
+    backend({ Haifa: { revision: 1, state } });
+    renderWithQuery(<PlannerScenarios />);
+    await user.selectOptions(
+      await screen.findByRole('combobox', { name: 'Saved scenario' }),
+      'Haifa',
+    );
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Its option to load as B' }),
+      'Option B',
+    );
+    await user.click(screen.getByRole('button', { name: 'Load as option B' }));
+    await screen.findByText('Loaded “Haifa” option B as option B');
+    const market = usePlannerStore.getState();
+    const homes = usePlannerHomeStore.getState();
+    expect([market.same, market.slot, market.other.end, market.contents.b.home]).toEqual([
+      false,
+      'a',
+      '2030-03-03',
+      true,
+    ]);
+    expect([homes.home.price, homes.other.price]).toEqual([1_111_111, 3_333_333]);
   });
 
   it('deletes only after the name is confirmed, and says why a load failed', async () => {

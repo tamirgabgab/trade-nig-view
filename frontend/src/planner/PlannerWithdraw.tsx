@@ -45,6 +45,7 @@ import {
 } from './plannerProblem.tsx';
 import { datesIn } from '../components/calendar.ts';
 import { Button } from '../components/Button.tsx';
+import { Card } from '../components/Card.tsx';
 
 const RETURNS = [
   ['mix', 'The Market tab’s mix'],
@@ -76,7 +77,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
   const [status, setStatus] = useState<'idle' | 'running' | 'studying' | 'simulating'>('idle');
   const running = status !== 'idle';
   // Both phases run for seconds: in the background, with their progress (M8).
-  const job = useJob();
+  const job = useJob('planner:withdraw', 'Withdraw', 'withdraw');
   // What was run, with the rule it was run under: a later edit must not relabel it. One study
   // at a time beside the plan: the starts of history, or simulated worlds.
   const [shown, setShown] = useState<{
@@ -164,8 +165,10 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
               ? { kind: next, settings, form }
               : null,
         });
+        job.finish(true);
       })
       .catch((cause: unknown) => {
+        job.finish(false);
         // Cancelled: the results on screen stay.
         if (isStopped(cause)) return;
         setFailed({ problem: problemOf(cause), settings, form });
@@ -216,8 +219,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
       >
         <h1 className={styles.title}>Planner: withdrawals</h1>
         <PlannerSlot />
-        <fieldset className={styles.section}>
-          <legend>The account</legend>
+        <Card title="The account" className={styles.section}>
           <div className={styles.grid}>
             <PlannerSelect
               className={styles.wide}
@@ -231,10 +233,8 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
           </div>
           {fromPlan && (
             <p className={styles.note}>
-              The withdrawals start on {datesIn(form.end)}, the day the Market tab’s plan ends. Its
-              deposits ({mixLabel(form)}, with its fees and taxes) are the lots, so the capital and
-              its cost are not typed. Sales take the oldest lot first within each asset, each lot
-              taxed on its own: no bounds.
+              The withdrawals start on {datesIn(form.end)}, the day the Market tab’s plan ends; its
+              deposits ({mixLabel(form)}) are the lots, oldest sold first.
             </p>
           )}
           {fromPlan && (
@@ -300,15 +300,14 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
               </div>
               <p className={styles.note}>
                 {assumed
-                  ? 'The Market tab’s mix is not used: the account grows by the assumed return (an effective yearly rate in shekels, the same every month), with the Market tab’s fees and taxes.'
-                  : `Runs ${whose}: ${mixLabel(form)}, with its fees and taxes, over history from the start day.`}{' '}
-                The cost share is the part of the capital that was paid for it; the rest is gain,
-                taxed when sold. The results add the plan at 0% and at 100%.
+                  ? 'The account grows by the assumed return, with the Market tab’s fees and taxes; its mix is not used.'
+                  : `Runs ${whose}: ${mixLabel(form)}, with its fees and taxes.`}{' '}
+                The cost share is the part of the capital that was paid for it.
               </p>
             </>
           )}
           <PlannerLearn page="cost-basis">The cost of what is sold</PlannerLearn>
-        </fieldset>
+        </Card>
         {/* Two phases hold no apartment: hidden, and kept as it was for when the box is unticked. */}
         <div hidden={retire}>
           <PlannerWithdrawHome
@@ -320,8 +319,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
             }}
           />
         </div>
-        <fieldset className={styles.section}>
-          <legend>The withdrawals</legend>
+        <Card title="The withdrawals" className={styles.section}>
           <div className={styles.grid}>
             {!fromPlan && (
               <label>
@@ -402,13 +400,13 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
           </div>
           <p className={styles.note}>
             {fixed
-              ? 'The amount is net of the tax and the costs, in shekels of the first day; the first is a month after the start. Ticked, the box keeps its buying power (the Market tab’s inflation).'
-              : 'A twelfth of the percent is sold every month, the first a month after the start. The income is the sale net of the tax and the costs, so it moves with the market. The withdrawals alone never empty the account; a fee larger than what is left can.'}
+              ? 'The amount is net of the tax and the costs, in shekels of the first day; the first is a month after the start.'
+              : 'A twelfth of the percent is sold every month, the first a month after the start. The withdrawals alone never empty the account; a fee larger than what is left can.'}
           </p>
           <PlannerLearn page="withdrawals">
             Withdrawals: what is left, and for how long
           </PlannerLearn>
-        </fieldset>
+        </Card>
         <PlannerWithdrawManyForm
           many={settings.many}
           set={(changes) => {
@@ -451,8 +449,11 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
       <div className={styles.results} aria-live="polite" aria-busy={running}>
         {error !== null && (
           <PlannerError
-            problem={error}
-            shown={fromPlan ? ['withdraw_years'] : ['withdraw_start', 'withdraw_years']}
+            // From the plan, the first day has no input here: the message alone.
+            problem={
+              fromPlan && error.field === 'withdraw_start' ? { message: error.message } : error
+            }
+            shown={['withdraw_start', 'withdraw_years']}
           />
         )}
         {shown === null && (

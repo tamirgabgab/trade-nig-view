@@ -59,7 +59,17 @@ export async function runJob<T>(
   request: unknown,
   result: string,
   parse: (body: unknown) => T,
-  { onProgress, signal }: JobWatch = {},
+  watch: JobWatch = {},
+): Promise<T> {
+  return follow(start, request, result, parse, watch);
+}
+
+async function follow<T>(
+  start: string,
+  request: unknown,
+  result: string,
+  parse: (body: unknown) => T,
+  { onProgress, signal }: JobWatch,
 ): Promise<T> {
   // Not aborted with the request: a job the server started must be stopped by its id.
   let job = await apiPost(start, request, parseJob);

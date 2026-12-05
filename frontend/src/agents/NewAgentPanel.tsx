@@ -14,6 +14,7 @@ import styles from './Agents.module.css';
 import { LimitsFields } from './LimitsFields.tsx';
 import { WeightingFields, type Weighting } from './WeightingFields.tsx';
 import { Button } from '../components/Button.tsx';
+import { useEscape } from '../components/useEscape.ts';
 import { heldBy } from '../components/useHeldSubmit.ts';
 
 type Mode = 'replay' | 'forward';
@@ -39,6 +40,7 @@ export function NewAgentPanel({
 }) {
   const saved = useStrategyCatalog().data?.saved ?? [];
   const [name, setName] = useState('');
+  useEscape(onClose, 'agents');
   const [models, setModels] = useState<Chosen[]>([]);
   const [weights, setWeights] = useState<Record<string, number>>({});
   const [weighting, setWeighting] = useState<Weighting>('equal');

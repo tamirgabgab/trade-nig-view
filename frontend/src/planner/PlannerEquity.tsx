@@ -14,6 +14,7 @@ import {
   useEquityStore,
   yearSalary,
 } from '../store/equityStore.ts';
+import { Card } from '../components/Card.tsx';
 import styles from './Planner.module.css';
 import { PlannerEquityStock } from './PlannerEquityStock.tsx';
 import { PlannerField } from './PlannerField.tsx';
@@ -54,8 +55,7 @@ export function PlannerEquity({ hidden }: { hidden: boolean }) {
     <div className={styles.page} role="tabpanel" aria-label="Equity" hidden={hidden}>
       <div className={styles.form}>
         <h1 className={styles.title}>Planner: employee equity</h1>
-        <fieldset className={styles.section}>
-          <legend>The employer’s stock</legend>
+        <Card title="The employer’s stock" className={styles.section}>
           <p className={styles.note}>
             The chart and the watchlist mark these symbols. One for each plan; they may be the same
             one. A watchlist row’s menu sets them too.
@@ -69,9 +69,8 @@ export function PlannerEquity({ hidden }: { hidden: boolean }) {
               <option key={symbol} value={symbol} />
             ))}
           </datalist>
-        </fieldset>
-        <fieldset className={styles.section}>
-          <legend>Salary</legend>
+        </Card>
+        <Card title="Salary" className={styles.section}>
           <p className={styles.note}>
             The gross salary is taken as the taxable income: pension deposits and their credits are
             left out.
@@ -111,9 +110,8 @@ export function PlannerEquity({ hidden }: { hidden: boolean }) {
               }}
             />
           </div>
-        </fieldset>
-        <fieldset className={styles.section}>
-          <legend>The year’s tax</legend>
+        </Card>
+        <Card title="The year’s tax" className={styles.section}>
           <div className={styles.grid}>
             <PlannerSelect
               label="Tax year"
@@ -149,7 +147,7 @@ export function PlannerEquity({ hidden }: { hidden: boolean }) {
               )}
             </>
           )}
-        </fieldset>
+        </Card>
       </div>
     </div>
   );

@@ -5226,7 +5226,7 @@ export interface components {
         };
         /**
          * EquityCompareSettings
-         * @description The chart's Equity compare panel (ES3a, ADR 0108): t0, its terms and what it shows.
+         * @description The chart's Equity compare panel (ES3a, ADR 0109): t0, its terms and what it shows.
          *     Rates and p, q are fractions; every field has its default, so a partial state is read.
          */
         EquityCompareSettings: {
@@ -12585,6 +12585,12 @@ export interface components {
             kind: string;
             /** Profile */
             profile: string;
+            /**
+             * Model
+             * @description Saved from a leaderboard (a model), not written by hand
+             * @default false
+             */
+            model: boolean;
         };
         /** StrategyUpdate */
         StrategyUpdate: {

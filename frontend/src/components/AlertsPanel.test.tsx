@@ -70,7 +70,7 @@ describe('AlertsPanel', () => {
       expect(useUiStore.getState().toast?.message).toBe('Deleted alert: AAPL crossing up 200');
     });
     expect(calls.at(-1)?.method).toBe('DELETE');
-    useUiStore.getState().toast?.undo?.();
+    useUiStore.getState().toast?.action?.run();
     await waitFor(() => {
       expect(calls.at(-1)).toEqual({
         method: 'POST',

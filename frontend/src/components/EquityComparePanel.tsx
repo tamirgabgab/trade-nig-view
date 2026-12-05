@@ -29,7 +29,7 @@ import { useWorkspaceStore } from '../store/workspaceStore.ts';
 const day = (seconds: number) => new Date(seconds * 1000).toISOString().slice(0, 10);
 
 /**
- * The Equity compare tab (ES3a, ADR 0108): a regular buyer, an ESPP buyer and an RSU holder from
+ * The Equity compare tab (ES3a, ADR 0109): a regular buyer, an ESPP buyer and an RSU holder from
  * one day picked on the chart, under section 102 (every rule not verified until ES7). The chart
  * shows the marks and the gain pane; this panel holds the terms and the card at the crosshair.
  */

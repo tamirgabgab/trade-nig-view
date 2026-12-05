@@ -23,6 +23,7 @@ import {
   type Slot,
   type WithdrawSettings,
 } from '../store/plannerStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
 
 /** 2 (K4): option B's apartment is sold on its own "Sold on"; version 1 sold it on A's. */
 const VERSION = 2;
@@ -120,4 +121,51 @@ export function applyScenario(state: ScenarioState): void {
     compare: state.compare,
   }));
   usePlannerHomeStore.setState({ slot: 'a', home: state.home.a, other: state.home.b });
+}
+
+/**
+ * One option of a saved scenario as option B (UX7): option A stays as it is on screen, now with
+ * forms of its own apart from B, and B takes the chosen option's forms and what it holds.
+ */
+export function applyAsOptionB(state: ScenarioState, from: Slot): void {
+  const market = usePlannerStore.getState();
+  const forms = linked(market.same, formsOf(market));
+  const plans = linked(market.same, withdrawsOf(market));
+  const homes = linked(market.same, homesOf(usePlannerHomeStore.getState()));
+  usePlannerStore.setState((s) => ({
+    loads: s.loads + 1,
+    same: false,
+    slot: 'a',
+    form: forms.a,
+    other: state.market[from],
+    withdraw: plans.a,
+    withdrawOther: state.withdraw?.[from] ?? plans.b,
+    contents: { ...s.contents, b: state.contents[from] },
+  }));
+  usePlannerHomeStore.setState({ slot: 'a', home: homes.a, other: state.home[from] });
+}
+
+/**
+ * The tabs' inputs as they are, and how to put them back (UX7: Undo after Reset inputs or Load
+ * scenario). `fresh` starts the tabs' results again, as a load does: they were of other inputs.
+ */
+export function plannerSnapshot(): (fresh?: boolean) => void {
+  const { same, slot, form, other, withdraw, withdrawOther, contents, compare } =
+    usePlannerStore.getState();
+  const homes = usePlannerHomeStore.getState();
+  const home = { slot: homes.slot, home: homes.home, other: homes.other };
+  return (fresh = false) => {
+    usePlannerStore.setState((s) => ({
+      ...{ same, slot, form, other, withdraw, withdrawOther, contents, compare },
+      loads: s.loads + (fresh ? 1 : 0),
+    }));
+    usePlannerHomeStore.setState(home);
+  };
+}
+
+/** Makes a change to the tabs' inputs, with a toast that undoes it. */
+export function undoable(message: string, change: () => void): void {
+  const restore = plannerSnapshot();
+  change();
+  useUiStore.getState().showToast(message, restore);
 }

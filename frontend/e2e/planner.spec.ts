@@ -244,7 +244,7 @@ test('planner: a rate and inflation scenario in every tab, and Compare with and 
   await planner.getByLabel('Convert dollar assets by the USD/ILS rate').uncheck();
   const market = planner.getByRole('tabpanel', { name: 'Market' });
   // The first step starts from today's values: the E2E rate is 0.25%, its CPI 0.2% a month.
-  await market.getByLabel('Use a rate and inflation scenario').check();
+  await market.getByLabel('Use a rate path').check();
   await expect(market.getByLabel('Step 1 rate %')).toHaveValue('0.25');
   await expect(market.getByLabel('Step 1 inflation %')).toHaveValue('2.4');
   await market.getByRole('button', { name: 'Add a step' }).click();
@@ -262,12 +262,13 @@ test('planner: a rate and inflation scenario in every tab, and Compare with and 
   const compare = planner.getByRole('tabpanel', { name: 'Compare' });
   await compare.getByRole('button', { name: 'Compare', exact: true }).click();
   const effect = compare.getByRole('region', {
-    name: 'With and without the rate and inflation scenario',
+    name: 'With and without the rate path',
+    exact: true,
   });
-  const table = effect.getByRole('table', { name: 'With and without the scenario' });
+  const table = effect.getByRole('table', { name: 'Results with and without the rate path' });
   await expect(table.getByRole('row')).toHaveCount(5);
   await expect(
-    effect.getByText(/^Without the scenario: assumed inflation of 2.5% a year/),
+    effect.getByText(/^Without the rate path: assumed inflation of 2.5% a year/),
   ).toBeVisible();
   await expect(
     effect.getByRole('img', {
@@ -280,7 +281,7 @@ test('planner: a rate and inflation scenario in every tab, and Compare with and 
 
   // A period of history moved to the plan's start: 2008 to 2018, its rates as they were.
   await planner.getByRole('tab', { name: 'Market' }).click();
-  await market.getByRole('combobox', { name: 'Scenario' }).selectOption('period');
+  await market.getByRole('combobox', { name: 'Path' }).selectOption('period');
   await market.getByLabel('Period from').fill('2008-01');
   await planner.getByRole('tab', { name: 'Compare' }).click();
   await compare.getByRole('button', { name: 'Compare', exact: true }).click();
@@ -428,7 +429,7 @@ test('planner: two options of their own, a saved scenario and a CSV file', async
   await planner.getByRole('tab', { name: 'Apartment' }).click();
   await home.getByLabel('Price ₪').fill('1234567');
   await planner.getByRole('tab', { name: 'Compare' }).click();
-  await compare.getByLabel('Saved scenario').selectOption('Two apartments');
+  await compare.getByRole('combobox', { name: 'Saved scenario' }).selectOption('Two apartments');
   await compare.getByRole('button', { name: 'Load scenario' }).click();
   await expect(compare.getByRole('status')).toContainText('Loaded “Two apartments”');
   await planner.getByRole('tab', { name: 'Apartment' }).click();
@@ -439,10 +440,9 @@ test('planner: two options of their own, a saved scenario and a CSV file', async
   await page.reload();
   await page.getByRole('button', { name: 'Planner', exact: true }).click();
   await planner.getByRole('tab', { name: 'Compare' }).click();
-  await expect(compare.getByLabel('Saved scenario').getByRole('option')).toHaveText([
-    'Choose…',
-    'Two apartments',
-  ]);
+  await expect(
+    compare.getByRole('combobox', { name: 'Saved scenario' }).getByRole('option'),
+  ).toHaveText(['Choose…', 'Two apartments']);
 
   // The exit months as a file: raw numbers, a row a month checked.
   await compare.getByRole('button', { name: 'Compare', exact: true }).click();
@@ -462,7 +462,7 @@ test('planner: two options of their own, a saved scenario and a CSV file', async
   expect(lines).toHaveLength(61);
   expect(lines[60]).toMatch(/^120,2025-01-15,\d+\.?\d*,\d+\.?\d*,/);
 
-  await compare.getByLabel('Saved scenario').selectOption('Two apartments');
+  await compare.getByRole('combobox', { name: 'Saved scenario' }).selectOption('Two apartments');
   await compare.getByRole('button', { name: 'Delete scenario' }).click();
   await compare.getByRole('button', { name: 'Delete “Two apartments”' }).click();
   await expect(compare.getByText('No saved scenario yet.')).toBeVisible();

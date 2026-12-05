@@ -55,7 +55,8 @@ def historical_anchor(macro: Macro, days: IntArray) -> FloatArray:
     if days[0] < series.days[0]:
         raise PlanError(
             f"The Bank of Israel rate starts on {_date(series.days[0])}: start later, "
-            "or assume a rate"
+            "or assume a rate",
+            "home_start",
         )
     index = np.searchsorted(series.days, days, side="right") - 1
     return series.values[index] / 100.0
@@ -80,7 +81,8 @@ def historical_values(macro: Macro, series_id: str, days: IntArray) -> FloatArra
     if days[0] < first or days[-1] > last:
         raise PlanError(
             f"The index '{series_id}' covers {_date(first)} to {_date(last)}: "
-            "move the purchase or the sale inside it, or assume the appreciation"
+            "move the purchase or the sale inside it, or assume the appreciation",
+            "home_start",
         )
     return np.exp(np.interp(days, series.days, np.log(series.values)))
 
@@ -129,7 +131,9 @@ def home_series(
         """The plan runs past the published data (``last`` is its last day)."""
         if days[held] > last + MONTH_DAYS:
             if strict:
-                raise PlanError(f"The {what} is published until {_date(last)}: end by then")
+                raise PlanError(
+                    f"The {what} is published until {_date(last)}: end by then", "home_end"
+                )
             warnings.append(f"After the last published {what} it is held flat")
         elif in_schedule and days[-1] > last + MONTH_DAYS:
             # A scenario's path stops where its period does (a period must reach the sale).

@@ -799,8 +799,8 @@ no number moves.
 - [x] UX4 — Numbers, dates and colour: one formatter, DD/MM/YYYY everywhere, P&L tones, a correlation palette
 - [x] UX5 — Pages and the shell: page headers, view names, pages keep their state, the width used, the palette on
   every view, a root error boundary
-- [ ] UX6 — From a model to an account: links after a save, empty states with a way on, the renames
-- [ ] UX7 — The Planner: cards, errors that lead to the field, undo, Compare with saved scenarios
+- [x] UX6 — From a model to an account: links after a save, empty states with a way on, the renames
+- [x] UX7 — The Planner: cards, errors that lead to the field, undo, Compare with saved scenarios
 - [ ] UX8 — The Strategy workspace in sections; results and drafts kept across a reload
 - [ ] UX9 — Links and the keyboard: hash routes and Back, one Tabs component, skip links
 - [ ] UX10 — Type, tables and charts: type roles, sticky headers, units in headers
@@ -837,7 +837,7 @@ capital gain, everything work income on a sale before the trustee period).
   the year's tax through `/api/planner/income-tax`)
 - [x] ES3a — Employee equity on the chart: the `espp_price` indicator (the rolling lookback price, the RSU's
   30-day line) and a panel comparing a regular buyer, an ESPP buyer and an RSU holder from one day, gross and net
-  (2026-12-05, ADR 0108)
+  (2026-12-05, ADR 0109)
 - [ ] ES3b — Many tickers: the same comparison over a list, a watchlist or the employer's stocks, one day or every
   purchase day of N years
 - [ ] ES3c — The sweep: the purchase day, the holding, the marginal rate or the vesting stepped; a histogram for

@@ -145,7 +145,8 @@ back to 2016 and the order flow need **Start backfill** and Alpaca.
 - **The status line:** what is downloading now, or why nothing is (offline, no Alpaca, another backfill running,
   nothing left), and the share of the intraday history since 2016 already there.
 - **Start backfill** / **Pause backfill** (with Alpaca) and the free disk space. The state survives a restart: a
-  running backfill resumes where it stopped.
+  running backfill resumes where it stopped. While it downloads, the top bar shows a **Backfill** chip with its share
+  done ([The right end of the toolbar](learn:guide-chart#the-right-end-of-the-toolbar)); a click opens this tab.
 - **Backfill by symbol:** a row per symbol of the universe.
   - **The symbol:** a click charts it; its tooltip says whether it is downloading (`↓`), complete, queued, not
     started or failed.

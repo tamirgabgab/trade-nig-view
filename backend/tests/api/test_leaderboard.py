@@ -187,6 +187,10 @@ def test_a_planted_edge_is_found_and_saves_as_v1_then_v2(  # noqa: PLR0915 - one
     assert name == f"Long-term — v1 · {side}"  # it beats buy-and-hold: no mark
     document = client.get(f"/api/strategies/{name}").json()
     strategy = document["strategy"]
+    # UX6: the catalog tells a model from a strategy written by hand.
+    assert {s["name"]: s["model"] for s in client.get("/api/strategies").json()["saved"]} == {
+        name: True
+    }
     # AG0: the data it was chosen on, as a field, not only in its description.
     model = document["model"]
     assert (model["data_until"], model["symbols"], model["holdout_from"]) == (

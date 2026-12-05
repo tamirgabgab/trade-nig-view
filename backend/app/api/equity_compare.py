@@ -1,5 +1,5 @@
 """``/api/planner/equity-compare`` - a regular buyer, an ESPP buyer and an RSU holder from one bar
-of a symbol's chart (ES3a, ADR 0108): ``espp_price`` gives :math:`E_0` and :math:`A`, and
+of a symbol's chart (ES3a, ADR 0109): ``espp_price`` gives :math:`E_0` and :math:`A`, and
 ``app.planner.equity_compare`` follows the three from there."""
 
 from __future__ import annotations

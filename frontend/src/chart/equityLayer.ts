@@ -1,5 +1,5 @@
 /**
- * The Equity compare panel's marks (ES3a, ADR 0108), by bar index of the chart's bars: the
+ * The Equity compare panel's marks (ES3a, ADR 0109), by bar index of the chart's bars: the
  * purchase ("Buy"), the lookback window shaded with the bar that set the ESPP price ringed, the
  * vest and the 24 months' dates, the costs from the purchase on, and the break-even lines (a step
  * that drops on the 24 months' date). One series primitive over the bars; the gain pane gets one

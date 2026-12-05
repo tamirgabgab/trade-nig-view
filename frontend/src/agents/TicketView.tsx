@@ -75,7 +75,8 @@ function forwardText(f: { account: string; symbol: SymbolForward | null } | null
 
 /** The meta-label filter's line (AG6): take or pass on, at what P(earn), or why there is none. */
 function filterText(f: TicketFilter): string {
-  if (f.status === 'computing') return 'Its trades are being walked: the card below the board';
+  if (f.status === 'computing')
+    return 'Its trades are being walked: the card below the recommendations';
   if (f.status === 'failed') return `None: ${f.note ?? 'no record'}`;
   if (f.model == null || f.model === 'none' || f.p == null) return `No filter: ${f.note ?? ''}`;
   const why = `P(earn) ${format(f.p, 'fraction')}, ${MODELS[f.model]}, EPV ${format(f.epv ?? 0, 'number')}`;

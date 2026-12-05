@@ -8,6 +8,7 @@ interface PlannerSelectProps<T extends string> {
   options: readonly (readonly [T, string])[];
   disabled?: boolean;
   className?: string | undefined;
+  id?: string | undefined;
   onChange: (value: T) => void;
 }
 
@@ -19,12 +20,14 @@ export function PlannerSelect<T extends string>({
   options,
   disabled = false,
   className,
+  id,
   onChange,
 }: PlannerSelectProps<T>) {
   return (
     <label className={className}>
       {text ?? label}
       <select
+        id={id}
         className={panel.control}
         aria-label={label}
         value={value}

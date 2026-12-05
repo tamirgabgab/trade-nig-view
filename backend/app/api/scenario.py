@@ -296,6 +296,14 @@ class StudyResponse(BaseModel):
     warnings: list[str]
 
 
+def compare_error(exc: PlanError) -> InvalidPlanError:
+    """The error with its input only when that is an option's (``a.`` or ``b.``) or what the
+    options contain: the comparison derives its dates, so a market account's ``sell`` is not one."""
+    field = exc.field
+    keep = field is not None and (field == "contents" or field[1:2] == ".")
+    return InvalidPlanError(str(exc), field if keep else None)
+
+
 def scenario_spec(
     body: ScenarioRequest, service: BarService, macro: Macro, universe: Universe
 ) -> tuple[ScenarioSpec, list[str], list[FxSeries | None]]:
@@ -315,12 +323,18 @@ def scenario_spec(
         )
     ]
     if not starts:
-        raise PlanError("There is nothing to compare: neither option has an apartment or a deposit")
-    for option in (body.x, body.y):
+        raise PlanError(
+            "There is nothing to compare: neither option has an apartment or a deposit", "contents"
+        )
+    for letter, option in zip("ab", (body.x, body.y), strict=True):
         if option.sold_on is not None and (option.home is None or option.sold_on > body.end):
             raise PlanError("An option's sold_on needs its apartment, and comes by the end date")
         sale = option.sold_on or body.end
-        home = None if option.home is None else home_spec(option.home, sale)
+        try:
+            home = None if option.home is None else home_spec(option.home, sale)
+        except PlanError as exc:  # the input is the option's: "b.home_equity"
+            field = None if exc.field is None else f"{letter}.{exc.field}"
+            raise PlanError(str(exc), field) from exc
         market = option.market
         if market is None:
             options.append(OptionSpec(home=home))
@@ -658,7 +672,7 @@ def run_scenario(
     try:
         return _run(body, service, MacroMemo(macro), universe)
     except PlanError as exc:
-        raise InvalidPlanError(str(exc)) from exc
+        raise compare_error(exc) from exc
 
 
 @router.post("/planner/study", response_model=StudyResponse)
@@ -673,4 +687,4 @@ def study_scenario(
     try:
         return _study(body, service, MacroMemo(macro), universe)
     except PlanError as exc:
-        raise InvalidPlanError(str(exc)) from exc
+        raise compare_error(exc) from exc

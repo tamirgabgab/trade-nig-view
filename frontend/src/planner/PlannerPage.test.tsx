@@ -4,11 +4,13 @@ import userEvent from '@testing-library/user-event';
 import { sanitizeHome, usePlannerHomeStore } from '../store/plannerHomeStore.ts';
 import { sanitizePersisted, usePlannerStore } from '../store/plannerStore.ts';
 import { HOME_RESULT, TAX_PRESETS } from '../test/plannerHomeBody.ts';
-import { renderWithQuery, stubApi } from '../test/render.tsx';
+import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
+import { useUiStore } from '../store/uiStore.ts';
 import { PlannerPage } from './PlannerPage.tsx';
 import { applyScenario, captureScenario } from './scenarioState.ts';
 
 beforeEach(() => {
+  useUiStore.setState({ pageGo: null, pageTabs: {} });
   usePlannerStore.setState({ ...sanitizePersisted(null) });
   usePlannerHomeStore.setState({ ...sanitizeHome(null) });
 });
@@ -73,5 +75,42 @@ describe('PlannerPage', () => {
     });
     expect(results()).not.toBeInTheDocument();
     expect(usePlannerStore.getState().slot).toBe('a');
+  });
+
+  it('leads a comparison’s error to its input, on the other tab and option (UX7)', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      '/api/planner/tax-presets': { body: TAX_PRESETS },
+      '/api/planner/run': () =>
+        jsonResponse(
+          {
+            status: 422,
+            detail: 'The equity cannot exceed the price',
+            code: 'invalid_plan',
+            field: 'b.home_equity',
+          },
+          422,
+        ),
+    });
+    usePlannerStore.setState({ same: false });
+    renderWithQuery(<PlannerPage className={undefined} />);
+    await user.click(screen.getByRole('tab', { name: 'Compare' }));
+    const compare = within(screen.getByRole('tabpanel', { name: 'Compare' })).getByRole('button', {
+      name: 'Compare',
+    });
+    await vi.waitFor(() => {
+      expect(compare).toBeEnabled();
+    });
+    await user.click(compare);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The equity cannot exceed the price',
+    );
+    await user.click(screen.getByRole('button', { name: 'Go to the field (option B)' }));
+    expect(screen.getByRole('tab', { name: 'Apartment' })).toHaveAttribute('aria-selected', 'true');
+    expect(usePlannerStore.getState().slot).toBe('b');
+    await vi.waitFor(() => {
+      expect(screen.getByRole('spinbutton', { name: 'Equity ₪' })).toHaveFocus();
+    });
+    expect(useUiStore.getState().view).toBe('planner');
   });
 });

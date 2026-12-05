@@ -5,6 +5,7 @@ import { usePlannerStore, type PlannerAsset } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
 import { PlannerNumber } from './PlannerNumber.tsx';
 import { Button } from '../components/Button.tsx';
+import { Card } from '../components/Card.tsx';
 
 const NEW_ASSET: PlannerAsset = { symbol: '', weight: 10, currency: 'USD', dividendYield: 0 };
 
@@ -17,8 +18,7 @@ export function PlannerAssets() {
     update({ assets: assets.map((a, i) => (i === index ? { ...a, ...changes } : a)) });
   };
   return (
-    <fieldset className={styles.section}>
-      <legend>Assets</legend>
+    <Card title="Assets" className={styles.section}>
       <table className={`${styles.rows} ${styles.assets}`}>
         <thead>
           <tr>
@@ -135,6 +135,6 @@ export function PlannerAssets() {
         />
         Convert dollar assets by the USD/ILS rate
       </label>
-    </fieldset>
+    </Card>
   );
 }

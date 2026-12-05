@@ -488,7 +488,9 @@ def withdraw(
     try:
         return _run(body, service, macro, universe)
     except PlanError as exc:
-        raise InvalidPlanError.at_field(exc) from exc
+        # Its apartment is the Withdraw tab's own: an Apartment tab input (home_*) is not it.
+        field = None if (exc.field or "").startswith("home_") else exc.field
+        raise InvalidPlanError(str(exc), field, exc.fix) from exc
 
 
 def _run(

@@ -351,7 +351,7 @@ class AgentService:
             change = None if stored is None else board_change(stored.board, board)
             if change is not None:
                 label = PROFILES[profile].label
-                notes.append(_note("board", f"{label} board changed", change, profile))
+                notes.append(_note("board", f"{label} recommendations changed", change, profile))
         return made
 
     def _read(self, profile: ProfileId) -> tuple[str | None, list[str], float]:

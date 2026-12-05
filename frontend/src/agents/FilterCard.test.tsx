@@ -127,7 +127,7 @@ describe('FilterCard (AG6)', () => {
     expect(within(refits).getAllByText('No filter: Not enough yet (12 of 50 events)')).toHaveLength(
       2,
     );
-    expect(within(refits).getByText('Now (the tickets’)')).toBeInTheDocument();
+    expect(within(refits).getByText('Now (the recommendations’)')).toBeInTheDocument();
     expect(screen.getByText('Not enough yet (12 of 100 independent outcomes)')).toBeInTheDocument();
     expect(screen.getByText('No filter')).toBeInTheDocument(); // the trade's: no model then
   });

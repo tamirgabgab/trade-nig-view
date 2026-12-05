@@ -29,7 +29,7 @@ const TABS = [
   ['trades', 'Closed trades'],
   ['journal', 'Journal'],
   ['reconciliation', 'Reconciliation'],
-  ['evaluation', 'Evaluation'],
+  ['evaluation', 'Track record'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
@@ -400,7 +400,7 @@ export function AccountDetail({
           (account.cursor != null ? (
             <EvaluationTab id={account.id} />
           ) : (
-            <p className={research.note}>Its evaluation starts with its first run.</p>
+            <p className={research.note}>Its track record starts with its first run.</p>
           ))}
       </div>
       <p className={styles.disclaimer}>

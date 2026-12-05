@@ -211,7 +211,7 @@ describe('the Watchlist section and its tabs', () => {
     expect(panel).toHaveTextContent(
       'No HAR-RV forecast to size by on 2 of 3 symbols: TEVA.TA: not a US stock; NEW: too few.',
     );
-    await userEvent.setup().click(within(panel).getByRole('tab', { name: 'Portfolio' }));
+    await userEvent.setup().click(within(panel).getByRole('tab', { name: 'All symbols together' }));
     await userEvent.setup().click(within(panel).getByRole('radio', { name: 'Risk parity' }));
     expect(panel).toHaveTextContent('by its HAR-RV forecast');
   });
@@ -281,7 +281,7 @@ describe('the Watchlist section and its tabs', () => {
     expect(names()).toEqual(['TSLA', 'AAPL', '^GSPC', 'ZZZZ']); // no Sharpe: last
     expect(panel).toHaveTextContent('4 symbols · 0.05% a fill');
 
-    await user.click(within(panel).getByRole('tab', { name: 'Portfolio' }));
+    await user.click(within(panel).getByRole('tab', { name: 'All symbols together' }));
     expect(within(panel).getByRole('img')).toHaveAccessibleName(/strategy ended at 104,000/);
     expect(panel).toHaveTextContent('3 symbols on one capital: each entry takes 1/3 of the equity');
     await user.click(within(panel).getByRole('radio', { name: 'Risk parity' }));

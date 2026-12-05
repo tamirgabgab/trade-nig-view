@@ -8,7 +8,8 @@ export interface Toast {
   /** Bumped per toast, so a new toast restarts the timer even with the same text. */
   seq: number;
   message: string;
-  undo: (() => void) | null;
+  /** The toast's one button: Undo, or Show (a long run's results, UX6). */
+  action: { label: string; run: () => void } | null;
   /** Called once the toast is on screen (an account's notes are then marked as seen). */
   shown: (() => void) | null;
 }
@@ -119,6 +120,32 @@ export interface UiState {
    *  (Esc cancels; drawing waits meanwhile). */
   equityPick: boolean;
   setEquityPick: (on: boolean) => void;
+  /** A toast with a button of its own name (Show), not Undo. */
+  showAction: (message: string, label: string, run: () => void) => void;
+  /** Numbers the intents below: never reused, so one cleared after use cannot look taken. */
+  goSeq: number;
+  /** Where Agents goes next (UX6): a tab and a model there; consumed by the tab that opens. */
+  agentsGo: AgentsGo | null;
+  openAgents: (go: Omit<AgentsGo, 'seq'>) => void;
+  /** Each page's tab on screen (UX6): a run's "done" is not toasted where it is seen. */
+  pageTabs: Partial<Record<View, string>>;
+  setPageTab: (view: View, tab: string) => void;
+  /** A page and the tab it opens on next (UX6: a run's Show, an error's field). */
+  pageGo: { seq: number; view: View; tab: string } | null;
+  openPage: (view: View, tab: string) => void;
+  /** The tab Settings opens on next (a backfill's Show: Data). */
+  settingsTab: { seq: number; tab: string } | null;
+  openSettingsOn: (tab: string) => void;
+  /** The sector Sectors › Returns opens and scrolls to (UX6), consumed once shown. */
+  sectorFocus: string | null;
+  openSector: (sector: string) => void;
+}
+
+/** Agents' next place: Recommendations on a model, or Accounts with its start panel on one. */
+export interface AgentsGo {
+  seq: number;
+  tab: 'recommendations' | 'accounts';
+  model: string;
 }
 
 /** A modal dialog is open or a page covers the chart: the chart's hotkeys stay quiet. */
@@ -214,7 +241,12 @@ export const useUiStore = create<UiState>()((set) => ({
   toast: null,
   showToast: (message, undo, shown) => {
     set((s) => ({
-      toast: { seq: (s.toast?.seq ?? 0) + 1, message, undo: undo ?? null, shown: shown ?? null },
+      toast: {
+        seq: (s.toast?.seq ?? 0) + 1,
+        message,
+        action: undo === undefined ? null : { label: 'Undo', run: undo },
+        shown: shown ?? null,
+      },
     }));
   },
   snapshot: null,
@@ -227,5 +259,40 @@ export const useUiStore = create<UiState>()((set) => ({
   equityPick: false,
   setEquityPick: (on) => {
     set({ equityPick: on });
+  },
+  showAction: (message, label, run) => {
+    set((s) => ({
+      toast: { seq: (s.toast?.seq ?? 0) + 1, message, action: { label, run }, shown: null },
+    }));
+  },
+  goSeq: 0,
+  agentsGo: null,
+  openAgents: (go) => {
+    set((s) => ({ goSeq: s.goSeq + 1, agentsGo: { ...go, seq: s.goSeq + 1 }, view: 'agents' }));
+  },
+  pageTabs: {},
+  setPageTab: (view, tab) => {
+    set((s) => (s.pageTabs[view] === tab ? s : { pageTabs: { ...s.pageTabs, [view]: tab } }));
+  },
+  pageGo: null,
+  openPage: (view, tab) => {
+    set((s) => ({ goSeq: s.goSeq + 1, pageGo: { seq: s.goSeq + 1, view, tab }, view }));
+  },
+  settingsTab: null,
+  openSettingsOn: (tab) => {
+    set((s) => ({
+      goSeq: s.goSeq + 1,
+      settingsTab: { seq: s.goSeq + 1, tab },
+      modal: 'settings',
+    }));
+  },
+  sectorFocus: null,
+  openSector: (sector) => {
+    set((s) => ({
+      sectorFocus: sector,
+      goSeq: s.goSeq + 1,
+      pageGo: { seq: s.goSeq + 1, view: 'research', tab: 'returns' },
+      view: 'research',
+    }));
   },
 }));

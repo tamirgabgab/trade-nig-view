@@ -16,6 +16,7 @@ import styles from './Agents.module.css';
 import { LimitsFields } from './LimitsFields.tsx';
 import { WeightingFields, type Weighting } from './WeightingFields.tsx';
 import { Button } from '../components/Button.tsx';
+import { useEscape } from '../components/useEscape.ts';
 import { heldBy } from '../components/useHeldSubmit.ts';
 
 /**
@@ -33,6 +34,7 @@ export function StartPortfolioPanel({
   const models = usePortfolioModels();
   const actions = useAccountActions();
   const [name, setName] = useState('');
+  useEscape(onClose, 'agents');
   const [picked, setPicked] = useState<string[]>([]);
   const [weights, setWeights] = useState<Record<string, number>>({});
   const [weighting, setWeighting] = useState<Weighting>('equal');

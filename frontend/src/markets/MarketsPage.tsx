@@ -68,8 +68,8 @@ export function MarketsPage({ className }: { className: string | undefined }) {
                 period={period}
                 onPeriod={setPeriod}
                 onChart={chart}
-                onResearch={() => {
-                  useUiStore.getState().setView('research');
+                onResearch={(sector) => {
+                  useUiStore.getState().openSector(sector);
                 }}
               />
               <div className={styles.column}>

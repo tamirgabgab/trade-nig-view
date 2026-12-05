@@ -130,13 +130,9 @@ export function PlannerWithdrawRetire({
             />
           </div>
           <p className={styles.note}>
-            Run history and Simulate repeat these deposits on every start and world, then withdraw
-            from the lots they built; each savings vehicle runs alone beside the account. Age{' '}
-            {format(atSwitch, 'number')} on the switch day. A study fund unlocks 3 years after its
-            first deposit from the retirement age (6 before it); a provident fund is taxed on its
-            real gain as a lump sum, and untaxed from 60 as an annuity. Months past the data are
-            drawn, and marked. Run is the Market tab’s plan alone, without the capital. No
-            apartment: its section is hidden while this is ticked.
+            Age {format(atSwitch, 'number')} on the switch day. Run history and Simulate repeat
+            these deposits on every start and world; months past the data are drawn, and marked. No
+            apartment while this is ticked.
           </p>
           <PlannerLearn page="retirement">Retirement in two phases</PlannerLearn>
         </>

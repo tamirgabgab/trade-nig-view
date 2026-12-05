@@ -1,4 +1,4 @@
-# ADR 0108 — Employee equity on the chart: `espp_price` and the Equity compare panel (ES3a)
+# ADR 0109 — Employee equity on the chart: `espp_price` and the Equity compare panel (ES3a)
 
 - Status: Accepted (2026-12-05).
 

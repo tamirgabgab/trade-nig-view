@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { apiPost, isRecord, type Schemas } from './client.ts';
 
 /**
- * The chart's Equity compare panel (ES3a, ADR 0108): a regular buyer, an ESPP buyer and an RSU
+ * The chart's Equity compare panel (ES3a, ADR 0109): a regular buyer, an ESPP buyer and an RSU
  * holder from one bar t0. The settings are the layout's `equity_compare` as the backend names it
  * (snake_case: the same object goes to the layout and, with the chart's symbol, to the endpoint).
  */

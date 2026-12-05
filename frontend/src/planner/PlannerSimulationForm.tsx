@@ -3,6 +3,7 @@ import { PlannerField } from './PlannerField.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
 import type { SimulationSettings } from './simulation.ts';
 import { PlannerLearn } from './PlannerLearn.tsx';
+import { Card } from '../components/Card.tsx';
 
 const METHODS: readonly (readonly [SimulationSettings['method'], string])[] = [
   ['bootstrap', 'Block bootstrap (history in blocks)'],
@@ -21,8 +22,7 @@ export function PlannerSimulationForm({ settings, onChange }: PlannerSimulationF
   };
   const modelled = settings.method === 'monte_carlo';
   return (
-    <fieldset className={styles.section}>
-      <legend>Simulation</legend>
+    <Card title="Simulation" className={styles.section}>
       <div className={styles.grid}>
         <PlannerSelect
           className={styles.wide}
@@ -126,16 +126,13 @@ export function PlannerSimulationForm({ settings, onChange }: PlannerSimulationF
         />
       </div>
       <p className={styles.note}>
-        Each world is another history. What a tab marks “historical” (apartment value, rates, CPI)
-        is cut from history in blocks, all series of a month together; what it marks “assumed” is
-        drawn from its mean and spread, whatever its “draw a path” box says. The Bank of Israel rate
-        jumps where blocks meet.{' '}
+        Each world is another history: what a tab marks “historical” is cut from history in blocks,
+        what it marks “assumed” is drawn from its mean and spread.{' '}
         {modelled
-          ? 'The market is one modelled asset in shekels, not the mix; the correlation ties an “assumed” apartment value to it. Historical series are still cut in blocks.'
-          : 'The market is the mix’s own history, in the same blocks.'}{' '}
-        The income rises with the CPI; 0 skips the payment stress.
+          ? 'The market is one modelled asset in shekels, not the mix.'
+          : 'The market is the mix’s own history.'}
       </p>
       <PlannerLearn page="simulated-worlds">Simulated worlds</PlannerLearn>
-    </fieldset>
+    </Card>
   );
 }

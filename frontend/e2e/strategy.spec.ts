@@ -461,7 +461,7 @@ test('B5: the strategy over the watchlist, its portfolio and the screener', asyn
   await expect(symbols).toContainText('AAPL');
   await page.screenshot({ path: 'test-results/strategy-watchlist.png' });
 
-  await panel.getByRole('tab', { name: 'Portfolio' }).click();
+  await panel.getByRole('tab', { name: 'All symbols together' }).click();
   await expect(panel.getByRole('img')).toHaveAccessibleName(/strategy ended at/);
   await panel.getByRole('radio', { name: 'Risk parity' }).click();
   await expect(panel).toContainText('volatility a year (by its HAR forecast');
@@ -587,7 +587,8 @@ test('B7a: a leaderboard run in the background, ranked, its top saved and opened
     .toBe('done AAPL,NVDA');
   await expect(board).toContainText('is seen only by the chosen model', { timeout: 30_000 });
   const rows = board.getByRole('table', { name: 'Leaderboard rows' });
-  await expect(rows.getByRole('row')).toHaveCount(15); // the header and 7 families x 2 sides
+  // The header, 7 families x 2 sides and the top row's detail under it (its own tables aside).
+  await expect(rows.locator(':scope > * > tr')).toHaveCount(16);
   await expect(board.getByText(/^Holdout from /)).toHaveCount(1); // the top row's, shown in full
   await rows.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'test-results/leaderboard.png' });

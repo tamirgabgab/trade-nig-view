@@ -1,5 +1,5 @@
 import { ListChecks } from 'lucide-react';
-import { useState, type KeyboardEvent } from 'react';
+import { useEffect, useState, type KeyboardEvent } from 'react';
 
 import { useAccounts, useStoredBoard } from '../api/accounts.ts';
 import { useBoard, type Board } from '../api/agents.ts';
@@ -29,22 +29,22 @@ import { EmptyState } from '../components/EmptyState.tsx';
 import { Button } from '../components/Button.tsx';
 import { Badge } from '../components/Badge.tsx';
 
+/** The Strategy tab, where a profile's leaderboard runs and saves its models. */
+function openLeaderboard() {
+  useUiStore.getState().openSidebar('strategy');
+  useUiStore.getState().setView('chart');
+}
+
 /** What a board with no ticket says: no model, no edge, or nothing to do. */
 function Empty({ board, label }: { board: Board; label: string }) {
   if (board.model === null) {
     return (
       <EmptyState
         icon={<ListChecks size={24} />}
-        action={{
-          label: 'Open the leaderboard',
-          onClick: () => {
-            useUiStore.getState().openSidebar('strategy');
-            useUiStore.getState().setView('chart');
-          },
-        }}
+        action={{ label: 'Open the leaderboard', onClick: openLeaderboard }}
       >
         No saved model for the {label} profile. Run its leaderboard in the Strategy tab and save the
-        top row: its board then shows here.
+        top row: its recommendations then show here.
       </EmptyState>
     );
   }
@@ -54,8 +54,8 @@ function Empty({ board, label }: { board: Board; label: string }) {
       <section className={styles.noEdge} aria-labelledby="no-edge">
         <h2 id="no-edge">No edge found: hold the index</h2>
         <p>
-          {board.model} does not beat buy-and-hold out of sample, so it gives no ticket. Buying and
-          holding an index fund is the plan this evidence supports.
+          {board.model} does not beat buy-and-hold out of sample, so it gives no recommendation.
+          Buying and holding an index fund is the plan this evidence supports.
         </p>
         {e && (
           <p className={styles.muted}>
@@ -64,6 +64,9 @@ function Empty({ board, label }: { board: Board; label: string }) {
             {format(e.median_dsr, 'ratio')}.
           </p>
         )}
+        <Button size="sm" onClick={openLeaderboard}>
+          Open the leaderboard
+        </Button>
       </section>
     );
   }
@@ -89,6 +92,15 @@ export function Recommendations() {
   const [asOf, setAsOf] = useState('');
   const [picked, setPicked] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  // Opened from a saved model (UX6): the board read on it; the way here is then used up.
+  const go = useUiStore((s) => s.agentsGo);
+  if (go?.tab === 'recommendations' && go.model !== model) {
+    setModel(go.model);
+    setPicked(0);
+  }
+  useEffect(() => {
+    if (go?.tab === 'recommendations') useUiStore.setState({ agentsGo: null });
+  }, [go]);
   // The scheduled board (AG2), as the service made it at the last closed bar, until a field is
   // changed or Refresh is clicked: then the board is read on request.
   const [asked, setAsked] = useState(false);
@@ -226,7 +238,7 @@ export function Recommendations() {
         )}
         {board === undefined && !query.isError && (
           <p className={research.note} role="status">
-            Reading the {label} board…
+            Reading the {label} recommendations…
           </p>
         )}
         {board !== undefined && (

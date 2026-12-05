@@ -63,7 +63,9 @@ def test_save_load_list_delete(api: TestClient) -> None:
     assert got["strategy"]["exits"]["on_opposite"] is True  # defaults filled in
     assert got["strategy"]["max_trades"] is None
     saved = api.get("/api/strategies").json()["saved"]
-    assert [(s["name"], s["kind"], s["profile"]) for s in saved] == [("Cross", "rules", "position")]
+    assert [(s["name"], s["kind"], s["profile"], s["model"]) for s in saved] == [
+        ("Cross", "rules", "position", False)
+    ]
     stale = api.put("/api/strategies/Cross", json={"revision": 0, "strategy": SMA_CROSS})
     assert stale.status_code == 409
     py = {"kind": "python", "profile": "position", "module": "breakout_weekly_trend",

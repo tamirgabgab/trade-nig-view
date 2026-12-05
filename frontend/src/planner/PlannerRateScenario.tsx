@@ -79,16 +79,16 @@ export function PlannerRateScenario() {
             turnOn(event.target.checked);
           }}
         />
-        Use a rate and inflation scenario
+        Use a rate path
       </label>
       {scenario.on && (
         <>
           <div className={styles.grid}>
             <label className={styles.wide}>
-              Scenario
+              Path
               <select
                 className={panel.control}
-                aria-label="Scenario"
+                aria-label="Path"
                 value={scenario.kind}
                 onChange={(event) => {
                   set({ kind: event.target.value === 'period' ? 'period' : 'steps' });
@@ -118,7 +118,7 @@ export function PlannerRateScenario() {
           </div>
           {scenario.kind === 'steps' && (
             <>
-              <table className={styles.rows} aria-label="Scenario steps">
+              <table className={styles.rows} aria-label="Rate path steps">
                 <thead>
                   <tr>
                     <th>From month</th>
@@ -203,13 +203,9 @@ export function PlannerRateScenario() {
             </>
           )}
           <p className={styles.note}>
-            The scenario replaces the index above and every Bank of Israel rate in every tab (prime,
-            variable and CPI-linked tracks, indexed deposits and withdrawals, the real-gain tax,
-            real values). It starts on the plan’s first day and again on each window’s; the past (an
-            apartment bought before) stays on history. Your fixed and variable rates are today’s
-            quotes: a track that is not CPI-linked moves by the scenario’s rate on its purchase day
-            less today’s. A period keeps its historical rates and must reach the plan’s end. Compare
-            shows the plan with and without it.
+            The rate path replaces the index above and every Bank of Israel rate in every tab, from
+            the plan’s first day; a period must reach the plan’s end. Compare shows the plan with
+            and without it.
           </p>
         </>
       )}

@@ -37,6 +37,10 @@ import { PlannerGuide } from './PlannerGuide.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
 import { DateField } from '../components/DateField.tsx';
 import { Button } from '../components/Button.tsx';
+import { Card } from '../components/Card.tsx';
+import { PlannerError } from './PlannerError.tsx';
+import { PlannerCompareSummary } from './PlannerCompareSummary.tsx';
+import { problemOf, type PlannerProblem } from './plannerProblem.tsx';
 
 type Status = 'idle' | 'comparing' | 'studying' | 'simulating';
 /** The names of the two options and the rents of their apartments, as a comparison ran. */
@@ -90,13 +94,13 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
   const taxes = both && linked(same, both);
   const [status, setStatus] = useState<Status>('idle');
   // A thousand worlds take seconds: in the background, with their progress (M8).
-  const job = useJob();
+  const job = useJob('planner:compare', 'Compare', 'compare');
   const [scenario, setScenario] = useState<ScenarioResult | null>(null);
   // With a rate and inflation scenario: the comparison without it, and the scenario's path.
   const [effect, setEffect] = useState<ScenarioEffect | null>(null);
   const [study, setStudy] = useState<StudyResult | null>(null);
   const [simulation, setSimulation] = useState<SimulationResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<PlannerProblem | null>(null);
   // What the results were made under: a later edit of the forms must not relabel them.
   const [shown, setShown] = useState<Shown>({
     names: ['Apartment', 'Market'],
@@ -120,12 +124,16 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
       without: withoutText(market.a.inflation),
       run: shown.run + 1,
     })
+      .then(() => {
+        job.finish(true);
+      })
       .catch((cause: unknown) => {
+        job.finish(false);
         // Cancelled: the results on screen stay.
         if (isStopped(cause)) return;
         // The plan failed: its simulation, if any, need not finish.
         job.cancel();
-        setError(cause instanceof Error ? cause.message : 'The request failed');
+        setError(problemOf(cause));
         // Never an error above the results of an earlier, different comparison.
         setScenario(null);
         setEffect(null);
@@ -141,7 +149,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
   const effectOf = (request: ScenarioRequest, one: ScenarioResult) =>
     scenarioEffect(request, one).catch((cause: unknown) => {
       const reason = cause instanceof Error ? cause.message : 'the request failed';
-      setError(`Without the rate and inflation scenario: ${reason}`);
+      setError({ message: `Without the rate path: ${reason}` });
       return null;
     });
   const compare = () => {
@@ -233,17 +241,13 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
         }}
       >
         <h1 className={styles.title}>Planner: compare two options</h1>
-        <fieldset className={styles.section}>
-          <legend>The two options</legend>
+        <Card title="The two options" className={styles.section}>
           <p className={styles.note}>
             {same
-              ? 'Both options come from the Market and Apartment tabs as they are; untick “Option B is the same as option A” there to give option B its own forms.'
+              ? 'Both options come from the Market and Apartment tabs as they are.'
               : 'Each option comes from its own Market and Apartment tabs.'}{' '}
-            Both spend the same money on the same days: what one pays beyond the other (an
-            apartment’s equity and purchase costs, then its monthly payment and owner costs less
-            rent, or a deposit), the other invests in its mix. Each apartment sells on its own “Sold
-            on”; the rest on the later sale (with no apartment, option A’s market end), and an
-            earlier sale’s net waits in its option’s mix until then.
+            Both spend the same money on the same days: what one pays beyond the other, the other
+            invests in its mix.
           </p>
           <PlannerLearn page="same-money">The same money rule</PlannerLearn>
           <div className={styles.grid}>
@@ -251,6 +255,8 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
               CONTENTS.map(([part, name]) => (
                 <label key={`${slot}:${part}`} className={styles.wide}>
                   <input
+                    // The first box is where an error about the contents leads.
+                    id={slot === 'a' && part === 'home' ? 'planner-compare-contents' : undefined}
                     type="checkbox"
                     checked={contents[slot][part]}
                     onChange={(event) => {
@@ -272,9 +278,9 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
               }}
             />
           </div>
-        </fieldset>
-        <fieldset className={styles.section}>
-          <legend>History</legend>
+          <PlannerCompareSummary same={same} contents={contents} market={market} home={homes} />
+        </Card>
+        <Card title="History" className={styles.section}>
           <div className={styles.grid}>
             <label>
               First start
@@ -328,14 +334,11 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
             </label>
           </div>
           <p className={styles.note}>
-            The plan starts on every month the data allows (empty dates: as far as it goes). The
-            apartment’s value, rates and CPI follow history only where their tab says “historical”.
-            Ticked, the box (it needs historical rates in the Apartment tab) takes your rates as
-            today’s quotes: a fixed or variable track that is not CPI-linked moves by the Bank of
-            Israel rate on the window’s purchase day less today’s.
+            The plan starts on every month the data allows (empty dates: as far as it goes). The box
+            needs historical rates in the Apartment tab.
           </p>
           <PlannerLearn page="overlapping-windows">Overlapping windows</PlannerLearn>
-        </fieldset>
+        </Card>
         <PlannerSimulationForm
           settings={settings}
           onChange={(simulation) => {
@@ -359,11 +362,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
         </div>
       </form>
       <div className={styles.results} aria-live="polite" aria-busy={status !== 'idle'}>
-        {error !== null && (
-          <p className={styles.error} role="alert">
-            {error}
-          </p>
-        )}
+        {error !== null && <PlannerError problem={error} />}
         {scenario === null && study === null && simulation === null && (
           <PlannerGuide
             answers="Two options side by side, spending the same money on the same days: an apartment, a market account, or both."

@@ -118,7 +118,7 @@ export function FilterCard({
         <p>
           A second model, refitted at each window of the walk on the trades closed before it (an
           embargo of the profile&apos;s horizon), passes on a trade where P(earn) × average win ≤ (1
-          − P(earn)) × average loss. Shown only: tickets and agents do not change.
+          − P(earn)) × average loss. Shown only: the recommendations and agents do not change.
           {!f.exact && ' Walked on the current data, not exactly as its leaderboard run.'}
         </p>
         <p role="status">
@@ -177,7 +177,9 @@ export function FilterCard({
           <tbody>
             {[...f.refits, f.current].map((r) => (
               <tr key={r.first ?? 'now'}>
-                <th scope="row">{r.first != null ? formatDay(r.first) : 'Now (the tickets’)'}</th>
+                <th scope="row">
+                  {r.first != null ? formatDay(r.first) : 'Now (the recommendations’)'}
+                </th>
                 <td>{modelText(r)}</td>
                 <td>
                   {String(r.trades)} trades: {String(r.wins)} earned, {String(r.losses)} not
@@ -191,7 +193,7 @@ export function FilterCard({
           </tbody>
         </table>
         {f.curves.length > 0 && (
-          <div className={styles.curves} aria-label="The tickets' model">
+          <div className={styles.curves} aria-label="The recommendations' model">
             {f.curves.map((c) => (
               <FeatureCurve key={c.feature} curve={c} />
             ))}

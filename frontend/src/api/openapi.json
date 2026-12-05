@@ -13563,7 +13563,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "EquityCompareSettings",
-        "description": "The chart's Equity compare panel (ES3a, ADR 0108): t0, its terms and what it shows.\nRates and p, q are fractions; every field has its default, so a partial state is read."
+        "description": "The chart's Equity compare panel (ES3a, ADR 0109): t0, its terms and what it shows.\nRates and p, q are fractions; every field has its default, so a partial state is read."
       },
       "EvaluationOut": {
         "properties": {
@@ -29797,6 +29797,12 @@
           "profile": {
             "type": "string",
             "title": "Profile"
+          },
+          "model": {
+            "type": "boolean",
+            "title": "Model",
+            "description": "Saved from a leaderboard (a model), not written by hand",
+            "default": false
           }
         },
         "type": "object",

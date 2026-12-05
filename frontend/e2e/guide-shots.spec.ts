@@ -244,7 +244,7 @@ test('planner', async ({ page }) => {
   // A rate and inflation scenario: +3 points from the third year, beside the plan without it.
   await planner.getByRole('tab', { name: 'Market' }).click();
   const market = planner.getByRole('tabpanel', { name: 'Market' });
-  await market.getByLabel('Use a rate and inflation scenario').check();
+  await market.getByLabel('Use a rate path').check();
   await expect(market.getByLabel('Step 1 rate %')).toHaveValue('0.25');
   await market.getByRole('button', { name: 'Add a step' }).click();
   await market.getByLabel('Step 2 from month').fill('24');
@@ -256,7 +256,8 @@ test('planner', async ({ page }) => {
   await planner.getByRole('tab', { name: 'Compare' }).click();
   await planner.getByRole('button', { name: 'Compare', exact: true }).click();
   const effect = planner.getByRole('region', {
-    name: 'With and without the rate and inflation scenario',
+    name: 'With and without the rate path',
+    exact: true,
   });
   await effect
     .getByRole('img', { name: /^CPI, 100 on the first day/ })

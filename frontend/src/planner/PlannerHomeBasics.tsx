@@ -6,6 +6,7 @@ import { percent, shekels } from './plannerFormat.ts';
 import { PlannerSelect } from './PlannerSelect.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
 import { DateField } from '../components/DateField.tsx';
+import { Card } from '../components/Card.tsx';
 
 const VALUE_MODES = [
   ['assumed', 'Assumed growth'],
@@ -19,8 +20,7 @@ export function PlannerHomeBasics() {
   const assumed = value.mode === 'assumed';
   const loan = price - equity;
   return (
-    <fieldset className={styles.section}>
-      <legend>Apartment</legend>
+    <Card title="Apartment" className={styles.section}>
       <div className={styles.grid}>
         <PlannerField
           label="Price ₪"
@@ -35,6 +35,7 @@ export function PlannerHomeBasics() {
           }}
         />
         <PlannerField
+          id="planner-home-equity"
           label="Equity ₪"
           unit="₪"
           text="Equity"
@@ -48,6 +49,7 @@ export function PlannerHomeBasics() {
         <label>
           Bought on
           <DateField
+            id="planner-home-start"
             label="Bought on"
             className={panel.control}
             value={start}
@@ -59,6 +61,7 @@ export function PlannerHomeBasics() {
         <label>
           Sold on
           <DateField
+            id="planner-home-end"
             label="Sold on"
             className={panel.control}
             value={end}
@@ -137,11 +140,9 @@ export function PlannerHomeBasics() {
         {loan >= 0
           ? `The loan: ${shekels(loan)} (${percent(loan / price)} of the price). `
           : 'The equity is more than the price. '}
-        The sale is on the last whole month from the purchase before “Sold on”. Only a simulation
-        uses the own volatility: this apartment moves around its index by that much a year, as one
-        apartment moves more than the average.
+        Only a simulation uses the own volatility.
       </p>
       <PlannerLearn page="rent-or-buy">Rent or buy: the apartment’s ledger</PlannerLearn>
-    </fieldset>
+    </Card>
   );
 }
