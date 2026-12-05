@@ -279,7 +279,7 @@ def run_home_plan(
     try:
         return _run(body, macro)
     except PlanError as exc:
-        raise InvalidPlanError(str(exc)) from exc
+        raise InvalidPlanError.at_field(exc) from exc
 
 
 def home_spec(body: HomeOptionIn, end: dt.date) -> HomeSpec:
@@ -288,14 +288,16 @@ def home_spec(body: HomeOptionIn, end: dt.date) -> HomeSpec:
         raise PlanError(f"Dates after {MAX_YEAR} are not supported")
     held = months_between(body.start, end)
     if held < 1:
-        raise PlanError("The sale must be at least a month after the purchase")
+        raise PlanError("The sale must be at least a month after the purchase", "home_end")
     if held > MAX_HELD_MONTHS:
-        raise PlanError(f"The apartment can be held for at most {MAX_HELD_MONTHS // 12} years")
+        raise PlanError(
+            f"The apartment can be held for at most {MAX_HELD_MONTHS // 12} years", "home_end"
+        )
     loan = body.price - body.equity
     if loan < 0:
-        raise PlanError("The equity cannot exceed the price")
+        raise PlanError("The equity cannot exceed the price", "home_equity")
     if loan > 0 and not body.tracks:
-        raise PlanError("A loan needs at least one mortgage track")
+        raise PlanError("A loan needs at least one mortgage track", "home_tracks")
     shares = sum(t.share for t in body.tracks)
     tracks = [
         Track(

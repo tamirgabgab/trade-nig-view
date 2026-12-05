@@ -2,6 +2,9 @@ import { createContext, useContext, type ReactNode } from 'react';
 
 import { ApiError } from '../api/client.ts';
 import { formatDay } from '../components/calendar.ts';
+import { usePlannerHomeStore } from '../store/plannerHomeStore.ts';
+import { readSlot, usePlannerStore, type Slot } from '../store/plannerStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import styles from './Planner.module.css';
 
 /**
@@ -19,13 +22,46 @@ export const problemOf = (cause: unknown): PlannerProblem =>
     ? { message: cause.message, field: cause.field, fix: cause.fix }
     : { message: cause instanceof Error ? cause.message : 'The request failed' };
 
-/** The inputs a run's error can be shown under: the input's id, its name, the fix's verb. */
-export const PROBLEM_FIELDS: Record<string, [id: string, name: string, verb: string]> = {
-  deposits: ['planner-first-deposit', 'the first deposit’s date', 'Start on'],
-  sell: ['planner-sell', 'Sell everything on', 'Sell on'],
-  withdraw_start: ['planner-withdraw-start', 'Starts on', 'Start on'],
-  withdraw_years: ['planner-withdraw-years', 'Years', ''],
-};
+/** The inputs a run's error can be about: the input's id, its name, the fix's verb, its tab. */
+export const PROBLEM_FIELDS: Record<string, [id: string, name: string, verb: string, tab: string]> =
+  {
+    deposits: ['planner-first-deposit', 'the first deposit’s date', 'Start on', 'market'],
+    sell: ['planner-sell', 'Sell everything on', 'Sell on', 'market'],
+    withdraw_start: ['planner-withdraw-start', 'Starts on', 'Start on', 'withdraw'],
+    withdraw_years: ['planner-withdraw-years', 'Years', '', 'withdraw'],
+    home_start: ['planner-home-start', 'Bought on', '', 'home'],
+    home_end: ['planner-home-end', 'Sold on', '', 'home'],
+    home_equity: ['planner-home-equity', 'Equity', '', 'home'],
+    home_tracks: ['planner-home-tracks', 'the mortgage tracks', '', 'home'],
+    contents: ['planner-compare-contents', 'what each option holds', '', 'compare'],
+  };
+
+/** The input an error's field names, and the option it is in ("b.home_equity": option B's). */
+export function fieldTarget(
+  field: string,
+): { id: string; name: string; tab: string; slot: Slot | null } | null {
+  const slot = field[1] === '.' ? readSlot(field[0]) : null;
+  const target = PROBLEM_FIELDS[slot === null ? field : field.slice(2)];
+  if (target === undefined) return null;
+  const [id, name, , tab] = target;
+  return { id, name, tab, slot };
+}
+
+/** Shows the input on its tab and option (UX7), then scrolls to it and focuses it. */
+export function goToField(target: NonNullable<ReturnType<typeof fieldTarget>>) {
+  useUiStore.getState().openPage('planner', target.tab);
+  const planner = usePlannerStore.getState();
+  if (target.slot !== null && !planner.same && planner.slot !== target.slot) {
+    planner.swap(target.slot);
+    usePlannerHomeStore.getState().swap(target.slot);
+  }
+  // After the tab and the option are on screen.
+  window.setTimeout(() => {
+    const input = document.getElementById(target.id);
+    input?.scrollIntoView({ block: 'center' });
+    input?.focus();
+  }, 0);
+}
 
 /** A tab's run error and how its fix is applied to the tab's inputs. */
 export const ProblemContext = createContext<{

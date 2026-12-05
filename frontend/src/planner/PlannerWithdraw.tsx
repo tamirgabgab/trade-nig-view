@@ -450,8 +450,11 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
       <div className={styles.results} aria-live="polite" aria-busy={running}>
         {error !== null && (
           <PlannerError
-            problem={error}
-            shown={fromPlan ? ['withdraw_years'] : ['withdraw_start', 'withdraw_years']}
+            // From the plan, the first day has no input here: the message alone.
+            problem={
+              fromPlan && error.field === 'withdraw_start' ? { message: error.message } : error
+            }
+            shown={['withdraw_start', 'withdraw_years']}
           />
         )}
         {shown === null && (

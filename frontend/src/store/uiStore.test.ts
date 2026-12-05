@@ -54,3 +54,14 @@ describe('the view', () => {
     expect(useUiStore.getState().learnFor).toBeNull();
   });
 });
+
+describe('intents', () => {
+  it('numbers each one anew, so one cleared after use cannot look taken (UX7)', () => {
+    const { openAgents } = useUiStore.getState();
+    openAgents({ tab: 'recommendations', model: 'One' });
+    const first = useUiStore.getState().agentsGo?.seq ?? 0;
+    useUiStore.setState({ agentsGo: null });
+    openAgents({ tab: 'recommendations', model: 'Two' });
+    expect(useUiStore.getState().agentsGo?.seq).toBeGreaterThan(first);
+  });
+});

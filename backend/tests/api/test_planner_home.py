@@ -213,6 +213,24 @@ def test_plans_that_cannot_run_are_422(
     assert detail in response.json()["detail"]
 
 
+@pytest.mark.parametrize(
+    ("changes", "field"),
+    [
+        ({"equity": 1_200_000}, "home_equity"),
+        ({"tracks": []}, "home_tracks"),
+        ({"tracks": [{"months": 12, "repayment": "grace", "grace_months": 12}]}, "home_tracks"),
+        ({"end": "2026-02-14"}, "home_end"),
+        ({"purchase": {"tax_brackets": [{"up_to": 1e6, "rate_pct": 8}]}}, None),
+    ],
+)
+def test_an_error_names_the_input_it_is_about(
+    client: TestClient, changes: dict[str, Any], field: str | None
+) -> None:
+    # The Planner leads to the input (UX7, ADR 0106); no fix date: none clears these.
+    body = client.post("/api/planner/home", json={**BASE, **changes}).json()
+    assert (body.get("field"), body.get("fix")) == (field, None)
+
+
 def test_historical_rates_need_the_bank_of_israel_series(client: TestClient) -> None:
     response = client.post("/api/planner/home", json={**BASE, "rates": {"mode": "historical"}})
     assert (response.status_code, response.json()["code"]) == (503, "data_unavailable")

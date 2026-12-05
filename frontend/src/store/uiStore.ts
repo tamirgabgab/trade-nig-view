@@ -117,6 +117,8 @@ export interface UiState {
   dismissToast: () => void;
   /** A toast with a button of its own name (Show), not Undo. */
   showAction: (message: string, label: string, run: () => void) => void;
+  /** Numbers the intents below: never reused, so one cleared after use cannot look taken. */
+  goSeq: number;
   /** Where Agents goes next (UX6): a tab and a model there; consumed by the tab that opens. */
   agentsGo: AgentsGo | null;
   openAgents: (go: Omit<AgentsGo, 'seq'>) => void;
@@ -254,9 +256,10 @@ export const useUiStore = create<UiState>()((set) => ({
       toast: { seq: (s.toast?.seq ?? 0) + 1, message, action: { label, run }, shown: null },
     }));
   },
+  goSeq: 0,
   agentsGo: null,
   openAgents: (go) => {
-    set((s) => ({ agentsGo: { ...go, seq: (s.agentsGo?.seq ?? 0) + 1 }, view: 'agents' }));
+    set((s) => ({ goSeq: s.goSeq + 1, agentsGo: { ...go, seq: s.goSeq + 1 }, view: 'agents' }));
   },
   pageTabs: {},
   setPageTab: (view, tab) => {
@@ -264,17 +267,22 @@ export const useUiStore = create<UiState>()((set) => ({
   },
   pageGo: null,
   openPage: (view, tab) => {
-    set((s) => ({ pageGo: { seq: (s.pageGo?.seq ?? 0) + 1, view, tab }, view }));
+    set((s) => ({ goSeq: s.goSeq + 1, pageGo: { seq: s.goSeq + 1, view, tab }, view }));
   },
   settingsTab: null,
   openSettingsOn: (tab) => {
-    set((s) => ({ settingsTab: { seq: (s.settingsTab?.seq ?? 0) + 1, tab }, modal: 'settings' }));
+    set((s) => ({
+      goSeq: s.goSeq + 1,
+      settingsTab: { seq: s.goSeq + 1, tab },
+      modal: 'settings',
+    }));
   },
   sectorFocus: null,
   openSector: (sector) => {
     set((s) => ({
       sectorFocus: sector,
-      pageGo: { seq: (s.pageGo?.seq ?? 0) + 1, view: 'research', tab: 'returns' },
+      goSeq: s.goSeq + 1,
+      pageGo: { seq: s.goSeq + 1, view: 'research', tab: 'returns' },
       view: 'research',
     }));
   },

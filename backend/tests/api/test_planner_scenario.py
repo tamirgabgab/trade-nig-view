@@ -125,6 +125,13 @@ def test_scenarios_that_cannot_run_say_why(client: TestClient) -> None:
     assert "AAPL has no data before 2001-12-24" in refused(
         x={"home": {**HOME, "start": "2000-01-15"}}, end="2010-01-15"
     )
+
+    # An input of an option's own tab is named with the option; what they contain, as it is.
+    def field(**changes: Any) -> object:
+        return client.post("/api/planner/run", json={**BASE, **changes}).json().get("field")
+
+    assert field(x={}, y={}) == "contents"
+    assert field(y={"home": {**HOME, "equity": 9e9}, "market": MARKET}) == "b.home_equity"
     # Its dates are derived from both tabs: no input or fix is named (ADR 0081).
     body = client.post(
         "/api/planner/run",

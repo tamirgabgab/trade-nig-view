@@ -35,6 +35,7 @@ export function PlannerHomeBasics() {
           }}
         />
         <PlannerField
+          id="planner-home-equity"
           label="Equity ₪"
           unit="₪"
           text="Equity"
@@ -48,6 +49,7 @@ export function PlannerHomeBasics() {
         <label>
           Bought on
           <DateField
+            id="planner-home-start"
             label="Bought on"
             className={panel.control}
             value={start}
@@ -59,6 +61,7 @@ export function PlannerHomeBasics() {
         <label>
           Sold on
           <DateField
+            id="planner-home-end"
             label="Sold on"
             className={panel.control}
             value={end}

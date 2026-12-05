@@ -81,6 +81,8 @@ export function PlannerHomeTracks() {
             </h3>
             <div className={styles.grid}>
               <PlannerSelect
+                // An error about the tracks leads to the first one (or to Add track).
+                id={index === 0 ? 'planner-home-tracks' : undefined}
                 label={`${name} type`}
                 text="Type"
                 className={styles.wide}
@@ -170,6 +172,7 @@ export function PlannerHomeTracks() {
         );
       })}
       <Button
+        id={tracks.length === 0 ? 'planner-home-tracks' : undefined}
         disabled={tracks.length >= 3}
         onClick={() => {
           update({ tracks: [...tracks, newTrack('fixed', 33)] });
