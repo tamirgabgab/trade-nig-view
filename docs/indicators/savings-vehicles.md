@@ -119,10 +119,9 @@ The code keeps each with its source and date in `app/planner/vehicles.py` (`FACT
 - **The deposits are the account's**: a study fund takes a share of the salary each month; the planner takes the
   plan's own deposits, up to the ceiling.
 - **The fund's tax is once, at the end**, whatever the account's tax timing, and the tax shield does not apply to it.
-- **The ceilings follow the plan's CPI** on every 1 January but the frozen ones. The index is drawn back to
-  1 January of the plan's first year and on to 2026 when the plan does not reach them: a rate and inflation scenario
-  holds before its own start, and a random path there is a draw of its own. A window of history moves the frozen
-  years with the plan.
+- **The ceilings follow the plan's CPI** on every 1 January but the frozen ones. The index is drawn back to 1 January
+  of the plan's first year and on to 2026 when the plan does not reach them: a rate path holds before its own start,
+  and a random path there is a draw of its own. A window of history moves the frozen years with the plan.
 - **Tax** is Israel's: a tax withheld abroad on dividends is out of every value alike, the funds' included.
 - **The Market tab's study fund is locked 6 years** from its first deposit: it has no birth date, so the 3 years at
   retirement age are only on Withdraw's two phases (**Retirement age**).

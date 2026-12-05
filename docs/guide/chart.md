@@ -32,7 +32,7 @@ and the command palette still work.
   on return when it is old. A reload opens the chart. Each view but the chart opens on its header: its title, its
   tabs, its `?`. Below 1440 px the chart's **Indicators** and **Replay** show their icons only, and **Undo**,
   **Redo** and the theme button leave the bar (Ctrl+Z, Ctrl+Y, Settings and the palette keep them). Only the chart has the symbol-to-layout part of the toolbar. Agents shows each profile's
-  recommendations, as order tickets from its saved model, its live paper account, and the paper agents.
+  recommendations, written as orders from its saved model, its live paper account, and the paper agents.
 
 ### Symbol and compare
 
@@ -160,6 +160,11 @@ and the command palette still work.
 - **Switch to light theme** (or dark): flips between the Light and Dark themes; Settings has the others.
 - **Show keyboard shortcuts** (`?`): the shortcuts dialog (below).
 - **Settings:** the Settings dialog (below): the app's settings, not only the chart's.
+- **A long run's chip**, on every view, left of the API dot: while a
+  [leaderboard](learn:guide-strategies#the-leaderboard) runs, a long run of the Planner's Compare or Withdraw tab (it
+  goes on when you leave the Planner) or the [backfill](learn:guide-data#the-backfill), a chip with its name and its
+  share done ("Leaderboard 34%"), the time left in its tooltip once known. A click goes to its screen. When it ends
+  while you are on another screen, a toast says it is done, with **Show**, which goes to its results.
 - **The API dot**, on every view: green when the backend answers (its tooltip says **API**, or **API offline data**
   when it serves the committed fixtures only), red with the words **API down** when it does not answer.
 - **Enter fullscreen:** the whole page fullscreen (like `F11`); the button then exits.

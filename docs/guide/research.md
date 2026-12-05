@@ -25,7 +25,8 @@ daily bars already on disk and queues the missing ones for [the backfill](learn:
 The table **Returns by sector**: SPY (the market), then each sector's ETF and the TA35 row, over 1W, 1M, 3M, YTD,
 1Y and 3Y.
 
-- **▸ Sector** (a button before each group): shows or hides its members.
+- **▸ Sector** (a button before each group): shows or hides its members. A sector's name on the
+  [Markets map](learn:guide-markets#the-sector-map) opens this tab with its row open and scrolled to.
 - **A symbol:** charts it.
 - Each cell is the return over the period, from the last bar at or before the period's start. Under it, the
   difference in percentage points against the row's reference, both taken on their common days: a sector against

@@ -53,10 +53,11 @@ and all three end in the same document, run by the same engine.
 
 ### Choosing a strategy
 
-- **Strategy:** the list. **Choose…** (empty); **New › New rules strategy**; **Saved** (your saved strategies of
-  this profile); **Examples** (the built-in ones, all of the Position profile: MA 20/50 cross with the weekly
-  trend, RSI reversion outside trends, Monday open to Wednesday close); **Python files** (`<file>.py`, listed under
-  every profile); and **From Claude: <name>** after you take Claude's answer.
+- **Strategy:** the list. **Choose…** (empty); **New › New rules strategy**; **Models** (this profile's models, saved
+  from its [leaderboard](#the-leaderboard)); **My strategies** (the strategies of this profile you saved yourself);
+  **Examples** (the built-in ones, all of the Position profile: MA 20/50 cross with the weekly trend, RSI reversion
+  outside trends, Monday open to Wednesday close); **Python files** (`<file>.py`, listed under every profile); and
+  **From Claude: <name>** after you take Claude's answer.
 - Under it, the strategy's description and its rules in words: "enter when …", "Enters with …" (a priced entry
   order, see [How orders fill](#how-orders-fill)), "exit when …", "Entries only while …", "Also exits on the other
   side's entry", "Then …" (the break-even and the second target; see [Exits and closes](#exits-and-closes)) and
@@ -365,10 +366,10 @@ above 0, from this one run) and the Deflated Sharpe.
   - **Symbols:** each symbol's net annual return, total return, max drawdown, Sharpe, trades, win rate,
     buy-and-hold and Deflated Sharpe; click a heading to sort by it. Symbols that could not run are listed with
     the reason.
-  - **Portfolio** and **Sectors:** below.
+  - **All symbols together** and **Sectors:** below.
 - **With the forecast's P(up) (seconds a symbol)** and **Screen:** see [The screener](#the-screener).
 
-### The portfolio
+### All symbols together
 
 The symbols share one capital: when one enters while flat, the portfolio gives it a share of the equity (never more
 than the cash), which follows its trade and comes back as cash when it is flat again. **Weighting:**
@@ -435,7 +436,7 @@ The **Research area** asks Claude for strategies toward a goal and tests each on
 The **Leaderboard** walks a profile's families of rules forward on several symbols at once and ranks them by how
 they did out of sample, after correcting for every try.
 
-- **Profile:** the board to show: Day, Swing, Position or Long-term, the profile the Agents tabs show too (a pick
+- **Profile:** the leaderboard to show: Day, Swing, Position or Long-term, the profile the Agents tabs show too (a pick
   of the tab's **trader profile** sets it as well).
 - **Families:** built in per profile (Position: moving-average trend, channel breakout, pullback in a trend,
   forecast, and the pullback by a limit and the breakout by a stop; Long-term, Swing and Day have their own), each
@@ -448,8 +449,10 @@ they did out of sample, after correcting for every try.
   Long-term 10 and 3). **Defaults** restores them.
 - **Short only too:** walks each family short only as a third side. Its configurations are trials as well: every
   row of the profile is then deflated by more of them, so a confident row is rarer.
-- **Run** (or **Resume**) starts the run in the background, one board at a time; **Stop** stops it after the
-  current window. Each family is kept as it finishes.
+- **Run** (or **Resume**) starts the run in the background, one profile at a time; **Stop** stops it after the current
+  window. Each family is kept as it finishes. While it runs, the top bar shows a **Leaderboard** chip with its share
+  done, on every view; a click comes back here
+  ([The right end of the toolbar](learn:guide-chart#the-right-end-of-the-toolbar)).
 - **How a row is made:** the last 30 % of the symbols' common history (from one date for all) is a **holdout**.
   Before it, in each window, every point of the family trades each symbol's in-sample bars, and the point with the
   best median in-sample Sharpe trades every symbol's next span: one set of numbers for all symbols. The last
@@ -457,11 +460,18 @@ they did out of sample, after correcting for every try.
 - **The rank:** the median over the symbols of the out-of-sample Deflated Sharpe, deflated by every configuration
   of every family of the profile ever tried on that symbol. A row with fewer than 30 out-of-sample trades in all
   stays unranked, with a note. **Beat** counts the symbols where it beat buy-and-hold.
-- **Leaderboard rows:** click a row to see its symbols and its holdout. The top row is run on the holdout, as is
-  any row you save.
-- **Save as vN:** saves the final model as the strategy "<Profile> — vN · <side>" (long only, long+short, or
-  short only), marked "(does not beat buy-and-hold)"
-  unless more than half the symbols beat it out of sample and on the holdout. **Open in the tab** loads it.
+- **Leaderboard rows:** click a row to open its detail under it (its symbols and its holdout), one row at a time;
+  the top row is open at first, and a click on the open row closes it. The top row is run on the holdout, as is any
+  row you save.
+- **Save as vN:** saves the final model as the strategy "<Profile> — vN · <side>" (long only, long+short, or short
+  only), marked "(does not beat buy-and-hold)" unless more than half the symbols beat it out of sample and on the
+  holdout. Then three buttons:
+  - **See its recommendations:** Agents › [Recommendations](learn:guide-agents#recommendations) on that model and
+    its profile;
+  - **Start an account:** Agents › Accounts with [Start an account](learn:guide-agents#starting-an-account) open on
+    that model. Disabled, with its reason under it and as its tooltip, when the model does not beat buy-and-hold or
+    the profile already has a live account;
+  - **Open in the tab:** loads it in the Strategy tab.
 - **Read the rows on:** re-reads the rows on one sector's symbols, without running again.
 - **Claude's families** (with Claude): **Families** (1 to 3), **Model**, **Effort**, **Looking for (optional)**
   and **Ask Claude for families** add families of Claude's for the next run; Claude sees no data and no results.

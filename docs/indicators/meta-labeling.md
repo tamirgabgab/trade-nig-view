@@ -1,8 +1,8 @@
 # Meta-labeling
 
 A saved model decides the side and the rules of its trades. Meta-labeling adds a second model that decides only
-whether to take each one. In Agents this is the **Meta-label filter** card under the board, and it is shown only: no
-ticket, board, account or agent changes with it.
+whether to take each one. In Agents this is the **Meta-label filter** card under the recommendations, and it is shown
+only: no recommendation, account or agent changes with it.
 
 ## What it answers
 
@@ -217,7 +217,8 @@ trade D                                            [entry -------------- exit]  
                                                           ^ T_k
 ```
 
-One more refit on every trade known at the record's end gives the model behind the tickets' **Meta-label filter** line.
+One more refit on every trade known at the record's end gives the model behind the recommendations'
+**Meta-label filter** line.
 
 ### With and without, and the null
 
@@ -274,7 +275,7 @@ between the first feature and whether the trade earns. The first refit sees all 
 
 ## How to read it
 
-Open **Meta-label filter** under a board in Agents ([the guide chapter](learn:guide-agents#the-meta-label-filter)
+Open **Meta-label filter** under the recommendations in Agents ([the guide chapter](learn:guide-agents#the-meta-label-filter)
 lists every control).
 
 - **The verdict line** first: "An edge" (fewer than 5 % of random filters did as well) or "No edge found", or "Not
@@ -283,16 +284,16 @@ lists every control).
   trades taken and passed on. A filter that raises the hit rate but also drops most of the winners is not an
   improvement. A statistic under its threshold says "Not enough yet", not a number.
 - **The curve** (growth of 100): a trade passed on is flat over its bars.
-- **Refits.** One row a window, and a last row for the model the tickets read: the model chosen (or "No filter" and
+- **Refits.** One row a window, and a last row for the model the recommendations read: the model chosen (or "No filter" and
   why), its EPV and effective parameters, the trades it learnt from (earned or not), the features left out, and how
   many of the window's trades it took.
-- **The curves.** The tickets' model, a feature each: its term in the log-odds over the feature's own values, with
+- **The curves.** The recommendations' model, a feature each: its term in the log-odds over the feature's own values, with
   $\pm 2$ posterior deviations shaded. Above the dashed zero, that value raises P(earn). A linear model shows its
   slope. A wide band means the data is thin there.
 - **P(earn) against whether the trade earned**: a reliability diagram and a Brier score, as for the forecast (see
   [Forecast probability](learn:forecast-probability)). A calibrated filter has points near the diagonal.
-- **A ticket's line** reads **Meta-label filter**: Take or Pass on, P(earn), the model and its EPV, or why there is
-  no filter. It does not change the board's order.
+- **A recommendation's line** reads **Meta-label filter**: Take or Pass on, P(earn), the model and its EPV, or why
+  there is no filter. It does not change the order of the list.
 
 The filter's trials are recorded under `meta:<profile>` (one for each symbol, the rule's hash in its name) and counted
 with the profile's leaderboard trials in the Deflated Sharpe. Every change to the rule is therefore paid for, in the
@@ -329,7 +330,7 @@ same way as any other configuration tried (see [Backtesting honestly](learn:back
 - **Walked on today's data.** The record is the model's family walked forward again. If the data there is now differs
   from what its leaderboard run saw, the card says so ("Walked on the data there is now, not exactly as its
   leaderboard run").
-- **No line on a past day's board.** The current refit learnt from trades that closed after that day, so showing its
-  line there would be a lookahead (see [Lookahead and replay](learn:lookahead-and-replay)). The boards the agent
-  service stores for an account or a paper agent have none either.
+- **No line on a past day's recommendations.** The current refit learnt from trades that closed after that day, so showing its
+  line there would be a lookahead (see [Lookahead and replay](learn:lookahead-and-replay)). The recommendations the
+  agent service stores for an account or a paper agent have none either.
 - **Not advice.** A past record of a filter is research on past data.

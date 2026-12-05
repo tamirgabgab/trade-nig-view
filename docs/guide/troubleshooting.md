@@ -141,9 +141,9 @@ Get-Content data\agents-background.log.err -Tail 30
 
 ### Notifications do not appear
 
-An account's and a board's notes show as a message in the app. A browser notification shows only while the tab is
-hidden and after **Allow browser notifications** (in the sidebar's **Alerts** tab) has been granted. A browser that
-blocked them once must be allowed in its own site settings.
+An account's notes, and a change of a profile's recommendations, show as a message in the app. A browser notification
+shows only while the tab is hidden and after **Allow browser notifications** (in the sidebar's **Alerts** tab) has
+been granted. A browser that blocked them once must be allowed in its own site settings.
 
 ## FAQ
 
@@ -155,34 +155,35 @@ ChartLab's own record ([Paper only](learn:guide-agents#paper-only)).
 
 ### Is a recommendation advice?
 
-No. A ticket is what a model chosen on past data would do now, by its rules. Whether to act on it, outside
+No. A recommendation is what a model chosen on past data would do now, by its rules. Whether to act on it, outside
 ChartLab, is your own decision, and nothing in ChartLab follows up on it.
 
 ### Why are the recommendations in dollars and the accounts in shekels?
 
-The symbols trade in dollars, and a board shows what a model's rules size on a dollar capital. An account converts
-its shekels to dollars once, at its start, so that its profit can be split between the trading and the dollar's
-move ([Profit and loss in shekels](learn:guide-agents#profit-and-loss-in-shekels)). A board made for an account is
-sized on that account's dollars.
+The symbols trade in dollars, and the Recommendations tab shows what a model's rules size on a dollar capital. An
+account converts its shekels to dollars once, at its start, so that its profit can be split between the trading and
+the dollar's move ([Profit and loss in shekels](learn:guide-agents#profit-and-loss-in-shekels)). Recommendations made
+for an account are sized on that account's dollars.
 
 ### Why can't I start an account on a model that does not beat buy-and-hold?
 
 A model saved "(does not beat buy-and-hold)" did not beat holding its symbols out of sample and on the holdout. On
-that evidence the plan is to hold the index, so the model gives no ticket and runs no account.
+that evidence the plan is to hold the index, so the model gives no recommendation and runs no account. **Start an
+account** is then disabled, with its reason under it and as its tooltip.
 
 ### Why is there no reset in place?
 
 An account's journal is never changed, so that its record stays what it was when each decision was made. **Reset**
 retires the account (it stays under **Earlier accounts**) and starts a new one.
 
-### Why does a ticket say Buy when the profile's trade cap is used up?
+### Why does a recommendation say Buy when the profile's trade cap is used up?
 
-The trade cap is checked when the order would fill, as in a backtest, not when the ticket is made. If the cap is
-still used up then, the entry is refused and counted ([How orders fill](learn:guide-strategies#how-orders-fill)).
+The trade cap is checked when the order would fill, as in a backtest, not when the recommendation is made. If the cap
+is still used up then, the entry is refused and counted ([How orders fill](learn:guide-strategies#how-orders-fill)).
 
-### Why does a ticket differ from a backtest of the same model?
+### Why does a recommendation differ from a backtest of the same model?
 
-A ticket's run starts at the symbol's first bar on a fifth of the board's capital, prices fills with the default
+A recommendation's run starts at the symbol's first bar on a fifth of the tab's capital, prices fills with the default
 commission and no slippage, and sizes the entry on today's price. A backtest in the Strategy tab starts where you
 choose, on its own capital and costs.
 
@@ -221,30 +222,30 @@ trades every symbol of the model at an equal share, under its limits, at the pro
 shekels; Day and Swing decide on bars that may still change. A backtest starts where you choose, on its own capital
 and costs. The account's [Reconciliation](learn:guide-agents#reconciliation) lists each decision that differs from
 the same model run on the final bars, with its reason; [Backtest vs live](learn:backtest-vs-live) explains each
-reason. Whether the gap is more than luck is the [Evaluation](learn:guide-agents#evaluation)'s band's question.
+reason. Whether the gap is more than luck is the [Track record](learn:guide-agents#track-record)'s band's question.
 
 ### What do I do after the kill switch?
 
 The account is **Stopped** for good: it sold everything at the open after the close that crossed its limit, and
-enters nothing again. Its journal, trades and tabs stay. Read its [Evaluation](learn:guide-agents#evaluation) (is
+enters nothing again. Its journal, trades and tabs stay. Read its [Track record](learn:guide-agents#track-record) (is
 the record below its band?) and [Reconciliation](learn:guide-agents#reconciliation) (were the fills worse than
 assumed?) first. Then **Reset** retires it and starts a new account, on the same model or another, or **Retire**
 keeps it in the history with none in its place
 ([Pause, resume, retire and reset](learn:guide-agents#pause-resume-retire-and-reset)). Raising the limit to go on
 undoes what it is for ([Risk limits and the kill switch](learn:risk-limits)).
 
-### Why does the Evaluation say "Not enough yet"?
+### Why does the Track record say "Not enough yet"?
 
 Each figure waits for what it needs: 60 daily returns for a Sharpe (about three months of sessions), 20 closed
 trades for the hit rate and the average win and loss, 100 independent outcomes for the calibration. Before that, a
-good or bad number is mostly luck ([Evaluation](learn:guide-agents#evaluation),
+good or bad number is mostly luck ([Track record](learn:guide-agents#track-record),
 [Paper trading and forward testing](learn:paper-trading)).
 
-### Why does a ticket have no Meta-label filter line?
+### Why does a recommendation have no Meta-label filter line?
 
-The line is only on a board read now. The board the scheduled run made has none until you change a field or click
-**Refresh**, a past day's (**As of**) has none (the filter learnt from trades closed after it), and a close has
-none ([Reading a ticket](learn:guide-agents#reading-a-ticket)).
+The line is only on recommendations read now. Those the scheduled run made have none until you change a field or click
+**Refresh**, a past day's (**As of**) has none (the filter learnt from trades closed after it), and a close has none
+([Reading a recommendation](learn:guide-agents#reading-a-recommendation)).
 
 ### Why do the Why and the Reviews say Claude is off?
 
