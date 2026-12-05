@@ -2,14 +2,22 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { EquityPlan } from '../api/planner.ts';
-import { EQUITY_DEFAULTS, ESPP_DEFAULTS, useEquityStore } from '../store/equityStore.ts';
+import {
+  EQUITY_DEFAULTS,
+  ESPP_DEFAULTS,
+  RSU_DEFAULTS,
+  useEquityStore,
+} from '../store/equityStore.ts';
 import { renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
 import { PlannerEquity } from './PlannerEquity.tsx';
 
 const T = 1_656_633_600; // 2022-07-01
 const LOT = {
+  kind: 'espp' as const,
+  symbol: 'AAPL',
+  currency: 'USD',
   bought: T,
-  offering_start: T - 181 * 86_400,
+  start: T - 181 * 86_400,
   shares: 100,
   price_paid: 85,
   reference: 100,
@@ -30,9 +38,8 @@ const LOT = {
   net: 45_525,
   index_net: 40_000,
 };
-const RULE = { net: 45_600, tax: 6_975, gain: 15_000, effective_rate: 0.3 };
+const RULE = { chosen: false, net: 45_600, tax: 6_975, gain: 15_000, effective_rate: 0.3 };
 const PLAN: EquityPlan = {
-  symbol: 'AAPL',
   index_symbol: 'SPY',
   hold_years: 3,
   last: T + 900 * 86_400,
@@ -56,13 +63,14 @@ const PLAN: EquityPlan = {
     },
   ],
   summary: {
-    currency: 'USD',
     shares: 200,
+    unvested: 0,
     contributed: 60_000,
     refunded: 75,
     spent: 59_500,
     proceeds: 52_500,
     tax: 9_000,
+    apart_tax: null,
     unsold_value: 33_000,
     unsold_tax: 3_000,
     net: 75_600,
@@ -73,7 +81,7 @@ const PLAN: EquityPlan = {
   },
   rules: [
     { ...RULE, sale: 'quick' },
-    { ...RULE, sale: 'capital', net: 75_600 },
+    { ...RULE, sale: 'capital', chosen: true, net: 75_600 },
     { ...RULE, sale: 'hold' },
     { ...RULE, sale: 'keep' },
   ],
@@ -188,5 +196,103 @@ describe('PlannerEquityEspp', () => {
     expect(await screen.findByText(/The plan could not be computed/)).toHaveTextContent(
       'No daily bars for AAPL',
     );
+  });
+});
+
+const RSU_LOT = {
+  ...LOT,
+  kind: 'rsu' as const,
+  start: T - 400 * 86_400,
+  price_paid: 0,
+  spent: 0,
+};
+const RSU_PLAN: EquityPlan = {
+  ...PLAN,
+  lots: [RSU_LOT],
+  summary: { ...PLAN.summary, contributed: 0, refunded: 0, unvested: 12.5 },
+};
+
+describe('PlannerEquity plan views', () => {
+  it('sends the RSU plan alone and shows its vests', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    stubApi({
+      '/api/symbols': { body: SYMBOLS },
+      '/api/planner/equity-plan': (_url, init) => {
+        sent.push(JSON.parse(init?.body as string));
+        return Promise.resolve(new Response(JSON.stringify(RSU_PLAN), { status: 200 }));
+      },
+    });
+    useEquityStore.getState().update({ salary: 25_000 });
+    renderWithQuery(<PlannerEquity hidden={false} />);
+    await user.click(screen.getByRole('tab', { name: 'RSU' }));
+    expect(screen.getByText('Set the RSU stock above to see the plan.')).toBeVisible();
+    useEquityStore.getState().setStock('rsu', 'MSFT');
+    const lots = await screen.findByRole('table', { name: 'RSU lots' });
+    const now = new Date().getFullYear();
+    expect(sent.at(-1)).toEqual({
+      rsu: {
+        symbol: 'MSFT',
+        start: `${String(now - 5)}-01-01`,
+        grant: 10_000,
+        grant_in: 'value',
+        grants: 5,
+        vest_years: 4,
+        cliff_months: 12,
+        vest_every: 3,
+        sale: 'capital',
+        hold_years: 3,
+      },
+      salary: 25_000,
+      growth_pct: 0,
+      year: now,
+      points: 2.25,
+      insurance: true,
+      index_symbol: 'SPY',
+    });
+    const headers = within(lots)
+      .getAllByRole('columnheader')
+      .map((th) => th.textContent);
+    expect(headers).toContain('Vested');
+    expect(headers).not.toContain('Price paid');
+    expect(screen.getByText('Unvested shares')).toBeVisible();
+    expect(screen.queryByText('Contributed')).toBeNull();
+    expect(screen.getByRole('img', { name: /RSU and SPY/ })).toBeVisible();
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Vests' }), '1');
+    await waitFor(() => {
+      expect(sent.at(-1)).toMatchObject({ rsu: { vest_every: 1 } });
+    });
+    expect(useEquityStore.getState().rsuPlan).toEqual({ ...RSU_DEFAULTS, vestEvery: 1 });
+  });
+
+  it('sends both plans together and shows their tax apart', async () => {
+    const user = userEvent.setup();
+    const sent: { espp?: unknown; rsu?: unknown }[] = [];
+    const together: EquityPlan = {
+      ...PLAN,
+      lots: [LOT, RSU_LOT],
+      summary: { ...PLAN.summary, apart_tax: 8_000 },
+    };
+    stubApi({
+      '/api/symbols': { body: SYMBOLS },
+      '/api/planner/equity-plan': (_url, init) => {
+        sent.push(JSON.parse(init?.body as string) as { espp?: unknown; rsu?: unknown });
+        return Promise.resolve(new Response(JSON.stringify(together), { status: 200 }));
+      },
+    });
+    useEquityStore.getState().setStock('espp', 'AAPL');
+    useEquityStore.getState().update({ salary: 25_000 });
+    renderWithQuery(<PlannerEquity hidden={false} />);
+    await user.click(screen.getByRole('tab', { name: 'Together' }));
+    expect(screen.getByText('Set the RSU stock above to see the plan.')).toBeVisible();
+    useEquityStore.getState().setStock('rsu', 'AAPL');
+    const lots = await screen.findByRole('table', { name: 'Together lots' });
+    expect(sent.at(-1)?.espp).toBeDefined();
+    expect(sent.at(-1)?.rsu).toBeDefined();
+    expect(within(lots).getByText('RSU')).toBeVisible();
+    expect(within(lots).getByText('ESPP')).toBeVisible();
+    expect(screen.getByText('Tax, each plan alone')).toBeVisible();
+    expect(screen.getByText('₪8,000.00', { selector: 'dd' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Download CSV: Together lots' })).toBeVisible();
   });
 });

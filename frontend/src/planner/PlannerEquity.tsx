@@ -15,8 +15,14 @@ import {
   yearSalary,
 } from '../store/equityStore.ts';
 import { Card } from '../components/Card.tsx';
+import panel from '../components/IndicatorSettingsPanel.module.css';
+import { tabPanel } from '../components/tabPanel.ts';
+import { Tabs } from '../components/Tabs.tsx';
+import type { EquityView } from './equityPlan.ts';
 import styles from './Planner.module.css';
 import { PlannerEquityEspp } from './PlannerEquityEspp.tsx';
+import { PlannerEquityPlan } from './PlannerEquityPlan.tsx';
+import { PlannerEquityRsu } from './PlannerEquityRsu.tsx';
 import { PlannerEquityStock } from './PlannerEquityStock.tsx';
 import { PlannerField } from './PlannerField.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
@@ -31,12 +37,13 @@ function taxYears(now: number): (readonly [string, string])[] {
 
 /**
  * The Equity tab (ES2, ADR 0107): the employer's ESPP and RSU stocks, which the chart and the
- * watchlist mark, and the salary with its year's tax through ES1's engine; then the ESPP over
- * history (ES3, ADR 0113). ES4 adds the RSU and both together.
+ * watchlist mark, and the salary with its year's tax through ES1's engine; then the plans over
+ * history, each alone or both taxed together (ES3 and ES4, ADRs 0113 and 0114).
  */
 export function PlannerEquity({ hidden }: { hidden: boolean }) {
   const now = new Date().getFullYear();
   const [year, setYear] = useState(String(now));
+  const [view, setView] = useState<EquityView>('espp');
   const data = useEquityStore();
   const symbols = useSymbols();
   const known = useMemo(() => symbols.data?.map((s) => s.symbol) ?? null, [symbols.data]);
@@ -169,7 +176,49 @@ export function PlannerEquity({ hidden }: { hidden: boolean }) {
             </>
           )}
         </Card>
-        <PlannerEquityEspp hidden={hidden} known={known} />
+        <Card title="Both plans" className={styles.section}>
+          <div className={styles.grid}>
+            <PlannerEquityStock
+              label="Compared index"
+              symbol={data.indexSymbol}
+              known={known}
+              clearable={false}
+              apply={(symbol) => {
+                if (symbol !== null) data.setIndex(symbol);
+              }}
+            />
+            <label className={panel.check}>
+              <input
+                type="checkbox"
+                checked={data.insurance}
+                onChange={(event) => {
+                  data.update({ insurance: event.target.checked });
+                }}
+              />
+              National Insurance and health on the work income
+            </label>
+          </div>
+        </Card>
+        <Tabs
+          id="planner-equity"
+          label="Plan"
+          tabs={[
+            ['espp', 'ESPP'],
+            ['rsu', 'RSU'],
+            ['together', 'Together'],
+          ]}
+          value={view}
+          onChange={setView}
+        />
+        <div {...tabPanel('planner-equity', view)}>
+          {view === 'espp' ? (
+            <PlannerEquityEspp hidden={hidden} />
+          ) : view === 'rsu' ? (
+            <PlannerEquityRsu hidden={hidden} />
+          ) : (
+            <PlannerEquityPlan view="together" hidden={hidden} />
+          )}
+        </div>
       </div>
     </div>
   );

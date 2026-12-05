@@ -10,11 +10,16 @@ export type EsppLeftover = EsppIn['leftover'];
 export type EsppTrack = EsppIn['track'];
 export type EsppPeriodStart = EsppIn['period_start'];
 export type EquitySale = EsppIn['sale'];
+type RsuIn = Schemas['RsuPlanIn'];
+export type RsuGrantIn = RsuIn['grant_in'];
+export type RsuVestEvery = RsuIn['vest_every'];
 
 export const LEFTOVERS: readonly EsppLeftover[] = ['carry', 'fraction', 'refund'];
 export const TRACKS: readonly EsppTrack[] = ['102', '3i'];
 export const PERIOD_STARTS: readonly EsppPeriodStart[] = ['purchase', 'offering'];
 export const SALES: readonly EquitySale[] = ['quick', 'capital', 'hold', 'keep'];
+export const GRANTS_IN: readonly RsuGrantIn[] = ['value', 'shares'];
+export const VEST_EVERY: readonly RsuVestEvery[] = [1, 3, 12];
 /** The sale rules' names, the default first. */
 export const SALE_NAMES: readonly (readonly [EquitySale, string])[] = [
   ['capital', 'At the end of the 24 months'],
@@ -44,6 +49,25 @@ export interface EsppSettings {
   holdYears: number;
 }
 
+/** The RSU's terms and how its lots are sold (ES4, ADR 0114). */
+export interface RsuSettings {
+  /** The first grant: its year and month (the 1st); the same grant every year after it. */
+  startYear: number;
+  startMonth: number;
+  /** Shares, or a value in the stock's currency turned into shares at the grant's value. */
+  grant: number;
+  grantIn: RsuGrantIn;
+  /** How many grants, a year apart. */
+  grants: number;
+  vestYears: number;
+  /** The tranches before the cliff vest on it. */
+  cliffMonths: number;
+  /** Months between tranches. */
+  vestEvery: RsuVestEvery;
+  sale: EquitySale;
+  holdYears: number;
+}
+
 export interface EquityData {
   /** The employer's ESPP and RSU stocks (a symbol id), or null: one each, maybe the same. */
   espp: string | null;
@@ -55,6 +79,7 @@ export interface EquityData {
   /** Credit points. */
   points: number;
   esppPlan: EsppSettings;
+  rsuPlan: RsuSettings;
   /** National Insurance and health on the work-income part. */
   insurance: boolean;
   /** The index the same shekels are compared with. */
@@ -67,6 +92,7 @@ interface EquityState extends EquityData {
     changes: Partial<Pick<EquityData, 'salary' | 'growthPct' | 'points' | 'insurance'>>,
   ) => void;
   updateEspp: (changes: Partial<EsppSettings>) => void;
+  updateRsu: (changes: Partial<RsuSettings>) => void;
   setIndex: (symbol: string) => void;
 }
 
@@ -81,6 +107,11 @@ export const CONTRIBUTION_MAX = 50;
 export const DISCOUNT_MAX = 50;
 export const OFFERING_MAX = 27;
 export const HOLD_MAX = 20;
+/** The RSU fields' bounds (the endpoint's). */
+export const GRANT_MAX = 1e9;
+export const GRANTS_MAX = 20;
+export const VEST_YEARS_MAX = 10;
+export const CLIFF_MAX = 24;
 
 export const ESPP_DEFAULTS: EsppSettings = {
   // 1 January five years ago (the user's answer, 2026-12-05).
@@ -97,6 +128,20 @@ export const ESPP_DEFAULTS: EsppSettings = {
   holdYears: 3,
 };
 
+export const RSU_DEFAULTS: RsuSettings = {
+  startYear: new Date().getFullYear() - 5,
+  startMonth: 1,
+  grant: 10_000,
+  grantIn: 'value',
+  grants: 5,
+  // Four years, a 12-month cliff, then quarterly (the user's answer, 2026-12-05).
+  vestYears: 4,
+  cliffMonths: 12,
+  vestEvery: 3,
+  sale: 'capital',
+  holdYears: 3,
+};
+
 export const EQUITY_DEFAULTS: EquityData = {
   espp: null,
   rsu: null,
@@ -104,6 +149,7 @@ export const EQUITY_DEFAULTS: EquityData = {
   growthPct: 0,
   points: 2.25,
   esppPlan: ESPP_DEFAULTS,
+  rsuPlan: RSU_DEFAULTS,
   insurance: true,
   indexSymbol: 'SPY',
 };
@@ -112,6 +158,7 @@ export const EQUITY_DEFAULTS: EquityData = {
 export function readEquity(persisted: unknown): EquityData {
   const from = isRecord(persisted) ? persisted : {};
   const plan = isRecord(from['esppPlan']) ? from['esppPlan'] : {};
+  const rsu = isRecord(from['rsuPlan']) ? from['rsuPlan'] : {};
   const stock = (value: unknown) => (typeof value === 'string' && value !== '' ? value : null);
   // The fields' own bounds (PlannerEquity), so a stored value never asks what a field refuses.
   const number = (value: unknown, fallback: number, min: number, max: number) =>
@@ -120,9 +167,10 @@ export function readEquity(persisted: unknown): EquityData {
     Number.isInteger(value) ? number(value, fallback, min, max) : fallback;
   const flag = (value: unknown, fallback: boolean) =>
     typeof value === 'boolean' ? value : fallback;
-  const one = <T extends string>(value: unknown, options: readonly T[], fallback: T): T =>
+  const one = <T extends string | number>(value: unknown, options: readonly T[], fallback: T): T =>
     options.find((option) => option === value) ?? fallback;
   const d = ESPP_DEFAULTS;
+  const r = RSU_DEFAULTS;
   return {
     espp: stock(from['espp']),
     rsu: stock(from['rsu']),
@@ -141,6 +189,18 @@ export function readEquity(persisted: unknown): EquityData {
       periodStart: one(plan['periodStart'], PERIOD_STARTS, d.periodStart),
       sale: one(plan['sale'], SALES, d.sale),
       holdYears: whole(plan['holdYears'], d.holdYears, 1, HOLD_MAX),
+    },
+    rsuPlan: {
+      startYear: whole(rsu['startYear'], r.startYear, START_YEAR_MIN, 2100),
+      startMonth: whole(rsu['startMonth'], r.startMonth, 1, 12),
+      grant: number(rsu['grant'], r.grant, Number.MIN_VALUE, GRANT_MAX),
+      grantIn: one(rsu['grantIn'], GRANTS_IN, r.grantIn),
+      grants: whole(rsu['grants'], r.grants, 1, GRANTS_MAX),
+      vestYears: whole(rsu['vestYears'], r.vestYears, 1, VEST_YEARS_MAX),
+      cliffMonths: whole(rsu['cliffMonths'], r.cliffMonths, 0, CLIFF_MAX),
+      vestEvery: one(rsu['vestEvery'], VEST_EVERY, r.vestEvery),
+      sale: one(rsu['sale'], SALES, r.sale),
+      holdYears: whole(rsu['holdYears'], r.holdYears, 1, HOLD_MAX),
     },
     insurance: flag(from['insurance'], EQUITY_DEFAULTS.insurance),
     indexSymbol: stock(from['indexSymbol']) ?? EQUITY_DEFAULTS.indexSymbol,
@@ -163,6 +223,9 @@ export const useEquityStore = create<EquityState>()(
       },
       updateEspp: (changes) => {
         set((state) => ({ esppPlan: { ...state.esppPlan, ...changes } }));
+      },
+      updateRsu: (changes) => {
+        set((state) => ({ rsuPlan: { ...state.rsuPlan, ...changes } }));
       },
       setIndex: (symbol) => {
         set({ indexSymbol: symbol });
