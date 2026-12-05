@@ -7,7 +7,7 @@ daily bars already on disk and queues the missing ones for [the backfill](learn:
 
 ![The Sectors view on its Rotation tab](img/research-rotation.png)
 
-## Opening Research
+## Opening Sectors
 
 - **Sectors:** the button in the top bar's **Views** group (Alt+Shift+3), or "Go to sectors" in the command
   palette. It opens on the **Returns** tab the first time, then on the tab you left.
@@ -32,7 +32,7 @@ The table **Returns by sector**: SPY (the market), then each sector's ETF and th
   difference in percentage points against the row's reference, both taken on their common days: a sector against
   SPY, a member against its group's ETF, a TA35 share against TA35 (price returns on both sides). TA35 itself has no
   reference (another currency).
-- **RS trend (63):** the button "Relative strength of XLK against SPY: ↑ +18.0%" is the trend of the relative
+- **RS trend (63):** the button "Relative strength of XLK against SPY: ↑ +18.00%" is the trend of the relative
   strength line over its last 63 common sessions: a least-squares line through its logarithm, read as the change
   over the window. ↑ or ↓ beyond ±1 %, → within it. Click to open the Relative strength tab on that symbol.
 - More in [Sector returns](learn:sector-returns).
@@ -119,7 +119,7 @@ held at the time. The warning shows on Map and Breadth always, on Correlation an
 and on Markets from 1W on. Its button, **see the sectors by their ETFs**, leads to Rotation on the ETFs, which do
 not have this bias. More in [Market breadth](learn:market-breadth#limits).
 
-## What Research does not tell you
+## What Sectors does not tell you
 
 - **Weights.** Members count equally; tiles are the same size and breadth is a head count.
 - **An index's breadth.** 55 or 12 chosen stocks are not the S&P 500 or the TA-35, and their membership is

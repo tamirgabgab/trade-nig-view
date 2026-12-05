@@ -75,7 +75,7 @@ Stop-Process -Id <the OwningProcess number>
 
 ### Offline mode is on
 
-The API dot in the top bar reads **API offline data** (its tooltip): `.env` has `OFFLINE=1`, so the app reads only the snapshots in
+The tooltip of the API dot in the top bar ends in "(OFFLINE=1, fixtures only)": `.env` has `OFFLINE=1`, so the app reads only the snapshots in
 `backend\fixtures` and starts nothing in the background. Remove the line (or set `OFFLINE=0`) and restart.
 
 ### An update failed
@@ -138,6 +138,15 @@ Get-ScheduledTaskInfo -TaskName 'ChartLab agents' | Select-Object LastRunTime, N
 Get-Content data\agents-background.log.err -Tail 30
 .\scripts\install-agents.ps1    # installs it again (replaces the old one)
 ```
+
+### A button is missing from the top bar
+
+The chart's top bar fits the window's width: below 1440 px **Indicators** and **Replay** show their icons only, and
+what does not fit (**Undo**, **Redo**, the theme, the shortcuts, fullscreen, the snapshot, ...) moves into the
+**More** menu (`⋯`) at the bar's right end, which shows only while something is in it. Widen the window to bring
+them back ([The top toolbar](learn:guide-chart#the-top-toolbar)); the keyboard shortcuts and the command palette
+work at any width. ChartLab is made for a desktop window of 850 px
+and wider; a phone is not supported.
 
 ### Notifications do not appear
 

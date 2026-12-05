@@ -54,8 +54,12 @@ learn pages' own [Glossary](learn:glossary).
 - **EPV** (events per parameter): the trades of the smaller class (won or lost) for each parameter of the meta-label
   filter's model; it picks the model, or none ([The meta-label filter](learn:guide-agents#the-meta-label-filter),
   [Events per parameter](learn:glossary#events-per-parameter-epv)).
-- **Equity:** what an account or a run is worth: its cash plus its positions sold at their last price. In the
-  Planner's apartment, **Equity ₪** is the down payment ([Apartment](learn:guide-planner#apartment)).
+- **Equity:** three meanings. What an account or a run is worth: its cash plus its positions sold at their last
+  price. In the Planner's apartment, **Equity ₪** is the down payment ([Apartment](learn:guide-planner#apartment)).
+  The Planner's **Equity** tab is your employer's stock plans, the ESPP and the RSU, against your salary's tax
+  ([Equity](learn:guide-planner#equity)).
+- **ESPP** (employee stock purchase plan): your employer's shares bought from your salary at a discount, offering by
+  offering, in the Planner's Equity tab ([The ESPP plan](learn:guide-planner#the-espp-plan), [ESPP](learn:espp)).
 - **ETH:** extended trading hours, before the open and after the close ([Extended hours](learn:guide-data#extended-hours)).
 - **Evaluate:** the Strategy tab's **Evaluate**, the rules tested on bars they were not tuned on
   ([Evaluate](learn:guide-strategies#evaluate)). An account's verdict on its own record is its **Track record**
@@ -82,6 +86,8 @@ learn pages' own [Glossary](learn:glossary).
   ([The evidence](learn:guide-agents#the-evidence)); and "forward" in walk-forward (below).
 - **Halt:** a trading pause of a symbol, a regulatory halt or a limit-up limit-down pause
   ([Auctions and halts](learn:guide-data#auctions-and-halts)).
+- **Hold and Diversify:** the two ways the Equity tab's **Worlds** compares: keep every lot of the plans, or sell each
+  lot by its plan's rule and put its net into the compared index ([Worlds](learn:guide-planner#worlds)).
 - **Holdout:** the last 30 % of the symbols' common history, kept out of the leaderboard's choices and run once at the
   end ([The leaderboard](learn:guide-strategies#the-leaderboard)).
 - **Hypothesis:** in a review, a strategy family in rules that Claude proposes; saved as an Idea and walked forward on
@@ -114,6 +120,8 @@ learn pages' own [Glossary](learn:glossary).
   kill switch ([Limits and the kill switch](learn:guide-agents#limits-and-the-kill-switch)).
 - **Log return:** $\ln(P_1/P_0)$, close to the percent change for small moves; the forecasts and a recommendation's EV
   use it.
+- **Lot:** in the Equity tab, one ESPP purchase or one RSU vest, sold and taxed on its own
+  ([The plans](learn:guide-planner#the-plans)).
 - **Market order:** an order that fills at the next bar's open (by default), whatever its price.
 - **Meta-label filter:** a second model that asks of each of a model's trades whether it will earn after costs, and
   passes on those it expects not to; shown only, so no recommendation, account or agent changes with it
@@ -182,6 +190,10 @@ learn pages' own [Glossary](learn:glossary).
   symbol gets more: the **Capital split**'s, a portfolio's or a paper agent's **Weights**, and the Strategy tab's
   watchlist ([Capital split](learn:guide-agents#capital-split),
   [Risk parity](learn:glossary#risk-parity)).
+- **RSU** (restricted stock unit): shares your employer grants that vest over years, not paid for, in the Planner's
+  Equity tab ([The RSU plan](learn:guide-planner#the-rsu-plan), [RSU](learn:rsu)).
+- **Section 102:** the Israeli tax track of employee shares held by a trustee: after 24 months, part of a sale's gain
+  is taxed as capital rather than as work income ([Section 102](learn:section-102)).
 - **Session:** a market's trading day, from its open to its close (a coin's: a UTC day). "For this session" in the
   chart's settings and a **practice session** mean the app's own: until a reload, or one practice run.
 - **Sharpe ratio:** the mean return over its standard deviation, annualised.
@@ -220,12 +232,16 @@ learn pages' own [Glossary](learn:glossary).
 - **Watchlist:** a list of symbols in the sidebar ([The watchlist](learn:guide-chart#the-watchlist)).
 - **Why:** a recommendation's explanation in words by Claude (**Explain**), every number in it one of the card's own; it
   changes nothing ([Why](learn:guide-agents#why)).
+- **Worlds** (simulated worlds): many possible histories drawn from the past, on which a plan runs to show a spread
+  rather than one number: Compare's and Withdraw's **Simulate**, and the Equity tab's **Worlds**
+  ([Compare](learn:guide-planner#compare), [Worlds](learn:guide-planner#worlds),
+  [Simulated worlds](learn:simulated-worlds)).
 
 ## Keyboard shortcuts
 
 **Show keyboard shortcuts** (`?` on every view) lists the same table. The "Every view" keys work on every view; the
-chart's work on the chart only. While a dialog is open the shortcuts wait, except `Ctrl+S` and `Ctrl+K`; `Ctrl+K`
-works even in a text field. On a Mac `Cmd` stands for `Ctrl`, as the
+chart's work on the chart only. While a dialog is open the shortcuts wait, except `Ctrl+S`, which saves the layout
+on any view; `Ctrl+K` works even in a text field. On a Mac `Cmd` stands for `Ctrl`, as the
 dialog says under the table. `Esc` also cancels a drawing in progress.
 
 | Where | Keys | Action |

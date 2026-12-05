@@ -1,7 +1,8 @@
 # Planner
 
 A calculator for money over years: a market account with its deposits, fees and taxes; an apartment with its
-mortgage, rent and taxes; the two compared on the same money; and withdrawals from an account. Every number is a
+mortgage, rent and taxes; the two compared on the same money; withdrawals from an account; and your employer's
+stock plans (ESPP and RSU) against your salary's tax. Every number is a
 model with the parameters you enter. The tax tables are a model too, not tax advice, and nothing here is investment
 advice.
 
@@ -14,13 +15,18 @@ advice.
 - **Option A** and **Option B** (under **Option being edited**): each option has its own Market, Apartment and
   Withdraw forms. **Option B is the same as option A** makes B a copy of A; untick it to give B its own forms.
   Ticking it again when the forms differ asks first (**Replace option B with option A** or **Keep both options**).
-- **Run** (or **Run with these inputs** in "What this tab answers") runs the tab; **Reset inputs** restores the
-  tab's defaults for the option on screen, with a toast ("Inputs reset") whose **Undo** puts them back.
+- **Run** (or **Run with these inputs** in "What this tab answers") runs the Market, Apartment or Withdraw tab;
+  Compare's are **Compare** (**Compare these options** before its first run), **Run history** and **Simulate**.
+  **Reset inputs** (Market and Apartment) restores the tab's defaults for the option on screen, with a toast ("Inputs
+  reset") whose **Undo** puts them back.
 - Each tab's sections are cards; the short notes on them link here and to the learn pages for the rest.
+- A number field holds its unit inside it (₪, %, $), so the label on screen leaves it out: **Price ₪** below reads
+  "Price" with ₪ in the field. A value the field refuses says why under it.
 - The forms and your saved tax tables are kept in this browser; saved scenarios are kept by the app.
 - **Inflation** is one setting shared by every tab and both options:
   - **Index:** **Assumed (mean, spread, persistence)** or **Actual CPI (from 1994)**.
-  - **Inflation mean % a year**, **Inflation standard deviation %** and **Inflation persistence**: a yearly
+  - **Inflation mean % a year**, **Inflation standard deviation %** and **Inflation persistence** (on screen
+    **Mean % a year**, **Standard deviation %** and **Persistence (0 to 0.99)**): a yearly
     AR(1) model, $\pi_y = \mu + \varphi(\pi_{y-1} - \mu) + \sigma\sqrt{1-\varphi^2}\,\varepsilon$, floored at
     −50 %.
   - **Draw a path:** draws one path (seed 1); without it the path is the mean.
@@ -28,9 +34,10 @@ advice.
 - After a run, **Download CSV: …** beside a table downloads it.
 - When an input stops a run (in Market, Apartment, Compare or Withdraw), the message names it, and **Go to the field**
   switches to the input's tab and option, scrolls to it and focuses it; it reads **Go to the field (option B)** when
-  the input is option B's. A date button such as **Start on 22/02/2021** applies the first date the data allows.
-- **Compare** and **Withdraw** runs go on when you leave the Planner: the top bar shows their share done, and a toast
-  with **Show** says when one is done ([The right end of the toolbar](learn:guide-chart#the-right-end-of-the-toolbar)).
+  the input is option B's. When that input is on screen, the message stands under it and the results side says only
+  "One input stops the run: …". A date button such as **Start on 22/02/2021** applies the first date the data allows.
+- **Compare**, **Withdraw** and the Equity tab's **Worlds** runs go on when you leave the Planner: the top bar shows
+  their share done, and a toast with **Show** says when one is done ([The right end of the toolbar](learn:guide-chart#the-right-end-of-the-toolbar)).
   Loading a saved scenario stops them.
 
 ## A rate path
@@ -48,7 +55,7 @@ with one path: in every tab and for both options.
   12 months, from the [Israel](learn:guide-markets#israel) card, unless you typed it already. **Add a step** adds a
   row 36 months after the last; **Remove step 2** removes one. "Two points more for three years, then back" is three
   rows.
-- **Period from** (a month, from 1994-02): the CPI of that period month by month, and the Bank of Israel rate as it
+- **Period from** (a month, MM/YYYY, from 02/1994): the CPI of that period month by month, and the Bank of Israel rate as it
   was on each of its months' first day. The rate keeps its levels, so the period's real rate is kept, at the price of
   a jump from today's rate in the first month. The period must reach the plan's end, or the run stops with a message
   such as "The period from 2020-01 covers 77 months, the plan 120"; a mortgage's schedule past the sale holds its
@@ -87,14 +94,14 @@ every year.
   - recurring: **Recurring start 1**, **Recurring amount 1**, **Months between deposits 1** (1 to 12),
     **Number of deposits 1**, **Index to the CPI 1** (raises the amount once a year by the CPI),
     **Remove recurring deposit 1**, **Add recurring deposit**;
-  - **Sell everything on:** the end day. Deposits on or after it are dropped, with a warning.
   - **Add the Equity tab's sales as deposits:** the Equity tab's plans as they are set (both taxed together when both
     stocks are) add each lot's net on its sale day, the lots still held sold on the last trading day before the end,
     and the ESPP's refunds, as deposits; **Deposits from the Equity tab** lists them under the results, and the
-    warnings say **Not verified** (the section 102 rules are not yet checked). Withdraw and **Two phases** start from the plan with
-    them; Withdraw's worlds keep their amounts from history.
+    warnings say **Not verified** (the section 102 rules are not yet checked). Withdraw, and its **Run the deposit
+    years in every realization**, start from the plan with them; Withdraw's worlds keep their amounts from history.
 
     ![Deposits from the Equity tab: the lots' net on their days, a refund, and the lots sold before the end](img/planner-market-equity.png)
+  - **Sell everything on:** the end day. Deposits on or after it are dropped, with a warning.
 - **Fees:** **Deposit fee %** (from each deposit), **Buy commission %**, **Sell commission %** (on the final sale and
   on the sales that pay fees), **Management fee % a year** (charged monthly as $1 - (1 - \mu)^{1/12}$ of the value)
   and **Account fee ₪ a month**. Fees are paid at each month's end by selling the same share of every lot.
@@ -170,7 +177,8 @@ An apartment bought with equity and a mortgage, held and sold.
 - **Purchase tax:** **Purchase tax table** (the built-in tables, your saved ones, or **No tax**). Each bracket has
   its **Purchase tax bracket 1 up to** and **Purchase tax bracket 1 rate %**; each slice of the price is taxed at its
   own rate. **Add Purchase tax bracket**, **Remove Purchase tax bracket 1**; **Purchase tax: name to save under** and
-  **Save purchase tax table** keep your table in this browser.
+  **Save purchase tax table** keep your table in this browser; **Delete it** (once a saved table is picked) asks
+  first, then deletes it.
 - **Betterment tax (at the sale):** **Betterment tax table**, **Betterment tax rate %** (of the real gain: the net
   sale price less the CPI-indexed cost), **Single home: exempt up to the ceiling** with its **Exemption ceiling ₪**
   (only the share of the value above the ceiling is taxed), and **Linear split: the gain's share before 2014 is
@@ -239,9 +247,10 @@ it has none). See [Same money](learn:same-money).
   data does.
 
   ![With and without the rate path: the table and the path against history](img/planner-rate-scenario.png)
-- **Saved scenarios:** **Scenario name** and **Save scenario** save the Market, Apartment and Compare tabs; once
-  one exists, **Saved scenario** with **Load scenario** (it replaces what the tabs hold, with a toast whose **Undo**
-  puts them back) and **Delete scenario**. **Its option to load as B** (**Option A** at first) and **Load as option
+- **Saved scenarios:** **Scenario name** and **Save scenario** save the Market, Apartment, Compare and Withdraw tabs
+  (it reads **Replace "…"** when the name is taken); once one exists, **Saved scenario** with **Load scenario** (it
+  replaces what the tabs hold, with a toast whose **Undo** puts them back) and **Delete scenario**, which asks first
+  (**Delete "…"** or **Keep it**). **Its option to load as B** (**Option A** at first) and **Load as option
   B** load that one option of the saved scenario as option B, keeping option A (with **Undo** too).
 - More in [Overlapping windows](learn:overlapping-windows), [Simulated worlds](learn:simulated-worlds),
   [Risk metrics](learn:risk-metrics) and [What the answer depends on](learn:what-the-answer-depends-on).
@@ -344,8 +353,9 @@ and [Simulated worlds](learn:simulated-worlds).
 
 ### The plans
 
-Under the salary, **Both plans** holds what the plans share, and the **Plan** tabs show one plan at a time: **ESPP**,
-**RSU**, **Together**, or **Worlds**.
+Under the year's tax, **Both plans** holds what the plans share. The **Plan** tabs, on the results side (the right
+column), show one plan at a time: **ESPP**, **RSU**, **Together**, or **Worlds**; each plan's terms and results are
+under its tab.
 
 - **Compared index:** the same shekels as each lot's, put in this symbol (SPY by default) on the lot's day and sold
   the same day as the lot, 25% on its gain in its currency at the sale day's rate. An ESPP lot's shekels are what it
@@ -383,7 +393,7 @@ runs by itself once the ESPP stock and the salary are set, a moment after the ty
   everything were sold then; **Lots**, a row per purchase (prices in the stock's currency, the sale day's rate, money in ₪); and
   **Years**, the money in and out and the tax of each year. **Download CSV: ESPP lots** and **Download CSV: ESPP
   years** save the two tables.
-- Everything is in the stock's currency and turned into shekels at the sale day's rate (your choice, 2026-12-05).
+- Everything is in the stock's currency and turned into shekels at the sale day's rate.
   Dividends are not modelled: the prices are split-adjusted only. The tax rules are copied from their sources and not
   yet checked (**Not verified**).
 - The formulas and a worked example: [ESPP](learn:espp).
@@ -430,8 +440,7 @@ terms are on its own tab.
 
 ### Worlds
 
-Both plans over many histories, hold against diversify, and how much of the wealth sits in the employer's stock
-(ES5). **Hold** keeps every lot; **Diversify** sells each lot by its plan's rule and puts its net into the compared
+Both plans over many histories, hold against diversify, and how much of the wealth sits in the employer's stock. **Hold** keeps every lot; **Diversify** sells each lot by its plan's rule and puts its net into the compared
 index. Both are read at each anniversary of the plans' start as what selling everything that day would leave after
 tax, plus the plan's cash and the other savings. The result is a spread, not one number.
 

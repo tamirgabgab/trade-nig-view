@@ -69,39 +69,46 @@ to the page.
 
 ## Offline mode
 
-`OFFLINE=1` in `.env` serves only the snapshots in `backend\fixtures` and never touches the network. The badge at
-the API dot in the top bar says **API offline data** (its tooltip). The bar snapshots are made by
+`OFFLINE=1` in `.env` serves only the snapshots in `backend\fixtures` and never touches the network. The tooltip of
+the API dot in the top bar then ends in "(OFFLINE=1, fixtures only)". The bar snapshots are made by
 `.\scripts\make-fixtures.ps1`; until it has run, only the macro numbers are there and the charts are empty
 ([Offline mode](learn:guide-data#offline-mode)).
 
 ## The five views
 
-The buttons at the left of the top toolbar switch between the app's five views. The chart keeps its state when you
-leave it; the other views start afresh each time they open.
+The buttons at the left of the top toolbar, after the ChartLab name, switch between the app's five views
+(`Alt+Shift+1` to `5`). Every view keeps its state while you are in another one: the chart its charts, a page its
+tab and its results.
 
 | View | What it is for | Chapter |
 |---|---|---|
 | Chart | One to four charts of a symbol: intervals, indicators, drawings, alerts, replay, and a sidebar of tabs for the watchlist, analysis, strategies and data | [The chart](learn:guide-chart), [Indicators and analysis](learn:guide-indicators-and-analysis), [Data](learn:guide-data), [Strategies](learn:guide-strategies) |
 | Markets | The day at a glance: index tiles, the sectors' map, movers, breadth, news and Israel's macro numbers | [Markets](learn:guide-markets) |
 | Sectors | Sectors compared: returns, relative strength, correlation, rotation, breadth | [Sectors](learn:guide-research) |
-| Planner | Home against the market, withdrawals and synthetic symbols, in shekels | [Planner](learn:guide-planner) |
+| Planner | Home against the market, withdrawals, your employer's stock plans (ESPP and RSU) and synthetic symbols, in shekels | [Planner](learn:guide-planner) |
 | Agents | A profile's recommendations written as orders, live paper accounts in shekels, and paper agents that replay a saved model; paper only | [The paper agent](learn:guide-agents) |
 
 Number fields show their value with thousands separators once you leave them (typing is plain digits), right
-aligned, and wide enough for the whole value: money up to 1,000,000,000.
+aligned, and wide enough for the whole value: money up to 1,000,000,000. A field's unit (₪, $, %) is inside it, and
+a value the field refuses says why under it.
+
+Every number on screen shows at most 2 decimals (12.50, 1.90%, ₪12,345.00), except statistics such as p, Brier, R²
+and QLIKE and the ₪/$ rate (3) and a price (its symbol's tick); dates read DD/MM/YYYY, a negative number takes the
+minus "−", and "%" follows the number with no space. The learn pages' worked examples keep their full precision.
 
 ## Help inside the app
 
 - **Learn pages** (the book icon in the sidebar's icons, above Calendar, or `Ctrl+K` and "Open a learn page…"): a
   searchable list of this guide's chapters, every indicator's page and the concept pages (warm-up, lag, backtesting
   honestly, ...). A pick opens it in the drawer on the right; links inside a page open other pages.
-- **The `?` buttons** in the header of a sidebar tab or a dialog open this guide at that tab's or dialog's section.
+- **The `?` buttons** in the header of a view (Markets, Sectors, Planner, Agents), a sidebar tab or a dialog open
+  this guide at the section of that view's open tab, that sidebar tab or that dialog.
 - **Skip links:** the first `Tab` on a view shows **Skip to content** (past the toolbars to the chart or the page's
   title) and, on the chart, **Skip to the side panel** (the open panel, else its icons).
 - **Links:** the address names the view, its tab and, in Agents, the profile (`#/sectors/relative-strength`,
   `#/agents/accounts/long_term`): a bookmark or a reload opens that place, and Back walks through the views and tabs
   you went to (a profile pick does not add a step). Back closes an open dialog or Agents panel first.
-- **Tooltips:** hold the pointer over any icon for its name and shortcut. `?` on the chart lists every keyboard
+- **Tooltips:** hold the pointer over any icon for its name and shortcut. `?` on any view lists every keyboard
   shortcut, as does [Keyboard shortcuts](learn:guide-reference#keyboard-shortcuts).
 - When something does not work, see [Troubleshooting and FAQ](learn:guide-troubleshooting); the guide's terms are in
   the [Glossary](learn:guide-reference#glossary).

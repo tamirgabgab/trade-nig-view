@@ -10,8 +10,8 @@ have yet is queued for [the backfill](learn:guide-data#the-backfill) and fills i
 
 - **Markets:** the button in the top bar's **Views** group, or "Go to markets" in the command palette. **Chart**
   returns to the chart.
-- The page refreshes every 60 seconds, every 3 seconds while a symbol is still downloading. It starts fresh each
-  time it opens.
+- The page refreshes every 60 seconds while it is shown, every 3 seconds while a symbol is still downloading. It keeps
+  its period while you are in another view.
 - Status lines: "Still downloading: …" lists the symbols on their way; "No daily bars could be loaded for …" lists
   the ones whose download failed.
 - A click on any symbol on the page charts it and switches to the Chart view.
@@ -24,12 +24,12 @@ universe is left out.
 
 - **A tile** (its name reads "SPX 20/11/2026 16,218.48 +0.38%: S&P 500 Index. Chart it"): the date of the last bar,
   its close, the change against the close before, and a line of the last 20 daily closes. Click to chart it.
-- **The ETF line** under a US index (e.g. "SPY 330.51 -0.44%: … Chart it"): the ETF's price and change. Click to
+- **The ETF line** under a US index (e.g. "SPY 330.51 −0.44%: … Chart it"): the ETF's price and change. Click to
   chart the ETF.
 - Indexes are not streamed: an index tile is as late as its cached daily bar, and during a session that bar may be
   the day's bar still forming (its "close" is then the price at the last refresh). The ETF lines and the coins can
   be live: a live price (a trade, or a coin's quote midpoint) replaces the last price when it is at most 15 minutes
-  old, and the tile's name then ends in "live". See [Live prices](learn:guide-data#live-prices).
+  old, and the tile then reads "live" after its change. See [Live prices](learn:guide-data#live-prices).
 
 ## The sector map
 
@@ -41,7 +41,7 @@ each, all the same size.
 - **A sector's name** (a button): opens the Sectors view on its Returns tab with that sector's row open (its
   members) and scrolled to. The sector's ETF return, or the TA35 index return for Tel Aviv, is in the sector's
   title.
-- **A stock's tile** (e.g. "AAPL +0.8%: Apple Inc., the day. Chart it"): coloured green up and red down, stronger
+- **A stock's tile** (e.g. "AAPL +0.80%: Apple Inc., the day. Chart it"): coloured green up and red down, stronger
   as the move nears the period's full scale (±3 % a day up to ±60 % over 3 years). Click to chart it.
 - A plain tile has no value: at 1D, a stock whose last session is not its market's day (see below); over a period,
   a stock without that much history. A move of exactly 0 is plain too.
