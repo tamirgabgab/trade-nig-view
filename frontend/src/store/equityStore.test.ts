@@ -31,6 +31,10 @@ describe('equityStore', () => {
     expect(readEquity({ esppPlan: { offeringMonths: 28, track: 'x', limit: 1 } })).toEqual(
       EQUITY_DEFAULTS,
     );
+    // A month or a year with a fraction would ask what the endpoint refuses.
+    expect(readEquity({ esppPlan: { offeringMonths: 6.5, startYear: 2019.5 } })).toEqual(
+      EQUITY_DEFAULTS,
+    );
   });
 
   it('labels the employer’s stocks, one badge for both', () => {

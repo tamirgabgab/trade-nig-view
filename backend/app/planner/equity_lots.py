@@ -155,6 +155,8 @@ class Offering:
     refunded: float
     #: The limit cut the purchase.
     limited: bool
+    #: The offering's start date (UTC epoch seconds), whatever bar it falls on.
+    start: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -187,7 +189,8 @@ def _espp_arrays(
     if plan.track == "3i":
         capital_from = bought
     elif plan.period_start == "offering":
-        capital_from = add_months(add_months(bought, -plan.lookback_months), HOLDING_MONTHS)
+        starts = np.array([o.start for o in offerings], dtype=np.int64)
+        capital_from = add_months(starts, HOLDING_MONTHS)
     else:
         capital_from = add_months(bought, HOLDING_MONTHS)
     return Lots(
@@ -239,9 +242,11 @@ def espp_lots(
             used[y] = used.get(y, 0.0) + n * s0
         left = 0.0 if plan.leftover == "fraction" else (within - n * price) * x
         refunded = (cash - within) * x + (left if plan.leftover == "refund" else 0.0)
-        offerings.append(
-            Offering(i0, i1, float(amounts.sum()), carry, price, n, refunded, within < cash)
-        )
+        offering = Offering(
+            i0, i1, float(amounts.sum()), carry, price, n, refunded, within < cash,
+            int(months[0]),
+        )  # fmt: skip
+        offerings.append(offering)
         carry = left if plan.leftover == "carry" else 0.0
     if offerings and carry > 0.0:
         offerings[-1] = replace(offerings[-1], refunded=offerings[-1].refunded + carry)

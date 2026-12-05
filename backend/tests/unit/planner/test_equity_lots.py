@@ -270,3 +270,14 @@ def test_curve_ends_with_everything_valued_on_the_last_bar() -> None:
 def test_years_and_unverified() -> None:
     assert years(np.array([_t("2019-12-31"), _t("2020-01-01")])).tolist() == [2019, 2020]
     assert verified() is False
+
+
+def test_the_offering_s_24_months_count_from_its_own_start() -> None:
+    # Weekday bars only: the purchase date, Saturday 1 July 2023, buys on Friday 30 June.
+    time = _days("2022-12-26", "2023-12-29")
+    time = time[(time // DAY + 3) % 7 < 5]
+    plan = EsppPlan(start=_t("2023-01-01"), contribution=0.1, limit=False, period_start="offering")
+    r = espp_lots(time, _flat(time), np.ones(len(time)), plan, NO_SALARY, dollars=True)
+    assert r.lots.bar[0] == int(np.searchsorted(time, _t("2023-06-30")))
+    assert r.offerings[0].start == _t("2023-01-01")
+    assert r.lots.capital_from[0] == _t("2025-01-01")

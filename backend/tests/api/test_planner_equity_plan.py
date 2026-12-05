@@ -4,12 +4,17 @@ rate, the switches, and the 422s."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from typing import Any
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.api.deps import get_macro_service
+from app.macro.series import MacroSeries
+from app.macro.service import MacroService
 from app.models.bars import date_to_ts
 
 BODY: dict[str, Any] = {"salary": 40_000, "year": 2026, "growth_pct": 3}
@@ -55,6 +60,11 @@ def test_lots_are_priced_off_the_closes(e2e_client: TestClient) -> None:
             assert lot["sale"] - lot["capital_from"] < 5 * 86_400
     assert out["verified"] is False
     assert any("Dividends" in w for w in out["warnings"])
+    # The offering's own start date (1 January, 1 July), not the bar before it.
+    starts = {datetime.fromtimestamp(lot["offering_start"], UTC).date() for lot in out["lots"]}
+    assert {(d.month, d.day) for d in starts} == {(1, 1), (7, 1)}
+    assert out["hold_years"] == 3
+    assert not any("dollar rate ends" in w for w in out["warnings"])
 
 
 def test_summary_years_rules_and_curve_agree(e2e_client: TestClient) -> None:
@@ -143,3 +153,29 @@ def test_the_bars_before_the_dollar_rate_are_left_out(e2e_client: TestClient) ->
     assert out["skipped"] == 11
     assert any("shekel rate: left out" in w for w in out["warnings"])
     assert min(lot["bought"] for lot in out["lots"]) >= date_to_ts(date(2015, 1, 1))
+
+
+def test_a_rate_that_ends_early_is_said(e2e_client: TestClient) -> None:
+    """A Bank of Israel series that stopped (a failed refresh, an old snapshot) is not carried
+    forward in silence, and the cache's own warning is passed on."""
+    app: FastAPI = e2e_client.app  # pyright: ignore[reportAssignmentType]
+    real: MacroService = app.state.macro_service
+    cached = real.get("usd_ils_boi")
+    cut = cached.data.days < date_to_ts(date(2025, 1, 1)) // 86_400
+    short = replace(
+        cached,
+        data=MacroSeries(cached.data.days[cut], cached.data.values[cut]),
+        warnings=("Serving cached data; refresh failed",),
+    )
+
+    class Stale:
+        def get(self, series: str) -> Any:
+            return short if series == "usd_ils_boi" else real.get(series)
+
+    app.dependency_overrides[get_macro_service] = Stale
+    try:
+        out = post(e2e_client)
+    finally:
+        app.dependency_overrides.clear()
+    assert "Serving cached data; refresh failed" in out["warnings"]
+    assert any("The dollar rate ends on 2024-12-31" in w for w in out["warnings"])

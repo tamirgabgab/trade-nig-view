@@ -55,18 +55,10 @@ const YEAR_FIELDS = [
 ] as const satisfies readonly (keyof EquityYear)[];
 
 /** The plan's result: the summary, every sale rule side by side, the value, the lots, the years. */
-export function PlannerEquityEsppResults({
-  plan,
-  sale,
-  holdYears,
-}: {
-  plan: EquityPlan;
-  sale: EquitySale;
-  holdYears: number;
-}) {
+export function PlannerEquityEsppResults({ plan, sale }: { plan: EquityPlan; sale: EquitySale }) {
   const saleName = (rule: EquitySale) =>
     rule === 'hold'
-      ? `After ${format(holdYears, 'count')} years`
+      ? `After ${format(plan.hold_years, 'count')} years`
       : (SALE_NAMES.find(([s]) => s === rule)?.[1] ?? rule);
   const s = plan.summary;
   const stock = (value: number) =>
@@ -149,7 +141,7 @@ export function PlannerEquityEsppResults({
       )}
       {plan.warnings.map((warning) => (
         <p key={warning} className={styles.note}>
-          {warning}.
+          {warning.endsWith('.') ? warning : `${warning}.`}
         </p>
       ))}
       <PlannerTable label="Sale rules compared" columns={rules} rows={plan.rules} />

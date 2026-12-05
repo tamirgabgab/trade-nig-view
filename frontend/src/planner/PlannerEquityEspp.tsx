@@ -247,11 +247,7 @@ export function PlannerEquityEspp({
         ) : result.data === undefined ? (
           <p className={styles.note}>Computing…</p>
         ) : (
-          <PlannerEquityEsppResults
-            plan={result.data}
-            sale={plan.sale}
-            holdYears={plan.holdYears}
-          />
+          <PlannerEquityEsppResults plan={result.data} sale={plan.sale} />
         )}
       </Card>
     </>

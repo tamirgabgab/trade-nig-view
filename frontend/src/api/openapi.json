@@ -13784,7 +13784,8 @@
           },
           "offering_start": {
             "type": "integer",
-            "title": "Offering Start"
+            "title": "Offering Start",
+            "description": "The offering's start date (UTC epoch seconds)"
           },
           "shares": {
             "type": "number",
@@ -13964,6 +13965,11 @@
             "type": "string",
             "title": "Index Symbol"
           },
+          "hold_years": {
+            "type": "integer",
+            "title": "Hold Years",
+            "description": "The years of the `hold` rule these results are for"
+          },
           "last": {
             "type": "integer",
             "title": "Last",
@@ -13999,7 +14005,7 @@
           "skipped": {
             "type": "integer",
             "title": "Skipped",
-            "description": "Offerings that started before the stock's first bar"
+            "description": "Offerings that started before the stock's first bar with a shekel rate"
           },
           "warnings": {
             "items": {
@@ -14017,6 +14023,7 @@
         "required": [
           "symbol",
           "index_symbol",
+          "hold_years",
           "last",
           "lots",
           "years",

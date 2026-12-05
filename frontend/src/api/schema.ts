@@ -5442,7 +5442,10 @@ export interface components {
              * @description The purchase bar's time (UTC epoch seconds)
              */
             bought: number;
-            /** Offering Start */
+            /**
+             * Offering Start
+             * @description The offering's start date (UTC epoch seconds)
+             */
             offering_start: number;
             /** Shares */
             shares: number;
@@ -5551,6 +5554,11 @@ export interface components {
             /** Index Symbol */
             index_symbol: string;
             /**
+             * Hold Years
+             * @description The years of the `hold` rule these results are for
+             */
+            hold_years: number;
+            /**
              * Last
              * @description The last bar's time
              */
@@ -5565,7 +5573,7 @@ export interface components {
             curve: components["schemas"]["EquityCurveOut"];
             /**
              * Skipped
-             * @description Offerings that started before the stock's first bar
+             * @description Offerings that started before the stock's first bar with a shekel rate
              */
             skipped: number;
             /** Warnings */

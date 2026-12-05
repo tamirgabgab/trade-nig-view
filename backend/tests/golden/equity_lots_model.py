@@ -101,7 +101,7 @@ def golden_espp(  # noqa: PLR0912, PLR0915 - one plain walk, the model's point
         if track == "3i":
             capital_from = time[i1]
         elif period_start == "offering":
-            capital_from = _after(_months_back(time[i1], lookback), 24)
+            capital_from = _after(offer_start, 24)
         else:
             capital_from = _after(time[i1], 24)
         lots.append(GLot(i1, n, price, s[i1], capital_from, track == "3i", n * price * rate[i1]))

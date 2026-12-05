@@ -34,6 +34,7 @@ const RULE = { net: 45_600, tax: 6_975, gain: 15_000, effective_rate: 0.3 };
 const PLAN: EquityPlan = {
   symbol: 'AAPL',
   index_symbol: 'SPY',
+  hold_years: 3,
   last: T + 900 * 86_400,
   lots: [LOT, { ...LOT, bought: T + 184 * 86_400, sold: false, net: 30_000 }],
   years: [

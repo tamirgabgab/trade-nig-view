@@ -116,6 +116,8 @@ export function readEquity(persisted: unknown): EquityData {
   // The fields' own bounds (PlannerEquity), so a stored value never asks what a field refuses.
   const number = (value: unknown, fallback: number, min: number, max: number) =>
     typeof value === 'number' && value >= min && value <= max ? value : fallback;
+  const whole = (value: unknown, fallback: number, min: number, max: number) =>
+    Number.isInteger(value) ? number(value, fallback, min, max) : fallback;
   const flag = (value: unknown, fallback: boolean) =>
     typeof value === 'boolean' ? value : fallback;
   const one = <T extends string>(value: unknown, options: readonly T[], fallback: T): T =>
@@ -128,17 +130,17 @@ export function readEquity(persisted: unknown): EquityData {
     growthPct: number(from['growthPct'], EQUITY_DEFAULTS.growthPct, GROWTH_MIN, GROWTH_MAX),
     points: number(from['points'], EQUITY_DEFAULTS.points, 0, POINTS_MAX),
     esppPlan: {
-      startYear: number(plan['startYear'], d.startYear, START_YEAR_MIN, 2100),
-      startMonth: number(plan['startMonth'], d.startMonth, 1, 12),
+      startYear: whole(plan['startYear'], d.startYear, START_YEAR_MIN, 2100),
+      startMonth: whole(plan['startMonth'], d.startMonth, 1, 12),
       contributionPct: number(plan['contributionPct'], d.contributionPct, 0, CONTRIBUTION_MAX),
       discountPct: number(plan['discountPct'], d.discountPct, 0, DISCOUNT_MAX),
-      offeringMonths: number(plan['offeringMonths'], d.offeringMonths, 1, OFFERING_MAX),
+      offeringMonths: whole(plan['offeringMonths'], d.offeringMonths, 1, OFFERING_MAX),
       limit: flag(plan['limit'], d.limit),
       leftover: one(plan['leftover'], LEFTOVERS, d.leftover),
       track: one(plan['track'], TRACKS, d.track),
       periodStart: one(plan['periodStart'], PERIOD_STARTS, d.periodStart),
       sale: one(plan['sale'], SALES, d.sale),
-      holdYears: number(plan['holdYears'], d.holdYears, 1, HOLD_MAX),
+      holdYears: whole(plan['holdYears'], d.holdYears, 1, HOLD_MAX),
     },
     insurance: flag(from['insurance'], EQUITY_DEFAULTS.insurance),
     indexSymbol: stock(from['indexSymbol']) ?? EQUITY_DEFAULTS.indexSymbol,

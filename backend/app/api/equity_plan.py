@@ -83,7 +83,7 @@ class EquityPlanRequest(BaseModel):
 
 class EquityLotOut(BaseModel):
     bought: int = Field(description="The purchase bar's time (UTC epoch seconds)")
-    offering_start: int
+    offering_start: int = Field(description="The offering's start date (UTC epoch seconds)")
     shares: float
     price_paid: float = Field(description="A share, in the stock's currency")
     reference: float = Field(description="The 102 reference value a share (the purchase price)")
@@ -157,6 +157,7 @@ class EquityCurveOut(BaseModel):
 class EquityPlanResponse(BaseModel):
     symbol: str
     index_symbol: str
+    hold_years: int = Field(description="The years of the `hold` rule these results are for")
     last: int = Field(description="The last bar's time")
     lots: list[EquityLotOut]
     years: list[EquityYearOut]
@@ -192,8 +193,9 @@ def _boi_rate(
 ) -> FxSeries | None:
     """The Bank of Israel's official dollar (the user's answer), Yahoo's when it is missing."""
     try:
-        boi = macro.get("usd_ils_boi").data
-        return FxSeries(boi.days, boi.values, None)
+        cached = macro.get("usd_ils_boi")
+        warnings.extend(cached.warnings)
+        return FxSeries(cached.data.days, cached.data.values, None)
     except DataUnavailableError as exc:
         warnings.append(f"Bank of Israel USD/ILS unavailable, Yahoo's rate is used: {exc.detail}")
     try:
@@ -300,6 +302,9 @@ def equity_plan(
     warnings = ["Dividends are not modelled: the prices are split-adjusted only"]
     fx = _boi_rate(service, macro, universe, warnings)
     b = _load(e.symbol, service, universe, fx)
+    if b.currency != "ILS" and fx is not None and b.time[-1] // SECONDS_PER_DAY > fx.days[-1] + 7:
+        end = dt.date(1970, 1, 1) + dt.timedelta(days=int(fx.days[-1]))
+        warnings.append(f"The dollar rate ends on {end.isoformat()}: later days use its last value")
     index_close, index_rate = _on(b.time, _load(body.index_symbol, service, universe, fx))
     salary = Salary(body.salary, body.growth_pct / 100, body.year, body.points)
     start = int(dt.datetime.combine(e.start, dt.time(), dt.UTC).timestamp())
@@ -348,10 +353,9 @@ def equity_plan(
     return EquityPlanResponse(
         symbol=e.symbol.upper(),
         index_symbol=body.index_symbol.upper(),
+        hold_years=e.hold_years,
         last=int(b.time[-1]),
-        lots=[
-            _lot(b, lots, s, idx, int(b.time[o.start_bar]), i) for i, o in enumerate(r.offerings)
-        ],
+        lots=[_lot(b, lots, s, idx, o.start, i) for i, o in enumerate(r.offerings)],
         years=_year_rows(b, s, r.paid_time, r.paid, refund_bars, refunds, salary),
         summary=summary,
         rules=rules,
