@@ -453,6 +453,17 @@ lots sold in the same year push the bracket up together.
 | What is shown | Bands (P10–P90, P25–P75, the median) of the net wealth a year for hold and diversify, bands of the concentration, a histogram of the end, and a statistics table (median, mean, P10, P90, the share of worlds diversify won); points at each year's end; nominal shekels, with a switch to **real** ones (deflated by each world's CPI). |
 | The round | One session in two parts with their own commits: (1) the worlds, the concentration and diversify; (2) the link to the Market plan and Withdraw. |
 
+### Answers (2026-12-05, before ES6)
+| Question | Answer |
+|---|---|
+| The learn pages' depth | **In full, with a worked example:** the formulas, a table of symbols, one numbered example per page (the purchase or the vest, the tax, the net), how to read it, and the limits; about as long as `income-tax.md`. |
+| Registered and linked | **Both:** `espp`, `rsu`, `section-102` and `income-tax` (written in ES1, not registered until now) join `CONCEPT_PAGES`, and each card of the Equity tab links its page ("Explained, with the formulas, in ..."). |
+| The "Not verified" banner | **Kept until ES7:** every rule is still `verified=False`; the banner says the page is written in full and checked against the primary sources in ES7. |
+| The RSU page and section 102 | **One source:** the RSU page explains the grant, the vesting, the grant value and the sale, and links the work/capital split to the page [Section 102](learn:section-102), which alone explains it in full. |
+| The phase's review against the rules | **A review and its fixes:** every ES file (ES0–ES5) against `CLAUDE.md`, this plan and the ADRs (numbers through `format()`, `verified=False`, the safety rules, the tests, the guide); the findings and their fixes recorded in the ES6 ADR, every finding fixed. |
+| The combined demo | **One path in `HANDOFF.md`:** the ES rounds' demo steps become one short end-to-end path under "דמו שממתין לסוף" (one employee from start to finish), replacing the separate steps; given to the user after the last round (DEF). |
+| The guide and screenshots | **An overview and the Market link:** an opening paragraph to the guide's Equity section (what each view answers and when), links to the new learn pages, a screenshot of the Market tab's box with the Equity tab's deposits, and the Equity screenshots that changed taken again. |
+
 ### Answers (2026-12-04, ESPP on the chart, before ES3a)
 | Question | Answer |
 |---|---|

@@ -29,6 +29,7 @@ import { worldsRequest } from './equityPlan.ts';
 import styles from './Planner.module.css';
 import { PlannerEquityWorldsResults } from './PlannerEquityWorldsResults.tsx';
 import { PlannerField } from './PlannerField.tsx';
+import { PlannerLearn } from './PlannerLearn.tsx';
 import { PlannerProgress } from './PlannerProgress.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
 import { useJob } from './useJob.ts';
@@ -277,6 +278,7 @@ export function PlannerEquityWorlds() {
           <PlannerEquityWorldsResults result={shown.result} run={run} />
         </>
       )}
+      <PlannerLearn page="simulated-worlds">Simulated worlds</PlannerLearn>
     </Card>
   );
 }

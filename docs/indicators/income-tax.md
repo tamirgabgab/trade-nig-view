@@ -2,8 +2,8 @@
 
 > **Not verified.** ES1 (ADR 0106). The tables of 2022–2026 were copied on 2026-12-05 from the Israel Tax
 > Authority's monthly withholding booklets and the National Insurance Institute's pages, and the modelling choices
-> are the user's; every year and every rule is `verified=False` until ES7 checks the copy. Not yet linked from the
-> app: ES3a and ES6 show it. A model to start from, not tax advice.
+> are the user's; every year and every rule is `verified=False` until ES7 checks the copy. The Equity tab's "The
+> year's tax" links it (ES6). A model to start from, not tax advice.
 
 ## What it answers
 

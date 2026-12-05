@@ -15,6 +15,7 @@ import { MONTHS, startYears } from './equityPlan.ts';
 import styles from './Planner.module.css';
 import { PlannerEquityPlan } from './PlannerEquityPlan.tsx';
 import { PlannerField } from './PlannerField.tsx';
+import { PlannerLearn } from './PlannerLearn.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
 
 const LEFTOVER: readonly (readonly [EsppLeftover, string])[] = [
@@ -150,6 +151,7 @@ export function PlannerEquityEspp({ hidden }: { hidden: boolean }) {
             $25,000 a year limit
           </label>
         </div>
+        <PlannerLearn page="espp">ESPP</PlannerLearn>
       </Card>
       <PlannerEquityPlan view="espp" hidden={hidden} />
     </>

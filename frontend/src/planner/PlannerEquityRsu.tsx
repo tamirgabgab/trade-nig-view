@@ -14,6 +14,7 @@ import { MONTHS, startYears } from './equityPlan.ts';
 import styles from './Planner.module.css';
 import { PlannerEquityPlan } from './PlannerEquityPlan.tsx';
 import { PlannerField } from './PlannerField.tsx';
+import { PlannerLearn } from './PlannerLearn.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
 
 const GRANT_IN: readonly (readonly [RsuGrantIn, string])[] = [
@@ -135,6 +136,7 @@ export function PlannerEquityRsu({ hidden }: { hidden: boolean }) {
             }}
           />
         </div>
+        <PlannerLearn page="rsu">RSU</PlannerLearn>
       </Card>
       <PlannerEquityPlan view="rsu" hidden={hidden} />
     </>

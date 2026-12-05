@@ -26,6 +26,7 @@ import { PlannerEquityRsu } from './PlannerEquityRsu.tsx';
 import { PlannerEquityStock } from './PlannerEquityStock.tsx';
 import { PlannerEquityWorlds } from './PlannerEquityWorlds.tsx';
 import { PlannerField } from './PlannerField.tsx';
+import { PlannerLearn } from './PlannerLearn.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
 
 /** The years the tax line can be read for: the first table (2022) to four years ahead. */
@@ -177,6 +178,7 @@ export function PlannerEquity({ hidden }: { hidden: boolean }) {
               )}
             </>
           )}
+          <PlannerLearn page="income-tax">Income tax</PlannerLearn>
         </Card>
         <Card title="Both plans" className={styles.section}>
           <div className={styles.grid}>
@@ -200,6 +202,7 @@ export function PlannerEquity({ hidden }: { hidden: boolean }) {
               National Insurance and health on the work income
             </label>
           </div>
+          <PlannerLearn page="section-102">Section 102</PlannerLearn>
         </Card>
         <Tabs
           id="planner-equity"
