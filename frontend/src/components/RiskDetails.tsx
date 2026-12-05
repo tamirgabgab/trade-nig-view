@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { RISK_METHODS, type Risk } from '../api/risk.ts';
 import styles from './ForecastPanel.module.css';
 import { format } from './formatNumber.ts';
-import { pct2 as pct, whole } from './formatStats.ts';
+import { money, pct2 as pct } from './formatStats.ts';
 import { RiskControls } from './RiskControls.tsx';
 import {
   DEFAULT_RISK_VIEW,
@@ -66,7 +66,7 @@ export function RiskDetails({
                   <th scope="row">{m.label}</th>
                   <td>{e === undefined ? '—' : pct(e.var)}</td>
                   <td>{e === undefined ? '—' : pct(e.es)}</td>
-                  {position !== null && <td>{e === undefined ? '—' : whole(e.es * position)}</td>}
+                  {position !== null && <td>{e === undefined ? '—' : money(e.es * position)}</td>}
                 </tr>
               );
             })}

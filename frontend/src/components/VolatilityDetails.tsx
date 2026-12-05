@@ -3,7 +3,7 @@ import styles from './ForecastPanel.module.css';
 import { format } from './formatNumber.ts';
 import { VolatilityCone } from './VolatilityCone.tsx';
 import { pct2 } from './formatStats.ts';
-import { expansionEvidence, HORIZON_LABELS, pct0, volScale } from './volatilityFormat.ts';
+import { expansionEvidence, HORIZON_LABELS, volScale } from './volatilityFormat.ts';
 
 /**
  * Everything the cone says (the Volatility tab and the learn widget): the cone, the numbers per
@@ -60,7 +60,7 @@ export function VolatilityDetails({ v, annual }: { v: Volatility; annual: boolea
                       {vol(h.forecast.median)} ({vol(h.forecast.low)}–{vol(h.forecast.high)})
                     </td>
                   )}
-                  <td>{pct0(h.forecast?.coverage ?? null)}</td>
+                  <td>{pct2(h.forecast?.coverage ?? null)}</td>
                 </tr>
               ))}
             </tbody>
@@ -91,14 +91,14 @@ export function VolatilityDetails({ v, annual }: { v: Volatility; annual: boolea
                   P(×{String(s.factor)} | squeeze)
                 </th>
                 <td>
-                  {pct0(s.p)} ({pct0(s.ci[0])}–{pct0(s.ci[1])})
+                  {pct2(s.p)} ({pct2(s.ci[0])}–{pct2(s.ci[1])})
                 </td>
               </tr>
               <tr>
                 <th scope="row" title="P(expansion) after any bar">
                   Base rate
                 </th>
-                <td>{pct0(s.baseRate)}</td>
+                <td>{pct2(s.baseRate)}</td>
               </tr>
               <tr>
                 <th scope="row" title="Squeeze bars (those at least h bars apart)">
@@ -136,13 +136,13 @@ export function VolatilityDetails({ v, annual }: { v: Volatility; annual: boolea
               <th scope="row" title="A stop does not protect against a gap">
                 Overnight gaps
               </th>
-              <td>{pct0(v.overnight.window)}</td>
-              <td>{pct0(v.overnight.history)}</td>
+              <td>{pct2(v.overnight.window)}</td>
+              <td>{pct2(v.overnight.history)}</td>
             </tr>
             <tr>
               <th scope="row">Falling bars</th>
-              <td>{pct0(v.downside.window)}</td>
-              <td>{pct0(v.downside.history)}</td>
+              <td>{pct2(v.downside.window)}</td>
+              <td>{pct2(v.downside.history)}</td>
             </tr>
           </tbody>
         </table>

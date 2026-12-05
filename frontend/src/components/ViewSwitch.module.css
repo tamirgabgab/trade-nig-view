@@ -21,11 +21,7 @@
   font-size: var(--font-size-md);
 }
 
-/* The names, not icons (UX5: five bare icons did not say where they lead); smaller below 1440 px. */
-.item svg {
-  display: none;
-}
-
+/* Smaller below 1440 px: the chart's bar needs the room. */
 @media (max-width: 1439px) {
   .switch .item {
     padding: 0 6px;

@@ -9,7 +9,7 @@ export const f2 = (x: number | null | undefined) => format(x, 'ratio');
 /** A fraction as a percent (0.0841 -> "8.41%"). */
 export const pct2 = (x: number | null | undefined) => format(x, 'fraction');
 /** An amount of money, grouped (UX4: with its cents). */
-export const whole = (x: number) => format(x, 'money');
+export const money = (x: number) => format(x, 'money');
 /** A result in multiples of the risk to the stop. */
 export const rMultiple = (x: number | null | undefined) => {
   const text = format(x, 'ratio');

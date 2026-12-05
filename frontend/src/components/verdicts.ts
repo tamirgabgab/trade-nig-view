@@ -5,10 +5,10 @@ import type { Risk } from '../api/risk.ts';
 import type { TradePlan } from '../api/tradePlan.ts';
 import type { Volatility } from '../api/volatility.ts';
 import { format, formatPrice } from './formatNumber.ts';
-import { f2, pct2, REGIME_LABELS, rMultiple, whole } from './formatStats.ts';
+import { f2, money, pct2, REGIME_LABELS, rMultiple } from './formatStats.ts';
 import { riskHorizonLabel, type RiskView } from './riskView.ts';
 import { atLevel } from './forecastOutcome.ts';
-import { expansionEvidence, HORIZON_LABELS, pct0, volScale } from './volatilityFormat.ts';
+import { expansionEvidence, HORIZON_LABELS, volScale } from './volatilityFormat.ts';
 
 /**
  * The headline each analysis panel opens on (G2, ADR 0074): the answer first, with the interval, the
@@ -130,7 +130,7 @@ export function riskVerdict(r: Risk, view: RiskView, position: number | null): V
     key: pct2(e.var),
     keyNote: `${level} VaR, ${horizon}, ${view.side}`,
     caption: `Historical (FHS). ES ${pct2(e.es)}${
-      position === null ? '' : ` · on ${whole(position)}: ${whole(e.es * position)}`
+      position === null ? '' : ` · on ${money(position)}: ${money(e.es * position)}`
     }`,
     facts:
       b === undefined
@@ -191,7 +191,7 @@ export function volatilityVerdict(
       facts:
         s === null || evidence === null
           ? []
-          : [[`×${String(s.factor)} expansion`, `${pct0(s.p)}, ${evidence}`]],
+          : [[`×${String(s.factor)} expansion`, `${pct2(s.p)}, ${evidence}`]],
     },
     gauge,
   };
