@@ -461,6 +461,18 @@ old helpers, and follows the 2-decimal rule (CLAUDE.md §5); text the backend wr
 | Its engine | The $t_0$ sweep moves to ES3c, which builds it. |
 | Many tickers in ES3c | Only the employer's ESPP and RSU stocks, with a selector when they differ; no list or watchlist. |
 
+### Answers (2026-12-05, before ES3c)
+| Question | Answer |
+|---|---|
+| Splitting the round | No: the whole of ES3c in one session. |
+| Where the results go | A panel under the chart, in the backtest results' row (B2); the fields stay in the panel's Sweep tab, and a case moves the chart. |
+| Overlapping cases | The count and one line: neighbouring cases overlap, about $K$ periods that do not ($K$ = the purchase range over $H$). |
+| The bars | Always daily (1D), whatever the chart's interval; a case opens on the chart's interval. |
+| The first sweep | Every purchase day of the last 5 years, every 5 trading days, sold after $H$ = 24 months; the ESPP's net advantage. |
+| The range of $H$ | 1 to 48 months, by 1. |
+| Saving | With the chart's layout, in the Equity compare panel's object (the settings; the results are computed again). |
+| Starting a run | A Run button: a background job with progress and Cancel; a result whose fields changed is marked stale. |
+
 ### Answers (2026-12-05, before ES2)
 | Question | Answer |
 |---|---|
