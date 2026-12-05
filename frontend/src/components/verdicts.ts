@@ -5,7 +5,7 @@ import type { Risk } from '../api/risk.ts';
 import type { TradePlan } from '../api/tradePlan.ts';
 import type { Volatility } from '../api/volatility.ts';
 import { format, formatPrice } from './formatNumber.ts';
-import { f2, money, pct2, REGIME_LABELS, rMultiple } from './formatStats.ts';
+import { f2, pct2, REGIME_LABELS, rMultiple } from './formatStats.ts';
 import { riskHorizonLabel, type RiskView } from './riskView.ts';
 import { atLevel } from './forecastOutcome.ts';
 import { expansionEvidence, HORIZON_LABELS, volScale } from './volatilityFormat.ts';
@@ -22,10 +22,12 @@ export interface Verdict {
   alert: boolean;
   /** The one key number (20 px) and what it is. */
   key: string;
+  /** The key is a statistic (p): its 3 decimals are allowed (`data-digits`, ADR 0105). */
+  keyStat?: boolean;
   keyNote: string;
   caption: string;
-  /** Secondary numbers: [label, value]. */
-  facts: readonly (readonly [string, string])[];
+  /** Secondary numbers: [label, value, a statistic with 3 decimals]. */
+  facts: readonly (readonly [string, string, stat?: boolean])[];
 }
 
 const ALPHA = 0.05;
@@ -54,6 +56,7 @@ export function regimeVerdict(r: Regime): Verdict {
     badge: `${REGIME_LABELS[r.label]}${mood}`,
     alert: false,
     key: `p = ${p3(r.pBootstrap)}`,
+    keyStat: true,
     keyNote: `bootstrap, ${String(r.window)} bars`,
     caption: caption + tint,
     facts: [
@@ -102,7 +105,12 @@ export function forecastVerdict(f: Forecast, decimals: number): Verdict | null {
  * "rejected" when any of the three p-values is below 0.05, else "not rejected" (never "passes");
  * on a longer horizon it says the backtest is of the next bar only.
  */
-export function riskVerdict(r: Risk, view: RiskView, position: number | null): Verdict | null {
+export function riskVerdict(
+  r: Risk,
+  view: RiskView,
+  position: number | null,
+  currency?: string,
+): Verdict | null {
   const e = r.estimates.find(
     (x) =>
       x.method === 'fhs' &&
@@ -130,7 +138,9 @@ export function riskVerdict(r: Risk, view: RiskView, position: number | null): V
     key: pct2(e.var),
     keyNote: `${level} VaR, ${horizon}, ${view.side}`,
     caption: `Historical (FHS). ES ${pct2(e.es)}${
-      position === null ? '' : ` · on ${money(position)}: ${money(e.es * position)}`
+      position === null
+        ? ''
+        : ` · on ${format(position, 'money', { currency })}: ${format(e.es * position, 'money', { currency })}`
     }`,
     facts:
       b === undefined
@@ -140,7 +150,7 @@ export function riskVerdict(r: Risk, view: RiskView, position: number | null): V
               'Breaches (next bar)',
               `${format(b.breaches, 'count')} / ${format(b.expected, 'number')}`,
             ],
-            ['Rate p · cluster p · ES p', ps.map(p3).join(' · ')],
+            ['Rate p · cluster p · ES p', ps.map(p3).join(' · '), true],
           ],
   };
 }
@@ -232,6 +242,7 @@ export function tradePlanVerdict(plan: TradePlan): Verdict {
             [
               'Calibration (Brier)',
               `${format(plan.calibration.brier, 'stat')} vs ${format(plan.calibration.brierBase, 'stat')} base`,
+              true,
             ],
           ],
   };

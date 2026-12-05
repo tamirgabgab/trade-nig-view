@@ -147,15 +147,15 @@ describe('riskVerdict', () => {
   });
 
   it('reads the FHS VaR, its ES in money, and a rejected backtest', () => {
-    const v = riskVerdict(risk, view, 10_000);
+    const v = riskVerdict(risk, view, 10_000, '$');
     expect(v?.key).toBe('5.00%');
     expect(v?.keyNote).toBe('99% VaR, next bar, long');
-    expect(v?.caption).toBe('Historical (FHS). ES 6.00% · on 10,000.00: 600.00');
+    expect(v?.caption).toBe('Historical (FHS). ES 6.00% · on $10,000.00: $600.00');
     expect(v?.badge).toBe('Backtest: rejected at 5%');
     expect(v?.alert).toBe(true);
     expect(v?.facts).toEqual([
       ['Breaches (next bar)', '30 / 10.00'],
-      ['Rate p · cluster p · ES p', '0.000 · — · 0.010'],
+      ['Rate p · cluster p · ES p', '0.000 · — · 0.010', true],
     ]);
   });
 
@@ -296,7 +296,7 @@ describe('tradePlanVerdict', () => {
     );
     expect(v.facts).toEqual([
       ['Entry filled', '60.00%'],
-      ['Calibration (Brier)', '0.100 vs 0.200 base'],
+      ['Calibration (Brier)', '0.100 vs 0.200 base', true],
     ]);
   });
 

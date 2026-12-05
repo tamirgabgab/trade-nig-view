@@ -46,7 +46,7 @@ export function RiskPanel() {
   const risk = result.data;
   const currency = useChartCurrency();
   const view = risk === undefined ? picked : resolveRiskView(risk, picked);
-  const verdict = risk === undefined ? null : riskVerdict(risk, view, position);
+  const verdict = risk === undefined ? null : riskVerdict(risk, view, position, currency);
 
   return (
     <div className={styles.panel}>
@@ -87,7 +87,7 @@ export function RiskPanel() {
             />
           )}
           <Fold id="risk">
-            <RiskDetails risk={risk} position={position} view={view} />
+            <RiskDetails risk={risk} position={position} currency={currency} view={view} />
           </Fold>
           <p className={`${styles.note} ${styles.section}`}>
             From past bars only (<LearnLink target="value-at-risk">how it is measured</LearnLink>).

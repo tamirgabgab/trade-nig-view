@@ -21,10 +21,13 @@ import {
 export function RiskDetails({
   risk,
   position,
+  currency,
   view: controlled,
 }: {
   risk: Risk;
   position: number | null;
+  /** The position's currency sign (the chart symbol's), in the column's header. */
+  currency?: string | undefined;
   /** The side, horizon and level picked above (the Risk tab); without it, its own selects. */
   view?: RiskView;
 }) {
@@ -55,7 +58,11 @@ export function RiskDetails({
               <th scope="col">Method</th>
               <th scope="col">VaR</th>
               <th scope="col">ES</th>
-              {position !== null && <th scope="col">ES on the position</th>}
+              {position !== null && (
+                <th scope="col">
+                  ES on the position{currency === undefined ? '' : ` (${currency})`}
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -114,9 +121,9 @@ export function RiskDetails({
                         ? '—'
                         : `${format(b.breaches, 'count')} / ${format(b.expected, 'number')}`}
                     </td>
-                    <td>{format(b?.kupiec, 'stat')}</td>
-                    <td>{format(b?.christoffersen, 'stat')}</td>
-                    <td>{format(b?.z2P, 'stat')}</td>
+                    <td data-digits>{format(b?.kupiec, 'stat')}</td>
+                    <td data-digits>{format(b?.christoffersen, 'stat')}</td>
+                    <td data-digits>{format(b?.z2P, 'stat')}</td>
                   </tr>
                 );
               })}
