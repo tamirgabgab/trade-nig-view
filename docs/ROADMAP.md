@@ -829,8 +829,8 @@ new runs only and are recorded in each run.
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their
 plans' parameters, and the Israeli tax under section 102 (the work-income part at the marginal rate, the rest a 25 %
 capital gain, everything work income on a sale before the trustee period).
-- [ ] ES0 — The rules from the secondary sources and the user's answers (section 102, National Insurance, 2026
-  brackets), each `verified=False` with its source
+- [x] ES0 — The rules from the secondary sources and the user's answers (section 102, National Insurance, 2026
+  brackets), each `verified=False` with its source (2026-12-05, ADR 0104: `app/planner/equity_rules.py`)
 - [ ] ES1 — An income-tax engine: brackets, credit points, surtax, National Insurance and health, the marginal tax
 - [ ] ES2 — The employer's stock and the Planner's Equity tab
 - [ ] ES3a — Employee equity on the chart: the `espp_price` indicator (the rolling lookback price, the RSU's

@@ -4379,3 +4379,26 @@
 - **מחוץ לסבב:** בדיקת ה-property של Auction Volume נכשלה בהרצה המלאה על גודל תת-נורמלי (`5e-324` כפול 0.1 הופך ל-0). ה-strategy לא מייצרת עוד גדלים כאלה; ה-golden model לא השתנה.
 - **בדיקות:** ‏backend מלא על הקוד הסופי (6753 עברו; ‏`schema.ts` השתנה); ‏ruff, ‏format ו-pyright; ‏vitest של planner, ‏store, ‏markets ו-api; ‏lint, ‏typecheck ו-format; ה-E2E של planner, ‏markets ו-guide-coverage; צילומי המדריך של ה-planner.
 - **הבא:** ‏M4→M5→M6 ואז M7 (`docs/PHASE_M_PLAN.md`), או AG4 עד AG7.
+
+### 2026-12-03 — ‏AG4: תיקים, משקלים, מגבלות ו-kill switch (‏ADR 0094)
+- **המסגרת:** נייר בלבד, ו-`test_alpaca_safety.py` ירוק. התשובות 62 עד 76 של המשתמש נרשמו ב-PHASE5_PLAN לפני המימוש. מה שקבע את העבודה: בלי מגבלות, כל תוצאה זהה לגמרי (ה-hash של הגדרה מלפני AG4 נעוץ בבדיקה, `d83c1f4f…` ו-`2cafd580…` כמו ב-`787cb9b`), והיומן נשאר append-only.
+- **מה נבנה:**
+  - **‏`portfolio.admit` ו-`combine` (`ecce59e`):** השערים של הכניסות בנר, לפי הסדר: מספר הפוזיציות (סימול חדש מעבר ל-m נחסם), חלק של סימול (קיצוץ ל-p·E), וחשיפה (המקום `cash − (1−x)·E` מתחלק פרו-רטה). ‏daily loss stop חוסם את שאר הכניסות של ה-session. בלי מגבלות, ה-loop המקורי רץ בדיוק כמו קודם. יש golden model סקלרי ו-properties.
+  - **הסוכן (`abbda88`):** ‏`weighting` (‏equal, ‏fixed, ‏risk parity τ/(Nσ)), ‏`weight` לכל אסטרטגיה, ו-`limits` בהגדרה. כל שדה בברירת המחדל לא נכנס ל-hash. ה-kill switch: הסגירה הראשונה שבה ה-equity ‏D מתחת לשיא, על נרות סופיים בלבד, נרשמת כשורת `kill`. ממנה כל sleeve שטוח לתמיד, ובריצה הבאה ה-kill חוזר מהיומן (`killed`). שורות `block` ו-`stop` ביומן, ו-`risk` בתשובת הריצה.
+  - **חשבונות ותיקים (`d23400e`):** ‏`accounts.LIMITS` לפי פרופיל, ו-`strictest` לתיק. ‏`POST /accounts/portfolio`: כמה תיקים, כל אחד עם שם. העלויות של הפרופיל היקר, והשעון של המהיר. ‏`/accounts/limits` ו-`BoardOut.portfolios` (‏equal ו-risk parity תחת המגבלות של הפרופיל). ‏toast על kill ועל daily loss stop. סטטוס `stopped`.
+  - **‏frontend (`704ab1d`):** ‏`LimitsFields`, ‏`WeightingFields`, ‏`RiskCard`, ‏`BoardPortfolio`, ‏`StartPortfolioPanel`, הכרטיס החמישי Portfolio, וב-`NewAgentPanel` כמה מודלים ו-Use limits. במדריך: שלושה סעיפים חדשים ב-`agents.md`, ‏`controls.json`, ‏`guideWalk` (פאנל התיק), ו-`agents.spec.ts` (תיק מההתחלה עד Retire).
+  - **ה-reconciliation** משווה רק שורות `order` ו-`fill`: שורות המגבלות באות אחריהן.
+- **‏ponytail (‏full, ‏`174b20c`):** שורת ה-kill מחושבת דרך `drawdown`, ופחות פרמטרים.
+- **‏code-review (‏high, ‏`787cb9b..HEAD`), תשעה ממצאים: שמונה תוקנו (`a43fd7e`), ואחד לא נדרש:**
+  1. שגיאת ולידציה בפתיחת תיק (למשל משקלים קבועים שמסתכמים ביותר מ-100 %) החזירה 500. עכשיו 422 עם ההודעה.
+  2. ‏`_marks` היה לפי סימול בלבד, ושני מודלים על אותו סימול דרסו זה את זה. עכשיו המפתח הוא (strategy, symbol).
+  3. ה-kill switch יכול היה לפעול על נר זמני, ואז לתמיד. עכשיו הוא נבדק רק על נרות סופיים.
+  4. המפתח של שורה ב-Closed trades התנגש בתיק. עכשיו הוא כולל את ה-strategy.
+  5. כל מגבלה, גם kill switch לבד, העבירה את חלוקת המזומן לפרו-רטה. עכשיו בלי מגבלת חשיפה המזומן הולך לפי סדר הגעה, כמו בלי מגבלות. ‏`Limits` שכולן כבויות הופכות ל-None.
+  6. ‏0 בשדות המגבלה: לא נדרש תיקון, ה-`min` של NumberField לא כולל, כמו ב-backend.
+  7. ‏Fixed נשאר אחרי שהוסרו מודלים עד שנשאר אחד. עכשיו עם מודל אחד המשקל הוא equal.
+  8. מגבלות שנערכו לא עקבו אחרי המודלים שנבחרו. עכשיו כל שינוי במודלים מחזיר את ברירות המחדל.
+  9. ‏kill מאוחר הופיע ב-cursor מוקדם יותר. עכשיו `killed` שאחרי ה-cursor לא נלקח בחשבון.
+- **‏simplify:** לא רץ. אחרי ה-ponytail והתיקונים לא נשארה כפילות ששווה להסיר.
+- **בדיקות:** ‏`test_risk_limits` (וקטורי יד, golden ו-properties), ‏`test_agent_limits` (‏hash נעוץ, kill, ‏block, ‏daily loss, משקלים), ‏`test_accounts`, ‏`test_agents`, ‏`test_recommendations`, וכל ה-unit (2853). ‏ruff, ‏pyright, ‏vitest (‏src/agents ו-src/api), ‏lint, ‏typecheck, ‏format. ‏E2E: ‏`agents.spec.ts` ו-`guide-coverage.spec.ts`. התמונות של המדריך צולמו מחדש.
+- **הבא:** ‏AG5 עד AG7, בכל סדר.
