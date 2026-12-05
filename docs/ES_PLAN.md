@@ -1,6 +1,6 @@
 # Phase ES — Employee equity: ESPP and RSU (plan)
 
-- Status: **planned** (2026-12-04), to be built later. Asked for by the user on 2026-12-04:
+- Status: **in progress.** Planned 2026-12-04; ES0 done 2026-12-05 (ADR 0104, `backend/app/planner/equity_rules.py`). Asked for by the user on 2026-12-04:
   - Model employees' equity benefits, mainly a high-tech worker's ESPP and RSU.
   - A symbol can be marked as the employer's ESPP stock or RSU stock. There is one such stock for each, because an
     employee works for one company.
@@ -441,3 +441,17 @@ formatter later.
 | Many tickers | Yes, ES3b's tickers with a ticker selector and a table of each ticker's statistics. |
 | The ranges of $m$ and $V$ | $m$ 31 %–50 % by 1; $V$ 0–48 months by 3; both editable. |
 | The size | Up to 20,000 cases a ticker. |
+
+### Answers (2026-12-05, before ES0)
+| Question | Answer |
+|---|---|
+| The rules | 15: `split_work`, `split_capital`, `surtax`, `rsu_work`, `espp_work`, `holding_period`, `early_sale`, `tax_event`, `capital_loss`, `ni_health`, `track_3i`, `foreign_share`, `brackets_2026`, `credit_point`, `us_423`. |
+| Rules already read officially (M4, M5) | Referenced by id in `see`, kept `verified=True` where they are; not restated as unverified. |
+| The structure | A new `EquityRule`: id, rule, sources, `verified` required (no default), the user's `choice`, `see`, read. |
+| The numbers | A few constants beside the rules (25 %, 47 %, 24 months, 30 days, the surtax's); the brackets, credit points and National Insurance tables by year are ES1's. |
+| A holder of 10 % or more | Recorded (30 %), out of scope: the model keeps 25 % and says so. |
+| An early sale | The whole gain over the price paid is work income at the marginal rate (confirmed); a loss is a capital loss. |
+| The work-income part of a foreign share | In shekels at the sale day's exchange rate; the purchase or grant day's an option on the form. |
+| The sources | Each rule cites only the links whose title is about it; the others cite the general guides; "searched, page not opened". |
+| The learn pages | `espp`, `rsu`, `section-102` in `docs/indicators`, skeletons marked "Not verified", registered when written (ES3a or ES6). |
+| Exposure | Backend only until ES2 and ES3a. |
