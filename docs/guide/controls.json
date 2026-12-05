@@ -825,7 +825,14 @@
     "Agents › Accounts › Start a portfolio › Amount ₪": "guide-agents#starting-a-portfolio",
     "Agents › Accounts › Start a portfolio › Start the portfolio": "guide-agents#starting-a-portfolio",
     "Agents › Accounts › Start a portfolio › Cancel": "guide-agents#starting-a-portfolio",
-    "Agents › Paper agents › New paper agent › Use limits": "guide-agents#paper-agents"
+    "Agents › Paper agents › New paper agent › Use limits": "guide-agents#paper-agents",
+    "Planner › Planner sides › Equity": "guide-planner#the-planner-s-tabs",
+    "Planner › Equity › The employer’s stock › ESPP stock": "guide-planner#equity",
+    "Planner › Equity › The employer’s stock › RSU stock": "guide-planner#equity",
+    "Planner › Equity › Salary › Gross salary ₪ a month": "guide-planner#equity",
+    "Planner › Equity › Salary › Salary growth % a year": "guide-planner#equity",
+    "Planner › Equity › Salary › Credit points": "guide-planner#equity",
+    "Planner › Equity › The year’s tax › Tax year": "guide-planner#equity"
   },
   "manual": {
     "Planner › Compare › Cancel (while Simulate runs)": "guide-planner#compare",
@@ -925,6 +932,8 @@
     "Agents › Accounts › Portfolios › (a running portfolio)": "guide-agents#accounts",
     "Agents › Accounts › Portfolio (n) running": "guide-agents#accounts",
     "Agents › Paper agents › (a forward agent) › Agent › Evaluation": "guide-agents#evaluation",
-    "Agents › Accounts › (an account that has run) › Evaluation › Compare with": "guide-agents#evaluation"
+    "Agents › Accounts › (an account that has run) › Evaluation › Compare with": "guide-agents#evaluation",
+    "Planner › Equity › The employer’s stock › Clear ESPP stock / Clear RSU stock (once set)": "guide-planner#equity",
+    "Watchlist row menu › Set as the ESPP stock / Set as the RSU stock / Clear the … stock": "guide-planner#equity"
   }
 }

@@ -1000,6 +1000,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/income-tax": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Income Tax */
+        post: operations["income_tax_api_planner_income_tax_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/run": {
         parameters: {
             query?: never;
@@ -6398,6 +6415,45 @@ export interface components {
             /** Ideas */
             ideas: components["schemas"]["IdeaOut"][];
             usage: components["schemas"]["Usage"];
+        };
+        /** IncomeTaxRequest */
+        IncomeTaxRequest: {
+            /**
+             * Salary
+             * @description The year's taxable salary, shekels
+             */
+            salary: number;
+            /** Year */
+            year: number;
+            /**
+             * Points
+             * @description Credit points
+             * @default 2.25
+             */
+            points: number;
+        };
+        /** IncomeTaxResponse */
+        IncomeTaxResponse: {
+            /** Year */
+            year: number;
+            /** Table Year */
+            table_year: number;
+            /** Assumed */
+            assumed: boolean;
+            /** Income */
+            income: number;
+            /** Surtax */
+            surtax: number;
+            /** Insurance */
+            insurance: number;
+            /** Total */
+            total: number;
+            /** Net */
+            net: number;
+            /** Marginal */
+            marginal: number;
+            /** Verified */
+            verified: boolean;
         };
         /** IndexTile */
         IndexTile: {
@@ -16662,6 +16718,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HomeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    income_tax_api_planner_income_tax_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncomeTaxRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncomeTaxResponse"];
                 };
             };
             /** @description Validation Error */

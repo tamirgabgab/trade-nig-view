@@ -754,3 +754,31 @@ test('planner: the charts draw their text at its own size in the narrow column a
     });
   expect(size).toBeGreaterThanOrEqual(11.5);
 });
+
+test('planner: the employer’s stock is marked in the watchlist, and the salary’s tax is shown (ES2)', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
+  const planner = page.getByRole('region', { name: 'Planner' });
+  await planner.getByRole('tab', { name: 'Equity' }).click();
+  const equity = planner.getByRole('tabpanel', { name: 'Equity' });
+  await equity.getByRole('combobox', { name: 'ESPP stock' }).fill('aapl');
+  await equity.getByRole('combobox', { name: 'ESPP stock' }).press('Enter');
+  await equity.getByRole('combobox', { name: 'RSU stock' }).fill('AAPL');
+  await equity.getByRole('combobox', { name: 'RSU stock' }).press('Enter');
+  await expect(equity.getByRole('button', { name: 'Clear RSU stock' })).toBeVisible();
+
+  // 25,000 a month in 2026: the income tax of 300,000 (57,312 less 2.25 points of 242 a month).
+  await equity.getByRole('combobox', { name: 'Tax year' }).selectOption('2026');
+  await equity.getByLabel('Gross salary ₪ a month').fill('25000');
+  await expect(equity.getByText(/income tax/)).toContainText('income tax ₪50,778.00');
+  await expect(equity.getByText(/income tax/)).toContainText('43.17%');
+
+  await page.getByRole('button', { name: 'Chart', exact: true }).click();
+  const row = page.getByRole('row', { name: /^AAPL/ });
+  await expect(row).toContainText('ESPP·RSU');
+  await row.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Clear the ESPP stock' }).click();
+  await expect(row).toContainText('RSU');
+  await expect(row).not.toContainText('ESPP');
+});

@@ -10,7 +10,7 @@ advice.
 ## The Planner's tabs
 
 - **Planner:** the button in the top bar's **Views** group, or "Go to planner" in the command palette.
-- **Planner sides:** the tabs **Market**, **Apartment**, **Compare** and **Withdraw**.
+- **Planner sides:** the tabs **Market**, **Apartment**, **Compare**, **Withdraw** and **Equity**.
 - **Option A** and **Option B** (under **Option being edited**): each option has its own Market, Apartment and
   Withdraw forms. **Option B is the same as option A** makes B a copy of A; untick it to give B its own forms.
   Ticking it again when the forms differ asks first (**Replace option B with option A** or **Keep both options**).
@@ -262,6 +262,26 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
 - The first-in first-out order inside each asset is from Income Tax Circular 22/2002 (written for the 2003 reform)
   and secondary sources; no current official text was found, and the results page says so.
 - More in [Withdrawals](learn:withdrawals) and [Sustainable withdrawals](learn:sustainable-withdrawals).
+
+## Equity
+
+Your employer's stock and your salary, for the employee equity plans (ESPP and RSU; the plans themselves come in
+later rounds). Kept in this browser, for both options.
+
+- **The employer's stock:** **ESPP stock** and **RSU stock**, any symbol the app has (they may be the same one),
+  applied on Enter or when the field is left; **Clear ESPP stock** and **Clear RSU stock** unset them. The watchlist
+  row's menu does the same: **Set as the ESPP stock**, **Set as the RSU stock**, or **Clear the … stock** on the
+  one already set.
+- The stock is marked **ESPP**, **RSU** or **ESPP·RSU** beside its ticker in the watchlist, in the symbol card and
+  in the chart's legend.
+- **Salary:** **Gross salary a month** (₪, taken as the taxable income: pension deposits and their credits are left
+  out), **Growth a year** (%) and **Credit points** (2.25, a resident man's; a woman has 2.75).
+- **The year's tax:** for the **Tax year** picked (this year's salary grown to it), the income tax, the surtax, National
+  Insurance and health, the net, and **the marginal rate**: the tax on 1,000 ₪ more paid in one month, surtax and
+  insurance included. The tables of 2022–2026 are copied from the Tax Authority's and National Insurance's and not
+  yet checked; after 2026 the amounts move by an assumed 2% CPI a year. More in [Income tax](learn:income-tax).
+
+  ![The Equity tab: the employer's stock, the salary and the year's tax](img/planner-equity.png)
 
 ## Synthetic symbols
 

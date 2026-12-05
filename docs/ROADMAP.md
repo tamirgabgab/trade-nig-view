@@ -833,7 +833,8 @@ capital gain, everything work income on a sale before the trustee period).
   brackets), each `verified=False` with its source (2026-12-05, ADR 0104: `app/planner/equity_rules.py`)
 - [x] ES1 — An income-tax engine: brackets, credit points, surtax, National Insurance and health, the marginal tax
   (2026-12-05, ADR 0106: `app/planner/income_tax.py`, 2022–2026 from the official tables, each `verified=False`)
-- [ ] ES2 — The employer's stock and the Planner's Equity tab
+- [x] ES2 — The employer's stock and the Planner's Equity tab (2026-12-05, ADR 0107: the badges, the salary and
+  the year's tax through `/api/planner/income-tax`)
 - [ ] ES3a — Employee equity on the chart: the `espp_price` indicator (the rolling lookback price, the RSU's
   30-day line) and a panel comparing a regular buyer, an ESPP buyer and an RSU holder from one day, gross and net
 - [ ] ES3b — Many tickers: the same comparison over a list, a watchlist or the employer's stocks, one day or every

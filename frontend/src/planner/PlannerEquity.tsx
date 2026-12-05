@@ -1,0 +1,142 @@
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
+
+import { useSymbols } from '../api/market.ts';
+import { fetchIncomeTax } from '../api/planner.ts';
+import { format } from '../components/formatNumber.ts';
+import { Notice } from '../components/Notice.tsx';
+import { useEquityStore, yearSalary } from '../store/equityStore.ts';
+import styles from './Planner.module.css';
+import { PlannerEquityStock } from './PlannerEquityStock.tsx';
+import { PlannerField } from './PlannerField.tsx';
+import { PlannerSelect } from './PlannerSelect.tsx';
+
+/** The years the tax line can be read for: the first table (2022) to four years ahead. */
+function taxYears(now: number): (readonly [string, string])[] {
+  return Array.from({ length: now + 5 - 2022 }, (_, i) => {
+    const year = String(2022 + i);
+    return [year, year] as const;
+  });
+}
+
+/**
+ * The Equity tab (ES2, ADR 0107): the employer's ESPP and RSU stocks, which the chart and the
+ * watchlist mark, and the salary with its year's tax through ES1's engine. ES3 and ES4 add the
+ * plans themselves.
+ */
+export function PlannerEquity({ hidden }: { hidden: boolean }) {
+  const now = new Date().getFullYear();
+  const [year, setYear] = useState(String(now));
+  const data = useEquityStore();
+  const symbols = useSymbols();
+  const known = useMemo(() => symbols.data?.map((s) => s.symbol) ?? null, [symbols.data]);
+  const salary = yearSalary(data, Number(year), now);
+  const tax = useQuery({
+    queryKey: ['planner', 'income-tax', salary, year, data.points],
+    queryFn: () => fetchIncomeTax({ salary, year: Number(year), points: data.points }),
+    enabled: !hidden && data.salary > 0,
+    placeholderData: keepPreviousData,
+  });
+  const t = tax.data;
+  const money = (value: number) => format(value, 'money', { currency: '₪' });
+
+  return (
+    <div className={styles.page} role="tabpanel" aria-label="Equity" hidden={hidden}>
+      <div className={styles.form}>
+        <h1 className={styles.title}>Planner: employee equity</h1>
+        <fieldset className={styles.section}>
+          <legend>The employer’s stock</legend>
+          <p className={styles.note}>
+            The chart and the watchlist mark these symbols. One for each plan; they may be the same
+            one. A watchlist row’s menu sets them too.
+          </p>
+          <div className={styles.grid}>
+            <PlannerEquityStock kind="espp" label="ESPP stock" known={known} />
+            <PlannerEquityStock kind="rsu" label="RSU stock" known={known} />
+          </div>
+          <datalist id="planner-equity-symbols">
+            {known?.map((symbol) => (
+              <option key={symbol} value={symbol} />
+            ))}
+          </datalist>
+        </fieldset>
+        <fieldset className={styles.section}>
+          <legend>Salary</legend>
+          <p className={styles.note}>
+            The gross salary is taken as the taxable income: pension deposits and their credits are
+            left out.
+          </p>
+          <div className={styles.grid}>
+            <PlannerField
+              label="Gross salary ₪ a month"
+              text="Gross salary a month"
+              unit="₪"
+              kind="money"
+              value={data.salary}
+              max={10_000_000}
+              onChange={(value) => {
+                data.update({ salary: value });
+              }}
+            />
+            <PlannerField
+              label="Salary growth % a year"
+              text="Growth a year"
+              unit="%"
+              kind="percent"
+              value={data.growthPct}
+              min={-50}
+              max={100}
+              step={0.1}
+              onChange={(value) => {
+                data.update({ growthPct: value });
+              }}
+            />
+            <PlannerField
+              label="Credit points"
+              value={data.points}
+              max={20}
+              step={0.25}
+              onChange={(value) => {
+                data.update({ points: value });
+              }}
+            />
+          </div>
+        </fieldset>
+        <fieldset className={styles.section}>
+          <legend>The year’s tax</legend>
+          <div className={styles.grid}>
+            <PlannerSelect
+              label="Tax year"
+              value={year}
+              options={taxYears(now)}
+              onChange={setYear}
+            />
+          </div>
+          {data.salary <= 0 ? (
+            <p className={styles.note}>Type the gross salary to see the year’s tax.</p>
+          ) : tax.isError ? (
+            <p className={styles.note} role="alert">
+              The tax could not be computed: {tax.error.message}
+            </p>
+          ) : t === undefined ? (
+            <p className={styles.note}>Computing…</p>
+          ) : (
+            <>
+              <p className={styles.note}>
+                Salary {money(salary)} a year: income tax {money(t.income)}
+                {t.surtax > 0 && <>, surtax {money(t.surtax)}</>}, National Insurance and health{' '}
+                {money(t.insurance)}, net {money(t.net)}. The marginal rate:{' '}
+                <strong>{format(t.marginal, 'fraction')}</strong> on 1,000 ₪ more in one month.
+              </p>
+              <Notice>
+                Not verified: the tables are copied from the Tax Authority’s and National
+                Insurance’s, unchecked (ES7).
+                {t.assumed && ' After 2026 the amounts move by an assumed 2% CPI a year.'}
+              </Notice>
+            </>
+          )}
+        </fieldset>
+      </div>
+    </div>
+  );
+}

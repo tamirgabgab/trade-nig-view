@@ -1,0 +1,77 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { EQUITY_DEFAULTS, useEquityStore } from '../store/equityStore.ts';
+import { renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
+import { PlannerEquity } from './PlannerEquity.tsx';
+
+const TAX = {
+  year: 2026,
+  table_year: 2026,
+  assumed: false,
+  income: 50_778,
+  surtax: 0,
+  insurance: 29_207.56,
+  total: 79_985.56,
+  net: 220_014.44,
+  marginal: 0.4317,
+  verified: false,
+};
+
+beforeEach(() => {
+  useEquityStore.setState({ ...EQUITY_DEFAULTS });
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('PlannerEquity', () => {
+  it('sets the employer’s stocks from the symbols the app has, and clears them', async () => {
+    const user = userEvent.setup();
+    stubApi({ '/api/symbols': { body: SYMBOLS } });
+    renderWithQuery(<PlannerEquity hidden={false} />);
+    const espp = screen.getByRole('combobox', { name: 'ESPP stock' });
+    await waitFor(() => {
+      expect(document.querySelectorAll('#planner-equity-symbols option').length).toBeGreaterThan(0);
+    });
+    await user.type(espp, 'zzzz{Enter}');
+    expect(screen.getByRole('alert')).toHaveTextContent('zzzz is not a symbol the app has.');
+    expect(useEquityStore.getState().espp).toBeNull();
+    await user.clear(espp);
+    await user.type(espp, 'aapl');
+    await user.tab();
+    expect(useEquityStore.getState().espp).toBe('AAPL');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Clear ESPP stock' }));
+    expect(useEquityStore.getState().espp).toBeNull();
+    expect(espp).toHaveValue('');
+  });
+
+  it('shows the year’s tax of the salary, and asks the engine for the year picked', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    stubApi({
+      '/api/symbols': { body: SYMBOLS },
+      '/api/planner/income-tax': (_url, init) => {
+        sent.push(JSON.parse(init?.body as string));
+        return Promise.resolve(new Response(JSON.stringify(TAX), { status: 200 }));
+      },
+    });
+    renderWithQuery(<PlannerEquity hidden={false} />);
+    expect(
+      screen.getByText('Type the gross salary to see the year’s tax.', { exact: false }),
+    ).toBeVisible();
+    useEquityStore.getState().update({ salary: 25_000, growthPct: 10 });
+    const line = await screen.findByText(/income tax/);
+    expect(line).toHaveTextContent('income tax ₪50,778.00');
+    expect(line).toHaveTextContent('43.17%');
+    expect(screen.getByText(/Not verified/)).toBeVisible();
+    const now = new Date().getFullYear();
+    expect(sent.at(-1)).toEqual({ salary: 300_000, year: now, points: 2.25 });
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Tax year' }), String(now + 1));
+    await waitFor(() => {
+      expect(sent.at(-1)).toEqual({ salary: 330_000, year: now + 1, points: 2.25 });
+    });
+    expect(within(line).queryByText(/surtax/)).toBeNull();
+  });
+});

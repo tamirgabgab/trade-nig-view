@@ -9,10 +9,12 @@ import {
 } from '../api/market.ts';
 import { isSynthetic, SYNTHETIC_PREFIX } from '../api/synthetic.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { useEquityStore, type EquityKind } from '../store/equityStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { useWatchlistStore } from '../store/watchlistStore.ts';
 import { ActionMenu, type MenuItem } from './ActionMenu.tsx';
+import { EquityBadge } from './EquityBadge.tsx';
 import { HaltBadge } from './HaltBadge.tsx';
 import { SyntheticBadge } from './SyntheticBadge.tsx';
 import { usePresence } from './usePresence.ts';
@@ -179,8 +181,25 @@ export function Watchlist() {
           },
         ]
       : [];
+    const equity = useEquityStore.getState();
+    const stock = (kind: EquityKind, name: string): MenuItem =>
+      equity[kind] === at.symbol
+        ? {
+            label: `Clear the ${name} stock`,
+            onSelect: () => {
+              equity.setStock(kind, null);
+            },
+          }
+        : {
+            label: `Set as the ${name} stock`,
+            onSelect: () => {
+              equity.setStock(kind, at.symbol);
+            },
+          };
     return [
       ...synthetic,
+      stock('espp', 'ESPP'),
+      stock('rsu', 'RSU'),
       {
         label: `Remove ${display} from the watchlist`,
         onSelect: () => {
@@ -312,6 +331,7 @@ export function Watchlist() {
                           <HaltBadge symbol={symbol} />
                         </>
                       )}
+                      <EquityBadge symbol={symbol} />
                     </td>
                     <QuoteCells info={info} quote={quotes.get(symbol)} />
                   </tr>,

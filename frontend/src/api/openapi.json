@@ -2929,6 +2929,47 @@
         }
       }
     },
+    "/api/planner/income-tax": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Income Tax",
+        "operationId": "income_tax_api_planner_income_tax_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncomeTaxRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncomeTaxResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/planner/run": {
       "post": {
         "tags": [
@@ -15877,6 +15918,95 @@
           "usage"
         ],
         "title": "IdeasResponse"
+      },
+      "IncomeTaxRequest": {
+        "properties": {
+          "salary": {
+            "type": "number",
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Salary",
+            "description": "The year's taxable salary, shekels"
+          },
+          "year": {
+            "type": "integer",
+            "maximum": 2100.0,
+            "minimum": 1990.0,
+            "title": "Year"
+          },
+          "points": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Points",
+            "description": "Credit points",
+            "default": 2.25
+          }
+        },
+        "type": "object",
+        "required": [
+          "salary",
+          "year"
+        ],
+        "title": "IncomeTaxRequest"
+      },
+      "IncomeTaxResponse": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "table_year": {
+            "type": "integer",
+            "title": "Table Year"
+          },
+          "assumed": {
+            "type": "boolean",
+            "title": "Assumed"
+          },
+          "income": {
+            "type": "number",
+            "title": "Income"
+          },
+          "surtax": {
+            "type": "number",
+            "title": "Surtax"
+          },
+          "insurance": {
+            "type": "number",
+            "title": "Insurance"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "net": {
+            "type": "number",
+            "title": "Net"
+          },
+          "marginal": {
+            "type": "number",
+            "title": "Marginal"
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "table_year",
+          "assumed",
+          "income",
+          "surtax",
+          "insurance",
+          "total",
+          "net",
+          "marginal",
+          "verified"
+        ],
+        "title": "IncomeTaxResponse"
       },
       "IndexTile": {
         "properties": {

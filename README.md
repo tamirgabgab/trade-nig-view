@@ -184,6 +184,9 @@ user's machine.
 - Every Planner tab says what it answers before a run; a date the data cannot reach is marked under its field
   with a button that moves it to the first date that works; the results lead with the net value on the sale day,
   three numbers beside it and three groups.
+- Employee equity (Phase ES): the employer's ESPP and RSU stocks, marked in the watchlist, the symbol card and the
+  chart's legend; the salary with the year's income tax, National Insurance and health and the marginal rate, from
+  an income-tax engine by year (2022–2026 copied from the official tables, not yet verified).
 - Synthetic `SYN:` symbols: scenarios, the CBS dwelling index, parametric draws (Student-t, jumps, GARCH) and
   shuffled copies of real symbols.
 

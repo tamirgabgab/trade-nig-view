@@ -278,3 +278,32 @@ export const runWithdrawRetireSimulate = (request: WithdrawRetireRequest, watch?
     parseWithdrawMany,
     watch,
   );
+
+/** POST /api/planner/income-tax (ES2): an employee's year through ES1's engine. */
+export type IncomeTaxRequest = Schemas['IncomeTaxRequest'];
+export type IncomeTax = Schemas['IncomeTaxResponse'];
+
+const INCOME_TAX_NUMBERS = [
+  'income',
+  'surtax',
+  'insurance',
+  'total',
+  'net',
+  'marginal',
+] as const satisfies readonly (keyof IncomeTax)[];
+
+export function parseIncomeTax(body: unknown): IncomeTax {
+  if (!isRecord(body) || typeof body['verified'] !== 'boolean') {
+    throw new Error('Unexpected /api/planner/income-tax response');
+  }
+  for (const key of INCOME_TAX_NUMBERS) {
+    if (typeof body[key] !== 'number' || !Number.isFinite(body[key])) {
+      throw new Error(`Expected a finite number for ${key}`);
+    }
+  }
+  // The numbers were checked above; the rest follows the generated schema.
+  return body as unknown as IncomeTax;
+}
+
+export const fetchIncomeTax = (request: IncomeTaxRequest) =>
+  apiPost('/planner/income-tax', request, parseIncomeTax);
