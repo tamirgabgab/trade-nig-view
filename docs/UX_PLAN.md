@@ -289,3 +289,25 @@ scrolls 578 px sideways.
 Changed during the round (measured, 2026-12-05): with More added, the bar still overflowed at 1,280 and 960 px, so
 the snapshot button leaves the bar under 1,440 px (not 960), and Compare and Bar replay join More under 960 px,
 first in its list.
+
+### Answers (2026-12-05, before UX13)
+Measured first (Playwright, offline E2E data, every view and tab, the Strategy sections, Settings and the learn
+drawer, at 1280×800 and 1440×900 in dark and light, with axe): no page scrolls sideways, no menu or tooltip leaves
+the screen and axe finds nothing beyond the allowed short-label mismatch. Found: the profile strip's "Long-term" cut
+(69 px of text in a 60 px segment) in the Strategy tab; Evaluate's "Choose a strategy in Build first." with no side
+padding; the Leaderboard table's sticky header drawn over the sticky anchor menu; the Backfill table wider than the
+Data quality panel; Planner › Equity's results side blank (no empty state); Risk's "on 10,000.00: 587.96" with no
+currency; a recommendation's footer date as YYYY-MM-DD; the Backfill chip opening Settings › Data instead of Data
+quality; the statistics (p, Brier, R², QLIKE) shown with 3 decimals, as allowed, but not marked `data-digits`, so
+`digits.spec` never opened the Details. Three read-throughs of the guide against the code found about 60 small
+mismatches (names, order, number examples, 42 indicators where there are 44, "Research" for Sectors).
+
+| # | Question | Answer |
+|---|---|---|
+| — | The screenshots | **Dark only, as today**: one set, in the app's default theme. |
+| — | The last pass's findings | **All fixed in this round** (all are small). |
+| — | The guide | **Fixed in place, plus two focused restructures**: `strategies.md` in the order of the Strategy tab's sections (Build · Backtest · Evaluate · Leaderboard · Ideas), and `chart.md`'s top toolbar (and its More menu) in one place. No new chapters. |
+| — | The combined demo | **A short UX path first** (every change of Phase UX once, by screen order), then the existing list as it is. |
+| — | The statistics' 3 decimals | **Marked and checked**: `format(x, 'stat')` carries `data-digits`, and `digits.spec` opens the analysis tabs' Details too. |
+| — | Numbers in the learn pages | **Documentation, exempt**: a worked example keeps its precision; the learn drawer is marked `data-digits`. |
+| — | `top-toolbar.png` | **Taken at 1440 px**, the whole bar; its caption says that under 1440 px buttons move to More. |
