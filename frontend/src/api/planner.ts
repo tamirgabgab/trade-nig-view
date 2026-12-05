@@ -320,7 +320,6 @@ const EQUITY_SUMMARY_NUMBERS = [
   'contributed',
   'refunded',
   'spent',
-  'shares',
   'unvested',
   'proceeds',
   'tax',

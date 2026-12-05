@@ -70,8 +70,14 @@ export function PlannerNumber({
   };
   const input = useRef<HTMLInputElement>(null);
   useHeldSubmit(input);
-  const check = (typed: string) =>
-    rangeProblem(typed.trim() === '' ? Number.NaN : Number(typed), { min, max });
+  const check = (typed: string) => {
+    const n = typed.trim() === '' ? Number.NaN : Number(typed);
+    // A count (years, grants, worlds) is whole: the endpoints take integers only.
+    return (
+      rangeProblem(n, { min, max }) ??
+      (kind === 'count' && !Number.isInteger(n) ? 'Enter a whole number.' : null)
+    );
+  };
   return (
     <NumberInput
       ref={input}

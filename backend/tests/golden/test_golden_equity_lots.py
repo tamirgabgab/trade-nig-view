@@ -43,6 +43,11 @@ PLANS: list[tuple[Any, ...]] = [
 ]
 
 
+def _vest_order(lot: GLot) -> tuple[int, int]:
+    """The engine's RSU lot order: by vest bar, then grant (its 24 months' end)."""
+    return lot.bar, lot.capital_from
+
+
 def _rate(frame: BarFrame) -> np.ndarray:
     """A made-up shekel rate that moves: 3.6 +- 0.4."""
     return 3.6 + 0.4 * np.sin(np.arange(len(frame)) / 90.0)
@@ -130,6 +135,7 @@ def test_rsu_lots_and_both_plans_together_match_golden_model(
         time.tolist(), s.tolist(), start=start, grant=grant, grant_in=grant_in, grants=grants,
         vest_years=vest_years, cliff_months=cliff, vest_every=every,
     )  # fmt: skip
+    want = sorted(want, key=_vest_order)  # the model walks grant by grant; the engine by vest
     assert r.lots.bar.tolist() == [lot.bar for lot in want]
     assert r.lots.capital_from.tolist() == [lot.capital_from for lot in want]
     assert r.skipped == skipped == (1 if grant_in == "shares" else 0)

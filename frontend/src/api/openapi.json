@@ -14128,8 +14128,16 @@
       "EquitySummaryOut": {
         "properties": {
           "shares": {
-            "type": "number",
-            "title": "Shares"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shares",
+            "description": "Every lot's shares; none when the plans' stocks differ"
           },
           "unvested": {
             "type": "number",

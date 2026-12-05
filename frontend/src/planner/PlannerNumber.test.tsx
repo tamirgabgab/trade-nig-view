@@ -51,6 +51,26 @@ describe('PlannerNumber', () => {
     expect(seen.at(-1)).toBe(25);
   });
 
+  it('refuses a fraction in a count field (the endpoints take whole numbers)', async () => {
+    const user = userEvent.setup();
+    const seen: number[] = [];
+    render(
+      <PlannerNumber
+        label="Grants"
+        kind="count"
+        value={5}
+        max={20}
+        onChange={(v) => seen.push(v)}
+      />,
+    );
+    const input = screen.getByRole('spinbutton', { name: 'Grants' });
+    await user.clear(input);
+    await user.type(input, '2.5');
+    await user.tab();
+    expect(seen.at(-1)).toBe(5); // the value from before the edit, not the prefix 2
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a whole number.');
+  });
+
   it('brings the value back on Escape', async () => {
     const user = userEvent.setup();
     const seen: number[] = [];

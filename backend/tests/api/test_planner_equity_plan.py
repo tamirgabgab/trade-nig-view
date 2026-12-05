@@ -249,6 +249,7 @@ def test_both_plans_together_on_two_stocks(e2e_client: TestClient) -> None:
         alone_e["summary"]["tax"] + alone_r["summary"]["tax"], rel=1e-9
     )
     assert s["tax"] > s["apart_tax"]
+    assert s["shares"] is None  # AAPL and TEVA.TA shares do not add up
     assert s["net"] == pytest.approx(
         alone_e["summary"]["net"] + alone_r["summary"]["net"] - (s["tax"] - s["apart_tax"]),
         rel=1e-9,

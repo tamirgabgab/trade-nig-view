@@ -5613,8 +5613,11 @@ export interface components {
         };
         /** EquitySummaryOut */
         EquitySummaryOut: {
-            /** Shares */
-            shares: number;
+            /**
+             * Shares
+             * @description Every lot's shares; none when the plans' stocks differ
+             */
+            shares: number | null;
             /**
              * Unvested
              * @description Granted RSU shares that vest after the last bar

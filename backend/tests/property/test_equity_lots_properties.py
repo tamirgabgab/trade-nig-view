@@ -1,13 +1,14 @@
 """Properties of the lot engine (ES3, ES4): no lookahead (the bars cut at any bar leave every lot
 bought or vested before it, every lot sold before it and every year closed before its year
 unchanged), the shekels kept (contributed = spent + refunded), the \\$25,000 limit, every granted
-RSU share vested or unvested, the lots' tax summing to the years' (both plans' lots together, in
+RSU share vested or unvested, the curve's points before a cut unchanged by it (the index leg's
+at-vest net included), the lots' tax summing to the years' (both plans' lots together, in
 either order), and agreement with the scalar model on random bars."""
 
 from __future__ import annotations
 
 import numpy as np
-from hypothesis import given, settings
+from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
 from app.indicators.espp_price import add_months
@@ -15,9 +16,11 @@ from app.planner.equity_lots import (
     LIMIT_USD,
     SALES,
     EsppPlan,
+    Holding,
     RsuPlan,
     Salary,
     Sale,
+    curve,
     espp_lots,
     join,
     rsu_lots,
@@ -205,6 +208,7 @@ def test_rsu_agrees_with_the_scalar_model(
         grants=plan.grants, vest_years=plan.vest_years, cliff_months=plan.cliff_months,
         vest_every=plan.vest_every,
     )  # fmt: skip
+    lots = sorted(lots, key=lambda lot: (lot.bar, lot.capital_from))  # the engine's vest order
     assert r.lots.bar.tolist() == [lot.bar for lot in lots]
     assert r.skipped == skipped
     compare(r.lots.shares, [lot.shares for lot in lots])
@@ -239,3 +243,30 @@ def test_both_plans_taxed_together_add_up_in_either_order(
     # An RSU lot pays nothing, so it never loses and never pays more than it brings.
     assert (both.capital[n:] >= -1e-9).all()
     assert (both.net[n:] >= -1e-6).all()
+
+
+@settings(max_examples=25, deadline=None)
+@given(m=market(), plan=RSUS, salary=SALARIES, cut=st.floats(0.3, 0.95))
+def test_the_rsu_curve_has_no_lookahead(
+    m: tuple[np.ndarray, np.ndarray, np.ndarray], plan: RsuPlan, salary: Salary, cut: float
+) -> None:
+    """Each point's index leg puts in the lots' at-vest net from the bars up to it: a later vest
+    in the same year (a higher bracket) does not change it."""
+    time, s, rate = m
+    index = np.sqrt(s)  # an index that moves differently
+
+    def run(n: int) -> tuple[np.ndarray, ...]:
+        lots = rsu_lots(time[:n], s[:n], plan).lots
+        keep = sale_bars(time[:n], lots, "keep", 1)
+        h = Holding(time[:n], s[:n], rate[:n], lots, keep, index[:n], rate[:n], vest_net=True)
+        c = curve([h], salary, np.zeros(0, dtype=np.int64), np.zeros(0))
+        return c.time, c.plan, c.index
+
+    full = run(len(time))
+    part = run(int(len(time) * cut) + 1)
+    # The curve starts on the first vest (the cut run needs one); the cut run's last point ends
+    # a part of its month.
+    k = len(part[0]) - 1
+    assume(k > 0 and part[0][0] == full[0][0])
+    for a, b in zip(part, full, strict=True):
+        compare(a[:k].astype(float), b[:k].astype(float))

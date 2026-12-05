@@ -302,8 +302,9 @@ def rsu_lots(time: IntArray, source: FloatArray, plan: RsuPlan) -> RsuResult:
     :math:`n_g` (or the value over :math:`A_g`, fractions kept). Tranche :math:`j` of
     :math:`J = 12Y/f` (:math:`f` months apart) vests :math:`n_g/J` shares on
     :math:`\max(g + f(j+1), g + \text{cliff})` months from the grant, on the first bar on or after
-    that date; tranches on one date are one lot. Each lot's 24 months run from its grant (102,
-    the deposit with the trustee); it pays nothing, and its 102 reference value is :math:`A_g`."""
+    that date; tranches on one date are one lot, the lots in vest order (then grant). Each lot's
+    24 months run from its grant (102, the deposit with the trustee); it pays nothing, and its 102
+    reference value is :math:`A_g`."""
     day = time // SECONDS_PER_DAY
     count = 12 * plan.vest_years // plan.vest_every
     first = np.array([plan.start], dtype=np.int64)
@@ -329,6 +330,7 @@ def rsu_lots(time: IntArray, source: FloatArray, plan: RsuPlan) -> RsuResult:
                 unvested += shares * n / count
             else:
                 rows.append((b, shares * n / count, a, int(grant[0])))
+    rows.sort(key=lambda r: (r[0], r[3]))  # by vest, then grant: the table reads in time order
     bar = np.array([r[0] for r in rows], dtype=np.int64)
     grant_time = np.array([r[3] for r in rows], dtype=np.int64)
     zeros = np.zeros(len(rows))
@@ -582,6 +584,18 @@ def settle(
     return tax_lots(split(time, source, rate, lots, sale), salary, insurance=insurance)
 
 
+def at_vest(
+    time: IntArray, source: FloatArray, rate: FloatArray, lots: Lots, salary: Salary, *,
+    insurance: bool = True,
+) -> Lots:  # fmt: skip
+    """RSU ``lots`` whose ``invested`` is each one's net if sold on its vest, these lots taxed
+    alone (ADR 0114): what goes into the index. A year's tax reads every lot of ``lots`` that
+    vests in it, so the curve calls it on the bars up to each point (no later vest)."""
+    quick = sale_bars(time, lots, "quick", 1)
+    net = settle(time, source, rate, lots, quick, salary, insurance=insurance).net
+    return replace(lots, invested=net)
+
+
 def index_net(
     time: IntArray, index_close: FloatArray, index_rate: FloatArray, lots: Lots, bar: IntArray
 ) -> tuple[FloatArray, FloatArray]:
@@ -614,6 +628,8 @@ class Holding:
     sale: IntArray
     index_close: FloatArray
     index_rate: FloatArray
+    #: RSU lots: ``invested`` is recomputed by ``at_vest`` on the bars up to each point.
+    vest_net: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -655,6 +671,9 @@ def curve(
                 continue
             sub = h.lots.take(held)
             upto = slice(0, b + 1)
+            if h.vest_net:
+                sub = at_vest(h.time[upto], h.source[upto], h.rate[upto], sub, salary,
+                              insurance=insurance)  # fmt: skip
             cut = np.where((h.sale[held] >= 0) & (h.sale[held] <= b), h.sale[held], -1)
             sp = split(h.time[upto], h.source[upto], h.rate[upto], sub, cut)
             parts.append(sp)

@@ -6,7 +6,7 @@ Bank of Israel's dollar and an index."""
 from __future__ import annotations
 
 import datetime as dt
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from http import HTTPStatus
 from typing import Annotated, Literal, Self
 
@@ -37,13 +37,13 @@ from app.planner.equity_lots import (
     Split,
     TaxYearRow,
     Track,
+    at_vest,
     curve,
     espp_lots,
     index_net,
     join,
     rsu_lots,
     sale_bars,
-    settle,
     split,
     tax_lots,
     verified,
@@ -177,7 +177,9 @@ class EquityRuleOut(BaseModel):
 
 
 class EquitySummaryOut(BaseModel):
-    shares: float
+    shares: float | None = Field(
+        description="Every lot's shares; none when the plans' stocks differ"
+    )
     unvested: float = Field(description="Granted RSU shares that vest after the last bar")
     contributed: float
     refunded: float
@@ -344,12 +346,10 @@ def _rsu(
             f"{r.skipped} grants came before {u.symbol} had 30 trading days with a shekel rate: "
             "left out"
         )
-    # The index gets each lot's net if sold at the vest, the RSU's lots taxed alone (ADR 0114).
-    quick = sale_bars(b.time, r.lots, "quick", 1)
-    at_vest = settle(b.time, b.close, b.rate, r.lots, quick, salary, insurance=insurance).net
     none = np.zeros(0)
+    lots = at_vest(b.time, b.close, b.rate, r.lots, salary, insurance=insurance)
     return _Plan(
-        "rsu", u.symbol.upper(), b, replace(r.lots, invested=at_vest), u.sale, u.hold_years,
+        "rsu", u.symbol.upper(), b, lots, u.sale, u.hold_years,
         *_on(b.time, idx), none.astype(np.int64), none, none.astype(np.int64), none, r.skipped,
         r.unvested,
     )  # fmt: skip
@@ -477,7 +477,7 @@ def equity_plan(
     holdings = [
         Holding(
             p.b.time, p.b.close, p.b.rate, p.lots, sale, np.nan_to_num(p.index_close),
-            np.nan_to_num(p.index_rate),
+            np.nan_to_num(p.index_rate), vest_net=p.kind == "rsu",
         )
         for p, sale in zip(plans, bars, strict=True)
     ]  # fmt: skip
@@ -493,7 +493,11 @@ def equity_plan(
         else None
     )
     summary = EquitySummaryOut(
-        shares=sum(float(p.lots.shares.sum()) for p in plans),
+        shares=(
+            sum(float(p.lots.shares.sum()) for p in plans)
+            if len({p.symbol for p in plans}) == 1
+            else None
+        ),
         unvested=sum(p.unvested for p in plans), contributed=put, refunded=refunded,
         spent=spent, proceeds=float(s.proceeds[s.sold].sum()), tax=chosen.tax, apart_tax=apart,
         unsold_value=float(s.proceeds[unsold].sum()), unsold_tax=float(s.tax[unsold].sum()),
