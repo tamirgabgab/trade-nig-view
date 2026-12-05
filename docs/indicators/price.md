@@ -36,8 +36,8 @@ The averaged sources have the names Pine gives them: `hl2` (the median price), `
 None: the value at bar $t$ is bar $t$'s own field, from the first bar on.
 
 ## How to read it
-- **High and low together:** two lines that frame every bar. A widening gap between them is a widening range (more
-  volatility); the lines crossing nothing is the point: they never cross.
+- **High and low together:** two lines that frame every bar. The high line never falls below the low line, so the
+  gap between them is the bar's range: a widening gap is a widening range (more volatility).
 - **The open against the close:** a close line above the open line is an up day; long stretches of one above the
   other show a trend inside the sessions, not only between them.
 - **An average source:** `hlc3` and `ohlc4` move less from bar to bar than the close, because one extreme print

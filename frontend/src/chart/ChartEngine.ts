@@ -880,7 +880,8 @@ export class ChartEngine {
     this.setTheme(this.baseTheme);
   }
 
-  /** Compare: draw these symbols' closes as lines on the price scale (the % mode makes them
+  /** Compare: draw these symbols' line source (the close beside candles
+   *  or bars) as lines on the price scale (the % mode makes them
    *  start together), only at the chart's own bar times. */
   setCompare(compare: readonly CompareBars[]): void {
     this.compareBars = compare;

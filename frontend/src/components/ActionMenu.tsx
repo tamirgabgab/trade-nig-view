@@ -28,6 +28,8 @@ export interface MenuItem {
   divider?: boolean;
   /** Shown but not selectable (Undo with nothing to undo): still focusable, as menus are. */
   disabled?: boolean;
+  /** Its set (`role="group"`, named): radios of two sets in one menu are told apart. */
+  group?: string;
 }
 
 interface ActionMenuProps {
@@ -105,40 +107,62 @@ export function ActionMenu({
       onKeyDown={onKeyDown}
       {...attrs}
     >
-      {items.map((item, index) => (
-        <button
-          key={item.label}
-          ref={(el) => {
-            itemRefs.current[index] = el;
-          }}
-          type="button"
-          role={
-            item.radio === true
-              ? 'menuitemradio'
-              : item.checked === undefined
-                ? 'menuitem'
-                : 'menuitemcheckbox'
-          }
-          aria-checked={item.checked}
-          aria-disabled={item.disabled}
-          tabIndex={index === active ? 0 : -1}
-          className={[styles.item, item.divider ? styles.divider : ''].join(' ')}
-          onClick={() => {
-            if (item.disabled === true) return;
-            onClose(true);
-            item.onSelect();
-          }}
-          onMouseEnter={() => {
-            setActive(index);
-          }}
-        >
-          {item.icon}
-          <span className={styles.itemLabel}>{item.label}</span>
-          {item.checked === true && <Check size={14} className={styles.check} aria-hidden="true" />}
-          {item.hint !== undefined && <span className={styles.hint}>{item.hint}</span>}
-          {item.shortcut !== undefined && <kbd className={styles.shortcut}>{item.shortcut}</kbd>}
-        </button>
-      ))}
+      {groups(items).map(({ group, run }) => {
+        const buttons = run.map(([item, index]) => (
+          <button
+            key={item.label}
+            ref={(el) => {
+              itemRefs.current[index] = el;
+            }}
+            type="button"
+            role={
+              item.radio === true
+                ? 'menuitemradio'
+                : item.checked === undefined
+                  ? 'menuitem'
+                  : 'menuitemcheckbox'
+            }
+            aria-checked={item.checked}
+            aria-disabled={item.disabled}
+            tabIndex={index === active ? 0 : -1}
+            className={[styles.item, item.divider ? styles.divider : ''].join(' ')}
+            onClick={() => {
+              if (item.disabled === true) return;
+              onClose(true);
+              item.onSelect();
+            }}
+            onMouseEnter={() => {
+              setActive(index);
+            }}
+          >
+            {item.icon}
+            <span className={styles.itemLabel}>{item.label}</span>
+            {item.checked === true && (
+              <Check size={14} className={styles.check} aria-hidden="true" />
+            )}
+            {item.hint !== undefined && <span className={styles.hint}>{item.hint}</span>}
+            {item.shortcut !== undefined && <kbd className={styles.shortcut}>{item.shortcut}</kbd>}
+          </button>
+        ));
+        return group === undefined ? (
+          buttons
+        ) : (
+          <div key={group} role="group" aria-label={group} className={styles.group}>
+            {buttons}
+          </div>
+        );
+      })}
     </div>
   );
+}
+
+/** The items in runs of the same `group`, each with its index in the menu. */
+function groups(items: readonly MenuItem[]) {
+  const runs: { group: string | undefined; run: [MenuItem, number][] }[] = [];
+  items.forEach((item, index) => {
+    const last = runs.at(-1);
+    if (last !== undefined && last.group === item.group) last.run.push([item, index]);
+    else runs.push({ group: item.group, run: [[item, index]] });
+  });
+  return runs;
 }

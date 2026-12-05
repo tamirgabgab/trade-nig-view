@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 
 import type { Bar } from '../api/bars.ts';
+import type { LineSource } from '../chart/chartTypes.ts';
 import { readChartTheme } from '../chart/theme.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import styles from './CompareLegend.module.css';
@@ -8,12 +9,13 @@ import { formatPrice } from './formatNumber.ts';
 import { SyntheticBadge } from './SyntheticBadge.tsx';
 
 /**
- * The compared symbols under the price legend: each line's colour, its close at the hovered bar
- * (or the last one) and a button to remove it.
+ * The compared symbols under the price legend: each line's colour, the value it draws at the
+ * hovered bar (or the last one: the close, or a Line chart's source) and a button to remove it.
  */
 export function CompareLegend({
   compare,
   time,
+  field = 'close',
 }: {
   compare: readonly {
     symbol: string;
@@ -26,6 +28,8 @@ export function CompareLegend({
   }[];
   /** The hovered (or last) bar's time on the chart. */
   time: Bar['time'] | undefined;
+  /** The bar field the lines draw. */
+  field?: LineSource;
 }) {
   const removeCompare = useChartStore((s) => s.removeCompare);
   if (compare.length === 0) return null;
@@ -44,7 +48,7 @@ export function CompareLegend({
               {synthetic && <SyntheticBadge />}
             </span>
             <span className={styles.value}>
-              {note ?? (bar === undefined ? '—' : formatPrice(bar.close, decimals))}
+              {note ?? (bar === undefined ? '—' : formatPrice(bar[field], decimals))}
             </span>
             <button
               type="button"

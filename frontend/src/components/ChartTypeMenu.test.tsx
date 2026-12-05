@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { useChartStore } from '../store/chartStore.ts';
@@ -46,6 +46,13 @@ describe('ChartTypeMenu', () => {
       'aria-checked',
       'false', // candles draw every field
     );
+    // Two radio sets, each its own group.
+    expect(
+      within(screen.getByRole('group', { name: 'Line source' })).getAllByRole('menuitemradio'),
+    ).toHaveLength(4);
+    expect(
+      within(screen.getByRole('group', { name: 'Chart type' })).getAllByRole('menuitemradio'),
+    ).toHaveLength(6);
     await user.click(screen.getByRole('menuitemradio', { name: 'Source: High' }));
     expect(useChartStore.getState()).toMatchObject({ chartType: 'line', lineSource: 'high' });
 

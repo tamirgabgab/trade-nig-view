@@ -24,7 +24,7 @@ import {
 } from '../api/spread.ts';
 import { isSynthetic, PLACEHOLDER_PREFIX } from '../api/synthetic.ts';
 import { SIGNAL_KINDS } from '../api/strategies.ts';
-import { transformFor } from '../chart/chartTypes.ts';
+import { drawsLine, transformFor } from '../chart/chartTypes.ts';
 import { useGaps } from '../api/analysis.ts';
 import {
   EQUITY_GROUP,
@@ -1200,7 +1200,11 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
         )}
         {(!small || linesOpen) && (
           <>
-            <CompareLegend compare={compared} time={bars[hoverIndex ?? bars.length - 1]?.time} />
+            <CompareLegend
+              compare={compared}
+              time={bars[hoverIndex ?? bars.length - 1]?.time}
+              field={drawsLine(chartType) ? lineSource : 'close'}
+            />
             <IndicatorLegend
               views={priceViews}
               hoverIndex={hoverIndex}

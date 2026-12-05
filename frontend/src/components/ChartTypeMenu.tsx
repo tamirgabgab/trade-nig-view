@@ -78,6 +78,7 @@ export function ChartTypeMenu() {
               return {
                 label: type.label,
                 radio: true,
+                group: 'Chart type',
                 checked: type.id === chartType,
                 icon: <ItemIcon size={16} aria-hidden="true" />,
                 onSelect: () => {
@@ -88,6 +89,7 @@ export function ChartTypeMenu() {
             ...LINE_SOURCES.map((source, i) => ({
               label: `Source: ${source.label}`,
               radio: true,
+              group: 'Line source',
               checked: drawsLine(chartType) && source.id === lineSource,
               divider: i === 0,
               onSelect: () => {
