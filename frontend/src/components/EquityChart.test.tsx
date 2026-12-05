@@ -51,4 +51,17 @@ describe('EquityChart (AG5 band)', () => {
     expect(dates.at(-1)).toBe('04/12/2025');
     expect(texts.filter((t) => t.endsWith('%'))).toHaveLength(3);
   });
+
+  it('names each day once on an intraday curve', () => {
+    const time = Array.from({ length: 40 }, (_, i) => 1_762_335_000 + i * 1_800);
+    const equity = time.map((_, i) => 100 + (i % 5));
+    const { container } = render(
+      <EquityChart {...BASE} time={time} equity={equity} held={equity} band={null} />,
+    );
+    const dates = [...container.querySelectorAll('text')]
+      .map((t) => t.textContent)
+      .filter((t) => /^\d{2}\/\d{2}\/\d{4}$/.test(t));
+    expect(dates).toEqual([...new Set(dates)]);
+    expect(dates.length).toBeGreaterThan(0);
+  });
 });

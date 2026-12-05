@@ -120,10 +120,13 @@ export function EquityChart({
   const last = n - 1;
   const date = (i: number) => formatBarTime(time[i] ?? '', zone);
   // 4 to 6 day ticks on a wide chart (2 when it is narrow), evenly spread, the ends included.
-  const dateCount = Math.min(6, Math.max(2, Math.floor(columns / DATE_ROOM) + 1), n);
-  const dateTicks = Array.from({ length: dateCount }, (_, k) =>
-    Math.round((k * last) / Math.max(dateCount - 1, 1)),
-  );
+  // An intraday curve over a few days names each day once.
+  const dayOf = (i: number) => formatBarTime(localDate(time[i] ?? '', zone), zone);
+  const spread = Math.min(6, Math.max(2, Math.floor(columns / DATE_ROOM) + 1), n);
+  const dateTicks = Array.from({ length: spread }, (_, k) =>
+    Math.round((k * last) / Math.max(spread - 1, 1)),
+  ).filter((i, k, all) => k === 0 || dayOf(i) !== dayOf(all[k - 1] ?? 0));
+  const dateCount = dateTicks.length;
   const summary =
     n === 0
       ? 'No bars'
@@ -244,7 +247,7 @@ export function EquityChart({
               x={x(i)}
               y={H - 4}
             >
-              {formatBarTime(localDate(time[i] ?? '', zone), zone)}
+              {dayOf(i)}
             </text>
           ))}
       </svg>
