@@ -1,0 +1,71 @@
+/* The Strategy tab's anchor menu and sections (UX8). */
+.menu {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.anchor {
+  padding: 2px var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.anchor:hover {
+  color: var(--color-text);
+}
+
+.anchor[aria-current] {
+  border-color: var(--color-border);
+  color: var(--color-text-strong);
+}
+
+.section {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+}
+
+.heading {
+  margin: 0;
+  /* Below the sticky menu (two lines of anchors in a narrow panel) when scrolled to. */
+  scroll-margin-top: 72px;
+  font-size: var(--font-size-md);
+  font-weight: 600;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: none;
+  background: none;
+  color: var(--color-text-strong);
+  font: inherit;
+  cursor: pointer;
+}
+
+.chevron {
+  transition: transform var(--duration-base) var(--ease-out);
+}
+
+.toggle[aria-expanded='true'] .chevron {
+  transform: rotate(90deg);
+}

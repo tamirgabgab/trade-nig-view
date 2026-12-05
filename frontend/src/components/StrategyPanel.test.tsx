@@ -171,7 +171,16 @@ describe('StrategyPanel', () => {
     const trader = await screen.findByRole('radiogroup', { name: 'Trader profile' });
     const position = within(trader).getByRole('radio', { name: 'Position' });
     expect(position).toBeChecked();
-    expect(await screen.findByText('10 a month by default (a parameter)')).toBeInTheDocument();
+    // The profile's facts behind its "i" (UX8): Esc closes it and gives the focus back.
+    const about = await screen.findByRole('button', { name: 'About the Position profile' });
+    expect(screen.queryByText('10 a month by default (a parameter)')).toBeNull();
+    await user.click(about);
+    const facts = screen.getByRole('dialog', { name: 'About the Position profile' });
+    expect(facts).toHaveTextContent('10 a month by default (a parameter)');
+    expect(facts).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(about).toHaveFocus();
 
     const select = screen.getByRole('combobox', { name: 'Strategy' });
     // The saved strategy is a Swing one: not listed under Position.
@@ -181,8 +190,10 @@ describe('StrategyPanel', () => {
     useStrategyStore.setState({
       current: { source: 'claude', name: 'x', revision: 0, strategy: CROSS, range },
     });
+    expect(await screen.findByText('Unsaved changes')).toBeInTheDocument(); // Claude's: saved nowhere
     await user.selectOptions(select, 'example:Example: cross');
     expect(useStrategyStore.getState().current?.range).toBeUndefined();
+    expect(screen.queryByText('Unsaved changes')).toBeNull(); // the example as it is
     const long = screen.getByRole('list', { name: 'Long rules' });
     expect(long).toHaveTextContent('enter when close crosses above SMA(20) and close > SMA(30) 1W');
     expect(long).toHaveTextContent('exit when close crosses below SMA(20)');
@@ -201,6 +212,41 @@ describe('StrategyPanel', () => {
     });
     expect(await screen.findByText('Saved as “My cross”.')).toBeInTheDocument();
     expect(useStrategyStore.getState().current?.source).toBe('saved');
+    expect(screen.queryByText('Unsaved changes')).toBeNull();
+  });
+
+  it('in five sections: an anchor unfolds its section; Claude off said once (UX8)', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      '/api/strategy-profiles': { body: PROFILES },
+      '/api/strategies': { body: CATALOG },
+      '/api/assistant': { body: { enabled: false, models: [] } },
+    });
+    useStrategyStore.setState({ open: useStrategyStore.getInitialState().open });
+    renderWithQuery(<StrategyPanel />);
+    const menu = screen.getByRole('navigation', { name: 'Strategy sections' });
+    expect(
+      within(menu)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Build', 'Backtest', 'Evaluate', 'Leaderboard', 'Ideas']);
+    // Build and Backtest open at first, the others folded.
+    const fold = (name: string) =>
+      within(screen.getByRole('heading', { name })).getByRole('button');
+    expect(fold('Build')).toHaveAttribute('aria-expanded', 'true');
+    expect(fold('Leaderboard')).toHaveAttribute('aria-expanded', 'false');
+    await user.click(within(menu).getByRole('button', { name: 'Leaderboard' }));
+    await waitFor(() => {
+      expect(fold('Leaderboard')).toHaveFocus();
+    });
+    expect(useStrategyStore.getState().open.leaderboard).toBe(true);
+    expect(screen.getByRole('region', { name: 'Leaderboard' })).toBeInTheDocument();
+    // A heading folds its section again; it stays folded (kept across a reload).
+    await user.click(fold('Leaderboard'));
+    expect(useStrategyStore.getState().open.leaderboard).toBe(false);
+    // One "Claude is off" for the tab.
+    expect(await screen.findAllByText(/Claude is off/)).toHaveLength(1);
+    expect(screen.getAllByText('Paper research only, not investment advice.')).toHaveLength(1);
   });
 
   it('drops a saved strategy that arrives after a later choice (V5b-3)', async () => {

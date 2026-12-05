@@ -801,11 +801,11 @@ no number moves.
   every view, a root error boundary
 - [x] UX6 — From a model to an account: links after a save, empty states with a way on, the renames
 - [x] UX7 — The Planner: cards, errors that lead to the field, undo, Compare with saved scenarios
-- [ ] UX8 — The Strategy workspace in sections; results and drafts kept across a reload
+- [x] UX8 — The Strategy workspace in sections; results and drafts kept across a reload (ADR 0110)
 - [ ] UX9 — Links and the keyboard: hash routes and Back, one Tabs component, skip links
 - [ ] UX10 — Type, tables and charts: type roles, sticky headers, units in headers
-- [ ] UX11 — Small screens and the chart grid (optional)
-- [ ] UX12 — A Strategies view (optional)
+- [ ] UX11 — Small screens and the chart grid (in: the user's answer before UX8)
+- ~~UX12 — A Strategies view~~ (out: the user's answer before UX8; the sections answer U-4 in the sidebar)
 - [ ] UX13 — The close: the guide against the new UI, every screenshot retaken, the demo
 
 ### Phase DEF — One Settings place for the whole app (planned 2026-12-04)

@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 
 import styles from './IconButton.module.css';
 
@@ -32,6 +32,7 @@ export interface IconButtonProps extends Omit<
    *  tooltip, and its accessible description, still say when it comes). */
   comingIn?: string | undefined;
   tooltipSide?: TooltipSide;
+  ref?: Ref<HTMLButtonElement>;
 }
 
 /**

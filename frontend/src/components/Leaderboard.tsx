@@ -13,10 +13,9 @@ export function Leaderboard() {
   const profile = useProfileStore((s) => s.profile);
   const setProfile = useProfileStore((s) => s.setProfile);
   return (
-    <section className={f.section} aria-label="Leaderboard">
-      <h3 className={f.heading}>Leaderboard</h3>
+    <div className={f.section}>
       <ProfilePicker label="Profile" value={profile} onChange={setProfile} />
       <LeaderboardBoard key={profile} profile={profile} />
-    </section>
+    </div>
   );
 }

@@ -7,7 +7,18 @@ import type { Strategy } from '../api/strategies.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { jsonResponse, renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
+import { BacktestPanel } from './BacktestPanel.tsx';
 import { StrategyBacktest } from './StrategyBacktest.tsx';
+
+/** The tab's Backtest and the results panel under the chart: the numbers and what they rest on
+ *  are shown there only (UX8), on its Performance tab here. */
+const renderTab = () =>
+  renderWithQuery(
+    <>
+      <StrategyBacktest strategy={STRATEGY} />
+      <BacktestPanel />
+    </>,
+  );
 
 const STATS = {
   trades: 0,
@@ -108,6 +119,7 @@ describe('StrategyBacktest', () => {
       resultsOpen: false,
       settings: { ...DEFAULT_COSTS, capital: 100_000, cost_pct: 0.05 },
       costTyped: false,
+      resultsTab: 'performance',
     });
     useChartStore.setState({ symbol: 'AAPL', interval: '1D' });
     stubApi({
@@ -129,12 +141,12 @@ describe('StrategyBacktest', () => {
       },
     });
     const user = userEvent.setup();
-    renderWithQuery(<StrategyBacktest strategy={STRATEGY} />);
+    renderTab();
     await user.click(screen.getByRole('button', { name: 'Run backtest' }));
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect((await screen.findAllByRole('alert')).length).toBeGreaterThan(0);
     // The same query again: its error is not the answer.
     await user.click(screen.getByRole('button', { name: 'Run backtest' }));
-    expect(await screen.findByRole('table', { name: 'Backtest results' })).toBeInTheDocument();
+    expect(await screen.findByRole('table', { name: 'Performance' })).toBeInTheDocument();
     expect(calls).toBe(2);
   });
 
@@ -146,7 +158,7 @@ describe('StrategyBacktest', () => {
       '/api/symbols': { body: [...SYMBOLS, btc] },
     });
     useChartStore.setState({ symbol: 'BTC-USD', interval: '1D' });
-    renderWithQuery(<StrategyBacktest strategy={STRATEGY} />);
+    renderTab();
     const field = screen.getByLabelText('Commission % a fill');
     await waitFor(() => {
       expect(field).toHaveValue(0.25); // crypto pays more a fill
@@ -175,12 +187,14 @@ describe('StrategyBacktest', () => {
 
   it('runs the strategy against buy-and-hold, with its costs', async () => {
     const user = userEvent.setup();
-    renderWithQuery(<StrategyBacktest strategy={STRATEGY} />);
+    renderTab();
     const cost = screen.getByRole('spinbutton', { name: 'Commission % a fill' });
     await user.clear(cost);
     await user.type(cost, '0.1{Enter}');
     await user.click(screen.getByRole('button', { name: 'Run backtest' }));
-    const table = await screen.findByRole('table', { name: 'Backtest results' });
+    const table = await screen.findByRole('table', { name: 'Performance' });
+    // The tab says it is done, with no number of its own.
+    expect(screen.getByText(/Done: its numbers are in the results/)).toBeInTheDocument();
     const row = (name: string) => within(table).getByRole('row', { name: new RegExp(name) });
     expect(row('Net profit')).toHaveTextContent('52,000');
     expect(row('Net profit')).toHaveTextContent('120,000');
@@ -200,7 +214,7 @@ describe('StrategyBacktest', () => {
     );
     // The run says which bars it traded and where they came from (A4b).
     expect(screen.getByText(/a fill, each trade/)).toHaveTextContent(
-      'Over 5000 1D bars from 27/11/2006 to 27/11/2026 (Yahoo),',
+      'Over 5,000 1D bars from 27/11/2006 to 27/11/2026 (Yahoo),',
     );
     // Editing the cost without running again leaves the note on the cost of the run shown.
     await user.clear(cost);
@@ -253,7 +267,7 @@ describe('StrategyBacktest', () => {
         return jsonResponse({ ...BODY, interval: '5m', spread: applied });
       },
     });
-    renderWithQuery(<StrategyBacktest strategy={STRATEGY} />);
+    renderTab();
     await user.click(screen.getByRole('button', { name: 'Run backtest' }));
     expect(await screen.findByText(/Each fill also paid half/)).toHaveTextContent(
       "half the measured quoted bid-ask spread of its time of day, scaled to its year (AAPL's table of 20 sessions to 27/11/2026)",
@@ -292,7 +306,7 @@ describe('StrategyBacktest', () => {
         return jsonResponse({ ...BODY, auction_note: posted.length > 1 ? note : null });
       },
     });
-    renderWithQuery(<StrategyBacktest strategy={STRATEGY} />);
+    renderTab();
     await user.click(screen.getByRole('button', { name: 'Run backtest' }));
     await waitFor(() => {
       expect(posted).toHaveLength(1);
@@ -318,7 +332,7 @@ describe('StrategyBacktest', () => {
       '/api/strategy-profiles': { body: PROFILES },
       '/api/backtest': { body: { ...BODY, halt_note: note } },
     });
-    renderWithQuery(<StrategyBacktest strategy={STRATEGY} />);
+    renderTab();
     await user.click(screen.getByRole('button', { name: 'Run backtest' }));
     expect(await screen.findByText(/Trading halts:/)).toHaveTextContent(`Trading halts: ${note}.`);
   });

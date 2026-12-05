@@ -98,7 +98,7 @@ export function SweepResults({ query }: { query: SweepQuery }) {
             ? ''
             : `Probability of backtest overfitting ${formatFraction(r.pbo)} (CSCV: how often the best point of one half of the bars did no better than the median in the other). `}
           {trialsText(r.trials, r.deflated_sharpe, r.symbol)}
-          {r.idea === null ? '' : ` Saved as the idea “${r.idea.idea.name}” in the Research area.`}
+          {r.idea === null ? '' : ` Saved as the idea “${r.idea.idea.name}” in Ideas.`}
         </p>
       )}
       {r.best === null && r.cells.some((c) => c.metrics !== null) && (

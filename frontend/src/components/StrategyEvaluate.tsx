@@ -86,8 +86,7 @@ export function StrategyEvaluate({ strategy }: { strategy: Strategy }) {
   const client = useQueryClient();
 
   return (
-    <section className={f.section} aria-label="Evaluate">
-      <h3 className={f.heading}>Evaluate</h3>
+    <div className={f.section}>
       {[0, 1].map((i) => {
         const axis = axes[i] ?? null;
         const n = known.find((k) => axis !== null && k.path.join() === axis.path.join());
@@ -218,6 +217,6 @@ export function StrategyEvaluate({ strategy }: { strategy: Strategy }) {
         {`${String(points)} ${points === 1 ? 'point' : 'points'}. A sweep runs each on the same bars (${String(SWEEP_POINTS)} at most); a walk-forward picks one per window on the years before and trades the next (${String(WALK_POINTS)} at most). Every point counts as a trial of these rules on ${symbol}; the chosen one is saved as an idea. `}
         <LearnLink target="backtesting-honestly#overfitting">Why the trials count</LearnLink>
       </p>
-    </section>
+    </div>
   );
 }

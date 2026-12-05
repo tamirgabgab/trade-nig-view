@@ -1,4 +1,6 @@
 import { useBacktest, type BacktestTrade } from '../api/backtest.ts';
+import { useSymbols } from '../api/market.ts';
+import { useProfiles } from '../api/strategies.ts';
 import { isInterval } from '../api/bars.ts';
 import { errorText } from '../api/client.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
@@ -7,6 +9,7 @@ import { usePanelWidthStore } from '../store/panelWidthStore.ts';
 import { usePracticeStore } from '../store/practiceStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { useStrategyStore, type Evaluation, type ResultsTab } from '../store/strategyStore.ts';
+import { BacktestNotes } from './BacktestNotes.tsx';
 import styles from './BacktestPanel.module.css';
 import { DayCalendar } from './DayCalendar.tsx';
 import { EquityChart } from './EquityChart.tsx';
@@ -94,6 +97,8 @@ export function BacktestPanel({ className }: { className?: string | undefined })
   const tabSettings = useStrategyStore((s) => s.settings);
   const practiceSettings = usePracticeStore((s) => s.shown?.settings) ?? tabSettings;
   const zone = useDisplayTimeZone();
+  const profiles = useProfiles().data ?? [];
+  const symbols = useSymbols().data ?? [];
   const asked = {
     sweep,
     walk,
@@ -231,10 +236,18 @@ export function BacktestPanel({ className }: { className?: string | undefined })
               zone={zone}
             />
           ) : tab === 'performance' ? (
-            <div className={styles.columns}>
-              <MetricsTable label="Performance" strategy={data.strategy} held={data.buyAndHold} />
-              <TradeStatsTable sides={data.sides} />
-            </div>
+            <>
+              <div className={styles.columns}>
+                <MetricsTable label="Performance" strategy={data.strategy} held={data.buyAndHold} />
+                <TradeStatsTable sides={data.sides} />
+              </div>
+              <BacktestNotes
+                data={data}
+                query={run.query}
+                capPeriod={profiles.find((p) => p.id === run.query.strategy.profile)?.capPeriod}
+                crypto={symbols.find((s) => s.symbol === data.symbol)?.type === 'crypto'}
+              />
+            </>
           ) : tab === 'trades' ? (
             <TradesTable trades={data.trades} zone={zone} onPick={pick} />
           ) : (

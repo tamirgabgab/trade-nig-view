@@ -1,6 +1,23 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { claudeOn, freshStart } from './fixtures.ts';
+
+/** A section of the Strategy tab, unfolded from its anchor (UX8: Evaluate, Leaderboard and Ideas
+ *  are folded at first). */
+async function section(tab: Locator, name: string): Promise<Locator> {
+  await tab
+    .getByRole('navigation', { name: 'Strategy sections' })
+    .getByRole('button', { name })
+    .click();
+  return tab.getByRole('region', { name, exact: true });
+}
+
+/** The backtest's numbers: in the results panel only (UX8), on its Performance tab. */
+async function performance(page: Page): Promise<Locator> {
+  const panel = page.getByRole('region', { name: 'Results panel' });
+  await panel.getByRole('tab', { name: 'Performance' }).click({ timeout: 30_000 });
+  return panel.getByRole('table', { name: 'Performance' });
+}
 
 test.beforeEach(async ({ page }) => {
   await freshStart(page);
@@ -17,8 +34,14 @@ test('Strategy tab: a profile, an example and a Python file, their signals, save
       .getByRole('radiogroup', { name: 'Trader profile' })
       .getByRole('radio', { name: 'Position' }),
   ).toBeChecked();
-  await expect(tab).toContainText('10 a month by default (a parameter)');
-  await expect(tab).toContainText('Claude is off'); // no ANTHROPIC_API_KEY in the e2e backend
+  // The profile's facts behind its "i" (UX8).
+  await tab.getByRole('button', { name: 'About the Position profile' }).click();
+  await expect(tab.getByRole('dialog', { name: 'About the Position profile' })).toContainText(
+    '10 a month by default (a parameter)',
+  );
+  await page.keyboard.press('Escape');
+  await expect(tab.getByRole('dialog')).toBeHidden();
+  await expect(tab.getByText(/Claude is off/)).toHaveCount(1); // no key in the e2e backend
 
   const select = tab.getByRole('combobox', { name: 'Strategy' });
   await select.selectOption({ label: 'Example: MA 20/50 cross with the weekly trend' });
@@ -31,12 +54,14 @@ test('Strategy tab: a profile, an example and a Python file, their signals, save
 
   // B1: the backtest against buy-and-hold, net of costs.
   await tab.getByRole('button', { name: 'Run backtest' }).click();
-  const results = tab.getByRole('table', { name: 'Backtest results' });
+  const results = await performance(page);
   const trades = results.getByRole('row', { name: /Trades/ });
   await expect(trades.getByRole('cell').last()).toHaveText('1', { timeout: 30_000 }); // buy-and-hold
   await expect(trades.getByRole('cell').first()).not.toHaveText('0');
-  await expect(tab).toContainText('Hindsight ceiling');
-  await results.scrollIntoViewIfNeeded();
+  await expect(page.getByRole('region', { name: 'Results panel' })).toContainText(
+    'Hindsight ceiling',
+  );
+  await expect(tab.getByRole('table', { name: /Backtest|Performance/ })).toHaveCount(0); // once
   await page.screenshot({ path: 'test-results/strategy-backtest.png' });
 
   // The Python example in strategies/, with its parameters.
@@ -48,8 +73,7 @@ test('Strategy tab: a profile, an example and a Python file, their signals, save
   await tab.getByRole('textbox', { name: 'Name' }).fill('My breakout');
   await tab.getByRole('button', { name: 'Save strategy' }).click();
   await expect(tab).toContainText('Saved as “My breakout”.');
-  await page.reload();
-  await page.getByRole('button', { name: 'Show strategy' }).click();
+  await page.reload(); // the sidebar's tab is kept (UX8)
   await expect(
     page.getByRole('region', { name: 'Strategy' }).getByRole('option', { name: 'My breakout' }),
   ).toBeAttached();
@@ -88,14 +112,26 @@ test('C0: a calendar rule built in the editor, filled at its own open and close'
   await tab.getByRole('button', { name: 'Done editing' }).click();
   await expect(tab.getByRole('list', { name: 'Long rules' })).toContainText('weekday = Mon');
   await tab.getByRole('button', { name: 'Run backtest' }).click();
-  const trades = tab
-    .getByRole('table', { name: 'Backtest results' })
-    .getByRole('row', { name: /Trades/ });
+  const trades = (await performance(page)).getByRole('row', { name: /Trades/ });
   await expect(trades.getByRole('cell').last()).toHaveText('1', { timeout: 30_000 });
   await expect(trades.getByRole('cell').first()).not.toHaveText('0');
+
+  // UX8: a reload keeps the unsaved rules and the run's results, and says so once.
+  await expect(tab.getByText('Unsaved changes')).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('status').filter({ hasText: 'Draft restored' })).toBeVisible();
+  await expect(tab.getByRole('group', { name: 'Long: exit when', exact: true })).toBeVisible(); // editor
+  await expect(tab.getByText('Unsaved changes')).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Results panel' }).getByRole('tab', { name: 'Performance' }),
+  ).toHaveAttribute('aria-selected', 'true');
+  await expect(trades.getByRole('cell').first()).not.toHaveText('0', { timeout: 30_000 });
+
+  await tab.getByRole('button', { name: 'Done editing' }).click();
   await tab.getByRole('textbox', { name: 'Name' }).fill('Mon to Wed');
   await tab.getByRole('button', { name: 'Save strategy' }).click();
   await expect(tab).toContainText('Saved as “Mon to Wed”.');
+  await expect(tab.getByText('Unsaved changes')).toHaveCount(0);
 });
 
 test('C1: a strategy described in words, taken into the tab and backtested', async ({ page }) => {
@@ -158,9 +194,7 @@ test('C1: a strategy described in words, taken into the tab and backtested', asy
   await expect(page.getByLabel('Price legend')).toContainText('NVIDIA Corporation · 1D');
   await expect(tab.getByLabel('From', { exact: true })).toHaveValue('02/01/2015');
   await tab.getByRole('button', { name: 'Run backtest' }).click();
-  const trades = tab
-    .getByRole('table', { name: 'Backtest results' })
-    .getByRole('row', { name: /Trades/ });
+  const trades = (await performance(page)).getByRole('row', { name: /Trades/ });
   await expect(trades.getByRole('cell').last()).toHaveText('1', { timeout: 30_000 });
   await expect(trades.getByRole('cell').first()).not.toHaveText('0');
 });
@@ -190,7 +224,7 @@ test('C2: research in depth on a backtest, explained, saved and reopened', async
     .getByRole('combobox', { name: 'Strategy' })
     .selectOption({ label: 'Example: MA 20/50 cross with the weekly trend' });
   await tab.getByRole('button', { name: 'Run backtest' }).click();
-  await expect(tab.getByRole('table', { name: 'Backtest results' })).toBeVisible({
+  await expect(tab.getByText(/Done: its numbers are in the results/)).toBeVisible({
     timeout: 30_000,
   });
   await tab.getByRole('button', { name: 'Research', exact: true }).click();
@@ -207,8 +241,7 @@ test('C2: research in depth on a backtest, explained, saved and reopened', async
   await tab.getByRole('textbox', { name: 'Research name' }).fill('MA cross research');
   await tab.getByRole('button', { name: 'Save research' }).click();
   await expect(tab).toContainText('Saved as “MA cross research”.');
-  await page.reload();
-  await page.getByRole('button', { name: 'Show strategy' }).click();
+  await page.reload(); // the sidebar's tab is kept (UX8)
   const saved = page
     .getByRole('region', { name: 'Strategy' })
     .getByRole('combobox', { name: 'Saved research' });
@@ -303,6 +336,7 @@ test('C3: ideas toward a goal, shown on the chart and researched in sample', asy
   });
   await page.getByRole('button', { name: 'Show strategy' }).click();
   const tab = page.getByRole('region', { name: 'Strategy' });
+  await section(tab, 'Ideas');
   await tab.getByLabel('Your goal').fill('פחות עסקאות, ירידות קטנות יותר');
   await tab.getByRole('button', { name: 'Propose ideas' }).click();
   const card = tab.getByRole('region', { name: 'Idea: RSI 30/70' });
@@ -369,8 +403,15 @@ test('B2: the results under the chart, the trades on it, by side and by month', 
   await expect(panel).toBeHidden();
   await tab.getByRole('button', { name: 'Open the results' }).click();
   await expect(panel).toBeVisible();
-  await page.reload(); // results are not kept: run again
-  await expect(page.getByRole('region', { name: 'Results panel' })).toBeHidden();
+  await page.reload(); // UX8: the run is kept and computed again, on the tab it was on
+  await expect(
+    page.getByRole('region', { name: 'Results panel' }).getByRole('tab', { name: 'Calendar' }),
+  ).toHaveAttribute('aria-selected', 'true');
+  await expect(
+    page
+      .getByRole('region', { name: 'Results panel' })
+      .getByRole('table', { name: 'Monthly returns' }),
+  ).toContainText('Jan', { timeout: 30_000 });
 });
 
 test('B3: a position size saved with the strategy, and every cost of a fill', async ({ page }) => {
@@ -388,12 +429,16 @@ test('B3: a position size saved with the strategy, and every cost of a fill', as
   const borrow = tab.getByRole('spinbutton', { name: 'Short borrow % a year' });
   await borrow.fill('3');
   await borrow.press('Enter');
-  // The backtest's (the leaderboard below has its own).
-  const slippage = tab.getByRole('spinbutton', { name: 'Slippage, bps' }).first();
+  // The backtest's (the folded leaderboard has its own).
+  const slippage = tab.getByRole('spinbutton', { name: 'Slippage, bps' });
   await slippage.fill('5');
   await slippage.press('Enter');
   await tab.getByRole('button', { name: 'Run backtest' }).click();
-  await expect(tab).toContainText('each trade with 50% of the equity', { timeout: 30_000 });
+  await performance(page);
+  await expect(page.getByRole('region', { name: 'Results panel' })).toContainText(
+    'each trade with 50% of the equity',
+    { timeout: 30_000 },
+  );
   await page.screenshot({ path: 'test-results/strategy-sizing.png' });
   // A fixed risk needs a stop: this example has one (3 ATR), so it can be chosen.
   await tab.getByLabel('Position size').selectOption('risk');
@@ -407,7 +452,7 @@ test('B4: a sweep, a walk-forward and the luck check, each point counted', async
   await tab
     .getByRole('combobox', { name: 'Strategy' })
     .selectOption({ label: 'Example: MA 20/50 cross with the weekly trend' });
-  const evaluate = tab.getByRole('region', { name: 'Evaluate' });
+  const evaluate = await section(tab, 'Evaluate');
   await expect(evaluate.getByText(/^11 points\./)).toBeVisible({ timeout: 30_000 }); // SMA 10 to 30
   await evaluate.getByRole('button', { name: 'Sweep' }).click();
   const panel = page.getByRole('region', { name: 'Results panel' });
@@ -431,7 +476,8 @@ test('B4: a sweep, a walk-forward and the luck check, each point counted', async
   await expect(panel).toContainText('Probabilistic Sharpe');
   await page.screenshot({ path: 'test-results/strategy-luck.png' });
 
-  // Both chosen points are ideas; one walks forward again from its card.
+  // Both chosen points are ideas (in the Ideas section); one walks forward again from its card.
+  await section(tab, 'Ideas');
   const swept = tab.getByRole('region', { name: /, swept$/ });
   await expect(swept).toContainText('Whole range');
   await expect(tab.getByRole('region', { name: /, walk-forward$/ })).toContainText('Out of sample');
@@ -452,9 +498,10 @@ test('B5: the strategy over the watchlist, its portfolio and the screener', asyn
   await tab
     .getByRole('combobox', { name: 'Strategy' })
     .selectOption({ label: 'Example: MA 20/50 cross with the weekly trend' });
-  const section = tab.getByRole('region', { name: 'Watchlist' });
-  await expect(section).toContainText('symbols. The bars come from the cache');
-  await section.getByRole('button', { name: 'Run on watchlist' }).click();
+  await section(tab, 'Evaluate');
+  const across = tab.getByRole('region', { name: 'Across the watchlist' });
+  await expect(across).toContainText('symbols. The bars come from the cache');
+  await across.getByRole('button', { name: 'Run on watchlist' }).click();
   const panel = page.getByRole('region', { name: 'Results panel' });
   const symbols = panel.getByRole('table', { name: 'Symbols' });
   await expect(symbols.getByRole('row')).not.toHaveCount(1, { timeout: 60_000 });
@@ -482,7 +529,7 @@ test('B5: the strategy over the watchlist, its portfolio and the screener', asyn
   await expect(panel).toContainText('No sector: its');
   await page.screenshot({ path: 'test-results/strategy-sectors.png' });
 
-  await section.getByRole('button', { name: 'Screen' }).click();
+  await across.getByRole('button', { name: 'Screen' }).click();
   const screener = panel.getByRole('table', { name: 'Screener' });
   await expect(screener.getByRole('row')).not.toHaveCount(1, { timeout: 60_000 });
   await expect(panel).toContainText('symbols pass the filters');
@@ -532,6 +579,7 @@ test('B6: the learn pages on backtesting, sizing and the profiles open from the 
 }) => {
   await page.getByRole('button', { name: 'Show strategy' }).click();
   const tab = page.getByRole('region', { name: 'Strategy' });
+  await tab.getByRole('button', { name: 'About the Position profile' }).click();
   await tab.getByRole('link', { name: "What the Position profile's numbers mean" }).click();
   const profile = page.getByRole('complementary', { name: 'The Position profile' });
   await expect(profile).toContainText('about 252 daily bars a year');
@@ -562,7 +610,14 @@ test('B7a: a leaderboard run in the background, ranked, its top saved and opened
   test.setTimeout(180_000);
   await page.getByRole('button', { name: 'Show strategy' }).click();
   const tab = page.getByRole('region', { name: 'Strategy' });
-  const board = tab.getByRole('region', { name: 'Leaderboard' });
+  const board = await section(tab, 'Leaderboard');
+  // Its method behind the "?" (UX8).
+  await board.getByRole('button', { name: 'How the leaderboard ranks' }).click();
+  await expect(board.getByRole('dialog', { name: 'How the leaderboard ranks' })).toContainText(
+    'Ranked by median Deflated Sharpe',
+  );
+  await page.keyboard.press('Escape');
+  await expect(board.getByRole('button', { name: 'How the leaderboard ranks' })).toBeFocused();
   await board.getByRole('radio', { name: 'Long-term' }).click();
   await expect(board).toContainText('Weekly trend (11 points)');
   const symbols = board.getByRole('textbox', { name: 'Symbols' });

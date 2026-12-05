@@ -1,0 +1,36 @@
+/* The "i" and "?" popovers of the Strategy tab (UX8). */
+.anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.box {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: var(--z-tooltip);
+  width: min(280px, calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-overlay);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+}
+
+.box:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.box > :first-child {
+  margin-top: 0;
+}
+
+.box > :last-child {
+  margin-bottom: 0;
+}

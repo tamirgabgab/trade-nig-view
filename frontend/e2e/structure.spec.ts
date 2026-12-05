@@ -110,8 +110,7 @@ test('volatility: the cone, the squeeze and the estimators in the Volatility tab
   const perBar = Number(await monthNow.textContent());
   expect(yearly / perBar).toBeGreaterThan(14);
   expect(yearly / perBar).toBeLessThan(17);
-  await page.reload();
-  await page.getByRole('button', { name: 'Show volatility' }).click();
+  await page.reload(); // the side panel stays on Volatility (UX8)
   await expect(page.getByLabel('Units')).toHaveValue('bar');
 });
 

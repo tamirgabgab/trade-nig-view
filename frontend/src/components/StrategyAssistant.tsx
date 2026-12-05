@@ -16,7 +16,6 @@ import { AssistantAnswer } from './AssistantAnswer.tsx';
 import { ClaudeOptions } from './ClaudeOptions.tsx';
 import f from './ForecastPanel.module.css';
 import styles from './StrategyPanel.module.css';
-import { ClaudeOff } from './ClaudeOff.tsx';
 import { Button } from './Button.tsx';
 
 /** The turns the backend takes back (20 answers). */
@@ -44,14 +43,8 @@ export function StrategyAssistant({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (info.data?.enabled === false) {
-    return (
-      <div className={f.section}>
-        <h3 className={f.heading}>Describe a strategy</h3>
-        <ClaudeOff to="describe a strategy, run the research area or add leaderboard families" />
-      </div>
-    );
-  }
+  // Claude off: said once, under the tab's anchor menu (UX8).
+  if (info.data?.enabled === false) return null;
 
   const send = () => {
     setPending(true);

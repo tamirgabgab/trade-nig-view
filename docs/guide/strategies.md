@@ -8,18 +8,27 @@ result is not a forecast. The Strategy tab says so at its bottom: "Paper researc
 
 ## The Strategy tab
 
-The **Strategy** tab is in the sidebar's **Strategy** group. From top to bottom:
+The **Strategy** tab is in the sidebar's **Strategy** group. It has five sections, each under a heading you click
+to fold or unfold it:
 
-- the **trader profile** buttons and the profile's facts;
-- **Describe a strategy**, the plain-words box (only when Claude is on);
-- the **Strategy** list, the rules or the Python file's fields, the trade cap and the position size;
-- **Show signals on the chart**;
-- **Backtest**, with its costs, and after a run **Research**;
-- **Evaluate** and **Watchlist**;
-- the strategy's **Name** and **Save strategy**;
-- the **Research area** (ideas), the **Leaderboard** and **Saved research**.
+- **Build:** the **trader profile** buttons (their facts behind **About the <profile> profile**, the "i"),
+  **Describe a strategy** (only when Claude is on), the **Strategy** list, the rules or the Python file's fields,
+  the trade cap, the position size, **Show signals on the chart**, and the strategy's **Name** and **Save
+  strategy**;
+- **Backtest:** its costs and dates, **Run backtest**, after a run **Research**, and **Saved research**;
+- **Evaluate:** the sweep, the walk-forward and the luck check, and **Across the watchlist**;
+- **Leaderboard:** the profile's leaderboard, its method behind **How the leaderboard ranks** (the "?");
+- **Ideas:** Claude's ideas toward a goal, and the ideas kept from a sweep or a walk-forward.
 
-Every run opens its results in the **results panel** under the chart (see [The results panel](#the-results-panel)).
+The anchor menu at the top (**Build**, **Backtest**, **Evaluate**, **Leaderboard**, **Ideas**) stays in view while
+the tab scrolls: an anchor unfolds its section and goes to it, and the section in view is marked. Build and
+Backtest are open at first; the sections stay as you leave them. When Claude is off, one line under the menu says
+so, with a link to turning it on.
+
+Every run opens its results in the **results panel** under the chart (see [The results panel](#the-results-panel)):
+the numbers are there only. A reload keeps the tab: the sidebar's tab, the strategy with its unsaved changes, the
+capital and the costs, and the last backtest, which is run again (it is not counted as a new trial) and shown on
+the results tab it was on.
 
 ## Trader profiles
 
@@ -35,8 +44,8 @@ whether it holds overnight. The tab opens on **Position**.
 
 - **Day**, **Swing**, **Position**, **Long-term:** choose the profile. Choosing one clears the strategy in the tab
   and moves the chart to the profile's first decision interval, unless it is already on one of them.
-- Under the buttons, the profile's description, its facts (**Decides on**, **Context**, **Trade cap**,
-  **Overnight**) and a link to its learn page.
+- Under the buttons, the profile's description. **About the <profile> profile** (the "i" beside them) opens its
+  facts (**Decides on**, **Context**, **Trade cap**, **Overnight**) and a link to its learn page; Esc closes it.
 - **Day** closes every position at the end of the cash session (13:00 on NYSE half days) and opens nothing on a bar
   that ends within 15 minutes of the close. A futures or currency symbol has no session end, so a Day position
   there is held overnight; a coin's day ends at midnight UTC.
@@ -142,6 +151,10 @@ function `signals(bars, params, ind)` that returns the long and short entries an
 - Saving under the strategy's own name updates it; a name another strategy has is refused. An example or a file
   saved under a name becomes a saved copy.
 - **Delete** (a saved strategy only) asks first; examples and Python files stay.
+- **Unsaved changes** shows beside the list while the strategy differs from its saved version (or from its example
+  or file), and for new rules or Claude's strategy until they are saved. After a reload with such a draft, a
+  message says **Draft restored**; its **Discard** goes back to the saved version (or to **Choose…** when there is
+  none).
 
 ## Signals on the chart
 
@@ -165,10 +178,10 @@ decision interval of the profile (otherwise the profile's first one). The indica
   the last bar. At least two bars must follow **From**.
 - **More costs:** see [Costs](#costs).
 - **Run backtest:** runs it and opens the results panel. The same query is not run twice in a session.
-- After a run: **Open the results** (while the panel is closed), **Show trades on the chart** / **Hide trades on
-  the chart** (boxes from entry to exit, green for a gain and red for a loss, labelled with the return), notes on
-  the run (bars, dates, costs, size, the decisions below, the cap and the spread, auction, halt and volatility
-  notes) and **Research** (see [Research on a backtest](#research-on-a-backtest)).
+- After a run: a line saying it is done (its numbers are in the results panel, not repeated here), **Open the
+  results** (while the panel is closed), **Show trades on the chart** / **Hide trades on the chart** (boxes from
+  entry to exit, green for a gain and red for a loss, labelled with the return) and **Research** (see
+  [Research on a backtest](#research-on-a-backtest)).
 - Every run is recorded among the strategy's trials on the symbol (see
   [The trial count and the Deflated Sharpe](#the-trial-count-and-the-deflated-sharpe)).
 
@@ -214,8 +227,8 @@ A position ends at the first of:
 When both entries fire on one bar while flat, the side whose closed trades earned more takes it, once each side has
 five closed trades; before that, neither. In a position, both entries on one bar cancel out.
 
-The notes also give a **hindsight ceiling**: the same run with every one of those decisions taken by its own
-future. It is a ceiling no rule can reach, not a result.
+The notes (in the results panel's **Performance**) also give a **hindsight ceiling**: the same run with every one
+of those decisions taken by its own future. It is a ceiling no rule can reach, not a result.
 
 ### Position size
 
@@ -263,7 +276,9 @@ the capital bought at the first traded open and sold at the last close, at the s
 
 - **Overview:** the equity against buy-and-hold, the drawdowns below. **Scale:** **Auto**, **Linear** or **Log**.
 - **Performance:** net profit, net annual return (CAGR), total return, max drawdown, Sharpe, trades, win rate,
-  profit factor and exposure; then **Trades by side** (all, long, short).
+  profit factor and exposure; then **Trades by side** (all, long, short); then the notes on the run: the hindsight
+  ceiling, the decisions (see [Exits and closes](#exits-and-closes)), the bars, dates, costs, size and cap, and
+  the spread, auction, halt and volatility notes.
 - **Trades:** every trade with its entry, exit, reason, bars, profit, return, cumulative return and the best and
   worst move while held (MFE, MAE). **Show trade N on the chart** moves the chart to it.
 - **Calendar:** each month's and year's return, and each session's as a square (up to two years of sessions).
@@ -321,7 +336,7 @@ the best one outlined.
   the **probability of backtest overfitting** (PBO: the bars split into 10 blocks, and over the 252 ways to take
   half of them, how often the best point of one half ranked below the median of the other), and the
   [Deflated Sharpe](#the-trial-count-and-the-deflated-sharpe).
-- The best point is saved as an idea ("<name>, swept") in the [Research area](#ideas).
+- The best point is saved as an idea ("<name>, swept") in [Ideas](#ideas).
 - Nothing is held out: a sweep shows how the result depends on the numbers, never how they would have done.
 
 ### Walk-forward
@@ -408,9 +423,9 @@ position could have blocked it.
 
 ## Ideas
 
-The **Research area** asks Claude for strategies toward a goal and tests each one on bars Claude never saw.
+The **Ideas** section asks Claude for strategies toward a goal and tests each one on bars Claude never saw.
 
-- **Your goal**, **Model**, **Effort**, **Ideas** (3, 4 or 5) and **From "<strategy>"** (start from the tab's
+- **Your goal**, **Model**, **Effort**, **Number of ideas** (3, 4 or 5) and **From "<strategy>"** (start from the tab's
   strategy); **Propose ideas** sends them.
 - The run's history is split once: the first 70 % of its bars are in sample, the rest out of sample. Claude sees
   the goal, the profile, the interval and the in-sample numbers of buy-and-hold and of the starting strategy: no
@@ -453,6 +468,8 @@ they did out of sample, after correcting for every try.
   window. Each family is kept as it finishes. While it runs, the top bar shows a **Leaderboard** chip with its share
   done, on every view; a click comes back here
   ([The right end of the toolbar](learn:guide-chart#the-right-end-of-the-toolbar)).
+- **How the leaderboard ranks** (the "?" beside the heading): the method in short, with a link to why it is so
+  strict. In full:
 - **How a row is made:** the last 30 % of the symbols' common history (from one date for all) is a **holdout**.
   Before it, in each window, every point of the family trades each symbol's in-sample bars, and the point with the
   best median in-sample Sharpe trades every symbol's next span: one set of numbers for all symbols. The last
