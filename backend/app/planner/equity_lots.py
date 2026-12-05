@@ -49,7 +49,7 @@ on top of that year's sales, :math:`T(W + W_u, K + K_u) - T(W, K)`, shared the s
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field, fields, replace
 from typing import Literal
 
 import numpy as np
@@ -272,6 +272,63 @@ def sale_bars(time: IntArray, lots: Lots, sale: Sale, hold_years: int) -> IntArr
 
 
 @dataclass(frozen=True, slots=True)
+class Split:
+    """Each lot at its sale bar (the last bar when unsold) on its own stock's bars, in shekels:
+    the per-stock half of ``settle``. Lots of different stocks are taxed together by joining
+    their splits (``join``) before ``tax_lots``."""
+
+    sold: BoolArray
+    bar: IntArray
+    #: The sale bar's time (the last bar's when unsold).
+    time: IntArray
+    price: FloatArray
+    rate: FloatArray
+    proceeds: FloatArray
+    #: The work-income part at the sale (0 under 3(i)).
+    work: FloatArray
+    #: 3(i): the discount, salary on the purchase day at its rate (0 otherwise).
+    discount: FloatArray
+    capital: FloatArray
+    track_3i: BoolArray
+    buy_year: IntArray
+
+    @property
+    def sale_year(self) -> IntArray:
+        return years(self.time)
+
+
+def join(*parts: Split) -> Split:
+    """The lots of every part, in order, as one."""
+    return Split(*(np.concatenate([getattr(p, f.name) for p in parts]) for f in fields(Split)))
+
+
+def split(
+    time: IntArray, source: FloatArray, rate: FloatArray, lots: Lots, sale: IntArray
+) -> Split:
+    """Split every lot sold on ``sale`` (-1: unsold, valued on the last bar) into its work and
+    capital parts (the module docstring)."""
+    sold = sale >= 0
+    bar = np.where(sold, sale, len(time) - 1).astype(np.int64)
+    price, x = source[bar].astype(np.float64), rate[bar].astype(np.float64)
+    gain = price - lots.paid
+    after = time[bar] >= lots.capital_from
+    cap = np.maximum(lots.reference - lots.paid, 0.0)
+    w = np.where(after, np.minimum(cap, np.maximum(gain, 0.0)), np.maximum(gain, 0.0))
+    w = np.where(lots.track_3i, 0.0, w)
+    k = np.where(lots.track_3i, price - lots.reference, gain - w)
+    # 3(i): the discount is salary on the purchase day, at that day's rate.
+    discount = np.where(
+        lots.track_3i, (lots.reference - lots.paid) * lots.shares * rate[lots.bar], 0.0
+    )
+    return Split(
+        sold=sold, bar=bar, time=time[bar], price=price, rate=x,
+        proceeds=price * lots.shares * x, work=w * lots.shares * x, discount=discount,
+        capital=k * lots.shares * x, track_3i=lots.track_3i.copy(),
+        buy_year=years(time[lots.bar]),
+    )  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
 class TaxYearRow:
     year: int
     salary: float
@@ -290,16 +347,11 @@ class TaxYearRow:
 
 @dataclass(frozen=True, slots=True)
 class Settled:
-    """Each lot at its sale bar (the last bar when unsold), in shekels, and the years."""
+    """Each lot split (``Split``) and taxed, in shekels, and the years."""
 
-    sold: BoolArray
-    bar: IntArray
-    price: FloatArray
-    rate: FloatArray
-    proceeds: FloatArray
+    split: Split
     #: The work-income part at the sale; under 3(i) the discount, taxed at the purchase.
     work: FloatArray
-    capital: FloatArray
     income: FloatArray
     surtax: FloatArray
     insurance: FloatArray
@@ -307,6 +359,30 @@ class Settled:
     years: tuple[TaxYearRow, ...]
     #: The unsold lots' layer: what selling them on the last bar would add to its year.
     unsold_tax: Tax = field(default_factory=lambda: Tax(0.0, 0.0, 0.0, 0.0))
+
+    @property
+    def sold(self) -> BoolArray:
+        return self.split.sold
+
+    @property
+    def bar(self) -> IntArray:
+        return self.split.bar
+
+    @property
+    def price(self) -> FloatArray:
+        return self.split.price
+
+    @property
+    def rate(self) -> FloatArray:
+        return self.split.rate
+
+    @property
+    def proceeds(self) -> FloatArray:
+        return self.split.proceeds
+
+    @property
+    def capital(self) -> FloatArray:
+        return self.split.capital
 
     @property
     def tax(self) -> FloatArray:
@@ -362,41 +438,24 @@ class _Taxes:
         return t
 
 
-def settle(
-    time: IntArray, source: FloatArray, rate: FloatArray, lots: Lots, sale: IntArray,
-    salary: Salary, *, insurance: bool = True,
-) -> Settled:  # fmt: skip
-    """Split and tax every lot sold on ``sale`` (-1: unsold, valued on the last bar), a year at a
-    time over all of them (the module docstring)."""
-    last = len(time) - 1
-    sold = sale >= 0
-    bar = np.where(sold, sale, last).astype(np.int64)
-    price, x = source[bar].astype(np.float64), rate[bar].astype(np.float64)
-    gain = price - lots.paid
-    after = time[bar] >= lots.capital_from
-    cap = np.maximum(lots.reference - lots.paid, 0.0)
-    w = np.where(after, np.minimum(cap, np.maximum(gain, 0.0)), np.maximum(gain, 0.0))
-    w = np.where(lots.track_3i, 0.0, w)
-    k = np.where(lots.track_3i, price - lots.reference, gain - w)
-    work, capital = w * lots.shares * x, k * lots.shares * x
-    # 3(i): the discount is salary on the purchase day, at that day's rate.
-    discount = np.where(
-        lots.track_3i, (lots.reference - lots.paid) * lots.shares * rate[lots.bar], 0.0
-    )
-    sale_year, buy_year = years(time[bar]), years(time[lots.bar])
+def tax_lots(s: Split, salary: Salary, *, insurance: bool = True) -> Settled:
+    """Tax the split lots a year at a time over all of them (the module docstring); the unsold
+    ones as a layer on the year of the latest bar they are valued on."""
+    sold, work, capital, discount = s.sold, s.work, s.capital, s.discount
+    sale_year, buy_year = s.sale_year, s.buy_year
     gains = np.maximum(capital, 0.0)
-    taxes = _Taxes(*(np.zeros(len(lots)) for _ in range(4)))
+    taxes = _Taxes(*(np.zeros(len(sold)) for _ in range(4)))
 
     def realized(y: int) -> tuple[FloatArray, FloatArray]:
         """Year ``y``'s work (sold lots' at the sale, 3(i) discounts at the purchase) and gains."""
         in_sale = sold & (sale_year == y)
         w_part = np.where(in_sale, work, 0.0) + np.where(
-            lots.track_3i & (buy_year == y), discount, 0.0
+            s.track_3i & (buy_year == y), discount, 0.0
         )
         return w_part, np.where(in_sale, gains, 0.0)
 
     rows: list[TaxYearRow] = []
-    for y in sorted({*sale_year[sold].tolist(), *buy_year[lots.track_3i].tolist()}):
+    for y in sorted({*sale_year[sold].tolist(), *buy_year[s.track_3i].tolist()}):
         w_part, k_part = realized(y)
         t = taxes.add(salary, y, (0.0, 0.0), w_part, k_part, insurance)
         rows.append(
@@ -409,19 +468,27 @@ def settle(
         )  # fmt: skip
     unsold_tax = Tax(0.0, 0.0, 0.0, 0.0)
     if (~sold).any():
-        y = int(years(time[last : last + 1])[0])
+        y = int(sale_year[~sold].max())
         w_base, k_base = realized(y)
         unsold_tax = taxes.add(
             salary, y, (float(w_base.sum()), float(k_base.sum())),
             np.where(sold, 0.0, work), np.where(sold, 0.0, gains), insurance,
         )  # fmt: skip
     return Settled(
-        sold=sold, bar=bar, price=price, rate=x, proceeds=price * lots.shares * x,
-        work=np.where(lots.track_3i, discount, work), capital=capital, income=taxes.income,
+        split=s, work=np.where(s.track_3i, discount, work), income=taxes.income,
         surtax=taxes.surtax, insurance=taxes.insurance,
         capital_tax=taxes.capital + np.where(capital < 0.0, CAPITAL_RATE * capital, 0.0),
         years=tuple(rows), unsold_tax=unsold_tax,
     )  # fmt: skip
+
+
+def settle(
+    time: IntArray, source: FloatArray, rate: FloatArray, lots: Lots, sale: IntArray,
+    salary: Salary, *, insurance: bool = True,
+) -> Settled:  # fmt: skip
+    """Split and tax every lot of one stock sold on ``sale`` (-1: unsold, valued on the last
+    bar), a year at a time over all of them (the module docstring)."""
+    return tax_lots(split(time, source, rate, lots, sale), salary, insurance=insurance)
 
 
 def index_net(
@@ -445,43 +512,65 @@ def verified() -> bool:
 
 
 @dataclass(frozen=True, slots=True)
-class Curve:
-    """At each month's last bar: the shekels put in so far, and what the plan and the same
-    money in the index would leave if everything were sold on it (net, plus the cash not yet
-    spent)."""
+class Holding:
+    """One stock's lots on its daily bars: their sale bars (-1 unsold), its shekel rate, and the
+    index's close and rate on the same bars."""
 
-    bar: IntArray
+    time: IntArray
+    source: FloatArray
+    rate: FloatArray
+    lots: Lots
+    sale: IntArray
+    index_close: FloatArray
+    index_rate: FloatArray
+
+
+@dataclass(frozen=True, slots=True)
+class Curve:
+    """At each month's last bar (of every holding's bars together): the shekels put in so far,
+    and what the plans and the same money in the index would leave if everything were sold on
+    it (net, plus the cash not yet spent)."""
+
+    time: IntArray
     contributed: FloatArray
     plan: FloatArray
     index: FloatArray
 
 
 def curve(
-    time: IntArray, source: FloatArray, rate: FloatArray, lots: Lots, sale: IntArray,
-    salary: Salary, paid_time: IntArray, paid: FloatArray, index_close: FloatArray,
-    index_rate: FloatArray, *, insurance: bool = True,
+    holdings: list[Holding], salary: Salary, paid_time: IntArray, paid: FloatArray, *,
+    insurance: bool = True,
 ) -> Curve:  # fmt: skip
-    """``settle`` on the bars up to each month's last bar (``time`` not empty), the later sales
-    not yet made."""
-    first = int(min(time[lots.bar].min(), paid_time.min()) if len(lots) else time[0])
+    """``split`` on each holding's bars up to each month's last time, the later sales not yet
+    made, and ``tax_lots`` over all of them together (at least one holding with bars)."""
+    time = np.unique(np.concatenate([h.time for h in holdings]))
+    acquired = [int(h.time[h.lots.bar].min()) for h in holdings if len(h.lots)]
+    first = min(acquired + paid_time.tolist()) if acquired else int(time[0])
     month = time.astype("datetime64[s]").astype("datetime64[M]")
-    ends = np.flatnonzero(np.append(month[1:] != month[:-1], True))
-    ends = ends[time[ends] >= first]
+    ends = time[np.append(month[1:] != month[:-1], True)]
+    ends = ends[ends >= first]
     put = np.zeros(len(ends))
     plan = np.zeros(len(ends))
     index = np.zeros(len(ends))
-    for i, b in enumerate(ends):
-        held = lots.bar <= b
-        sub = lots.take(held)
-        put[i] = float(paid[paid_time <= time[b]].sum())
-        cash = put[i] - float(sub.spent.sum())
-        if len(sub) == 0:
-            plan[i] = index[i] = cash
-            continue
-        upto = slice(0, b + 1)
-        cut = np.where((sale[held] >= 0) & (sale[held] <= b), sale[held], -1)
-        s = settle(time[upto], source[upto], rate[upto], sub, cut, salary, insurance=insurance)
-        _, net = index_net(time[upto], index_close[upto], index_rate[upto], sub, s.bar)
-        plan[i] = cash + float(s.net.sum())
-        index[i] = cash + float(net.sum())
+    for i, t in enumerate(ends.tolist()):
+        put[i] = float(paid[paid_time <= t].sum())
+        parts: list[Split] = []
+        spent = in_index = 0.0
+        for h in holdings:
+            b = int(np.searchsorted(h.time, t, side="right")) - 1
+            held = h.lots.bar <= b
+            if b < 0 or not held.any():
+                continue
+            sub = h.lots.take(held)
+            upto = slice(0, b + 1)
+            cut = np.where((h.sale[held] >= 0) & (h.sale[held] <= b), h.sale[held], -1)
+            sp = split(h.time[upto], h.source[upto], h.rate[upto], sub, cut)
+            parts.append(sp)
+            spent += float(sub.spent.sum())
+            idx = index_net(h.time[upto], h.index_close[upto], h.index_rate[upto], sub, sp.bar)
+            in_index += float(idx[1].sum())
+        cash = put[i] - spent
+        net = float(tax_lots(join(*parts), salary, insurance=insurance).net.sum()) if parts else 0.0
+        plan[i] = cash + net
+        index[i] = cash + in_index
     return Curve(ends.astype(np.int64), put, plan, index)

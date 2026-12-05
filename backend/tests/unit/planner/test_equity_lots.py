@@ -10,6 +10,7 @@ import pytest
 from app.planner.equity_lots import (
     LIMIT_USD,
     EsppPlan,
+    Holding,
     Leftover,
     Lots,
     Salary,
@@ -259,12 +260,12 @@ def test_curve_ends_with_everything_valued_on_the_last_bar() -> None:
     rate = np.full(len(time), 3.5)
     r = espp_lots(time, s, rate, EsppPlan(start=_t("2020-01-01")), NO_SALARY, dollars=True)
     keep = sale_bars(time, r.lots, "keep", 3)
-    c = curve(time, s, rate, r.lots, keep, NO_SALARY, r.paid_time, r.paid, s, rate)
+    c = curve([Holding(time, s, rate, r.lots, keep, s, rate)], NO_SALARY, r.paid_time, r.paid)
     final = settle(time, s, rate, r.lots, keep, NO_SALARY)
     put = float(r.paid[r.paid_time <= time[-1]].sum())
     assert c.contributed[-1] == pytest.approx(put)
     assert c.plan[-1] == pytest.approx(put - r.lots.spent.sum() + final.net.sum())
-    assert c.bar[-1] == len(time) - 1
+    assert c.time[-1] == time[-1]
 
 
 def test_years_and_unverified() -> None:

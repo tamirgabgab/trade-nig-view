@@ -24,6 +24,7 @@ from app.planner.data import AssetRequest, FxSeries, PlanError, asset_info, usd_
 from app.planner.equity_lots import (
     SALES,
     EsppPlan,
+    Holding,
     Leftover,
     Lots,
     PeriodStart,
@@ -337,10 +338,11 @@ def equity_plan(
         idx = np.nan_to_num(idx)
     rules = [_rule(x, s if x == e.sale else run(x)[1], spent, refunded, put) for x in SALES]
     chosen = next(x for x in rules if x.sale == e.sale)
-    c = curve(
-        b.time, b.close, b.rate, lots, bars, salary, r.paid_time, r.paid,
-        np.nan_to_num(index_close), np.nan_to_num(index_rate), insurance=body.insurance,
+    holding = Holding(
+        b.time, b.close, b.rate, lots, bars, np.nan_to_num(index_close),
+        np.nan_to_num(index_rate),
     )  # fmt: skip
+    c = curve([holding], salary, r.paid_time, r.paid, insurance=body.insurance)
     unsold = ~s.sold
     in_index = float(idx.sum()) + refunded
     summary = EquitySummaryOut(
@@ -360,7 +362,7 @@ def equity_plan(
         summary=summary,
         rules=rules,
         curve=EquityCurveOut(
-            time=b.time[c.bar].tolist(),
+            time=c.time.tolist(),
             contributed=c.contributed.tolist(),
             plan=c.plan.tolist(),
             index=c.index.tolist(),
