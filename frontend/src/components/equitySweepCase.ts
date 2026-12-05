@@ -8,6 +8,7 @@ import {
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useEquitySweepStore } from '../store/equitySweepStore.ts';
+import { useReplayStore } from '../store/replayStore.ts';
 import { format } from './formatNumber.ts';
 
 export const day = (seconds: number) => new Date(seconds * 1000).toISOString().slice(0, 10);
@@ -62,16 +63,18 @@ export function showCase(r: EquitySweepResult, k: number): void {
     if (param === 'marginal' && v !== undefined) changes.marginal_rate = v;
     if (param === 'vesting' && v !== undefined) {
       changes.vesting = true;
-      changes.vesting_months = v;
+      // The panel's bounds (the engine keeps to them; a stored result may not).
+      changes.vesting_months = Math.min(48, Math.max(0, Math.round(v)));
     }
   }
-  // On the sweep's symbol and daily bars (a case's sale is a daily bar), unless a replay holds them.
+  // On the sweep's symbol and daily bars (a case's sale is a daily bar). A replay locks the
+  // interval, and leaving its symbol would end it: then the case is not shown.
   const chart = useChartStore.getState();
-  if (chart.symbol !== r.symbol) chart.setSymbol(r.symbol);
-  if (chart.interval !== '1D') chart.setInterval('1D');
-  const now = useChartStore.getState();
-  if (now.symbol !== r.symbol || now.interval !== '1D') return;
-  now.setEquityCompare(changes);
+  const moves = chart.symbol !== r.symbol || chart.interval !== '1D';
+  if (moves && useReplayStore.getState().mode !== 'off') return;
+  chart.setSymbol(r.symbol);
+  chart.setInterval('1D');
+  chart.setEquityCompare(changes);
   useEquitySweepStore.getState().setTab('compare');
   useChartDataStore.getState().focusBar(day(sale));
 }

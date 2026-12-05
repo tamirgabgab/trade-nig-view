@@ -139,6 +139,8 @@ export function equitySweepBody(
   const w = s.sweep;
   const swept = (p: string) => w.x.param === p || w.y?.param === p;
   const terms = equityTerms(s);
+  const sale = swept('holding') || swept('sale') ? null : w.sale;
+  const held = !swept('holding') && !swept('sale') && sale === null;
   return {
     symbol: w.symbol ?? symbol,
     adjusted,
@@ -146,7 +148,14 @@ export function equitySweepBody(
     ...terms,
     marginal_rate: swept('marginal') ? EQUITY_COMPARE_DEFAULTS.marginal_rate : terms.marginal_rate,
     vesting_months: swept('vesting') ? null : terms.vesting_months,
-    sweep: { ...w, sale: swept('holding') || swept('sale') ? null : w.sale },
+    // The break-even's p and q are the card's, not the sweep's.
+    p: EQUITY_COMPARE_DEFAULTS.p,
+    q: EQUITY_COMPARE_DEFAULTS.q,
+    sweep: {
+      ...w,
+      sale,
+      holding_months: held ? w.holding_months : SWEEP_DEFAULTS.holding_months,
+    },
   };
 }
 

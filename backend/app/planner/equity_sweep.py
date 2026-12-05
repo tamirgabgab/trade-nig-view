@@ -45,6 +45,8 @@ DEFAULT_AMOUNT = 10_000.0
 #: The most cases a sweep computes.
 MAX_CASES = 20_000
 BINS = 40
+#: The months a holding and a vesting can take (the panel's own bounds).
+MONTHS: dict[Param, tuple[int, int]] = {"holding": (1, 120), "vesting": (0, 48)}
 #: The mean month, for the overlap estimate.
 MONTH_DAYS = 365.25 / 12
 
@@ -116,11 +118,15 @@ def _dates(time: IntArray, axis: Axis) -> IntArray:
         last = int(np.searchsorted(time, stop, side="right"))
         return np.arange(first, last, step, dtype=np.int64)
     if axis.unit == "calendar":
+        if (stop - start) / (step * SECONDS_PER_DAY) + 1 > MAX_CASES:
+            raise _too_many((stop - start) / (step * SECONDS_PER_DAY) + 1)
         dates = np.arange(start, stop + 1, step * SECONDS_PER_DAY, dtype=np.int64)
     else:
         first = np.array([start], dtype=np.int64)
         months: list[int] = []
         while (d := int(add_months(first, len(months) * step)[0])) <= stop:
+            if len(months) == MAX_CASES:
+                raise _too_many(MAX_CASES + 1)
             months.append(d)
         dates = np.array(months, dtype=np.int64)
     idx = np.searchsorted(time, dates, side="left")
@@ -128,10 +134,24 @@ def _dates(time: IntArray, axis: Axis) -> IntArray:
     return np.unique(idx).astype(np.int64)
 
 
+def _too_many(n: float) -> SweepError:
+    return SweepError(
+        f"{n:,.0f} cases: at most {MAX_CASES:,}; take a larger step or a shorter range"
+    )
+
+
 def _values(axis: Axis) -> FloatArray:
+    """The values from ``start`` to ``stop`` by ``step``; months (holding, vesting) are whole and
+    within ``MONTHS``."""
     step = axis.step if axis.step > 0 else 1.0
     n = int(np.floor((axis.stop - axis.start) / step + 1e-9)) + 1
-    return axis.start + step * np.arange(max(n, 0), dtype=np.float64)
+    if n > MAX_CASES:
+        raise _too_many(n)
+    values = axis.start + step * np.arange(max(n, 0), dtype=np.float64)
+    if axis.param == "marginal":
+        return values
+    lo, hi = MONTHS[axis.param]
+    return np.unique(np.clip(np.round(values), lo, hi))
 
 
 def axis_values(time: IntArray, axis: Axis) -> tuple[FloatArray, IntArray | None]:
@@ -293,9 +313,7 @@ def sweep(
     if nx == 0 or (y_axis is not None and len(ys) == 0):
         raise SweepError("An axis has no values: widen its range")
     if nx * ny > MAX_CASES:
-        raise SweepError(
-            f"{nx * ny:,} cases: at most {MAX_CASES:,}; take a larger step or a shorter range"
-        )
+        raise _too_many(nx * ny)
     ix, iy = np.divmod(np.arange(nx * ny, dtype=np.int64), ny)
 
     def per_case(param: Param) -> tuple[FloatArray, IntArray | None] | None:
@@ -320,7 +338,9 @@ def sweep(
                               metric)  # fmt: skip
     independent = None
     if t0 is not None and held is None and sold is None and base.sale is None:
-        span = float(time[i].max() - time[i].min())
-        independent = int(span / SECONDS_PER_DAY // (base.holding_months * MONTH_DAYS)) + 1
+        bought = time[i][np.isfinite(value)]
+        if len(bought) > 0:
+            span = float(bought.max() - bought.min())
+            independent = int(span / SECONDS_PER_DAY // (base.holding_months * MONTH_DAYS)) + 1
     edges, counts = _histogram(value, metric)
     return Sweep(xs, ys, time[i], sale, value, _stats(value, independent), edges, counts)

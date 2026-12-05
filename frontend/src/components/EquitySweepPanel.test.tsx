@@ -12,6 +12,7 @@ import { useChartStore } from '../store/chartStore.ts';
 import { EQUITY_DEFAULTS, useEquityStore } from '../store/equityStore.ts';
 import { useEquitySweepStore } from '../store/equitySweepStore.ts';
 import { useJobStore } from '../store/jobStore.ts';
+import { useReplayStore } from '../store/replayStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { axeViolations } from '../test/axe.ts';
 import { jobRoutes, renderWithQuery, stubApi } from '../test/render.tsx';
@@ -121,6 +122,36 @@ describe('EquitySweepPanel', () => {
     expect(screen.getByRole('region', { name: 'Equity sweep results' })).not.toHaveTextContent(
       'changed since this run',
     );
+  });
+
+  it('a skipped case says so, and a date axis still shows the other swept term', () => {
+    // t0 across, the marginal rate up: the second purchase cannot be sold.
+    const r: EquitySweepResult = {
+      ...ONE,
+      y_param: 'marginal',
+      x: [T0, T0 + 7 * DAY],
+      y: [0.35],
+      t0: [T0, T0 + 7 * DAY],
+      sale: [T0 + 731 * DAY, 0],
+      value: [0.02, null],
+    };
+    showResult(r);
+    const heat = screen.getByRole('group', { name: /Purchase day across, Marginal tax/ });
+    fireEvent.keyDown(heat, { key: 'ArrowRight' });
+    const readout = document.getElementById('equity-sweep-readout');
+    expect(readout).toHaveTextContent(/^Bought 2020-01-09 \(35\.00%\): skipped$/);
+    fireEvent.keyDown(heat, { key: 'ArrowLeft' });
+    expect(readout).toHaveTextContent('Bought 2020-01-02, sold 2022-01-02 (35.00%): +2.00%');
+  });
+
+  it('a case is not shown while a replay holds another symbol or interval', () => {
+    useChartStore.setState({ symbol: 'MSFT' });
+    useReplayStore.setState({ mode: 'on' });
+    showResult(ONE);
+    fireEvent.click(screen.getByRole('button', { name: /^Best: / }));
+    expect(useChartStore.getState().symbol).toBe('MSFT');
+    expect(useChartStore.getState().equityCompare).toBeNull();
+    useReplayStore.setState({ mode: 'off' });
   });
 
   it('a bin lists its cases, best first', () => {
@@ -235,6 +266,20 @@ describe('the sweep request', () => {
       vesting_months: 12,
       sweep: { sale: null },
     });
+  });
+
+  it("the break-even's p, q and an unread holding do not change the request", () => {
+    const s = { ...EQUITY_COMPARE_DEFAULTS, time: T0 };
+    const key = (o: Partial<typeof s>, sweep: Partial<typeof s.sweep> = {}) =>
+      JSON.stringify(
+        equitySweepBody('AAPL', true, { ...s, ...o, sweep: { ...s.sweep, ...sweep } }),
+      );
+    expect(key({ p: 0.3, q: 0.5 })).toBe(key({}));
+    // A sale day replaces the holding.
+    expect(key({}, { sale: T0 + 400 * DAY, holding_months: 6 })).toBe(
+      key({}, { sale: T0 + 400 * DAY }),
+    );
+    expect(key({}, { holding_months: 6 })).not.toBe(key({}));
   });
 
   it('a stored Sweep tab: a field of the wrong kind reads as its default', () => {

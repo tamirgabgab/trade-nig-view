@@ -48,6 +48,8 @@ export function EquitySweepTab({ settings: s }: { settings: EquityCompare }) {
   const rsu = RSU_METRICS.includes(w.metric);
   // The employer's two stocks differ (ES2): either can be swept instead of the chart's.
   const others = espp !== null && rsuStock !== null && espp !== rsuStock ? [espp, rsuStock] : [];
+  // A stock picked before stays in the list while it is the one swept.
+  const stocks = w.symbol === null || others.includes(w.symbol) ? others : [...others, w.symbol];
 
   /** The parameters to pick from, the other axis's left out; the vesting only for the RSU's. */
   const params = (other: SweepParam | undefined) =>
@@ -67,6 +69,8 @@ export function EquitySweepTab({ settings: s }: { settings: EquityCompare }) {
   const axis = (a: SweepAxis, name: string, onChange: (a: SweepAxis) => void) => {
     const kind = SWEEP_PARAMS[a.param].kind;
     const rate = kind === 'rate' ? 100 : 1;
+    // The Compare tab's own bounds: a holding of 1 to 120 months, a vesting up to 48.
+    const [lo, hi] = a.param === 'holding' ? [1, 120] : a.param === 'vesting' ? [0, 48] : [0, 99];
     const bound = (end: 'start' | 'stop', label: string) => {
       const v = a[end];
       if (kind === 'date') {
@@ -89,8 +93,8 @@ export function EquitySweepTab({ settings: s }: { settings: EquityCompare }) {
           unit={kind === 'rate' ? '%' : undefined}
           kind={kind === 'rate' ? undefined : 'count'}
           value={(v ?? own) * rate}
-          min={0}
-          max={kind === 'rate' ? 99 : 120}
+          min={lo}
+          max={hi}
           step={1}
           onCommit={(value) => {
             onChange({ ...a, [end]: kind === 'rate' ? value / 100 : Math.round(value) });
@@ -112,7 +116,15 @@ export function EquitySweepTab({ settings: s }: { settings: EquityCompare }) {
           max={kind === 'date' ? 1000 : kind === 'rate' ? 50 : 48}
           step={kind === 'rate' ? 0.5 : 1}
           onCommit={(value) => {
-            onChange({ ...a, step: kind === 'rate' ? value / 100 : value });
+            onChange({
+              ...a,
+              step:
+                kind === 'rate'
+                  ? value / 100
+                  : kind === 'months'
+                    ? Math.max(1, Math.round(value))
+                    : value,
+            });
           }}
         />
         {kind === 'date' && (
@@ -154,7 +166,7 @@ export function EquitySweepTab({ settings: s }: { settings: EquityCompare }) {
             ))}
           </select>
         </label>
-        {others.length > 0 && (
+        {stocks.length > 0 && (
           <label className={styles.field}>
             Stock
             <select
@@ -164,9 +176,14 @@ export function EquitySweepTab({ settings: s }: { settings: EquityCompare }) {
               }}
             >
               <option value="">The chart&apos;s ({symbol})</option>
-              {others.map((o) => (
+              {stocks.map((o) => (
                 <option key={o} value={o}>
-                  {o === espp ? 'The ESPP stock' : 'The RSU stock'} ({o})
+                  {o === espp
+                    ? 'The ESPP stock'
+                    : o === rsuStock
+                      ? 'The RSU stock'
+                      : 'Picked before'}{' '}
+                  ({o})
                 </option>
               ))}
             </select>

@@ -1013,6 +1013,17 @@
     "Agents › Accounts › (an account that has run) › Track record › Compare with": "guide-agents#track-record",
     "Planner › Equity › The employer’s stock › Clear ESPP stock / Clear RSU stock (once set)": "guide-planner#equity",
     "Watchlist row menu › Set as the ESPP stock / Set as the RSU stock / Clear the … stock": "guide-planner#equity",
-    "Strategy › Draft restored › Discard (after a reload with unsaved changes)": "guide-strategies#saving-a-strategy"
+    "Strategy › Draft restored › Discard (after a reload with unsaved changes)": "guide-strategies#saving-a-strategy",
+    "Watchlist and details › Equity compare › Stock": "guide-indicators-and-analysis#equity-compare",
+    "Watchlist and details › Equity compare › Cancel": "guide-indicators-and-analysis#equity-compare",
+    "Watchlist and details › Equity compare › Sweep from %": "guide-indicators-and-analysis#equity-compare",
+    "Watchlist and details › Equity compare › Sweep to %": "guide-indicators-and-analysis#equity-compare",
+    "Watchlist and details › Equity compare › Sweep step %": "guide-indicators-and-analysis#equity-compare",
+    "Watchlist and details › Equity compare › And from": "guide-indicators-and-analysis#equity-compare",
+    "Watchlist and details › Equity compare › And to": "guide-indicators-and-analysis#equity-compare",
+    "Watchlist and details › Equity compare › And step": "guide-indicators-and-analysis#equity-compare",
+    "Watchlist and details › Equity compare › And unit": "guide-indicators-and-analysis#equity-compare",
+    "Watchlist and details › Equity compare › Choose And from on a calendar": "guide-indicators-and-analysis#equity-compare",
+    "Watchlist and details › Equity compare › Choose And to on a calendar": "guide-indicators-and-analysis#equity-compare"
   }
 }

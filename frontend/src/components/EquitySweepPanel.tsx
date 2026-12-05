@@ -58,10 +58,21 @@ export function EquitySweepPanel({ className }: { className?: string | undefined
   const n = stats.count + stats.skipped;
   const caseText = (k: number) => {
     const { x, y } = caseAxes(r, k);
-    const swept = [r.x_param, r.y_param].some((p) => p === 't0' || p === 'sale')
-      ? ''
-      : ` (${paramValue(x, r.x_param)}${y === undefined || r.y_param === null ? '' : `, ${paramValue(y, r.y_param)}`})`;
-    return `Bought ${day(r.t0[k] ?? 0)}, sold ${day(r.sale[k] ?? 0)}${swept}: ${value(r.value[k])}`;
+    // The swept terms the days do not already say.
+    const terms = (
+      [
+        [r.x_param, x],
+        [r.y_param, y],
+      ] as const
+    )
+      .flatMap(([p, v]) =>
+        p === null || v === undefined || SWEEP_PARAMS[p].kind === 'date' ? [] : [paramValue(v, p)],
+      )
+      .join(', ');
+    const shown = terms === '' ? '' : ` (${terms})`;
+    const bought = `Bought ${day(r.t0[k] ?? 0)}`;
+    if (r.value[k] == null) return `${bought}${shown}: skipped`;
+    return `${bought}, sold ${day(r.sale[k] ?? 0)}${shown}: ${value(r.value[k])}`;
   };
   const caseButton = (label: string, k: number | null) =>
     k !== null && (

@@ -196,8 +196,9 @@ def test_statistics_against_numpy() -> None:
     assert r.value[st_.best] == v.max()
     assert sum(r.counts) == len(v)
     assert len(r.edges) == len(r.counts) + 1
-    # The overlap: the purchase span over the 24 months, plus one.
-    span = (r.t0.max() - r.t0.min()) / DAY
+    # The overlap: the computed purchases' span over the 24 months, plus one.
+    bought = r.t0[np.isfinite(r.value)]
+    span = (bought.max() - bought.min()) / DAY
     assert st_.independent == int(span // (24 * 365.25 / 12)) + 1
 
 
@@ -247,6 +248,23 @@ def test_refusals() -> None:
         sweep(t, s, p, a, Axis("t0", int(t[0]), int(t[-1]), 1), Axis("holding", 1, 48, 1),
               Base(), Terms(), "net_espp")  # fmt: skip
     assert len(HAND_TIME) * 48 > MAX_CASES
+    # Refused before the axis is built: a century of calendar days, a step of a cent of a percent.
+    with pytest.raises(SweepError, match="at most"):
+        axis_values(t, Axis("t0", 0, 100 * 365 * DAY, 1, "calendar"))
+    with pytest.raises(SweepError, match="at most"):
+        axis_values(t, Axis("t0", 0, 4_000 * 365 * DAY, 1, "months"))
+    with pytest.raises(SweepError, match="at most"):
+        axis_values(t, Axis("marginal", 0, 0.99, 0.000001))
+
+
+def test_months_are_whole_and_within_the_panel_bounds() -> None:
+    held, _ = axis_values(HAND_TIME, Axis("holding", -3, 200, 25.5))
+    assert held.tolist() == [1, 22, 48, 74, 99, 120]
+    vest, _ = axis_values(HAND_TIME, Axis("vesting", 0, 60, 0.4))
+    assert vest[0] == 0
+    assert vest[-1] == 48
+    assert np.all(vest == np.round(vest))
+    assert np.all(np.diff(vest) > 0)
 
 
 def test_the_vesting_moves_only_the_rsu_metrics() -> None:
