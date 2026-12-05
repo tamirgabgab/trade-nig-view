@@ -2,8 +2,10 @@ import { useState } from 'react';
 
 import type { Basis } from '../api/sectors.ts';
 import { PageHeader } from '../components/PageHeader.tsx';
-import settings from '../components/SettingsDialog.module.css';
+import { tabPanel } from '../components/tabPanel.ts';
+import { Tabs } from '../components/Tabs.tsx';
 import planner from '../planner/Planner.module.css';
+import { PAGE_TABS, usePageTab, type PageTab } from '../routes.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { BreadthTab } from './BreadthTab.tsx';
@@ -15,15 +17,7 @@ import { SectorMap } from './SectorMap.tsx';
 import { SectorReturns } from './SectorReturns.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 
-const TABS = [
-  ['returns', 'Returns'],
-  ['map', 'Map'],
-  ['strength', 'Relative strength'],
-  ['correlation', 'Correlation'],
-  ['rotation', 'Rotation'],
-  ['breadth', 'Breadth'],
-] as const;
-type Tab = (typeof TABS)[number][0];
+type Tab = PageTab<'research'>;
 /** Each tab's section of the user guide, for the `?`. */
 const GUIDE: Record<Tab, string> = {
   returns: 'guide-research#returns',
@@ -44,15 +38,10 @@ const BASES: [Basis, string][] = [
  * symbol's name charts it.
  */
 export function ResearchPage({ className }: { className: string | undefined }) {
-  const [tab, setTab] = useState<Tab>('returns');
-  // Opened on a tab from elsewhere (UX6: a sector's link from Markets opens Returns).
-  const go = useUiStore((s) => s.pageGo);
-  const [took, setTook] = useState(0);
-  if (go !== null && go.view === 'research' && go.seq !== took) {
-    setTook(go.seq);
-    const id = TABS.find(([each]) => each === go.tab)?.[0];
-    if (id !== undefined) setTab(id);
-  }
+  const tab = usePageTab('research');
+  const setTab = (id: Tab) => {
+    useUiStore.getState().setPageTab('research', id);
+  };
   const [basis, setBasis] = useState<Basis>('total');
   const [symbol, setSymbol] = useState<string | null>(null);
   // "See the sectors by their ETFs": the rotation map on its default set, started again.
@@ -70,23 +59,13 @@ export function ResearchPage({ className }: { className: string | undefined }) {
       <PageHeader
         title="Sectors"
         tabs={
-          <div className={settings.tabs} role="tablist" aria-label="Sector research">
-            {TABS.map(([id, name]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                id={`research-tab-${id}`}
-                aria-selected={tab === id}
-                className={settings.tab}
-                onClick={() => {
-                  setTab(id);
-                }}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
+          <Tabs
+            id="research"
+            label="Sector research"
+            tabs={PAGE_TABS.research}
+            value={tab}
+            onChange={setTab}
+          />
         }
         guide={GUIDE[tab]}
       />
@@ -102,7 +81,7 @@ export function ResearchPage({ className }: { className: string | undefined }) {
         </div>
       )}
       {/* One tab at a time: what it asked for stays cached while another one is looked at. */}
-      <div role="tabpanel" aria-labelledby={`research-tab-${tab}`} className={styles.panel}>
+      <div {...tabPanel('research', tab)} className={styles.panel}>
         {tab === 'returns' && (
           <div className={styles.page}>
             <SectorReturns

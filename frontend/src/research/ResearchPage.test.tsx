@@ -83,7 +83,7 @@ function stub(strength: (url: URL) => object = () => STRENGTH, sectors: object =
 
 beforeEach(() => {
   useChartStore.setState({ ...useChartStore.getInitialState(), symbol: 'MSFT' });
-  useUiStore.setState({ view: 'research' });
+  useUiStore.setState({ view: 'research', pageTabs: {} });
 });
 
 describe('format', () => {

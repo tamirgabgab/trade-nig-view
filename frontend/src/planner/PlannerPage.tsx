@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
-
 import { PageHeader } from '../components/PageHeader.tsx';
-import settings from '../components/SettingsDialog.module.css';
+import { Tabs } from '../components/Tabs.tsx';
+import { PAGE_TABS, usePageTab } from '../routes.ts';
 import { usePlannerStore } from '../store/plannerStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import styles from './Planner.module.css';
@@ -11,14 +10,6 @@ import { PlannerHome } from './PlannerHome.tsx';
 import { PlannerMarket } from './PlannerMarket.tsx';
 import { PlannerWithdraw } from './PlannerWithdraw.tsx';
 
-const TABS = [
-  ['market', 'Market'],
-  ['home', 'Apartment'],
-  ['compare', 'Compare'],
-  ['withdraw', 'Withdraw'],
-  ['equity', 'Equity'],
-] as const;
-type Tab = (typeof TABS)[number][0];
 /** Each tab's section of the user guide, for the `?`. */
 const GUIDE = {
   market: 'guide-planner#market',
@@ -33,19 +24,7 @@ const GUIDE = {
  * employee's equity (ES2), each on its own tab. All stay mounted, so a tab keeps its results while another one is looked at.
  */
 export function PlannerPage({ className }: { className: string | undefined }) {
-  const [tab, setTab] = useState<Tab>('market');
-  // Opened on a tab from elsewhere (UX6: a run's Show; UX7: an error's field).
-  const go = useUiStore((s) => s.pageGo);
-  const [took, setTook] = useState(0);
-  if (go !== null && go.view === 'planner' && go.seq !== took) {
-    setTook(go.seq);
-    const id = TABS.find(([each]) => each === go.tab)?.[0];
-    if (id !== undefined) setTab(id);
-  }
-  // The tab on screen, so a run's "done" is not toasted where it is seen.
-  useEffect(() => {
-    useUiStore.getState().setPageTab('planner', tab);
-  }, [tab]);
+  const tab = usePageTab('planner');
   // The results of a tab belong to the forms they were run with: another option on screen, or a
   // loaded scenario, starts the two tabs again.
   const forms = usePlannerStore((s) => `${s.slot}:${String(s.loads)}`);
@@ -57,22 +36,16 @@ export function PlannerPage({ className }: { className: string | undefined }) {
       <PageHeader
         title="Planner"
         tabs={
-          <div className={settings.tabs} role="tablist" aria-label="Planner sides">
-            {TABS.map(([id, name]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={tab === id}
-                className={settings.tab}
-                onClick={() => {
-                  setTab(id);
-                }}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
+          <Tabs
+            id="planner"
+            label="Planner sides"
+            tabs={PAGE_TABS.planner}
+            value={tab}
+            perTab
+            onChange={(id) => {
+              useUiStore.getState().setPageTab('planner', id);
+            }}
+          />
         }
         guide={GUIDE[tab]}
       />

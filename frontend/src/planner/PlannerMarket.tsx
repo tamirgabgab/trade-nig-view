@@ -99,7 +99,13 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
 
   const assets = depths ?? result?.assets ?? null;
   return (
-    <div className={styles.page} role="tabpanel" aria-label="Market" hidden={hidden}>
+    <div
+      className={styles.page}
+      role="tabpanel"
+      id="planner-panel-market"
+      aria-labelledby="planner-tab-market"
+      hidden={hidden}
+    >
       <ProblemContext value={{ problem: error, apply }}>
         <form
           id="planner-market"

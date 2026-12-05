@@ -10,7 +10,7 @@ import { PlannerPage } from './PlannerPage.tsx';
 import { applyScenario, captureScenario } from './scenarioState.ts';
 
 beforeEach(() => {
-  useUiStore.setState({ pageGo: null, pageTabs: {} });
+  useUiStore.setState({ pageTabs: {} });
   usePlannerStore.setState({ ...sanitizePersisted(null) });
   usePlannerHomeStore.setState({ ...sanitizeHome(null) });
 });

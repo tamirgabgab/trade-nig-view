@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { PROFILE_IDS, useStrategyCatalog } from '../api/strategies.ts';
 import { useProfileStore } from '../store/profileStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { PageHeader } from '../components/PageHeader.tsx';
-import settings from '../components/SettingsDialog.module.css';
+import { tabPanel } from '../components/tabPanel.ts';
+import { Tabs } from '../components/Tabs.tsx';
+import { PAGE_TABS, takeLinkedProfile, usePageTab } from '../routes.ts';
 import planner from '../planner/Planner.module.css';
 import research from '../research/Research.module.css';
 import { Accounts } from './Accounts.tsx';
@@ -12,13 +14,6 @@ import { PaperAgents } from './PaperAgents.tsx';
 import { Recommendations } from './Recommendations.tsx';
 import { Reviews } from './Reviews.tsx';
 
-const TABS = [
-  ['recommendations', 'Recommendations'],
-  ['accounts', 'Accounts'],
-  ['paper', 'Paper agents'],
-  ['reviews', 'Reviews'],
-] as const;
-type Tab = (typeof TABS)[number][0];
 /** Each tab's section of the user guide, for the `?`. */
 const GUIDE = {
   recommendations: 'guide-agents#recommendations',
@@ -33,7 +28,7 @@ const GUIDE = {
  * nothing here sends an order anywhere.
  */
 export function AgentsPage({ className }: { className: string | undefined }) {
-  const [tab, setTab] = useState<Tab>('recommendations');
+  const tab = usePageTab('agents');
   const go = useUiStore((s) => s.agentsGo);
   const shown = useUiStore((s) => s.view === 'agents');
   const saved = useStrategyCatalog().data?.saved;
@@ -43,13 +38,20 @@ export function AgentsPage({ className }: { className: string | undefined }) {
   const [auto, setAuto] = useState(true);
   if (go !== null && go.seq !== went) {
     setWent(go.seq);
-    setTab(go.tab);
     setAuto(false);
   }
   if (!shown && !auto) setAuto(true);
+  // An address that names the profile keeps it (UX9) until Agents is left.
+  const linked = useRef(false);
   // Opened on a profile with no saved model: the newest model's profile instead (UX6).
   useEffect(() => {
-    if (!shown || !auto || saved === undefined) return;
+    const took = takeLinkedProfile();
+    if (!shown) {
+      linked.current = false;
+      return;
+    }
+    if (took) linked.current = true;
+    if (!auto || linked.current || saved === undefined) return;
     const models = saved.filter((s) => s.model);
     const { profile, setProfile } = useProfileStore.getState();
     if (models.some((m) => m.profile === profile)) return;
@@ -65,27 +67,19 @@ export function AgentsPage({ className }: { className: string | undefined }) {
       <PageHeader
         title="Agents"
         tabs={
-          <div className={settings.tabs} role="tablist" aria-label="Agent pages">
-            {TABS.map(([id, name]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                id={`agents-tab-${id}`}
-                aria-selected={tab === id}
-                className={settings.tab}
-                onClick={() => {
-                  setTab(id);
-                }}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
+          <Tabs
+            id="agents"
+            label="Agent pages"
+            tabs={PAGE_TABS.agents}
+            value={tab}
+            onChange={(id) => {
+              useUiStore.getState().setPageTab('agents', id);
+            }}
+          />
         }
         guide={GUIDE[tab]}
       />
-      <div role="tabpanel" aria-labelledby={`agents-tab-${tab}`} className={research.panel}>
+      <div {...tabPanel('agents', tab)} className={research.panel}>
         {tab === 'recommendations' && <Recommendations />}
         {tab === 'accounts' && <Accounts />}
         {tab === 'paper' && <PaperAgents />}

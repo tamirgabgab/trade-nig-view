@@ -52,7 +52,13 @@ export function PlannerEquity({ hidden }: { hidden: boolean }) {
   const money = (value: number) => format(value, 'money', { currency: '₪' });
 
   return (
-    <div className={styles.page} role="tabpanel" aria-label="Equity" hidden={hidden}>
+    <div
+      className={styles.page}
+      role="tabpanel"
+      id="planner-panel-equity"
+      aria-labelledby="planner-tab-equity"
+      hidden={hidden}
+    >
       <div className={styles.form}>
         <h1 className={styles.title}>Planner: employee equity</h1>
         <Card title="The employer’s stock" className={styles.section}>

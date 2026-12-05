@@ -230,7 +230,13 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
   };
 
   return (
-    <div className={styles.page} role="tabpanel" aria-label="Compare" hidden={hidden}>
+    <div
+      className={styles.page}
+      role="tabpanel"
+      id="planner-panel-compare"
+      aria-labelledby="planner-tab-compare"
+      hidden={hidden}
+    >
       <form
         id="planner-compare"
         className={styles.form}

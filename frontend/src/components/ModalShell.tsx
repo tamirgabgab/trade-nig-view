@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
 
 import { GuideButton } from './GuideButton.tsx';
 import styles from './ModalShell.module.css';
+import { useBackCloses } from './useBackCloses.ts';
 import { restoreFocus, type OverlayAttrs } from './usePresence.ts';
 
 /** Focusable elements, for the Tab trap. */
@@ -26,8 +27,8 @@ interface ModalShellProps {
 }
 
 /**
- * A modal dialog: dimmed backdrop (a click on it closes), titled header, Esc closes, Tab stays
- * inside, focus goes in on open and back to the opener on close.
+ * A modal dialog: dimmed backdrop (a click on it closes), titled header, Esc and Back close it
+ * (UX9), Tab stays inside, focus goes in on open and back to the opener on close.
  */
 export function ModalShell({
   title,
@@ -42,6 +43,7 @@ export function ModalShell({
 }: ModalShellProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
+  useBackCloses(onClose);
 
   useEffect(() => {
     const previous = document.activeElement;

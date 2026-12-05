@@ -49,7 +49,13 @@ export function PlannerHome({ hidden }: { hidden: boolean }) {
   };
 
   return (
-    <div className={styles.page} role="tabpanel" aria-label="Apartment" hidden={hidden}>
+    <div
+      className={styles.page}
+      role="tabpanel"
+      id="planner-panel-home"
+      aria-labelledby="planner-tab-home"
+      hidden={hidden}
+    >
       <form
         id="planner-home"
         className={styles.form}

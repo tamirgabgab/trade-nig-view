@@ -34,6 +34,7 @@ import { useAppHotkeys } from './components/useAppHotkeys.ts';
 import { NARROW_QUERY, useMediaQuery } from './components/useMediaQuery.ts';
 import { usePresence } from './components/usePresence.ts';
 import { useLivePrices } from './components/useLivePrices.ts';
+import { startRouter } from './routes.ts';
 import { recordHistory } from './store/historyStore.ts';
 import { PANEL_WIDTHS, usePanelWidthStore } from './store/panelWidthStore.ts';
 import { startLayoutSync } from './store/layoutSync.ts';
@@ -113,6 +114,8 @@ export function App() {
   useEffect(() => startWorkspaceSync(), []);
   // The open layout is loaded from the backend, then saved after every change.
   useEffect(() => startLayoutSync(), []);
+  // The address follows the place, and Back and a reload keep it (UX9).
+  useEffect(() => startRouter(), []);
   return (
     <div
       className={[styles.shell, results && styles.withResults, learnColumn && styles.withLearn]

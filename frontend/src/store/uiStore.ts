@@ -133,11 +133,10 @@ export interface UiState {
   /** Where Agents goes next (UX6): a tab and a model there; consumed by the tab that opens. */
   agentsGo: AgentsGo | null;
   openAgents: (go: Omit<AgentsGo, 'seq'>) => void;
-  /** Each page's tab on screen (UX6): a run's "done" is not toasted where it is seen. */
+  /** Each page's tab (UX9: the pages read it, the address follows it; `usePageTab` reads it). */
   pageTabs: Partial<Record<View, string>>;
   setPageTab: (view: View, tab: string) => void;
-  /** A page and the tab it opens on next (UX6: a run's Show, an error's field). */
-  pageGo: { seq: number; view: View; tab: string } | null;
+  /** Go to a page on a tab (UX6: a run's Show, an error's field). */
   openPage: (view: View, tab: string) => void;
   /** The tab Settings opens on next (a backfill's Show: Data). */
   settingsTab: { seq: number; tab: string } | null;
@@ -278,15 +277,20 @@ export const useUiStore = create<UiState>()(
       goSeq: 0,
       agentsGo: null,
       openAgents: (go) => {
-        set((s) => ({ goSeq: s.goSeq + 1, agentsGo: { ...go, seq: s.goSeq + 1 }, view: 'agents' }));
+        set((s) => ({
+          goSeq: s.goSeq + 1,
+          agentsGo: { ...go, seq: s.goSeq + 1 },
+          pageTabs: { ...s.pageTabs, agents: go.tab },
+          view: 'agents',
+          learnFor: null,
+        }));
       },
       pageTabs: {},
       setPageTab: (view, tab) => {
         set((s) => (s.pageTabs[view] === tab ? s : { pageTabs: { ...s.pageTabs, [view]: tab } }));
       },
-      pageGo: null,
       openPage: (view, tab) => {
-        set((s) => ({ goSeq: s.goSeq + 1, pageGo: { seq: s.goSeq + 1, view, tab }, view }));
+        set((s) => ({ pageTabs: { ...s.pageTabs, [view]: tab }, view, learnFor: null }));
       },
       settingsTab: null,
       openSettingsOn: (tab) => {
@@ -300,9 +304,9 @@ export const useUiStore = create<UiState>()(
       openSector: (sector) => {
         set((s) => ({
           sectorFocus: sector,
-          goSeq: s.goSeq + 1,
-          pageGo: { seq: s.goSeq + 1, view: 'research', tab: 'returns' },
+          pageTabs: { ...s.pageTabs, research: 'returns' },
           view: 'research',
+          learnFor: null,
         }));
       },
     }),
