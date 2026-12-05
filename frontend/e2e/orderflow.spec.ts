@@ -28,7 +28,7 @@ test('E10: the Order Flow indicator draws from the registry alone, and is empty 
   // The last bar is in a stored session: each output has a number.
   await expect(flow.locator('[data-output="buy"]')).toHaveText(/\d/);
   await expect(flow.locator('[data-output="sell"]')).toHaveText(/\d/);
-  await expect(flow.locator('[data-output="imbalance"]')).toHaveText(/^-?\d+\.\d+$/);
+  await expect(flow.locator('[data-output="imbalance"]')).toHaveText(/^[+−]?\d+\.\d+$/);
   await expect(flow.locator('[data-output="unclassified"]')).toHaveText(/^10\.0+$/);
   await page.screenshot({ path: 'test-results/order-flow.png' });
 

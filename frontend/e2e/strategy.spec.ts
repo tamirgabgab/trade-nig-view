@@ -511,7 +511,7 @@ test('B6: practice by hand in a replay, then the strategy and buy-and-hold besid
   await bar.getByLabel('Stop %').fill('5');
   await bar.getByRole('button', { name: 'Buy' }).click();
   for (let i = 0; i < 6; i += 1) await bar.getByRole('button', { name: 'Next bar' }).click();
-  await expect(bar.getByLabel('Your practice')).toContainText(/You -?\d/, { timeout: 30_000 });
+  await expect(bar.getByLabel('Your practice')).toContainText(/You [+−]?\d/, { timeout: 30_000 });
   await expect(panel).toContainText('The strategy stays hidden', { timeout: 30_000 });
   await bar.getByRole('button', { name: 'Close' }).click();
   for (let i = 0; i < 2; i += 1) await bar.getByRole('button', { name: 'Next bar' }).click();
