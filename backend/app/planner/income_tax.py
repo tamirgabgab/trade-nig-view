@@ -104,9 +104,9 @@ class TaxYear:
     read: str = READ
 
 
-def _brackets(*bounds: float, top: float = 0.47) -> tuple[Bracket, ...]:
+def _brackets(*bounds: float) -> tuple[Bracket, ...]:
     rates = (0.10, 0.14, 0.20, 0.31, 0.35)
-    return (*(Bracket(b, r) for b, r in zip(bounds, rates, strict=True)), Bracket(None, top))
+    return (*(Bracket(b, r) for b, r in zip(bounds, rates, strict=True)), Bracket(None, 0.47))
 
 
 YEARS: dict[int, TaxYear] = {
