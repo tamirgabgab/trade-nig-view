@@ -26,8 +26,9 @@ import { ChartTypeMenu } from './ChartTypeMenu.tsx';
 import { IconButton } from './IconButton.tsx';
 import { IntervalSwitcher } from './IntervalSwitcher.tsx';
 import { MinuteIntervalMenu } from './MinuteIntervalMenu.tsx';
+import { MoreMenu } from './MoreMenu.tsx';
 import { LayoutMenu } from './LayoutMenu.tsx';
-import { useFullscreen } from './useFullscreen.ts';
+import { toggleFullscreen, useFullscreen } from './useFullscreen.ts';
 import { HealthBadge } from './HealthBadge.tsx';
 import { RunStatus } from './RunStatus.tsx';
 import { SnapshotMenu } from './SnapshotMenu.tsx';
@@ -43,7 +44,7 @@ interface TopToolbarProps {
 
 /** Top bar: the brand and the view switch, then (on the chart only) symbol, interval, chart type,
  * indicators, alert, replay, undo/redo and layout; theme, shortcuts, settings, fullscreen on every
- * view. */
+ * view. On the chart, what a narrow window leaves out of the bar is in its More menu (UX11). */
 export function TopToolbar({ className }: TopToolbarProps) {
   const symbol = useChartStore((s) => s.symbol);
   const display = useSymbols().data?.find((s) => s.symbol === symbol)?.display ?? symbol;
@@ -79,6 +80,7 @@ export function TopToolbar({ className }: TopToolbarProps) {
             {display}
           </button>
           <IconButton
+            className={styles.roomBar}
             label="Compare with another symbol"
             icon={<Plus size={ICON_SIZE} />}
             aria-haspopup="dialog"
@@ -121,7 +123,7 @@ export function TopToolbar({ className }: TopToolbarProps) {
           <IconButton
             label="Replay"
             tooltip={replaying ? 'Exit bar replay' : 'Bar replay'}
-            className={styles.foldText}
+            className={`${styles.foldText} ${styles.roomBar}`}
             text="Replay"
             icon={<Rewind size={ICON_SIZE} />}
             pressed={replaying}
@@ -154,7 +156,11 @@ export function TopToolbar({ className }: TopToolbarProps) {
       <RunStatus />
       <HealthBadge />
       {chart && <ChartLayoutMenu />}
-      {chart && <LayoutMenu />}
+      {chart && (
+        <div className={styles.roomBar}>
+          <LayoutMenu />
+        </div>
+      )}
       <IconButton
         className={chart ? styles.spaciousOnly : ''}
         label={isLightTheme(theme) ? 'Switch to dark theme' : 'Switch to light theme'}
@@ -188,13 +194,14 @@ export function TopToolbar({ className }: TopToolbarProps) {
         label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
         tooltipSide="bottom-end"
         icon={fullscreen ? <Minimize2 size={ICON_SIZE} /> : <Maximize2 size={ICON_SIZE} />}
-        onClick={() => {
-          void (
-            fullscreen ? document.exitFullscreen() : document.documentElement.requestFullscreen()
-          ).catch(() => undefined);
-        }}
+        onClick={toggleFullscreen}
       />
-      {chart && <SnapshotMenu />}
+      {chart && (
+        <div className={styles.spaciousOnly}>
+          <SnapshotMenu />
+        </div>
+      )}
+      {chart && <MoreMenu />}
     </header>
   );
 }

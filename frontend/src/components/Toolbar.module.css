@@ -65,7 +65,7 @@
 
 /* Below 1440 px (UX5: the views' names and the API dot take room) the chart's Indicators and Replay
    buttons fold to their icons (the tooltip names them); Undo, Redo and the chart's theme button
-   leave the bar (Ctrl+Z, Ctrl+Y, Settings and the palette keep them). */
+   leave the bar for its More menu (UX11; Ctrl+Z and Ctrl+Y too). */
 @media (max-width: 1439px) {
   .bar .foldText > span:not([data-testid='tooltip']) {
     display: none;
@@ -83,16 +83,16 @@
   }
 }
 
-/* Below 1160 px the chart's bar leaves out the keyboard shortcuts button (? and the palette open
-   them), so the chart grid button (G9) and the five views fit. */
+/* Below 1160 px the chart's bar leaves out the keyboard shortcuts button (More, ? and the palette
+   open them), so the chart grid button (G9) and the five views fit. */
 @media (max-width: 1159px) {
   .bar .roomyOnly {
     display: none;
   }
 }
 
-/* Narrow windows: the Alert button (Alt+A, the palette and the Alerts tab create one) and the
-   chart's fullscreen button (F11) leave the bar, so the five views fit at 960 px. */
+/* Narrow windows: the Alert button (More, Alt+A, the palette and the Alerts tab create one) and
+   the chart's fullscreen button (More, F11) leave the bar, so the five views fit at 960 px. */
 @media (max-width: 1119px) {
   .bar .wideOnly {
     display: none;
@@ -103,5 +103,18 @@
 @media (max-width: 1019px) {
   .symbolButton {
     min-width: 72px;
+  }
+}
+
+/* Under 960 px Compare, Replay and the layout's name leave the bar too, and the separators
+   narrow (UX11); the More menu (toolbarItems.ts, BAR_QUERIES) holds everything the bar leaves
+   out. */
+@media (max-width: 959px) {
+  .bar .roomBar {
+    display: none;
+  }
+
+  .bar .separator {
+    margin: 0 2px;
   }
 }

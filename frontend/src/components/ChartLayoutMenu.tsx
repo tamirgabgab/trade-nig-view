@@ -21,6 +21,8 @@ export function ChartLayoutMenu() {
       <IconButton
         label={`Chart grid: ${GRID_CHOICES[grid].label}`}
         icon={<Icon size={ICON_SIZE} />}
+        // Near the bar's right end: a centred tooltip would stick out of the window (UX11).
+        tooltipSide="bottom-end"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
