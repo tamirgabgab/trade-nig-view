@@ -17,7 +17,9 @@
 | 2 | Which rounds | All of them: the setup's history, the session clock, exits and sizing, the check and the scanner, and everything else that fits the app |
 | 3 | Horizon | Intraday and daily alike: every tool works on both; flat-by applies to intraday only |
 | 4 | The pool's depth | Both side by side: all the history and a recent window (60 days by default, a setting) |
-| 5 | Skills | Add a round of Claude skills over ChartLab, like the pack's, for the useful workflows (DT12); every round is a future task |
+| 5 | Skills | Add a round of Claude skills over ChartLab, like the pack's, for the useful workflows (DT15); every round is a future task |
+| 6 | Ideas beyond the pack | All ten (better prediction, explanations, confidence and sizing) as future tasks |
+| 7 | Where they go | Inside DT: into DT1, DT3, DT4 and DT5, and three new rounds (DT11 to DT13) |
 
 ## Rules for every round
 - **Paper only (CLAUDE.md §10).** The pack's `trader-broker` sends orders to Alpaca or IBKR: that part is **out of
@@ -48,7 +50,27 @@
 | `trader-news` | Headlines and 8-K filings per ticker, only what is new, each tagged (earnings, analyst, legal, deal, capital, people, risk, halt, regulatory, macro), important 8-K items flagged, a MOVING mark at 3 % from yesterday's close | Alpaca news by bar with a study around unusual news days (E9, ADR 0080), halts (E8) | **Tags** and **"new since you looked"**, the move beside the headline, an **earnings date inside the trade** warning; 8-K filings only with a new source (DT8) |
 | `trader-analyst` | Quarterly revenue, margins, net income and EPS from SEC XBRL company facts, each against the same quarter a year before, TTM, a derived Q4, a one-off flag | None: no fundamentals | A new source, SEC EDGAR (DT9, optional) |
 | `trader-pelosi` | Congress members' disclosed trades from the House Clerk's PDFs, the days to disclose, trades in held stocks flagged | None | A new source and PDF parsing (DT10, optional) |
-| `trader-broker` | Renders the ticket, records the user's yes, sends the order to Alpaca or IBKR | Recommendation tickets (AG1b) and paper accounts inside ChartLab (AG2, ADR 0090) | **Out of scope** for a real broker; a one-trade path to ChartLab's own paper account (DT11) |
+| `trader-broker` | Renders the ticket, records the user's yes, sends the order to Alpaca or IBKR | Recommendation tickets (AG1b) and paper accounts inside ChartLab (AG2, ADR 0090) | **Out of scope** for a real broker; a one-trade path to ChartLab's own paper account (DT14) |
+
+## Ideas beyond the pack (the user's choice, 2026-12-05)
+Ten ideas, none of them in ChartLab today (checked against F1, B4, AG5, AG6, AG7 and G1), all taken into DT as future
+tasks (answers 6 and 7):
+
+| # | Idea | Goes to |
+|---|---|---|
+| a | One calibrated probability that combines the forecast's P(up), AG6's filter, the regime and the setup's history | DT11 |
+| b | Conformal prediction: a range for the move with a coverage guarantee and no assumed distribution | DT11 |
+| c | The setup's history split by regime (G1) and by the volatility's percentile | DT1 |
+| d | MAE and MFE: how far each firing went against and for the trade, and stops and targets read from them | DT1 (measured), DT3 (used) |
+| e | The "why" card: the decision's formula with the bar's own numbers in it, each term's share | DT12 |
+| f | What would change the decision: the nearest price or input that crosses the threshold | DT12 |
+| g | A decision journal: each decision with its inputs, its outcome later, and a calibration of the user's own confidence | DT13 |
+| h | Kelly from the lower bound of the edge's confidence interval, not its point estimate | DT4 |
+| i | An evidence ladder (thin, moderate, strong) from n, the interval, the two windows' agreement and PBO, each with a size cap | DT4 (the ladder), DT5 (enforced) |
+| j | Correlated positions counted as one bet in the day's risk | DT5 |
+
+These make the evidence and the sizing stricter; none of them promises a profit. A bigger position follows only
+from stronger evidence, by rules set in advance.
 
 ## Rounds at a glance
 Every round is a **future task**: nothing is built yet. "Session" groups the rounds that can share one session (the
@@ -57,21 +79,24 @@ highest model and effort among its rounds.
 
 | Round | What | Status | Model | Session |
 |---|---|---|---|---|
-| DT1 | The setup's own history and the verdict against break-even | Future | Opus 5.5, high | S1, alone (the largest and the base of DT2, DT5 and DT12) |
+| DT1 | The setup's own history, by regime and volatility, with MAE/MFE and the verdict against break-even | Future | Opus 5.5, high | S1, alone (the largest; DT2 to DT5, DT11 and DT15 build on it) |
 | DT2 | The session clock: paths from the same time of day, ending at flat-by | Future | Opus 5.5, high | S2, with DT3 (both inside the Trade plan) |
-| DT3 | Exit rules in the Trade plan drawing, the spread floor | Future | Sonnet 5.5, high | S2, with DT2 |
-| DT4 | Sizing that names its limit, the fresh-price re-size, the budget split | Future | Sonnet 5.5, high | S3, with DT5 (the same limits) |
-| DT5 | The pre-trade check: PASS or BLOCK, the day's risk at the stops, the entry window | Future | Opus 5.5, high | S3, with DT4 |
+| DT3 | Exit rules in the Trade plan drawing, stops and targets from MAE/MFE, the spread floor | Future | Sonnet 5.5, high | S2, with DT2 |
+| DT4 | Sizing: the binding limit, the fresh-price re-size, Kelly from the lower bound, the evidence ladder, the budget split | Future | Opus 5.5, high | S3, with DT5 (the same limits) |
+| DT5 | The pre-trade check: PASS or BLOCK, the day's risk at the stops, correlated positions, the ladder's caps | Future | Opus 5.5, high | S3, with DT4 |
 | DT6 | Setups: the five daily rules as strategies, the ORB scan and trigger | Future | Sonnet 5.5, high | S4, with DT7 (the trigger becomes an alert) |
 | DT7 | Alerts from the plan and the clock | Future | Sonnet 5.5, high | S4, with DT6 |
 | DT8 | News before the trade: tags, new since you looked, earnings inside the trade | Future | Sonnet 5.5, high | S5, alone; or with DT9 if SEC is approved (8-K filings) |
 | DT9 | Optional: earnings from SEC filings (a new source) | Future, waits for question 9 | Opus 5.5, high | S5 with DT8, or alone |
 | DT10 | Optional: Congress's disclosed trades (a new source) | Future, waits for question 9 | Sonnet 5.5, high | Alone (a new source and a PDF dependency) |
-| DT11 | The day-trade desk: one screen through the steps | Future | Opus 5.5, high | S6, alone (it needs DT1 to DT8) |
-| DT12 | Claude skills over ChartLab, like the pack's | Future | Sonnet 5.5, high | DT12a (skills over today's API) can run any time, even before DT1; DT12b (skills over DT's tools) with DT13 |
-| DT13 | The close: learn pages, the guide, a review, one combined demo | Future | Sonnet 5.5, medium | S7, with DT12b |
+| DT11 | One calibrated probability and conformal ranges | Future | Opus 5.5, high | S6, alone (walk-forward with purging, the heaviest statistics) |
+| DT12 | The "why" card and what would change the decision | Future | Opus 5.5, high | S7, with DT13 |
+| DT13 | The decision journal and the calibration of the user's own confidence | Future | Sonnet 5.5, high | S7, with DT12 |
+| DT14 | The day-trade desk: one screen through the steps | Future | Opus 5.5, high | S8, alone (it needs DT1 to DT13) |
+| DT15 | Claude skills over ChartLab, like the pack's | Future | Sonnet 5.5, high | DT15a (skills over today's API) any time, even before DT1; DT15b (skills over DT's tools) with DT16 |
+| DT16 | The close: learn pages, the guide, a review, one combined demo | Future | Sonnet 5.5, medium | S9, with DT15b |
 
-At most seven sessions for DT1 to DT13 (DT10 and DT12a apart), fewer if the user merges more.
+At most nine sessions for DT1 to DT16 (DT10 and DT15a apart), fewer if the user merges more.
 
 ## Rounds
 Each round lists what it builds, where, and the recommended model. Every round ends with the cleanup pipeline,
@@ -82,10 +107,14 @@ the area's tests, the guide and a demo line in `HANDOFF.md`.
     stop and target rules to target, stop or neither (out at the flat-by time intraday, at h bars on daily bars),
     and its R. Setups: an ORB, a close above a level, the scanner's five daily rules (DT6), or a strategy's entry
     (`strategies/`).
-  - Beside the Trade plan's unconditional odds: n fired, target / stop / neither, the mean R, and the same over the
-    recent window (answer 4).
+  - Beside the Trade plan's unconditional odds (the lift: does the setup add anything over any bar?): n fired,
+    target / stop / neither, the mean R, and the same over the recent window (answer 4).
+  - Split by the regime (G1) and by the volatility's percentile (idea c), each cell with its own n.
+  - Each firing's MAE and MFE in R (idea d), and their distributions.
   - The verdict line against break-even, $p^* = 1/(1+R)$, on the firings that hit one side (thresholds: question 7),
     and a line when more than 40 % hit neither.
+  - Overlapping firings: a new one counts only once the previous one is closed (one ORB a day); asked at the round's
+    start. The number of setups and parameters tried on the symbol is shown, with B4's corrections.
   - A bar that touches both levels counts as the stop, as in the pack, or is split by the Trade plan's bridge
     (question 13).
 - **DT2 — The session clock.** *Opus 5.5, high.*
@@ -97,13 +126,20 @@ the area's tests, the guide and a demo line in `HANDOFF.md`.
 - **DT3 — Exit rules in the Trade plan drawing.** *Sonnet 5.5, high.*
   - Stops at the opening range's mid or low, a %, K×ATR on the session's bars, or a price; the target as a multiple
     of R or a price; the stop rounded away from the entry to the symbol's tick, the target to the nearest tick.
+  - Stops and targets read from DT1's MAE and MFE (idea d): a stop beyond the MAE that most winners never reached, a
+    target at a chosen percentile of the MFE, each with its percentile shown.
   - Refused, with the reason and the fix: a stop on the wrong side, a target already passed, a stop inside the
     spread at that time of day (A2b), an entry after the flat-by time.
-- **DT4 — Sizing that names its limit.** *Sonnet 5.5, high.*
+- **DT4 — Sizing.** *Opus 5.5, high.*
   - Whole shares (fractions for crypto) = the smallest of: max loss at the stop ÷ risk per share, the position cap,
     the largest order, the cash after a buffer; the table of all four with the deciding one marked.
   - The entry it sizes at: the higher of the plan's and a fresh quote (under 15 minutes old); refused when reward:risk
     falls under the minimum ("the move already happened").
+  - Kelly from the lower bound of the edge (idea h): $f = \max(0, f^*(\underline{p}))$, with $\underline{p}$ the
+    lower bound of the hit rate's confidence interval, as a fraction the user sets (half Kelly by default, asked); a
+    thin record gives a small size even when its mean looks good.
+  - The evidence ladder (idea i): thin, moderate or strong, from n, the interval's width, the agreement of all
+    history and the recent window, and PBO (B4); each level a size cap the user sets.
   - A budget split over a list by weights: the buffer off the top, weights renormalised, a cap with its excess
     shared out, slices under the minimum dropped (if AG4's weights do not already cover it; checked at the round's
     start).
@@ -111,7 +147,9 @@ the area's tests, the guide and a demo line in `HANDOFF.md`.
 - **DT5 — The pre-trade check.** *Opus 5.5, high.*
   - One ticket (or a list) checked on screen, PASS or BLOCK with every reason: max loss, reward:risk, the day's risk
     as the sum of max losses at the stops of today's entries, trades today, the entry window (default 09:45–15:30
-    New York, shifted on an early close), duplicates, the price's age.
+    New York, shifted on an early close), duplicates, the price's age, the evidence ladder's cap (idea i).
+  - Correlated positions (idea j): the day's risk counts open and new positions with their correlation, so two
+    correlated stocks do not pass as two small bets.
   - A list checked in order as if each passed order had filled; an exit only warned, never blocked.
   - On AG4's limits and the paper accounts' log; paper only. An optional PDT guard (question 14).
 - **DT6 — Setups: the opening-range scan and the daily rules.** *Sonnet 5.5, high.*
@@ -142,18 +180,42 @@ the area's tests, the guide and a demo line in `HANDOFF.md`.
   - The House Clerk's yearly index and the PTR PDFs: who, owner, ticker, buy or sell, options, amount range, trade
     and filing dates, days to disclose (over 45 flagged); trades in held symbols flagged. Always says it is public,
     days or weeks late, not early. PDF text extraction is a new dependency (asked first).
-- **DT11 — The day-trade desk.** *Opus 5.5, high.*
+- **DT11 — One calibrated probability and conformal ranges.** *Opus 5.5, high.*
+  - Idea a: the forecast's P(up) (F1), AG6's meta-label, the regime (G1), the setup's history (DT1) and the session
+    clock (DT2) combined by a stacked logistic model, walked forward with purging and an embargo like AG6, then
+    calibrated (isotonic, or Platt with few points); its reliability diagram and Brier score against each input
+    alone, and against a constant. A source that adds nothing gets no weight, and the screen says so.
+  - Idea b: split conformal prediction for the move over h bars, on the walk-forward residuals: a range with a stated
+    coverage (80 % and 90 %), its empirical coverage measured out of sample, and an adaptive version for a changing
+    volatility.
+  - A golden model and properties (no look-ahead, coverage at least the nominal level on exchangeable data).
+- **DT12 — The "why" card and what would change it.** *Opus 5.5, high.*
+  - Idea e: every recommendation, size and verdict shown as its formula with the bar's own numbers in it. For a
+    logistic model each term $\beta_i x_i$ is exact and adds up to the log-odds, so the card lists the terms, their
+    sum, the probability and the threshold; for sizing, each limit's arithmetic (DT4). It complements AG7's words with
+    the arithmetic itself, and every number comes from the computation, never from Claude.
+  - Idea f: the nearest change that would flip the decision: the close, the volatility or an input at which the
+    probability crosses the threshold, or the stop at which the size changes, solved exactly where the model is
+    monotone and by bisection otherwise.
+- **DT13 — The decision journal.** *Sonnet 5.5, high.*
+  - Idea g: every decision, the user's or a model's, recorded with its inputs, its stated probability and the
+    evidence level; the outcome joined when the trade closes (or the horizon passes), on the paper accounts' log and
+    the Trade plan's saved plans.
+  - The calibration of the user's own confidence: a reliability diagram of "how sure was I" against "how often was I
+    right", next to the models'; a table of the decisions that broke the user's own rules.
+- **DT14 — The day-trade desk.** *Opus 5.5, high.*
   - One screen that walks a trade in the pack's order, each step a part that already exists: scan (DT6) → news (DT8)
-    → trigger (DT6) → exits (DT3) → the setup's history and the session replay (DT1, DT2) → size (DT4) → check
-    (DT5) → alerts (DT7).
+    → trigger (DT6) → exits (DT3) → the setup's history and the session replay (DT1, DT2) → the calibrated probability
+    and its range (DT11) → size and its evidence level (DT4) → check (DT5) → the "why" card (DT12) → alerts (DT7) →
+    the journal (DT13).
   - The end: the ticket to ChartLab's own paper account with an explicit confirm, or no hand-off at all
     (question 12). Never a broker.
-- **DT12 — Claude skills over ChartLab.** *Sonnet 5.5, high.*
+- **DT15 — Claude skills over ChartLab.** *Sonnet 5.5, high.*
   - What the pack is, made for ChartLab: skills (`.claude/skills/<name>/SKILL.md`, in git, English, plus a small
     standard-library Python script each) that call the running app's own API (`http://127.0.0.1:8000/api`), so a
     skill answers with the same numbers as the screen: one implementation (CLAUDE.md §2). Each says when to use it,
     what it reads, its steps, its rules and what it never does, in the pack's honest wording.
-  - **DT12a, over today's API** (no DT round needed first):
+  - **DT15a, over today's API** (no DT round needed first):
     - `/chartlab-plan SYMBOL` — the Trade plan's odds, E[R] and size for an entry, a stop and a target
       (`/api/trade-plan`).
     - `/chartlab-scan` — the screener over a watchlist's strategies (`/api/watchlist/screen`).
@@ -165,18 +227,20 @@ the area's tests, the guide and a demo line in `HANDOFF.md`.
     - `/chartlab-alerts` — list, add, pause or delete an alert (`/api/alerts`).
     - `/chartlab-agents` — the paper agents' boards and accounts, read only (`/api/recommendations`, `/api/accounts`).
     - `/chartlab-planner` — a Market or Withdraw plan and the Equity tab's plan in words (`/api/planner/*`).
-  - **DT12b, over DT's tools:** `/chartlab-history` (DT1), `/chartlab-session` (DT2), `/chartlab-size` (DT4),
-    `/chartlab-check` (DT5), `/chartlab-orb` (DT6), `/chartlab-alert-plan` (DT7), `/chartlab-news` (DT8), and
-    `/chartlab-earnings` and `/chartlab-congress` if DT9 and DT10 are built.
-  - **Rules:** a skill only reads the local API or writes through it (alerts, saved plans); it never calls a broker,
-    never names an Alpaca host (`test_alpaca_safety.py` scans `.claude/skills`), never places an order, and never
-    prints a number the API did not return. When the app is not running it says so in one line.
+  - **DT15b, over DT's tools:** `/chartlab-history` (DT1), `/chartlab-session` (DT2), `/chartlab-size` (DT4),
+    `/chartlab-check` (DT5), `/chartlab-orb` (DT6), `/chartlab-alert-plan` (DT7), `/chartlab-news` (DT8),
+    `/chartlab-odds` (DT11), `/chartlab-why` (DT12), `/chartlab-journal` (DT13), and `/chartlab-earnings` and
+    `/chartlab-congress` if DT9 and DT10 are built.
+  - **Rules:** a skill only reads the local API or writes through it (alerts, saved plans, the journal); it never
+    calls a broker, never names an Alpaca host (`test_alpaca_safety.py` scans `.claude/skills`), never places an
+    order, and never prints a number the API did not return. When the app is not running it says so in one line.
   - **Tests:** every skill's frontmatter (name, description, argument hint), every endpoint it names exists in the
     OpenAPI schema, and its script runs on a recorded response with no network.
   - Each skill's line in the user guide (a new chapter, "Claude skills"), and how to copy them to `~/.claude/skills`.
-- **DT13 — The close.** *Sonnet 5.5, medium.*
-  - Learn pages (the setup's history and break-even, the session clock, sizing to a max loss, the pre-trade check,
-    the opening-range breakout), the guide and its screenshots, a review against the rules, one combined demo.
+- **DT16 — The close.** *Sonnet 5.5, medium.*
+  - Learn pages (the setup's history and break-even, MAE and MFE, the session clock, sizing to a max loss, Kelly
+    from the lower bound and the evidence ladder, the pre-trade check, the opening-range breakout, calibration and
+    conformal ranges, the "why" card), the guide and its screenshots, a review against the rules, one combined demo.
 
 ## Questions still open (asked before DT1)
 5. **Sides:** long only, like the pack, or long and short, like the Trade plan?
@@ -187,13 +251,15 @@ the area's tests, the guide and a demo line in `HANDOFF.md`.
 9. **New sources:** SEC EDGAR (8-K filings, earnings facts) and the House Clerk: yes, no, or later? DT9 and DT10 stay
    optional until answered.
 10. **Earnings dates:** from where (Alpaca's corporate actions, the news, a manual date per symbol)?
-11. **Where the tools live:** inside the Trade plan drawing and the Research tab, or a new Day-trade view (DT11) only?
+11. **Where the tools live:** inside the Trade plan drawing and the Research tab, or a new Day-trade view (DT14) only?
 12. **The ticket's end:** to ChartLab's own paper account with a confirm, or no hand-off at all?
 13. **A bar that touches both levels:** the stop, like the pack (conservative), or the Trade plan's bridge?
 14. **The PDT guard:** the pack says FINRA removed the $25,000 pattern-day-trader minimum (Regulatory Notice 26-10,
     effective 2026-06-04, phased in until 2027-10-20). Keep an optional guard, off by default, after checking the
     notice, or leave it out?
 15. **The order of the rounds:** as above, or the user's own (for example DT1, DT4, DT5 first)?
-16. **Merged sessions:** the "Session" column above (S1 to S7), or every round alone?
-17. **DT12a's timing:** right away (it needs nothing from DT), after DEF with the rest, or with DT12b?
-18. **The skills' scope:** the eight of DT12a, or fewer (for example plan, scan and brief first)?
+16. **Merged sessions:** the "Session" column above (S1 to S9), or every round alone?
+17. **DT15a's timing:** right away (it needs nothing from DT), after DEF with the rest, or with DT15b?
+18. **The skills' scope:** the eight of DT15a, or fewer (for example plan, scan and brief first)?
+19. **Kelly's fraction and the ladder's caps:** half Kelly by default, and which caps for thin, moderate and strong?
+20. **The journal's scope:** the user's own decisions only, the models' too, or both side by side?
