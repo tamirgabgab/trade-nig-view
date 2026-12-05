@@ -15,8 +15,9 @@
   font-weight: 400;
 }
 
-/* A row's detail under it (UX6): the full width of the table, text as in a note. */
-.detail {
+/* A row's detail under it (UX6): the full width of the table, text as in a note (two classes:
+   above the shared table's nowrap cells). */
+.compact .detail {
   padding: var(--space-2) var(--space-2) var(--space-3);
   white-space: normal;
   text-align: start;
