@@ -52,6 +52,23 @@ test('equity compare', async ({ page }) => {
   await page.screenshot(shot('equity-compare'));
 });
 
+test('equity sweep', async ({ page }) => {
+  await freshStart(page);
+  await page.getByRole('button', { name: 'Show equity compare' }).click();
+  const sidebar = page.getByRole('complementary', { name: 'Watchlist and details' });
+  await sidebar.getByRole('radio', { name: 'Sweep', exact: true }).click();
+  await sidebar.getByRole('combobox', { name: 'And' }).selectOption('holding');
+  await sidebar.getByRole('spinbutton', { name: 'Sweep step' }).fill('10');
+  await sidebar.getByRole('spinbutton', { name: 'Sweep step' }).press('Enter');
+  await sidebar.getByRole('spinbutton', { name: 'And step' }).fill('3');
+  await sidebar.getByRole('spinbutton', { name: 'And step' }).press('Enter');
+  await sidebar.getByRole('button', { name: 'Run sweep' }).click();
+  await page.getByRole('region', { name: 'Equity sweep results' }).waitFor();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(800);
+  await page.screenshot(shot('equity-sweep'));
+});
+
 test('the chart', async ({ page }) => {
   await chartWithIndicators(page);
   await page.screenshot(shot('overview'));

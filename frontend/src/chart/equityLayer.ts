@@ -1,8 +1,8 @@
 /**
  * The Equity compare panel's marks (ES3a, ADR 0109), by bar index of the chart's bars: the
  * purchase ("Buy"), the lookback window shaded with the bar that set the ESPP price ringed, the
- * vest and the 24 months' dates, the costs from the purchase on, and the break-even lines (a step
- * that drops on the 24 months' date). One series primitive over the bars; the gain pane gets one
+ * vest and the 24 months' dates, a sweep case's sale (ES3c), the costs from the purchase on, and
+ * the break-even lines (a step that drops on the 24 months' date). One series primitive over the bars; the gain pane gets one
  * with the dates only.
  */
 import type {
@@ -33,6 +33,8 @@ export interface EquityMarks {
   /** The vest and the 24 months' bars (null: none, or past the last bar). */
   vest: number | null;
   capital: number | null;
+  /** A sweep case's sale bar (ES3c; null: none). */
+  sale: number | null;
   levels: readonly EquityLevel[];
 }
 
@@ -74,6 +76,7 @@ export class EquityLayer implements ISeriesPrimitive {
         vertical(buy, 'Buy', false);
         vertical(x(marks.vest), 'Vest', false);
         vertical(x(marks.capital), 'Capital track', true);
+        vertical(x(marks.sale), 'Sale', false);
         context.setLineDash([]);
         if (!this.labels) return;
         const min = x(marks.min);

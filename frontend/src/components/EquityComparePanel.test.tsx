@@ -121,6 +121,19 @@ describe('EquityComparePanel', () => {
     expect(screen.getByText(/2024-03-01: 0 days held/)).toBeVisible();
   });
 
+  it("reads a sweep case's sale bar while nothing is hovered (ES3c)", async () => {
+    const bar = (time: string) => ({ time, open: 1, high: 1, low: 1, close: 1, volume: 1 });
+    const data = { decimals: 2, hasVolume: true, views: [], gaps: [] };
+    useChartDataStore.setState({ data: { ...data, bars: [bar('2024-03-01'), bar('2024-05-01')] } });
+    useChartStore.getState().setEquityCompare({ time: T0, sale_time: T0 });
+    renderWithQuery(<EquityComparePanel />);
+    expect(await screen.findByText(/2024-03-01: 0 days held/)).toBeVisible();
+    act(() => {
+      useChartDataStore.setState({ hoverIndex: 1 });
+    });
+    expect(screen.getByText(/40 days held/)).toBeVisible();
+  });
+
   it('writes the marginal rate from the salary, and adds the indicator with the panel terms', async () => {
     useChartStore.getState().setEquityCompare({ time: T0, discount: 10 });
     renderWithQuery(<EquityComparePanel />);

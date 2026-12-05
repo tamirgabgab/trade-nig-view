@@ -129,6 +129,7 @@ export function useEquityCompareChart(
       minPrice: result.min_price,
       vest: result.vest_time === null ? null : barAt(times, result.vest_time),
       capital: barAt(times, result.capital_time),
+      sale: settings.sale_time === null ? null : barAt(times, settings.sale_time),
       levels,
     };
   }, [result, settings, indexOf, times, at]);
@@ -209,7 +210,7 @@ export function useEquityCompareChart(
       const bar = index === null ? undefined : bars[index];
       if (event.button !== 0 || bar === undefined) return;
       event.stopPropagation();
-      useChartStore.getState().setEquityCompare({ time: barSeconds(bar.time) });
+      useChartStore.getState().setEquityCompare({ time: barSeconds(bar.time), sale_time: null });
       done();
     };
     const onKey = (event: KeyboardEvent) => {

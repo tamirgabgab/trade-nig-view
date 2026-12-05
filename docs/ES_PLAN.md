@@ -322,7 +322,7 @@ The design below is kept for the record only; ES3c builds the $t_0$ sweep engine
 | ES2 | **The employer's stock and the Equity tab's frame:**<ul><li>Picking the ESPP and RSU symbols.</li><li>The badges on the chart and watchlist.</li><li>The salary inputs.</li><li>The guide entries.</li></ul> Done 2026-12-05 (ADR 0107). | S–M | Sonnet 5.5, high |
 | ES3a | **Employee equity on the chart:**<ul><li>The `espp_price` indicator: the rolling lookback price, four sources, the tinted band, the RSU's 30-day reference line as an option.</li><li>The Equity compare panel: one day picked on the chart; Regular, ESPP and RSU; per share or the same amount; gross and net; \$ / % / annual %.</li><li>The 102 tax per share (the ESPP's 24 months from the purchase or the offering start, the RSU's from the grant), the RSU's vesting option, the break-even of $p$ % and the RSU's $q$ %.</li><li>The markers on the chart, the pane and the card.</li></ul>The full harness; the learn page and the guide. | L | Opus 5.5, high |
 | ES3b | ~~Many tickers~~: **dropped** (user's decision, 2026-12-05); its $t_0$ engine moved to ES3c. | — | — |
-| ES3c | **The sweep:** the Sweep tab: $t_0$, the holding $H$ or the sale day, $m$ and $V$ stepped (default every 5 trading days); one parameter → a histogram with the metric's line and the statistics, two → a heatmap; a click opens a case; the employer's two stocks with a selector; up to 20,000 cases a ticker in the background job; it builds the sweep engine (ES3b's, dropped). | M–L | Opus 5.5, high |
+| ES3c | **The sweep:** the Sweep tab: $t_0$, the holding $H$ or the sale day, $m$ and $V$ stepped (default every 5 trading days); one parameter → a histogram with the metric's line and the statistics, two → a heatmap; a click opens a case; the employer's two stocks with a selector; up to 20,000 cases a ticker in the background job; it builds the sweep engine (ES3b's, dropped). Done 2026-12-05 (ADR 0111). | M–L | Opus 5.5, high |
 | ES3 | **ESPP:**<ul><li>Offerings over history, the lookback price, contributions, the \$25,000 limit, the leftover cash.</li><li>The lots.</li><li>The 102 and 3(i) tax.</li><li>The sale rules (quick sale, at 24 months, hold).</li><li>A table per lot and a summary: net ₪, the tax, the effective rate, against the index.</li></ul>Golden scalar model and properties. | L | Opus 5.5, high |
 | ES4 | **RSU:**<ul><li>Grants, vesting with cliff and frequency, refreshers.</li><li>The lots.</li><li>The 102 split and the early-sale rule.</li><li>Sell at vest against each lot's 24 months against hold.</li></ul>The same harness. | L | Opus 5.5, high |
 | ES5 | **Worlds and the plan:**<ul><li>History and simulated worlds of the stock and the dollar.</li><li>The concentration risk.</li><li>"Diversify" against "hold" with bands.</li><li>The proceeds into the Market plan and Withdraw.</li><li>Background jobs with progress.</li></ul> | L | Opus 5.5, high |
@@ -460,6 +460,18 @@ old helpers, and follows the 2-decimal rule (CLAUDE.md §5); text the backend wr
 | ES3b (the Tickers tab) | Dropped: different stocks are not a continuous axis like the purchase or sale day; the sweep on the employer's stock is what matters. |
 | Its engine | The $t_0$ sweep moves to ES3c, which builds it. |
 | Many tickers in ES3c | Only the employer's ESPP and RSU stocks, with a selector when they differ; no list or watchlist. |
+
+### Answers (2026-12-05, before ES3c)
+| Question | Answer |
+|---|---|
+| Splitting the round | No: the whole of ES3c in one session. |
+| Where the results go | A panel under the chart, in the backtest results' row (B2); the fields stay in the panel's Sweep tab, and a case moves the chart. |
+| Overlapping cases | The count and one line: neighbouring cases overlap, about $K$ periods that do not ($K$ = the purchase range over $H$). |
+| The bars | Always daily (1D), whatever the chart's interval; a case opens on the chart's interval. |
+| The first sweep | Every purchase day of the last 5 years, every 5 trading days, sold after $H$ = 24 months; the ESPP's net advantage. |
+| The range of $H$ | 1 to 48 months, by 1. |
+| Saving | With the chart's layout, in the Equity compare panel's object (the settings; the results are computed again). |
+| Starting a run | A Run button: a background job with progress and Cancel; a result whose fields changed is marked stale. |
 
 ### Answers (2026-12-05, before ES2)
 | Question | Answer |

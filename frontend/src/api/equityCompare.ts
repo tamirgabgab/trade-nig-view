@@ -1,13 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { apiPost, isRecord, type Schemas } from './client.ts';
+import { sanitizeSweep, SWEEP_DEFAULTS, type EquitySweep } from './equitySweep.ts';
 
 /**
  * The chart's Equity compare panel (ES3a, ADR 0109): a regular buyer, an ESPP buyer and an RSU
  * holder from one bar t0. The settings are the layout's `equity_compare` as the backend names it
  * (snake_case: the same object goes to the layout and, with the chart's symbol, to the endpoint).
  */
-export type EquityCompare = Schemas['EquityCompareSettings'] & { time: number | null };
+export type EquityCompare = Omit<Schemas['EquityCompareSettings'], 'sale_time' | 'sweep'> & {
+  time: number | null;
+  /** The sweep's case on the chart (ES3c): its sale bar, a "Sale" line and the card read there. */
+  sale_time: number | null;
+  sweep: EquitySweep;
+};
 export type EquityCompareResult = Schemas['EquityCompareResponse'];
 export type EquitySource = EquityCompare['source'];
 
@@ -20,6 +26,8 @@ export const EQUITY_SOURCES: readonly { id: EquitySource; label: string }[] = [
 
 export const EQUITY_COMPARE_DEFAULTS: EquityCompare = {
   time: null,
+  sale_time: null,
+  sweep: SWEEP_DEFAULTS,
   discount: 15,
   lookback_months: 6,
   source: 'close',
@@ -70,7 +78,9 @@ export function sanitizeEquityCompare(value: unknown): EquityCompare | null {
     const v = value[key];
     const bounds = (EQUITY_BOUNDS as Record<string, readonly [number, number]>)[key];
     const options = ENUMS[key as keyof EquityCompare];
-    if (key === 'time') out[key] = typeof v === 'number' && v >= 0 ? v : null;
+    if (key === 'time' || key === 'sale_time') {
+      out[key] = typeof v === 'number' && v >= 0 ? v : null;
+    } else if (key === 'sweep') out[key] = sanitizeSweep(v);
     else if (bounds !== undefined) {
       out[key] = typeof v === 'number' && v >= bounds[0] && v <= bounds[1] ? v : fallback;
     } else if (options !== undefined) out[key] = options.includes(v as string) ? v : fallback;
@@ -90,14 +100,9 @@ export interface EquityCompareQuery {
   settings: EquityCompare & { time: number };
 }
 
-export function equityCompareBody(q: EquityCompareQuery): Schemas['EquityCompareRequest'] {
-  const s = q.settings;
+/** The terms the comparison and the sweep share (`EquityTermsRequest`). */
+export function equityTerms(s: EquityCompare) {
   return {
-    symbol: q.symbol,
-    interval: q.interval as Schemas['EquityCompareRequest']['interval'],
-    adjusted: q.adjusted,
-    extended: q.extended,
-    time: s.time,
     discount: s.discount,
     lookback_months: s.lookback_months,
     source: s.source,
@@ -109,6 +114,48 @@ export function equityCompareBody(q: EquityCompareQuery): Schemas['EquityCompare
     amount: s.same_amount ? s.amount : null,
     p: s.p,
     q: s.q,
+  };
+}
+
+export function equityCompareBody(q: EquityCompareQuery): Schemas['EquityCompareRequest'] {
+  return {
+    symbol: q.symbol,
+    interval: q.interval as Schemas['EquityCompareRequest']['interval'],
+    adjusted: q.adjusted,
+    extended: q.extended,
+    time: q.settings.time,
+    ...equityTerms(q.settings),
+  };
+}
+
+/** The Sweep tab's request (ES3c), always on the daily bars, of the employer's other stock if
+ *  picked. A term a swept parameter replaces is left at a constant (a case shown on the chart
+ *  sets it), so the request, and the results' freshness, follow only what the sweep reads. */
+export function equitySweepBody(
+  symbol: string,
+  adjusted: boolean,
+  s: EquityCompare,
+): Schemas['EquitySweepRequest'] {
+  const w = s.sweep;
+  const swept = (p: string) => w.x.param === p || w.y?.param === p;
+  const terms = equityTerms(s);
+  const sale = swept('holding') || swept('sale') ? null : w.sale;
+  const held = !swept('holding') && !swept('sale') && sale === null;
+  return {
+    symbol: w.symbol ?? symbol,
+    adjusted,
+    time: swept('t0') ? null : s.time,
+    ...terms,
+    marginal_rate: swept('marginal') ? EQUITY_COMPARE_DEFAULTS.marginal_rate : terms.marginal_rate,
+    vesting_months: swept('vesting') ? null : terms.vesting_months,
+    // The break-even's p and q are the card's, not the sweep's.
+    p: EQUITY_COMPARE_DEFAULTS.p,
+    q: EQUITY_COMPARE_DEFAULTS.q,
+    sweep: {
+      ...w,
+      sale,
+      holding_months: held ? w.holding_months : SWEEP_DEFAULTS.holding_months,
+    },
   };
 }
 

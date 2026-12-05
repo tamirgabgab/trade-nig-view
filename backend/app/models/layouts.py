@@ -99,6 +99,42 @@ class VisibleRange(BaseModel):
 EsppSource = Literal["close", "open", "hl2", "oc2"]
 
 
+SweepParam = Literal["t0", "holding", "sale", "marginal", "vesting"]
+SweepUnit = Literal["trading", "calendar", "months"]
+SweepMetric = Literal[
+    "espp_vs_regular", "rsu_vs_regular", "net_regular", "net_espp", "net_rsu", "annual_regular",
+    "annual_espp", "money_regular", "money_espp", "money_rsu", "winner",
+]  # fmt: skip
+
+
+class SweepAxisSettings(BaseModel):
+    """One swept parameter's range (ES3c): dates as UTC epoch seconds (null: the default, the
+    last 5 years to the last bar), months, or a fraction for the marginal rate."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    param: SweepParam = "t0"
+    start: float | None = None
+    stop: float | None = None
+    step: float = Field(default=5, gt=0, le=10_000)
+    unit: SweepUnit = "trading"
+
+
+class EquitySweepSettings(BaseModel):
+    """The Equity compare panel's Sweep tab (ES3c): one or two axes, the sale and the metric."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    x: SweepAxisSettings = Field(default_factory=SweepAxisSettings)
+    y: SweepAxisSettings | None = None
+    holding_months: int = Field(default=24, ge=1, le=120)
+    #: One sale day for every purchase (UTC epoch seconds); null: the same holding.
+    sale: int | None = Field(default=None, ge=0)
+    metric: SweepMetric = "espp_vs_regular"
+    #: The employer's other stock (ES2), swept instead of the chart's symbol; null: the chart's.
+    symbol: str | None = Field(default=None, max_length=20)
+
+
 class EquityCompareSettings(BaseModel):
     """The chart's Equity compare panel (ES3a, ADR 0109): t0, its terms and what it shows.
     Rates and p, q are fractions; every field has its default, so a partial state is read."""
@@ -126,6 +162,9 @@ class EquityCompareSettings(BaseModel):
     show_regular: bool = True
     show_espp: bool = True
     show_rsu: bool = True
+    #: The sweep's case shown on the chart: its sale bar (a "Sale" line, the card read there).
+    sale_time: int | None = Field(default=None, ge=0)
+    sweep: EquitySweepSettings = Field(default_factory=EquitySweepSettings)
 
 
 class LayoutChart(BaseModel):

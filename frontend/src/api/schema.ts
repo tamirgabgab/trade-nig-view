@@ -1037,6 +1037,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/equity-sweep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Equity Sweep
+         * @description Every case at once.
+         */
+        post: operations["equity_sweep_api_planner_equity_sweep_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/equity-sweep/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Equity Sweep Job
+         * @description The sweep in the background (``/planner/jobs``).
+         */
+        post: operations["equity_sweep_job_api_planner_equity_sweep_job_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/equity-sweep/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Equity Sweep Job Result
+         * @description A background run's result, or its error as ``/planner/equity-sweep`` would give it.
+         */
+        get: operations["equity_sweep_job_result_api_planner_equity_sweep_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/run": {
         parameters: {
             query?: never;
@@ -5075,29 +5135,11 @@ export interface components {
         EquityCompareRequest: {
             /** Symbol */
             symbol: string;
-            /** @default 1D */
-            interval: components["schemas"]["Interval"];
             /**
              * Adjusted
              * @default true
              */
             adjusted: boolean;
-            /**
-             * Until
-             * @description Replay cursor: no bar after it
-             */
-            until?: string | null;
-            /**
-             * Extended
-             * @description On the extended-hours bars, like the chart
-             * @default false
-             */
-            extended: boolean;
-            /**
-             * Time
-             * @description t0: the first bar at or after it (UTC epoch seconds) is the purchase
-             */
-            time: number;
             /**
              * Discount
              * @description %
@@ -5162,6 +5204,24 @@ export interface components {
              * @default 1
              */
             q: number;
+            /** @default 1D */
+            interval: components["schemas"]["Interval"];
+            /**
+             * Until
+             * @description Replay cursor: no bar after it
+             */
+            until?: string | null;
+            /**
+             * Extended
+             * @description On the extended-hours bars, like the chart
+             * @default false
+             */
+            extended: boolean;
+            /**
+             * Time
+             * @description t0: the first bar at or after it (UTC epoch seconds) is the purchase
+             */
+            time: number;
         };
         /** EquityCompareResponse */
         EquityCompareResponse: {
@@ -5340,6 +5400,167 @@ export interface components {
              * @default true
              */
             show_rsu: boolean;
+            /** Sale Time */
+            sale_time?: number | null;
+            sweep?: components["schemas"]["EquitySweepSettings"];
+        };
+        /** EquitySweepRequest */
+        EquitySweepRequest: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Adjusted
+             * @default true
+             */
+            adjusted: boolean;
+            /**
+             * Discount
+             * @description %
+             * @default 15
+             */
+            discount: number;
+            /**
+             * Lookback Months
+             * @default 6
+             */
+            lookback_months: number;
+            /**
+             * Source
+             * @default close
+             * @enum {string}
+             */
+            source: "close" | "open" | "hl2" | "oc2";
+            /**
+             * Rsu Source
+             * @default close
+             * @enum {string}
+             */
+            rsu_source: "close" | "open" | "hl2" | "oc2";
+            /**
+             * Capital Rate
+             * @description A fraction
+             * @default 0.25
+             */
+            capital_rate: number;
+            /**
+             * Marginal Rate
+             * @description A fraction
+             * @default 0.47
+             */
+            marginal_rate: number;
+            /**
+             * Start
+             * @description Where the ESPP's 24 months start
+             * @default purchase
+             * @enum {string}
+             */
+            start: "purchase" | "offering";
+            /**
+             * Vesting Months
+             * @description The RSU lot vests V months after t0; null: none
+             */
+            vesting_months?: number | null;
+            /**
+             * Amount
+             * @description The same amount for each; null: per share
+             */
+            amount?: number | null;
+            /**
+             * P
+             * @description Break-even return, a fraction
+             * @default 0
+             */
+            p: number;
+            /**
+             * Q
+             * @description RSU kept share of A, a fraction
+             * @default 1
+             */
+            q: number;
+            /**
+             * Time
+             * @description t0 when it is not swept (UTC epoch seconds)
+             */
+            time?: number | null;
+            sweep?: components["schemas"]["EquitySweepSettings"];
+        };
+        /** EquitySweepResponse */
+        EquitySweepResponse: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Metric
+             * @enum {string}
+             */
+            metric: "espp_vs_regular" | "rsu_vs_regular" | "net_regular" | "net_espp" | "net_rsu" | "annual_regular" | "annual_espp" | "money_regular" | "money_espp" | "money_rsu" | "winner";
+            /**
+             * X Param
+             * @enum {string}
+             */
+            x_param: "t0" | "holding" | "sale" | "marginal" | "vesting";
+            /** Y Param */
+            y_param: ("t0" | "holding" | "sale" | "marginal" | "vesting") | null;
+            /**
+             * X
+             * @description The x axis's values (dates as the bars' times)
+             */
+            x: number[];
+            /**
+             * Y
+             * @description The y axis's values; empty with one parameter
+             */
+            y: number[];
+            /**
+             * T0
+             * @description Per case (x-major): the purchase bar's time
+             */
+            t0: number[];
+            /**
+             * Sale
+             * @description Per case: the sale bar's time
+             */
+            sale: number[];
+            /**
+             * Value
+             * @description Per case: the metric; null: skipped
+             */
+            value: (number | null)[];
+            stats: components["schemas"]["SweepStatsResponse"];
+            /**
+             * Edges
+             * @description The histogram's bin edges (winner: 0, 0.5, 1)
+             */
+            edges: number[];
+            /**
+             * Counts
+             * @description Its counts (winner: the regular, the ESPP buyer)
+             */
+            counts: number[];
+            /** Verified */
+            verified: boolean;
+        };
+        /**
+         * EquitySweepSettings
+         * @description The Equity compare panel's Sweep tab (ES3c): one or two axes, the sale and the metric.
+         */
+        EquitySweepSettings: {
+            x?: components["schemas"]["SweepAxisSettings"];
+            y?: components["schemas"]["SweepAxisSettings"] | null;
+            /**
+             * Holding Months
+             * @default 24
+             */
+            holding_months: number;
+            /** Sale */
+            sale?: number | null;
+            /**
+             * Metric
+             * @default espp_vs_regular
+             * @enum {string}
+             */
+            metric: "espp_vs_regular" | "rsu_vs_regular" | "net_regular" | "net_espp" | "net_rsu" | "annual_regular" | "annual_espp" | "money_regular" | "money_espp" | "money_rsu" | "winner";
+            /** Symbol */
+            symbol?: string | null;
         };
         /** EvaluationOut */
         EvaluationOut: {
@@ -12830,6 +13051,34 @@ export interface components {
             /** Target Pct */
             target_pct: number;
         };
+        /**
+         * SweepAxisSettings
+         * @description One swept parameter's range (ES3c): dates as UTC epoch seconds (null: the default, the
+         *     last 5 years to the last bar), months, or a fraction for the marginal rate.
+         */
+        SweepAxisSettings: {
+            /**
+             * Param
+             * @default t0
+             * @enum {string}
+             */
+            param: "t0" | "holding" | "sale" | "marginal" | "vesting";
+            /** Start */
+            start?: number | null;
+            /** Stop */
+            stop?: number | null;
+            /**
+             * Step
+             * @default 5
+             */
+            step: number;
+            /**
+             * Unit
+             * @default trading
+             * @enum {string}
+             */
+            unit: "trading" | "calendar" | "months";
+        };
         /** SweepRequest */
         SweepRequest: {
             /** Symbol */
@@ -12926,6 +13175,44 @@ export interface components {
             deflated_sharpe: number | null;
             /** @description The best cell, saved as an idea */
             idea: components["schemas"]["IdeaOut"] | null;
+        };
+        /** SweepStatsResponse */
+        SweepStatsResponse: {
+            /**
+             * Count
+             * @description The cases computed
+             */
+            count: number;
+            /**
+             * Skipped
+             * @description The cases that could not be (counted, not shown)
+             */
+            skipped: number;
+            /** Median */
+            median: number | null;
+            /** Mean */
+            mean: number | null;
+            /** P10 */
+            p10: number | null;
+            /** P90 */
+            p90: number | null;
+            /**
+             * Worst
+             * @description The worst case's index
+             */
+            worst: number | null;
+            /** Best */
+            best: number | null;
+            /**
+             * Above Zero
+             * @description The share of the cases above 0, a fraction
+             */
+            above_zero: number | null;
+            /**
+             * Independent
+             * @description About this many purchase periods do not overlap (t0 swept, H fixed)
+             */
+            independent: number | null;
         };
         /**
          * SymbolEvidence
@@ -17135,6 +17422,101 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    equity_sweep_api_planner_equity_sweep_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EquitySweepRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EquitySweepResponse"];
+                };
+            };
+            /** @description Too many cases, an empty axis, or no purchase day */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    equity_sweep_job_api_planner_equity_sweep_job_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EquitySweepRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    equity_sweep_job_result_api_planner_equity_sweep_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EquitySweepResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

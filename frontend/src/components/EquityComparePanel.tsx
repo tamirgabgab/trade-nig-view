@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import {
   EQUITY_BOUNDS,
+  EQUITY_COMPARE_DEFAULTS,
   EQUITY_SOURCES,
   type EquityCompare,
   type EquityCompareResult,
@@ -14,10 +15,13 @@ import { barSeconds } from '../chart/visibleRange.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useEquityStore, yearSalary } from '../store/equityStore.ts';
+import { useEquitySweepStore } from '../store/equitySweepStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { Button } from './Button.tsx';
 import { DateField } from './DateField.tsx';
 import { EmptyState } from './EmptyState.tsx';
+import { day } from './equitySweepCase.ts';
+import { EquitySweepTab } from './EquitySweepTab.tsx';
 import { format } from './formatNumber.ts';
 import styles from './ForecastPanel.module.css';
 import { addIndicator } from './indicatorActions.ts';
@@ -26,8 +30,6 @@ import { SegmentedControl } from './SegmentedControl.tsx';
 import { useChartCurrency } from './useChartCurrency.ts';
 import { EQUITY_LABELS, UNIT_LABELS, useChartEquityCompare } from './useEquityCompareChart.ts';
 import { useWorkspaceStore } from '../store/workspaceStore.ts';
-
-const day = (seconds: number) => new Date(seconds * 1000).toISOString().slice(0, 10);
 
 /**
  * The Equity compare tab (ES3a, ADR 0109): a regular buyer, an ESPP buyer and an RSU holder from
@@ -48,6 +50,29 @@ export function EquityComparePanel() {
   // The chart's comparison (one query key): the chart draws it, the panel shows its card.
   const time = s?.time ?? null;
   const compare = useChartEquityCompare(useWorkspaceStore((w) => w.active)).query;
+  const tab = useEquitySweepStore((st) => st.tab);
+  const setTab = useEquitySweepStore((st) => st.setTab);
+  const tabs = (
+    <div className={styles.section}>
+      <SegmentedControl
+        label="Equity compare view"
+        options={[
+          { value: 'compare', label: 'Compare' },
+          { value: 'sweep', label: 'Sweep' },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+    </div>
+  );
+  if (tab === 'sweep') {
+    return (
+      <div className={styles.panel}>
+        {tabs}
+        <EquitySweepTab settings={s ?? EQUITY_COMPARE_DEFAULTS} />
+      </div>
+    );
+  }
 
   const pick = (
     <div className={styles.section}>
@@ -90,6 +115,7 @@ export function EquityComparePanel() {
   if (s === null || s.time === null) {
     return (
       <>
+        {tabs}
         {pick}
         <EmptyState icon={<Crosshair size={20} />}>
           Pick the purchase day on the chart: a regular buyer, an ESPP buyer and an RSU holder from
@@ -159,13 +185,14 @@ export function EquityComparePanel() {
 
   return (
     <div className={styles.panel}>
+      {tabs}
       {pick}
       <div className={styles.settings}>
         <DateField
           label="Purchase day"
           value={day(s.time)}
           onChange={(value) => {
-            if (value !== '') set({ time: barSeconds(value) });
+            if (value !== '') set({ time: barSeconds(value), sale_time: null });
           }}
         />
         <label className={styles.field}>
@@ -326,7 +353,11 @@ export function EquityComparePanel() {
         result={compare.data ?? null}
         error={compare.error?.message ?? null}
         settings={s}
-        at={bars?.[hoverIndex ?? bars.length - 1]?.time}
+        at={
+          hoverIndex === null && s.sale_time !== null
+            ? s.sale_time
+            : bars?.[hoverIndex ?? bars.length - 1]?.time
+        }
         currency={currency}
       />
       <p className={`${styles.note} ${styles.section}`}>
@@ -349,7 +380,8 @@ function EquityCard({
   result: EquityCompareResult | null;
   error: string | null;
   settings: EquityCompare;
-  /** The bar under the crosshair, else the chart's last (a replay's cursor). */
+  /** The bar under the crosshair, else a sweep case's sale (ES3c), else the chart's last (a
+   *  replay's cursor). */
   at: string | number | undefined;
   currency: string | undefined;
 }) {

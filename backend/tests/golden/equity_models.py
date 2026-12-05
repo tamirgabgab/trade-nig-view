@@ -9,10 +9,12 @@ from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 
 NAN = float("nan")
+#: Epoch arithmetic instead of ``fromtimestamp``/``timestamp``, which Windows refuses before 1970.
+EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
 
 def _months_back(t: int, months: int) -> int:
-    when = datetime.fromtimestamp(t, UTC)
+    when = EPOCH + timedelta(seconds=t)
     index = when.year * 12 + (when.month - 1) - months
     year, month = divmod(index, 12)
     month += 1
@@ -20,7 +22,7 @@ def _months_back(t: int, months: int) -> int:
     back = datetime(year, month, day, tzinfo=UTC) + timedelta(
         hours=when.hour, minutes=when.minute, seconds=when.second
     )
-    return int(back.timestamp())
+    return (back - EPOCH) // timedelta(seconds=1)
 
 
 def golden_espp_price(

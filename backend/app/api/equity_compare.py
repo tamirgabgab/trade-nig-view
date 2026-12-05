@@ -31,15 +31,11 @@ class EquityCompareError(ChartLabError):
     code = "equity_compare_unavailable"
 
 
-class EquityCompareRequest(BaseModel):
+class EquityTermsRequest(BaseModel):
+    """The symbol and the panel's terms, shared by the comparison and the sweep."""
+
     symbol: Annotated[str, Field(min_length=1, max_length=20)]
-    interval: Interval = Interval.D1
     adjusted: bool = True
-    until: date | None = Field(default=None, description="Replay cursor: no bar after it")
-    extended: bool = Field(default=False, description="On the extended-hours bars, like the chart")
-    time: int = Field(
-        ge=0, description="t0: the first bar at or after it (UTC epoch seconds) is the purchase"
-    )
     discount: float = Field(default=15.0, ge=0, le=50, description="%")
     lookback_months: int = Field(default=6, ge=1, le=60)
     source: EsppSource = "close"
@@ -57,6 +53,37 @@ class EquityCompareRequest(BaseModel):
     )
     p: float = Field(default=0.0, ge=-0.5, le=5.0, description="Break-even return, a fraction")
     q: float = Field(default=1.0, ge=0, le=10.0, description="RSU kept share of A, a fraction")
+
+    def terms(self) -> Terms:
+        return Terms(
+            capital_rate=self.capital_rate,
+            marginal_rate=self.marginal_rate,
+            start=self.start,
+            lookback_months=self.lookback_months,
+            vesting_months=self.vesting_months,
+            amount=self.amount,
+            p=self.p,
+            q=self.q,
+        )
+
+    def espp_params(self) -> dict[str, object]:
+        """``espp_price``'s parameters, the RSU line on."""
+        return {
+            "discount": self.discount,
+            "lookback_months": self.lookback_months,
+            "source": self.source,
+            "rsu_line": True,
+            "rsu_source": self.rsu_source,
+        }
+
+
+class EquityCompareRequest(EquityTermsRequest):
+    interval: Interval = Interval.D1
+    until: date | None = Field(default=None, description="Replay cursor: no bar after it")
+    extended: bool = Field(default=False, description="On the extended-hours bars, like the chart")
+    time: int = Field(
+        ge=0, description="t0: the first bar at or after it (UTC epoch seconds) is the purchase"
+    )
 
 
 class BuyerResponse(BaseModel):
@@ -174,14 +201,7 @@ def compare_equity(
 
     frame = bars(body.interval, body.extended)
     daily = None if body.interval == Interval.D1 else bars(Interval.D1)
-    params = {
-        "discount": body.discount,
-        "lookback_months": body.lookback_months,
-        "source": body.source,
-        "rsu_line": True,
-        "rsu_source": body.rsu_source,
-    }
-    out = CATALOG["espp_price"].run(frame, params, daily)
+    out = CATALOG["espp_price"].run(frame, body.espp_params(), daily)
     i0 = int(np.searchsorted(frame.time, body.time, side="left"))
     if i0 >= len(frame):
         raise EquityCompareError("No bar at or after the purchase day")
@@ -196,15 +216,5 @@ def compare_equity(
     lookback_start = int(espp_price.add_months(frame.time[i0 : i0 + 1], -body.lookback_months)[0])
     j = int(np.searchsorted(frame.time, lookback_start, side="right")) - 1
     m = j if source[j] < source[i0] else i0
-    terms = Terms(
-        capital_rate=body.capital_rate,
-        marginal_rate=body.marginal_rate,
-        start=body.start,
-        lookback_months=body.lookback_months,
-        vesting_months=body.vesting_months,
-        amount=body.amount,
-        p=body.p,
-        q=body.q,
-    )
-    result = equity_compare(frame.time, source, i0, e0, a if np.isfinite(a) else None, terms)
+    result = equity_compare(frame.time, source, i0, e0, a if np.isfinite(a) else None, body.terms())
     return _response(result, lookback_start, int(frame.time[m]), float(source[m]))

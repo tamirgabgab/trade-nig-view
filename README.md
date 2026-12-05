@@ -190,7 +190,10 @@ user's machine.
 - Employee equity on the chart (ES3a): the `espp_price` indicator (the rolling lookback price with the
   discount, and the RSU's 30-day line), and the Equity compare panel: a purchase day picked on the chart, a regular
   buyer, an ESPP buyer and an RSU holder side by side, gross and net under section 102 (not yet verified), with the
-  break-evens, the Buy, Vest and Capital track lines on the chart and a gain pane below it.
+  break-evens, the Buy, Vest and Capital track lines on the chart and a gain pane below it. Its Sweep tab (ES3c)
+  steps the purchase day, the holding or the sale day, the marginal rate or the vesting (one or two at once) in
+  the background, and shows the cases under the chart: their statistics, a histogram, a line or a heatmap, and
+  any case on the chart.
 - Synthetic `SYN:` symbols: scenarios, the CBS dwelling index, parametric draws (Student-t, jumps, GARCH) and
   shuffled copies of real symbols.
 
