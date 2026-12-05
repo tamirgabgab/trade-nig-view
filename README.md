@@ -53,7 +53,7 @@ user's machine.
 - **Crypto**: BTC, ETH and SOL against the dollar on UTC days, every day of the week; daily bars from Yahoo, intraday
   bars and the live price (the quotes' midpoint) from Alpaca's crypto data, seconds charts from the quotes, the
   spread by hour, and live tiles first on the Markets page.
-- **42 indicators**, picked in a dialog of groups, favourites and recently used, with a preview of each on the
+- **43 indicators**, picked in a dialog of groups, favourites and recently used, with a preview of each on the
   chart's last bars; each verified like a DUT: a scalar golden model on every bar, TA-Lib where it applies, and
   property tests including no lookahead.
 - 20+ drawing tools (trend lines, Fibonacci, channels, ranges, XABCD and head-and-shoulders patterns, a trade plan),

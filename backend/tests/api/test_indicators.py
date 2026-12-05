@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import get_args
 
@@ -74,7 +74,7 @@ def test_lists_ma_types_with_display_names(client: TestClient) -> None:
     by_id = {item["id"]: item for item in client.get("/api/indicators").json()}
     # calendar (C0), donchian (B7a), opening_range and forecast (B7b), order_flow (E10),
     # auction_volume (E7), news (E9)
-    assert len(by_id) == 42
+    assert len(by_id) == 43
     ma_type = by_id["ma"]["params"][0]
     assert ma_type["name"] == "ma_type"
     assert ma_type["type"] == "enum"
@@ -442,3 +442,26 @@ def test_the_calendar_takes_the_symbols_exchange(e2e_client: TestClient) -> None
     assert body["params"] == {"calendar": "auto", "zone": "auto"}  # as asked: "By exchange"
     by_time = dict(zip(body["time"], body["outputs"]["trading_day"], strict=True))
     assert by_time["2024-01-02"] == 1  # NYSE: Jan 1 is a holiday, so Jan 2 is the first
+
+
+def test_espp_rsu_line_reads_the_daily_bars_on_hourly_bars(e2e_client: TestClient) -> None:
+    """On 1h the RSU line is the mean of the 30 daily closes before each bar's day (the symbol's
+    daily bars, not the hourly ones grouped by day)."""
+    daily = e2e_client.get("/api/bars", params={"symbol": "AAPL"}).json()["bars"]
+    bars = e2e_client.get("/api/bars", params={"symbol": "AAPL", "interval": "1h"}).json()["bars"]
+    body = e2e_client.post(
+        "/api/indicators/compute",
+        json={"symbol": "AAPL", "interval": "1h", "id": "espp_price", "params": {"rsu_line": True}},
+    ).json()
+    assert body["lookback"] == 10**9
+    days = [date.fromisoformat(b["time"]) for b in daily]
+    checked = 0
+    for bar, value in zip(bars, body["outputs"]["rsu"], strict=True):
+        day = datetime.fromtimestamp(bar["time"], UTC).date()
+        before = [b["close"] for b, d in zip(daily, days, strict=True) if d < day]
+        if len(before) < 30:
+            assert value is None
+            continue
+        assert value == pytest.approx(sum(before[-30:]) / 30, rel=1e-12)
+        checked += 1
+    assert checked > 0
