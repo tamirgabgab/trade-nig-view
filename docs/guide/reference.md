@@ -250,18 +250,18 @@ dialog says under the table. `Esc` also cancels a drawing in progress.
 | Every view | `?` | Show keyboard shortcuts |
 | Every view | `Alt+Shift+1–5` | Go to Chart, Markets, Sectors, Planner or Agents |
 | Every view | `Alt+←` | Back: the place before, or close the open dialog |
+| Every view | `Ctrl+S` | Save the layout |
+| Every view | `Esc` | Close a dialog, panel or menu |
 | Chart | `A–Z` | Search a symbol (start typing a ticker) |
 | Chart | `/` | Add an indicator |
 | Chart | `F` | Star the highlighted indicator (in the indicators list) |
 | Chart | `Alt+S` | Copy the chart image |
-| Chart | `Ctrl+S` | Save the layout |
 | Chart | `Alt+R` | Reset the chart view |
 | Chart | `Alt+1–4` | Make chart 1 to 4 of the grid the active one |
 | Chart | `Alt+A` | Create an alert |
 | Chart | `Shift+→` | Next bar in a bar replay |
 | Chart | `Ctrl+Z` | Undo the last chart change |
 | Chart | `Ctrl+Y` `Ctrl+Shift+Z` | Redo |
-| Chart | `Esc` | Close a dialog, panel or menu |
 | Lists and menus | `↑` `↓` | Move the selection |
 | Lists and menus | `Enter` | Pick the selected item |
 | Lists and menus | `Tab` | Move to the next control |

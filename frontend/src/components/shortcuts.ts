@@ -20,6 +20,8 @@ export const SHORTCUT_SECTIONS: { title: string; shortcuts: Shortcut[] }[] = [
         action: 'Go to Chart, Markets, Sectors, Planner or Agents',
       },
       { keys: ['Alt+←'], action: 'Back: the place before, or close the open dialog' },
+      { keys: ['Ctrl+S'], action: 'Save the layout' },
+      { keys: ['Esc'], action: 'Close a dialog, panel or menu' },
     ],
   },
   {
@@ -29,14 +31,12 @@ export const SHORTCUT_SECTIONS: { title: string; shortcuts: Shortcut[] }[] = [
       { keys: ['/'], action: 'Add an indicator' },
       { keys: ['F'], action: 'Star the highlighted indicator (in the indicators list)' },
       { keys: ['Alt+S'], action: 'Copy the chart image' },
-      { keys: ['Ctrl+S'], action: 'Save the layout' },
       { keys: ['Alt+R'], action: 'Reset the chart view' },
       { keys: ['Alt+1–4'], action: 'Make chart 1 to 4 of the grid the active one' },
       { keys: ['Alt+A'], action: 'Create an alert' },
       { keys: ['Shift+→'], action: 'Next bar in a bar replay' },
       { keys: ['Ctrl+Z'], action: 'Undo the last chart change' },
       { keys: ['Ctrl+Y', 'Ctrl+Shift+Z'], action: 'Redo' },
-      { keys: ['Esc'], action: 'Close a dialog, panel or menu' },
     ],
   },
   {
