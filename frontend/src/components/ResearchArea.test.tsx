@@ -163,7 +163,7 @@ describe('ResearchArea', () => {
       await screen.findByRole('textbox', { name: 'Your goal' }),
       'Fewer trades, smaller drawdowns',
     );
-    await user.selectOptions(screen.getByLabelText('Ideas'), '4');
+    await user.selectOptions(screen.getByLabelText('Number of ideas'), '4');
     await user.click(screen.getByRole('button', { name: 'Propose ideas' }));
 
     const card = await screen.findByRole('region', { name: 'Idea: RSI 10' });

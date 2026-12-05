@@ -185,7 +185,7 @@ describe('the Evaluate tabs of the results panel', () => {
     expect(panel).toHaveTextContent(
       'Deflated Sharpe 62.00% after 9 configurations of these rules tried on AAPL',
     );
-    expect(panel).toHaveTextContent('Saved as the idea “M, swept” in the Research area.');
+    expect(panel).toHaveTextContent('Saved as the idea “M, swept” in Ideas.');
     expect(posted).toEqual(['/api/evaluate/sweep']);
 
     useStrategyStore.getState().showWalk(WALK);

@@ -99,7 +99,7 @@ export function ResearchArea({ onUse }: { onUse: UseIdea }) {
               onEffort={setEffort}
             />
             <label className={f.field}>
-              Ideas
+              Number of ideas
               <select
                 value={count}
                 onChange={(event) => {
