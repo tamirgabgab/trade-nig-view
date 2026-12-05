@@ -70,7 +70,7 @@
 
 .tick {
   fill: var(--color-text-muted);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .end {
@@ -100,7 +100,7 @@
   flex-direction: column;
   justify-content: space-between;
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   text-align: right;
 }
 
@@ -131,7 +131,7 @@
   display: flex;
   justify-content: space-between;
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .extremes {
@@ -148,7 +148,7 @@
   background: transparent;
   color: var(--color-text);
   font: inherit;
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   text-align: left;
   cursor: pointer;
 }
@@ -164,6 +164,6 @@
 
 .caption {
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   text-align: left;
 }
