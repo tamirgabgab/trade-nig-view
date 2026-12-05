@@ -29,6 +29,7 @@ import { MinuteIntervalMenu } from './MinuteIntervalMenu.tsx';
 import { LayoutMenu } from './LayoutMenu.tsx';
 import { useFullscreen } from './useFullscreen.ts';
 import { HealthBadge } from './HealthBadge.tsx';
+import { RunStatus } from './RunStatus.tsx';
 import { SnapshotMenu } from './SnapshotMenu.tsx';
 import { StructureMenu } from './StructureMenu.tsx';
 import styles from './Toolbar.module.css';
@@ -150,6 +151,7 @@ export function TopToolbar({ className }: TopToolbarProps) {
       )}
       <span className={styles.spacer} />
       {/* On every view (UX5): the backend's state is not the chart's. */}
+      <RunStatus />
       <HealthBadge />
       {chart && <ChartLayoutMenu />}
       {chart && <LayoutMenu />}

@@ -480,7 +480,7 @@ describe('PlannerCompare', () => {
   });
 });
 
-describe('PlannerCompare with a rate and inflation scenario', () => {
+describe('PlannerCompare with a rate path', () => {
   it('runs the plan without it too, and shows both beside the scenario’s path', async () => {
     const user = userEvent.setup();
     const sent: unknown[] = [];
@@ -515,7 +515,7 @@ describe('PlannerCompare with a rate and inflation scenario', () => {
       expect(compare).toBeEnabled();
     });
     await user.click(compare);
-    const table = await screen.findByRole('table', { name: 'With and without the scenario' });
+    const table = await screen.findByRole('table', { name: 'With and without the rate path' });
     expect(sent).toEqual([{ steps: [{ month: 0, rate_pct: 4.5, inflation_pct: 2.5 }] }, null]);
     expect(within(table).getByText('Apartment minus market').closest('tr')).toHaveTextContent(
       'Apartment minus market−₪400,000.00−₪150,000.00',
@@ -554,9 +554,9 @@ describe('PlannerCompare with a rate and inflation scenario', () => {
     });
     await user.click(compare);
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Without the rate and inflation scenario: The historical CPI is used from 1994 on',
+      'Without the rate path: The historical CPI is used from 1994 on',
     );
     expect(screen.getByRole('heading', { name: 'Breakeven rates' })).toBeVisible();
-    expect(screen.queryByRole('table', { name: 'With and without the scenario' })).toBeNull();
+    expect(screen.queryByRole('table', { name: 'With and without the rate path' })).toBeNull();
   });
 });

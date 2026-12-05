@@ -1,5 +1,6 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
 
 import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -144,6 +145,23 @@ describe('ResearchPage', () => {
     const threeYears = within(young).getAllByRole('cell')[5];
     expect(threeYears).toHaveTextContent('—');
     expect(threeYears).toHaveAttribute('title', 'NEW 3Y: its history does not reach back that far');
+  });
+
+  it("opens on a sector from Markets: Returns, the sector's row open and focused (UX6)", async () => {
+    stub();
+    Element.prototype.scrollIntoView = vi.fn();
+    render(<ResearchPage className={undefined} />);
+    await userEvent.setup().click(await screen.findByRole('tab', { name: 'Correlation' }));
+    act(() => {
+      useUiStore.getState().openSector('Information Technology');
+    });
+    expect(screen.getByRole('tab', { name: 'Returns' })).toHaveAttribute('aria-selected', 'true');
+    const open = await screen.findByRole('button', { name: /Information Technology/ });
+    await waitFor(() => {
+      expect(open).toHaveFocus();
+    });
+    expect(open).toHaveAttribute('aria-expanded', 'true');
+    expect(useUiStore.getState().sectorFocus).toBeNull();
   });
 
   it('says that Tel Aviv is set against its index by price', async () => {

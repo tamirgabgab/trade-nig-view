@@ -137,10 +137,13 @@ export function parseBackfill(body: unknown): BackfillStatus {
 export const BACKFILL_KEY = ['backfill'] as const;
 
 /** The table: every 5 s while something downloads, every 30 s otherwise. */
+export const fetchBackfill = ({ signal }: { signal: AbortSignal }) =>
+  apiGet('/backfill', parseBackfill, { signal });
+
 export function useBackfill() {
   return useQuery({
     queryKey: BACKFILL_KEY,
-    queryFn: ({ signal }) => apiGet('/backfill', parseBackfill, { signal }),
+    queryFn: fetchBackfill,
     refetchInterval: (query) => {
       const status = query.state.data;
       return status !== undefined && (status.running || status.current !== null) ? 5000 : 30_000;

@@ -22,7 +22,7 @@ export function MarketMap({
   period: string;
   onPeriod: (period: string) => void;
   onChart: (symbol: string) => void;
-  onResearch: () => void;
+  onResearch: (sector: string) => void;
 }) {
   const full = HEAT_FULL[period] ?? 0.3;
   const day = period === '1D';

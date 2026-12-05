@@ -76,7 +76,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
   const [status, setStatus] = useState<'idle' | 'running' | 'studying' | 'simulating'>('idle');
   const running = status !== 'idle';
   // Both phases run for seconds: in the background, with their progress (M8).
-  const job = useJob();
+  const job = useJob('planner:withdraw', 'Withdraw', 'withdraw');
   // What was run, with the rule it was run under: a later edit must not relabel it. One study
   // at a time beside the plan: the starts of history, or simulated worlds.
   const [shown, setShown] = useState<{

@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 
 import { errorText } from '../api/client.ts';
 import {
@@ -13,6 +13,7 @@ import { heat, points, signedPercent, trendText } from './format.ts';
 import { SectorDot } from './SectorDot.tsx';
 import styles from './Research.module.css';
 import { datesIn } from '../components/calendar.ts';
+import { useUiStore } from '../store/uiStore.ts';
 
 const BASIS_WORD: Record<Basis, string> = { total: 'total return', price: 'price return' };
 
@@ -110,6 +111,18 @@ export function SectorReturns({
   const query = useSectorReturns(basis, TREND_WINDOW);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const data = query.data;
+  // A sector's link from Markets (UX6): its row opened, scrolled to and focused, once.
+  const focus = useUiStore((s) => s.sectorFocus);
+  const table = useRef<HTMLTableElement>(null);
+  const found = data?.groups.some((g) => g.name === focus) === true;
+  if (focus !== null && found && !open.has(focus)) setOpen(new Set(open).add(focus));
+  useEffect(() => {
+    if (focus === null || data === undefined) return;
+    const row = table.current?.querySelector<HTMLElement>(`[data-sector="${CSS.escape(focus)}"]`);
+    row?.scrollIntoView({ block: 'start' });
+    row?.querySelector('button')?.focus({ preventScroll: true });
+    useUiStore.setState({ sectorFocus: null });
+  }, [focus, data]);
   if (query.isError) {
     return (
       <p className={styles.error} role="alert">
@@ -162,7 +175,7 @@ export function SectorReturns({
           quality tab.
         </p>
       )}
-      <table className={styles.table} aria-label="Returns by sector">
+      <table ref={table} className={styles.table} aria-label="Returns by sector">
         <thead>
           <tr>
             <th scope="col">Sector</th>
@@ -201,7 +214,7 @@ export function SectorReturns({
             const relativeBasis: Basis = group.priceOnly ? 'price' : basis;
             return (
               <Fragment key={group.name}>
-                <tr className={styles.sector}>
+                <tr className={styles.sector} data-sector={group.name}>
                   <th scope="row">
                     <button
                       type="button"

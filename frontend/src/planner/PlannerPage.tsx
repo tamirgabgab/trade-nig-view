@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { PageHeader } from '../components/PageHeader.tsx';
 import settings from '../components/SettingsDialog.module.css';
 import { usePlannerStore } from '../store/plannerStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import styles from './Planner.module.css';
 import { PlannerCompare } from './PlannerCompare.tsx';
 import { PlannerHome } from './PlannerHome.tsx';
@@ -15,6 +16,7 @@ const TABS = [
   ['compare', 'Compare'],
   ['withdraw', 'Withdraw'],
 ] as const;
+type Tab = (typeof TABS)[number][0];
 /** Each tab's section of the user guide, for the `?`. */
 const GUIDE = {
   market: 'guide-planner#market',
@@ -28,7 +30,19 @@ const GUIDE = {
  * on its own tab. All stay mounted, so a tab keeps its results while another one is looked at.
  */
 export function PlannerPage({ className }: { className: string | undefined }) {
-  const [tab, setTab] = useState<(typeof TABS)[number][0]>('market');
+  const [tab, setTab] = useState<Tab>('market');
+  // Opened on a tab from elsewhere (UX6: a run's Show; UX7: an error's field).
+  const go = useUiStore((s) => s.pageGo);
+  const [took, setTook] = useState(0);
+  if (go !== null && go.view === 'planner' && go.seq !== took) {
+    setTook(go.seq);
+    const id = TABS.find(([each]) => each === go.tab)?.[0];
+    if (id !== undefined) setTab(id);
+  }
+  // The tab on screen, so a run's "done" is not toasted where it is seen.
+  useEffect(() => {
+    useUiStore.getState().setPageTab('planner', tab);
+  }, [tab]);
   // The results of a tab belong to the forms they were run with: another option on screen, or a
   // loaded scenario, starts the two tabs again.
   const forms = usePlannerStore((s) => `${s.slot}:${String(s.loads)}`);

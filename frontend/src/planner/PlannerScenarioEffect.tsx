@@ -37,7 +37,7 @@ export function PlannerScenarioEffect({
         With and without the rate path
       </h2>
       <PlannerTable
-        label="With and without the scenario"
+        label="With and without the rate path"
         columns={[
           ['Result', (row: Row) => row[0]],
           ['With the scenario', (row: Row) => shekels(row[1])],

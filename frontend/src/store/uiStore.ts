@@ -120,6 +120,15 @@ export interface UiState {
   /** Where Agents goes next (UX6): a tab and a model there; consumed by the tab that opens. */
   agentsGo: AgentsGo | null;
   openAgents: (go: Omit<AgentsGo, 'seq'>) => void;
+  /** Each page's tab on screen (UX6): a run's "done" is not toasted where it is seen. */
+  pageTabs: Partial<Record<View, string>>;
+  setPageTab: (view: View, tab: string) => void;
+  /** A page and the tab it opens on next (UX6: a run's Show, an error's field). */
+  pageGo: { seq: number; view: View; tab: string } | null;
+  openPage: (view: View, tab: string) => void;
+  /** The tab Settings opens on next (a backfill's Show: Data). */
+  settingsTab: { seq: number; tab: string } | null;
+  openSettingsOn: (tab: string) => void;
   /** The sector Sectors › Returns opens and scrolls to (UX6), consumed once shown. */
   sectorFocus: string | null;
   openSector: (sector: string) => void;
@@ -249,8 +258,24 @@ export const useUiStore = create<UiState>()((set) => ({
   openAgents: (go) => {
     set((s) => ({ agentsGo: { ...go, seq: (s.agentsGo?.seq ?? 0) + 1 }, view: 'agents' }));
   },
+  pageTabs: {},
+  setPageTab: (view, tab) => {
+    set((s) => (s.pageTabs[view] === tab ? s : { pageTabs: { ...s.pageTabs, [view]: tab } }));
+  },
+  pageGo: null,
+  openPage: (view, tab) => {
+    set((s) => ({ pageGo: { seq: (s.pageGo?.seq ?? 0) + 1, view, tab }, view }));
+  },
+  settingsTab: null,
+  openSettingsOn: (tab) => {
+    set((s) => ({ settingsTab: { seq: (s.settingsTab?.seq ?? 0) + 1, tab }, modal: 'settings' }));
+  },
   sectorFocus: null,
   openSector: (sector) => {
-    set({ sectorFocus: sector, view: 'research' });
+    set((s) => ({
+      sectorFocus: sector,
+      pageGo: { seq: (s.pageGo?.seq ?? 0) + 1, view: 'research', tab: 'returns' },
+      view: 'research',
+    }));
   },
 }));

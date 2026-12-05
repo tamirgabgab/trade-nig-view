@@ -30,6 +30,14 @@ export function SettingsDialog() {
   const closeModal = useUiStore((s) => s.closeModal);
   const settings = useSettingsStore();
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('chart');
+  // Opened on a tab (a backfill's Show, UX6).
+  const wanted = useUiStore((s) => s.settingsTab);
+  const [took, setTook] = useState(0);
+  if (wanted !== null && wanted.seq !== took) {
+    setTook(wanted.seq);
+    const id = TABS.find(([each]) => each === wanted.tab)?.[0];
+    if (id !== undefined) setTab(id);
+  }
   const { shown, attrs, key } = usePresence(open ? true : null);
   if (shown === null) return null;
   const theme = readChartTheme();

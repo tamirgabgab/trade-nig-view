@@ -45,6 +45,14 @@ const BASES: [Basis, string][] = [
  */
 export function ResearchPage({ className }: { className: string | undefined }) {
   const [tab, setTab] = useState<Tab>('returns');
+  // Opened on a tab from elsewhere (UX6: a sector's link from Markets opens Returns).
+  const go = useUiStore((s) => s.pageGo);
+  const [took, setTook] = useState(0);
+  if (go !== null && go.view === 'research' && go.seq !== took) {
+    setTook(go.seq);
+    const id = TABS.find(([each]) => each === go.tab)?.[0];
+    if (id !== undefined) setTab(id);
+  }
   const [basis, setBasis] = useState<Basis>('total');
   const [symbol, setSymbol] = useState<string | null>(null);
   // "See the sectors by their ETFs": the rotation map on its default set, started again.

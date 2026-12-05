@@ -90,7 +90,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
   const taxes = both && linked(same, both);
   const [status, setStatus] = useState<Status>('idle');
   // A thousand worlds take seconds: in the background, with their progress (M8).
-  const job = useJob();
+  const job = useJob('planner:compare', 'Compare', 'compare');
   const [scenario, setScenario] = useState<ScenarioResult | null>(null);
   // With a rate and inflation scenario: the comparison without it, and the scenario's path.
   const [effect, setEffect] = useState<ScenarioEffect | null>(null);
