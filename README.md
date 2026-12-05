@@ -201,6 +201,10 @@ user's machine.
 - The RSU over history and both plans together (ES4), on the Equity tab's ESPP, RSU and Together tabs: the same
   grant every year, vesting after a cliff every month, quarter or year, the grant's 30-day value as the work
   income after the 24 months, and both plans' lots taxed a year together, beside each plan's tax alone.
+- Both equity plans over many worlds (ES5), on the Equity tab's Worlds tab: every start of history or simulated
+  worlds of the stock, the index, the dollar and the CPI (block bootstrap or a model), keeping every lot against
+  selling each into the index, with P10 to P90 bands of the wealth and of the concentration in the employer's
+  stock, real or nominal; and the lots' money added to the Market plan as deposits, on to Withdraw.
 - Synthetic `SYN:` symbols: scenarios, the CBS dwelling index, parametric draws (Student-t, jumps, GARCH) and
   shuffled copies of real symbols.
 

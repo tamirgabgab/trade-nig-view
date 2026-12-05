@@ -846,6 +846,8 @@ capital gain, everything work income on a sale before the trustee period).
   engine taxed a year over all the lots, which ES4's RSU joins (2026-12-05, ADR 0113)
 - [x] ES4 — RSU: grants, vesting, refreshers, lots, the 102 split, sell at vest against hold; both plans' lots
   taxed together on the Equity tab's ESPP, RSU and Together tabs (2026-12-05, ADR 0114)
-- [ ] ES5 — Worlds, the concentration risk, and the proceeds into the Market plan and Withdraw
+- [x] ES5 — Worlds, the concentration risk, and the proceeds into the Market plan and Withdraw: every start of
+  history or simulated worlds (block bootstrap or a model), hold against diversify with P10 to P90 bands, and the
+  lots' money as the Market plan's deposits (2026-12-05, ADR 0115)
 - [ ] ES6 — Learn pages, the guide and a review of the phase
 - [ ] ES7 — Later: the rules checked against the primary sources (a script on the user's machine), `verified=True`
