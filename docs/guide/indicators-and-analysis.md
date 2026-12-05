@@ -147,6 +147,7 @@ How much traded, and on which side. Volume confirms or questions a move; it does
 Reference prices that traders watch: previous highs and lows, the day's first range, swing points, and the
 calendar.
 
+- [Price](learn:price): one field of the bar (open, high, low, close or an average) as a line.
 - [Previous High/Low/Close](learn:previous-hlc) of the day, week or month.
 - [Pivot Points High/Low](learn:pivots): swing highs and lows, drawn once they are confirmed some bars later.
 - [Opening Range](learn:opening-range): the high and low of the session's first minutes (intraday, regular hours).

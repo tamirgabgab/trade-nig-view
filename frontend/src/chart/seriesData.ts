@@ -3,6 +3,7 @@
  * the math is unit-testable without a canvas.
  */
 import type { Bar } from '../api/bars.ts';
+import type { LineSource } from './chartTypes.ts';
 import { toZoneSeconds } from './timeZone.ts';
 
 /** 'YYYY-MM-DD' (daily and longer) or display-zone seconds (intraday, see `chartTimes`). */
@@ -186,13 +187,19 @@ export function compareLine(
   chart: readonly ChartTime[],
   bars: readonly Bar[],
   timeZone: string,
+  field: LineSource = 'close',
 ): LinePoint[] {
   const shown = new Set(chart);
-  return toLine(bars, chartTimes(bars, timeZone)).filter((p) => shown.has(p.time));
+  return toLine(bars, chartTimes(bars, timeZone), field).filter((p) => shown.has(p.time));
 }
 
-export function toLine(bars: readonly Bar[], times: readonly ChartTime[]): LinePoint[] {
-  return bars.map((bar, i) => ({ time: times[i] ?? '', value: bar.close }));
+/** One field of each bar (the close by default) as a line. */
+export function toLine(
+  bars: readonly Bar[],
+  times: readonly ChartTime[],
+  field: LineSource = 'close',
+): LinePoint[] {
+  return bars.map((bar, i) => ({ time: times[i] ?? '', value: bar[field] }));
 }
 
 /** An indicator output aligned with the bars: null (warm-up) becomes a whitespace point. */

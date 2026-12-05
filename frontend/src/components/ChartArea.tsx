@@ -24,7 +24,7 @@ import {
 } from '../api/spread.ts';
 import { isSynthetic, PLACEHOLDER_PREFIX } from '../api/synthetic.ts';
 import { SIGNAL_KINDS } from '../api/strategies.ts';
-import { transformFor } from '../chart/chartTypes.ts';
+import { drawsLine, transformFor } from '../chart/chartTypes.ts';
 import { useGaps } from '../api/analysis.ts';
 import {
   EQUITY_GROUP,
@@ -150,6 +150,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   const symbol = useChartSetting(slot, 'symbol');
   const interval = useChartSetting(slot, 'interval');
   const chartType = useChartSetting(slot, 'chartType');
+  const lineSource = useChartSetting(slot, 'lineSource');
   const scaleMode = useChartSetting(slot, 'scaleMode');
   const autoScale = useChartSetting(slot, 'autoScale');
   const adjusted = useChartSetting(slot, 'adjusted');
@@ -1199,7 +1200,11 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
         )}
         {(!small || linesOpen) && (
           <>
-            <CompareLegend compare={compared} time={bars[hoverIndex ?? bars.length - 1]?.time} />
+            <CompareLegend
+              compare={compared}
+              time={bars[hoverIndex ?? bars.length - 1]?.time}
+              field={drawsLine(chartType) ? lineSource : 'close'}
+            />
             <IndicatorLegend
               views={priceViews}
               hoverIndex={hoverIndex}
@@ -1305,6 +1310,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
         display={display}
         timeZone={timeZone}
         chartType={chartType}
+        lineSource={lineSource}
         scaleMode={scaleMode}
         autoScale={autoScale}
         focus={focus}

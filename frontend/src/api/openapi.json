@@ -19443,6 +19443,18 @@
             ],
             "title": "Chart Type"
           },
+          "line_source": {
+            "type": "string",
+            "enum": [
+              "open",
+              "high",
+              "low",
+              "close"
+            ],
+            "title": "Line Source",
+            "description": "The bar field a Line or Area chart and its compares draw",
+            "default": "close"
+          },
           "scale_mode": {
             "type": "string",
             "enum": [

@@ -1,4 +1,11 @@
-import { isChartType, isScaleMode, type ChartType, type ScaleMode } from '../chart/chartTypes.ts';
+import {
+  isChartType,
+  isLineSource,
+  isScaleMode,
+  type ChartType,
+  type LineSource,
+  type ScaleMode,
+} from '../chart/chartTypes.ts';
 import {
   sanitizePersisted as sanitizeIndicators,
   type IndicatorInstance,
@@ -21,6 +28,7 @@ export interface ChartLayout {
   symbol: string;
   interval: Interval;
   chartType: ChartType;
+  lineSource: LineSource;
   scaleMode: ScaleMode;
   autoScale: boolean;
   adjusted: boolean;
@@ -79,6 +87,7 @@ function chartBody(state: ChartLayout): Record<string, unknown> {
     symbol: state.symbol,
     interval: state.interval,
     chart_type: state.chartType,
+    line_source: state.lineSource,
     scale_mode: state.scaleMode,
     auto_scale: state.autoScale,
     adjusted: state.adjusted,
@@ -153,6 +162,7 @@ function parseChart(body: Record<string, unknown>): ChartLayout {
     symbol: text(body['symbol']),
     interval: isInterval(interval) ? interval : '1D',
     chartType: isChartType(chartType) ? chartType : 'candles',
+    lineSource: isLineSource(body['line_source']) ? body['line_source'] : 'close',
     scaleMode: isScaleMode(scaleMode) ? scaleMode : 'normal',
     autoScale: body['auto_scale'] !== false,
     adjusted: body['adjusted'] !== false,

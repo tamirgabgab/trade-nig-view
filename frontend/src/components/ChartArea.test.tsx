@@ -801,6 +801,10 @@ describe('ChartArea', () => {
         useChartStore.getState().setChartType('line');
       });
       expect(liveEngine().chartTypes.at(-1)).toBe('line');
+      act(() => {
+        useChartStore.getState().setLineSource('high');
+      });
+      expect(liveEngine().lineSource).toBe('high');
       // Line is drawn from plain bars again (tests disable the cache, so they are refetched).
       await waitFor(() => {
         expect(requested.at(-1)).toBe('1D none -');

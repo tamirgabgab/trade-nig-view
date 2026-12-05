@@ -43,7 +43,8 @@ user's machine.
   now; `.\scripts\restore.ps1` puts one back and keeps the file it replaces.
 
 **Charting**
-- Candles, hollow, bars, line, area and Heikin Ashi; log and % scales; intervals from 1s to monthly (seconds built
+- Candles, hollow, bars, line, area and Heikin Ashi (a line or area of the open, high, low or close, its compared
+  symbols following it, ADR 0117); log and % scales; intervals from 1s to monthly (seconds built
   from the consolidated tape's trades, with a bid-ask spread pane), with extended hours for US stocks; compare up
   to three symbols; **up to four charts at once** (side by side, stacked or 2 × 2), each its own symbol, interval and
   indicators, with the crosshair and the time span synced by time; named layouts, several watchlists, undo/redo,
@@ -53,7 +54,7 @@ user's machine.
 - **Crypto**: BTC, ETH and SOL against the dollar on UTC days, every day of the week; daily bars from Yahoo, intraday
   bars and the live price (the quotes' midpoint) from Alpaca's crypto data, seconds charts from the quotes, the
   spread by hour, and live tiles first on the Markets page.
-- **43 indicators**, picked in a dialog of groups, favourites and recently used, with a preview of each on the
+- **44 indicators**, picked in a dialog of groups, favourites and recently used, with a preview of each on the
   chart's last bars; each verified like a DUT: a scalar golden model on every bar, TA-Lib where it applies, and
   property tests including no lookahead.
 - 20+ drawing tools (trend lines, Fibonacci, channels, ranges, XABCD and head-and-shoulders patterns, a trade plan),

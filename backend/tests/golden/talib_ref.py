@@ -52,6 +52,12 @@ class TaLib(Protocol):
     def MAX(self, real: FloatArray, timeperiod: int) -> FloatArray: ...  # noqa: N802
     def MIN(self, real: FloatArray, timeperiod: int) -> FloatArray: ...  # noqa: N802
     def STDDEV(self, real: FloatArray, timeperiod: int, nbdev: float) -> FloatArray: ...  # noqa: N802
+    def MEDPRICE(self, high: FloatArray, low: FloatArray) -> FloatArray: ...  # noqa: N802
+    def TYPPRICE(self, high: FloatArray, low: FloatArray, close: FloatArray) -> FloatArray: ...  # noqa: N802
+    def WCLPRICE(self, high: FloatArray, low: FloatArray, close: FloatArray) -> FloatArray: ...  # noqa: N802
+    def AVGPRICE(  # noqa: N802
+        self, open: FloatArray, high: FloatArray, low: FloatArray, close: FloatArray
+    ) -> FloatArray: ...
 
 
 def load_talib() -> tuple[TaLib | None, str]:

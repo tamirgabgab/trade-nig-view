@@ -163,6 +163,7 @@ describe('layout sync', () => {
           symbol: 'NVDA',
           interval: '1W',
           chartType: 'line',
+          lineSource: 'high',
           scaleMode: 'log',
           autoScale: true,
           adjusted: true,
@@ -175,7 +176,7 @@ describe('layout sync', () => {
       ],
     });
     expect(currentLayout().charts).toMatchObject([
-      { symbol: 'NVDA', interval: '1W', chartType: 'line', compare: ['SPY'] },
+      { symbol: 'NVDA', interval: '1W', chartType: 'line', lineSource: 'high', compare: ['SPY'] },
     ]);
     expect(useIndicatorStore.getState().add('sma', {})).toBe('sma-8');
     expect(useLayoutStore.getState()).toMatchObject({ name: 'Swing', revision: 2 });

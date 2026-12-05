@@ -10,8 +10,10 @@ import {
 import {
   DEFAULT_CHART_TYPE,
   isChartType,
+  isLineSource,
   isScaleMode,
   type ChartType,
+  type LineSource,
   type ScaleMode,
 } from '../chart/chartTypes.ts';
 import { RANGE_INTERVAL, type RangeId } from '../chart/visibleRange.ts';
@@ -33,6 +35,8 @@ export interface ChartState {
   symbol: string;
   interval: Interval;
   chartType: ChartType;
+  /** The bar field a Line or Area chart and its compared symbols draw. */
+  lineSource: LineSource;
   scaleMode: ScaleMode;
   /** Price axis fits the visible bars (off after the user drags the axis). */
   autoScale: boolean;
@@ -56,6 +60,7 @@ export interface ChartState {
   setSymbol: (symbol: string) => void;
   setInterval: (interval: Interval) => void;
   setChartType: (chartType: ChartType) => void;
+  setLineSource: (lineSource: LineSource) => void;
   /** Toggle `%` or `log`; they are mutually exclusive, toggling the active one returns to normal. */
   toggleScaleMode: (mode: Exclude<ScaleMode, 'normal'>) => void;
   setAutoScale: (autoScale: boolean) => void;
@@ -72,6 +77,7 @@ export type ChartSettings = Pick<
   | 'symbol'
   | 'interval'
   | 'chartType'
+  | 'lineSource'
   | 'scaleMode'
   | 'autoScale'
   | 'adjusted'
@@ -110,6 +116,7 @@ export function sanitizePersisted(persisted: unknown): ChartSettings {
         : DEFAULT_SYMBOL,
     interval: isInterval(interval) ? interval : DEFAULT_INTERVAL,
     chartType: isChartType(chartType) ? chartType : DEFAULT_CHART_TYPE,
+    lineSource: isLineSource(record['lineSource']) ? record['lineSource'] : 'close',
     scaleMode: isScaleMode(scaleMode) ? scaleMode : 'normal',
     autoScale: record['autoScale'] !== false,
     adjusted: record['adjusted'] !== false,
@@ -126,6 +133,7 @@ export function chartSettings(state: ChartSettings): ChartSettings {
     symbol: state.symbol,
     interval: state.interval,
     chartType: state.chartType,
+    lineSource: state.lineSource,
     scaleMode: state.scaleMode,
     autoScale: state.autoScale,
     adjusted: state.adjusted,
@@ -147,6 +155,7 @@ export const useChartStore = create<ChartState>()(
       symbol: DEFAULT_SYMBOL,
       interval: DEFAULT_INTERVAL,
       chartType: DEFAULT_CHART_TYPE,
+      lineSource: 'close',
       scaleMode: 'normal',
       autoScale: true,
       adjusted: true,
@@ -195,6 +204,9 @@ export const useChartStore = create<ChartState>()(
       },
       setChartType: (chartType) => {
         set({ chartType });
+      },
+      setLineSource: (lineSource) => {
+        set({ lineSource });
       },
       toggleScaleMode: (mode) => {
         set((s) => ({ scaleMode: s.scaleMode === mode ? 'normal' : mode }));

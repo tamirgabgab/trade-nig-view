@@ -102,6 +102,17 @@ test('range buttons switch interval and chart types redraw', async ({ page }) =>
   await page.getByRole('menuitemradio', { name: 'Line' }).click();
   await page.mouse.move(0, 0);
   await expect(field(page, 'C')).toHaveText(price(last.close));
+
+  // The line's source: the highs, kept after a reload.
+  await page.getByRole('button', { name: /Chart type/ }).click();
+  await page.getByRole('menuitemradio', { name: 'Source: High' }).click();
+  await reload(page);
+  await page.getByRole('button', { name: 'Chart type: Line' }).click();
+  await expect(page.getByRole('menuitemradio', { name: 'Source: High' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await page.keyboard.press('Escape');
 });
 
 test('the minutes menu picks 15m bars built from 5m and notes how far back they go', async ({

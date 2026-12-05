@@ -88,7 +88,7 @@ test('the dialog: groups, a preview on the chart, favourites and the recently ad
   await page.keyboard.press('/');
   const dialog = page.getByRole('dialog', { name: 'Indicators' });
   const groups = dialog.getByRole('navigation', { name: 'Indicator groups' });
-  await expect(groups.getByRole('button', { name: /^All/ })).toContainText('43');
+  await expect(groups.getByRole('button', { name: /^All/ })).toContainText('44');
   await groups.getByRole('button', { name: /^Oscillators/ }).click();
   await dialog.getByRole('option', { name: /Relative Strength Index/ }).hover();
   const preview = dialog.getByRole('region', { name: 'Preview' });

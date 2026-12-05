@@ -44,6 +44,7 @@ V2_PAGES: set[str] = {
     "order-flow",
     "pivots",
     "previous-hlc",
+    "price",
     "rsi",
     "sma",
     "smma",

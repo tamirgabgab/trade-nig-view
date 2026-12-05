@@ -20,6 +20,25 @@ export function chartTypeLabel(type: ChartType): string {
   return CHART_TYPES.find((t) => t.id === type)?.label ?? type;
 }
 
+/** The bar field a Line or Area chart draws, and its compared symbols with it. */
+export const LINE_SOURCES = [
+  { id: 'open', label: 'Open' },
+  { id: 'high', label: 'High' },
+  { id: 'low', label: 'Low' },
+  { id: 'close', label: 'Close' },
+] as const;
+
+export type LineSource = (typeof LINE_SOURCES)[number]['id'];
+
+export function isLineSource(value: unknown): value is LineSource {
+  return typeof value === 'string' && LINE_SOURCES.some((s) => s.id === value);
+}
+
+/** Whether the chart type draws one field of the bar (its line source). */
+export function drawsLine(type: ChartType): boolean {
+  return type === 'line' || type === 'area';
+}
+
 /** `/api/bars?transform=` for a chart type: only Heikin Ashi rebuilds the bars themselves. */
 export type BarTransform = 'none' | 'heikin_ashi';
 

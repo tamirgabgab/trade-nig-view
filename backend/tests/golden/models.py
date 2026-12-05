@@ -836,3 +836,23 @@ def golden_dfa(
         ly = sum(b for _, b in logs) / len(logs)
         out.append(sum((a - lx) * (b - ly) for a, b in logs) / sum((a - lx) ** 2 for a, _ in logs))
     return out
+
+
+def golden_price(
+    o: Sequence[float], h: Sequence[float], low: Sequence[float], c: Sequence[float], source: str
+) -> list[float]:
+    """The bar's field, or the average of fields, bar by bar (Pine's built-in sources)."""
+    out: list[float] = []
+    for t in range(len(c)):
+        fields = {
+            "open": o[t],
+            "high": h[t],
+            "low": low[t],
+            "close": c[t],
+            "hl2": (h[t] + low[t]) / 2.0,
+            "hlc3": (h[t] + low[t] + c[t]) / 3.0,
+            "ohlc4": (o[t] + h[t] + low[t] + c[t]) / 4.0,
+            "hlcc4": (h[t] + low[t] + c[t] + c[t]) / 4.0,
+        }
+        out.append(fields[source])
+    return out

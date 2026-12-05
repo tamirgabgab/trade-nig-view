@@ -68,6 +68,7 @@ function saved(
     symbol: c.symbol,
     interval: c.interval,
     chartType: c.chartType,
+    lineSource: c.lineSource,
     scaleMode: c.scaleMode,
     autoScale: c.autoScale,
     adjusted: c.adjusted,

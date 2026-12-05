@@ -109,6 +109,7 @@ def test_delete(client: TestClient) -> None:
         ),
         ({"indicators": [{**BB, "pane_stretch": 0}]}, "validation_error"),
         ({"chart_type": "renko"}, "validation_error"),
+        ({"line_source": "hl2"}, "validation_error"),
         ({"interval": "7m"}, "validation_error"),
         ({"extra": 1}, "validation_error"),
         ({"compare": ["a", "b", "c", "d"]}, "validation_error"),
@@ -177,6 +178,11 @@ def test_the_equity_compare_panel_is_saved_with_the_chart(client: TestClient) ->
         15.0,
         True,
     )  # the fields not sent take their defaults
+
+
+def test_the_line_source_is_saved_with_the_chart(client: TestClient) -> None:
+    assert put(client, "L", 0).json()["charts"][0]["line_source"] == "close"  # older layouts
+    assert put(client, "L", 1, line_source="high").json()["charts"][0]["line_source"] == "high"
 
 
 def four_charts(client: TestClient) -> list[dict[str, Any]]:
