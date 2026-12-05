@@ -1,4 +1,4 @@
-r"""The employee's equity plans over many worlds (ES5, ADR 0115): hold against diversify, the
+r"""The employee's equity plans over many worlds (ES5, ADR 0116): hold against diversify, the
 concentration in the employer's stock, and the spread of both.
 
 A **realization** is one history the plans run on: each employer stock's daily bars, the index's,

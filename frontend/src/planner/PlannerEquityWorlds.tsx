@@ -68,7 +68,7 @@ function save(shown: Shown) {
 }
 
 /**
- * The Equity tab's Worlds (ES5, ADR 0115): both plans over every start of history or over
+ * The Equity tab's Worlds (ES5, ADR 0116): both plans over every start of history or over
  * simulated worlds, hold against diversify, and the concentration in the employer's stock; run
  * in the background (M8) with its progress and a way to stop it.
  */

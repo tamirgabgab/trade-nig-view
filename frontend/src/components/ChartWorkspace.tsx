@@ -1,10 +1,12 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type CSSProperties } from 'react';
 
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { usePanelWidthStore } from '../store/panelWidthStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { activateChart, GRID_CHARTS, useWorkspaceStore } from '../store/workspaceStore.ts';
 import { ChartArea } from './ChartArea.tsx';
+import { GridSplitter } from './GridSplitter.tsx';
 import styles from './ChartWorkspace.module.css';
 import { altKey } from './keyTarget.ts';
 import { LazyBoundary } from './LazyBoundary.tsx';
@@ -30,6 +32,8 @@ interface ChartWorkspaceProps {
 /** The chart region (G9, ADR 0085): one to four charts in a grid, the active one framed. */
 export function ChartWorkspace({ className }: ChartWorkspaceProps) {
   const grid = useWorkspaceStore((s) => s.grid);
+  const columns = usePanelWidthStore((s) => s.columns);
+  const rows = usePanelWidthStore((s) => s.rows);
   // The active chart's: its drawings are the ones edited, its indicators the ones learnt.
   const symbol = useChartStore((s) => s.symbol);
   const views = useChartDataStore((s) => s.data?.views ?? NO_VIEWS);
@@ -46,10 +50,22 @@ export function ChartWorkspace({ className }: ChartWorkspaceProps) {
   return (
     <main id="chart-main" className={[styles.workspace, className].join(' ')} aria-label="Chart">
       {/* Under the planner: out of the Tab order (the learn drawer opens over the planner). */}
-      <div className={styles.grid} data-grid={grid} inert={covered}>
+      <div
+        className={styles.grid}
+        data-grid={grid}
+        inert={covered}
+        style={
+          {
+            '--split-x': `${String(columns / 10)}%`,
+            '--split-y': `${String(rows / 10)}%`,
+          } as CSSProperties
+        }
+      >
         {Array.from({ length: GRID_CHARTS[grid] }, (_, slot) => (
           <ChartArea key={slot} slot={slot} />
         ))}
+        {(grid === '1x2' || grid === '2x2') && <GridSplitter split="columns" />}
+        {(grid === '2x1' || grid === '2x2') && <GridSplitter split="rows" />}
       </div>
       {learn.shown !== null && (
         <LazyBoundary className={styles.drawerFailed}>

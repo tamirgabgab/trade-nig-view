@@ -26,6 +26,8 @@ export interface MenuItem {
   icon?: ReactNode;
   /** Draw a divider above this item. */
   divider?: boolean;
+  /** Shown but not selectable (Undo with nothing to undo): still focusable, as menus are. */
+  disabled?: boolean;
 }
 
 interface ActionMenuProps {
@@ -118,9 +120,11 @@ export function ActionMenu({
                 : 'menuitemcheckbox'
           }
           aria-checked={item.checked}
+          aria-disabled={item.disabled}
           tabIndex={index === active ? 0 : -1}
           className={[styles.item, item.divider ? styles.divider : ''].join(' ')}
           onClick={() => {
+            if (item.disabled === true) return;
             onClose(true);
             item.onSelect();
           }}

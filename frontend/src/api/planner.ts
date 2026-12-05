@@ -375,7 +375,7 @@ export function parseEquityWorlds(body: unknown): EquityWorlds {
   return body as unknown as EquityWorlds;
 }
 
-/** The Equity tab's Worlds (ES5, ADR 0115): every start of history or simulated worlds, hold
+/** The Equity tab's Worlds (ES5, ADR 0116): every start of history or simulated worlds, hold
  *  against diversify, in the background. */
 export const runEquityWorlds = (request: EquityWorldsRequest, watch?: JobWatch) =>
   runJob(

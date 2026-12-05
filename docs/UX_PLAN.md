@@ -266,3 +266,26 @@ Ideas folded; the anchor menu highlights the section in view.
 | — | Sticky table headers | **Every table that scrolls, by one rule**: the shared table style's `thead` sticks with an opaque background wherever the table is in a scrolling region. |
 | — | The drawdown band of the equity charts | **A separate, taller band** (about 25% of the height) with its own % scale and three ticks (0, the middle, the deepest); the strategy's drawdown filled, buy-and-hold's a line; one shared time axis with 4–6 dates (DD/MM/YYYY) by the width; the same component in every equity chart. |
 | — | Which V-23 leftovers go in | **All four**: a skeleton in the Indicators dialog instead of a blank 200 px box; the Data quality header on one line and the Relative strength summary once; a chart-grid icon that does not look like a checkbox; units in the column headers, not in each cell. |
+
+### Answers (2026-12-05, before UX11)
+Measured first (Playwright, offline E2E data, 800 px high): the page scrolls sideways at 850 px (the top bar is 103 px
+too wide: Layout, Settings and Snapshot are cut off); 960–1440 px do not overflow, but under 1440 px Undo, Redo and the
+theme button leave the bar with no way back to them from it (under 1160 px the shortcuts too, under 1120 px Alert and
+fullscreen); at 1024–1099 px the side panel floats over the chart and its price scale; in the 2×2 grid at 1280 px each
+chart is 430 × 363 px, and its legend takes 89–116 px (three or four lines) under a 96 px watermark; at 375 px the page
+scrolls 578 px sideways.
+
+| # | Question | Answer |
+|---|---|---|
+| — | What the compact legend shows | **One line: symbol · interval, the market dot, the close and the change**; the symbol's name, O/H/L, the sector line, Vol and the hints leave it; its tooltip names the symbol in full. |
+| — | When a chart's legend turns compact | **By the chart's own size**: narrower than 600 px or lower than 420 px (a ResizeObserver on each chart), whatever the grid. |
+| — | The watermark in a small chart | **Gone** (the same threshold); "Synthetic" stays, as a warning. |
+| — | The indicator lines over the price in a small chart | **Folded into one "N indicators" button** that opens them, per chart; the pane legends (RSI, MACD) stay one line, as they are. |
+| — | The active chart in a grid | **Compact like the others**; while the pointer is on a chart its line shows the bar under the crosshair: O H L C and the change (cut with … if it does not fit). The Data window has the rest. |
+| — | The "More" menu | **Everything that leaves the bar, in this order**: Alert · Undo, Redo · the theme, keyboard shortcuts, fullscreen · Copy image, Download PNG · Save layout, Rename…, Make a copy…, Open layout…; it shows on the chart under 1440 px with exactly what the width hides; **under 960 px** the layout's name and the snapshot button leave the bar too. Settings always stays in the bar. |
+| — | The side panel at 1024–1099 px | **Docked, at most 280 px** (a width dragged on a larger screen is capped there); it floats only under 1024 px. |
+| — | The phone (375 px) | **Out**: ChartLab runs on a Windows desktop; the top bar is checked down to 850 px; the phone is noted as unsupported. |
+
+Changed during the round (measured, 2026-12-05): with More added, the bar still overflowed at 1,280 and 960 px, so
+the snapshot button leaves the bar under 1,440 px (not 960), and Compare and Bar replay join More under 960 px,
+first in its list.

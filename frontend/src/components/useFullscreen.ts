@@ -11,3 +11,12 @@ function subscribe(onChange: () => void): () => void {
 export function useFullscreen(): boolean {
   return useSyncExternalStore(subscribe, () => document.fullscreenElement !== null);
 }
+
+/** Enter fullscreen, or leave it (the top bar's button and its More menu). */
+export function toggleFullscreen(): void {
+  void (
+    document.fullscreenElement !== null
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen()
+  ).catch(() => undefined);
+}

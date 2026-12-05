@@ -1,4 +1,4 @@
-"""``/api/planner/equity-worlds`` - the Equity tab's Worlds (ES5, ADR 0115): both plans over every
+"""``/api/planner/equity-worlds`` - the Equity tab's Worlds (ES5, ADR 0116): both plans over every
 start of history or over simulated worlds of the stock, the index, the dollar and the CPI, hold
 against diversify, and the concentration in the employer's stock (``app.planner.equity_worlds``),
 at once or in the background (``/planner/jobs``)."""

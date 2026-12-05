@@ -71,7 +71,7 @@ export interface RsuSettings {
   holdYears: number;
 }
 
-/** The Worlds view's settings (ES5, ADR 0115). */
+/** The Worlds view's settings (ES5, ADR 0116). */
 export interface WorldsSettings {
   /** Every start of history, or simulated worlds. */
   mode: WorldsMode;

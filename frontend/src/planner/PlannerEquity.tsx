@@ -40,7 +40,7 @@ function taxYears(now: number): (readonly [string, string])[] {
  * The Equity tab (ES2, ADR 0107): the employer's ESPP and RSU stocks, which the chart and the
  * watchlist mark, and the salary with its year's tax through ES1's engine; then the plans over
  * history, each alone or both taxed together (ES3 and ES4, ADRs 0113 and 0114), and both over
- * many worlds (ES5, ADR 0115).
+ * many worlds (ES5, ADR 0116).
  */
 export function PlannerEquity({ hidden }: { hidden: boolean }) {
   const now = new Date().getFullYear();

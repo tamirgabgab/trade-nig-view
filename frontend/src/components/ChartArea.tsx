@@ -1,4 +1,4 @@
-import { ChevronsRight, Pencil } from 'lucide-react';
+import { ChevronDown, ChevronRight, ChevronsRight, Pencil } from 'lucide-react';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import {
@@ -99,6 +99,8 @@ import { SyntheticBadge } from './SyntheticBadge.tsx';
 import { legendValues } from './legendValues.ts';
 import { presentLines } from './presentLines.ts';
 import { NARROW_QUERY } from './useMediaQuery.ts';
+import { useSmallChart } from './useSmallChart.ts';
+import { format, plural } from './formatNumber.ts';
 import { usePresence } from './usePresence.ts';
 import {
   joinChartSync,
@@ -435,7 +437,13 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   const info = symbols?.find((s) => s.symbol === shownSymbol);
   const unit = volumeUnit(info, shownInterval);
   const coin = info?.type === 'crypto';
-  const watermark = showWatermark ? `${info?.display ?? shownSymbol} · ${shownInterval}` : null;
+  // A small chart of a grid has a one-line legend and no watermark (UX11); one chart alone keeps
+  // its full legend whatever its size (the user's decision).
+  const [areaRef, smallBox] = useSmallChart();
+  const small = several && smallBox;
+  const [linesOpen, setLinesOpen] = useState(false);
+  const watermark =
+    showWatermark && !small ? `${info?.display ?? shownSymbol} · ${shownInterval}` : null;
   const display = useMemo(
     () => ({
       upColor,
@@ -975,6 +983,13 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   );
   // Oscillators get their own pane and a legend at its top; the rest are listed over the price.
   const priceViews = indicators.views.filter((view) => view.spec?.overlay !== false);
+  // A small chart folds the lines over the price into one button (UX11).
+  const folded = [
+    priceViews.length > 0 ? plural(priceViews.length, 'indicator') : '',
+    compared.length > 0 ? `${format(compared.length, 'count')} compared` : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
   const paneViews = indicators.views.filter((view) => view.spec?.overlay === false);
 
   // Replay: another symbol ends it; picking marks the bar under the pointer, a click starts there.
@@ -1079,6 +1094,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     // A click or focus in a chart makes it the active one; the pointer over it leads the
     // crosshair, a wheel or a drag on it the time span (G9).
     <div
+      ref={areaRef}
       className={several && active ? `${styles.area} ${styles.active}` : styles.area}
       role={several ? 'group' : undefined}
       aria-label={
@@ -1114,7 +1130,9 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
         />
       )}
       <LegendOHLC
-        title={info?.name ?? shownSymbol}
+        compact={small ? (hoverIndex === null ? 'close' : 'bar') : null}
+        name={info?.name}
+        title={small ? (info?.display ?? shownSymbol) : (info?.name ?? shownSymbol)}
         about={info ? symbolLine(info) : null}
         interval={shownInterval}
         exchange={info?.exchange ?? ''}
@@ -1128,23 +1146,29 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
           (isSynthetic(info) ? (
             <>
               <SyntheticBadge />
-              <IconButton
-                className={styles.legendAction}
-                label={`Edit ${info.display}`}
-                icon={<Pencil size={12} />}
-                onClick={() => {
-                  useUiStore.getState().openModal('synthetic', info.symbol);
-                }}
-              />
+              {!small && (
+                <IconButton
+                  className={styles.legendAction}
+                  label={`Edit ${info.display}`}
+                  icon={<Pencil size={12} />}
+                  onClick={() => {
+                    useUiStore.getState().openModal('synthetic', info.symbol);
+                  }}
+                />
+              )}
             </>
           ) : (
             <>
               <MarketStatus info={info} compact />
-              <HaltBadge symbol={info.symbol} full />
-              <EquityBadge symbol={info.symbol} />
-              <CorporateActionsBadge symbol={info.symbol} className={styles.legendAction} />
-              {hasNews(info) && !isSecondInterval(shownInterval) && (
-                <NewsToggle className={styles.legendAction} />
+              <HaltBadge symbol={info.symbol} full={!small} />
+              {!small && (
+                <>
+                  <EquityBadge symbol={info.symbol} />
+                  <CorporateActionsBadge symbol={info.symbol} className={styles.legendAction} />
+                  {hasNews(info) && !isSecondInterval(shownInterval) && (
+                    <NewsToggle className={styles.legendAction} />
+                  )}
+                </>
               )}
             </>
           ))
@@ -1156,14 +1180,35 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
             : null
         }
       >
-        <CompareLegend compare={compared} time={bars[hoverIndex ?? bars.length - 1]?.time} />
-        <IndicatorLegend
-          views={priceViews}
-          hoverIndex={hoverIndex}
-          barCount={bars.length}
-          decimals={decimals}
-        />
-        {data !== undefined && isIntraday(data.interval) && !isSynthetic(info) && (
+        {small && folded !== '' && (
+          <button
+            type="button"
+            className={`${styles.hintLink} ${styles.fold}`}
+            aria-expanded={linesOpen}
+            onClick={() => {
+              setLinesOpen(!linesOpen);
+            }}
+          >
+            {linesOpen ? (
+              <ChevronDown size={14} aria-hidden="true" />
+            ) : (
+              <ChevronRight size={14} aria-hidden="true" />
+            )}
+            {folded}
+          </button>
+        )}
+        {(!small || linesOpen) && (
+          <>
+            <CompareLegend compare={compared} time={bars[hoverIndex ?? bars.length - 1]?.time} />
+            <IndicatorLegend
+              views={priceViews}
+              hoverIndex={hoverIndex}
+              barCount={bars.length}
+              decimals={decimals}
+            />
+          </>
+        )}
+        {!small && data !== undefined && isIntraday(data.interval) && !isSynthetic(info) && (
           <p
             className={styles.hint}
             title={
@@ -1193,7 +1238,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
             </button>
           </p>
         )}
-        {data !== undefined && data.provisionalFrom !== null && (
+        {!small && data !== undefined && data.provisionalFrom !== null && (
           <p
             className={styles.hint}
             title={
@@ -1208,7 +1253,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
               : `${streamed ? 'Yahoo, live price IEX' : 'Yahoo'}), SIP is 15 min behind`}
           </p>
         )}
-        {firstRun && bars.length > 0 && (
+        {!small && firstRun && bars.length > 0 && (
           <p className={styles.hint}>
             Press <kbd>/</kbd> to add an indicator
           </p>

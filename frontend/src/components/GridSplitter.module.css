@@ -1,0 +1,75 @@
+/* A 5 px strip over the 1 px line between the grid's charts (2 px into each chart); the line lights up on hover, focus and
+   drag. */
+.columns,
+.rows {
+  position: absolute;
+  z-index: 5;
+  touch-action: none;
+}
+
+.columns {
+  top: 0;
+  bottom: 0;
+  left: calc(var(--split-x) - 2px);
+  width: 5px;
+  cursor: col-resize;
+}
+
+.rows {
+  right: 0;
+  left: 0;
+  top: calc(var(--split-y) - 2px);
+  height: 5px;
+  cursor: row-resize;
+}
+
+.columns::after,
+.rows::after {
+  position: absolute;
+  background: transparent;
+  content: '';
+  transition: background var(--duration-fast) var(--ease-out);
+}
+
+.columns::after {
+  top: 0;
+  bottom: 0;
+  left: 2px;
+  width: 1px;
+}
+
+.rows::after {
+  right: 0;
+  left: 0;
+  top: 2px;
+  height: 1px;
+}
+
+.columns:hover::after,
+.columns:active::after,
+.rows:hover::after,
+.rows:active::after {
+  background: var(--color-accent);
+}
+
+.columns:hover::after,
+.columns:active::after,
+.columns:focus-visible::after {
+  width: 2px;
+}
+
+.rows:hover::after,
+.rows:active::after,
+.rows:focus-visible::after {
+  height: 2px;
+}
+
+.columns:focus-visible,
+.rows:focus-visible {
+  outline: none;
+}
+
+.columns:focus-visible::after,
+.rows:focus-visible::after {
+  background: var(--color-focus);
+}

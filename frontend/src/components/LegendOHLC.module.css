@@ -57,3 +57,23 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* A small chart (UX11): one line, cut with … short of the price scale. */
+.compact {
+  max-width: calc(100% - 96px);
+}
+
+.oneLine {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.oneLine > * + * {
+  margin-left: var(--space-2);
+}
+
+/* Its tooltip names the symbol in full. */
+.compact .title {
+  pointer-events: auto;
+}

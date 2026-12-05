@@ -46,6 +46,15 @@ describe('ResizeHandle', () => {
     expect(usePanelWidthStore.getState().learn).toBe(PANEL_WIDTHS.learn.initial);
   });
 
+  it('drags from the width on screen when the layout caps the stored one', () => {
+    render(<ResizeHandle panel="sidebar" label="Resize the side panel" shown={280} />);
+    const handle = screen.getByRole('separator', { name: 'Resize the side panel' });
+    expect(handle).toHaveAttribute('aria-valuenow', '280');
+    fireEvent.pointerDown(handle, { clientX: 1000, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 990, pointerId: 1 });
+    expect(usePanelWidthStore.getState().sidebar).toBe(290);
+  });
+
   it('keeps the chart 360 px on a narrow window', () => {
     window.innerWidth = 1000;
     render(<ResizeHandle panel="learn" label="Resize the learn panel" />);
@@ -62,7 +71,15 @@ describe('panel widths from storage', () => {
       sidebar: PANEL_WIDTHS.sidebar.max,
       learn: PANEL_WIDTHS.learn.initial,
       results: PANEL_WIDTHS.results.initial,
+      columns: 500,
+      rows: 500,
     });
-    expect(sanitizePersisted(null)).toEqual({ sidebar: 320, learn: 580, results: 300 });
+    expect(sanitizePersisted(null)).toEqual({
+      sidebar: 320,
+      learn: 580,
+      results: 300,
+      columns: 500,
+      rows: 500,
+    });
   });
 });

@@ -1,4 +1,4 @@
-# ADR 0115 — Equity worlds: hold against diversify, the concentration, and the proceeds into the Market plan (ES5)
+# ADR 0116 — Equity worlds: hold against diversify, the concentration, and the proceeds into the Market plan (ES5)
 
 - Status: Accepted (2026-12-05).
 

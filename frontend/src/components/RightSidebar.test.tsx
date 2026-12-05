@@ -9,7 +9,7 @@ import { useUiStore } from '../store/uiStore.ts';
 import { QUOTES, renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
 import { RightSidebar } from './RightSidebar.tsx';
 
-/** Pretend the window is narrower than 1100 px (or not). Motion reduced: exits are instant. */
+/** Pretend the window is narrower than 1024 px (or not). Motion reduced: exits are instant. */
 function stubWindow(narrow: boolean) {
   vi.stubGlobal(
     'matchMedia',

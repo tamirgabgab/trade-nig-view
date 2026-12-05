@@ -4616,3 +4616,59 @@
   - הממצאים, ההמלצות והסבבים UX0 עד UX13 (עם מודל מומלץ לכל סבב) ב-`docs/UX_PLAN.md`, ו-Phase UX ב-ROADMAP.
   - הלוגו של TradingView: הרישיון מאפשר `attributionLogo: false` אם הייחוס והקישור מוצגים במקום אחר (Settings › About). זה דורש החלטה של המשתמש, שינוי של CLAUDE.md §7 ו-ADR שמחליף את ADR 0002.
 - **הבא:** תשובות המשתמש לשש השאלות של `docs/UX_PLAN.md`, ואז UX0 ו-UX1. הדמו של כל הסבבים בבת אחת.
+
+### 2026-12-04 — ‏UX0 (תיקונים מהירים והלוגו, ‏ADR 0101) ו-UX1 (מספרים שלמים בשדות)
+- **המסגרת:** לבקשת המשתמש, שני סבבים ב-session אחד. לפני המימוש נשאלו ארבע שאלות (הלוגו, המטבע של שדות הכסף, פסיקים בזמן ההקלדה, Calendar), והתשובות נרשמו ב-`docs/UX_PLAN.md` ("Answers").
+- **‏UX0:**
+  - ה-legend של pane:
+    - ב-`ChartEngine` ה-ResizeObserver מסתכל גם על ה-container, כך ש-pane שזז בלי לשנות גודל מעדכן את ה-legend שלו;
+    - ה-legends נחתכים בתוך שכבה עם `overflow: hidden`;
+    - בדיקה: "moves a pane legend when the chart shrinks".
+  - תמונות ה-Learn ברוחב ה-drawer.
+  - הריווח של Reviews.
+  - ‏Planner מתחת ל-900px: התוצאות מתחת לטופס.
+  - ה-Toast:
+    - עבר למעטפת של App (`position: fixed`, ‏z-index 70), ולכן מופיע מעל כל מסך;
+    - הוא קורא ל-`shown` כשהוא באמת על המסך, ובלשונית מוסתרת הוא מחכה ל-`visibilitychange`;
+    - הערת חשבון נרשמת כנקראה (`writeSeen`) רק אז, או כשנשלחה התראת דפדפן.
+  - ‏Calendar נשאר מעומעם ויוצא מסדר ה-Tab. ה-"Coming in…" שלו הוא `aria-description`.
+  - ה-sparklines בצבע ניטרלי.
+- **הלוגו (‏ADR 0101, מחליף את השורה של ADR 0002):**
+  - `attributionLogo: false`.
+  - ההודעה והקישור נמצאים בשלושה מקומות:
+    - ‏Settings › About (`AboutSettings.tsx`, ‏`attribution.ts`);
+    - הקישור "Charts by TradingView" בשורה התחתונה (מוסתר כשהשורה צרה מ-960px);
+    - קובץ `NOTICE` בשורש.
+  - ‏`CLAUDE.md` §7, ‏README, ‏`.ux-profile.md` ופרק הגרף במדריך עודכנו.
+- **‏UX1:**
+  - ל-`NumberInput` יש `kind` (‏money, ‏price, ‏percent, ‏count):
+    - הוא קובע `--number-width` לפי הערך הרחב ביותר של הסוג (`kindWidth`);
+    - כל מספר מיושר לימין ובלי spinner;
+    - ערך רחב מהשדה מוצג מקובץ, עם הספרות המובילות ו-ellipsis, והערך המלא ב-title. אין יותר נפילה שקטה לספרות בלי פסיקים;
+    - המדידה חוזרת ב-ResizeObserver.
+  - ‏`kind="money"` הוגדר על כל שדה כסף: ה-sidebar, ה-Planner וה-Agents.
+  - נמחקו ה-72px של ForecastPanel וה-120px של Agents. גם ה-`f.input` הישנים של שדות הטקסט הוסרו.
+  - בטבלאות ה-Planner (`table-layout: fixed`) השדה לוקח את רוחב העמודה, כדי שלא ייכנס לעמודה הבאה.
+  - מחיר הציור מעוגל ל-tick, והמחיר השמור לא משתנה.
+  - לתאריכים של Agents יש תוויות גלויות. ‏DateField ממלא את העמודה.
+  - ‏E2E חדש, `number-fields.spec.ts`: ב-1280 וב-1440, הערך 10,000,000 שלם בכל שדה כסף (26 שדות), בלי title ובלי חפיפה לעמודה הבאה.
+- **ניקוי:**
+  - ‏ponytail קיצץ שלושה דברים:
+    - העטיפה `priceField`;
+    - ברירת מחדל כפולה של `kind`;
+    - קריאה כפולה ל-`shown`.
+  - ‏code-review ‏high מצא שבעה ממצאים. חמישה תוקנו:
+    - ספרות חתוכות שנראו כמספר אחר;
+    - `f.input` מיותם;
+    - מדידה שלא מתעדכנת ב-resize;
+    - toast בלשונית מוסתרת;
+    - ה-Calendar לקורא מסך.
+  - בבדיקה של ממצא ה-min-width נמצאו גם החפיפה בטבלאות ה-Planner והגלילה לרוחב שהקישור בשורה התחתונה יצר ב-850px, ושתיהן תוקנו. שני ממצאים נשארו בכוונה ("בעיות ידועות").
+  - ‏simplify לא רץ: אחרי ponytail לא נשארה כפילות או מורכבות שכדאי להוריד.
+- **בדיקות:**
+  - ‏vitest של components, ‏api, ‏planner ו-agents: 967 עברו;
+  - ‏eslint, ‏typecheck ו-prettier נקיים;
+  - ‏`test_guide.py`;
+  - ‏E2E של המסכים שהשתנו;
+  - צילומי המדריך צולמו מחדש.
+- **הבא:** ‏UX2.

@@ -804,7 +804,8 @@ no number moves.
 - [x] UX8 — The Strategy workspace in sections; results and drafts kept across a reload (ADR 0110)
 - [x] UX9 — Links and the keyboard: hash routes and Back, one Tabs component, skip links
 - [x] UX10 — Type, tables and charts: type roles, sticky headers, units in headers
-- [ ] UX11 — Small screens and the chart grid (in: the user's answer before UX8)
+- [x] UX11 — Small screens and the chart grid: one-line legends and no watermark on a grid's small charts, a More
+  menu in the top bar, the side panel docked from 1,024 px, draggable grid lines (ADR 0115)
 - ~~UX12 — A Strategies view~~ (out: the user's answer before UX8; the sections answer U-4 in the sidebar)
 - [ ] UX13 — The close: the guide against the new UI, every screenshot retaken, the demo
 
@@ -848,6 +849,6 @@ capital gain, everything work income on a sale before the trustee period).
   taxed together on the Equity tab's ESPP, RSU and Together tabs (2026-12-05, ADR 0114)
 - [x] ES5 — Worlds, the concentration risk, and the proceeds into the Market plan and Withdraw: every start of
   history or simulated worlds (block bootstrap or a model), hold against diversify with P10 to P90 bands, and the
-  lots' money as the Market plan's deposits (2026-12-05, ADR 0115)
+  lots' money as the Market plan's deposits (2026-12-05, ADR 0116)
 - [ ] ES6 — Learn pages, the guide and a review of the phase
 - [ ] ES7 — Later: the rules checked against the primary sources (a script on the user's machine), `verified=True`

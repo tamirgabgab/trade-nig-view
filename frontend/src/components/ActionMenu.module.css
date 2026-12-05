@@ -36,6 +36,8 @@
   color: var(--color-text);
   font: inherit;
   text-align: left;
+  /* One line each: a menu at the bar's right end is anchored to a narrow button (UX11). */
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -51,6 +53,11 @@
 
 .item[aria-checked='true'] {
   color: var(--color-accent-text);
+}
+
+.item[aria-disabled='true'] {
+  color: var(--color-text-muted);
+  cursor: default;
 }
 
 .itemLabel {
