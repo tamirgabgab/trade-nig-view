@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { dailyRows, freshStart, present, shown } from './fixtures.ts';
+import { dailyRows, freshStart, present, reload, shown } from './fixtures.ts';
 
 test.beforeEach(async ({ page }) => {
   await freshStart(page);
@@ -45,7 +45,7 @@ test('planner: deposits into AAPL give a row per deposit, the totals and the dat
   await expect(planner.getByRole('alert')).toContainText(`AAPL has no data before ${shown(first)}`);
   // The earlier run's results are gone: never an error above someone else's numbers.
   await expect(deposits).toBeHidden();
-  await page.reload();
+  await reload(page);
   await page.getByRole('button', { name: 'Planner', exact: true }).click();
   await expect(planner.getByLabel('Ticker 1')).toHaveValue('AAPL');
   await expect(planner.getByLabel('Deposit date 1', { exact: true })).toHaveValue('02/01/1990');
@@ -129,7 +129,7 @@ test('planner: an apartment with one fixed track, a saved purchase-tax table and
   await expect(cards).toBeHidden();
 
   // The inputs and the saved table survive a reload, and the address keeps the tab (UX9).
-  await page.reload();
+  await reload(page);
   await expect(page).toHaveURL(/#\/planner\/apartment$/);
   await expect(planner.getByRole('tab', { name: 'Apartment' })).toHaveAttribute(
     'aria-selected',
@@ -439,7 +439,7 @@ test('planner: two options of their own, a saved scenario and a CSV file', async
   await home.getByRole('radio', { name: 'Option B' }).click();
   await expect(home.getByLabel('Price ₪')).toHaveValue('3000000');
   // It survives a reload: it is kept by the backend, not by the browser.
-  await page.reload();
+  await reload(page);
   await page.getByRole('button', { name: 'Planner', exact: true }).click();
   await planner.getByRole('tab', { name: 'Compare' }).click();
   await expect(
@@ -557,7 +557,7 @@ test('planner: withdrawals from a capital, on an assumed return and on the mix',
   await expect(bounds.getByRole('row')).toHaveCount(4);
   await expect(withdraw.getByRole('img', { name: /^Balance and monthly income/ })).toBeVisible();
   // The settings are kept: a reload shows the percent rule again.
-  await page.reload();
+  await reload(page);
   await page.getByRole('button', { name: 'Planner', exact: true }).click();
   await planner.getByRole('tab', { name: 'Withdraw' }).click();
   await expect(withdraw.getByLabel('Withdrawal rule')).toHaveValue('percent');

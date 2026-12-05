@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { freshStart } from './fixtures.ts';
+import { freshStart, reload } from './fixtures.ts';
 
 const legend = (page: Page) => page.getByLabel('Price legend');
 const layoutButton = (page: Page) => page.getByRole('button', { name: /^Layout: / });
@@ -47,7 +47,7 @@ test('a configured workspace survives a reload; undo and redo; layouts and watch
   await expect.poll(async () => (await drawings(page, 'NVDA')).length).toBe(3);
   await expect(layoutButton(page)).toHaveAttribute('aria-label', 'Layout: Unnamed, Saved');
 
-  await page.reload();
+  await reload(page);
   await expect(legend(page)).toContainText('NVIDIA Corporation · 1W');
   await expect(page.getByRole('list', { name: 'Indicators on the chart' })).toContainText('EMA 9');
   await expect(page.getByText('RSI 14', { exact: false }).first()).toBeVisible();
@@ -96,7 +96,7 @@ test('a configured workspace survives a reload; undo and redo; layouts and watch
   await page.keyboard.type('NVDA');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('row', { name: /^NVDA/ })).toBeVisible();
-  await page.reload();
+  await reload(page);
   await expect(page.getByRole('button', { name: 'Watchlist: Tech' })).toBeVisible();
   await expect(page.locator('tr[data-symbol]')).toHaveCount(1);
 });

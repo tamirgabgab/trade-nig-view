@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { adjusted, dailyRows, freshStart, price } from './fixtures.ts';
+import { adjusted, dailyRows, freshStart, price, reload } from './fixtures.ts';
 
 /** Reference EMA (SMA seed, alpha = 2/(n+1)), independent of the backend implementation. */
 function ema(values: readonly number[], n: number): number {
@@ -46,7 +46,7 @@ test('add EMA 20, change it to 50, hide and remove it', async ({ page }) => {
   await expect(panel).toBeHidden();
 
   // Survives a reload.
-  await page.reload();
+  await reload(page);
   await page.mouse.move(0, 0);
   await expect(indicators(page)).toContainText('EMA 50');
 
@@ -103,7 +103,7 @@ test('the dialog: groups, a preview on the chart, favourites and the recently ad
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('list', { name: 'RSI 14 pane' })).toBeVisible();
 
-  await page.reload();
+  await reload(page);
   await page.getByTestId('chart-canvas').click();
   await page.keyboard.press('/');
   await groups.getByRole('button', { name: /^Recently used/ }).click();

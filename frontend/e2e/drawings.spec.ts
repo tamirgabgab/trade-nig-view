@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { clearDrawings, freshStart, openDetails } from './fixtures.ts';
+import { clearDrawings, freshStart, openDetails, reload } from './fixtures.ts';
 
 /** The drawings the backend has for AAPL (the e2e backend starts empty). */
 async function saved(page: Page) {
@@ -38,7 +38,7 @@ test('draw a trend line, reload, move it, delete it with Del', async ({ page }) 
   const drawn = (await saved(page)).drawings[0]?.points ?? [];
 
   // Still there after a reload: select it again by clicking on it, then drag it up.
-  await page.reload();
+  await reload(page);
   await expect(page.getByLabel('Price legend').locator('[data-field="C"]')).toBeVisible();
   const mid = at(350, 225);
   await page.mouse.move(mid.x, mid.y);
@@ -83,7 +83,7 @@ test('draw a Fib retracement, reload, switch to 1W, then remove it from the tras
   await page.screenshot({ path: 'test-results/fib-1d.png' });
 
   // A reload and a switch to weekly bars keep the drawing as saved: same times and prices.
-  await page.reload();
+  await reload(page);
   await page.getByRole('button', { name: '1 week' }).click();
   await expect(page.getByLabel('Price legend')).toContainText('1W');
   await page.screenshot({ path: 'test-results/fib-1w.png' });

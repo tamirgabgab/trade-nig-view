@@ -112,6 +112,31 @@ export async function freshStart(page: Page): Promise<void> {
   await page.reload();
 }
 
+/**
+ * Reload once a closed overlay's history entry is taken back: closing a dialog runs
+ * `history.back()` (UX9, ADR 0112), and a reload during that traversal is aborted. An overlay
+ * still open (an Agents side panel) keeps its entry: after a short wait the reload goes anyway.
+ */
+export async function reload(page: Page): Promise<void> {
+  await page
+    .waitForFunction(
+      () => {
+        const state: unknown = history.state;
+        return !(
+          typeof state === 'object' &&
+          state !== null &&
+          'open' in state &&
+          Array.isArray(state.open) &&
+          state.open.length > 0
+        );
+      },
+      undefined,
+      { timeout: 2000 },
+    )
+    .catch(() => undefined);
+  await page.reload();
+}
+
 /** Removes the drawings another test may have left on `symbol`. */
 export async function clearDrawings(page: Page, symbol = 'AAPL'): Promise<void> {
   const saved = await page.request.get(`/api/drawings/${symbol}`);

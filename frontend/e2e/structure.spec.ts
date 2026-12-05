@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { freshStart, openDetails } from './fixtures.ts';
+import { freshStart, openDetails, reload } from './fixtures.ts';
 
 test.beforeEach(async ({ page }) => {
   await freshStart(page);
@@ -110,7 +110,7 @@ test('volatility: the cone, the squeeze and the estimators in the Volatility tab
   const perBar = Number(await monthNow.textContent());
   expect(yearly / perBar).toBeGreaterThan(14);
   expect(yearly / perBar).toBeLessThan(17);
-  await page.reload(); // the side panel stays on Volatility (UX8)
+  await reload(page); // the side panel stays on Volatility (UX8)
   await expect(page.getByLabel('Units')).toHaveValue('bar');
 });
 
@@ -247,7 +247,7 @@ test('U3: compare two symbols, the forecast tooltip and click, Go to date, palet
     'aria-pressed',
     'true',
   );
-  await page.reload();
+  await reload(page);
   await expect(compared.getByRole('listitem')).toHaveCount(2);
   await compared.getByRole('button', { name: 'Remove MSFT from the comparison' }).click();
   await expect(compared.getByRole('listitem')).toHaveCount(1);
