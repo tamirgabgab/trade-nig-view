@@ -552,7 +552,8 @@ def curve(
     put = np.zeros(len(ends))
     plan = np.zeros(len(ends))
     index = np.zeros(len(ends))
-    for i, t in enumerate(ends.tolist()):
+    for i in range(len(ends)):
+        t = int(ends[i])
         put[i] = float(paid[paid_time <= t].sum())
         parts: list[Split] = []
         spent = in_index = 0.0
