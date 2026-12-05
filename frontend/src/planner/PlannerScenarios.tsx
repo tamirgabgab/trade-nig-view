@@ -4,7 +4,13 @@ import { useState } from 'react';
 import { deleteScenario, fetchScenario, fetchScenarios, saveScenario } from '../api/scenarios.ts';
 import panel from '../components/IndicatorSettingsPanel.module.css';
 import styles from './Planner.module.css';
-import { applyScenario, captureScenario, parseScenarioState } from './scenarioState.ts';
+import {
+  applyScenario,
+  captureScenario,
+  parseScenarioState,
+  plannerSnapshot,
+} from './scenarioState.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import { useHomeTaxes } from './useHomeTaxes.ts';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
@@ -63,9 +69,14 @@ export function PlannerScenarios({ onLoaded }: { onLoaded?: () => void } = {}) {
   };
   const load = () => {
     act(async () => {
-      applyScenario(parseScenarioState((await fetchScenario(chosen)).state));
+      const state = parseScenarioState((await fetchScenario(chosen)).state);
+      const restore = plannerSnapshot();
+      applyScenario(state);
       setName(chosen);
       onLoaded?.();
+      useUiStore.getState().showToast(`Loaded “${chosen}”`, () => {
+        restore(true);
+      });
       return `Loaded “${chosen}”`;
     });
   };

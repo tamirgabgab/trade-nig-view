@@ -1,9 +1,10 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { TaxPresets } from '../api/planner.ts';
 import { sanitizeHome, usePlannerHomeStore } from '../store/plannerHomeStore.ts';
 import { sanitizePersisted, usePlannerStore } from '../store/plannerStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import { TAX_PRESETS } from '../test/plannerHomeBody.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { PlannerScenarios } from './PlannerScenarios.tsx';
@@ -119,6 +120,14 @@ describe('PlannerScenarios', () => {
     expect(usePlannerHomeStore.getState().home.price).toBe(4_444_444);
     // Its name is ready for saving it again after a change.
     expect(screen.getByRole('textbox', { name: 'Scenario name' })).toHaveValue('Haifa');
+    // Undo puts back what the tabs held before it (UX7), and starts their results again.
+    const loads = usePlannerStore.getState().loads;
+    act(() => {
+      useUiStore.getState().toast?.action?.run();
+    });
+    expect(usePlannerStore.getState().form.end).not.toBe('2033-03-03');
+    expect(usePlannerHomeStore.getState().home.price).not.toBe(4_444_444);
+    expect(usePlannerStore.getState().loads).toBe(loads + 1);
   });
 
   it('deletes only after the name is confirmed, and says why a load failed', async () => {

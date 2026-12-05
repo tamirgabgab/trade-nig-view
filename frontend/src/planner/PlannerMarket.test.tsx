@@ -1,7 +1,8 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { sanitizePersisted, usePlannerStore } from '../store/plannerStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { PlannerMarket } from './PlannerMarket.tsx';
 
@@ -48,6 +49,20 @@ beforeEach(() => {
 });
 
 describe('PlannerMarket', () => {
+  it('resets the inputs with an Undo that puts them back (UX7)', async () => {
+    const user = userEvent.setup();
+    usePlannerStore.getState().update({ end: '2031-01-01' });
+    renderWithQuery(<PlannerMarket hidden={false} />);
+    await user.click(screen.getByRole('button', { name: 'Reset inputs' }));
+    expect(usePlannerStore.getState().form.end).not.toBe('2031-01-01');
+    const toast = useUiStore.getState().toast;
+    expect([toast?.message, toast?.action?.label]).toEqual(['Inputs reset', 'Undo']);
+    act(() => {
+      toast?.action?.run();
+    });
+    expect(usePlannerStore.getState().form.end).toBe('2031-01-01');
+  });
+
   it('guides before a run, then leads with the net value on the sale day', async () => {
     const user = userEvent.setup();
     stubApi({ '/api/planner/market': () => jsonResponse(RESULT) });
