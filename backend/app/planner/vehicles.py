@@ -142,7 +142,7 @@ FACTS: tuple[Fact, ...] = (
     ),
     Fact(
         "study_ceiling",
-        "18,854 a year: 7.5 % (employer) and 2.5 % (employee) of the 188,544 salary ceiling",
+        "18,854 a year: 7.5% (employer) and 2.5% (employee) of the 188,544 salary ceiling",
         "Israel Tax Authority, the 2026 withholding booklet (188,544); the Ministry of Finance's "
         "chief economist, October 2025 (18,854)",
         _MOF_STUDY,
@@ -155,7 +155,7 @@ FACTS: tuple[Fact, ...] = (
     ),
     Fact(
         "study_above",
-        "Gains on deposits above the ceiling are a separate part taxed at no more than 25 %; "
+        "Gains on deposits above the ceiling are a separate part taxed at no more than 25%; "
         "whether on the nominal or the real gain is not settled: the model takes the nominal, "
         "chosen by the user (2026-12-04), not confirmed officially",
         "Israel Tax Authority, the 2025 annual-return guide, section 15",
@@ -164,7 +164,7 @@ FACTS: tuple[Fact, ...] = (
     ),
     Fact(
         "study_fee",
-        "Study funds' average fee: 0.55 % of the balance a year (2024)",
+        "Study funds' average fee: 0.55% of the balance a year (2024)",
         "The Ministry of Finance's chief economist, October 2025, from Gemel-Net",
         _MOF_STUDY,
     ),
@@ -178,7 +178,7 @@ FACTS: tuple[Fact, ...] = (
     ),
     Fact(
         "provident_lump",
-        "A provident fund can be withdrawn at any time, with 25 % tax on the real gain",
+        "A provident fund can be withdrawn at any time, with 25% tax on the real gain",
         "Capital Market Authority, the 2016 report, chapter 1",
         _CMA_2016,
     ),
@@ -191,7 +191,7 @@ FACTS: tuple[Fact, ...] = (
     ),
     Fact(
         "provident_fee",
-        "Investment provident funds' average fee: 0.64 % of the balance (the cap: 1.05 %, and 4 % "
+        "Investment provident funds' average fee: 0.64% of the balance (the cap: 1.05%, and 4% "
         "of deposits)",
         "The Ministry of Finance, February 2025",
         _MOF_SAVINGS,
@@ -205,11 +205,11 @@ FACTS: tuple[Fact, ...] = (
     # The withdrawals (M6).
     Fact(
         "study_early",
-        "Before its lock a study fund withholds 47 % of a withdrawal, and its gains are income not "
-        "from personal exertion (31 % to 47 % in 2026); which parts are taxed is not confirmed: "
+        "Before its lock a study fund withholds 47% of a withdrawal, and its gains are income not "
+        "from personal exertion (31% to 47% in 2026); which parts are taxed is not confirmed: "
         "the model takes the rate entered on all that both parts give, chosen by the user "
         "(2026-12-04), not confirmed officially",
-        "Israel Tax Authority, the 2026 withholding booklet, chapter 7 (47 %); the 2025 "
+        "Israel Tax Authority, the 2026 withholding booklet, chapter 7 (47%); the 2025 "
         "annual-return guide, section 11",
         _BOOKLET,
         WITHDRAWALS_READ,
@@ -217,14 +217,14 @@ FACTS: tuple[Fact, ...] = (
     ),
     Fact(
         "study_above_withheld",
-        "A study fund withholds 25 % on the gains of deposits above the ceiling",
+        "A study fund withholds 25% on the gains of deposits above the ceiling",
         "Israel Tax Authority, a directive to the study funds, 5 August 2020",
         _DIRECTIVE_2020,
         WITHDRAWALS_READ,
     ),
     Fact(
         "study_above_real",
-        "The Ministry of Finance's chief economist reads the exemption as 25 % of the real gains "
+        "The Ministry of Finance's chief economist reads the exemption as 25% of the real gains "
         "(the nominal gains less the CPI's rise); the model keeps the nominal gain",
         "The Ministry of Finance's chief economist, October 2025, a footnote",
         _MOF_STUDY,
@@ -233,7 +233,7 @@ FACTS: tuple[Fact, ...] = (
     ),
     Fact(
         "provident_partial",
-        "A partial lump sum pays 25 % of its real gain; how a partial withdrawal's gain is "
+        "A partial lump sum pays 25% of its real gain; how a partial withdrawal's gain is "
         "computed is not confirmed: the model takes it pro rata, the fund's own share of gain, "
         "chosen by the user (2026-12-04), not confirmed officially",
         "The Civil Service Commission, the retirement guide, 11th edition, January 2026",
@@ -243,7 +243,7 @@ FACTS: tuple[Fact, ...] = (
     ),
     Fact(
         "provident_lump_after_60",
-        "A lump sum pays 25 % at any age, after 60 too; a monthly annuity pays none",
+        "A lump sum pays 25% at any age, after 60 too; a monthly annuity pays none",
         "The Civil Service Commission, January 2026",
         _CSC_2026,
         WITHDRAWALS_READ,

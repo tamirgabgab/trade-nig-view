@@ -5,7 +5,7 @@ import { RISK_BODY } from '../test/riskBody.ts';
 import { RiskDetails } from './RiskDetails.tsx';
 
 describe('RiskDetails', () => {
-  it('shows the long 99 % next-bar VaR / ES, the position and a rejected backtest', () => {
+  it('shows the long 99% next-bar VaR / ES, the position and a rejected backtest', () => {
     render(<RiskDetails risk={parseRisk(RISK_BODY)} position={10_000} />);
     const table = screen.getByRole('table', { name: 'VaR and ES by method' });
     const fhs = within(table).getByRole('row', { name: /Historical/ });

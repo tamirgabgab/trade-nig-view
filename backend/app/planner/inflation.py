@@ -14,7 +14,7 @@ months:
     \\text{CPI}_m = \\text{CPI}_{m-1}\\,(1 + \\pi_{y(m)})^{1/12}, \\qquad \\text{CPI}_0 = 100
 
 Without a generator the path is the mean one (:math:`\\pi_y = \\mu`). Rates are floored at
--50 % a year so the index stays positive.
+-50% a year so the index stays positive.
 
 **Historical:** the CBS index (``app.macro``, monthly, dated the 1st), from 1994 on only: the
 years before hold Israel's hyperinflation, which the user excluded.

@@ -65,7 +65,7 @@ atr_length bars), time_stop_bars (leave after that many bars held).
 - sizing: {kind, value, var_cap}, never more than the equity: equity (value % of the equity; 100, \
 the default, is all of it), units (value units), money (value in the symbol's currency), risk \
 (the units that lose value % of the equity at exits.stop; needs a stop) or volatility (value % a \
-year of target volatility over the forecast's); var_cap caps the position's one-bar 99 % VaR at \
+year of target volatility over the forecast's); var_cap caps the position's one-bar 99% VaR at \
 that % of the equity (null: none). Keep the default unless the text speaks of position size. \
 forecast (a volatility size only) stays har, the forecast from the daily bars; har_rv, the \
 forecast from the realized variance of the 5m bars, only when the text asks for realized \

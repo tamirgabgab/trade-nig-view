@@ -80,7 +80,7 @@ export function monthGrid(rows: readonly MonthRow[]): YearOfMonths[] {
     .map((y) => ({ ...y, total: y.total === null ? null : y.total - 1 }));
 }
 
-/** A cell's tone and its strength (0 to 1, full at `full`, a 10 % month by default). */
+/** A cell's tone and its strength (0 to 1, full at `full`, a 10% month by default). */
 export function shade(
   value: number | null,
   full = 0.1,

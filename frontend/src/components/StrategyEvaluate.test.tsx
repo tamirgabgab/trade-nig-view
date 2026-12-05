@@ -100,7 +100,7 @@ describe('StrategyEvaluate', () => {
     renderWithQuery(<StrategyEvaluate strategy={STRATEGY} />);
     await screen.findByText(/^15 points\./);
     await user.selectOptions(screen.getByLabelText('Second number'), 'long,entry,0,0,right,value');
-    // 30 by -50 .. +50 % in tenths: 15 to 45 by 3, 11 values: 165 points.
+    // 30 by -50 .. +50% in tenths: 15 to 45 by 3, 11 values: 165 points.
     expect(screen.getByText(/^165 points\./)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Walk-forward' })).toBeDisabled(); // 100 at most
     const steps = screen.getAllByLabelText('Step');

@@ -31,7 +31,7 @@ repaid, plus an early-repayment fee :math:`e B_k`; and the betterment tax. So
 **Betterment tax** is charged on the real gain
 :math:`G = V_k (1 - s) - C \\cdot I_k / I_0`, with :math:`C` the price plus the purchase costs (or,
 for an apartment owned before the plan, its own cost in shekels of the first day) and :math:`I`
-the CPI. By the law's parameters: a rate (25 %) on the taxable part of :math:`G`; a
+the CPI. By the law's parameters: a rate (25%) on the taxable part of :math:`G`; a
 single home is exempt up to a ceiling, so only the share :math:`\\max(V_k - \\text{ceiling}, 0) /
 V_k` is taxable; and for a home bought before 2014 and sold after it, only the share of the
 holding days after 2014-01-01 is taxable (the linear rule). Or a custom bracket table on

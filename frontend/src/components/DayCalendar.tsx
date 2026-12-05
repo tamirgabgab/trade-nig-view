@@ -19,7 +19,7 @@ const dayText = (day: number) => formatDay(new Date(day * MS_PER_DAY).toISOStrin
 
 /**
  * The strategy's net return by session (G3): a row of weeks per year, a square a day, green up and
- * red down, stronger for a bigger day (full at 3 %); a square's tooltip adds buy-and-hold's day.
+ * red down, stronger for a bigger day (full at 3%); a square's tooltip adds buy-and-hold's day.
  * Drawn for runs of up to 504 sessions (two years of a stock's); a longer run gets a note instead.
  */
 export function DayCalendar({

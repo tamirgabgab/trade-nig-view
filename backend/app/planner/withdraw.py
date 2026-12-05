@@ -442,11 +442,11 @@ def _weights(
     if plan.buy < 0:
         raise PlanError("The buy commission cannot be negative")
     if not 0.0 <= plan.cost_share <= 1.0:
-        raise PlanError("The cost share must be between 0 and 100 %")
+        raise PlanError("The cost share must be between 0 and 100%")
     if plan.amount < 0:
         raise PlanError("The amount cannot be negative")
     if not 0.0 <= plan.sell < 1.0:
-        raise PlanError("The sell commission must be below 100 %: no sale could pay anything")
+        raise PlanError("The sell commission must be below 100%: no sale could pay anything")
     if not 0.0 <= plan.percent <= MAX_PERCENT:
         raise PlanError("The yearly percent sold must be between 0 and 1,200")
     if len(weights) != assets or np.any(weights < 0) or weights.sum() <= 0:

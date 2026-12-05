@@ -13,7 +13,7 @@ const NAMES: Record<Validation['model'], string> = {
 
 /**
  * Walk-forward scores of the three models at one horizon: the pinball loss against the naive
- * benchmark (negative = better), the coverage of the close's 50 / 80 / 95 % intervals, the
+ * benchmark (negative = better), the coverage of the close's 50 / 80 / 95% intervals, the
  * out-of-sample R² of the return and the hit rate, then the calibration charts.
  */
 export function ForecastValidation({ forecast }: { forecast: Forecast }) {
@@ -52,7 +52,7 @@ export function ForecastValidation({ forecast }: { forecast: Forecast }) {
               <th scope="col" title="Mean pinball loss against the naive model; lower is better">
                 vs naive
               </th>
-              <th scope="col" title="Share of closes inside the 50 / 80 / 95 % intervals">
+              <th scope="col" title="Share of closes inside the 50 / 80 / 95% intervals">
                 In 50/80/95
               </th>
               <th scope="col" title="Out-of-sample R² of the return against a zero-mean walk">

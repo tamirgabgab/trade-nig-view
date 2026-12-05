@@ -23,7 +23,7 @@ function returnRange(days: number, from: number, to: number, unit?: ReturnUnit):
 }
 
 describe('equivalentReturn', () => {
-  it('compounds to the same change: +21 % over two years is +10 % a year (CAGR)', () => {
+  it('compounds to the same change: +21% over two years is +10% a year (CAGR)', () => {
     expect(equivalentReturn(at(0, 100), at(730.5, 121), null, 'year')).toBeCloseTo(0.1, 12);
   });
 

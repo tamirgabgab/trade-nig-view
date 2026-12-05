@@ -84,8 +84,8 @@ function seedProblem(seed: number): string | null {
 function shapeProblem(shape: ReturnShape): string | null {
   const within = (value: number, lo: number, hi: number) =>
     Number.isFinite(value) && value >= lo && value <= hi;
-  if (!within(shape.meanPct, -50, 100)) return 'Expected return: −50 to 100 % a year.';
-  if (!within(shape.volPct, 1, 100)) return 'Volatility: 1 to 100 % a year.';
+  if (!within(shape.meanPct, -50, 100)) return 'Expected return: −50 to 100% a year.';
+  if (!within(shape.volPct, 1, 100)) return 'Volatility: 1 to 100% a year.';
   // The backend checks both whatever the family (a hidden field keeps its value).
   if (!(shape.df > 2 && shape.df <= 100)) {
     return 'Degrees of freedom (Student-t): above 2, 100 at most.';
@@ -94,7 +94,7 @@ function shapeProblem(shape: ReturnShape): string | null {
   if (!within(shape.memory, -0.9, 0.9)) return 'Memory (phi): −0.9 to 0.9.';
   if (!within(shape.jumpsPerYear, 0, 50)) return 'Jumps: 0 to 50 a year.';
   if (!within(shape.jumpMeanPct, -50, 50) || !within(shape.jumpSdPct, 0, 50)) {
-    return 'Jump size: a mean of −50 to 50 % and a standard deviation of 0 to 50 %.';
+    return 'Jump size: a mean of −50 to 50% and a standard deviation of 0 to 50%.';
   }
   if (!within(shape.garchAlpha, 0, 0.5) || !within(shape.garchBeta, 0, 0.99)) {
     return 'GARCH: alpha 0 to 0.5, beta 0 to 0.99.';
@@ -161,7 +161,7 @@ export function definitionProblem(def: SyntheticDefinition, now: string): string
       return shuffleProblem(def, now);
     case 'dwelling':
       if (!(def.noisePct >= 0 && def.noisePct <= MAX_NOISE_PCT)) {
-        return `Noise: 0 to ${String(MAX_NOISE_PCT)} % a day.`;
+        return `Noise: 0 to ${String(MAX_NOISE_PCT)}% a day.`;
       }
       if (!Number.isInteger(def.lagMonths) || def.lagMonths < 0 || def.lagMonths > MAX_LAG) {
         return `Publication lag: 0 to ${String(MAX_LAG)} months.`;

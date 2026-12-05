@@ -70,7 +70,7 @@ class Distribution(BaseModel):
     p75: float
     p95: float
     mean: float
-    cvar5: float = Field(description="The mean of the worst 5 %")
+    cvar5: float = Field(description="The mean of the worst 5%")
 
 
 class OptionRisk(BaseModel):

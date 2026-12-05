@@ -67,7 +67,7 @@ export function ReturnPreview({ def }: { def: ParametricDefinition | null }) {
       </p>
       {p.floored > 0 && (
         <p className={styles.warning} role="note">
-          The floor (a fall of 99 % a day at most) caught {p.floored} days: lower σ or the jumps.
+          The floor (a fall of 99% a day at most) caught {p.floored} days: lower σ or the jumps.
         </p>
       )}
     </section>

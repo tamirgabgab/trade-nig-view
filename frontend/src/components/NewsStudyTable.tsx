@@ -4,7 +4,7 @@ import { format } from './formatNumber.ts';
 
 const in100 = (x: number) => format(x * 100, 'number');
 
-/** "1.97 ± 1.54": the mean in % with its 95 % interval's half width (the interval is symmetric). */
+/** "1.97 ± 1.54": the mean in % with its 95% interval's half width (the interval is symmetric). */
 function cell(band: NewsBand, i: number): string {
   const [mean, lo, hi] = [band.mean[i], band.lo[i], band.hi[i]];
   if (mean === null || mean === undefined) return '—';
@@ -20,7 +20,7 @@ export function NewsStudyTable({ study: s }: { study: NewsStudy }) {
     <section className={styles.section} aria-label="Event study">
       <h3 className={styles.heading}>Around {s.events.length} unusual news days</h3>
       <p className={styles.summary}>
-        The mean daily log return{over} each day from the news day (0), in %, ± its 95 % interval.
+        The mean daily log return{over} each day from the news day (0), in %, ± its 95% interval.
         |Move| is the size, Direction the sign.
       </p>
       <div className={styles.scroll}>

@@ -49,7 +49,7 @@ function Gallery() {
       <Badge>Synthetic</Badge>
       <Badge tone="down">Halted</Badge>
       <dl>
-        <Kpi label="Return" value="12.5 %" sub="buy and hold 8.1 %" lead />
+        <Kpi label="Return" value="12.5%" sub="buy and hold 8.1%" lead />
         <Kpi label="Trades" value="42" />
       </dl>
       <ClaudeOff to="translate a strategy" />
@@ -162,13 +162,13 @@ describe('Badge, Kpi and Notice', () => {
   it('lists a key number as a term and its value, with the line under it', () => {
     render(
       <dl>
-        <Kpi label="Return" value="12.5 %" sub="buy and hold 8.1 %" lead />
+        <Kpi label="Return" value="12.5%" sub="buy and hold 8.1%" lead />
       </dl>,
     );
     expect(screen.getByRole('term')).toHaveTextContent('Return');
     expect(screen.getAllByRole('definition').map((d) => d.textContent)).toEqual([
-      '12.5 %',
-      'buy and hold 8.1 %',
+      '12.5%',
+      'buy and hold 8.1%',
     ]);
   });
 

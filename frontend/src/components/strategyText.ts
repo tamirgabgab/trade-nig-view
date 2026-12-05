@@ -60,7 +60,7 @@ type Exits = NonNullable<RulesStrategy['exits']>;
 
 function levelText(level: NonNullable<Exits['stop']>, atrLength: number): string {
   return level.kind === 'percent'
-    ? `${String(level.value)} %`
+    ? `${String(level.value)}%`
     : `${String(level.value)} × ATR(${String(atrLength)})`;
 }
 

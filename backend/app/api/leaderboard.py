@@ -683,7 +683,7 @@ def families(store: DocumentStore, profile: ProfileId) -> list[Family]:
 
 def axes_of(strategy: RulesStrategy) -> tuple[Axis, ...]:
     """A proposed family's axes: its first two numbers that move (not the trade cap), each moved
-    by B4's walk-forward steps (-50 % to +50 %)."""
+    by B4's walk-forward steps (-50% to +50%)."""
     cap = PROFILES[strategy.profile].default_max_trades
     out: list[Axis] = []
     for what, base, integer, low, high, path in numbers(strategy, cap, ()):

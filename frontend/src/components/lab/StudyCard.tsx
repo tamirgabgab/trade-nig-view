@@ -10,7 +10,7 @@ const pct = (r: number | null) =>
 
 /**
  * An event study's result: what followed the signal vs what follows any bar, the edge with its
- * 95 % interval and a plain verdict, and the two return distributions.
+ * 95% interval and a plain verdict, and the two return distributions.
  */
 export function StudyCard({ study }: { study: Study }) {
   const [lo, hi] = study.ci95;
@@ -19,8 +19,8 @@ export function StudyCard({ study }: { study: Study }) {
     study.events.n < 10
       ? `Only ${String(study.events.n)} events: too few to say anything.`
       : decided
-        ? 'The 95 % interval excludes zero: on this sample the rule did differ from an average bar.'
-        : 'The 95 % interval includes zero: no evidence that the rule beats an average bar here.';
+        ? 'The 95% interval excludes zero: on this sample the rule did differ from an average bar.'
+        : 'The 95% interval includes zero: no evidence that the rule beats an average bar here.';
 
   return (
     <div className={styles.study}>
@@ -52,7 +52,7 @@ export function StudyCard({ study }: { study: Study }) {
         </tbody>
       </table>
       <p className={styles.edge}>
-        Edge {pct(study.edge)} · 95 % interval [{pct(lo)}, {pct(hi)}] · t ={' '}
+        Edge {pct(study.edge)} · 95% interval [{pct(lo)}, {pct(hi)}] · t ={' '}
         {format(study.tStat, 'ratio')}
       </p>
       <p className={styles.verdict} data-decided={decided || undefined}>

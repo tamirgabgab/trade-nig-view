@@ -28,12 +28,12 @@ r"""Honest evaluation (B4, ADR 0047): pure statistics of luck against skill.
   at the median, as when every configuration ties, is no evidence either way).
 * **Bootstrap**: the trades' returns on the equity drawn with replacement, and the bar returns by
   a stationary block bootstrap (Politis and Romano; blocks of a month on average), ``draws``
-  times from a fixed seed: the 5, 50 and 95 % points of the net annual return, the total return
+  times from a fixed seed: the 5, 50 and 95% points of the net annual return, the total return
   and the deepest drawdown, and the share that lost money.
 * **The expectation band** (AG5, ADR 0095): paths of a forward record's length drawn from a
-  model's out-of-sample and holdout daily returns by the same block bootstrap; the 5, 50 and 95 %
-  points at each step, and a **simultaneous** lower band that 95 % of the paths never cross over
-  the whole record (``simultaneous``), so that leaving it has a false alarm of 5 % over the record.
+  model's out-of-sample and holdout daily returns by the same block bootstrap; the 5, 50 and 95%
+  points at each step, and a **simultaneous** lower band that 95% of the paths never cross over
+  the whole record (``simultaneous``), so that leaving it has a false alarm of 5% over the record.
 """
 
 from __future__ import annotations
@@ -218,7 +218,7 @@ def stationary_index(
 
 @dataclass(frozen=True, slots=True)
 class Band:
-    """The growth of 1 after each of ``horizon`` returns: the 5, 50 and 95 % points of the
+    """The growth of 1 after each of ``horizon`` returns: the 5, 50 and 95% points of the
     bootstrap's paths at each step, and the simultaneous ``lower`` band (``simultaneous``)."""
 
     p5: FloatArray

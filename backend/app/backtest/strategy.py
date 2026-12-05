@@ -181,7 +181,7 @@ class Sizing(BaseModel):
       from the realized variance of the 5m bars (``har_rv``, E6: daily bars of a symbol that has
       them; elsewhere it has no value and the entries are unsized).
 
-    ``var_cap``: at most this % of the equity as the position's one-bar 99 % VaR (historical,
+    ``var_cap``: at most this % of the equity as the position's one-bar 99% VaR (historical,
     the 250 bars before); null: no cap.
     """
 

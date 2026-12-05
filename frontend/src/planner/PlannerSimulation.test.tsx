@@ -68,7 +68,7 @@ describe('PlannerSimulation', () => {
     const a = () => screen.getByRole('slider', { name: 'Lower bound a' });
     expect(Number(a().getAttribute('aria-valuenow'))).toBeGreaterThan(1_000_000);
     await user.selectOptions(screen.getByRole('combobox', { name: 'Measure' }), 'xirr_real');
-    // The pooled real returns run from -1 % to 5 %: the handle restarts inside them.
+    // The pooled real returns run from -1% to 5%: the handle restarts inside them.
     expect(Number(a().getAttribute('aria-valuenow'))).toBeLessThan(5);
     expect(screen.getByText(/^Apartment:/, { selector: 'p' })).toHaveTextContent(
       /end between \d\.\d\d% and \d\.\d\d%/,

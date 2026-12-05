@@ -11,7 +11,7 @@ ticket: its board says so and shows the evidence. The five first tickets are the
 
 **The recommended portfolio (AG4, ADR 0094):** how the capital splits over the five, equally
 (a fifth each, as each ticket is sized) or by risk parity (:math:`\tau / (5 \sigma)`, :math:`\tau`
-10 %, :math:`\sigma` the symbol's HAR forecast a year at the last close), through the profile's
+10%, :math:`\sigma` the symbol's HAR forecast a year at the last close), through the profile's
 default limits (``portfolio.admit``): each ticket that leaves a position gets an amount, its units
 the ticket's scaled to it, the limit that cut it, and what is left is cash.
 """

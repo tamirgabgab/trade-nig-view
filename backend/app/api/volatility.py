@@ -38,10 +38,10 @@ class NotEnoughHistoryError(ChartLabError):
 
 
 class VolForecast(BaseModel):
-    low: float = Field(description="10 % of the per-bar volatility over the next h bars")
+    low: float = Field(description="10% of the per-bar volatility over the next h bars")
     median: float
-    high: float = Field(description="90 %")
-    coverage: float | None = Field(description="Walk-forward share of outcomes in the 80 % band")
+    high: float = Field(description="90%")
+    coverage: float | None = Field(description="Walk-forward share of outcomes in the 80% band")
     qlike: float | None = Field(description="Walk-forward QLIKE of the HAR forecast")
     qlike_naive: float | None = Field(description="QLIKE of 'the next h bars as the last h'")
 
@@ -50,7 +50,7 @@ class VolHorizon(BaseModel):
     label: vol.Label
     bars: int
     current: float = Field(description="Per-bar volatility of the last h bars (a fraction)")
-    ci: list[float | None] = Field(description="Approximate 95 % interval of `current`")
+    ci: list[float | None] = Field(description="Approximate 95% interval of `current`")
     percentiles: list[float] = Field(description="At `levels`, over every h-bar window")
     rank: float = Field(description="% of the history's h-bar windows at or below `current`")
     forecast: VolForecast | None = Field(description="Null if the history is too short")
@@ -66,7 +66,7 @@ class VolSqueeze(BaseModel):
     events: int = Field(description="Past bars in a squeeze (with an outcome)")
     independent: int = Field(description="Events at least h bars apart (used for the interval)")
     p: float | None = Field(description="P(expansion | squeeze)")
-    ci: list[float | None] = Field(description="Wilson 95 % interval of p")
+    ci: list[float | None] = Field(description="Wilson 95% interval of p")
     base_rate: float = Field(description="P(expansion) after any bar")
     move_events: list[float | None] = Field(
         description="Median and 80th percentile of |h-bar log return| after a squeeze"

@@ -55,7 +55,7 @@ class PlanSummary(BaseModel):
 
 class Calibration(BaseModel):
     n: int = Field(description="Scored forecasts (36 plans x the last origins)")
-    forecast: list[float | None] = Field(description="Per 10 % bin: the mean forecast P(target)")
+    forecast: list[float | None] = Field(description="Per 10% bin: the mean forecast P(target)")
     observed: list[float | None] = Field(description="Per bin: the share that hit the target")
     count: list[int]
     brier: float

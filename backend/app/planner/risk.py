@@ -13,7 +13,7 @@ one realization's path. They do not care where the realizations come from.
 Variance alone would also punish good surprises.
 
 **Regret** of choosing X when Y was there: :math:`\\max(Y - X, 0)` in each realization; its mean
-and its 95 % percentile.
+and its 95% percentile.
 
 **Stochastic dominance** between two samples of equal size, by their order statistics
 :math:`x_{(1)} \\le \\dots \\le x_{(n)}`:
@@ -61,7 +61,7 @@ Dominance = Literal["x_first", "x_second", "y_first", "y_second", "equal", "none
 
 
 def percentiles(values: FloatArray) -> list[float]:
-    """The 5, 25, 50, 75 and 95 % percentiles."""
+    """The 5, 25, 50, 75 and 95% percentiles."""
     return [float(v) for v in np.percentile(values, PERCENTILES)]
 
 
@@ -77,7 +77,7 @@ def shortfall_probability(wealth: FloatArray, spent: FloatArray) -> float:
 
 
 def regret(chosen: FloatArray, other: FloatArray) -> tuple[float, float]:
-    """The mean and the 95 % percentile of what the other option would have added."""
+    """The mean and the 95% percentile of what the other option would have added."""
     short = np.maximum(other - chosen, 0.0)
     return float(np.mean(short)), float(np.percentile(short, 95))
 

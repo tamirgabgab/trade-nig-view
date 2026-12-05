@@ -18,7 +18,7 @@ and the heteroskedasticity-robust statistic
 
 A random walk has VR = 1; VR > 1 (positively autocorrelated returns) is a trend, VR < 1 mean
 reversion. Chow and Denning test q = 2, 4, 8, 16 at once with :math:`\max_q |z^*(q)|` against the
-studentised maximum modulus (5 %: 2.49 for four ratios), so one lucky q does not count. The line
+studentised maximum modulus (5%: 2.49 for four ratios), so one lucky q does not count. The line
 is the :math:`z^*` with the largest modulus, signed. Warm-up: W bars (W + 1 closes).
 """
 
@@ -33,7 +33,7 @@ from app.indicators.registry import MIN_LOOKBACK, IndicatorSpec, OutputSpec, Par
 from app.models.bars import BarFrame, FloatArray
 
 QS: tuple[int, ...] = (2, 4, 8, 16)
-#: Studentised maximum modulus, 5 %, four ratios, infinite degrees of freedom.
+#: Studentised maximum modulus, 5%, four ratios, infinite degrees of freedom.
 CRITICAL = 2.49
 _BLOCK = 1 << 20
 
@@ -103,7 +103,7 @@ SPEC = IndicatorSpec(
     warmup=lambda p: int(p["length"]),
     compute=compute,
     learn_slug="market-regime",
-    description="Trend (> 2.49) or mean reversion (< -2.49) over the last 252 bars, at 5 %.",
+    description="Trend (> 2.49) or mean reversion (< -2.49) over the last 252 bars, at 5%.",
     levels=(-CRITICAL, 0.0, CRITICAL),
     level_fill=(-CRITICAL, CRITICAL),
     lookback=lambda p: max(MIN_LOOKBACK, int(p["length"]) + 2),

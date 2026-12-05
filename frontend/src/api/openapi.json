@@ -10125,7 +10125,7 @@
             },
             "type": "array",
             "title": "Lower",
-            "description": "The simultaneous lower band: 95 % never cross it"
+            "description": "The simultaneous lower band: 95% never cross it"
           },
           "state": {
             "anyOf": [
@@ -10874,7 +10874,7 @@
             },
             "type": "array",
             "title": "Forecast",
-            "description": "Per 10 % bin: the mean forecast P(target)"
+            "description": "Per 10% bin: the mean forecast P(target)"
           },
           "observed": {
             "items": {
@@ -12080,7 +12080,7 @@
           "cvar5": {
             "type": "number",
             "title": "Cvar5",
-            "description": "The mean of the worst 5 %"
+            "description": "The mean of the worst 5%"
           }
         },
         "type": "object",
@@ -14863,7 +14863,7 @@
               "full"
             ],
             "title": "Betterment",
-            "description": "A single home, exempt up to the ceiling; or 25 % of the real gain",
+            "description": "A single home, exempt up to the ceiling; or 25% of the real gain",
             "default": "single_home"
           },
           "cost": {
@@ -15406,7 +15406,7 @@
             },
             "type": "array",
             "title": "Close Percentiles",
-            "description": "The close's quantiles at 1, 2, ..., 99 % (where an outcome falls)"
+            "description": "The close's quantiles at 1, 2, ..., 99% (where an outcome falls)"
           },
           "p_up": {
             "type": "number",
@@ -16262,7 +16262,7 @@
               }
             ],
             "title": "Left Seconds",
-            "description": "An estimate, from 3 % done; None before"
+            "description": "An estimate, from 3% done; None before"
           }
         },
         "type": "object",
@@ -19522,7 +19522,7 @@
             },
             "type": "array",
             "title": "Lo",
-            "description": "95 % interval (null under two events)"
+            "description": "95% interval (null under two events)"
           },
           "hi": {
             "items": {
@@ -22506,7 +22506,7 @@
           "floored"
         ],
         "title": "PreviewOut",
-        "description": "What a parametric symbol draws: its daily returns as a histogram (``edges``, ``counts``),\nthe family's density as expected counts per bin at ``curve_x``, the realized yearly mean and\nvolatility (%), skewness and excess kurtosis, the family's own (null: no finite value), and\nthe days the floor of -99 % caught."
+        "description": "What a parametric symbol draws: its daily returns as a histogram (``edges``, ``counts``),\nthe family's density as expected counts per bin at ``curve_x``, the realized yearly mean and\nvolatility (%), skewness and excess kurtosis, the family's own (null: no finite value), and\nthe days the floor of -99% caught."
       },
       "PreviewRequest": {
         "properties": {
@@ -23688,7 +23688,7 @@
             },
             "type": "array",
             "title": "Hurst Null",
-            "description": "5 and 95 % of H on 199 shuffles"
+            "description": "5 and 95% of H on 199 shuffles"
           },
           "hurst_history": {
             "anyOf": [
@@ -24570,7 +24570,7 @@
               "annuity"
             ],
             "title": "Provident",
-            "description": "A provident fund as a lump sum (25 % of its real gain at any age) or as an annuity (untaxed from 60)",
+            "description": "A provident fund as a lump sum (25% of its real gain at any age) or as an annuity (untaxed from 60)",
             "default": "lump_sum"
           },
           "retirement_age": {
@@ -28120,7 +28120,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Sizing",
-        "description": "How much an entry buys or sells (B3, ADR 0046); never more than the equity (no leverage).\n\n* ``equity``: ``value`` % of the equity (100: all of it, as in B1);\n* ``units``: ``value`` units; ``money``: ``value`` in the symbol's currency;\n* ``risk``: the units that lose ``value`` % of the equity at the stop (``exits.stop``);\n* ``volatility``: ``value`` % a year of target volatility over the forecast's: the HAR\n  forecast from the OHLC bars (``forecast`` ``har``, the default), or the HAR-RV forecast\n  from the realized variance of the 5m bars (``har_rv``, E6: daily bars of a symbol that has\n  them; elsewhere it has no value and the entries are unsized).\n\n``var_cap``: at most this % of the equity as the position's one-bar 99 % VaR (historical,\nthe 250 bars before); null: no cap."
+        "description": "How much an entry buys or sells (B3, ADR 0046); never more than the equity (no leverage).\n\n* ``equity``: ``value`` % of the equity (100: all of it, as in B1);\n* ``units``: ``value`` units; ``money``: ``value`` in the symbol's currency;\n* ``risk``: the units that lose ``value`` % of the equity at the stop (``exits.stop``);\n* ``volatility``: ``value`` % a year of target volatility over the forecast's: the HAR\n  forecast from the OHLC bars (``forecast`` ``har``, the default), or the HAR-RV forecast\n  from the realized variance of the 5m bars (``har_rv``, E6: daily bars of a symbol that has\n  them; elsewhere it has no value and the entries are unsized).\n\n``var_cap``: at most this % of the equity as the position's one-bar 99% VaR (historical,\nthe 250 bars before); null: no cap."
       },
       "SlippageRow": {
         "properties": {
@@ -29891,7 +29891,7 @@
               }
             ],
             "title": "Min Track Bars",
-            "description": "MinTRL: the bars its Sharpe needs to stand above its trials' best at 95 %; null: no record is long enough (the Sharpe is not above it)"
+            "description": "MinTRL: the bars its Sharpe needs to stand above its trials' best at 95%; null: no record is long enough (the Sharpe is not above it)"
           },
           "bars_per_year": {
             "anyOf": [
@@ -32493,7 +32493,7 @@
             },
             "type": "array",
             "title": "Coverage",
-            "description": "Share of closes inside the 50 / 80 / 95 % intervals"
+            "description": "Share of closes inside the 50 / 80 / 95% intervals"
           },
           "r2": {
             "anyOf": [
@@ -32938,7 +32938,7 @@
           "low": {
             "type": "number",
             "title": "Low",
-            "description": "10 % of the per-bar volatility over the next h bars"
+            "description": "10% of the per-bar volatility over the next h bars"
           },
           "median": {
             "type": "number",
@@ -32947,7 +32947,7 @@
           "high": {
             "type": "number",
             "title": "High",
-            "description": "90 %"
+            "description": "90%"
           },
           "coverage": {
             "anyOf": [
@@ -32959,7 +32959,7 @@
               }
             ],
             "title": "Coverage",
-            "description": "Walk-forward share of outcomes in the 80 % band"
+            "description": "Walk-forward share of outcomes in the 80% band"
           },
           "qlike": {
             "anyOf": [
@@ -33032,7 +33032,7 @@
             },
             "type": "array",
             "title": "Ci",
-            "description": "Approximate 95 % interval of `current`"
+            "description": "Approximate 95% interval of `current`"
           },
           "percentiles": {
             "items": {
@@ -33226,7 +33226,7 @@
             },
             "type": "array",
             "title": "Ci",
-            "description": "Wilson 95 % interval of p"
+            "description": "Wilson 95% interval of p"
           },
           "base_rate": {
             "type": "number",
@@ -33590,7 +33590,7 @@
             "type": "array",
             "maxItems": 2,
             "title": "Axes",
-            "description": "Empty: the first two numbers (not the trade cap) moved by -50 % to +50 %"
+            "description": "Empty: the first two numbers (not the trade cap) moved by -50% to +50%"
           },
           "metric": {
             "type": "string",
@@ -35131,7 +35131,7 @@
               }
             ],
             "title": "Needed",
-            "description": "Sessions its out-of-sample Sharpe needs (MinTRL at 95 %); null: none is long enough"
+            "description": "Sessions its out-of-sample Sharpe needs (MinTRL at 95%); null: none is long enough"
           },
           "months_left": {
             "anyOf": [

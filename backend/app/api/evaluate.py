@@ -395,7 +395,7 @@ class WalkRequest(WholeHistoryRequest):
     axes: list[Axis] = Field(
         default_factory=list[Axis],
         max_length=2,
-        description="Empty: the first two numbers (not the trade cap) moved by -50 % to +50 %",
+        description="Empty: the first two numbers (not the trade cap) moved by -50% to +50%",
     )
     metric: Metric = "sharpe"
     in_sample_years: float = Field(default=3, ge=0.25, le=50)

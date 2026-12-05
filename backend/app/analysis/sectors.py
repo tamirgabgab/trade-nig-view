@@ -39,9 +39,9 @@ day, its changes do not. Shown from a later day it is rebased there (``rebased``
     \qquad \bar k = \frac{W-1}{2}, \qquad T_t = e^{\beta_t (W-1)} - 1
 
 :math:`T_t` is the line's own change from the window's first bar to its last: +0.03 says the
-relative strength rose 3 % over the window along its fitted line. It does not depend on the day
+relative strength rose 3% over the window along its fitted line. It does not depend on the day
 :math:`RS` was rebased at. NaN for the first :math:`W-1` bars. ``direction`` calls it up or down
-past ``FLAT`` (1 %), flat inside.
+past ``FLAT`` (1%), flat inside.
 
 **Correlation** (E3, ADR 0068) of daily log returns :math:`r_t = \ln(P_t / P_{t-1})`
 (``log_returns``), every series cut first to the days all of them have (``common_all``; a matrix

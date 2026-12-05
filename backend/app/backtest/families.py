@@ -3,7 +3,7 @@ leaderboard walks forward on its symbols, each with the one or two numbers it tu
 
 Each family is written once with both sides, the short mirroring the long; ``variant`` drops the
 short side for the long-only run and the long side for the short-only one (AG2). Position families
-size by a 15 % volatility target with a 3 ATR stop (the plan: trends with volatility sizing);
+size by a 15% volatility target with a 3 ATR stop (the plan: trends with volatility sizing);
 Long-term families hold all the equity and leave by their rules only. A breakout reads the channel
 of the bars before (``ago: 1``): the Donchian window includes the bar itself.
 
@@ -176,8 +176,8 @@ FORECAST: dict[str, dict[str, int | str]] = {
 
 def _forecast(profile: dict[str, Any], what: str) -> Family:
     """Long when the forecast's P(up) and expected return pass the axes' thresholds (the long
-    side's; the short side's are fixed: P(up) under 40 % and below -0.1 %), out when P(up)
-    crosses 50 % or after the horizon."""
+    side's; the short side's are fixed: P(up) under 40% and below -0.1%), out when P(up)
+    crosses 50% or after the horizon."""
     params = FORECAST[profile["profile"]]
     p_up, expected = _ind(0, "p_up"), _ind(0, "expected")
     return _family(
@@ -194,8 +194,8 @@ def _forecast(profile: dict[str, Any], what: str) -> Family:
         ),
         {**profile, "exits": {**profile.get("exits", {}), "time_stop_bars": params["horizon"]}},
         description=f"Long when the forecast {what} gives a P(up) and an expected return above "
-        "the thresholds; short when P(up) is under 40 % and the expected return below -0.1 %; "
-        "out when P(up) crosses 50 % or after the horizon.",
+        "the thresholds; short when P(up) is under 40% and the expected return below -0.1%; "
+        "out when P(up) crosses 50% or after the horizon.",
         indicators=[{"id": "forecast", "params": dict(params)}],
         long={
             "entry": [_c(p_up, "gt", {"value": 55}) + _c(expected, "gt", {"value": 0.05})],
@@ -273,7 +273,7 @@ FAMILIES: tuple[Family, ...] = (
         ),
         _POSITION,
         description="Long when the fast SMA crosses above the slow one while the close is above "
-        "the weekly SMA 30; short in the mirror case. 15 % volatility target, 3 ATR stop.",
+        "the weekly SMA 30; short in the mirror case. 15% volatility target, 3 ATR stop.",
         indicators=[
             {"id": "sma", "params": {"length": 20}},
             {"id": "sma", "params": {"length": 100}},
@@ -297,7 +297,7 @@ FAMILIES: tuple[Family, ...] = (
         ),
         _POSITION,
         description="Long on a close above the highest high of the last N days, out on a close "
-        "below the lowest low of the last M; short in the mirror case. 15 % volatility target, "
+        "below the lowest low of the last M; short in the mirror case. 15% volatility target, "
         "3 ATR stop.",
         indicators=[
             {"id": "donchian", "params": {"length": 55}},
@@ -314,7 +314,7 @@ FAMILIES: tuple[Family, ...] = (
         ),
         {**_POSITION, "exits": {**_POSITION["exits"], "time_stop_bars": 10}},
         description="Long when the RSI falls under 30 while the close is above the weekly SMA 30, "
-        "out over 70 or after the time stop; short in the mirror case. 15 % volatility target, "
+        "out over 70 or after the time stop; short in the mirror case. 15% volatility target, "
         "3 ATR stop.",
         indicators=[
             {"id": "rsi", "params": {"length": 4}},
@@ -329,7 +329,7 @@ FAMILIES: tuple[Family, ...] = (
         {**_POSITION, "exits": {**_POSITION["exits"], "time_stop_bars": 10}},
         description="Pullback in a trend (the RSI under 30 above the weekly SMA 30, out over 70 "
         "or after 10 days), entered by a limit order under the signal day's close, good for 3 "
-        "days: the leaderboard chooses its distance, or a market order. 15 % volatility target, "
+        "days: the leaderboard chooses its distance, or a market order. 15% volatility target, "
         "3 ATR stop.",
         entry=_limit(3),
         indicators=[
@@ -349,7 +349,7 @@ FAMILIES: tuple[Family, ...] = (
         description="A buy stop at the highest high of the last N days while the close is in "
         "the channel's upper half (filled the moment the price breaks out, not at the next "
         "open), out on a close below the lowest low of the last M; short in the mirror case. "
-        "15 % volatility target, 3 ATR stop.",
+        "15% volatility target, 3 ATR stop.",
         indicators=[
             {"id": "donchian", "params": {"length": 55}},
             {"id": "donchian", "params": {"length": 20}},

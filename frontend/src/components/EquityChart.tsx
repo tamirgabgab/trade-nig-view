@@ -27,7 +27,7 @@ export interface EquityBand {
   p5: readonly number[];
   p50: readonly number[];
   p95: readonly number[];
-  /** The simultaneous lower band: 95 % of its records never cross it. */
+  /** The simultaneous lower band: 95% of its records never cross it. */
   lower: readonly number[];
 }
 
@@ -36,7 +36,7 @@ export interface EquityBand {
  * under it (B2; G3, ADR 0075): the strategy's lightly filled, buy-and-hold's a line. The scale is
  * Auto (log by `autoLog`'s rule, said beside the selector), Linear or Log. For an idea, a line
  * marks the first out-of-sample bar. The pointer reads the values of the bar under it. A forward
- * record (AG5) draws its models' expectation band beneath: 5 to 95 % shaded, the median dotted,
+ * record (AG5) draws its models' expectation band beneath: 5 to 95% shaded, the median dotted,
  * the simultaneous lower band a line.
  */
 export function EquityChart({

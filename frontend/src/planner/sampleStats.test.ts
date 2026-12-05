@@ -15,7 +15,7 @@ describe('sampleStats', () => {
     const [low, high] = wilson(30, 100);
     expect(low).toBeCloseTo(0.2189489, 6);
     expect(high).toBeCloseTo(0.3958485, 6);
-    // No hit in 50 worlds is not a chance of exactly zero: up to about 7 %.
+    // No hit in 50 worlds is not a chance of exactly zero: up to about 7%.
     expect(wilson(0, 50)[0]).toBeCloseTo(0, 12);
     expect(wilson(0, 50)[1]).toBeCloseTo(0.0713476, 6);
     expect(wilson(50, 50)[0]).toBeCloseTo(0.9286524, 6);

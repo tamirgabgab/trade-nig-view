@@ -54,10 +54,10 @@ import numpy.typing as npt
 from app.models.bars import BarFrame, FloatArray
 
 Model = Literal["a", "c", "naive"]
-#: Quantile levels of the forecast (central 50 / 80 / 95 % intervals and the median).
+#: Quantile levels of the forecast (central 50 / 80 / 95% intervals and the median).
 LEVELS: tuple[float, ...] = (0.025, 0.1, 0.25, 0.5, 0.75, 0.9, 0.975)
 INTERVALS: tuple[tuple[float, float], ...] = ((0.25, 0.75), (0.1, 0.9), (0.025, 0.975))
-#: The close's percentiles 1..99 %: where an outcome falls in its forecast (forecast vs actual).
+#: The close's percentiles 1..99%: where an outcome falls in its forecast (forecast vs actual).
 PERCENTILES: tuple[float, ...] = tuple(i / 100 for i in range(1, 100))
 #: Bins of the PIT histogram (equal widths of 1 / PIT_BINS).
 PIT_BINS = 10
@@ -113,7 +113,7 @@ class Horizon:
 class Scores:
     n: int
     pinball: float
-    coverage: tuple[float, float, float]  # close in the 50 / 80 / 95 % intervals
+    coverage: tuple[float, float, float]  # close in the 50 / 80 / 95% intervals
     r2: float
     #: Share of right directions among the forecasts with a non-zero median (NaN if none).
     hit_rate: float

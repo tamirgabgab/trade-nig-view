@@ -46,7 +46,7 @@ FOREVER = 2**62
 
 Status = Literal["live", "paused", "stopped", "retired"]
 
-#: A new account's limits (AG4, the user's answer 66): 100 % is no leverage; the daily loss is a
+#: A new account's limits (AG4, the user's answer 66): 100% is no leverage; the daily loss is a
 #: Day or Swing account's only.
 LIMITS: dict[ProfileId, Limits] = {
     ProfileId.DAY: Limits(

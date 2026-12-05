@@ -41,7 +41,7 @@ one realization, under a :class:`Change`:
   multiplied by :math:`(1 + d)^{k/12}` in month :math:`k` (a rent that follows the value follows
   it), every asset's price by :math:`(1 + d)^{\\text{days}/365.25}` from the first day; the
   capital-gains tax rate of every account and the betterment tax rate of every apartment move
-  by a constant, held inside 0 to 100 %. A move of nothing is the plan itself.
+  by a constant, held inside 0 to 100%. A move of nothing is the plan itself.
 """
 
 from __future__ import annotations
@@ -222,7 +222,7 @@ def _covers(account: Account, first: int, last: int) -> None:
 
 
 def _rate(value: float) -> float:
-    """A tax rate held inside 0 to 100 %."""
+    """A tax rate held inside 0 to 100%."""
     return min(max(value, 0.0), 1.0)
 
 

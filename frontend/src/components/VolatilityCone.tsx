@@ -24,8 +24,8 @@ const pt = (px: number, py: number) =>
 
 /**
  * The volatility cone: per horizon (x, evenly spaced) the history's percentile bands of the
- * estimator, its median, today's value with its 95 % interval (red) and the HAR forecast's median
- * and 10-90 % range (dashed), in % a year or % a bar.
+ * estimator, its median, today's value with its 95% interval (red) and the HAR forecast's median
+ * and 10-90% range (dashed), in % a year or % a bar.
  */
 export function VolatilityCone({ v, annual }: { v: Volatility; annual: boolean }) {
   const k = volScale(v, annual);
@@ -118,13 +118,13 @@ export function VolatilityCone({ v, annual }: { v: Volatility; annual: boolean }
       <figcaption className={styles.legend}>
         <span>
           <span className={`${styles.swatch} ${styles.swatchBand}`} />
-          History: min-max, 10-90, 25-75 %, median
+          History: min-max, 10-90, 25-75%, median
         </span>
         <span>
           <span className={`${styles.swatch} ${styles.swatchNow}`} />
-          Today (95 % interval)
+          Today (95% interval)
         </span>
-        <span>- - HAR forecast (10-90 %)</span>
+        <span>- - HAR forecast (10-90%)</span>
       </figcaption>
     </figure>
   );

@@ -1,6 +1,6 @@
 r"""A family walked forward on a profile's symbols together (B7, ADR 0050).
 
-**The holdout** starts on one date for every symbol, at 70 % of the span from the set's earliest bar
+**The holdout** starts on one date for every symbol, at 70% of the span from the set's earliest bar
 to its last (C3's split, in calendar time):
 
 .. math:: T_h = T_0 + 0.7\,(T_1 - T_0)
@@ -44,7 +44,7 @@ from .runs import hold, trade
 from .signals import IndicatorSource, Signals, rule_signals, session_opening
 from .strategy import RulesStrategy
 
-#: The share of the span kept for the final check (C3's 30 %).
+#: The share of the span kept for the final check (C3's 30%).
 HOLDOUT_SHARE = 0.3
 #: A symbol's first bar may come this long after a window's in-sample start.
 JOIN_SLACK = 31 * 86_400

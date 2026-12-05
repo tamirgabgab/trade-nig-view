@@ -50,7 +50,7 @@ interface Persisted {
   downColor: string | null;
   lastPriceLine: boolean;
   volume: boolean;
-  /** Volume in the bottom 15 % of the price pane, fainter (else 20 %). */
+  /** Volume in the bottom 15% of the price pane, fainter (else 20%). */
   quietVolume: boolean;
   accent: Accent;
   textScale: TextScale;

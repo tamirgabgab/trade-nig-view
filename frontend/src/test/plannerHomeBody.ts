@@ -32,7 +32,7 @@ export const TAX_PRESETS = {
     {
       id: 'additional_home',
       name: 'Additional home',
-      note: '25 % of the real gain',
+      note: '25% of the real gain',
       spec: { rate_pct: 25, single_home: false, ceiling: 5_008_000, linear: true, brackets: [] },
     },
   ],

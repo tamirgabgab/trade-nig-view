@@ -45,7 +45,7 @@ mean and standard deviation are the targets (not prefix-stable: the whole path s
 day's diffusion standard deviation and jump, which the bars' wicks and open use, are scaled by the
 same :math:`s / \hat s`.
 
-**Floor.** :math:`1 + R_t \ge 0.01` (a fall of at most 99 % a day), applied last; with sane
+**Floor.** :math:`1 + R_t \ge 0.01` (a fall of at most 99% a day), applied last; with sane
 parameters it never binds, and the preview counts the days it does.
 
 Draws: the shocks from ``default_rng([seed, 1])``, the jump counts and sizes from ``[seed, 2]``

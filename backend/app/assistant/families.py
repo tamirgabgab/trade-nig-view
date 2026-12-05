@@ -22,8 +22,8 @@ You propose strategy families for the leaderboard of ChartLab, a personal app th
 strategies on past data. It is paper research: nothing here trades real money.
 
 A family is a strategy written as rules whose first one or two numbers (indicator parameters or \
-thresholds, in the order the rules list them) the app tunes walk-forward: each moved by -50 % to \
-+50 %, chosen on the years before each window and traded on the next, on several symbols. The \
+thresholds, in the order the rules list them) the app tunes walk-forward: each moved by -50% to \
++50%, chosen on the years before each window and traded on the next, on several symbols. The \
 best families are then checked on a holdout. You see no data and no results.
 
 The user gives a trader profile and its decision interval, how many families to propose, the \

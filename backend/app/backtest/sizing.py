@@ -3,7 +3,7 @@
 * ``har_volatility``: the HAR forecast (V1, ``app.analysis.volatility``) of the mean variance over
   the next ``H`` bars, refitted every ``REFIT`` bars on the pairs whose outcome is known by then
   (walk-forward), as a volatility a year: :math:`\\sigma_t = \\sqrt{\\hat q_t\\,B}`.
-* ``var99``: the one-bar 99 % VaR of a long and of a short, historical over the ``VAR_BARS``
+* ``var99``: the one-bar 99% VaR of a long and of a short, historical over the ``VAR_BARS``
   close-to-close returns up to the bar: :math:`-Q_{1\\%}(r)` and :math:`Q_{99\\%}(r)` (0 at least).
 
 Both are NaN until they can be computed: a size that reads one opens nothing then.
@@ -67,7 +67,7 @@ def har_volatility(frame: BarFrame, bars_per_year: float) -> FloatArray:
 
 @lru_cache(maxsize=8)
 def var99(frame: BarFrame) -> tuple[FloatArray, FloatArray]:
-    """(long, short) one-bar 99 % VaR at each close, fractions of the position (NaN before
+    """(long, short) one-bar 99% VaR at each close, fractions of the position (NaN before
     ``VAR_BARS`` returns)."""
     long_, short = np.full(len(frame), np.nan), np.full(len(frame), np.nan)
     r = frame.close[1:] / frame.close[:-1] - 1

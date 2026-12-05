@@ -73,7 +73,7 @@ export function RiskDetails({
           </tbody>
         </table>
         <p className={styles.note}>
-          VaR: a loss exceeded {Math.round((1 - level) * 100)} % of the time; ES: the mean loss when
+          VaR: a loss exceeded {Math.round((1 - level) * 100)}% of the time; ES: the mean loss when
           it is. From the real h-bar returns at today&apos;s volatility.
         </p>
       </section>

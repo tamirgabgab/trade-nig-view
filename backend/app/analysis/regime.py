@@ -91,7 +91,7 @@ class Report:
     p_bootstrap: float
     p_asymptotic: float
     hurst_window: float
-    hurst_null: tuple[float, float]  # 5 and 95 % of H on shuffles
+    hurst_null: tuple[float, float]  # 5 and 95% of H on shuffles
     hurst_history: float
     spectrum_window: Spectrum | None
     spectrum_history: Spectrum | None

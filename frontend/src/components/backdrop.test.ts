@@ -43,7 +43,7 @@ describe('dayChange', () => {
 });
 
 describe('pulseAlpha', () => {
-  it('grows with the move and caps at a 3 % move', () => {
+  it('grows with the move and caps at a 3% move', () => {
     expect(pulseAlpha(0)).toBe(0);
     expect(pulseAlpha(-0.015)).toBeCloseTo(PULSE_MAX_ALPHA / 2, 12);
     expect(pulseAlpha(0.2)).toBe(PULSE_MAX_ALPHA);

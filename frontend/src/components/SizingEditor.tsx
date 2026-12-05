@@ -60,7 +60,7 @@ const KINDS: {
  * How much each entry trades (B3, ADR 0046), saved with the strategy: a share of the equity (all
  * of it by default), fixed units or money, the size that loses a % of the equity at the stop
  * (needs a stop), or a volatility target over a forecast (the HAR forecast from the daily bars, or
- * the HAR-RV forecast from the 5m bars, E6); and an optional cap on the position's one-bar 99 % VaR.
+ * the HAR-RV forecast from the 5m bars, E6); and an optional cap on the position's one-bar 99% VaR.
  * Never more than the equity.
  */
 export function SizingEditor({

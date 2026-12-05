@@ -52,7 +52,7 @@ export function RiskControls({
         >
           {RISK_LEVELS.map((l) => (
             <option key={l} value={l}>
-              {Math.round(l * 100)} %
+              {Math.round(l * 100)}%
             </option>
           ))}
         </select>

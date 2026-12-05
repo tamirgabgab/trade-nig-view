@@ -88,7 +88,7 @@ class RetireIn(BaseModel):
     )
     provident: Literal["lump_sum", "annuity"] = Field(
         default="lump_sum",
-        description="A provident fund as a lump sum (25 % of its real gain at any age) or as an "
+        description="A provident fund as a lump sum (25% of its real gain at any age) or as an "
         "annuity (untaxed from 60)",
     )
     retirement_age: int = Field(
@@ -271,7 +271,7 @@ def _notes(body: RetireRequest, vehicles: list[Vehicle]) -> list[str]:
                 "provident fund's money above its ceiling. The ceilings follow each start's or "
                 "world's CPI on every 1 January (the study fund's frozen in 2025-2027, moved "
                 "with a window of history)",
-                f"A study fund pays {body.retire.early_pct:g} % on all it gives in its first 6 "
+                f"A study fund pays {body.retire.early_pct:g}% on all it gives in its first 6 "
                 f"years (3 from age {body.retire.retirement_age}), then the tax on the nominal "
                 "gain of its part above the ceiling. A fund's loss is not carried forward",
                 "A provident fund is taken as a lump sum: the tax on its real gain at any age"

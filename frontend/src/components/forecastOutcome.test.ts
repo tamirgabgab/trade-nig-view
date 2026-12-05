@@ -43,18 +43,18 @@ describe('forecastOutcomes', () => {
     const bars = [
       bar('2024-01-01', 99),
       bar('2024-01-02', 100),
-      bar('2024-01-03', 101), // inside 50 %
-      bar('2024-01-04', 104), // inside 80 %
-      bar('2024-01-05', 89), // outside 95 %
+      bar('2024-01-03', 101), // inside 50%
+      bar('2024-01-04', 104), // inside 80%
+      bar('2024-01-05', 89), // outside 95%
     ];
     const out = forecastOutcomes(forecast, bars);
     expect(out.map((o) => o.band)).toEqual([50, 80, null]);
     expect(out[0]).toMatchObject({ h: 1, time: '2024-01-03', median: 100, actual: 101, error: 1 });
     expect(out[0]?.errorPct).toBeCloseTo(0.01, 12);
-    expect(out[0]?.percentile).toBe(55); // 101 is the 55th of 1..99 % (90 + p * 20)
+    expect(out[0]?.percentile).toBe(55); // 101 is the 55th of 1..99% (90 + p * 20)
     expect(out[2]?.percentile).toBe(0);
     expect(outcomeSummary(out, 5)).toBe(
-      '3 of 5 bars: 1 inside 50 %, 2 inside 80 %, 2 inside 95 %; mean |error| 5.33%',
+      '3 of 5 bars: 1 inside 50%, 2 inside 80%, 2 inside 95%; mean |error| 5.33%',
     );
   });
 
@@ -63,7 +63,7 @@ describe('forecastOutcomes', () => {
     expect(forecastOutcomes(forecast, [bar('2024-01-02', 100)])).toEqual([]);
   });
 
-  it('puts the 95 % bounds inside the 95 % band', () => {
+  it('puts the 95% bounds inside the 95% band', () => {
     const out = forecastOutcomes(forecast, [bar('2024-01-02', 100), bar('2024-01-03', 110)]);
     expect(out[0]?.band).toBe(95);
   });

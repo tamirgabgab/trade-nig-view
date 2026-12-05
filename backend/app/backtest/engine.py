@@ -16,7 +16,7 @@ decisions and conflicts. The time stop counts whole bars held (a close entry fro
 :math:`M = E\,v/100 \cdot p/d` (:math:`d` the stop's distance: the stop loses :math:`v\%` of
 :math:`E`); ``volatility`` :math:`M = E\,v/100 / \sigma` (:math:`\sigma` the HAR forecast a year at
 the bar before); with ``var_cap`` also :math:`M \le E\,k/100 / \mathrm{VaR}` (the side's one-bar
-99 % VaR at the bar before). :math:`u = M / p` units, rounded down for stocks and ETFs. A size that
+99% VaR at the bar before). :math:`u = M / p` units, rounded down for stocks and ETFs. A size that
 cannot be computed (no stop level, no forecast yet) or rounds to nothing opens nothing (counted).
 
 **Costs:** each fill moves against the order by the slippage (a fraction of the price, and a
@@ -266,7 +266,7 @@ class Market:
     bars_per_year: float
     whole_units: bool = False  # stocks and ETFs trade in whole units
     vol: FloatArray | None = None  # the volatility forecast a year at each close (sizing)
-    var_long: FloatArray | None = None  # one-bar 99 % VaR of a long, a fraction, at each close
+    var_long: FloatArray | None = None  # one-bar 99% VaR of a long, a fraction, at each close
     var_short: FloatArray | None = None
     # Half the measured bid-ask spread, a fraction of the price, at each bar's open and at its
     # close (A4b); None charges none.

@@ -3,7 +3,7 @@ import { format, formatPrice } from './formatNumber.ts';
 import { atLevel } from './forecastOutcome.ts';
 import styles from './ForecastPanel.module.css';
 
-/** One row per bar ahead: the median close, its 80 % interval, P(up) and the expected range. */
+/** One row per bar ahead: the median close, its 80% interval, P(up) and the expected range. */
 export function ForecastHorizons({ forecast, decimals }: { forecast: Forecast; decimals: number }) {
   const q = (values: readonly number[], level: number) =>
     formatPrice(atLevel(forecast.levels, values, level), decimals);
@@ -13,7 +13,7 @@ export function ForecastHorizons({ forecast, decimals }: { forecast: Forecast; d
         <tr>
           <th scope="col">Bar</th>
           <th scope="col">Median close</th>
-          <th scope="col">80 % range</th>
+          <th scope="col">80% range</th>
           <th scope="col">P(up)</th>
           <th scope="col">Range</th>
         </tr>

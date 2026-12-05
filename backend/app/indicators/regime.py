@@ -1,5 +1,5 @@
 r"""Market regime as the chart's background: trending, random or mean-reverting over the last W
-bars, by the Chow-Denning Variance Ratio test (``variance_ratio``) at 5 %.
+bars, by the Chow-Denning Variance Ratio test (``variance_ratio``) at 5%.
 
 .. math::
     \text{regime}_t = \begin{cases}
@@ -53,6 +53,6 @@ SPEC = IndicatorSpec(
     warmup=lambda p: int(p["length"]),
     compute=compute,
     learn_slug="market-regime",
-    description="Tints the chart: blue = trending, orange = mean-reverting (5 % test, 252 bars).",
+    description="Tints the chart: blue = trending, orange = mean-reverting (5% test, 252 bars).",
     lookback=lambda p: max(MIN_LOOKBACK, int(p["length"]) + 2),
 )

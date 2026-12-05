@@ -73,7 +73,7 @@ class SymbolEvidence(BaseModel):
     beat: bool | None = Field(description="Out of sample: its net annual return above holding")
     track_bars: int | None = Field(description="Its out-of-sample record, in bars")
     min_track_bars: float | None = Field(
-        description="MinTRL: the bars its Sharpe needs to stand above its trials' best at 95 %; "
+        description="MinTRL: the bars its Sharpe needs to stand above its trials' best at 95%; "
         "null: no record is long enough (the Sharpe is not above it)"
     )
     bars_per_year: float | None

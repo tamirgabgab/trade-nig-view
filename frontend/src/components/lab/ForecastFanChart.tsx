@@ -8,7 +8,7 @@ const H = 180;
 const HISTORY = 80;
 
 /**
- * The last closes and the forecast's fan (50 / 80 / 95 % of the close) with its median; with
+ * The last closes and the forecast's fan (50 / 80 / 95% of the close) with its median; with
  * `outcomes`, the actual closes after the origin as a line and dots in their band's colour.
  */
 export function ForecastFanChart({
@@ -86,7 +86,7 @@ export function ForecastFanChart({
           r={4}
           style={{ fill: bandColor(o.band) }}
         >
-          <title>{`+${String(o.h)}: ${o.band === null ? 'outside 95 %' : `inside ${String(o.band)} %`}`}</title>
+          <title>{`+${String(o.h)}: ${o.band === null ? 'outside 95%' : `inside ${String(o.band)}%`}`}</title>
         </circle>
       ))}
     </svg>

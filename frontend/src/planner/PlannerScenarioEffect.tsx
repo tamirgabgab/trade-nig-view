@@ -20,7 +20,7 @@ export function PlannerScenarioEffect({
   result: ScenarioResult;
   effect: ScenarioEffect;
   names: [string, string];
-  /** What runs instead of the scenario, e.g. "assumed inflation of 2.5 % a year". */
+  /** What runs instead of the scenario, e.g. "assumed inflation of 2.5% a year". */
   without: string;
 }) {
   const [x, y] = names;

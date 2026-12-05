@@ -81,7 +81,7 @@ class NewsResponse(BaseModel):
 
 class NewsBand(BaseModel):
     mean: list[float | None]
-    lo: list[float | None] = Field(description="95 % interval (null under two events)")
+    lo: list[float | None] = Field(description="95% interval (null under two events)")
     hi: list[float | None]
 
 

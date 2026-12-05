@@ -41,7 +41,7 @@ leaves a debt (the loan above what it nets) is paid like a bill: the other optio
 **The return** of an option is the XIRR of :math:`-b(d)` on each day and :math:`+W` at the end.
 The outflows are equal on both sides, so the higher :math:`W` is the higher return. An option
 that ends with nothing or with a debt (:math:`W \\le 0`, an apartment sold below its loan) has
-no such rate: its return is reported as -100 %, the floor. Real results are in shekels of the
+no such rate: its return is reported as -100%, the floor. Real results are in shekels of the
 first day: every flow is divided by :math:`\\text{CPI}(d) / \\text{CPI}(d_{\\text{first}})`.
 """
 
@@ -146,7 +146,7 @@ def _own_flows(
 
 
 def _return(days: IntArray, flows: FloatArray) -> float | None:
-    """The XIRR of a ledger; -100 % when money went in and nothing came back."""
+    """The XIRR of a ledger; -100% when money went in and nothing came back."""
     rate = xirr(days, flows)
     return -1.0 if rate is None and flows[-1] <= 0 and np.any(flows[:-1] < 0) else rate
 

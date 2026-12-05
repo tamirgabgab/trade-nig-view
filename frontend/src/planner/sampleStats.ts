@@ -1,6 +1,6 @@
 /** Counting on the samples of a simulation: quantiles, bins and the chance of an interval. */
 
-/** z for a two-sided 95 % interval. */
+/** z for a two-sided 95% interval. */
 const Z = 1.959963984540054;
 
 /** The q-quantile of sorted values, linear between the order statistics. */
@@ -14,7 +14,7 @@ export function quantile(sorted: readonly number[], q: number): number {
 }
 
 /**
- * The Wilson score interval (95 %) of a share of k out of n: unlike p ± 1.96 sqrt(p(1-p)/n) it
+ * The Wilson score interval (95%) of a share of k out of n: unlike p ± 1.96 sqrt(p(1-p)/n) it
  * stays inside [0, 1] and does not collapse when k is 0 or n.
  */
 export function wilson(k: number, n: number): [number, number] {
@@ -25,7 +25,7 @@ export function wilson(k: number, n: number): [number, number] {
   return [Math.max(centre - half, 0), Math.min(centre + half, 1)];
 }
 
-/** The share of values in [a, b] (both ends in), with its 95 % interval. */
+/** The share of values in [a, b] (both ends in), with its 95% interval. */
 export function intervalProbability(
   values: readonly number[],
   a: number,

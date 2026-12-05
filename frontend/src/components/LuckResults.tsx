@@ -12,7 +12,7 @@ const ROWS: [keyof Pick<Resampled, 'cagr' | 'total_return' | 'max_drawdown'>, st
   ['max_drawdown', 'Deepest drawdown'],
 ];
 
-/** One bootstrap's 5 %, median and 95 % (a function, not a component: one component per file). */
+/** One bootstrap's 5%, median and 95% (a function, not a component: one component per file). */
 function spread(label: string, r: Resampled | null | undefined, why: string) {
   if (r === null || r === undefined) return <p className={f.note}>{why}</p>;
   return (

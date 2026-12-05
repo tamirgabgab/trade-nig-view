@@ -122,7 +122,7 @@ class AgentDefinition(BaseModel):
         if self.weighting != "fixed" and any(w is not None for w in weights):
             raise ValueError("a strategy's weight is for fixed weights only")
         if self.weighting == "fixed" and sum(w or 0 for w in weights) > 100:  # noqa: PLR2004 - all of it
-            raise ValueError("the fixed weights add up to more than 100 % (no leverage)")
+            raise ValueError("the fixed weights add up to more than 100% (no leverage)")
         if self.weighting == "fixed" and None in weights:
             raise ValueError("fixed weights need a weight for each strategy")
         return self

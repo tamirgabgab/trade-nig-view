@@ -4,7 +4,7 @@ import { atLevel } from './forecastOutcome.ts';
 import styles from './ForecastTooltip.module.css';
 
 /**
- * Over a forecast candle: its bar ahead, the median close, the close's 50 / 80 / 95 % ranges and
+ * Over a forecast candle: its bar ahead, the median close, the close's 50 / 80 / 95% ranges and
  * P(up), next to the pointer. A click on the fan opens the Forecast tab.
  */
 export function ForecastTooltip({
@@ -44,15 +44,15 @@ export function ForecastTooltip({
       <dl className={styles.rows}>
         <dt>Median close</dt>
         <dd>{q(0.5)}</dd>
-        <dt>50 %</dt>
+        <dt>50%</dt>
         <dd>
           {q(0.25)} – {q(0.75)}
         </dd>
-        <dt>80 %</dt>
+        <dt>80%</dt>
         <dd>
           {q(0.1)} – {q(0.9)}
         </dd>
-        <dt>95 %</dt>
+        <dt>95%</dt>
         <dd>
           {q(0.025)} – {q(0.975)}
         </dd>

@@ -139,7 +139,7 @@ class PreviewOut(BaseModel):
     """What a parametric symbol draws: its daily returns as a histogram (``edges``, ``counts``),
     the family's density as expected counts per bin at ``curve_x``, the realized yearly mean and
     volatility (%), skewness and excess kurtosis, the family's own (null: no finite value), and
-    the days the floor of -99 % caught."""
+    the days the floor of -99% caught."""
 
     edges: list[float]
     counts: list[int]

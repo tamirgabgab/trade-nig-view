@@ -8,11 +8,11 @@ describe('VolatilityDetails', () => {
   it('shows the horizons in % a year, the squeeze verdict and the scores', () => {
     render(<VolatilityDetails v={parseVolatility(BODY)} annual />);
     const table = screen.getByRole('table', { name: 'Volatility per horizon' });
-    // 0.02 a bar x sqrt(252) = 31.7 % a year; the year has no HAR forecast.
+    // 0.02 a bar x sqrt(252) = 31.7% a year; the year has no HAR forecast.
     expect(within(table).getByRole('row', { name: /Month/ })).toHaveTextContent('31.75');
     expect(within(table).getByRole('row', { name: /Year/ })).toHaveTextContent('—');
     expect(screen.getByRole('img', { name: 'Volatility cone of AAPL, % / year' })).toBeVisible();
-    // The interval 5-60 % holds the base rate of 10 %: no evidence.
+    // The interval 5-60% holds the base rate of 10%: no evidence.
     expect(screen.getByText(/no evidence either way/)).toBeVisible();
     expect(screen.getByRole('table', { name: 'Estimator scores' })).toHaveTextContent(
       'HAR forecast (best)',

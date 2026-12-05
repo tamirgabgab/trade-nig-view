@@ -8,9 +8,9 @@ import styles from './ForecastPanel.module.css';
 
 const HISTORY = 12;
 const LEGEND: readonly [Band, string][] = [
-  [50, 'inside 50 %'],
-  [80, 'inside 80 %'],
-  [95, 'inside 95 %'],
+  [50, 'inside 50%'],
+  [80, 'inside 80%'],
+  [95, 'inside 95%'],
   [null, 'outside'],
 ];
 
@@ -84,7 +84,7 @@ export function ForecastVsActual({
                 <td>{format(o.errorPct, 'fraction', { signed: true })}</td>
                 <td>
                   <span className={styles.swatch} style={{ background: bandColor(o.band) }} />
-                  {o.band === null ? 'out' : `${String(o.band)} %`}
+                  {o.band === null ? 'out' : `${String(o.band)}%`}
                 </td>
                 <td>{percentile(o.percentile)}</td>
               </tr>

@@ -1,7 +1,7 @@
 /**
  * The OHLC forecast (P3, ADR 0010) as one series primitive: from the origin bar, a shaded fan of
- * the close's central 50 / 80 / 95 % intervals for the next k bars, a faint median candle per bar
- * and thin whiskers to the 80 % high and low. Drawn at logical indexes past the origin, so it
+ * the close's central 50 / 80 / 95% intervals for the next k bars, a faint median candle per bar
+ * and thin whiskers to the 80% high and low. Drawn at logical indexes past the origin, so it
  * lands in the empty space right of the last bar (or over the bars that replay reveals). A forecast
  * made in the past also marks each actual close with a dot in its band's colour.
  */
@@ -14,7 +14,7 @@ import type {
 
 import { withAlpha } from './theme.ts';
 
-/** One bar ahead: the median candle, the 80 % high and low, the close's interval bounds. */
+/** One bar ahead: the median candle, the 80% high and low, the close's interval bounds. */
 export interface ForecastBar {
   index: number;
   open: number;
@@ -23,7 +23,7 @@ export interface ForecastBar {
   close: number;
   high80: number;
   low80: number;
-  /** Close bounds, outer to inner: [95 % low, 80 % low, 50 % low, 50 % high, 80 % high, 95 % high]. */
+  /** Close bounds, outer to inner: [95% low, 80% low, 50% low, 50% high, 80% high, 95% high]. */
   bands: readonly [number, number, number, number, number, number];
 }
 
@@ -52,7 +52,7 @@ export interface ForecastColors {
   band: (band: ForecastOutcomeDot['band']) => string;
 }
 
-/** Fill of the 95, 80 and 50 % bands (they overlap: the inner ones look darker). */
+/** Fill of the 95, 80 and 50% bands (they overlap: the inner ones look darker). */
 const BAND_ALPHA = [0.08, 0.1, 0.14] as const;
 const CANDLE_ALPHA = 0.45;
 const DOT_RADIUS = 4.5;
@@ -87,7 +87,7 @@ export class ForecastLayer implements ISeriesPrimitive {
           context.fillStyle = withAlpha(colors.fan, BAND_ALPHA[band] ?? 0.1);
           context.fill();
         }
-        // Median candles and the 80 % whiskers.
+        // Median candles and the 80% whiskers.
         const width = view.bars.length > 1 ? Math.abs(at(1) - at(0)) : Math.abs(at(0) - x0);
         const body = Math.max(1, width * 0.6);
         view.bars.forEach((b, i) => {

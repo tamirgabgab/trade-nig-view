@@ -41,7 +41,7 @@ describe('animated scenes', () => {
     now.forEach((b, i) => {
       const next = soon[i];
       if (next === undefined) throw new Error('lost a light');
-      expect(Math.hypot(next.x - b.x, next.y - b.y)).toBeLessThan(0.05); // under 5 % a second
+      expect(Math.hypot(next.x - b.x, next.y - b.y)).toBeLessThan(0.05); // under 5% a second
       expect(b.x).toBeGreaterThanOrEqual(0);
       expect(b.x).toBeLessThanOrEqual(1);
     });

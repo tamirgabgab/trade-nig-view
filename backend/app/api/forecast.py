@@ -52,7 +52,7 @@ class HorizonForecast(BaseModel):
     low: list[float]
     close: list[float]
     close_percentiles: list[float] = Field(
-        description="The close's quantiles at 1, 2, ..., 99 % (where an outcome falls)"
+        description="The close's quantiles at 1, 2, ..., 99% (where an outcome falls)"
     )
     p_up: float = Field(description="P(close after h bars > last close)")
     expected_range: float = Field(description="Mean (high - low) / last close")
@@ -65,7 +65,7 @@ class Validation(BaseModel):
     pinball: float = Field(
         description="Mean pinball loss of the four log targets (lower is better)"
     )
-    coverage: list[float] = Field(description="Share of closes inside the 50 / 80 / 95 % intervals")
+    coverage: list[float] = Field(description="Share of closes inside the 50 / 80 / 95% intervals")
     r2: float | None = Field(description="Out-of-sample R^2 of the return vs a zero-mean walk")
     hit_rate: float | None = Field(
         description="Share of right directions among the forecasts whose median return is not 0"

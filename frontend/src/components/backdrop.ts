@@ -6,7 +6,7 @@ import { localDate } from './formatClock.ts';
 
 const WEEK = 7 * 86_400;
 
-/** A move this large (3 %) gives the strongest pulse tint. */
+/** A move this large (3%) gives the strongest pulse tint. */
 const FULL_PULSE = 0.03;
 /** The strongest tint's opacity: a hint, never a fill. */
 export const PULSE_MAX_ALPHA = 0.12;
@@ -30,7 +30,7 @@ export function dayChange(bars: readonly Bar[], zone: string): number | null {
   return before === undefined || before.close === 0 ? null : last.close / before.close - 1;
 }
 
-/** The pulse tint's opacity for a change: proportional, capped at a 3 % move. */
+/** The pulse tint's opacity for a change: proportional, capped at a 3% move. */
 export const pulseAlpha = (change: number) =>
   Math.min(Math.abs(change) / FULL_PULSE, 1) * PULSE_MAX_ALPHA;
 

@@ -1,8 +1,8 @@
 """``/api/ideas`` - the Research area's ideas (P4 C3, ADR 0043).
 
 Claude proposes 3 to 5 ideas toward a goal (``app.assistant.ideas``) from in-sample results only.
-Each idea is backtested on the in-sample bars (the first 70 % of the run, ``app.backtest.holdout``)
-and on the out-of-sample bars (the last 30 %, never sent to Claude), against buy-and-hold on each,
+Each idea is backtested on the in-sample bars (the first 70% of the run, ``app.backtest.holdout``)
+and on the out-of-sample bars (the last 30%, never sent to Claude), against buy-and-hold on each,
 and saved at once, a failed idea too. The count of the ideas tried, by goal and symbol, includes
 the failed, the deleted and the replaced ones: deleting an idea hides it. The Evaluate section
 saves the point a sweep or a walk-forward chose as an idea too (B4, ADR 0047), with the trials of

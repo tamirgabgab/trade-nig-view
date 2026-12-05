@@ -20,7 +20,7 @@ const COUNTS = [1, 2, 3];
 /**
  * Claude's families on a profile's leaderboard (P4 B7b, ADR 0051): it sees the families already
  * there and a goal, no data and no result; each family it proposes is walked forward like the
- * built-in ones (its first two numbers moved by -50 % to +50 %), and can be removed.
+ * built-in ones (its first two numbers moved by -50% to +50%), and can be removed.
  */
 export function LeaderboardClaude({
   profile,

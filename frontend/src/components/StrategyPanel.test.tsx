@@ -103,7 +103,7 @@ describe('strategy text', () => {
     ]);
     expect(
       exitsText({ on_opposite: false, atr_length: 14, target: { kind: 'percent', value: 5 } }),
-    ).toEqual(['target 5 %']);
+    ).toEqual(['target 5%']);
   });
 });
 

@@ -93,7 +93,7 @@ SPEC = IndicatorSpec(
             "95",
             "Confidence",
             options=tuple(LEVELS),
-            option_labels=("90 %", "95 %", "99 %"),
+            option_labels=("90%", "95%", "99%"),
         ),
         length_param(500, name="window", label="History (bars)", minimum=50),
         length_param(21, label="Volatility length", minimum=hv.MIN_WINDOW),
@@ -112,7 +112,7 @@ SPEC = IndicatorSpec(
     warmup=lambda p: int(p["length"]) + int(p["window"]) + 1,
     compute=compute,
     learn_slug="value-at-risk",
-    description="Where the next close should stay with 90-99 % confidence; closes outside marked.",
+    description="Where the next close should stay with 90-99% confidence; closes outside marked.",
     lookback=lambda p: max(MIN_LOOKBACK, int(p["length"]) + int(p["window"]) + 2),
     shift=lambda _p: 1,
 )

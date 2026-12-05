@@ -33,7 +33,7 @@ function moved(n: NumberOut, step: number): number {
 
 /** An axis from half the number to one and a half times it, in about ten steps. */
 function defaultAxis(n: NumberOut): Axis {
-  // A negative number moves the other way: its -50 % is the larger value.
+  // A negative number moves the other way: its -50% is the larger value.
   const [min, max] = [moved(n, -0.5), moved(n, 0.5)].sort((a, b) => a - b) as [number, number];
   const tenth = (max - min) / 10;
   // eslint-disable-next-line no-restricted-syntax -- rounds the step value (an input), not display

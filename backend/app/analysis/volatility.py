@@ -8,7 +8,7 @@ bars with the series' own bars per year :math:`N`: :math:`h = \operatorname{roun
 spans under two bars are dropped.
 
 **Cone.** For each horizon, the estimator over every h-bar window of the history (overlapping),
-its percentiles, today's value and its rank among them. Today's value has an approximate 95 %
+its percentiles, today's value and its rank among them. Today's value has an approximate 95%
 interval from the per-bar terms :math:`x_i` it averages: on the log scale,
 :math:`\ln\hat v \pm 1.96\,\frac{s_x}{\sqrt h\,\hat v}`.
 
@@ -17,9 +17,9 @@ term over the next h bars on the log mean of the range proxy :math:`q = o^2 + \t
 last 1, 5, 22 and (for a longer horizon) h bars (:math:`\ln y_{t,h} = c + b_1 \ln\bar q_{t,1} +
 b_5 \ln\bar q_{t,5} + b_{22}\ln\bar q_{t,22} + b_h \ln\bar q_{t,h}`: the last term nests the
 naive forecast, which slow regimes favour), trained on the pairs whose outcome ends by the
-origin, and only with at least 30 non-overlapping targets. The 10 / 50 / 90 %
+origin, and only with at least 30 non-overlapping targets. The 10 / 50 / 90%
 band adds the residuals' quantiles. A walk-forward check over the last 500 origins (refit every 20)
-gives the coverage of the 80 % band and the QLIKE loss against the naive forecast "the next h bars
+gives the coverage of the 80% band and the QLIKE loss against the naive forecast "the next h bars
 as the last h".
 
 **QLIKE** :math:`= y/f - \ln(y/f) - 1`, with :math:`f` a variance forecast and :math:`y` the
@@ -29,7 +29,7 @@ variance): the loss that ranks variance forecasts correctly with a noisy proxy (
 **Squeeze.** At every past bar s with an outcome: the rank of the h-bar volatility among the
 previous year of values (``hv_percentile``); an event is a rank :math:`\le p`; it expands when the
 volatility of the next h bars is at least :math:`f` times today's. P(expand | squeeze) against the
-base rate P(expand), with a Wilson 95 % interval over the events at least h bars apart (the
+base rate P(expand), with a Wilson 95% interval over the events at least h bars apart (the
 overlapping ones are not independent), and the absolute h-bar return after the events.
 
 **Decomposition.** The overnight share :math:`s_o^2/(s_o^2 + s_c^2)` (gaps against bodies) and the
@@ -79,12 +79,12 @@ Z95 = 1.959963984540054
 
 @dataclass(frozen=True, slots=True)
 class Forecast:
-    """Per-bar volatility over the next h bars: 10 / 50 / 90 % (from the HAR regression)."""
+    """Per-bar volatility over the next h bars: 10 / 50 / 90% (from the HAR regression)."""
 
     low: float
     median: float
     high: float
-    #: Walk-forward: share of outcomes inside the 80 % band; QLIKE of HAR and of the naive one.
+    #: Walk-forward: share of outcomes inside the 80% band; QLIKE of HAR and of the naive one.
     coverage: float | None
     qlike: float | None
     qlike_naive: float | None
@@ -202,7 +202,7 @@ def qlike(realised: FloatArray, forecast: FloatArray) -> float:
 
 
 def wilson(hits: float, n: int) -> tuple[float, float]:
-    """95 % Wilson interval of a proportion ``hits / n`` (hits may be fractional)."""
+    """95% Wilson interval of a proportion ``hits / n`` (hits may be fractional)."""
     if n == 0:
         return (math.nan, math.nan)
     p = hits / n
@@ -258,7 +258,7 @@ def har_fit(x: Matrix, y: FloatArray, h: int, origin: int) -> tuple[FloatArray, 
 
 def walk_forward(x: Matrix, y: FloatArray, h: int, origin: int) -> Matrix:
     """n x 3 over the last EVALUATE origins s with s + h <= ``origin`` (refit every REFIT bars on
-    the pairs that end by s): the log 10 and 90 % bounds and the mean variance forecast; NaN
+    the pairs that end by s): the log 10 and 90% bounds and the mean variance forecast; NaN
     elsewhere."""
     out = np.full((len(y), 3), np.nan)
     model: tuple[FloatArray, float, float, float] | None = None
@@ -346,7 +346,7 @@ def _ci_terms(frame: BarFrame, estimator: str, h: int) -> FloatArray:
 
 
 def current_ci(x: FloatArray, h: int, v: float) -> tuple[float, float]:
-    """The approximate 95 % interval of the volatility whose variance ``v`` is the mean of the
+    """The approximate 95% interval of the volatility whose variance ``v`` is the mean of the
     ``h`` per-bar terms ``x``."""
     if v <= 0 or not np.isfinite(x).all():
         return (math.nan, math.nan)

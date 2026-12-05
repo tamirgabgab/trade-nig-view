@@ -16,7 +16,7 @@ account's weights (equal: each model by its symbols' share; fixed: its weight; r
 equal, the weights it would take are not known ahead), the growth of 1 after each session drawn
 times the dollars at the start (and each point's rate in a shekel account). The record is
 **below** the band when its last final session is under the simultaneous lower band of a
-record of its length, **above** when over the 95 % point, else **inside** (answers 79, 84).
+record of its length, **above** when over the 95% point, else **inside** (answers 79, 84).
 
 **The statistics**, each with the observations it needs (answer 83), else "not enough yet":
 
@@ -92,7 +92,7 @@ class BandOut(BaseModel):
     p50: list[float] = Field(default_factory=list[float])
     p95: list[float] = Field(default_factory=list[float])
     lower: list[float] = Field(
-        default_factory=list[float], description="The simultaneous lower band: 95 % never cross it"
+        default_factory=list[float], description="The simultaneous lower band: 95% never cross it"
     )
     state: Literal["inside", "below", "above"] | None = Field(
         default=None, description="Its last final session against the band; null: none yet"
@@ -108,7 +108,7 @@ class SharpeOut(BaseModel):
 class TrackOut(BaseModel):
     out_of_sample: float | None = Field(description="The models' annual Sharpe, OOS and holdout")
     needed: float | None = Field(
-        description="Sessions its out-of-sample Sharpe needs (MinTRL at 95 %); null: none is "
+        description="Sessions its out-of-sample Sharpe needs (MinTRL at 95%); null: none is "
         "long enough"
     )
     months_left: float | None = Field(description="(needed - T) / 21, at least 0")

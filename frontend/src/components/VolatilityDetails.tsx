@@ -38,11 +38,11 @@ export function VolatilityDetails({ v, annual }: { v: Volatility; annual: boolea
                 <th scope="col">Rank</th>
                 <th
                   scope="col"
-                  title={`The ${realized ? 'HAR-RV' : 'HAR'} forecast of the next h bars: median (10-90 %)`}
+                  title={`The ${realized ? 'HAR-RV' : 'HAR'} forecast of the next h bars: median (10-90%)`}
                 >
                   {realized ? 'HAR-RV' : 'HAR'}
                 </th>
-                <th scope="col">In 80 %</th>
+                <th scope="col">In 80%</th>
               </tr>
             </thead>
             <tbody>
@@ -51,7 +51,7 @@ export function VolatilityDetails({ v, annual }: { v: Volatility; annual: boolea
                   <th scope="row" title={`${String(h.bars)} bars`}>
                     {HORIZON_LABELS[h.label] ?? h.label}
                   </th>
-                  <td title={`95 % interval ${vol(h.ci[0])}–${vol(h.ci[1])}`}>{vol(h.current)}</td>
+                  <td title={`95% interval ${vol(h.ci[0])}–${vol(h.ci[1])}`}>{vol(h.current)}</td>
                   <td>{format(h.rank, 'count')}</td>
                   {h.forecast === null ? (
                     <td title="Fewer than 30 independent outcomes in the history">—</td>
@@ -68,8 +68,8 @@ export function VolatilityDetails({ v, annual }: { v: Volatility; annual: boolea
         </div>
         <p className={styles.note}>
           {annual ? '% a year' : '% a bar'} ({format(v.barsPerYear, 'count')} bars a year). Now
-          (hover: its 95 % interval); Rank: % of the history&apos;s windows at or below today. HAR:
-          the next h bars, median (10–90 %); In 80 %: how often 500 past forecasts held the outcome.
+          (hover: its 95% interval); Rank: % of the history&apos;s windows at or below today. HAR:
+          the next h bars, median (10–90%); In 80%: how often 500 past forecasts held the outcome.
         </p>
       </section>
       {s !== null && (

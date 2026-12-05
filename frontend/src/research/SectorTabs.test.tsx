@@ -218,7 +218,7 @@ describe('two lines that end together', () => {
     await open('Breadth');
     const shares = await screen.findByRole('img', { name: /^Percent of members above/ });
     const at = (name: string) => Number(within(shares).getByText(name).getAttribute('y'));
-    // Both end at 100 %: the names are the lines' identity, so they must not print on each other.
+    // Both end at 100%: the names are the lines' identity, so they must not print on each other.
     expect(Math.abs(at('50d') - at('200d'))).toBeGreaterThanOrEqual(14);
   });
 });

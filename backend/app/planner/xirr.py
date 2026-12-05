@@ -7,10 +7,10 @@ The rate :math:`r` that solves
 
 for cash flows :math:`c_k` (deposits negative, the final value positive) on days :math:`d_k`.
 A year is 365.25 days, as everywhere in the planner; Excel's XIRR takes 365, so the same flows
-read a little higher here (37.366 % against Excel's published example's 37.336 %).
+read a little higher here (37.366% against Excel's published example's 37.336%).
 With many deposits a CAGR of "final value over total deposited" is wrong: it ignores when the
 money went in. Solved by bisection between the lowest rate whose present value is finite (from
--99.99 %; very long plans overflow there) and 10,000 %; ``None`` when there is no root.
+-99.99%; very long plans overflow there) and 10,000%; ``None`` when there is no root.
 """
 
 from __future__ import annotations

@@ -21,7 +21,7 @@ capital, so the first bar's fills and move count), bar returns :math:`r_t = E_t 
 A value that is not defined (no trades, no losses, a flat curve) is ``None``.
 
 **Ruin.** A short that gaps through its stop can lose more than the capital: the equity then ends
-below 0 (a debt, kept as it is, ADR 0053), the drawdown under -100 % and the CAGR is not defined.
+below 0 (a debt, kept as it is, ADR 0053), the drawdown under -100% and the CAGR is not defined.
 The returns after a ruin are 0 (``bar_returns``).
 """
 

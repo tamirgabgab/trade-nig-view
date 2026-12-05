@@ -45,7 +45,7 @@ describe('the verdict panels (G2)', () => {
     renderWithQuery(<RiskPanel />);
     const card = await screen.findByRole('region', { name: 'Headline' });
     expect(card).toHaveTextContent('5.00%');
-    expect(card).toHaveTextContent('Backtest: rejected at 5 %');
+    expect(card).toHaveTextContent('Backtest: rejected at 5%');
     const table = screen.getByRole('table', { name: 'VaR and ES by method', hidden: true });
     expect(table).not.toBeVisible();
     fireEvent.click(screen.getByText('Details'));

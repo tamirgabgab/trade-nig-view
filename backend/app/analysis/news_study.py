@@ -43,7 +43,7 @@ OFFSETS = tuple(range(-BEFORE, AFTER + 1))
 
 @dataclass(frozen=True, slots=True)
 class Band:
-    """A mean per offset with its 95 % interval (NaN under two events)."""
+    """A mean per offset with its 95% interval (NaN under two events)."""
 
     mean: FloatArray
     lo: FloatArray

@@ -88,7 +88,7 @@ export const DISTRIBUTIONS = [
 export type Distribution = (typeof DISTRIBUTIONS)[number]['id'];
 
 /** A parametric symbol's daily return (K2): its family, its yearly mean and volatility, and the
- *  layers on top. Percentages as typed (7 = 7 %). */
+ *  layers on top. Percentages as typed (7 = 7%). */
 export interface ReturnShape {
   meanPct: number;
   volPct: number;

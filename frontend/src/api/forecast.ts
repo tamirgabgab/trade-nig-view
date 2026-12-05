@@ -24,7 +24,7 @@ export interface HorizonForecast {
   high: number[];
   low: number[];
   close: number[];
-  /** The close's quantiles at 1, 2, ..., 99 %. */
+  /** The close's quantiles at 1, 2, ..., 99%. */
   closePercentiles: number[];
   pUp: number;
   expectedRange: number;
@@ -35,7 +35,7 @@ export interface Validation {
   h: number;
   n: number;
   pinball: number;
-  /** Share of closes inside the 50 / 80 / 95 % intervals. */
+  /** Share of closes inside the 50 / 80 / 95% intervals. */
   coverage: number[];
   r2: number | null;
   hitRate: number | null;

@@ -20,12 +20,12 @@ import {
 describe('regimeVerdict', () => {
   const base = parseRegime(REGIME_BODY);
 
-  it('names a trend at 5 % with its p, mood and tests', () => {
+  it('names a trend at 5% with its p, mood and tests', () => {
     const v = regimeVerdict(base);
     expect(v.badge).toBe('Trending · wild');
     expect(v.key).toBe('p = 0.010');
     expect(v.keyNote).toBe('bootstrap, 252 bars');
-    expect(v.caption).toBe('Memory at 5 %: moves tended to continue.');
+    expect(v.caption).toBe('Memory at 5%: moves tended to continue.');
     expect(v.facts).toEqual([
       ['Chow-Denning z', '2.90'],
       ['Hurst (window)', '0.62 (a walk: 0.39–0.63)'],
@@ -35,7 +35,7 @@ describe('regimeVerdict', () => {
   it('says "no evidence" for random, never "no memory", and a calm or unknown mood', () => {
     const v = regimeVerdict({ ...base, label: 'random', tint: 'random', highVolatility: false });
     expect(v.badge).toBe('Random · calm');
-    expect(v.caption).toBe('No evidence of memory in the returns at 5 %.');
+    expect(v.caption).toBe('No evidence of memory in the returns at 5%.');
     expect(regimeVerdict({ ...base, highVolatility: null }).badge).toBe('Trending');
   });
 
@@ -43,7 +43,7 @@ describe('regimeVerdict', () => {
     const v = regimeVerdict({ ...base, label: 'reversion', tint: 'random' });
     expect(v.badge).toBe('Mean-reverting · wild');
     expect(v.caption).toBe(
-      "Memory at 5 %: moves tended to be undone. The chart's tint (the 2.49 test on the past year) reads Random.",
+      "Memory at 5%: moves tended to be undone. The chart's tint (the 2.49 test on the past year) reads Random.",
     );
     expect(regimeVerdict({ ...base, tint: null }).caption).not.toMatch(/tint/);
   });
@@ -95,11 +95,11 @@ function forecast(validation: Validation[]): Forecast {
 }
 
 describe('forecastVerdict', () => {
-  it('reads the last bar ahead: median, 80 % range, P(up) and the loss against naive', () => {
+  it('reads the last bar ahead: median, 80% range, P(up) and the loss against naive', () => {
     const v = forecastVerdict(forecast([row('naive', 5, 0.01), row('c', 5, 0.0097)]), 2);
     expect(v?.key).toBe('100.12');
     expect(v?.keyNote).toBe('median close in 5 bars');
-    expect(v?.caption).toBe('80 %: 94.00 – 106.00 · P(up) 52.34%');
+    expect(v?.caption).toBe('80%: 94.00 – 106.00 · P(up) 52.34%');
     expect(v?.badge).toBe('Loss vs naive −3.00% · not tested');
     expect(v?.facts).toEqual([['Out of sample', '480 forecasts, each from its own past']]);
   });
@@ -149,9 +149,9 @@ describe('riskVerdict', () => {
   it('reads the FHS VaR, its ES in money, and a rejected backtest', () => {
     const v = riskVerdict(risk, view, 10_000);
     expect(v?.key).toBe('5.00%');
-    expect(v?.keyNote).toBe('99 % VaR, next bar, long');
+    expect(v?.keyNote).toBe('99% VaR, next bar, long');
     expect(v?.caption).toBe('Historical (FHS). ES 6.00% · on 10,000.00: 600.00');
-    expect(v?.badge).toBe('Backtest: rejected at 5 %');
+    expect(v?.badge).toBe('Backtest: rejected at 5%');
     expect(v?.alert).toBe(true);
     expect(v?.facts).toEqual([
       ['Breaches (next bar)', '30 / 10.00'],
@@ -161,11 +161,11 @@ describe('riskVerdict', () => {
 
   it('rejects on any one p below 0.05, and says "not rejected" otherwise', () => {
     const p = { kupiec: 0.5, christoffersen: 0.5, z2P: 0.5 };
-    expect(riskVerdict(withTest(p), view, null)?.badge).toBe('Backtest: not rejected at 5 %');
+    expect(riskVerdict(withTest(p), view, null)?.badge).toBe('Backtest: not rejected at 5%');
     expect(riskVerdict(withTest(p), view, null)?.alert).toBe(false);
     for (const k of ['kupiec', 'christoffersen', 'z2P'] as const) {
       const v = riskVerdict(withTest({ ...p, [k]: 0.049 }), view, null);
-      expect(v?.badge).toBe('Backtest: rejected at 5 %');
+      expect(v?.badge).toBe('Backtest: rejected at 5%');
     }
     expect(riskVerdict(withTest({ ...p, kupiec: 0.05 }), view, null)?.alert).toBe(false);
     // A p just under 0.05 reads as under it beside the badge.
@@ -185,7 +185,7 @@ describe('riskVerdict', () => {
     const v = riskVerdict(week, { ...view, horizon: 'week' }, null);
     expect(v?.badge).toBe('Backtested on the next bar only');
     expect(v?.alert).toBe(false);
-    expect(v?.keyNote).toBe('99 % VaR, week, long');
+    expect(v?.keyNote).toBe('99% VaR, week, long');
     expect(v?.caption).toBe('Historical (FHS). ES 12.00%');
   });
 
@@ -210,7 +210,7 @@ describe('volatilityVerdict', () => {
     const out = volatilityVerdict(vol, true);
     expect(out?.verdict.key).toBe('31.75%');
     expect(out?.verdict.keyNote).toBe('a year, over a month');
-    expect(out?.verdict.caption).toBe('95 %: 23.81–—% · rank in the history 70');
+    expect(out?.verdict.caption).toBe('95%: 23.81–—% · rank in the history 70');
     expect(out?.gauge).toEqual({ rank: 70, threshold: null, label: 'Rank in the history' });
     expect(out?.verdict.badge).toBe('Rank 70 of 100 · history');
     expect(out?.verdict.facts).toEqual([
@@ -333,22 +333,20 @@ describe('newsVerdict', () => {
     expect(v?.badge).toBe('Bigger moves');
     expect(v?.key).toBe('2.10% vs 1.30%');
     expect(v?.keyNote).toBe("the next day's |move| over SPY, after unusual news vs other days");
-    expect(v?.caption).toBe(
-      "The day after unusual news moved ×1.62 the other days' size, at 95 %.",
-    );
+    expect(v?.caption).toBe("The day after unusual news moved ×1.62 the other days' size, at 95%.");
     expect(v?.facts).toEqual([
-      ['95 % interval', '1.60%–2.60% (×1.62)'],
+      ['95% interval', '1.60%–2.60% (×1.62)'],
       ['Direction', '+0.10% (no evidence)'],
       ['Events', '12 of 14 unusual days'],
     ]);
   });
 
-  it('says no evidence, smaller, a direction at 95 %, and not tested with one event', () => {
+  it('says no evidence, smaller, a direction at 95%, and not tested with one event', () => {
     expect(newsVerdict(next('absolute', 0.012, 0.03))?.badge).toBe('No evidence');
     expect(newsVerdict(next('absolute', 0.005, 0.01))?.badge).toBe('Smaller moves');
     expect(newsVerdict(next('signed', 0.001, 0.004))?.facts[1]).toEqual([
       'Direction',
-      '+0.10% (up at 95 %)',
+      '+0.10% (up at 95%)',
     ]);
     const one = newsVerdict({ ...next('absolute', null, null), events: ['2025-06-02'] });
     expect(one?.badge).toBe('Not tested');

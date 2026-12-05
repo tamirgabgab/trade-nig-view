@@ -17,7 +17,7 @@ Close path, :math:`r_t = x_t - x_{t-1}` for :math:`t \ge 1` (:math:`r_0 = 0`), w
   standard deviation :math:`\sigma / \sqrt{1 - (1 - \theta)^2} \approx 0.038`).
 * ``reversal``: :math:`\mu = +0.0025` for :math:`t < h`, :math:`-0.0025` from :math:`h` on,
   :math:`\sigma = 0.012`.
-* ``shock``: ``random_walk`` with the same shocks plus a jump :math:`\ln 0.85` (-15 %) at bar
+* ``shock``: ``random_walk`` with the same shocks plus a jump :math:`\ln 0.85` (-15%) at bar
   :math:`h`; the open of bar :math:`h` carries the jump, so it is a real gap down.
 * ``volatility_regime``: :math:`\mu = 0`, :math:`\sigma_t = 0.008` for :math:`t < h` and
   :math:`0.03` from :math:`h` on (a 3.75x volatility jump).

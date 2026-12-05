@@ -348,7 +348,7 @@ def _definition(
 ) -> AgentDefinition:
     """A live account flat until the next session, its shekels in dollars at the BoI's rate
     before it, at ``costs``' profile's costs; one the definition refuses (fixed weights over
-    100 %, too many sleeves) is a 422."""
+    100%, too many sleeves) is a 422."""
     start = first_session(now)
     rate, day = rate_before(_usd_ils(macro), start)
     settings = DEFAULTS[costs].settings.model_copy(update={"capital": capital / rate})

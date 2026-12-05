@@ -384,7 +384,7 @@ export function SyntheticForm({ stored, deleteFirst, onClose }: FormProps) {
         </div>
       )}
       {/* The form's own checks (definitionProblem) say what is wrong, not the browser's: a
-          typed 7.3 % or 2.1 degrees of freedom is off the spinner's steps but valid. */}
+          typed 7.3% or 2.1 degrees of freedom is off the spinner's steps but valid. */}
       <form
         className={styles.form}
         hidden={learning !== null}

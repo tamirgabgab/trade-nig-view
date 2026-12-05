@@ -142,7 +142,7 @@ class HomeIn(BaseModel):
     early_repayment_pct: Percent = 0.0
     betterment: Literal["single_home", "full"] = Field(
         default="single_home",
-        description="A single home, exempt up to the ceiling; or 25 % of the real gain",
+        description="A single home, exempt up to the ceiling; or 25% of the real gain",
     )
     cost: float | None = Field(
         default=None, gt=0, description="What it cost, in shekels of the day it was bought"

@@ -147,7 +147,7 @@ describe('parametric definition checks', () => {
     [{ jumpSdPct: -1 }, /Jump size/],
     [{ garchAlpha: 0.2, garchBeta: 0.8 }, /below 1/],
     [{ garchBeta: 1 }, /GARCH/],
-    // 20 jumps of 10 % spread a year: a variance of 0.2, above 0.18^2.
+    // 20 jumps of 10% spread a year: a variance of 0.2, above 0.18^2.
     [{ jumpsPerYear: 20, jumpSdPct: 10 }, /jumps carry/],
     [{ bars: 99 }, /Bars/],
     [{ firstDate: '2026-01-01' }, /not before today/],

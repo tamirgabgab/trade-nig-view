@@ -27,14 +27,14 @@ security in a foreign currency (section 88's "index", circular 10/2025's annex).
 
 **A tax year.** Its pieces sum to a net :math:`R`. A carried loss :math:`L` (nominal, not
 indexed; circular 10/2025 2.1) is set against a positive net; a negative net is first set
-against the same year's dividends taxed at no more than 25 % (section 92(a)(4), circular 3.3),
+against the same year's dividends taxed at no more than 25% (section 92(a)(4), circular 3.3),
 returning their Israeli tax, and the rest is carried forward to later years' capital gains only
 (section 92(b), circular 4.1). No carry-back (2.2). The order of set-off is the taxpayer's choice
 (6.1); this model fixes the one above.
 
-Not modelled, and said on screen: the surtax (3 % above 721,560 a year, and 2 % more on capital
+Not modelled, and said on screen: the surtax (3% above 721,560 a year, and 2% more on capital
 income; booklet 2026), the foreign-losses-first rule (circular 3.8: the year's losses here are
-one pool), a substantial shareholder's 30 %, the annual return a carried loss needs (4.3), and a
+one pool), a substantial shareholder's 30%, the annual return a carried loss needs (4.3), and a
 bank's own in-year set-off (bank practice, not law).
 """
 
@@ -87,14 +87,14 @@ _B26 = (
 RULES: tuple[Rule, ...] = (
     Rule(
         "rate",
-        "The real capital gain on securities is taxed at up to 25 % (30 % for a substantial "
+        "The real capital gain on securities is taxed at up to 25% (30% for a substantial "
         "shareholder); the inflationary amount accrued after 1993 is exempt",
         "Israel Tax Authority, the 2025 annual-return guide, chapter 4",
         _G25,
     ),
     Rule(
         "dividend",
-        "A dividend an individual receives is taxed at 25 % (30 % for a substantial shareholder)",
+        "A dividend an individual receives is taxed at 25% (30% for a substantial shareholder)",
         "Israel Tax Authority, the 2025 annual-return guide, 'Dividend'",
         _G25,
     ),
@@ -120,7 +120,7 @@ RULES: tuple[Rule, ...] = (
     Rule(
         "set_off",
         "A current securities loss is set against the same year's capital gains and against the "
-        "dividends and interest of the same year taxed at no more than 25 % (section 92(a)(4))",
+        "dividends and interest of the same year taxed at no more than 25% (section 92(a)(4))",
         "Income Tax Circular 10/2025, 3.3",
         _C10,
     ),
@@ -146,7 +146,7 @@ RULES: tuple[Rule, ...] = (
     ),
     Rule(
         "surtax",
-        "3 % on taxable income above 721,560 a year, and 2 % more on capital income (not modelled)",
+        "3% on taxable income above 721,560 a year, and 2% more on capital income (not modelled)",
         "Israel Tax Authority, the 2026 withholding booklet (updated April 2026)",
         _B26,
     ),
@@ -197,7 +197,7 @@ def settle(
     ``dividends`` are the year's ``(amount, Israeli rate)`` pairs, the rate what Israel kept
     after the credit for the tax withheld abroad. Order (fixed here; the law lets the taxpayer
     choose): the year's gains and losses net first; a carried loss against a positive net; a
-    negative net against the year's dividends when ``dividend_rate`` is at most 25 %, those
+    negative net against the year's dividends when ``dividend_rate`` is at most 25%, those
     Israel taxed most first; the rest carried on."""
     if net >= 0.0:
         used = min(carried, net)

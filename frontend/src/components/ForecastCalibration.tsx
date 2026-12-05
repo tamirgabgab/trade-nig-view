@@ -17,7 +17,7 @@ const PIT_H = 90;
 const VALUES = 76;
 
 /**
- * Calibration out of sample at one horizon: the share of closes inside the 50 / 80 / 95 %
+ * Calibration out of sample at one horizon: the share of closes inside the 50 / 80 / 95%
  * intervals for each model against its target, and the PIT histogram of the chart's model
  * (where each outcome fell in its forecast: flat if calibrated).
  */
@@ -39,7 +39,7 @@ export function ForecastCalibration({
       <svg
         viewBox={`0 0 ${String(W)} ${String(NOMINAL.length * GROUP)}`}
         role="img"
-        aria-label="Coverage of the 50, 80 and 95 % intervals against their targets"
+        aria-label="Coverage of the 50, 80 and 95% intervals against their targets"
       >
         {NOMINAL.map((nominal, g) => (
           <g key={nominal}>
@@ -96,7 +96,7 @@ export function ForecastCalibration({
                 width={bin - 2}
                 height={PIT_H - 14 - y(share)}
               >
-                <title>{`${String(i * 10)}–${String(i * 10 + 10)} %: ${pct(share)}`}</title>
+                <title>{`${String(i * 10)}–${String(i * 10 + 10)}%: ${pct(share)}`}</title>
               </rect>
             ))}
             <line className={styles.target} x1={LABEL} x2={W} y1={y(0.1)} y2={y(0.1)} />
@@ -113,7 +113,7 @@ export function ForecastCalibration({
             ))}
           </svg>
           <p className={styles.note}>
-            Where each actual close fell in its forecast, 0 to 100 (dashed: 10 % per bin if
+            Where each actual close fell in its forecast, 0 to 100 (dashed: 10% per bin if
             calibrated). {pitVerdict(pit.pit, pit.n)}
           </p>
         </>

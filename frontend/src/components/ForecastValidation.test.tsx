@@ -78,7 +78,7 @@ describe('ForecastCalibration', () => {
     f.validation = f.validation.map((v) => (v.model === 'c' ? { ...v, pit: narrow } : v));
     render(<ForecastValidation forecast={f} />);
     expect(
-      screen.getByRole('img', { name: /Coverage of the 50, 80 and 95 % intervals/ }),
+      screen.getByRole('img', { name: /Coverage of the 50, 80 and 95% intervals/ }),
     ).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /PIT histogram/ })).toBeInTheDocument();
     expect(screen.getByText(/the intervals are too narrow/)).toBeInTheDocument();

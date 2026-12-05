@@ -33,7 +33,7 @@ const ALPHA = 0.05;
 const p3 = (x: number | null) => format(x, 'stat');
 
 /**
- * Regime: the first word from `label` (the bootstrap test at 5 %), the second from
+ * Regime: the first word from `label` (the bootstrap test at 5%), the second from
  * `highVolatility` (calm or wild; none when unknown); the key number is the bootstrap p. "Random"
  * is no evidence of memory, never evidence of none. A chart tint (the 2.49 test) that reads
  * otherwise is said.
@@ -42,10 +42,10 @@ export function regimeVerdict(r: Regime): Verdict {
   const mood = r.highVolatility === null ? '' : r.highVolatility ? ' · wild' : ' · calm';
   const caption =
     r.label === 'random'
-      ? 'No evidence of memory in the returns at 5 %.'
+      ? 'No evidence of memory in the returns at 5%.'
       : r.label === 'trend'
-        ? 'Memory at 5 %: moves tended to continue.'
-        : 'Memory at 5 %: moves tended to be undone.';
+        ? 'Memory at 5%: moves tended to continue.'
+        : 'Memory at 5%: moves tended to be undone.';
   const tint =
     r.tint !== null && r.tint !== r.label
       ? ` The chart's tint (the 2.49 test on the past year) reads ${REGIME_LABELS[r.tint]}.`
@@ -67,7 +67,7 @@ export function regimeVerdict(r: Regime): Verdict {
 }
 
 /**
- * Forecast at the last bar ahead: the median close with its 80 % range and P(up); the badge is
+ * Forecast at the last bar ahead: the median close with its 80% range and P(up); the badge is
  * the model's pinball loss against the naive forecast at that horizon, out of sample, with the
  * count. The response holds no significance test, so it always says "not tested".
  */
@@ -88,7 +88,7 @@ export function forecastVerdict(f: Forecast, decimals: number): Verdict | null {
     alert: false,
     key: q(0.5),
     keyNote: `median close in ${String(h.h)} ${h.h === 1 ? 'bar' : 'bars'}`,
-    caption: `80 %: ${q(0.1)} – ${q(0.9)} · P(up) ${pct2(h.pUp)}`,
+    caption: `80%: ${q(0.1)} – ${q(0.9)} · P(up) ${pct2(h.pUp)}`,
     facts:
       own === undefined
         ? []
@@ -121,8 +121,8 @@ export function riskVerdict(r: Risk, view: RiskView, position: number | null): V
       ? 'Backtested on the next bar only'
       : b === undefined
         ? 'No backtest'
-        : `Backtest: ${rejected ? 'rejected' : 'not rejected'} at 5 %`;
-  const level = `${String(Math.round(view.level * 100))} %`;
+        : `Backtest: ${rejected ? 'rejected' : 'not rejected'} at 5%`;
+  const level = `${String(Math.round(view.level * 100))}%`;
   const horizon = riskHorizonLabel(view.horizon).toLowerCase();
   return {
     badge,
@@ -153,7 +153,7 @@ export interface Gauge {
 }
 
 /**
- * Volatility: the main horizon's volatility with its 95 % interval; the gauge is the squeeze's
+ * Volatility: the main horizon's volatility with its 95% interval; the gauge is the squeeze's
  * rank among the last year with its threshold (or, with no squeeze, the rank in the history); the
  * badge is "In a squeeze" or that same rank, and the expansion's evidence as the panel states it.
  */
@@ -185,7 +185,7 @@ export function volatilityVerdict(
       alert: false,
       key: format(main.current * k, 'percent'),
       keyNote: `${annual ? 'a year' : 'a bar'}, over a ${horizon}`,
-      caption: `95 %: ${ci(main.ci[0])}–${ci(main.ci[1])}%${
+      caption: `95%: ${ci(main.ci[0])}–${ci(main.ci[1])}%${
         Number.isFinite(main.rank) ? ` · rank in the history ${format(main.rank, 'count')}` : ''
       }`,
       facts:
@@ -242,7 +242,7 @@ const signed = (x: number | null) => format(x, 'fraction', { signed: true });
 
 /**
  * News (E9): the day after an unusual news day (known only at its close), the events' mean
- * absolute excess move over SPY against the other days'. "Bigger moves" only when the events' 95 %
+ * absolute excess move over SPY against the other days'. "Bigger moves" only when the events' 95%
  * interval lies wholly above the other days' mean, "Smaller" wholly below; one event has no
  * interval. The direction is a fact with its own interval: without a sentiment it is rarely
  * evidence. Null without an event.
@@ -270,15 +270,15 @@ export function newsVerdict(s: NewsStudy): Verdict | null {
       ? 'No other day to compare with.'
       : 'One unusual news day: too few for an interval.'
     : badge === 'No evidence'
-      ? 'No evidence at 95 % that the day after unusual news moves more than other days.'
-      : `The day after unusual news moved ${times} the other days' size, at 95 %.`;
+      ? 'No evidence at 95% that the day after unusual news moves more than other days.'
+      : `The day after unusual news moved ${times} the other days' size, at 95%.`;
   const direction =
     dLo === null || dHi === null
       ? 'not tested'
       : dLo > 0
-        ? 'up at 95 %'
+        ? 'up at 95%'
         : dHi < 0
-          ? 'down at 95 %'
+          ? 'down at 95%'
           : 'no evidence';
   return {
     badge,
@@ -287,7 +287,7 @@ export function newsVerdict(s: NewsStudy): Verdict | null {
     keyNote: `the next day's |move|${s.benchmark === null ? '' : ` over ${s.benchmark}`}, after unusual news vs other days`,
     caption,
     facts: [
-      ['95 % interval', tested ? `${pct2(lo)}–${pct2(hi)} (${times})` : '—'],
+      ['95% interval', tested ? `${pct2(lo)}–${pct2(hi)} (${times})` : '—'],
       ['Direction', `${signed(drift)} (${direction})`],
       ['Events', `${format(n, 'count')} of ${format(s.unusualDays, 'count')} unusual days`],
     ],

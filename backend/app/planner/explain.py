@@ -21,7 +21,7 @@ on,
         \\big(v(S \\cup i) - v(S)\\big),
     \\qquad \\sum_i \\varphi_i = v(\\text{all}) - v(\\varnothing) = v(\\text{all})
 
-An apartment that ends with nothing or a debt has no rate: it counts as -100 %, as in the
+An apartment that ends with nothing or a debt has no rate: it counts as -100%, as in the
 comparison. One bought with no money down has no rate either, and nothing to share: there is no
 decomposition then.
 
@@ -127,7 +127,7 @@ def without(plan: HomePlan, series: HomeSeries, off: frozenset[str]) -> tuple[Ho
 
 
 def home_return(plan: HomePlan, series: HomeSeries) -> float | None:
-    """The apartment's yearly return; -100 % when money went in and none came back. None when
+    """The apartment's yearly return; -100% when money went in and none came back. None when
     there is no such rate: no money was put in, or the rate is beyond what XIRR searches."""
     result = run_home(plan, series)
     if result.xirr is not None:

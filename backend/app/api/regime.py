@@ -72,7 +72,7 @@ class RegimeResponse(BaseModel):
     p_bootstrap: float = Field(description="Wild-bootstrap p-value of max |z*| (999 runs)")
     p_asymptotic: float = Field(description="Sidak p-value of max |z*| (normal)")
     hurst_window: float | None
-    hurst_null: list[float | None] = Field(description="5 and 95 % of H on 199 shuffles")
+    hurst_null: list[float | None] = Field(description="5 and 95% of H on 199 shuffles")
     hurst_history: float | None
     spectrum_window: RegimeSpectrum | None
     spectrum_history: RegimeSpectrum | None

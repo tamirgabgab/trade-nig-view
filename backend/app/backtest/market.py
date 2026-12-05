@@ -9,7 +9,7 @@
   elsewhere early closes are not known in advance: a position still held when a new session starts
   is closed at that session's first open (``session_open``). Markets without a cash session
   (futures, forex: a ``session_start``) have no session end.
-* **Sizing** (B3): whole units for stocks and ETFs; the HAR volatility forecast and the 99 % VaR
+* **Sizing** (B3): whole units for stocks and ETFs; the HAR volatility forecast and the 99% VaR
   (``app.backtest.sizing``) only when the strategy's sizing reads them.
 * **Auction fills** (E7, ``auction_fills``): each session's official open and close from the bars'
   auctions (``BarFrame.auction``), and why a session's end has none: not a market with auctions,

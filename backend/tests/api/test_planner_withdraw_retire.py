@@ -299,7 +299,7 @@ def test_each_vehicle_alone_beside_the_account(client: TestClient) -> None:
     assert all(0 <= row["lasts"] <= 1 for row in rows)
     assert body["sustainable"] is None
     notes = " ".join(body["warnings"])
-    assert "A study fund pays 47 % on all it gives in its first 6 years" in notes
+    assert "A study fund pays 47% on all it gives in its first 6 years" in notes
     assert "A provident fund is taken as a lump sum" in notes
     annuity = {**LATE, "plan": plan, "retire": {**LATE["retire"], "provident": "annuity"}}
     notes = " ".join(simulate(client, annuity)["warnings"])

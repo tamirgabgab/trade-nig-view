@@ -5,12 +5,12 @@ The amounts are those of the Israel Tax Authority's real-estate taxation directi
 
 Purchase tax:
 
-* a single home, 2025-01-16 to 2028-01-15 (frozen): nothing up to 1,978,745; 3.5 % to
-  2,347,040; 5 % to 6,055,070; 8 % to 20,183,565; 10 % above;
-* an additional home, a temporary provision until 2026-12-31: 8 % up to 6,055,070, 10 % above.
+* a single home, 2025-01-16 to 2028-01-15 (frozen): nothing up to 1,978,745; 3.5% to
+  2,347,040; 5% to 6,055,070; 8% to 20,183,565; 10% above;
+* an additional home, a temporary provision until 2026-12-31: 8% up to 6,055,070, 10% above.
 
 Betterment tax: the single-home exemption ceiling is 5,008,000 from 2025-01-01 to
-2027-12-31 (the directive). The rate (25 % of the real gain) and the linear rule (a home bought
+2027-12-31 (the directive). The rate (25% of the real gain) and the linear rule (a home bought
 before 2014 and sold after it pays only for the days held after 2014-01-01) are the law's
 general rules, modelled without its conditions (the holding period, who may use the linear
 rule).
@@ -72,7 +72,7 @@ BETTERMENT = (
     ),
     BettermentPreset(
         "additional_home",
-        "Additional home (25 % of the real gain)",
+        "Additional home (25% of the real gain)",
         "The linear rule applies to a home bought before 2014",
         Betterment(single_home=False),
     ),

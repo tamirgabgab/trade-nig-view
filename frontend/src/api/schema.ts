@@ -3767,7 +3767,7 @@ export interface components {
             p95?: number[];
             /**
              * Lower
-             * @description The simultaneous lower band: 95 % never cross it
+             * @description The simultaneous lower band: 95% never cross it
              */
             lower?: number[];
             /**
@@ -4097,7 +4097,7 @@ export interface components {
             n: number;
             /**
              * Forecast
-             * @description Per 10 % bin: the mean forecast P(target)
+             * @description Per 10% bin: the mean forecast P(target)
              */
             forecast: (number | null)[];
             /**
@@ -4625,7 +4625,7 @@ export interface components {
             mean: number;
             /**
              * Cvar5
-             * @description The mean of the worst 5 %
+             * @description The mean of the worst 5%
              */
             cvar5: number;
         };
@@ -5905,7 +5905,7 @@ export interface components {
             early_repayment_pct: number;
             /**
              * Betterment
-             * @description A single home, exempt up to the ceiling; or 25 % of the real gain
+             * @description A single home, exempt up to the ceiling; or 25% of the real gain
              * @default single_home
              * @enum {string}
              */
@@ -6221,7 +6221,7 @@ export interface components {
             close: number[];
             /**
              * Close Percentiles
-             * @description The close's quantiles at 1, 2, ..., 99 % (where an outcome falls)
+             * @description The close's quantiles at 1, 2, ..., 99% (where an outcome falls)
              */
             close_percentiles: number[];
             /**
@@ -6579,7 +6579,7 @@ export interface components {
             done_pct: number;
             /**
              * Left Seconds
-             * @description An estimate, from 3 % done; None before
+             * @description An estimate, from 3% done; None before
              */
             left_seconds: number | null;
         };
@@ -7976,7 +7976,7 @@ export interface components {
             mean: (number | null)[];
             /**
              * Lo
-             * @description 95 % interval (null under two events)
+             * @description 95% interval (null under two events)
              */
             lo: (number | null)[];
             /** Hi */
@@ -9243,7 +9243,7 @@ export interface components {
          * @description What a parametric symbol draws: its daily returns as a histogram (``edges``, ``counts``),
          *     the family's density as expected counts per bin at ``curve_x``, the realized yearly mean and
          *     volatility (%), skewness and excess kurtosis, the family's own (null: no finite value), and
-         *     the days the floor of -99 % caught.
+         *     the days the floor of -99% caught.
          */
         PreviewOut: {
             /** Edges */
@@ -9831,7 +9831,7 @@ export interface components {
             hurst_window: number | null;
             /**
              * Hurst Null
-             * @description 5 and 95 % of H on 199 shuffles
+             * @description 5 and 95% of H on 199 shuffles
              */
             hurst_null: (number | null)[];
             /** Hurst History */
@@ -10173,7 +10173,7 @@ export interface components {
             early_pct: number;
             /**
              * Provident
-             * @description A provident fund as a lump sum (25 % of its real gain at any age) or as an annuity (untaxed from 60)
+             * @description A provident fund as a lump sum (25% of its real gain at any age) or as an annuity (untaxed from 60)
              * @default lump_sum
              * @enum {string}
              */
@@ -11767,7 +11767,7 @@ export interface components {
          *       from the realized variance of the 5m bars (``har_rv``, E6: daily bars of a symbol that has
          *       them; elsewhere it has no value and the entries are unsized).
          *
-         *     ``var_cap``: at most this % of the equity as the position's one-bar 99 % VaR (historical,
+         *     ``var_cap``: at most this % of the equity as the position's one-bar 99% VaR (historical,
          *     the 250 bars before); null: no cap.
          */
         Sizing: {
@@ -12554,7 +12554,7 @@ export interface components {
             track_bars: number | null;
             /**
              * Min Track Bars
-             * @description MinTRL: the bars its Sharpe needs to stand above its trials' best at 95 %; null: no record is long enough (the Sharpe is not above it)
+             * @description MinTRL: the bars its Sharpe needs to stand above its trials' best at 95%; null: no record is long enough (the Sharpe is not above it)
              */
             min_track_bars: number | null;
             /** Bars Per Year */
@@ -13644,7 +13644,7 @@ export interface components {
             pinball: number;
             /**
              * Coverage
-             * @description Share of closes inside the 50 / 80 / 95 % intervals
+             * @description Share of closes inside the 50 / 80 / 95% intervals
              */
             coverage: number[];
             /**
@@ -13870,19 +13870,19 @@ export interface components {
         VolForecast: {
             /**
              * Low
-             * @description 10 % of the per-bar volatility over the next h bars
+             * @description 10% of the per-bar volatility over the next h bars
              */
             low: number;
             /** Median */
             median: number;
             /**
              * High
-             * @description 90 %
+             * @description 90%
              */
             high: number;
             /**
              * Coverage
-             * @description Walk-forward share of outcomes in the 80 % band
+             * @description Walk-forward share of outcomes in the 80% band
              */
             coverage: number | null;
             /**
@@ -13912,7 +13912,7 @@ export interface components {
             current: number;
             /**
              * Ci
-             * @description Approximate 95 % interval of `current`
+             * @description Approximate 95% interval of `current`
              */
             ci: (number | null)[];
             /**
@@ -14006,7 +14006,7 @@ export interface components {
             p: number | null;
             /**
              * Ci
-             * @description Wilson 95 % interval of p
+             * @description Wilson 95% interval of p
              */
             ci: (number | null)[];
             /**
@@ -14149,7 +14149,7 @@ export interface components {
             cursor?: string | number | null;
             /**
              * Axes
-             * @description Empty: the first two numbers (not the trade cap) moved by -50 % to +50 %
+             * @description Empty: the first two numbers (not the trade cap) moved by -50% to +50%
              */
             axes?: components["schemas"]["Axis"][];
             /**
@@ -14814,7 +14814,7 @@ export interface components {
             out_of_sample: number | null;
             /**
              * Needed
-             * @description Sessions its out-of-sample Sharpe needs (MinTRL at 95 %); null: none is long enough
+             * @description Sessions its out-of-sample Sharpe needs (MinTRL at 95%); null: none is long enough
              */
             needed: number | null;
             /**

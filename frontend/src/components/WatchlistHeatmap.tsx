@@ -8,7 +8,7 @@ export interface HeatTile {
   changePct: number | null;
 }
 
-/** A move this large (3 %) gets the strongest colour. */
+/** A move this large (3%) gets the strongest colour. */
 const FULL_MOVE = 3;
 
 /** A tile's colour: the up or down colour mixed into the surface by the size of the move, from 10%

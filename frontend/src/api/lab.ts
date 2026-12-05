@@ -14,7 +14,7 @@ export const SCENARIOS = [
   { id: 'uptrend', label: 'Uptrend', hint: 'A steady drift up' },
   { id: 'range', label: 'Range', hint: 'Mean-reverting: prices pulled back to 100' },
   { id: 'reversal', label: 'Reversal', hint: 'Up for half the bars, then down' },
-  { id: 'shock', label: 'Shock', hint: 'A random walk with one −15 % gap' },
+  { id: 'shock', label: 'Shock', hint: 'A random walk with one −15% gap' },
   { id: 'volatility_regime', label: 'Volatility regime', hint: 'Calm, then 3.75 times wilder' },
   {
     id: 'accumulation',

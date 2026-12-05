@@ -41,7 +41,7 @@ interface PlannerWithdrawChartProps {
 /**
  * The plan over time: the account's balance above and the month's income below, on one time
  * axis and each on its own scale. The band around a line is the same plan at the two bounds of
- * the tax (a cost share of 0 and of 100 %). With an apartment, a second line above is the account
+ * the tax (a cost share of 0 and of 100%). With an apartment, a second line above is the account
  * and what the apartment's sale would leave.
  */
 export function PlannerWithdrawChart({ rows, real, depleted, home }: PlannerWithdrawChartProps) {

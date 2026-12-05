@@ -28,11 +28,11 @@ describe('entryText', () => {
         bars: 3,
       }),
     ).toBe(
-      'a stop-limit order, 1 × ATR(14) away from the signal bar’s close, its limit 0.5 % beyond, valid for 3 bars',
+      'a stop-limit order, 1 × ATR(14) away from the signal bar’s close, its limit 0.5% beyond, valid for 3 bars',
     );
     expect(
       entryText({ kind: 'limit', offset: { kind: 'percent', value: 2 }, time_in_force: 'gtc' }),
-    ).toBe('a limit order, 2 % away from the signal bar’s close, valid until cancelled');
+    ).toBe('a limit order, 2% away from the signal bar’s close, valid until cancelled');
   });
 });
 
