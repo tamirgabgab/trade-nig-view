@@ -386,6 +386,20 @@
 201. ‏[UX7] ‏Planner → Compare: מתחת לבחירה יש שורה לכל אפשרות, עם מה שהיא מכילה. כשלאפשרות B יש טפסים משלה: "N inputs differ", ובפתיחה טבלה Input, ‏Option A, ‏Option B. בתרחישים השמורים: לבחור תרחיש, ב-"Its option to load as B" לבחור Option A או Option B, וללחוץ **Load as option B**. אפשרות A נשארת כמו שהיא.
 202. ‏[UX7] ההערות ב-Planner (Compare, ‏Apartment, ‏Rate path, ‏Withdraw, ‏Simulation) קצרות, משפט או שניים, והפרטים נמצאים במדריך ובדפי הלימוד.
 
+**‏UX8: הטאב Strategy בחלקים**
+216. ‏[UX8] להפעיל (או האייקון):
+     ```powershell
+     cd $HOME\chartlab
+     .\scripts\dev.ps1 -Open
+     ```
+217. ‏[UX8] לפתוח את הטאב Strategy בסרגל הצד. למעלה יש תפריט עוגנים שנשאר דבוק בזמן הגלילה: ‏Build · ‏Backtest · ‏Evaluate · ‏Leaderboard · ‏Ideas. בהתחלה רק Build ו-Backtest פתוחים. לחיצה על עוגן פותחת את החלק, גוללת אליו ונותנת פוקוס לכותרת שלו, והעוגן של החלק שנמצא במסך מסומן. לחיצה על כותרת של חלק מקפלת אותו ופותחת אותו.
+218. ‏[UX8] ‏Build: שורה אחת עם תיאור הפרופיל. העובדות (Decides on, ‏Context, ‏Trade cap, ‏Overnight) והקישור לדף הלימוד נמצאים מאחורי ה-"i" שליד בוחר הפרופיל. ‏Esc סוגר את החלון הקטן, והפוקוס חוזר ל-"i". גם קליק מחוץ לחלון סוגר אותו.
+219. ‏[UX8] לבחור אסטרטגיה שמורה או דוגמה, ‏Edit rules, ולשנות כלל: ליד הבוחר מופיע התג **Unsaved changes**. להחזיר את הכלל למה שהיה: התג נעלם. ‏Save strategy: התג נעלם.
+220. ‏[UX8] ‏Backtest → Run backtest: בטאב מופיעה רק השורה "Done: its numbers are in the results under the chart", עם Open the results ו-Show trades. המספרים מופיעים פעם אחת, בפאנל התוצאות שמתחת לגרף. ההערות (hindsight, החלטות, עלויות, מכרזים, עצירות) נמצאות בטאב Performance שלו.
+221. ‏[UX8] לשנות כלל בלי לשמור, להשאיר את פאנל התוצאות על Performance, ולרענן (F5). הסרגל נפתח שוב על Strategy, עם האסטרטגיה והשינוי שלא נשמר (התג Unsaved changes), ה-Capital והעלויות. ה-backtest האחרון מחושב שוב, ופאנל התוצאות פתוח על Performance. מופיעה ההודעה **Draft restored** עם **Discard**, ו-Discard מחזיר את הגרסה השמורה.
+222. ‏[UX8] ‏Leaderboard: ה-"?" שליד הכותרת מסביר איך הדירוג עובד (walk-forward, ‏Deflated Sharpe, ‏holdout), עם הקישור "Why so strict". מתחת לטבלה כבר אין פסקה ארוכה.
+223. ‏[UX8] ‏Ideas: הערה קצרה עם הקישור **How ideas are tested** לפרק Strategies במדריך. הבחירה נקראת **Number of ideas**. כש-Claude כבוי: שורה אחת "Claude is off" מתחת לעוגנים, בלי חזרות בתוך החלקים, ו-"No ideas yet." ב-Ideas. ‏"Paper research only" מופיע פעם אחת, בתחתית הטאב.
+224. ‏[UX8] ‏Learn pages → Guide → Strategies: הסעיף The Strategy tab מתאר את חמשת החלקים, את העוגנים ואת מה שנשמר ברענון. הצילומים עודכנו.
 ## כללים קבועים
 הכללים עצמם (שפה, ‏Git ומיזוג `origin/main` לפני push, ה-pipeline אחרי מימוש, סוף סבב ובדיקת ה-CI, ‏Smart App Control, נתונים, ‏Alpaca) נמצאים ב-`CLAUDE.md`, ולא חוזרים כאן (‏V8-8). כאן רק מה שאין שם:
 - **‏Review 3:** לכל ממצא חשוב יש בדיקה שנכשלת לפני התיקון. הממצאים נרשמים ב-`docs/REVIEW3.md`.
