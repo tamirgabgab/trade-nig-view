@@ -82,12 +82,11 @@ class EquitySweepResponse(BaseModel):
 
 
 def _axis(a: SweepAxisSettings, time: IntArray) -> Axis:
+    """An open end reads as the parameter's default (a date: 60 months back of the last bar)."""
     if a.param in ("t0", "sale"):
-        last = int(time[-1])
-        back = int(add_months(time[-1:], -DEFAULT_MONTHS_BACK)[0])
-        start = back if a.start is None else a.start
-        return Axis(a.param, start, last if a.stop is None else a.stop, a.step, a.unit)
-    lo, hi = DEFAULT_RANGE[a.param]
+        lo, hi = int(add_months(time[-1:], -DEFAULT_MONTHS_BACK)[0]), int(time[-1])
+    else:
+        lo, hi = DEFAULT_RANGE[a.param]
     start = lo if a.start is None else a.start
     return Axis(a.param, start, hi if a.stop is None else a.stop, a.step, a.unit)
 

@@ -20,6 +20,7 @@ import { useUiStore } from '../store/uiStore.ts';
 import { Button } from './Button.tsx';
 import { DateField } from './DateField.tsx';
 import { EmptyState } from './EmptyState.tsx';
+import { day } from './equitySweepCase.ts';
 import { EquitySweepTab } from './EquitySweepTab.tsx';
 import { format } from './formatNumber.ts';
 import styles from './ForecastPanel.module.css';
@@ -29,8 +30,6 @@ import { SegmentedControl } from './SegmentedControl.tsx';
 import { useChartCurrency } from './useChartCurrency.ts';
 import { EQUITY_LABELS, UNIT_LABELS, useChartEquityCompare } from './useEquityCompareChart.ts';
 import { useWorkspaceStore } from '../store/workspaceStore.ts';
-
-const day = (seconds: number) => new Date(seconds * 1000).toISOString().slice(0, 10);
 
 /**
  * The Equity compare tab (ES3a, ADR 0109): a regular buyer, an ESPP buyer and an RSU holder from

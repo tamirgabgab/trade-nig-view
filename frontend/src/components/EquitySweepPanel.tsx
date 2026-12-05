@@ -58,10 +58,10 @@ export function EquitySweepPanel({ className }: { className?: string | undefined
   const n = stats.count + stats.skipped;
   const caseText = (k: number) => {
     const { x, y } = caseAxes(r, k);
-    const own = [r.x_param, r.y_param].some((p) => p === 't0' || p === 'sale')
+    const swept = [r.x_param, r.y_param].some((p) => p === 't0' || p === 'sale')
       ? ''
       : ` (${paramValue(x, r.x_param)}${y === undefined || r.y_param === null ? '' : `, ${paramValue(y, r.y_param)}`})`;
-    return `Bought ${day(r.t0[k] ?? 0)}, sold ${day(r.sale[k] ?? 0)}${own}: ${value(r.value[k])}`;
+    return `Bought ${day(r.t0[k] ?? 0)}, sold ${day(r.sale[k] ?? 0)}${swept}: ${value(r.value[k])}`;
   };
   const caseButton = (label: string, k: number | null) =>
     k !== null && (

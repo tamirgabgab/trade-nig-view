@@ -49,12 +49,22 @@ export function EquitySweepTab({ settings: s }: { settings: EquityCompare }) {
   // The employer's two stocks differ (ES2): either can be swept instead of the chart's.
   const others = espp !== null && rsuStock !== null && espp !== rsuStock ? [espp, rsuStock] : [];
 
-  const axis = (
-    a: SweepAxis,
-    name: string,
-    onChange: (a: SweepAxis) => void,
-    other?: SweepParam,
-  ) => {
+  /** The parameters to pick from, the other axis's left out; the vesting only for the RSU's. */
+  const params = (other: SweepParam | undefined) =>
+    (Object.keys(SWEEP_PARAMS) as SweepParam[])
+      .filter((p) => p !== other)
+      .map((p) => (
+        <option
+          key={p}
+          value={p}
+          disabled={p === 'vesting' && !rsu}
+          title={p === 'vesting' && !rsu ? 'The vesting moves only the RSU metrics' : undefined}
+        >
+          {SWEEP_PARAMS[p].label}
+        </option>
+      ));
+
+  const axis = (a: SweepAxis, name: string, onChange: (a: SweepAxis) => void) => {
     const kind = SWEEP_PARAMS[a.param].kind;
     const rate = kind === 'rate' ? 100 : 1;
     const bound = (end: 'start' | 'stop', label: string) => {
@@ -90,30 +100,6 @@ export function EquitySweepTab({ settings: s }: { settings: EquityCompare }) {
     };
     return (
       <>
-        <label className={styles.field}>
-          {name}
-          <select
-            value={a.param}
-            onChange={(event) => {
-              onChange(SWEEP_PARAMS[event.target.value as SweepParam].axis);
-            }}
-          >
-            {(Object.keys(SWEEP_PARAMS) as SweepParam[])
-              .filter((p) => p !== other)
-              .map((p) => (
-                <option
-                  key={p}
-                  value={p}
-                  disabled={p === 'vesting' && !rsu}
-                  title={
-                    p === 'vesting' && !rsu ? 'The vesting moves only the RSU metrics' : undefined
-                  }
-                >
-                  {SWEEP_PARAMS[p].label}
-                </option>
-              ))}
-          </select>
-        </label>
         {bound('start', 'From')}
         {bound('stop', 'To')}
         <NumberField
@@ -188,14 +174,20 @@ export function EquitySweepTab({ settings: s }: { settings: EquityCompare }) {
         )}
       </div>
       <div className={styles.settings}>
-        {axis(
-          w.x,
-          'Sweep',
-          (x) => {
-            setSweep({ x });
-          },
-          w.y?.param,
-        )}
+        <label className={styles.field}>
+          Sweep
+          <select
+            value={w.x.param}
+            onChange={(event) => {
+              setSweep({ x: SWEEP_PARAMS[event.target.value as SweepParam].axis });
+            }}
+          >
+            {params(w.y?.param)}
+          </select>
+        </label>
+        {axis(w.x, 'Sweep', (x) => {
+          setSweep({ x });
+        })}
       </div>
       <div className={styles.settings}>
         <label className={styles.field}>
@@ -208,24 +200,13 @@ export function EquitySweepTab({ settings: s }: { settings: EquityCompare }) {
             }}
           >
             <option value="">Nothing else</option>
-            {(Object.keys(SWEEP_PARAMS) as SweepParam[])
-              .filter((p) => p !== w.x.param)
-              .map((p) => (
-                <option key={p} value={p} disabled={p === 'vesting' && !rsu}>
-                  {SWEEP_PARAMS[p].label}
-                </option>
-              ))}
+            {params(w.x.param)}
           </select>
         </label>
         {w.y !== null &&
-          axis(
-            w.y,
-            'And',
-            (y) => {
-              setSweep({ y });
-            },
-            w.x.param,
-          )}
+          axis(w.y, 'And', (y) => {
+            setSweep({ y });
+          })}
       </div>
       <div className={styles.settings}>
         {!swept.includes('holding') && !swept.includes('sale') && (
