@@ -83,6 +83,17 @@
   border-collapse: collapse;
 }
 
+.tableScroll {
+  max-height: 60vh;
+  margin: 0 var(--space-3) var(--space-2);
+  overflow: auto;
+}
+
+.tableScroll > .table {
+  width: 100%;
+  margin: 0;
+}
+
 .table th,
 .table td {
   padding: 2px var(--space-1);

@@ -6,11 +6,18 @@ import { useLeaderboard, type ProfileId } from '../api/leaderboard.ts';
 import { useProfiles } from '../api/strategies.ts';
 import { useJobStore, type Run } from '../store/jobStore.ts';
 import { useProfileStore } from '../store/profileStore.ts';
-import { useUiStore } from '../store/uiStore.ts';
+import { useUiStore, type SidebarTab } from '../store/uiStore.ts';
 import { format } from './formatNumber.ts';
 import styles from './RunStatus.module.css';
 
 /** Watch a run read from the backend: tracked while `active`, ended (with `done`) once not. */
+/** The chart's side panel shows `tab`: the run's screen is in view. */
+function onSidebar(tab: SidebarTab): boolean {
+  const ui = useUiStore.getState();
+  const open = ui.watchlist.docked || ui.watchlist.floating;
+  return ui.view === 'chart' && open && ui.sidebarTab === tab;
+}
+
 function useTracked(run: Run, active: boolean, done: string | null) {
   const was = useRef(false);
   // After every render: its data changes only with the query's.
@@ -47,11 +54,7 @@ function LeaderboardRun() {
         useUiStore.getState().openSidebar('strategy');
         useUiStore.getState().setView('chart');
       },
-      here: () => {
-        const ui = useUiStore.getState();
-        const open = ui.watchlist.docked || ui.watchlist.floating;
-        return ui.view === 'chart' && open && ui.sidebarTab === 'strategy';
-      },
+      here: () => onSidebar('strategy'),
     },
     active,
     run?.status === 'done' ? `${label} leaderboard done` : null,
@@ -59,12 +62,12 @@ function LeaderboardRun() {
   return null;
 }
 
-/** The backfill (Settings › Data): read once, then every 5 s while it downloads. */
+/** The backfill (its table is in Data quality): read once, then every 5 s while it downloads. */
 function BackfillRun() {
   const status = useQuery({
     queryKey: BACKFILL_KEY,
     queryFn: fetchBackfill,
-    // Switched on, it may be idle (nothing left): then as Settings › Data reads it.
+    // Switched on, it may be idle (nothing left): then it is read as Data quality reads it.
     refetchInterval: (q) => {
       const status = q.state.data;
       if (status?.running !== true) return false;
@@ -82,9 +85,10 @@ function BackfillRun() {
           : null,
       left: null,
       show: () => {
-        useUiStore.getState().openSettingsOn('data');
+        useUiStore.getState().openSidebar('quality');
+        useUiStore.getState().setView('chart');
       },
-      here: () => useUiStore.getState().modal === 'settings',
+      here: () => onSidebar('quality'),
     },
     active,
     status?.running === true ? 'Backfill done: nothing is left to download' : null,

@@ -64,6 +64,25 @@ describe('RunStatus (UX6)', () => {
     expect(useUiStore.getState().view).toBe('planner');
   });
 
+  it('the Backfill chip opens its table, the Data quality tab (UX13)', async () => {
+    stubApi({
+      '/api/leaderboard/position': () =>
+        jsonResponse({ families: [], run: null, running: null, saved: [], sectors: [] }),
+      '/api/backfill': () =>
+        jsonResponse({
+          running: true,
+          current: { symbol: 'AAPL', series: '5m' },
+          done_days: 5,
+          total_days: 10,
+          rows: [],
+        }),
+    });
+    useUiStore.setState({ view: 'markets', sidebarTab: 'watchlist' });
+    renderWithQuery(<RunStatus />);
+    await userEvent.setup().click(await screen.findByRole('button', { name: /^Backfill 50%/ }));
+    expect(useUiStore.getState()).toMatchObject({ view: 'chart', sidebarTab: 'quality' });
+  });
+
   it('sees a later run on the current profile after one on another profile (UX6)', async () => {
     // Swing runs while the shared profile is Position; then Position runs.
     let phase = 1;

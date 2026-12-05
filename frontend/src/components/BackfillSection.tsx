@@ -142,126 +142,134 @@ export function BackfillSection() {
           )}
           {status.rows.length > 0 && (
             <>
-              <table className={styles.table} aria-label="Backfill by symbol">
-                <thead>
-                  <tr>
-                    <th scope="col">Symbol</th>
-                    <th scope="col">1D</th>
-                    <th
-                      scope="col"
-                      title="The official opening and closing auctions (US stocks and ETFs), back to 2016"
-                    >
-                      Auctions
-                    </th>
-                    <th scope="col" title="The news headlines (US stocks and ETFs), back to 2015">
-                      News
-                    </th>
-                    {INTRADAY.map((s) => (
-                      <th key={s} scope="col">
-                        {s}
+              {/* Wider than the panel: it scrolls on its own, its header kept (UX13). */}
+              <div
+                className={styles.tableScroll}
+                role="region"
+                aria-label="Backfill table"
+                tabIndex={0}
+              >
+                <table className={styles.table} aria-label="Backfill by symbol">
+                  <thead>
+                    <tr>
+                      <th scope="col">Symbol</th>
+                      <th scope="col">1D</th>
+                      <th
+                        scope="col"
+                        title="The official opening and closing auctions (US stocks and ETFs), back to 2016"
+                      >
+                        Auctions
                       </th>
-                    ))}
-                    <th scope="col" title="Backfill its 1m bars to 2016">
-                      1m to 2016
-                    </th>
-                    <th
-                      scope="col"
-                      title={`Download its order flow: the trades and quotes of its ${String(status.flowSessions)} most recent sessions, and each new one`}
-                    >
-                      Order flow
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {status.rows.map((row) => (
-                    <Fragment key={row.symbol}>
-                      <tr className={row.state === 'error' ? styles.off : undefined}>
-                        <th scope="row">
-                          <button
-                            type="button"
-                            className={styles.symbol}
-                            title={STATE_LABEL[row.state]}
-                            onClick={() => {
-                              setSymbol(row.symbol);
-                            }}
-                          >
-                            {row.display}
-                          </button>
-                          {row.state === 'running' && <span aria-label="downloading"> ↓</span>}
+                      <th scope="col" title="The news headlines (US stocks and ETFs), back to 2015">
+                        News
+                      </th>
+                      {INTRADAY.map((s) => (
+                        <th key={s} scope="col">
+                          {s}
                         </th>
-                        <td title={depthTitle(row.daily)}>{depthText(row.daily)}</td>
-                        <td
-                          title={
-                            row.auctions === null
-                              ? 'None: not a US stock or ETF, or nothing downloaded yet'
-                              : depthTitle(row.auctions)
-                          }
-                        >
-                          {depthText(row.auctions)}
-                        </td>
-                        <td
-                          title={
-                            row.news === null
-                              ? 'None: not a US stock or ETF, or nothing downloaded yet'
-                              : depthTitle(row.news, 'headline')
-                          }
-                        >
-                          {depthText(row.news)}
-                        </td>
-                        {INTRADAY.map((s) => (
-                          <td key={s} title={depthTitle(row.intraday[s], 'bar', typeOf(row))}>
-                            {depthText(row.intraday[s])}
-                          </td>
-                        ))}
-                        <td>
-                          {row.minuteBytes !== null && (
-                            <input
-                              type="checkbox"
-                              aria-label={`Backfill 1m bars of ${row.display} to ${from(row)}`}
-                              checked={row.marked}
-                              onChange={(event) => {
-                                if (event.target.checked) setMarking({ row, what: 'minute' });
-                                else mark(row, 'minute', false);
+                      ))}
+                      <th scope="col" title="Backfill its 1m bars to 2016">
+                        1m to 2016
+                      </th>
+                      <th
+                        scope="col"
+                        title={`Download its order flow: the trades and quotes of its ${String(status.flowSessions)} most recent sessions, and each new one`}
+                      >
+                        Order flow
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {status.rows.map((row) => (
+                      <Fragment key={row.symbol}>
+                        <tr className={row.state === 'error' ? styles.off : undefined}>
+                          <th scope="row">
+                            <button
+                              type="button"
+                              className={styles.symbol}
+                              title={STATE_LABEL[row.state]}
+                              onClick={() => {
+                                setSymbol(row.symbol);
                               }}
-                            />
-                          )}
-                        </td>
-                        <td>
-                          {(row.flowDone !== null || row.flowMarked) && (
-                            <label
-                              title={
-                                row.flowDone === null
-                                  ? 'No provider has its trades and quotes any more: unmark it'
-                                  : `${String(row.flowDone)} of its ${String(status.flowSessions)} recent sessions are stored`
-                              }
                             >
+                              {row.display}
+                            </button>
+                            {row.state === 'running' && <span aria-label="downloading"> ↓</span>}
+                          </th>
+                          <td title={depthTitle(row.daily)}>{depthText(row.daily)}</td>
+                          <td
+                            title={
+                              row.auctions === null
+                                ? 'None: not a US stock or ETF, or nothing downloaded yet'
+                                : depthTitle(row.auctions)
+                            }
+                          >
+                            {depthText(row.auctions)}
+                          </td>
+                          <td
+                            title={
+                              row.news === null
+                                ? 'None: not a US stock or ETF, or nothing downloaded yet'
+                                : depthTitle(row.news, 'headline')
+                            }
+                          >
+                            {depthText(row.news)}
+                          </td>
+                          {INTRADAY.map((s) => (
+                            <td key={s} title={depthTitle(row.intraday[s], 'bar', typeOf(row))}>
+                              {depthText(row.intraday[s])}
+                            </td>
+                          ))}
+                          <td>
+                            {row.minuteBytes !== null && (
                               <input
                                 type="checkbox"
-                                aria-label={`Download the order flow of ${row.display}`}
-                                checked={row.flowMarked}
+                                aria-label={`Backfill 1m bars of ${row.display} to ${from(row)}`}
+                                checked={row.marked}
                                 onChange={(event) => {
-                                  if (event.target.checked) setMarking({ row, what: 'flow' });
-                                  else mark(row, 'flow', false);
+                                  if (event.target.checked) setMarking({ row, what: 'minute' });
+                                  else mark(row, 'minute', false);
                                 }}
                               />
-                              {row.flowDone !== null &&
-                                (row.flowMarked || row.flowDone > 0) &&
-                                ` ${String(row.flowDone)}/${String(status.flowSessions)}`}
-                            </label>
-                          )}
-                        </td>
-                      </tr>
-                      {row.error !== null && (
-                        <tr className={styles.off}>
-                          <td colSpan={COLUMNS} className={styles.rowError}>
-                            {row.display} {row.errorSeries}: {row.error}
+                            )}
+                          </td>
+                          <td>
+                            {(row.flowDone !== null || row.flowMarked) && (
+                              <label
+                                title={
+                                  row.flowDone === null
+                                    ? 'No provider has its trades and quotes any more: unmark it'
+                                    : `${String(row.flowDone)} of its ${String(status.flowSessions)} recent sessions are stored`
+                                }
+                              >
+                                <input
+                                  type="checkbox"
+                                  aria-label={`Download the order flow of ${row.display}`}
+                                  checked={row.flowMarked}
+                                  onChange={(event) => {
+                                    if (event.target.checked) setMarking({ row, what: 'flow' });
+                                    else mark(row, 'flow', false);
+                                  }}
+                                />
+                                {row.flowDone !== null &&
+                                  (row.flowMarked || row.flowDone > 0) &&
+                                  ` ${String(row.flowDone)}/${String(status.flowSessions)}`}
+                              </label>
+                            )}
                           </td>
                         </tr>
-                      )}
-                    </Fragment>
-                  ))}
-                </tbody>
-              </table>
+                        {row.error !== null && (
+                          <tr className={styles.off}>
+                            <td colSpan={COLUMNS} className={styles.rowError}>
+                              {row.display} {row.errorSeries}: {row.error}
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
               <p className={styles.note}>
                 A year: complete from its first bar. A year and …: reached so far. Hover a cell for
                 its source and dates. Auctions download with the daily bars, for auction fills and
