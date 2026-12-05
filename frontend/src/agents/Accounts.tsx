@@ -261,6 +261,8 @@ export function Accounts() {
       )}
       {starting && profile !== 'portfolio' && (
         <StartAccountPanel
+          // A model asked for while the panel is open starts it again on that model.
+          key={`${profile}:${model ?? ''}`}
           profile={profile}
           model={model}
           label={label(profile)}

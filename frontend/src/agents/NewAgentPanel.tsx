@@ -40,7 +40,7 @@ export function NewAgentPanel({
 }) {
   const saved = useStrategyCatalog().data?.saved ?? [];
   const [name, setName] = useState('');
-  useEscape(onClose);
+  useEscape(onClose, 'agents');
   const [models, setModels] = useState<Chosen[]>([]);
   const [weights, setWeights] = useState<Record<string, number>>({});
   const [weighting, setWeighting] = useState<Weighting>('equal');

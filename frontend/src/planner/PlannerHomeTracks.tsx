@@ -186,7 +186,7 @@ export function PlannerHomeTracks() {
           <PlannerSelect
             label="Bank of Israel rate"
             value="scenario"
-            options={[['scenario', 'From the scenario']]}
+            options={[['scenario', 'From the rate path']]}
             disabled
             onChange={() => undefined}
           />

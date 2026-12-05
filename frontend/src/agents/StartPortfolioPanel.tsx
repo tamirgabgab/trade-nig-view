@@ -34,7 +34,7 @@ export function StartPortfolioPanel({
   const models = usePortfolioModels();
   const actions = useAccountActions();
   const [name, setName] = useState('');
-  useEscape(onClose);
+  useEscape(onClose, 'agents');
   const [picked, setPicked] = useState<string[]>([]);
   const [weights, setWeights] = useState<Record<string, number>>({});
   const [weighting, setWeighting] = useState<Weighting>('equal');

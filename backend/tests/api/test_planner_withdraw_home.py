@@ -200,3 +200,13 @@ def test_apartments_that_cannot_run_say_why(
     client: TestClient, home: dict[str, Any], changes: dict[str, Any], message: str
 ) -> None:
     assert message in refused(client, home, **changes)
+
+
+def test_an_apartment_error_names_no_apartment_tab_input(client: TestClient) -> None:
+    # Its apartment is the Withdraw tab's own: "Go to the field" must not lead to the Apartment
+    # tab's dates (UX7, ADR 0107).
+    body = {**FLAT, "start": "1980-01-15", "home": {**HOME, "growth": "index"}}
+    response = client.post("/api/planner/withdraw", json=body)
+    assert response.status_code == 422, response.text
+    assert "index" in response.json()["detail"]
+    assert "field" not in response.json()

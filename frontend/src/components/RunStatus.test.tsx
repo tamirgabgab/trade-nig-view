@@ -1,4 +1,5 @@
-import { act, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -62,4 +63,46 @@ describe('RunStatus (UX6)', () => {
     });
     expect(useUiStore.getState().view).toBe('planner');
   });
+
+  it('sees a later run on the current profile after one on another profile (UX6)', async () => {
+    // Swing runs while the shared profile is Position; then Position runs.
+    let phase = 1;
+    const board = (running: string | null, status: string | null) =>
+      jsonResponse({
+        families: [],
+        run: status === null ? null : { status, done: 1, total: 2 },
+        running,
+        saved: [],
+        sectors: [],
+      });
+    stubApi({
+      '/api/leaderboard/position': () =>
+        phase === 1
+          ? board('swing', null)
+          : phase === 2
+            ? board(null, null)
+            : board('position', 'running'),
+      '/api/leaderboard/swing': () =>
+        phase === 1 ? board('swing', 'running') : board(null, 'done'),
+      '/api/backfill': () => jsonResponse({ running: false, current: null, rows: [] }),
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <RunStatus />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole('button', { name: /^Leaderboard 50% done/ })).toBeVisible();
+    phase = 2;
+    await waitFor(
+      () => {
+        expect(screen.queryByRole('button', { name: /^Leaderboard/ })).toBeNull();
+      },
+      { timeout: 5000 },
+    );
+    phase = 3;
+    // Position's run starts from its panel, which reads its board again.
+    await act(() => client.invalidateQueries({ queryKey: ['leaderboard', 'position'] }));
+    expect(await screen.findByRole('button', { name: /^Leaderboard 50% done/ })).toBeVisible();
+  }, 10_000);
 });

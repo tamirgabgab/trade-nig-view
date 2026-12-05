@@ -59,7 +59,7 @@ export function StartAccountPanel({
   useEffect(() => {
     first.current?.focus();
   }, []);
-  useEscape(onClose);
+  useEscape(onClose, 'agents');
   // The asked model's side, else the newest model's, until one is chosen.
   const side =
     chosen ??

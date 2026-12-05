@@ -39,13 +39,17 @@ export function AgentsPage({ className }: { className: string | undefined }) {
   const saved = useStrategyCatalog().data?.saved;
   // A way here from a model (UX6): its tab, which takes the model.
   const [went, setWent] = useState<number | null>(null);
+  // Off while a model led here (its profile is the one asked for), on again once Agents is left.
+  const [auto, setAuto] = useState(true);
   if (go !== null && go.seq !== went) {
     setWent(go.seq);
     setTab(go.tab);
+    setAuto(false);
   }
+  if (!shown && !auto) setAuto(true);
   // Opened on a profile with no saved model: the newest model's profile instead (UX6).
   useEffect(() => {
-    if (!shown || saved === undefined || useUiStore.getState().agentsGo !== null) return;
+    if (!shown || !auto || saved === undefined) return;
     const models = saved.filter((s) => s.model);
     const { profile, setProfile } = useProfileStore.getState();
     if (models.some((m) => m.profile === profile)) return;
@@ -55,7 +59,7 @@ export function AgentsPage({ className }: { className: string | undefined }) {
     );
     const id = PROFILE_IDS.find((p) => p === newest?.profile);
     if (id !== undefined) setProfile(id);
-  }, [shown, saved]);
+  }, [shown, saved, auto]);
   return (
     <section className={[planner.shell, className].join(' ')} aria-label="Agents">
       <PageHeader

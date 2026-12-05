@@ -118,7 +118,7 @@ export function PlannerRateScenario() {
           </div>
           {scenario.kind === 'steps' && (
             <>
-              <table className={styles.rows} aria-label="Scenario steps">
+              <table className={styles.rows} aria-label="Rate path steps">
                 <thead>
                   <tr>
                     <th>From month</th>
@@ -203,7 +203,7 @@ export function PlannerRateScenario() {
             </>
           )}
           <p className={styles.note}>
-            The scenario replaces the index above and every Bank of Israel rate in every tab, from
+            The rate path replaces the index above and every Bank of Israel rate in every tab, from
             the plan’s first day; a period must reach the plan’s end. Compare shows the plan with
             and without it.
           </p>

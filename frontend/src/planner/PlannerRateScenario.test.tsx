@@ -60,7 +60,7 @@ describe('PlannerRateScenario', () => {
     renderWithQuery(<PlannerHomeTracks />);
     const rate = screen.getByRole('combobox', { name: 'Bank of Israel rate' });
     expect(rate).toBeDisabled();
-    expect(rate).toHaveDisplayValue('From the scenario');
+    expect(rate).toHaveDisplayValue('From the rate path');
     expect(screen.getByRole('spinbutton', { name: 'Assumed rate %' })).toBeDisabled();
   });
 });

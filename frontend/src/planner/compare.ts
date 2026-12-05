@@ -113,7 +113,8 @@ const shekels = (value: number) => format(value, 'money', { currency: '₪' });
 export function optionSummary(holds: OptionContents, market: PlannerForm, home: HomeForm): string {
   const parts: string[] = [];
   if (holds.home) {
-    const tracks = home.tracks.length === 1 ? '1 track' : `${String(home.tracks.length)} tracks`;
+    const tracks =
+      home.tracks.length === 1 ? '1 track' : `${format(home.tracks.length, 'count')} tracks`;
     parts.push(
       `an apartment of ${shekels(home.price)} with ${shekels(home.equity)} down and ${tracks}, ` +
         `${formatDay(home.start)} to ${formatDay(home.end)}`,
@@ -121,7 +122,7 @@ export function optionSummary(holds: OptionContents, market: PlannerForm, home: 
   }
   if (holds.deposits) {
     const count = market.deposits.length + market.recurring.length;
-    parts.push(count === 1 ? 'its own deposit' : `its own ${String(count)} deposits`);
+    parts.push(count === 1 ? 'its own deposit' : `its own ${format(count, 'count')} deposits`);
   }
   const total = market.assets.reduce((sum, a) => sum + a.weight, 0);
   const mix = market.assets
@@ -141,7 +142,9 @@ function shownValue(value: unknown): string {
 
 /** "dividendYield" -> "dividend yield"; a list's index counts from 1. */
 const words = (key: string) =>
-  /^\d+$/.test(key) ? String(Number(key) + 1) : key.replace(/([A-Z])/g, ' $1').toLowerCase();
+  /^\d+$/.test(key)
+    ? format(Number(key) + 1, 'count')
+    : key.replace(/([A-Z])/g, ' $1').toLowerCase();
 
 /** Every leaf of a form, by its path. */
 function leaves(value: unknown, path: string[], out: Map<string, unknown>): Map<string, unknown> {

@@ -165,8 +165,10 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
               ? { kind: next, settings, form }
               : null,
         });
+        job.finish(true);
       })
       .catch((cause: unknown) => {
+        job.finish(false);
         // Cancelled: the results on screen stay.
         if (isStopped(cause)) return;
         setFailed({ problem: problemOf(cause), settings, form });

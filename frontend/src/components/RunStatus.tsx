@@ -23,19 +23,19 @@ function useTracked(run: Run, active: boolean, done: string | null) {
 }
 
 /**
- * A leaderboard run (B7), whichever profile runs: read on the current profile (one request when
- * nothing runs), then on the profile the backend says is running, every 1.5 s while it does.
+ * A leaderboard run (B7), whichever profile runs: the current profile's board (one request when
+ * nothing runs, every 1.5 s while any profile runs) says which profile runs, and that profile's
+ * board is watched until its run ends.
  */
 function LeaderboardRun() {
   const shared = useProfileStore((s) => s.profile);
-  const [other, setOther] = useState<ProfileId | null>(null);
-  const profile = other ?? shared;
+  const running = useLeaderboard(shared).data?.running ?? null;
+  const [profile, setProfile] = useState<ProfileId>(shared);
+  if (running !== null && running !== profile) setProfile(running);
   const data = useLeaderboard(profile).data;
-  const running = data?.running ?? null;
-  if (running !== null && running !== profile) setOther(running);
   const label = useProfiles().data?.find((p) => p.id === profile)?.label ?? profile;
   const run = data?.run;
-  const active = running === profile && run?.status === 'running';
+  const active = data?.running === profile && run?.status === 'running';
   useTracked(
     {
       id: 'leaderboard',
@@ -64,7 +64,12 @@ function BackfillRun() {
   const status = useQuery({
     queryKey: BACKFILL_KEY,
     queryFn: fetchBackfill,
-    refetchInterval: (q) => (q.state.data?.running === true ? 5000 : false),
+    // Switched on, it may be idle (nothing left): then as Settings › Data reads it.
+    refetchInterval: (q) => {
+      const status = q.state.data;
+      if (status?.running !== true) return false;
+      return status.current !== null ? 5000 : 30_000;
+    },
   }).data;
   const active = status !== undefined && status.running && status.current !== null;
   useTracked(

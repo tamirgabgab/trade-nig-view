@@ -45,13 +45,19 @@ export function useJob(id: string, label: string, tab: string) {
         setProgress(moved);
         run(moved.donePct, moved.leftSeconds);
       },
-      onEnd: (ok) => {
-        if (controller.current === next) jobs.end(id, ok ? `${label} done` : null);
-      },
     };
   };
   const cancel = () => {
     controller.current?.abort();
   };
-  return { progress, watch, cancel };
+  /** The whole run settled (the job and the requests beside it): off the top bar, and "done"
+   *  toasted elsewhere when `ok`. A job still going (another request failed) is stopped. */
+  const finish = (ok: boolean) => {
+    const current = controller.current;
+    if (current === null) return;
+    current.abort();
+    controller.current = null;
+    useJobStore.getState().end(id, ok ? `${label} done` : null);
+  };
+  return { progress, watch, cancel, finish };
 }

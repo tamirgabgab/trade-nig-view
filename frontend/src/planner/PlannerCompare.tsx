@@ -124,7 +124,11 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
       without: withoutText(market.a.inflation),
       run: shown.run + 1,
     })
+      .then(() => {
+        job.finish(true);
+      })
       .catch((cause: unknown) => {
+        job.finish(false);
         // Cancelled: the results on screen stay.
         if (isStopped(cause)) return;
         // The plan failed: its simulation, if any, need not finish.

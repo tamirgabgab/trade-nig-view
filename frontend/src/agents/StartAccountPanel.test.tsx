@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 
 import { renderWithQuery } from '../test/render.tsx';
 import { StartAccountPanel } from './StartAccountPanel.tsx';
+import { useUiStore } from '../store/uiStore.ts';
 
 const MODELS = [
   { name: 'Position — v3 · long+short', edge: true, side: 'both' },
@@ -85,6 +86,11 @@ describe('StartAccountPanel (AG2)', () => {
       expect(screen.getByLabelText('Model')).toHaveValue('Position — v1 · long only');
     });
     expect(screen.getByLabelText('Long only')).toBeChecked();
+    // Agents is hidden (still mounted): Esc is the chart's, not this panel's.
+    useUiStore.setState({ view: 'chart' });
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+    useUiStore.setState({ view: 'agents' });
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onClose).toHaveBeenCalled();
   });

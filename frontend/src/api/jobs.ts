@@ -13,8 +13,6 @@ export interface JobProgress {
 export interface JobWatch {
   onProgress?: (progress: JobProgress) => void;
   signal?: AbortSignal;
-  /** Called once as it ends: true with its result, false stopped or failed (UX6). */
-  onEnd?: (ok: boolean) => void;
 }
 
 /** How often the run is asked how far it is, in ms. */
@@ -63,14 +61,7 @@ export async function runJob<T>(
   parse: (body: unknown) => T,
   watch: JobWatch = {},
 ): Promise<T> {
-  try {
-    const out = await follow(start, request, result, parse, watch);
-    watch.onEnd?.(true);
-    return out;
-  } catch (cause) {
-    watch.onEnd?.(false);
-    throw cause;
-  }
+  return follow(start, request, result, parse, watch);
 }
 
 async function follow<T>(
