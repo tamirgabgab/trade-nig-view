@@ -26,7 +26,7 @@
     "^Chart range and scale › Go to date › [^›]+ › \\d\\d/\\d\\d/\\d{4}$": "guide-chart#the-bottom-bar",
     "^Chart › (?!Bar replay)[^›]+ › ": "guide-indicators-and-analysis#indicator-settings",
     "^Indicators › Indicator groups › [^›]+ \\d+$": "guide-indicators-and-analysis#the-indicators-dialog",
-    "^Watchlist and details › Data quality › Backfill › [^›]+$": "guide-data#the-backfill",
+    "^Watchlist and details › Data quality › Backfill › (?:Backfill table › )?[^›]+$": "guide-data#the-backfill",
     "^Watchlist and details › Data quality › Corporate actions of every symbol › [^›]+$": "guide-data#corporate-actions-and-adj",
     "^Watchlist and details › Strategy › Build › (?:Long|Short): (?:enter|exit) when › ": "guide-strategies#the-rule-editor",
     "^Watchlist and details › Strategy › Ideas › Idea: [^›]+ › [^›]+$": "guide-strategies#ideas",

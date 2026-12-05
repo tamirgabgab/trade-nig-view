@@ -145,12 +145,12 @@ test('data', async ({ page }) => {
   await page.getByTestId('chart-canvas').waitFor();
   await page.getByRole('button', { name: 'Show data quality' }).click();
   const sidebar = page.getByRole('complementary', { name: 'Watchlist and details' });
-  await sidebar.getByRole('region', { name: 'Backfill' }).waitFor();
+  await sidebar.getByRole('region', { name: 'Backfill', exact: true }).waitFor();
   await page.mouse.move(0, 0); // the rail button's tooltip would cover the table
   await page.waitForTimeout(1000);
   await sidebar.screenshot(shot('data-quality'));
   // The heading, the status line and the table: the note under it runs into the bottom bar.
-  const region = sidebar.getByRole('region', { name: 'Backfill' });
+  const region = sidebar.getByRole('region', { name: 'Backfill', exact: true });
   const box = await region.boundingBox();
   const table = await region.getByRole('table').boundingBox();
   if (box === null || table === null) throw new Error('no backfill table');
@@ -211,7 +211,7 @@ test('leaderboard', async ({ page }) => {
     .click();
   const board = page.getByRole('region', { name: 'Leaderboard', exact: true });
   await board.getByRole('radio', { name: 'Long-term' }).click();
-  await board.getByLabel('Symbols').fill('AAPL, NVDA');
+  await board.getByRole('textbox', { name: 'Symbols' }).fill('AAPL, NVDA');
   await board.getByLabel('In sample, years').fill('5');
   await board.getByLabel('Out of sample, years').fill('2');
   await board.getByLabel('Out of sample, years').blur();

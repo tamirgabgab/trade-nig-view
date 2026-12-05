@@ -13,7 +13,7 @@ test('the Data quality tab lists every symbol in the Backfill and corporate-acti
     .getByRole('button', { name: 'Data quality' })
     .click();
 
-  const backfill = page.getByRole('region', { name: 'Backfill' });
+  const backfill = page.getByRole('region', { name: 'Backfill', exact: true });
   await expect(backfill.getByRole('status')).toHaveText(
     'OFFLINE=1 serves fixtures only: nothing is downloaded.',
   );

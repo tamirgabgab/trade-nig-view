@@ -45,7 +45,7 @@ test('E10: the Backfill table has the order-flow mark, offered only where trades
   page,
 }) => {
   await page.getByRole('button', { name: 'Show data quality' }).click();
-  const backfill = page.getByRole('region', { name: 'Backfill' });
+  const backfill = page.getByRole('region', { name: 'Backfill', exact: true });
   const table = backfill.getByRole('table', { name: 'Backfill by symbol' });
   await expect(table.getByRole('columnheader', { name: 'Order flow' })).toBeVisible();
   // Offline no provider serves trades and quotes: no symbol can be marked.
