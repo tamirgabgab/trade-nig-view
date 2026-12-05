@@ -7,7 +7,7 @@
 .table th {
   padding-bottom: var(--space-1);
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   font-weight: 500;
   text-align: left;
 }

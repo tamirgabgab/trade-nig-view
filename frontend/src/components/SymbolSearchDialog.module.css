@@ -29,12 +29,12 @@ li.option[aria-current='true'] .ticker {
 }
 
 .sector {
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .exchange {
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .footer {

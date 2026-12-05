@@ -36,7 +36,7 @@
 .cursor {
   padding: 0 var(--space-2);
   color: var(--color-text);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -48,7 +48,7 @@
 }
 
 .speed {
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .separator {
@@ -63,7 +63,7 @@
   gap: var(--space-1);
   align-items: center;
   color: var(--color-text);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   white-space: nowrap;
 }
 
@@ -79,5 +79,5 @@
 
 .error {
   color: var(--color-down-text);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }

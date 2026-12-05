@@ -28,7 +28,7 @@
   gap: var(--space-2);
   align-items: center;
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .link:focus-visible {
@@ -40,7 +40,7 @@
   max-width: 100ch;
   margin: var(--space-2) 0;
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .note a {
@@ -58,7 +58,7 @@
   max-width: 1600px;
   border-collapse: separate;
   border-spacing: 2px;
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .table th,
@@ -141,7 +141,7 @@
 .readout {
   min-height: 20px;
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .grid {
@@ -184,7 +184,7 @@
 
 .tick {
   fill: var(--color-text-muted);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-variant-numeric: tabular-nums;
 }
 
@@ -200,7 +200,7 @@
   border-left: 3px solid var(--color-warning);
   background: var(--color-surface-raised);
   color: var(--color-text);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .warning a,
@@ -226,7 +226,7 @@
 .matrix {
   border-collapse: separate;
   border-spacing: 3px;
-  font-size: var(--font-size-md);
+  font-size: var(--text-body);
 }
 
 .matrix th {
@@ -252,7 +252,7 @@
 /* Wide windows: larger cells (UX5: the matrix no longer a corner of the page). */
 @media (min-width: 1600px) {
   .matrix {
-    font-size: var(--font-size-lg);
+    font-size: var(--text-subtitle);
   }
 
   .matrix td {
@@ -353,13 +353,13 @@
 
 .name {
   fill: var(--color-text-strong);
-  font-size: 12px;
+  font-size: var(--text-small);
   font-weight: 600;
 }
 
 .corner {
   fill: var(--color-text-muted);
-  font-size: 12px;
+  font-size: var(--text-small);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -423,7 +423,7 @@
 .playerDay {
   min-width: 10ch;
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 /* A table row's name follows that symbol on the map: a button with a resting underline-free look
@@ -490,7 +490,7 @@
   max-width: 320px;
   margin-top: var(--space-3);
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .scale {
@@ -523,7 +523,7 @@
   max-width: 44ch;
   margin: var(--space-1) 0 0;
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 /* The sector map (G4): squarified sectors, equal tiles, the returns' diverging colours. */
@@ -561,7 +561,7 @@
   height: 22px;
   padding: 0 var(--space-2);
   overflow: hidden;
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   white-space: nowrap;
 }
 
@@ -586,7 +586,7 @@
   background: var(--color-surface-raised);
   color: var(--color-text);
   font: inherit;
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
   overflow: hidden;
   cursor: pointer;

@@ -4,7 +4,7 @@
 
 .caption {
   color: var(--color-text-strong);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   font-weight: 500;
 }
 
@@ -13,7 +13,7 @@
   margin: 2px 0 0;
   overflow: hidden;
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -51,7 +51,7 @@
 .axis,
 .axisEnd {
   fill: var(--color-text-muted);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-variant-numeric: tabular-nums;
 }
 

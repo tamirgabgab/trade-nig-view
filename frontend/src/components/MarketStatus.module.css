@@ -3,7 +3,7 @@
   align-items: center;
   gap: 6px;
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   white-space: nowrap;
 }
 

@@ -46,7 +46,7 @@
   margin: 0;
   /* Below the sticky menu (two lines of anchors in a narrow panel) when scrolled to. */
   scroll-margin-top: 72px;
-  font-size: var(--font-size-md);
+  font-size: var(--text-body);
   font-weight: 600;
 }
 

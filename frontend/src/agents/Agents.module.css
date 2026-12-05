@@ -1,7 +1,7 @@
 /* The Agents view (AG1b): a split pane of tickets, and the paper agents. */
 .muted {
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .disclaimer {
@@ -9,7 +9,7 @@
   padding-top: var(--space-2);
   border-top: 1px solid var(--color-border);
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 /* The list beside the ticket (mock 1A). */
@@ -77,7 +77,7 @@
   border: 1px solid var(--color-warning);
   border-radius: var(--radius-sm);
   color: var(--color-text);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   white-space: nowrap;
 }
 
@@ -99,14 +99,14 @@
 .ticketTitle {
   margin: 0;
   color: var(--color-text-strong);
-  font-size: var(--font-size-lg);
+  font-size: var(--text-subtitle);
   font-weight: 600;
 }
 
 .key {
   margin: 0;
   color: var(--color-text-strong);
-  font-size: var(--font-size-lg);
+  font-size: var(--text-subtitle);
 }
 
 .ticket p {
@@ -129,7 +129,7 @@
 .sections h3 {
   margin: var(--space-3) 0 var(--space-1);
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -154,7 +154,7 @@
 .why h3 {
   margin: var(--space-3) 0 var(--space-1);
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -191,7 +191,7 @@
 .noEdge h2 {
   margin: 0 0 var(--space-2);
   color: var(--color-text-strong);
-  font-size: var(--font-size-lg);
+  font-size: var(--text-subtitle);
 }
 
 /* The paper agents (mock 3A): the list, the agent, and the new agent's panel. */
@@ -231,7 +231,7 @@
 
 .table {
   border-collapse: collapse;
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
 }
 
@@ -274,7 +274,7 @@
 .panelHead h2 {
   margin: 0;
   color: var(--color-text-strong);
-  font-size: var(--font-size-md);
+  font-size: var(--text-body);
   font-weight: 600;
 }
 
@@ -283,7 +283,7 @@
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-3);
-  font-size: var(--font-size-sm); /* every field's label alike: above it, at one size (UX2) */
+  font-size: var(--text-small); /* every field's label alike: above it, at one size (UX2) */
 }
 
 .formField {
@@ -293,7 +293,7 @@
   margin: 0;
   padding: 0;
   border: 0;
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .formField legend {
@@ -328,14 +328,14 @@
   padding: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
 }
 
 .costs h3 {
   margin: 0 0 var(--space-1);
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   font-weight: 600;
 }
 
@@ -371,7 +371,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .models p {

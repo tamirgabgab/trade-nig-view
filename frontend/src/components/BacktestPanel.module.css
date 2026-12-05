@@ -31,7 +31,7 @@
   flex: 1;
   overflow: hidden;
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -43,7 +43,7 @@
   border-radius: 4px;
   background: transparent;
   color: var(--color-text-muted);
-  font-size: 18px;
+  font-size: var(--text-title);
   cursor: pointer;
 }
 

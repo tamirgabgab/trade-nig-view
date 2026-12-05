@@ -6,13 +6,13 @@
 
 .label {
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .value {
   margin: 0;
   color: var(--color-text-strong);
-  font-size: var(--font-size-xl);
+  font-size: var(--text-title);
   font-weight: 600;
   line-height: 1.2;
 }
@@ -24,13 +24,13 @@
 }
 
 .kpi[data-lead] .value {
-  font-size: var(--font-size-2xl);
+  font-size: var(--text-display);
 }
 
 .sub {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 /* A gain or a loss (UX4): the colour says its direction; the sign in the text says it too. */

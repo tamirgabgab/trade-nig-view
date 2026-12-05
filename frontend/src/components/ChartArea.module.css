@@ -39,7 +39,7 @@
 .paneLegend {
   position: absolute;
   left: var(--space-3);
-  font-size: var(--font-size-md);
+  font-size: var(--text-body);
   pointer-events: none;
 }
 
@@ -61,7 +61,7 @@
 .overlayTitle {
   margin: 0;
   color: var(--color-text);
-  font-size: var(--font-size-lg);
+  font-size: var(--text-subtitle);
   font-weight: 600;
 }
 
@@ -128,7 +128,7 @@
   border-radius: var(--radius-sm);
   background: var(--color-surface-raised);
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 /* First load slower than 1 s: faint candle silhouettes instead of an empty canvas. */
@@ -196,7 +196,7 @@
 .hint {
   margin: var(--space-2) 0 0;
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 /* The pencil next to a synthetic symbol's title (the legend itself lets the mouse through). */

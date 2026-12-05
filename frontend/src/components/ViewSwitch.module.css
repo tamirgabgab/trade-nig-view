@@ -18,7 +18,7 @@
 }
 
 .word {
-  font-size: var(--font-size-md);
+  font-size: var(--text-body);
 }
 
 /* Smaller below 1440 px: the chart's bar needs the room. */
@@ -28,7 +28,7 @@
   }
 
   .word {
-    font-size: var(--font-size-sm);
+    font-size: var(--text-small);
   }
 }
 

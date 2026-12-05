@@ -88,13 +88,22 @@
   --font-sans:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Trebuchet MS', Roboto, Ubuntu, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
-  /* Text size (Settings → Appearance) scales every text token; set on <html> as --text-scale. */
-  --font-size-sm: calc(12px * var(--text-scale, 1));
-  --font-size-md: calc(13px * var(--text-scale, 1));
-  --font-size-lg: calc(14px * var(--text-scale, 1));
-  /* The headline tier (G0): panel titles and secondary key numbers (xl), the key number (2xl). */
-  --font-size-xl: calc(16px * var(--text-scale, 1));
-  --font-size-2xl: calc(20px * var(--text-scale, 1));
+  /* Type roles (UX10, ADR 0111). Text size (Settings → Appearance) scales them all; set on <html>
+     as --text-scale. Nothing is smaller than the caption; the weights are 400, 500 and 600. */
+  /* Axis ticks, notes under a field. */
+  --text-caption: calc(11px * var(--text-scale, 1));
+  /* Dense text: tables, the side panel, labels. */
+  --text-small: calc(12px * var(--text-scale, 1));
+  /* Page text. */
+  --text-body: calc(13px * var(--text-scale, 1));
+  /* A subheading, a dialog's section. */
+  --text-subtitle: calc(14px * var(--text-scale, 1));
+  /* A card's or a dialog's heading, a secondary key number. */
+  --text-title: calc(16px * var(--text-scale, 1));
+  /* A page's title. */
+  --text-page: calc(20px * var(--text-scale, 1));
+  /* A key number (a KPI, a price). */
+  --text-display: calc(24px * var(--text-scale, 1));
 
   --space-1: 4px;
   --space-2: 8px;

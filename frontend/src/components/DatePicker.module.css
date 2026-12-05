@@ -14,7 +14,7 @@
   background: var(--color-bg);
   color: var(--color-text);
   font: inherit;
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
@@ -94,7 +94,7 @@
 
 .header select {
   flex: 1;
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .nav {
@@ -129,7 +129,7 @@
 .weekday {
   padding-bottom: var(--space-1);
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   text-align: center;
 }
 
@@ -140,7 +140,7 @@
   background: transparent;
   color: var(--color-text-strong);
   font: inherit;
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }

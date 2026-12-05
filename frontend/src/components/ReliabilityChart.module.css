@@ -22,7 +22,7 @@
 .tickEnd {
   fill: var(--color-text-muted);
   /* In user units: the 160-unit chart is drawn 220 px wide, so 9 units show at about 12.4 px. */
-  font-size: 9px;
+  font-size: var(--text-caption);
 }
 
 .tickEnd {

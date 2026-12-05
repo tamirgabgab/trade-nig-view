@@ -1,5 +1,5 @@
 .panel {
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
 }
 

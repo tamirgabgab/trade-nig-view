@@ -187,7 +187,7 @@
   padding: var(--space-2);
   background: var(--color-bg);
   font-family: var(--font-mono);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   white-space: pre;
 }
 
@@ -199,7 +199,7 @@
 /* The backtest's less common costs (B3). */
 .more summary {
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   cursor: pointer;
 }
 

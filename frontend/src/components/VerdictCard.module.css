@@ -18,7 +18,7 @@
 .title {
   margin: 0;
   color: var(--color-text-strong);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   font-weight: 600;
 }
 
@@ -33,14 +33,14 @@
 
 .value {
   color: var(--color-text-strong);
-  font-size: var(--font-size-2xl);
+  font-size: var(--text-display);
   font-weight: 600;
 }
 
 .keyNote,
 .caption {
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .caption {

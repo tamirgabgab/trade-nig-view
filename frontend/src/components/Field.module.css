@@ -15,7 +15,7 @@
   align-items: center;
   gap: var(--space-2);
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 /* Why a field's value was refused (UX2, as DateField's): under the field, kept until it is fixed. */
@@ -23,7 +23,7 @@
   display: block;
   max-width: 100%;
   color: var(--color-down-text);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   white-space: normal;
 }
 

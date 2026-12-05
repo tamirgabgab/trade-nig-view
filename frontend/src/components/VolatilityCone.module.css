@@ -47,7 +47,7 @@
 .tickEnd,
 .label {
   fill: var(--color-text-muted);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .tickEnd {
@@ -64,7 +64,7 @@
   gap: var(--space-1) var(--space-3);
   margin: var(--space-1) 0 0;
   color: var(--color-text-muted);
-  font-size: var(--font-size-xs, 11px);
+  font-size: var(--text-caption);
 }
 
 .swatch {
