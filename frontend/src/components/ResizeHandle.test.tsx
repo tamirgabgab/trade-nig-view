@@ -62,7 +62,15 @@ describe('panel widths from storage', () => {
       sidebar: PANEL_WIDTHS.sidebar.max,
       learn: PANEL_WIDTHS.learn.initial,
       results: PANEL_WIDTHS.results.initial,
+      columns: 500,
+      rows: 500,
     });
-    expect(sanitizePersisted(null)).toEqual({ sidebar: 320, learn: 580, results: 300 });
+    expect(sanitizePersisted(null)).toEqual({
+      sidebar: 320,
+      learn: 580,
+      results: 300,
+      columns: 500,
+      rows: 500,
+    });
   });
 });

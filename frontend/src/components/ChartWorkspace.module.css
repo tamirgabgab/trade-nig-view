@@ -7,8 +7,10 @@
   min-height: 0;
 }
 
-/* One to four charts; the 1px gaps show the background as the line between them. */
+/* One to four charts; the 1px gaps show the background as the line between them. The first
+   column's and row's share (--split-x, --split-y) is dragged with the GridSplitter (UX11). */
 .grid {
+  position: relative;
   display: grid;
   flex: 1;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
@@ -19,15 +21,17 @@
 }
 
 .grid[data-grid='1x2'] {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, var(--split-x)) minmax(0, 1fr);
 }
 
 .grid[data-grid='2x1'] {
-  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, var(--split-y)) minmax(0, 1fr);
 }
 
 .grid[data-grid='2x2'] {
-  grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+  grid-template:
+    minmax(0, var(--split-y)) minmax(0, 1fr) /
+    minmax(0, var(--split-x)) minmax(0, 1fr);
 }
 
 /* The learn drawer's place, when its code cannot be loaded. */
