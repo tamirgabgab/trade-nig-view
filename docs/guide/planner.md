@@ -300,8 +300,8 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
 
 ## Equity
 
-Your employer's stock and your salary, for the employee equity plans, and the ESPP over history (the RSU comes in
-the next round). Kept in this browser, for both options.
+Your employer's stock and your salary, for the employee equity plans, and the ESPP and the RSU over history, each
+alone or both taxed together. Kept in this browser.
 
 - **The employer's stock:** **ESPP stock** and **RSU stock**, any symbol the app has (they may be the same one),
   applied on Enter or when the field is left; **Clear ESPP stock** and **Clear RSU stock** unset them. The watchlist
@@ -318,6 +318,16 @@ the next round). Kept in this browser, for both options.
   year (the tax amounts are frozen through 2027). More in [Income tax](learn:income-tax).
 
   ![The Equity tab: the employer's stock, the salary and the year's tax](img/planner-equity.png)
+
+### The plans
+
+Under the salary, **Both plans** holds what the plans share, and the **Plan** tabs show one plan at a time: **ESPP**,
+**RSU**, or **Together**.
+
+- **Compared index:** the same shekels as each lot's, put in this symbol (SPY by default) on the lot's day and sold
+  the same day as the lot, 25% on its gain in its currency at the sale day's rate. An ESPP lot's shekels are what it
+  cost; an RSU lot's, its net if sold on the vest day.
+- **National Insurance and health on the work income:** on by default, against the year's ceilings.
 
 ### The ESPP plan
 
@@ -343,9 +353,6 @@ runs by itself once the ESPP stock and the salary are set, a moment after the ty
 - **Sell each lot:** **At the end of the 24 months** (the next trading day; under 3(i) the purchase day),
   **On the purchase day**, **After a number of years** (**Years held**), or **Kept (valued today)**. A lot whose
   sale day has not come is valued on the last bar, as if sold then, and marked **Unsold**.
-- **National Insurance and health on the work income:** on by default, against the year's ceilings.
-- **Compared index:** the same shekels as each lot's, put in this symbol (SPY by default) on the purchase day and
-  sold the same day as the lot, 25% on its gain in its currency at the sale day's rate.
 - **The results:** the summary (contributed, refunded, the net of every lot after its tax with the refunds, the gain,
   the tax, the tax of the gross gain, the unsold lots after tax, and the same money in the index); **Sale rules
   compared**, the four rules side by side; the value of the plan and of the index at each month's end, as if
@@ -357,6 +364,43 @@ runs by itself once the ESPP stock and the salary are set, a moment after the ty
   yet checked (**Not verified**).
 
   ![The ESPP plan: the summary, the sale rules and the value](img/planner-equity-espp.png)
+
+### The RSU plan
+
+The RSU stock's grants over its history: every grant's vests, each lot sold by a rule, and the tax a year over all
+the lots sold in it. It runs once the RSU stock and the salary are set.
+
+- **The grants:** **First grant year** and **First grant month** (the 1st; 1 January five years ago by default), and
+  **Grants, a year apart**: the same grant every year (5 by default), made while its day is on or before the last
+  bar. **Grant** is **A value in the stock's currency** (10,000 by default, turned into shares at the grant's value)
+  or **Shares** (**Grant in**). A grant's value is the mean of the 30 trading days' closes before its day; a grant
+  with fewer earlier days is left out.
+- **The vesting:** **Vesting years** (4), **Cliff months** (12) and **Vests** **Every month**, **Every quarter** (the
+  default) or **Every year**: the grant vests in equal tranches (fractions of a share kept), the ones before the cliff
+  together on it, each on the first trading day on or after its date. What vests after the last bar is shown as
+  **Unvested shares**, apart from the totals.
+- **The tax (section 102, capital track):** an RSU is not paid for. A lot's 24 months run from its grant. Sold
+  before them, all of it is work income; after them, the grant's value is work income and the rest of the price a
+  capital gain.
+- **Sell each lot:** **At the end of the 24 months** (a lot vesting after them is sold on the vest day), **On the
+  vest day**, **After a number of years** (**Years held**, from the vest), or **Kept (valued today)**.
+- **The results:** as the ESPP's, without the contributions and the refunds: the summary, **Sale rules compared**,
+  the value, **Lots** (a row per vest, with its grant) and **Years**. **Download CSV: RSU lots** and **Download CSV:
+  RSU years** save the tables.
+
+  ![The RSU plan: its grants, the vesting and the results](img/planner-equity-rsu.png)
+
+### Both plans together
+
+The ESPP's and the RSU's lots in one table and one tax: a year's work income from both plans shares its brackets, so
+selling both in one year costs more than each alone. It runs once both stocks and the salary are set; each plan's
+terms are on its own tab.
+
+- **Tax, each plan alone:** the two plans' tax with each one's lots taxed apart, beside **Tax**, together.
+- **Sale rules compared** sells both plans' lots by each rule; **(chosen)** marks the rule both plans chose, none when
+  they differ. **Lots** has a **Plan** column (ESPP or RSU) and each lot's prices in its own stock's currency: the two
+  stocks may differ, each on its own trading days. **Download CSV: Together lots** and **Download CSV: Together
+  years** save the tables.
 
 ## Synthetic symbols
 

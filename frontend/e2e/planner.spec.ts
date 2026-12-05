@@ -821,3 +821,38 @@ test('planner: the ESPP over history, its lots, years and sale rules (ES3)', asy
   await expect(results).toContainText('not applied in shekels');
   await expect(lots).not.toContainText('$');
 });
+
+test('planner: the RSU over history and both plans taxed together (ES4)', async ({ page }) => {
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
+  const planner = page.getByRole('region', { name: 'Planner' });
+  await planner.getByRole('tab', { name: 'Equity' }).click();
+  const equity = planner.getByRole('tabpanel', { name: 'Equity' });
+  await equity.getByRole('combobox', { name: 'RSU stock' }).fill('AAPL');
+  await equity.getByRole('combobox', { name: 'RSU stock' }).press('Enter');
+  await equity.getByLabel('Gross salary ₪ a month').fill('40000');
+  await equity.getByRole('tab', { name: 'RSU' }).click();
+  await equity.getByRole('combobox', { name: 'First grant year' }).selectOption('2021');
+
+  // Five yearly grants from January 2021, each vesting a 12-month cliff then quarterly over 4
+  // years, up to the data's last bar (November 2026): 13 + 13 + 12 + 8 + 4 lots.
+  const results = equity.getByRole('group', { name: 'RSU results' });
+  const lots = results.getByRole('table', { name: 'RSU lots' });
+  await expect(lots.locator('tbody tr')).toHaveCount(50);
+  await expect(lots.locator('tbody tr').first()).toContainText('03/01/2022');
+  await expect(results).toContainText('Unvested shares');
+  await expect(results.getByRole('img', { name: /RSU and SPY/ })).toBeVisible();
+  await equity.getByRole('combobox', { name: 'Vests' }).selectOption('12');
+  await expect(lots.locator('tbody tr')).toHaveCount(4 + 4 + 3 + 2 + 1);
+
+  // Both plans: the ESPP's 11 lots beside the RSU's, and their tax apart.
+  await equity.getByRole('combobox', { name: 'ESPP stock' }).fill('AAPL');
+  await equity.getByRole('combobox', { name: 'ESPP stock' }).press('Enter');
+  await equity.getByRole('tab', { name: 'ESPP' }).click();
+  await equity.getByRole('combobox', { name: 'First offering year' }).selectOption('2021');
+  await equity.getByRole('tab', { name: 'Together' }).click();
+  const both = equity.getByRole('group', { name: 'Together results' });
+  await expect(both.getByRole('table', { name: 'Together lots' }).locator('tbody tr')).toHaveCount(
+    11 + 14,
+  );
+  await expect(both).toContainText('Tax, each plan alone');
+});

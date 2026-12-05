@@ -198,6 +198,9 @@ user's machine.
   price, the $25,000 limit and the leftover, each lot sold by a rule (at the 24 months, at once, after N years or
   kept) and taxed a year over all of them under section 102 or 3(i) (not yet verified), the four rules side by
   side, the lots, the years' cash flow and the value against the same money in an index.
+- The RSU over history and both plans together (ES4), on the Equity tab's ESPP, RSU and Together tabs: the same
+  grant every year, vesting after a cliff every month, quarter or year, the grant's 30-day value as the work
+  income after the 24 months, and both plans' lots taxed a year together, beside each plan's tax alone.
 - Synthetic `SYN:` symbols: scenarios, the CBS dwelling index, parametric draws (Student-t, jumps, GARCH) and
   shuffled copies of real symbols.
 

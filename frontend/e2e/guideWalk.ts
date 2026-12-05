@@ -584,6 +584,13 @@ async function walkPlanner(page: Page, collect: Collect): Promise<void> {
       .waitFor({ timeout: 60_000 });
     await collect(`Planner: ${name}, ${csv}`);
   };
+  // The Equity tab's plan views (ES4): the walk over the views found the ESPP's.
+  await side('Equity');
+  const equity = planner.getByRole('tabpanel', { name: 'Equity' });
+  for (const name of ['RSU', 'Together', 'ESPP']) {
+    await equity.getByRole('tab', { name, exact: true }).click();
+    await collect(`Planner: Equity, ${name}`);
+  }
   await side('Market');
   await planner.getByLabel('Ticker 1').fill('aapl');
   await planner.getByLabel('Convert dollar assets by the USD/ILS rate').uncheck();

@@ -79,7 +79,9 @@ export function PlannerEquityResults({ plan, name }: { plan: EquityPlan; name: s
         ? 'After each plan’s years'
         : `After ${format(plan.hold_years, 'count')} years`
       : rule === 'quick' && name !== 'ESPP'
-        ? 'On the purchase or vest day'
+        ? name === 'RSU'
+          ? 'On the vest day'
+          : 'On the purchase or vest day'
         : (SALE_NAMES.find(([s]) => s === rule)?.[1] ?? rule);
   const s = plan.summary;
   const drop = DROP[name] ?? [];

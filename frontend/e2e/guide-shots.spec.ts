@@ -334,6 +334,30 @@ test('planner: the ESPP plan', async ({ page }) => {
   await results.screenshot(shot('planner-equity-espp'));
 });
 
+test('planner: the RSU plan', async ({ page }) => {
+  await freshStart(page);
+  await page.getByTestId('chart-canvas').waitFor();
+  await page
+    .getByRole('navigation', { name: 'Views' })
+    .getByRole('button', { name: 'Planner' })
+    .click();
+  const planner = page.getByRole('region', { name: 'Planner', exact: true });
+  await planner.getByRole('tab', { name: 'Equity' }).click();
+  const equity = planner.getByRole('tabpanel', { name: 'Equity' });
+  await equity.getByRole('combobox', { name: 'RSU stock' }).fill('AAPL');
+  await equity.getByRole('combobox', { name: 'RSU stock' }).press('Enter');
+  await equity.getByLabel('Gross salary ₪ a month').fill('40000');
+  await equity.getByRole('tab', { name: 'RSU' }).click();
+  await equity.getByRole('combobox', { name: 'First grant year' }).selectOption('2021');
+  const results = equity.getByRole('group', { name: 'RSU results' });
+  await results.getByRole('table', { name: 'Sale rules compared' }).waitFor();
+  // Taller than the results, so the sticky header never covers them.
+  await page.setViewportSize({ width: 1280, height: 2400 });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  await results.screenshot(shot('planner-equity-rsu'));
+});
+
 test('planner: both phases', async ({ page }) => {
   test.setTimeout(120_000);
   await freshStart(page);

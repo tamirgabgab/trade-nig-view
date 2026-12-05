@@ -844,7 +844,8 @@ capital gain, everything work income on a sale before the trustee period).
   ADR 0111)
 - [x] ES3 — ESPP: offerings, the lookback price, contributions, lots, the 102 and 3(i) tax, the sale rules; one lot
   engine taxed a year over all the lots, which ES4's RSU joins (2026-12-05, ADR 0113)
-- [ ] ES4 — RSU: grants, vesting, refreshers, lots, the 102 split, sell at vest against hold
+- [x] ES4 — RSU: grants, vesting, refreshers, lots, the 102 split, sell at vest against hold; both plans' lots
+  taxed together on the Equity tab's ESPP, RSU and Together tabs (2026-12-05, ADR 0114)
 - [ ] ES5 — Worlds, the concentration risk, and the proceeds into the Market plan and Withdraw
 - [ ] ES6 — Learn pages, the guide and a review of the phase
 - [ ] ES7 — Later: the rules checked against the primary sources (a script on the user's machine), `verified=True`
