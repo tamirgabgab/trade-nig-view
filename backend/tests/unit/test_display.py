@@ -4,6 +4,7 @@ import math
 
 import pytest
 
+from app.assistant.review import shown
 from app.display import fmt
 
 
@@ -22,6 +23,10 @@ from app.display import fmt
         (0.0042, "stat", {}, "0.004"),
         (3.7124, "fx", {}, "3.712"),
         (1234567, "count", {}, "1,234,567"),
+        (0.012345, "quantity", {}, "0.01235"),
+        (12345.6, "quantity", {}, "12,350"),
+        (0.5, "quantity", {}, "0.5"),
+        (1e30, "money", {"currency": "$"}, "$1" + ",000" * 10 + ".00"),
         (1.005, "number", {}, "1.01"),
         (-2.345, "number", {}, "\u22122.35"),
         (-0.001, "percent", {}, "0.00%"),
@@ -33,3 +38,9 @@ from app.display import fmt
 )
 def test_fmt(value: float | None, kind: str, kwargs: dict[str, object], text: str) -> None:
     assert fmt(value, kind, **kwargs) == text  # type: ignore[arg-type]
+
+
+def test_a_review_fact_is_shown_by_its_kind() -> None:
+    assert shown("rec_a_return_pct", 1.234) == "+1.23%"
+    assert shown("brier", 0.2412) == "0.241"  # a statistic: 3 digits
+    assert shown("period_trades", 4.0) == "4"

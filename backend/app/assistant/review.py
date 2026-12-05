@@ -93,6 +93,8 @@ def shown(key: str, value: Fact) -> str:
         return fmt(value, "percent", signed="return" in key or "net" in key)
     if key.endswith("_bps"):
         return fmt(value, "bps")
+    if "brier" in key:
+        return fmt(value, "stat")
     return fmt(value, "count" if value == int(value) else "number")
 
 

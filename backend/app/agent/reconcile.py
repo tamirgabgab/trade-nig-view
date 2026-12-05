@@ -496,11 +496,9 @@ def _corporate(
         and abs(f.price / j.price / k - 1) > FACTOR
     ):
         return None
-    return (
-        "corporate_action",
-        time,
-        f"The bar was rescaled by {fmt(k, 'ratio')} since the run read it",
-    )
+    change = fmt(k - 1, "fraction", signed=True)
+    change = "less than 0.01%" if change == "0.00%" else change
+    return "corporate_action", time, f"The bar was rescaled by {change} since the run read it"
 
 
 def _halt(sleeve: SleeveRun | None, t: int) -> Found | None:
@@ -542,12 +540,14 @@ def _revised(sleeve: SleeveRun | None, window: dict[int, SeenBar]) -> Found | No
             continue
         final = (*_ohlc(sleeve.frame, i).tolist(), float(sleeve.frame.volume[i]))
         if not all(equal(a, z, SAME) for a, z in zip(b.values(), final, strict=True)):
+            # Enough digits to tell the two closes apart (a revision may be in the 4th).
+            d = next((d for d in range(2, 9) if round(b.close, d) != round(final[3], d)), 2)
             return (
                 "revised",
                 time,
-                f"Read provisional: close {fmt(b.close, 'price')}, "
+                f"Read provisional: close {fmt(b.close, 'price', decimals=d)}, "
                 f"volume {fmt(b.volume, 'count')}; final: close "
-                f"{fmt(final[3], 'price')}, volume {fmt(final[4], 'count')}",
+                f"{fmt(final[3], 'price', decimals=d)}, volume {fmt(final[4], 'count')}",
             )
     return None
 

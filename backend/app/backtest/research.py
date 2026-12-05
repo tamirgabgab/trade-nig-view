@@ -506,7 +506,9 @@ def summary(r: ResearchResult, cost_pct: float, others: bool = False) -> str:
             else "It was not profitable even without costs."
         )
     else:
-        out.append(f"Its profit was gone at about {fmt(r.break_even_cost_pct, 'percent')} a fill.")
+        cost = fmt(r.break_even_cost_pct, "percent")
+        cost = "less than 0.01%" if cost == "0.00%" else f"about {cost}"
+        out.append(f"Its profit was gone at {cost} a fill.")
     if r.variations:
         returns = [v.total_return for v in r.variations]
         better = sum(x > s.total_return for x in returns)

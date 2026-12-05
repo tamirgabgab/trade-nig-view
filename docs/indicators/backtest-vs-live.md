@@ -96,8 +96,8 @@ Suppose a Swing account reads an hourly bar as Yahoo's provisional bar: close 10
 enters when the close is above 101.10, so the journal has an **order** to buy. The SIP's final bar has close 101.05
 and volume 52,300. On the final data there is no entry.
 
-The tab shows **Journal only**, reason **Provisional bar revised**, evidence "Read provisional: close 101.2000,
-volume 40,000; final: close 101.0500, volume 52,300". The decision was right for the bars the account had.
+The tab shows **Journal only**, reason **Provisional bar revised**, evidence "Read provisional: close 101.20,
+volume 40,000; final: close 101.05, volume 52,300". The decision was right for the bars the account had.
 
 ### Missing bar
 
@@ -116,7 +116,7 @@ $$
 \frac{98.49}{100.50} = 0.98 = k
 $$
 
-The tab shows **Changed**, reason **Corporate action**, evidence "The bar was rescaled by 0.980000 since the run read
+The tab shows **Changed**, reason **Corporate action**, evidence "The bar was rescaled by −2.00% since the run read
 it". A later decision of the account that differs in units only (the size reads the account's equity) has no
 evidence of its own: it **follows** the first ("follows #1") and takes its reason.
 

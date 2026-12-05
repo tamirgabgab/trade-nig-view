@@ -98,7 +98,7 @@ def describe(row: JournalRow) -> str:
         verb = ("bought" if long else "sold short") if row.action == "entry" else None
         verb = verb or ("sold" if long else "bought back")
         units = (
-            f"{fmt(row.units, 'count' if row.units == int(row.units) else 'number')} "
+            f"{fmt(row.units, 'count' if row.units == int(row.units) else 'quantity')} "
             if row.units
             else ""
         )
