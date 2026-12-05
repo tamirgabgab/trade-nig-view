@@ -20,6 +20,7 @@
 | 5 | Skills | Add a round of Claude skills over ChartLab, like the pack's, for the useful workflows (DT15); every round is a future task |
 | 6 | Ideas beyond the pack | All ten (better prediction, explanations, confidence and sizing) as future tasks |
 | 7 | Where they go | Inside DT: into DT1, DT3, DT4 and DT5, and three new rounds (DT11 to DT13) |
+| 8 | Two gaps | Costs in the setup's history (gross and net R, DT1) and survivorship bias stated as a limit (DT1, DT6) |
 
 ## Rules for every round
 - **Paper only (CLAUDE.md §10).** The pack's `trader-broker` sends orders to Alpaca or IBKR: that part is **out of
@@ -111,6 +112,12 @@ the area's tests, the guide and a demo line in `HANDOFF.md`.
     target / stop / neither, the mean R, and the same over the recent window (answer 4).
   - Split by the regime (G1) and by the volatility's percentile (idea c), each cell with its own n.
   - Each firing's MAE and MFE in R (idea d), and their distributions.
+  - **Costs (answer 8):** each firing's R gross and net of the engine's cost model (B3: commission, slippage) and
+    the spread at that time of day (A2b), side by side; the verdict and the lift on the net R. A setup whose edge
+    is smaller than its costs says so.
+  - **Survivorship bias (answer 8), stated on the screen:** the universe holds today's listed symbols only; stocks
+    delisted or bankrupt since are missing, so a buy-the-dip setup looks better than it was. No fix without a source
+    of delisted symbols; the limit is written beside every result and on the learn page.
   - The verdict line against break-even, $p^* = 1/(1+R)$, on the firings that hit one side (thresholds: question 7),
     and a line when more than 40 % hit neither.
   - Overlapping firings: a new one counts only once the previous one is closed (one ORB a day); asked at the round's
@@ -159,6 +166,7 @@ the area's tests, the guide and a demo line in `HANDOFF.md`.
   - The intraday ORB scan of the universe or a watchlist in two stages (closes as a necessary condition, then highs
     and lows), each symbol's state (waiting and how far, triggered with the bar and the price, expired, not open
     yet), the optional volume multiple of the range bars, listed most traded first.
+  - The scan states the survivorship limit (answer 8): today's listed symbols only.
 - **DT7 — Alerts from the plan and the clock.** *Sonnet 5.5, high.*
   - "Alert my plan": the stop, the target and the flat-by time in one go, dated to the plan's day.
   - New rules: a time of day on trading days (moved on an early close), a % move from the previous close (up, down or
@@ -239,7 +247,7 @@ the area's tests, the guide and a demo line in `HANDOFF.md`.
   - Each skill's line in the user guide (a new chapter, "Claude skills"), and how to copy them to `~/.claude/skills`.
 - **DT16 — The close.** *Sonnet 5.5, medium.*
   - Learn pages (the setup's history and break-even, MAE and MFE, the session clock, sizing to a max loss, Kelly
-    from the lower bound and the evidence ladder, the pre-trade check, the opening-range breakout, calibration and
+    from the lower bound and the evidence ladder, costs and survivorship bias, the pre-trade check, the opening-range breakout, calibration and
     conformal ranges, the "why" card), the guide and its screenshots, a review against the rules, one combined demo.
 
 ## Questions still open (asked before DT1)
