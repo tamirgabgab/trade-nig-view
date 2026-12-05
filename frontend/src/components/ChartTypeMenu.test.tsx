@@ -51,7 +51,7 @@ describe('ChartTypeMenu', () => {
       within(screen.getByRole('group', { name: 'Line source' })).getAllByRole('menuitemradio'),
     ).toHaveLength(4);
     expect(
-      within(screen.getByRole('group', { name: 'Chart type' })).getAllByRole('menuitemradio'),
+      within(screen.getByRole('group', { name: 'Type' })).getAllByRole('menuitemradio'),
     ).toHaveLength(6);
     await user.click(screen.getByRole('menuitemradio', { name: 'Source: High' }));
     expect(useChartStore.getState()).toMatchObject({ chartType: 'line', lineSource: 'high' });

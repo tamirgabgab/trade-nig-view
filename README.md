@@ -43,7 +43,8 @@ user's machine.
   now; `.\scripts\restore.ps1` puts one back and keeps the file it replaces.
 
 **Charting**
-- Candles, hollow, bars, line, area and Heikin Ashi; log and % scales; intervals from 1s to monthly (seconds built
+- Candles, hollow, bars, line, area and Heikin Ashi (a line or area of the open, high, low or close, its compared
+  symbols following it, ADR 0116); log and % scales; intervals from 1s to monthly (seconds built
   from the consolidated tape's trades, with a bid-ask spread pane), with extended hours for US stocks; compare up
   to three symbols; **up to four charts at once** (side by side, stacked or 2 × 2), each its own symbol, interval and
   indicators, with the crosshair and the time span synced by time; named layouts, several watchlists, undo/redo,

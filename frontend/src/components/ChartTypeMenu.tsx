@@ -78,7 +78,7 @@ export function ChartTypeMenu() {
               return {
                 label: type.label,
                 radio: true,
-                group: 'Chart type',
+                group: 'Type',
                 checked: type.id === chartType,
                 icon: <ItemIcon size={16} aria-hidden="true" />,
                 onSelect: () => {
