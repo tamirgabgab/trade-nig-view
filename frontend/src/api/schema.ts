@@ -5088,6 +5088,12 @@ export interface components {
              */
             until?: string | null;
             /**
+             * Extended
+             * @description On the extended-hours bars, like the chart
+             * @default false
+             */
+            extended: boolean;
+            /**
              * Time
              * @description t0: the first bar at or after it (UTC epoch seconds) is the purchase
              */
@@ -5195,6 +5201,11 @@ export interface components {
              * @description The bar whose source set E0 (t0 or the lookback's)
              */
             min_time: number;
+            /**
+             * Min Price
+             * @description That bar's source: E0 = (1 - d) min_price
+             */
+            min_price: number;
             /**
              * Capital Time
              * @description The ESPP's 24 months' date

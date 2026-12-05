@@ -13135,6 +13135,12 @@
             "title": "Until",
             "description": "Replay cursor: no bar after it"
           },
+          "extended": {
+            "type": "boolean",
+            "title": "Extended",
+            "description": "On the extended-hours bars, like the chart",
+            "default": false
+          },
           "time": {
             "type": "integer",
             "minimum": 0.0,
@@ -13313,6 +13319,11 @@
             "title": "Min Time",
             "description": "The bar whose source set E0 (t0 or the lookback's)"
           },
+          "min_price": {
+            "type": "number",
+            "title": "Min Price",
+            "description": "That bar's source: E0 = (1 - d) min_price"
+          },
           "capital_time": {
             "type": "integer",
             "title": "Capital Time",
@@ -13381,6 +13392,7 @@
           "a",
           "lookback_start",
           "min_time",
+          "min_price",
           "capital_time",
           "rsu_capital_time",
           "vest_time",

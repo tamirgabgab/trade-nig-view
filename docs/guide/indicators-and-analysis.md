@@ -424,6 +424,8 @@ What it does not tell you:
 - Not verified: every rule is a model until checked with a tax adviser (the panel says so). Planning only, not
   advice.
 - No exchange rate: money is in the symbol's currency. No commissions, dividends or the US tax.
+- The comparison reads the real bars (ADJ as the chart); on a Heikin Ashi chart the indicator that **Add to chart**
+  adds reads the chart's bars, as every indicator does, so its line can differ from the panel's costs.
 - An interval without the lookback's months of bars cannot compare: pick a longer interval.
 
 ### News

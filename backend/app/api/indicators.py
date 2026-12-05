@@ -245,7 +245,7 @@ def compute_indicator(
     # The response keeps the parameters as asked ("auto"); the computation takes the symbol's.
     part, bound = frame.take(slice(lo, None)), bind_symbol(spec, params, result.symbol)
     daily = None
-    if spec.with_daily is not None and request.interval != Interval.D1:
+    if spec.with_daily is not None and spec.needs_daily(bound) and request.interval != Interval.D1:
         daily = service.get_bars(
             request.symbol,
             Interval.D1,

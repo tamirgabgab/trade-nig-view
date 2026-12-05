@@ -5,8 +5,9 @@ import {
   useEquityCompare,
   type EquityCompare,
   type EquityCompareResult,
-  type EquitySource,
 } from '../api/equityCompare.ts';
+import { extendedHoursOn } from '../api/bars.ts';
+import { useSymbols } from '../api/market.ts';
 import { EQUITY_GROUP, type ChartEngine, type IndicatorLine } from '../chart/ChartEngine.ts';
 import type { EquityLevel, EquityMarks } from '../chart/equityLayer.ts';
 import { barSeconds } from '../chart/visibleRange.ts';
@@ -32,13 +33,6 @@ export const UNIT_LABELS: Record<EquityCompare['unit'], string> = {
 type BuyerResult = EquityCompareResult['espp'];
 type Series = (number | null)[];
 
-function sourceValue(bar: Bar, source: EquitySource): number {
-  if (source === 'open') return bar.open;
-  if (source === 'hl2') return (bar.high + bar.low) / 2;
-  if (source === 'oc2') return (bar.open + bar.close) / 2;
-  return bar.close;
-}
-
 /** A buyer's values in the panel's unit (money, %, annual %), gross or net. */
 function unitValues(b: BuyerResult, s: EquityCompare): Series {
   if (s.unit === 'money') return s.net ? b.net : b.gross;
@@ -50,6 +44,24 @@ function unitValues(b: BuyerResult, s: EquityCompare): Series {
 function barAt(times: readonly number[], seconds: number): number | null {
   const i = times.findIndex((t) => t >= seconds);
   return i < 0 ? null : i;
+}
+
+/** The comparison of the chart at `slot` (null settings: no panel; no query until a day). */
+export function useChartEquityCompare(slot: number) {
+  const settings = useChartSetting(slot, 'equityCompare');
+  const symbol = useChartSetting(slot, 'symbol');
+  const interval = useChartSetting(slot, 'interval');
+  const adjusted = useChartSetting(slot, 'adjusted');
+  const extendedSetting = useChartSetting(slot, 'extended');
+  const info = useSymbols().data?.find((s) => s.symbol === symbol);
+  const extended = extendedHoursOn(extendedSetting, interval, info?.hasExtendedHours === true);
+  const time = settings?.time ?? null;
+  const query = useEquityCompare(
+    settings === null || time === null
+      ? null
+      : { symbol, interval, adjusted, extended, settings: { ...settings, time } },
+  );
+  return { settings, query };
 }
 
 /**
@@ -68,32 +80,21 @@ export function useEquityCompareChart(
   result: EquityCompareResult | null;
   settings: EquityCompare | null;
 } {
-  const settings = useChartSetting(slot, 'equityCompare');
-  const symbol = useChartSetting(slot, 'symbol');
-  const interval = useChartSetting(slot, 'interval');
-  const adjusted = useChartSetting(slot, 'adjusted');
-  const time = settings?.time ?? null;
-  const query = useEquityCompare(
-    settings === null || time === null
-      ? null
-      : { symbol, interval, adjusted, settings: { ...settings, time } },
-  );
-  const result = settings === null || time === null ? null : (query.data ?? null);
+  const { settings, query } = useChartEquityCompare(slot);
+  const result = settings?.time == null ? null : (query.data ?? null);
 
   const times = useMemo(() => bars.map((bar) => barSeconds(bar.time)), [bars]);
+  const at = useMemo(() => new Map(times.map((t, i) => [t, i])), [times]);
   // The response's bars by chart index (a replay shows fewer; history pages more).
-  const indexOf = useMemo(() => {
-    if (result === null) return null;
-    const at = new Map(times.map((t, i) => [t, i]));
-    return result.time.map((t) => at.get(t) ?? -1);
-  }, [result, times]);
+  const indexOf = useMemo(
+    () => (result === null ? null : result.time.map((t) => at.get(t) ?? -1)),
+    [result, at],
+  );
 
   const marks = useMemo((): EquityMarks | null => {
     if (result === null || settings === null || indexOf === null) return null;
     const buy = indexOf[0];
-    const min = barAt(times, result.min_time);
-    const minBar = min === null ? undefined : bars[min];
-    if (buy === undefined || buy < 0 || min === null || minBar === undefined) return null;
+    if (buy === undefined || buy < 0) return null;
     const flat = (label: string, color: string, price: number): EquityLevel => ({
       label,
       color,
@@ -124,13 +125,13 @@ export function useEquityCompareChart(
     return {
       buy,
       lookback: lookback <= 0 ? null : lookback - 1,
-      min,
-      minPrice: sourceValue(minBar, settings.source),
+      min: at.get(result.min_time) ?? null,
+      minPrice: result.min_price,
       vest: result.vest_time === null ? null : barAt(times, result.vest_time),
       capital: barAt(times, result.capital_time),
       levels,
     };
-  }, [result, settings, indexOf, times, bars]);
+  }, [result, settings, indexOf, times, at]);
   useEffect(() => {
     engineRef.current?.setEquity(marks);
   }, [engineRef, marks]);

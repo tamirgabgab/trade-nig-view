@@ -75,7 +75,6 @@ import { TradeLayer, tradeSources, type TradeBox } from './tradeLayer.ts';
 import { barSeconds } from './visibleRange.ts';
 import { DISPLAY_TIME_ZONE } from './timeZone.ts';
 
-/** Price pane margins: the main series keeps the top, leaving room for volume below. */
 /** An output's `style.line_style` (the registry's), as the library's line style. */
 const LINE_STYLES: Record<string, LineStyle> = {
   dashed: LineStyle.Dashed,
@@ -92,6 +91,7 @@ const FRACTION_FORMAT = {
 /** The lines of the Equity compare gain pane (ES3a) share this group. */
 export const EQUITY_GROUP = 'equity';
 
+/** Price pane margins: the main series keeps the top, leaving room for volume below. */
 const MAIN_MARGINS = { top: 0.08, bottom: 0.22 };
 /** Volume uses the bottom 20% of the price pane, on its own hidden scale. */
 const VOLUME_MARGINS = { top: 0.8, bottom: 0 };

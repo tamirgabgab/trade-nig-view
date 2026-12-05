@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 
 import {
   EQUITY_COMPARE_DEFAULTS,
@@ -37,6 +37,7 @@ const RESULT: EquityCompareResult = {
   a: 90,
   lookback_start: T0 - 183 * DAY,
   min_time: T0,
+  min_price: 100,
   capital_time: T0 + 731 * DAY,
   rsu_capital_time: T0 + 731 * DAY,
   vest_time: null,
@@ -107,6 +108,19 @@ describe('EquityComparePanel', () => {
     expect(useChartStore.getState().equityCompare).toBeNull();
   });
 
+  it('follows the chart: its last bar in a replay, the purchase day before it', async () => {
+    const bar = (time: string) => ({ time, open: 1, high: 1, low: 1, close: 1, volume: 1 });
+    const data = { decimals: 2, hasVolume: true, views: [], gaps: [] };
+    useChartDataStore.setState({ data: { ...data, bars: [bar('2024-02-01'), bar('2024-03-01')] } });
+    useChartStore.getState().setEquityCompare({ time: T0 });
+    renderWithQuery(<EquityComparePanel />);
+    expect(await screen.findByText(/2024-03-01: 0 days held/)).toBeVisible();
+    act(() => {
+      useChartDataStore.setState({ hoverIndex: 0 });
+    });
+    expect(screen.getByText(/2024-03-01: 0 days held/)).toBeVisible();
+  });
+
   it('writes the marginal rate from the salary, and adds the indicator with the panel terms', async () => {
     useChartStore.getState().setEquityCompare({ time: T0, discount: 10 });
     renderWithQuery(<EquityComparePanel />);
@@ -137,7 +151,7 @@ describe('the stored panel state', () => {
 
   it('sends the vesting and the amount only when switched on', () => {
     const settings = { ...EQUITY_COMPARE_DEFAULTS, time: T0, vesting_months: 6, amount: 500 };
-    const q = { symbol: 'AAPL', interval: '1D', adjusted: true, settings };
+    const q = { symbol: 'AAPL', interval: '1D', adjusted: true, extended: false, settings };
     expect(equityCompareBody(q)).toMatchObject({ vesting_months: null, amount: null });
     const on = { ...q, settings: { ...settings, vesting: true, same_amount: true } };
     expect(equityCompareBody(on)).toMatchObject({ vesting_months: 6, amount: 500 });

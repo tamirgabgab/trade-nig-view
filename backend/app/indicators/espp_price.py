@@ -19,9 +19,10 @@ Every bar :math:`t` is a purchase day whose offering started :math:`L` calendar 
 30 trading days before bar :math:`t`'s day, that day excluded: the section 102 work-income value of
 a grant on that day (``equity_rules.REFERENCE_DAYS``). It reads daily bars on every interval: the
 symbol's own, given by the compute endpoint (``IndicatorSpec.with_daily``), or else the chart's
-bars grouped by day (identical on daily bars). A day's ``close`` is its last bar's close, ``open``
-its first bar's open, ``hl2`` its range's middle and ``oc2`` the mean of the two. ``NaN`` until 30
-earlier days exist.
+bars grouped by day (identical on daily bars and, with whole sessions, on intraday ones; on weekly
+or monthly bars, as the backtester and the alerts read them, each bar counts as a day). A day's
+``close`` is its last bar's close, ``open`` its first bar's open, ``hl2`` its range's middle and
+``oc2`` the mean of the two. ``NaN`` until 30 earlier days exist.
 
 Causal: :math:`P_t` reads bars :math:`t` and :math:`t-L` only, :math:`A_t` only days before bar
 :math:`t`'s. The history needed is time, not a bar count, so the endpoint loads it all (as OBV).
@@ -210,4 +211,5 @@ SPEC = IndicatorSpec(
     ),
     lookback=lambda _p: WHOLE_HISTORY,
     with_daily=with_daily,
+    needs_daily=lambda p: bool(p["rsu_line"]),
 )

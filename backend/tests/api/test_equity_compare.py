@@ -54,6 +54,7 @@ def test_the_lookback_window_marks(e2e_client: TestClient) -> None:
     # The min bar is t0 when the price fell over the offering, else the lookback's.
     expected = 0.85 * out["r0"] if out["min_time"] == out["t0"] else out["e0"]
     assert out["e0"] == pytest.approx(expected)
+    assert out["e0"] == pytest.approx(0.85 * out["min_price"])
 
 
 def test_hourly_bars_read_the_daily_grant_value(e2e_client: TestClient) -> None:

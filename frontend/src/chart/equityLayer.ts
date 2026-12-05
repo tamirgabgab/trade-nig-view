@@ -26,9 +26,9 @@ export interface EquityLevel {
 export interface EquityMarks {
   buy: number;
   /** The lookback window's first bar (null: before the loaded bars), and the bar whose source
-   *  set the ESPP price (the min of it and the purchase's) with that source. */
+   *  set the ESPP price (the min of it and the purchase's; null: not loaded) with that source. */
   lookback: number | null;
-  min: number;
+  min: number | null;
   minPrice: number;
   /** The vest and the 24 months' bars (null: none, or past the last bar). */
   vest: number | null;

@@ -36,6 +36,7 @@ class EquityCompareRequest(BaseModel):
     interval: Interval = Interval.D1
     adjusted: bool = True
     until: date | None = Field(default=None, description="Replay cursor: no bar after it")
+    extended: bool = Field(default=False, description="On the extended-hours bars, like the chart")
     time: int = Field(
         ge=0, description="t0: the first bar at or after it (UTC epoch seconds) is the purchase"
     )
@@ -86,6 +87,7 @@ class EquityCompareResponse(BaseModel):
     a: float | None = Field(description="The RSU's grant value; null without 30 earlier days")
     lookback_start: int = Field(description="t0 less the lookback's months")
     min_time: int = Field(description="The bar whose source set E0 (t0 or the lookback's)")
+    min_price: float = Field(description="That bar's source: E0 = (1 - d) min_price")
     capital_time: int = Field(description="The ESPP's 24 months' date")
     rsu_capital_time: int
     vest_time: int | None
@@ -116,7 +118,9 @@ def _buyer(b: Buyer) -> BuyerResponse:
     )
 
 
-def _response(r: Comparison, lookback_start: int, min_time: int) -> EquityCompareResponse:
+def _response(
+    r: Comparison, lookback_start: int, min_time: int, min_price: float
+) -> EquityCompareResponse:
     return EquityCompareResponse(
         time=r.time.tolist(),
         t0=int(r.time[0]),
@@ -127,6 +131,7 @@ def _response(r: Comparison, lookback_start: int, min_time: int) -> EquityCompar
         a=r.a,
         lookback_start=lookback_start,
         min_time=min_time,
+        min_price=min_price,
         capital_time=r.capital_time,
         rsu_capital_time=r.rsu_capital_time,
         vest_time=r.vest_time,
@@ -155,7 +160,7 @@ def compare_equity(
 ) -> EquityCompareResponse:
     """The three buyers from the bar at ``time`` to the last bar."""
 
-    def bars(interval: Interval) -> BarFrame:
+    def bars(interval: Interval, extended: bool = False) -> BarFrame:
         return service.get_bars(
             body.symbol,
             interval,
@@ -164,9 +169,10 @@ def compare_equity(
             limit=1_000_000_000,
             transform=Transform.NONE,
             seconds=True,
+            extended=extended,
         ).frame
 
-    frame = bars(body.interval)
+    frame = bars(body.interval, body.extended)
     daily = None if body.interval == Interval.D1 else bars(Interval.D1)
     params = {
         "discount": body.discount,
@@ -189,7 +195,7 @@ def compare_equity(
     source = out["source"]
     lookback_start = int(espp_price.add_months(frame.time[i0 : i0 + 1], -body.lookback_months)[0])
     j = int(np.searchsorted(frame.time, lookback_start, side="right")) - 1
-    min_time = int(frame.time[j] if source[j] < source[i0] else frame.time[i0])
+    m = j if source[j] < source[i0] else i0
     terms = Terms(
         capital_rate=body.capital_rate,
         marginal_rate=body.marginal_rate,
@@ -201,4 +207,4 @@ def compare_equity(
         q=body.q,
     )
     result = equity_compare(frame.time, source, i0, e0, a if np.isfinite(a) else None, terms)
-    return _response(result, lookback_start, min_time)
+    return _response(result, lookback_start, int(frame.time[m]), float(source[m]))

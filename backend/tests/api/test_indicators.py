@@ -5,18 +5,19 @@ from __future__ import annotations
 from collections.abc import Iterator
 from datetime import UTC, date, datetime
 from pathlib import Path
-from typing import get_args
+from typing import Any, get_args
 
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
 from app.config import Settings
+from app.data.bar_service import BarService
 from app.data.sessions import session_days
 from app.indicators.catalog import CATALOG
 from app.indicators.registry import CATEGORY_LABELS, Category
 from app.main import create_app
-from app.models.bars import date_to_ts
+from app.models.bars import Interval, date_to_ts
 from tests.conftest import IsolatedSettings
 from tests.golden.models import golden_ema, golden_sma, golden_vwap
 
@@ -465,3 +466,22 @@ def test_espp_rsu_line_reads_the_daily_bars_on_hourly_bars(e2e_client: TestClien
         assert value == pytest.approx(sum(before[-30:]) / 30, rel=1e-12)
         checked += 1
     assert checked > 0
+
+
+def test_espp_without_the_rsu_line_loads_no_daily_bars(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[Interval] = []
+    get_bars = BarService.get_bars
+
+    def spy(self: BarService, symbol: str, interval: Interval, **kw: Any) -> Any:
+        asked.append(interval)
+        return get_bars(self, symbol, interval, **kw)
+
+    monkeypatch.setattr(BarService, "get_bars", spy)
+    body: dict[str, Any] = {"symbol": "AAPL", "interval": "1h", "id": "espp_price", "params": {}}
+    assert e2e_client.post("/api/indicators/compute", json=body).status_code == 200
+    assert Interval.D1 not in asked
+    body["params"] = {"rsu_line": True}
+    assert e2e_client.post("/api/indicators/compute", json=body).status_code == 200
+    assert Interval.D1 in asked

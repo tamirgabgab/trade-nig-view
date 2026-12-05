@@ -85,6 +85,8 @@ export interface EquityCompareQuery {
   symbol: string;
   interval: string;
   adjusted: boolean;
+  /** The chart's extended hours: the response's bars are matched to the chart's by time. */
+  extended: boolean;
   settings: EquityCompare & { time: number };
 }
 
@@ -94,6 +96,7 @@ export function equityCompareBody(q: EquityCompareQuery): Schemas['EquityCompare
     symbol: q.symbol,
     interval: q.interval as Schemas['EquityCompareRequest']['interval'],
     adjusted: q.adjusted,
+    extended: q.extended,
     time: s.time,
     discount: s.discount,
     lookback_months: s.lookback_months,

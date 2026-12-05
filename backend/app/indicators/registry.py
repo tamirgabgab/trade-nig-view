@@ -135,8 +135,11 @@ class IndicatorSpec:
     for_symbol: Callable[[dict[str, ParamValue], SymbolInfo], dict[str, ParamValue]] | None = None
     #: Builds the compute function over the symbol's daily bars, for an indicator that reads
     #: days on every interval (``espp_price``'s RSU line); the compute endpoint passes them.
-    #: Without them, ``compute`` reads the chart's own bars.
+    #: Without them, ``compute`` reads the chart's own bars (by day: the backtester's and the
+    #: alerts' way, which differs on weekly and longer bars).
     with_daily: Callable[[BarFrame], ComputeFn] | None = None
+    #: Whether these parameters read the daily bars at all (else the endpoint does not load them).
+    needs_daily: Callable[[Params], bool] = lambda _p: True
 
     def total_lookback(self, params: Params) -> int:
         """History needed before the first requested bar: ``lookback`` plus the plot shift.

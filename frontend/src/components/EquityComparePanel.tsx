@@ -7,7 +7,6 @@ import {
   type EquityCompare,
   type EquityCompareResult,
   type EquitySource,
-  useEquityCompare,
 } from '../api/equityCompare.ts';
 import { useIndicatorList } from '../api/indicators.ts';
 import { fetchIncomeTax } from '../api/planner.ts';
@@ -24,7 +23,8 @@ import { addIndicator } from './indicatorActions.ts';
 import { NumberField } from './NumberField.tsx';
 import { SegmentedControl } from './SegmentedControl.tsx';
 import { useChartCurrency } from './useChartCurrency.ts';
-import { EQUITY_LABELS, UNIT_LABELS } from './useEquityCompareChart.ts';
+import { EQUITY_LABELS, UNIT_LABELS, useChartEquityCompare } from './useEquityCompareChart.ts';
+import { useWorkspaceStore } from '../store/workspaceStore.ts';
 
 const day = (seconds: number) => new Date(seconds * 1000).toISOString().slice(0, 10);
 
@@ -35,9 +35,6 @@ const day = (seconds: number) => new Date(seconds * 1000).toISOString().slice(0,
  */
 export function EquityComparePanel() {
   const s = useChartStore((st) => st.equityCompare);
-  const symbol = useChartStore((st) => st.symbol);
-  const interval = useChartStore((st) => st.interval);
-  const adjusted = useChartStore((st) => st.adjusted);
   const set = useChartStore((s) => s.setEquityCompare);
   const picking = useUiStore((s) => s.equityPick);
   const setPicking = useUiStore((s) => s.setEquityPick);
@@ -49,9 +46,7 @@ export function EquityComparePanel() {
   const [salaryError, setSalaryError] = useState<string | null>(null);
   // The chart's comparison (one query key): the chart draws it, the panel shows its card.
   const time = s?.time ?? null;
-  const compare = useEquityCompare(
-    s === null || time === null ? null : { symbol, interval, adjusted, settings: { ...s, time } },
-  );
+  const compare = useChartEquityCompare(useWorkspaceStore((w) => w.active)).query;
 
   const pick = (
     <div className={styles.section}>
@@ -328,7 +323,7 @@ export function EquityComparePanel() {
         result={compare.data ?? null}
         error={compare.error?.message ?? null}
         settings={s}
-        at={hoverIndex === null ? undefined : bars?.[hoverIndex]?.time}
+        at={bars?.[hoverIndex ?? bars.length - 1]?.time}
         currency={currency}
       />
       <p className={`${styles.note} ${styles.section}`}>
@@ -351,7 +346,7 @@ function EquityCard({
   result: EquityCompareResult | null;
   error: string | null;
   settings: EquityCompare;
-  /** The bar under the crosshair (undefined: the last bar). */
+  /** The bar under the crosshair, else the chart's last (a replay's cursor). */
   at: string | number | undefined;
   currency: string | undefined;
 }) {
@@ -363,8 +358,11 @@ function EquityCard({
     );
   }
   const seconds = at === undefined ? Infinity : barSeconds(at);
-  const found = result.time.findLastIndex((t) => t <= seconds);
-  const i = found < 0 ? result.time.length - 1 : found;
+  // Before the purchase: the purchase day itself.
+  const i = Math.max(
+    result.time.findLastIndex((t) => t <= seconds),
+    0,
+  );
   const t = result.time[i] ?? result.t0;
   const money = (v: number | null | undefined) =>
     format(v, 'money', currency === undefined ? {} : { currency });
