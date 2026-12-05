@@ -37,10 +37,6 @@ function sameDayLater(day: string, months: number): string {
     .slice(0, 10);
 }
 
-/**
- * The planner's market side: deposits into a mix of assets, sold on one day. The inputs on the
- * left are kept in the browser; the results come from POST /api/planner/market.
- */
 /** Where each of the Equity tab's deposits comes from (ES5). */
 const EQUITY_KINDS: Record<MarketResult['equity_deposits'][number]['kind'], string> = {
   sold: 'A lot sold by its rule',
@@ -48,6 +44,10 @@ const EQUITY_KINDS: Record<MarketResult['equity_deposits'][number]['kind'], stri
   refund: 'An ESPP refund',
 };
 
+/**
+ * The planner's market side: deposits into a mix of assets, sold on one day. The inputs on the
+ * left are kept in the browser; the results come from POST /api/planner/market.
+ */
 export function PlannerMarket({ hidden }: { hidden: boolean }) {
   const form = usePlannerStore((s) => s.form);
   const reset = usePlannerStore((s) => s.reset);

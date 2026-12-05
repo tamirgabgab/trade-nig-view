@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import datetime as dt
 import time
+from dataclasses import replace
 from typing import Annotated, Literal
 
 import numpy as np
@@ -245,7 +246,7 @@ def run_worlds(
     started = time.perf_counter()
     warnings = ["Dividends are not modelled: the prices are split-adjusted only"]
     history, terms = history_of(body, service, macro, universe, warnings)
-    terms = Terms(terms.plans, terms.salary, body.years, body.savings, body.insurance)
+    terms = replace(terms, years=body.years, savings=body.savings)
     model_out: ModelOut | None = None
     splice: dt.date | None = None
     first_start = last_start = None

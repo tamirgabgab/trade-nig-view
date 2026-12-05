@@ -105,7 +105,6 @@ export function plansRequest(data: EquityData, now: number): EquityPlanRequest |
  * together when both are, with the Worlds settings; or why there is none yet.
  */
 export function worldsRequest(data: EquityData, now: number): EquityWorldsRequest | string {
-  if (data.espp === null && data.rsu === null) return 'Set a plan’s stock above to see its worlds.';
   const plan = plansRequest(data, now);
   if (typeof plan === 'string') return plan;
   const w = data.worlds;

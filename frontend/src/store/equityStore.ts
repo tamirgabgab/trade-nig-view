@@ -174,8 +174,8 @@ export const MEAN_MIN = -50;
 export const MEAN_MAX = 100;
 export const SD_MAX = 200;
 export const SAVINGS_MAX = 1e10;
-export const MODES: readonly WorldsMode[] = ['simulate', 'history'];
-export const METHODS: readonly WorldsMethod[] = ['bootstrap', 'model'];
+const MODES: readonly WorldsMode[] = ['simulate', 'history'];
+const METHODS: readonly WorldsMethod[] = ['bootstrap', 'model'];
 
 export const WORLDS_DEFAULTS: WorldsSettings = {
   // A thousand worlds from seed 1, ten years, block bootstrap (the user's answers, 2026-12-05).

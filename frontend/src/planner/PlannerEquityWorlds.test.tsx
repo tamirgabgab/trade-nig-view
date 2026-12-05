@@ -104,7 +104,9 @@ describe('worldsRequest', () => {
     if (typeof typed === 'string') throw new Error(typed);
     expect(typed.rsu).toBeUndefined();
     expect([typed.stock_mean_pct, typed.stock_sd_pct]).toEqual([5, 40]);
-    expect(worldsRequest({ ...data, espp: null, rsu: null }, 2026)).toMatch(/Set a plan/);
+    expect(worldsRequest({ ...data, espp: null, rsu: null }, 2026)).toMatch(
+      /Set the ESPP or the RSU stock/,
+    );
   });
 
   it('reads stored settings field by field, the defaults for a damaged one', () => {
