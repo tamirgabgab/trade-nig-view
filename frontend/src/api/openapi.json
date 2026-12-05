@@ -2970,6 +2970,41 @@
         }
       }
     },
+    "/api/planner/equity-compare": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Compare Equity",
+        "description": "The three buyers from the bar at ``time`` to the last bar.",
+        "operationId": "compare_equity_api_planner_equity_compare_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EquityCompareRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquityCompareResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No bar at t0, or no lookback's months before it"
+          }
+        }
+      }
+    },
     "/api/planner/run": {
       "post": {
         "tags": [
@@ -10834,6 +10869,31 @@
         ],
         "title": "BreadthResponse"
       },
+      "BreakEvenResponse": {
+        "properties": {
+          "gross": {
+            "type": "number",
+            "title": "Gross"
+          },
+          "net_before": {
+            "type": "number",
+            "title": "Net Before",
+            "description": "Before the 24 months' date"
+          },
+          "net_after": {
+            "type": "number",
+            "title": "Net After",
+            "description": "From the 24 months' date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gross",
+          "net_before",
+          "net_after"
+        ],
+        "title": "BreakEvenResponse"
+      },
       "BreakevenOut": {
         "properties": {
           "appreciation": {
@@ -10894,6 +10954,132 @@
         ],
         "title": "BreakevenOut",
         "description": "The value of one input at which the options end equal (null: none in its range)."
+      },
+      "BuyerResponse": {
+        "properties": {
+          "shares": {
+            "type": "number",
+            "title": "Shares"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost"
+          },
+          "value": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Value"
+          },
+          "gross": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Gross"
+          },
+          "net": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Net"
+          },
+          "gross_pct": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Gross Pct",
+            "description": "Fractions"
+          },
+          "net_pct": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Net Pct",
+            "description": "Fractions"
+          },
+          "annual_gross": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Annual Gross",
+            "description": "From 30 days held; null before"
+          },
+          "annual_net": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Annual Net"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shares",
+          "cost",
+          "value",
+          "gross",
+          "net",
+          "gross_pct",
+          "net_pct",
+          "annual_gross",
+          "annual_net"
+        ],
+        "title": "BuyerResponse"
       },
       "Calibration": {
         "properties": {
@@ -12918,6 +13104,466 @@
         "type": "object",
         "title": "EntryOrder",
         "description": "The order an entry signal places (the module docstring)."
+      },
+      "EquityCompareRequest": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval",
+            "default": "1D"
+          },
+          "adjusted": {
+            "type": "boolean",
+            "title": "Adjusted",
+            "default": true
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until",
+            "description": "Replay cursor: no bar after it"
+          },
+          "extended": {
+            "type": "boolean",
+            "title": "Extended",
+            "description": "On the extended-hours bars, like the chart",
+            "default": false
+          },
+          "time": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Time",
+            "description": "t0: the first bar at or after it (UTC epoch seconds) is the purchase"
+          },
+          "discount": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Discount",
+            "description": "%",
+            "default": 15.0
+          },
+          "lookback_months": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Lookback Months",
+            "default": 6
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "close",
+              "open",
+              "hl2",
+              "oc2"
+            ],
+            "title": "Source",
+            "default": "close"
+          },
+          "rsu_source": {
+            "type": "string",
+            "enum": [
+              "close",
+              "open",
+              "hl2",
+              "oc2"
+            ],
+            "title": "Rsu Source",
+            "default": "close"
+          },
+          "capital_rate": {
+            "type": "number",
+            "exclusiveMaximum": 1.0,
+            "minimum": 0.0,
+            "title": "Capital Rate",
+            "description": "A fraction",
+            "default": 0.25
+          },
+          "marginal_rate": {
+            "type": "number",
+            "exclusiveMaximum": 1.0,
+            "minimum": 0.0,
+            "title": "Marginal Rate",
+            "description": "A fraction",
+            "default": 0.47
+          },
+          "start": {
+            "type": "string",
+            "enum": [
+              "purchase",
+              "offering"
+            ],
+            "title": "Start",
+            "description": "Where the ESPP's 24 months start",
+            "default": "purchase"
+          },
+          "vesting_months": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 48.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vesting Months",
+            "description": "The RSU lot vests V months after t0; null: none"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount",
+            "description": "The same amount for each; null: per share"
+          },
+          "p": {
+            "type": "number",
+            "maximum": 5.0,
+            "minimum": -0.5,
+            "title": "P",
+            "description": "Break-even return, a fraction",
+            "default": 0.0
+          },
+          "q": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Q",
+            "description": "RSU kept share of A, a fraction",
+            "default": 1.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "time"
+        ],
+        "title": "EquityCompareRequest"
+      },
+      "EquityCompareResponse": {
+        "properties": {
+          "time": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Time",
+            "description": "The bars from t0 on, UTC epoch seconds"
+          },
+          "t0": {
+            "type": "integer",
+            "title": "T0"
+          },
+          "days": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Days",
+            "description": "Calendar days held at each bar"
+          },
+          "r0": {
+            "type": "number",
+            "title": "R0"
+          },
+          "e0": {
+            "type": "number",
+            "title": "E0"
+          },
+          "w": {
+            "type": "number",
+            "title": "W",
+            "description": "The ESPP's work-income part, S(t0) - E0"
+          },
+          "a": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "A",
+            "description": "The RSU's grant value; null without 30 earlier days"
+          },
+          "lookback_start": {
+            "type": "integer",
+            "title": "Lookback Start",
+            "description": "t0 less the lookback's months"
+          },
+          "min_time": {
+            "type": "integer",
+            "title": "Min Time",
+            "description": "The bar whose source set E0 (t0 or the lookback's)"
+          },
+          "min_price": {
+            "type": "number",
+            "title": "Min Price",
+            "description": "That bar's source: E0 = (1 - d) min_price"
+          },
+          "capital_time": {
+            "type": "integer",
+            "title": "Capital Time",
+            "description": "The ESPP's 24 months' date"
+          },
+          "rsu_capital_time": {
+            "type": "integer",
+            "title": "Rsu Capital Time"
+          },
+          "vest_time": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vest Time"
+          },
+          "regular": {
+            "$ref": "#/components/schemas/BuyerResponse"
+          },
+          "espp": {
+            "$ref": "#/components/schemas/BuyerResponse"
+          },
+          "rsu": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuyerResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "regular_breakeven": {
+            "$ref": "#/components/schemas/BreakEvenResponse"
+          },
+          "espp_breakeven": {
+            "$ref": "#/components/schemas/BreakEvenResponse"
+          },
+          "rsu_breakeven": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BreakEvenResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          }
+        },
+        "type": "object",
+        "required": [
+          "time",
+          "t0",
+          "days",
+          "r0",
+          "e0",
+          "w",
+          "a",
+          "lookback_start",
+          "min_time",
+          "min_price",
+          "capital_time",
+          "rsu_capital_time",
+          "vest_time",
+          "regular",
+          "espp",
+          "rsu",
+          "regular_breakeven",
+          "espp_breakeven",
+          "rsu_breakeven",
+          "verified"
+        ],
+        "title": "EquityCompareResponse"
+      },
+      "EquityCompareSettings": {
+        "properties": {
+          "time": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time",
+            "description": "t0, UTC epoch seconds; null: none"
+          },
+          "discount": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Discount",
+            "description": "%",
+            "default": 15.0
+          },
+          "lookback_months": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Lookback Months",
+            "default": 6
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "close",
+              "open",
+              "hl2",
+              "oc2"
+            ],
+            "title": "Source",
+            "default": "close"
+          },
+          "rsu_source": {
+            "type": "string",
+            "enum": [
+              "close",
+              "open",
+              "hl2",
+              "oc2"
+            ],
+            "title": "Rsu Source",
+            "default": "close"
+          },
+          "capital_rate": {
+            "type": "number",
+            "exclusiveMaximum": 1.0,
+            "minimum": 0.0,
+            "title": "Capital Rate",
+            "default": 0.25
+          },
+          "marginal_rate": {
+            "type": "number",
+            "exclusiveMaximum": 1.0,
+            "minimum": 0.0,
+            "title": "Marginal Rate",
+            "default": 0.47
+          },
+          "start": {
+            "type": "string",
+            "enum": [
+              "purchase",
+              "offering"
+            ],
+            "title": "Start",
+            "default": "purchase"
+          },
+          "vesting": {
+            "type": "boolean",
+            "title": "Vesting",
+            "default": false
+          },
+          "vesting_months": {
+            "type": "integer",
+            "maximum": 48.0,
+            "minimum": 0.0,
+            "title": "Vesting Months",
+            "default": 12
+          },
+          "same_amount": {
+            "type": "boolean",
+            "title": "Same Amount",
+            "default": false
+          },
+          "amount": {
+            "type": "number",
+            "maximum": 1000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount",
+            "default": 10000.0
+          },
+          "p": {
+            "type": "number",
+            "maximum": 5.0,
+            "minimum": -0.5,
+            "title": "P",
+            "default": 0.0
+          },
+          "q": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Q",
+            "default": 1.0
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "money",
+              "percent",
+              "annual"
+            ],
+            "title": "Unit",
+            "default": "percent"
+          },
+          "net": {
+            "type": "boolean",
+            "title": "Net",
+            "default": true
+          },
+          "regular_breakeven": {
+            "type": "boolean",
+            "title": "Regular Breakeven",
+            "default": false
+          },
+          "rsu_breakeven": {
+            "type": "boolean",
+            "title": "Rsu Breakeven",
+            "default": false
+          },
+          "show_regular": {
+            "type": "boolean",
+            "title": "Show Regular",
+            "default": true
+          },
+          "show_espp": {
+            "type": "boolean",
+            "title": "Show Espp",
+            "default": true
+          },
+          "show_rsu": {
+            "type": "boolean",
+            "title": "Show Rsu",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "EquityCompareSettings",
+        "description": "The chart's Equity compare panel (ES3a, ADR 0109): t0, its terms and what it shows.\nRates and p, q are fractions; every field has its default, so a partial state is read."
       },
       "EvaluationOut": {
         "properties": {
@@ -17139,6 +17785,16 @@
             "maxItems": 3,
             "title": "Compare",
             "description": "Symbols drawn as % lines over the chart (Compare)"
+          },
+          "equity_compare": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EquityCompareSettings"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,

@@ -2,7 +2,7 @@ import { BookOpen, Eye, EyeOff, Settings2, TriangleAlert, X } from 'lucide-react
 
 import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { EMPHASIS_MS, useUiStore } from '../store/uiStore.ts';
-import { formatPrice, formatVolume } from './formatNumber.ts';
+import { format, formatPrice, formatVolume } from './formatNumber.ts';
 import { IconButton } from './IconButton.tsx';
 import { removeIndicator } from './indicatorActions.ts';
 import styles from './IndicatorLegend.module.css';
@@ -82,7 +82,9 @@ export function IndicatorLegend({
                       ? '—'
                       : volume
                         ? formatVolume(value)
-                        : formatPrice(value, decimals)}
+                        : output.style.format === 'fraction'
+                          ? format(value, 'fraction')
+                          : formatPrice(value, decimals)}
                   </span>
                 );
               })}

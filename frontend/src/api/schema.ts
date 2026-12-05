@@ -1017,6 +1017,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/equity-compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare Equity
+         * @description The three buyers from the bar at ``time`` to the last bar.
+         */
+        post: operations["compare_equity_api_planner_equity_compare_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/run": {
         parameters: {
             query?: never;
@@ -4079,6 +4099,21 @@ export interface components {
             /** Failed */
             failed: string[];
         };
+        /** BreakEvenResponse */
+        BreakEvenResponse: {
+            /** Gross */
+            gross: number;
+            /**
+             * Net Before
+             * @description Before the 24 months' date
+             */
+            net_before: number;
+            /**
+             * Net After
+             * @description From the 24 months' date
+             */
+            net_after: number;
+        };
         /**
          * BreakevenOut
          * @description The value of one input at which the options end equal (null: none in its range).
@@ -4104,6 +4139,36 @@ export interface components {
              * @description A multiple of the rent
              */
             rent_scale: number | null;
+        };
+        /** BuyerResponse */
+        BuyerResponse: {
+            /** Shares */
+            shares: number;
+            /** Cost */
+            cost: number;
+            /** Value */
+            value: (number | null)[];
+            /** Gross */
+            gross: (number | null)[];
+            /** Net */
+            net: (number | null)[];
+            /**
+             * Gross Pct
+             * @description Fractions
+             */
+            gross_pct: (number | null)[];
+            /**
+             * Net Pct
+             * @description Fractions
+             */
+            net_pct: (number | null)[];
+            /**
+             * Annual Gross
+             * @description From 30 days held; null before
+             */
+            annual_gross: (number | null)[];
+            /** Annual Net */
+            annual_net: (number | null)[];
         };
         /** Calibration */
         Calibration: {
@@ -5005,6 +5070,276 @@ export interface components {
              * @description With `bars`: how many
              */
             bars?: number | null;
+        };
+        /** EquityCompareRequest */
+        EquityCompareRequest: {
+            /** Symbol */
+            symbol: string;
+            /** @default 1D */
+            interval: components["schemas"]["Interval"];
+            /**
+             * Adjusted
+             * @default true
+             */
+            adjusted: boolean;
+            /**
+             * Until
+             * @description Replay cursor: no bar after it
+             */
+            until?: string | null;
+            /**
+             * Extended
+             * @description On the extended-hours bars, like the chart
+             * @default false
+             */
+            extended: boolean;
+            /**
+             * Time
+             * @description t0: the first bar at or after it (UTC epoch seconds) is the purchase
+             */
+            time: number;
+            /**
+             * Discount
+             * @description %
+             * @default 15
+             */
+            discount: number;
+            /**
+             * Lookback Months
+             * @default 6
+             */
+            lookback_months: number;
+            /**
+             * Source
+             * @default close
+             * @enum {string}
+             */
+            source: "close" | "open" | "hl2" | "oc2";
+            /**
+             * Rsu Source
+             * @default close
+             * @enum {string}
+             */
+            rsu_source: "close" | "open" | "hl2" | "oc2";
+            /**
+             * Capital Rate
+             * @description A fraction
+             * @default 0.25
+             */
+            capital_rate: number;
+            /**
+             * Marginal Rate
+             * @description A fraction
+             * @default 0.47
+             */
+            marginal_rate: number;
+            /**
+             * Start
+             * @description Where the ESPP's 24 months start
+             * @default purchase
+             * @enum {string}
+             */
+            start: "purchase" | "offering";
+            /**
+             * Vesting Months
+             * @description The RSU lot vests V months after t0; null: none
+             */
+            vesting_months?: number | null;
+            /**
+             * Amount
+             * @description The same amount for each; null: per share
+             */
+            amount?: number | null;
+            /**
+             * P
+             * @description Break-even return, a fraction
+             * @default 0
+             */
+            p: number;
+            /**
+             * Q
+             * @description RSU kept share of A, a fraction
+             * @default 1
+             */
+            q: number;
+        };
+        /** EquityCompareResponse */
+        EquityCompareResponse: {
+            /**
+             * Time
+             * @description The bars from t0 on, UTC epoch seconds
+             */
+            time: number[];
+            /** T0 */
+            t0: number;
+            /**
+             * Days
+             * @description Calendar days held at each bar
+             */
+            days: number[];
+            /** R0 */
+            r0: number;
+            /** E0 */
+            e0: number;
+            /**
+             * W
+             * @description The ESPP's work-income part, S(t0) - E0
+             */
+            w: number;
+            /**
+             * A
+             * @description The RSU's grant value; null without 30 earlier days
+             */
+            a: number | null;
+            /**
+             * Lookback Start
+             * @description t0 less the lookback's months
+             */
+            lookback_start: number;
+            /**
+             * Min Time
+             * @description The bar whose source set E0 (t0 or the lookback's)
+             */
+            min_time: number;
+            /**
+             * Min Price
+             * @description That bar's source: E0 = (1 - d) min_price
+             */
+            min_price: number;
+            /**
+             * Capital Time
+             * @description The ESPP's 24 months' date
+             */
+            capital_time: number;
+            /** Rsu Capital Time */
+            rsu_capital_time: number;
+            /** Vest Time */
+            vest_time: number | null;
+            regular: components["schemas"]["BuyerResponse"];
+            espp: components["schemas"]["BuyerResponse"];
+            rsu: components["schemas"]["BuyerResponse"] | null;
+            regular_breakeven: components["schemas"]["BreakEvenResponse"];
+            espp_breakeven: components["schemas"]["BreakEvenResponse"];
+            rsu_breakeven: components["schemas"]["BreakEvenResponse"] | null;
+            /** Verified */
+            verified: boolean;
+        };
+        /**
+         * EquityCompareSettings
+         * @description The chart's Equity compare panel (ES3a, ADR 0109): t0, its terms and what it shows.
+         *     Rates and p, q are fractions; every field has its default, so a partial state is read.
+         */
+        EquityCompareSettings: {
+            /**
+             * Time
+             * @description t0, UTC epoch seconds; null: none
+             */
+            time?: number | null;
+            /**
+             * Discount
+             * @description %
+             * @default 15
+             */
+            discount: number;
+            /**
+             * Lookback Months
+             * @default 6
+             */
+            lookback_months: number;
+            /**
+             * Source
+             * @default close
+             * @enum {string}
+             */
+            source: "close" | "open" | "hl2" | "oc2";
+            /**
+             * Rsu Source
+             * @default close
+             * @enum {string}
+             */
+            rsu_source: "close" | "open" | "hl2" | "oc2";
+            /**
+             * Capital Rate
+             * @default 0.25
+             */
+            capital_rate: number;
+            /**
+             * Marginal Rate
+             * @default 0.47
+             */
+            marginal_rate: number;
+            /**
+             * Start
+             * @default purchase
+             * @enum {string}
+             */
+            start: "purchase" | "offering";
+            /**
+             * Vesting
+             * @default false
+             */
+            vesting: boolean;
+            /**
+             * Vesting Months
+             * @default 12
+             */
+            vesting_months: number;
+            /**
+             * Same Amount
+             * @default false
+             */
+            same_amount: boolean;
+            /**
+             * Amount
+             * @default 10000
+             */
+            amount: number;
+            /**
+             * P
+             * @default 0
+             */
+            p: number;
+            /**
+             * Q
+             * @default 1
+             */
+            q: number;
+            /**
+             * Unit
+             * @default percent
+             * @enum {string}
+             */
+            unit: "money" | "percent" | "annual";
+            /**
+             * Net
+             * @default true
+             */
+            net: boolean;
+            /**
+             * Regular Breakeven
+             * @default false
+             */
+            regular_breakeven: boolean;
+            /**
+             * Rsu Breakeven
+             * @default false
+             */
+            rsu_breakeven: boolean;
+            /**
+             * Show Regular
+             * @default true
+             */
+            show_regular: boolean;
+            /**
+             * Show Espp
+             * @default true
+             */
+            show_espp: boolean;
+            /**
+             * Show Rsu
+             * @default true
+             */
+            show_rsu: boolean;
         };
         /** EvaluationOut */
         EvaluationOut: {
@@ -6924,6 +7259,7 @@ export interface components {
              * @description Symbols drawn as % lines over the chart (Compare)
              */
             compare?: string[];
+            equity_compare?: components["schemas"]["EquityCompareSettings"] | null;
         };
         /** LayoutDocument */
         LayoutDocument: {
@@ -16768,6 +17104,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    compare_equity_api_planner_equity_compare_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EquityCompareRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EquityCompareResponse"];
+                };
+            };
+            /** @description No bar at t0, or no lookback's months before it */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

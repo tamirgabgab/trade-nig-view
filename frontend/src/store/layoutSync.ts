@@ -72,6 +72,7 @@ function saved(
     autoScale: c.autoScale,
     adjusted: c.adjusted,
     compare: c.compare,
+    equityCompare: c.equityCompare,
   };
 }
 

@@ -14,6 +14,7 @@ import {
 } from '../store/workspaceStore.ts';
 import { isInterval, type Interval } from './bars.ts';
 import { apiDelete, apiGet, apiPut, ApiError, isRecord } from './client.ts';
+import { sanitizeEquityCompare, type EquityCompare } from './equityCompare.ts';
 
 /** One chart of a layout: everything that makes it look the way it does (ARCHITECTURE §5.3). */
 export interface ChartLayout {
@@ -30,6 +31,8 @@ export interface ChartLayout {
   visibleRange: { from: string | number; to: string | number } | null;
   /** Symbols drawn as % lines over the chart. */
   compare: string[];
+  /** The Equity compare panel (ES3a); null: not used. */
+  equityCompare: EquityCompare | null;
 }
 
 /** A layout (schema v2, G9): its charts (the hidden ones too), how they are shown, which is
@@ -80,6 +83,7 @@ function chartBody(state: ChartLayout): Record<string, unknown> {
     auto_scale: state.autoScale,
     adjusted: state.adjusted,
     compare: state.compare,
+    equity_compare: state.equityCompare,
     indicators: state.indicators.map((i) => ({
       uid: i.uid,
       id: i.id,
@@ -156,6 +160,7 @@ function parseChart(body: Record<string, unknown>): ChartLayout {
     stretches,
     visibleRange: from === null || to === null ? null : { from, to },
     compare: sanitizeCompare(body['compare']),
+    equityCompare: sanitizeEquityCompare(body['equity_compare']),
   };
 }
 

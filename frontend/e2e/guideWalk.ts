@@ -276,6 +276,18 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
     })
     .toBe(0);
 
+  // Equity compare with a day picked on the chart, cleared after.
+  await rail.getByRole('button', { name: 'Show equity compare' }).click();
+  const equity = page.getByRole('complementary', { name: 'Watchlist and details' });
+  await equity.getByRole('button', { name: 'Pick on chart' }).click();
+  const canvas = await page.getByTestId('chart-canvas').boundingBox();
+  if (canvas === null) throw new Error('no chart');
+  await page.mouse.click(canvas.x + canvas.width * 0.6, canvas.y + canvas.height * 0.3);
+  await equity.getByRole('table', { name: 'The three buyers' }).waitFor();
+  await page.mouse.move(0, 0);
+  await collect('Equity compare, with a day');
+  await equity.getByRole('button', { name: 'Clear' }).click();
+
   await walkStrategy(page, collect);
   await walkSynthetic(page, collect);
 

@@ -38,6 +38,7 @@ export const SIDEBAR_TABS = [
   'forecast',
   'volatility',
   'tradeplan',
+  'equity',
   'risk',
   'regime',
   'news',
@@ -121,6 +122,10 @@ export interface UiState {
   snapshot: { seq: number; mode: SnapshotMode } | null;
   requestSnapshot: (mode: SnapshotMode) => void;
   dismissToast: () => void;
+  /** The Equity compare panel's "Pick on chart": the next click on a bar sets its purchase day
+   *  (Esc cancels; drawing waits meanwhile). */
+  equityPick: boolean;
+  setEquityPick: (on: boolean) => void;
   /** A toast with a button of its own name (Show), not Undo. */
   showAction: (message: string, label: string, run: () => void) => void;
   /** Numbers the intents below: never reused, so one cleared after use cannot look taken. */
@@ -260,6 +265,10 @@ export const useUiStore = create<UiState>()(
       },
       dismissToast: () => {
         set({ toast: null });
+      },
+      equityPick: false,
+      setEquityPick: (on) => {
+        set({ equityPick: on });
       },
       showAction: (message, label, run) => {
         set((s) => ({

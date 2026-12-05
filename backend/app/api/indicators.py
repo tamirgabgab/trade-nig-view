@@ -244,10 +244,21 @@ def compute_indicator(
     lo = max(first - lookback, 0)
     # The response keeps the parameters as asked ("auto"); the computation takes the symbol's.
     part, bound = frame.take(slice(lo, None)), bind_symbol(spec, params, result.symbol)
+    daily = None
+    if spec.with_daily is not None and spec.needs_daily(bound) and request.interval != Interval.D1:
+        daily = service.get_bars(
+            request.symbol,
+            Interval.D1,
+            adjusted=request.adjusted,
+            until=request.until,
+            limit=1_000_000_000,
+            transform=request.transform,
+            seconds=True,
+        ).frame
     if spec.regular_session and result.regular_hours:  # extended hours
         outputs = run_on_regular_hours(spec, part, bound, result.regular_hours)
     else:
-        outputs = spec.run(part, bound)
+        outputs = spec.run(part, bound, daily)
     shown = frame.take(slice(first, None))
     times: list[str] | list[int] = (
         [int(t) for t in shown.time]

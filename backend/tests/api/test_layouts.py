@@ -112,6 +112,8 @@ def test_delete(client: TestClient) -> None:
         ({"interval": "7m"}, "validation_error"),
         ({"extra": 1}, "validation_error"),
         ({"compare": ["a", "b", "c", "d"]}, "validation_error"),
+        ({"equity_compare": {"discount": 60}}, "validation_error"),
+        ({"equity_compare": {"unknown": 1}}, "validation_error"),
     ],
 )
 def test_invalid_layouts_are_422(client: TestClient, changes: dict[str, Any], code: str) -> None:
@@ -163,6 +165,18 @@ def test_compare_symbols_are_canonical_unique_and_not_the_chart(client: TestClie
     assert doc["charts"][0]["compare"] == others  # a symbol not in the universe is dropped
     doc = put(client, "C", 2, compare=[others[0], others[0]]).json()
     assert doc["charts"][0]["compare"] == others[:1]
+
+
+def test_the_equity_compare_panel_is_saved_with_the_chart(client: TestClient) -> None:
+    assert put(client, "E", 0).json()["charts"][0]["equity_compare"] is None
+    doc = put(client, "E", 1, equity_compare={"time": 1_700_000_000, "unit": "money"}).json()
+    saved = doc["charts"][0]["equity_compare"]
+    assert (saved["time"], saved["unit"], saved["discount"], saved["net"]) == (
+        1_700_000_000,
+        "money",
+        15.0,
+        True,
+    )  # the fields not sent take their defaults
 
 
 def four_charts(client: TestClient) -> list[dict[str, Any]]:

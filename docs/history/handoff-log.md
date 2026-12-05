@@ -4474,3 +4474,48 @@
 - **‏simplify:** לא רץ. הכפילות היחידה היא שתי פונקציות עיצוב של שורה אחת (`fixed`, ‏`share`) שחוזרות ב-`EvaluationTab`, וזה לא שווה סבב.
 - **בדיקות:** ‏`test_meta_models` (‏golden סקלרי ל-IRLS, ל-V ולצעד Fellner–Schall ב-`rtol=1e-9, atol=1e-12`; נקודת השבת; קו שתול נמצא; ‏U נמצא ב-GAM ולא בליניארי; הכלל עם היסטרזיס; ‏none→linear→gam על מדגמים גדלים; ‏hypothesis), ‏`test_meta_filter` (‏uniqueness ו-flat ביד; אין דליפה בין חלונות; עסקאות החלון לא מזיזות את הבחירה ואת λ; יתרון שתול עובר את ה-null ורעש לא; ‏`check_no_lookahead` על ה-features, ו-feature מהעתיד נתפס), ‏`test_recommendations`, ‏`test_leaderboard`, ‏`test_model_record`, ‏`test_accounts`. כל ה-backend (6845) עבר לפני ה-review, והאזורים שהשתנו אחריו; ‏vitest של `src/agents`; ‏lint, ‏typecheck ו-format; ‏E2E של `agents.spec.ts` ו-`guide-coverage.spec.ts`.
 - **הבא:** ‏AG7 (‏Claude: הסבר לכל המלצה, וסקירה תקופתית שההשערות שלה הופכות ל-Ideas), ואחריו AG8. אחרי הסבב האחרון: כל רשימות הדמו יחד.
+
+### 2026-12-04 — ‏AG7: ‏Claude כעוזר מחקר — Why לכל כרטיס וסקירה תקופתית (‏ADR 0098)
+- **המסגרת:** נייר בלבד. ‏Claude רק מסביר וסוקר: הוא לא משנה סוכן רץ, חשבון, מודל שמור או כרטיס. הוא לא רואה את ה-holdout (‏ADR 0043), מפתח או `.env`. שום מספר קיים לא זז. בלי `ANTHROPIC_API_KEY` הכול עובד כמו קודם, ומופיעה הודעה ברורה. בלי תלות חדשה: המודל וה-effort עוברים דרך הבחירה הקיימת ב-`claude.py`. לפני המימוש נענו שאלות אמריקאיות, והתשובות 100 עד 117 נרשמו ב-PHASE5_PLAN.
+- **מה נבנה:**
+  - **‏backend (`bf1413a`):**
+    - **ה-guard:** `claude.guard` רץ בכל קריאה ל-Claude, ולכן גם ב-C1 עד C3 וב-B7b. הוא בודק את כל מה שנשלח. מפתח (כל `SecretStr` של `Settings` או כל `sk-ant-…`) או הנתיב של ה-`.env` של האפליקציה עוצרים את הקריאה. בקריאות של AG7 עוצרים אותה גם כל נתיב `.env` וכל מפתח JSON שמזכיר את ה-holdout. התוצאה היא 500 `claude_guard`, ושום דבר לא נשלח.
+    - **ה-placeholders:** ‏Claude כותב כל מספר כשם של עובדה בסוגריים מסולסלים (`{p_up}`). ספרה או שם לא מוכר נשלחים לתיקון פעם אחת, ואז נדחים (422).
+    - **‏Why:** `POST`/`GET /api/recommendations/{profile}/why` (`app/api/why.py`). ‏Claude מקבל רק את העובדות של הכרטיס ואת שורת הכיול. הוא לא מקבל סימול, שם, תאריך, holdout או את שורת המסנן.
+    - **סקירה:** `POST /api/reviews/{profile}` ו-`GET /api/reviews` (`app/api/reviews.py`). העובדות נשלחות לפי אותיות (`rec_a_…`, ‏`sym_b_…`): הרשומות קדימה של הפרופיל, מה ש-AG5 מדד, הדוח של AG3, הלוח והכיול שלו, וההשערות הקודמות.
+    - **השערות:** כל השערה נבדקת כמשפחה (`family_of`), נשמרת כ-Idea (`source="review"`) ומתווספת למשפחות של הפרופיל (`add_families`). ה-run האחרון ממשיך מיד, או מחכה בתור של `Jobs` עד שה-run הנוכחי נגמר.
+  - **‏frontend (`142ea1e`):**
+    - הסעיף Why בכל כרטיס (`TicketWhy`).
+    - הטאב הרביעי Reviews (`Reviews`, ‏`ReviewCard`, ‏`reviewText`).
+    - `factText`/`filledText`: ממלאים את ה-placeholders בעיצוב של הכרטיס.
+    - השורה של השערה ב-`IdeaCard`.
+    - במדריך: ‏Why ו-Reviews ב-`agents.md` ו-`controls.json`. התמונות של Agents צולמו מחדש (`4bbed2a`).
+- **‏ponytail (‏full, ‏`fe3b2db`):**
+  - ה-guard הוא לולאה אחת.
+  - `ReviewOut.facts` ו-`HypothesisOut.strategy` יצאו, כי ה-UI לא קרא אותם.
+  - תוקן באג: ה-hit rate הוא שבר, ועכשיו הוא נשלח כאחוז.
+  - ה-Reviews עושה polling גם כשהשערה מחכה בתור.
+- **‏code-review (‏high, ‏`518df19..HEAD`): שמונה ממצאים, כולם תוקנו (`8f96be4`):**
+  1. **השערה יכולה להיתקע בתור לנצח.** זה קורה כשה-run נגמר בין בדיקת "עסוק" להכנסה לתור. עכשיו `walk` בודק שוב אחרי ההכנסה. run מהתור שנכשל נרשם בלוג ומדלגים עליו, במקום שה-thread ימות.
+  2. **‏Stop לא עצר.** ה-run הבא מהתור התחיל מיד, ואולי זה היה אותו פרופיל. עכשיו Stop מוריד גם את התור, ו-Run מריץ אותו אחר כך.
+  3. **הסבר שמור הראה מספרים שלא תואמים לכרטיס.**
+     - הסבר של נר זמני כבר לא נשמר.
+     - הסבר שהעובדות שלו השתנו נבנה מחדש.
+     - כששתי בקשות מגיעות יחד, נשמרת הראשונה. קודם השנייה נכשלה ב-409.
+     - Explain מחכה לשורת הכיול.
+     - הסבר מוצג עם היום שבו נעשה.
+  4. **דוח AG3 שמור בצורה ישנה הפיל את כל הסקירה ב-500.** עכשיו הסקירה ממשיכה בלעדיו.
+  5. **שגיאה או "explaining…" של כרטיס אחד הופיעו בכרטיס אחר.** עכשיו יש `key` לכל כרטיס.
+  6. **ה-guard חסם כל אזכור של `.env`**, גם באסטרטגיה של המשתמש ("read from .env"). עכשיו כל קריאה חוסמת רק את הנתיב האמיתי של ה-`.env`. כל אזכור של `.env` נחסם רק ב-AG7, שם העובדות נבנות באפליקציה.
+  7. **השערה שחיכתה בתור אחרי ה-run של הפרופיל שלה הוצגה כ-"Walking".** עכשיו היא מוצגת כ-"Waiting".
+  8. **`Reviews.tsx` הכיל שני רכיבים**, בניגוד לכלל של קומפוננטה אחת לקובץ. `ReviewCard` עבר לקובץ משלו.
+  לממצאים 1 עד 4, 6 ו-7 נוספו בדיקות.
+- **‏simplify:** לא רץ. הכפילות היחידה היא תבנית קצרה של pending ו-error, שחוזרת ב-`TicketWhy` וב-`Reviews`. היא לא שווה הפשטה.
+- **‏CI:** ה-Quality gates נכשלו בפעם הראשונה. הסיבה: ה-stores החדשים `explanations` ו-`reviews` לא היו ברשימה של `close_stores`. על Windows הקובץ `app.db` נשאר פתוח, ולכן `test_openapi_export` נכשל. תוקן, ו-`explanations` ו-`reviews` נסגרים עכשיו כמו כל store.
+- **בדיקות:**
+  - `test_why`: נשלחות רק העובדות, ההסבר נשמר, תיקון ודחייה, refusal ו-`max_tokens`, ‏Claude כבוי, ה-guard, ונר זמני או עובדות שהשתנו.
+  - `test_reviews`: אותיות ו-Idea ומשפחה, סקירה שנייה ו-`since`, דוח ישן, ספרות, refusal, ‏Claude כבוי, השערה שרצה ונספרת כ-trials, התור, הפער ו-Stop.
+  - בדיקות האזור (assistant, ‏ideas, ‏research, ‏leaderboard, ‏evaluation, ‏alpaca_safety, ‏guide), ‏ruff, ‏format ו-pyright.
+  - ‏vitest של `src/agents`, ‏lint, ‏typecheck ו-prettier.
+  - ‏E2E של `agents.spec.ts` ו-`guide-coverage.spec.ts`.
+- **הבא:** ‏AG8, ואחריו כל רשימות הדמו יחד.

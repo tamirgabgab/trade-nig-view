@@ -690,6 +690,43 @@ describe('ChartEngine', () => {
     expect(lwc.state.removed).toContain(line);
   });
 
+  it('draws a dashed line, hides a display-only output, and shows a fraction axis in %', () => {
+    const { engine: chart } = engine();
+    chart.setBars(BARS.slice(0, 3), { decimals: 2, hasVolume: true, resetView: true });
+    const values = [null, 0.1, 0.2];
+    chart.setIndicatorLines([
+      { ...EMA_LINE, values, style: { line_style: 'dashed', format: 'fraction' } },
+      { ...EMA_LINE, key: 'ema-1:src', output: 'src', values, style: { display: 'none' } },
+    ]);
+    const [dashed, hidden] = lwc.state.series.slice(-2);
+    const options = dashed?.applyOptions.mock.lastCall?.[0] as {
+      lineStyle: number;
+      priceFormat: { type: string; formatter: (v: number) => string };
+    };
+    expect(options.lineStyle).toBe(2); // LineStyle.Dashed
+    expect(options.priceFormat.formatter(0.15)).toBe('15.00%');
+    expect(hidden?.applyOptions).toHaveBeenLastCalledWith(
+      expect.objectContaining({ visible: false }),
+    );
+  });
+
+  it("puts the Equity compare dates on its gain pane, on the pane's first line", () => {
+    const { engine: chart } = engine();
+    chart.setBars(BARS.slice(0, 3), { decimals: 2, hasVolume: true, resetView: true });
+    const gain = {
+      ...EMA_LINE,
+      key: 'equity:espp',
+      group: 'equity',
+      output: 'espp',
+      ownPane: true,
+    };
+    chart.setIndicatorLines([gain]);
+    const host = lwc.state.series.at(-1);
+    expect(host?.primitives).toHaveLength(1);
+    chart.setIndicatorLines([]);
+    expect(lwc.state.removed).toContain(host);
+  });
+
   it('draws marker outputs as arrows on the main series and keeps them across chart types', () => {
     const { engine: chart } = engine();
     chart.setBars(BARS.slice(0, 4), { decimals: 2, hasVolume: true, resetView: true });

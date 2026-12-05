@@ -1,0 +1,143 @@
+import { useQuery } from '@tanstack/react-query';
+
+import { apiPost, isRecord, type Schemas } from './client.ts';
+
+/**
+ * The chart's Equity compare panel (ES3a, ADR 0109): a regular buyer, an ESPP buyer and an RSU
+ * holder from one bar t0. The settings are the layout's `equity_compare` as the backend names it
+ * (snake_case: the same object goes to the layout and, with the chart's symbol, to the endpoint).
+ */
+export type EquityCompare = Schemas['EquityCompareSettings'] & { time: number | null };
+export type EquityCompareResult = Schemas['EquityCompareResponse'];
+export type EquitySource = EquityCompare['source'];
+
+export const EQUITY_SOURCES: readonly { id: EquitySource; label: string }[] = [
+  { id: 'close', label: 'Close' },
+  { id: 'open', label: 'Open' },
+  { id: 'hl2', label: '(H+L)/2' },
+  { id: 'oc2', label: '(O+C)/2' },
+];
+
+export const EQUITY_COMPARE_DEFAULTS: EquityCompare = {
+  time: null,
+  discount: 15,
+  lookback_months: 6,
+  source: 'close',
+  rsu_source: 'close',
+  capital_rate: 0.25,
+  marginal_rate: 0.47,
+  start: 'purchase',
+  vesting: false,
+  vesting_months: 12,
+  same_amount: false,
+  amount: 10_000,
+  p: 0,
+  q: 1,
+  unit: 'percent',
+  net: true,
+  regular_breakeven: false,
+  rsu_breakeven: false,
+  show_regular: true,
+  show_espp: true,
+  show_rsu: true,
+};
+
+/** Each number's bounds, as the backend's (`app.models.layouts.EquityCompareSettings`). */
+export const EQUITY_BOUNDS = {
+  discount: [0, 50],
+  lookback_months: [1, 60],
+  capital_rate: [0, 0.99],
+  marginal_rate: [0, 0.99],
+  vesting_months: [0, 48],
+  amount: [0.01, 1e12],
+  p: [-0.5, 5],
+  q: [0, 10],
+} as const satisfies Partial<Record<keyof EquityCompare, readonly [number, number]>>;
+
+const ENUMS: Partial<Record<keyof EquityCompare, readonly string[]>> = {
+  source: EQUITY_SOURCES.map((s) => s.id),
+  rsu_source: EQUITY_SOURCES.map((s) => s.id),
+  start: ['purchase', 'offering'],
+  unit: ['money', 'percent', 'annual'],
+};
+
+/** A stored panel state (a layout's, a saved chart's): a field of the wrong kind or out of its
+ *  bounds reads as its default; anything but an object is null (no panel state). */
+export function sanitizeEquityCompare(value: unknown): EquityCompare | null {
+  if (!isRecord(value)) return null;
+  const out: Record<string, unknown> = { ...EQUITY_COMPARE_DEFAULTS };
+  for (const [key, fallback] of Object.entries(EQUITY_COMPARE_DEFAULTS)) {
+    const v = value[key];
+    const bounds = (EQUITY_BOUNDS as Record<string, readonly [number, number]>)[key];
+    const options = ENUMS[key as keyof EquityCompare];
+    if (key === 'time') out[key] = typeof v === 'number' && v >= 0 ? v : null;
+    else if (bounds !== undefined) {
+      out[key] = typeof v === 'number' && v >= bounds[0] && v <= bounds[1] ? v : fallback;
+    } else if (options !== undefined) out[key] = options.includes(v as string) ? v : fallback;
+    else out[key] = typeof v === 'boolean' ? v : fallback;
+  }
+  return out as EquityCompare;
+}
+
+/** The comparison of one chart. No replay cut: each bar's values read only bars up to it, so a
+ *  replay hides the later ones on the chart. */
+export interface EquityCompareQuery {
+  symbol: string;
+  interval: string;
+  adjusted: boolean;
+  /** The chart's extended hours: the response's bars are matched to the chart's by time. */
+  extended: boolean;
+  settings: EquityCompare & { time: number };
+}
+
+export function equityCompareBody(q: EquityCompareQuery): Schemas['EquityCompareRequest'] {
+  const s = q.settings;
+  return {
+    symbol: q.symbol,
+    interval: q.interval as Schemas['EquityCompareRequest']['interval'],
+    adjusted: q.adjusted,
+    extended: q.extended,
+    time: s.time,
+    discount: s.discount,
+    lookback_months: s.lookback_months,
+    source: s.source,
+    rsu_source: s.rsu_source,
+    capital_rate: s.capital_rate,
+    marginal_rate: s.marginal_rate,
+    start: s.start,
+    vesting_months: s.vesting ? s.vesting_months : null,
+    amount: s.same_amount ? s.amount : null,
+    p: s.p,
+    q: s.q,
+  };
+}
+
+export function parseEquityCompare(body: unknown): EquityCompareResult {
+  if (
+    !isRecord(body) ||
+    !Array.isArray(body['time']) ||
+    typeof body['e0'] !== 'number' ||
+    !isRecord(body['espp']) ||
+    !isRecord(body['regular'])
+  ) {
+    throw new Error('Unexpected /api/planner/equity-compare response');
+  }
+  // The shape was checked above; the rest follows the generated schema.
+  return body as unknown as EquityCompareResult;
+}
+
+/** The comparison of `query` (null: no t0 picked). The panel and the chart share it by key. */
+export function useEquityCompare(query: EquityCompareQuery | null) {
+  return useQuery({
+    queryKey: ['equity-compare', query === null ? null : equityCompareBody(query)],
+    enabled: query !== null,
+    staleTime: 60_000,
+    retry: false,
+    queryFn: ({ signal }) => {
+      if (query === null) throw new Error('no equity compare query');
+      return apiPost('/planner/equity-compare', equityCompareBody(query), parseEquityCompare, {
+        signal,
+      });
+    },
+  });
+}

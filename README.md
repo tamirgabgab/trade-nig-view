@@ -53,7 +53,7 @@ user's machine.
 - **Crypto**: BTC, ETH and SOL against the dollar on UTC days, every day of the week; daily bars from Yahoo, intraday
   bars and the live price (the quotes' midpoint) from Alpaca's crypto data, seconds charts from the quotes, the
   spread by hour, and live tiles first on the Markets page.
-- **42 indicators**, picked in a dialog of groups, favourites and recently used, with a preview of each on the
+- **43 indicators**, picked in a dialog of groups, favourites and recently used, with a preview of each on the
   chart's last bars; each verified like a DUT: a scalar golden model on every bar, TA-Lib where it applies, and
   property tests including no lookahead.
 - 20+ drawing tools (trend lines, Fibonacci, channels, ranges, XABCD and head-and-shoulders patterns, a trade plan),
@@ -187,6 +187,10 @@ user's machine.
 - Employee equity (Phase ES): the employer's ESPP and RSU stocks, marked in the watchlist, the symbol card and the
   chart's legend; the salary with the year's income tax, National Insurance and health and the marginal rate, from
   an income-tax engine by year (2022–2026 copied from the official tables, not yet verified).
+- Employee equity on the chart (ES3a): the `espp_price` indicator (the rolling lookback price with the
+  discount, and the RSU's 30-day line), and the Equity compare panel: a purchase day picked on the chart, a regular
+  buyer, an ESPP buyer and an RSU holder side by side, gross and net under section 102 (not yet verified), with the
+  break-evens, the Buy, Vest and Capital track lines on the chart and a gain pane below it.
 - Synthetic `SYN:` symbols: scenarios, the CBS dwelling index, parametric draws (Student-t, jumps, GARCH) and
   shuffled copies of real symbols.
 

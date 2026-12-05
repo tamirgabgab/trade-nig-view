@@ -133,6 +133,13 @@ class IndicatorSpec:
     regular_session: bool = False
     #: Parameters taken from the chart's symbol (the calendar's exchange); see ``bind_symbol``.
     for_symbol: Callable[[dict[str, ParamValue], SymbolInfo], dict[str, ParamValue]] | None = None
+    #: Builds the compute function over the symbol's daily bars, for an indicator that reads
+    #: days on every interval (``espp_price``'s RSU line); the compute endpoint passes them.
+    #: Without them, ``compute`` reads the chart's own bars (by day: the backtester's and the
+    #: alerts' way, which differs on weekly and longer bars).
+    with_daily: Callable[[BarFrame], ComputeFn] | None = None
+    #: Whether these parameters read the daily bars at all (else the endpoint does not load them).
+    needs_daily: Callable[[Params], bool] = lambda _p: True
 
     def total_lookback(self, params: Params) -> int:
         """History needed before the first requested bar: ``lookback`` plus the plot shift.
@@ -146,11 +153,18 @@ class IndicatorSpec:
         return {p.name: p.default for p in self.params}
 
     def run(
-        self, frame: BarFrame, params: Mapping[str, object] | None = None
+        self,
+        frame: BarFrame,
+        params: Mapping[str, object] | None = None,
+        daily: BarFrame | None = None,
     ) -> dict[str, FloatArray]:
-        """Validate ``params`` (defaults fill the gaps) and compute every output."""
+        """Validate ``params`` (defaults fill the gaps) and compute every output (on the symbol's
+        ``daily`` bars too, for an indicator that reads them)."""
         resolved = resolve_params(self, params or {})
-        outputs = self.compute(frame, resolved)
+        compute = (
+            self.compute if daily is None or self.with_daily is None else self.with_daily(daily)
+        )
+        outputs = compute(frame, resolved)
         missing = {o.name for o in self.outputs} - outputs.keys()
         if missing:  # pragma: no cover - guarded by the registry tests
             raise RuntimeError(f"{self.id} did not compute {sorted(missing)}")

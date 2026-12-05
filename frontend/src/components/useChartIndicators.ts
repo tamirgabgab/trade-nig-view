@@ -48,7 +48,10 @@ export interface IndicatorView {
 /** Outputs with a value per bar (legend values, style rows); markers and background tints (their
  *  colours are the style's up / down, the value only a code) have neither. */
 export function valueOutputs(view: IndicatorView): OutputView[] {
-  return view.outputs.filter((output) => output.plot !== 'markers' && output.plot !== 'background');
+  return view.outputs.filter(
+    (output) =>
+      output.plot !== 'markers' && output.plot !== 'background' && output.style.display !== 'none',
+  );
 }
 
 const NO_VALUES: Record<string, (number | null)[]> = {};

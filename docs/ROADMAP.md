@@ -835,12 +835,12 @@ capital gain, everything work income on a sale before the trustee period).
   (2026-12-05, ADR 0106: `app/planner/income_tax.py`, 2022–2026 from the official tables, each `verified=False`)
 - [x] ES2 — The employer's stock and the Planner's Equity tab (2026-12-05, ADR 0107: the badges, the salary and
   the year's tax through `/api/planner/income-tax`)
-- [ ] ES3a — Employee equity on the chart: the `espp_price` indicator (the rolling lookback price, the RSU's
+- [x] ES3a — Employee equity on the chart: the `espp_price` indicator (the rolling lookback price, the RSU's
   30-day line) and a panel comparing a regular buyer, an ESPP buyer and an RSU holder from one day, gross and net
-- [ ] ES3b — Many tickers: the same comparison over a list, a watchlist or the employer's stocks, one day or every
-  purchase day of N years
+  (2026-12-05, ADR 0109)
+- ~~ES3b — Many tickers~~: dropped by the user (2026-12-05); its purchase-day sweep engine moved to ES3c
 - [ ] ES3c — The sweep: the purchase day, the holding, the marginal rate or the vesting stepped; a histogram for
-  one parameter, a heatmap for two, the statistics, over one ticker or many
+  one parameter, a heatmap for two, the statistics, over the employer's stock (or its two stocks)
 - [ ] ES3 — ESPP: offerings, the lookback price, contributions, lots, the 102 and 3(i) tax, the sale rules
 - [ ] ES4 — RSU: grants, vesting, refreshers, lots, the 102 split, sell at vest against hold
 - [ ] ES5 — Worlds, the concentration risk, and the proceeds into the Market plan and Withdraw

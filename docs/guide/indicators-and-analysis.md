@@ -152,6 +152,8 @@ calendar.
 - [Opening Range](learn:opening-range): the high and low of the session's first minutes (intraday, regular hours).
 - [Market Regime](learn:market-regime): a tint behind the bars, trending or mean-reverting.
 - [Calendar](learn:calendar): the weekday, day, month and trading-day counters, for strategies.
+- [ESPP Price](learn:espp-price): what an employee stock purchase plan with a lookback would have paid on each
+  bar, the band to the price tinted, and an optional RSU grant value line (the mean of the 30 days before).
 
 Other learn pages explain the ideas behind them: [Bars and sessions](learn:bars-and-sessions),
 [Adjusted prices](learn:adjusted-prices), [Look-ahead and replay](learn:lookahead-and-replay),
@@ -381,6 +383,50 @@ What it does not tell you:
 - No commissions or slippage, apart from the gaps; an intraday plan's stretches run across nights.
 - The size is computed to the stop price; a gap can lose more.
 - More in [Trade plan](learn:trade-plan) and [Position sizing](learn:position-sizing).
+
+### Equity compare
+
+![The Equity compare tab with a day picked, its marks on the chart and the gain pane](img/equity-compare.png)
+
+What it is for: "what if I had an ESPP, or RSUs, on this stock". Three people from the same day: a regular buyer
+who paid the price, an ESPP buyer who paid the plan's price (the [ESPP Price](learn:espp-price) indicator's value
+that day) and an RSU holder granted shares worth the 30-day mean before it, followed to the last bar, before and
+after Israel's section 102 tax.
+
+- **Pick on chart**: the next click on a bar sets the purchase (and grant) day; **Esc** or **Cancel** stops.
+  **Purchase day** edits it; **Clear** removes the comparison from the chart. It is saved with the chart and its
+  layout.
+- **The plan:** **Discount %**, **Lookback months** and **Source** (as the indicator's), **RSU source** for the
+  30-day mean, and **24 months from**: the purchase (the Israeli trustee rule, the default) or the offering start
+  (the US way; only the date moves).
+- **The tax:** **Capital tax %** (25 % by default) and **Marginal tax %** (47 %). **From my salary** writes the
+  marginal rate of this year's salary from Planner › Equity (off until a salary is set). Before the 24 months a
+  gain is all work income at the marginal rate; from them the ESPP's discount (the RSU's grant value) is work
+  income and the rest capital. A loss is offset at the capital rate.
+- **RSU vests** with **Vests after months**: one lot vesting that many months after the grant; until then its line
+  is dashed. **Same amount** with **Amount**: each person puts the same sum in (fractions of a share) instead of
+  one share each; the % do not change.
+- **Break-even return %**: the price above which the ESPP buyer earns that return on what they paid (a line on the
+  chart, a step that drops on the 24 months' date when net). **RSU kept %**: the same for the RSU holder, as a
+  share of the grant value. **Regular break-even** and **RSU break-even** add their lines.
+- **Unit** ($ per share, %, or the annual %, from 30 days held) and **Gross or net** set the gain pane and its
+  legend; **Regular line**, **ESPP line** and **RSU line** choose its lines. The gap between the ESPP and the
+  regular buyer is tinted.
+- **Add to chart** adds the ESPP Price indicator with the panel's terms and the RSU line on.
+- **On the chart:** the **Buy** line, the lookback window shaded and the bar that set the price circled, the
+  **Regular cost**, **ESPP cost** and **RSU grant value** levels from the purchase on, the **Break-even** line, the
+  **Vest** day and the dashed **Capital track** (the 24 months' date). The gain pane below repeats the dates.
+- **The card** at the bar under the crosshair (or the last): each person's cost, value, gross and net in money and
+  %, the annual net %, the days held, the tax track with its date, the ESPP's lead over the regular buyer and the
+  break-even price.
+
+What it does not tell you:
+- Not verified: every rule is a model until checked with a tax adviser (the panel says so). Planning only, not
+  advice.
+- No exchange rate: money is in the symbol's currency. No commissions, dividends or the US tax.
+- The comparison reads the real bars (ADJ as the chart); on a Heikin Ashi chart the indicator that **Add to chart**
+  adds reads the chart's bars, as every indicator does, so its line can differ from the panel's costs.
+- An interval without the lookback's months of bars cannot compare: pick a longer interval.
 
 ### News
 

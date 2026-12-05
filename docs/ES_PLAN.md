@@ -248,12 +248,14 @@ the RSU's grant day alike):
     RSU, whose cost is 0).
   - The days held and the tax track (before or after the 24 months, with its date).
   - The ESPP's advantage in \$ and percentage points, and the break-even price.
-- **The calculation** is one pure Python function (`equity_compare`) behind an endpoint, so ES3, ES3b and ES4 reuse it. The tests:
+- **The calculation** is one pure Python function (`equity_compare`) behind an endpoint, so ES3, ES3c and ES4 reuse it. The tests:
   hand vectors for each track, for a loss and for the RSU's capped work part, a scalar golden model, and properties: the break-even round trip
   ($\text{net}(x) = pE_0$), the net rising with $S_t$, and the net never above the gross on a gain.
 - Planning only, not advice: the panel says so with the "not verified" note.
 
-**3. The Tickers tab (ES3b):** the same comparison over many tickers, a second tab of the Equity compare panel.
+**3. The Tickers tab (ES3b): dropped by the user on 2026-12-05.** A table over many tickers gives one number a
+ticker, not a continuous axis; the employee's question is about the employer's stock, which the sweep (ES3c) answers.
+The design below is kept for the record only; ES3c builds the $t_0$ sweep engine itself.
 - **The tickers:** a typed list (with Symbol search's completion), a saved watchlist, and the employer's ESPP and RSU
   stocks once ES2 has set them (first in the table). Up to 50, run as a background job with progress and Cancel
   (M8's jobs). A ticker with no bars is fetched through the cache within the rate limits; one that fails gets a row
@@ -299,11 +301,12 @@ the RSU's grant day alike):
     Compare tab and on the chart.
   - Cases that cannot be computed are skipped and counted ("12 skipped"): a sale after the last bar, or a sale
     before the vest.
-- **Many tickers:** the same sweep runs over ES3b's tickers, with a ticker selector for the histogram or heatmap and a
-  sortable table of each ticker's statistics.
+- **The employer's stocks:** when ES2's ESPP and RSU stocks differ, a selector between the two (the chart's symbol
+  otherwise); no typed list or watchlist (ES3b was dropped, 2026-12-05).
 - **The size:** up to 20,000 cases a ticker (a full heatmap, about 250 purchase days × 60 holdings), vectorised, in
-  ES3b's background job with progress and Cancel. Above that, a message proposes a larger step.
-- **ES3b's "every purchase day" mode is the $t_0$ sweep:** ES3c generalises the same engine, not a second one.
+  a background job (M8's) with progress and Cancel. Above that, a message proposes a larger step.
+- **The engine:** ES3c builds the $t_0$ sweep (once planned as ES3b's "every purchase day" mode) and generalises it to
+  $H$, $m$ and $V$: the series shared by every case computed once a ticker, each case a slice of them.
 - **The tests:**
   - The sweep against a loop of the one-case `equity_compare` (the same numbers).
   - The statistics against numpy, and the histogram's counts summing to the cases.
@@ -318,8 +321,8 @@ the RSU's grant day alike):
 | ES1 | **An income-tax engine:**<ul><li>Brackets by year (2022–2026 from the official tables, 2027 frozen, the CPI from 2028).</li><li>Credit points.</li><li>The surtax on work and on capital.</li><li>National Insurance and health with their ceilings.</li><li>The marginal tax of an added amount.</li></ul>Pure functions, the full harness, and hand vectors computed by hand (the booklets have no worked examples). Done 2026-12-05 (ADR 0106). | M | Opus 5.5, high |
 | ES2 | **The employer's stock and the Equity tab's frame:**<ul><li>Picking the ESPP and RSU symbols.</li><li>The badges on the chart and watchlist.</li><li>The salary inputs.</li><li>The guide entries.</li></ul> Done 2026-12-05 (ADR 0107). | S–M | Sonnet 5.5, high |
 | ES3a | **Employee equity on the chart:**<ul><li>The `espp_price` indicator: the rolling lookback price, four sources, the tinted band, the RSU's 30-day reference line as an option.</li><li>The Equity compare panel: one day picked on the chart; Regular, ESPP and RSU; per share or the same amount; gross and net; \$ / % / annual %.</li><li>The 102 tax per share (the ESPP's 24 months from the purchase or the offering start, the RSU's from the grant), the RSU's vesting option, the break-even of $p$ % and the RSU's $q$ %.</li><li>The markers on the chart, the pane and the card.</li></ul>The full harness; the learn page and the guide. | L | Opus 5.5, high |
-| ES3b | **Many tickers:** the Tickers tab: a typed list, a watchlist or the employer's stocks, up to 50 in a background job; one day or every purchase day of $N$ years sold after $H$ months (medians); the sortable columns; a row opens its chart. | M | Opus 5.5, high |
-| ES3c | **The sweep:** the Sweep tab: $t_0$, the holding $H$ or the sale day, $m$ and $V$ stepped (default every 5 trading days); one parameter → a histogram with the metric's line and the statistics, two → a heatmap; a click opens a case; over ES3b's tickers with a selector; up to 20,000 cases a ticker in the background job. | M | Opus 5.5, high |
+| ES3b | ~~Many tickers~~: **dropped** (user's decision, 2026-12-05); its $t_0$ engine moved to ES3c. | — | — |
+| ES3c | **The sweep:** the Sweep tab: $t_0$, the holding $H$ or the sale day, $m$ and $V$ stepped (default every 5 trading days); one parameter → a histogram with the metric's line and the statistics, two → a heatmap; a click opens a case; the employer's two stocks with a selector; up to 20,000 cases a ticker in the background job; it builds the sweep engine (ES3b's, dropped). | M–L | Opus 5.5, high |
 | ES3 | **ESPP:**<ul><li>Offerings over history, the lookback price, contributions, the \$25,000 limit, the leftover cash.</li><li>The lots.</li><li>The 102 and 3(i) tax.</li><li>The sale rules (quick sale, at 24 months, hold).</li><li>A table per lot and a summary: net ₪, the tax, the effective rate, against the index.</li></ul>Golden scalar model and properties. | L | Opus 5.5, high |
 | ES4 | **RSU:**<ul><li>Grants, vesting with cliff and frequency, refreshers.</li><li>The lots.</li><li>The 102 split and the early-sale rule.</li><li>Sell at vest against each lot's 24 months against hold.</li></ul>The same harness. | L | Opus 5.5, high |
 | ES5 | **Worlds and the plan:**<ul><li>History and simulated worlds of the stock and the dollar.</li><li>The concentration risk.</li><li>"Diversify" against "hold" with bands.</li><li>The proceeds into the Market plan and Withdraw.</li><li>Background jobs with progress.</li></ul> | L | Opus 5.5, high |
@@ -327,7 +330,7 @@ the RSU's grant day alike):
 | ES7 | **The primary sources (later):**<ul><li>A script for the user's machine saves the pages of section 102, the Tax Authority's circulars and rulings, the National Insurance rulings and the official 2026 tables.</li><li>Each rule is checked against them and set to `verified=True`, or changed with an ADR and the user's decision.</li><li>The screens' and learn pages' "not verified" notes are updated.</li></ul> | M | Opus 5.5, high |
 
 Order: ES0 first; every number of ES1, ES3 and ES4 rests on its rules. ES7, the check against the primary sources, comes after ES6 and may run any time later. ES1 comes before ES3 and ES4. ES2 can run
-alongside ES1. ES3a needs only ES0; ES3b follows ES3a, and ES3c follows ES3b; all three come before ES3, which reuses the indicator and `equity_compare`.
+alongside ES1. ES3a needs only ES0; ES3c follows ES3a (ES3b was dropped, 2026-12-05); both come before ES3, which reuses the indicator and `equity_compare`.
 
 ## Questions for the user before the rounds
 1. Where: a new Planner tab **Equity** (recommended), or a view of its own?
@@ -389,6 +392,15 @@ Order (user's decision, 2026-12-04, changed the same day): all of Phase ES first
 ES formats every number with `format(value, kind)` from `components/formatNumber.ts` (UX4, ADR 0105), not with the
 old helpers, and follows the 2-decimal rule (CLAUDE.md §5); text the backend writes uses `app.display.fmt`.
 
+### Answers (2026-12-05, before ES3a implementation)
+| Question | Answer |
+|---|---|
+| The history of $L$ months for `espp_price` | The chart's whole history (`WHOLE_HISTORY`, as OBV and `prev_hlc`): the endpoint already loads every bar. An interval with less than $L$ months of bars (1m, usually) shows `NaN`, honestly. The RSU line reads daily bars on every interval, as the plan says (ADR 0109). |
+| "From my salary" | Now: the salary from ES2's store (`chartlab.equity`) and the marginal rate of this year from `POST /api/planner/income-tax`, written into the $m$ field (still editable). Off, with the reason, without a salary. |
+| Where the panel's state is saved | In the chart's layout: an optional `equity_compare` of `LayoutChart`, with no schema version change. |
+| Splitting the round | No: the whole of ES3a in one session. |
+| The panel and the indicator | The panel has its own fields (discount, lookback, sources), saved with the chart; the endpoint runs the same Python. Its markers work without the indicator on the chart; "Add to chart" adds `espp_price` with the panel's values. |
+
 ### Answers (2026-12-04, ESPP on the chart, before ES3a)
 | Question | Answer |
 |---|---|
@@ -438,9 +450,16 @@ old helpers, and follows the 2-decimal rule (CLAUDE.md §5); text the backend wr
 | Around the histogram | The metric against the swept value, the statistics, and a click that opens a case. |
 | Overlapping cases | Not shown: the count only. |
 | Where | A Sweep tab of the Equity compare panel, a new round ES3c. |
-| Many tickers | Yes, ES3b's tickers with a ticker selector and a table of each ticker's statistics. |
+| Many tickers | Yes, ES3b's tickers with a ticker selector and a table of each ticker's statistics (narrowed on 2026-12-05 to the employer's two stocks, ES3b dropped). |
 | The ranges of $m$ and $V$ | $m$ 31 %–50 % by 1; $V$ 0–48 months by 3; both editable. |
 | The size | Up to 20,000 cases a ticker. |
+
+### Answers (2026-12-05, after ES3a)
+| Question | Answer |
+|---|---|
+| ES3b (the Tickers tab) | Dropped: different stocks are not a continuous axis like the purchase or sale day; the sweep on the employer's stock is what matters. |
+| Its engine | The $t_0$ sweep moves to ES3c, which builds it. |
+| Many tickers in ES3c | Only the employer's ESPP and RSU stocks, with a selector when they differ; no list or watchlist. |
 
 ### Answers (2026-12-05, before ES2)
 | Question | Answer |

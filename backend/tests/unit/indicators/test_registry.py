@@ -48,7 +48,15 @@ def clean_frame(n: int = 600) -> BarFrame:
 
 
 #: Outputs that are all ``NaN`` while their switch is off (the defaults): RSI smoothing and bands.
-SWITCHED_OFF = {("rsi", "rsi_ma"), ("rsi", "bb_upper"), ("rsi", "bb_lower")}
+SWITCHED_OFF = {
+    ("rsi", "rsi_ma"),
+    ("rsi", "bb_upper"),
+    ("rsi", "bb_lower"),
+    ("espp_price", "rsu"),
+    # Not switched off but empty: 600 hourly bars span less than the one-month minimum lookback.
+    ("espp_price", "price"),
+    ("espp_price", "effective"),
+}
 #: Warm-up depends on the data (first bar of the second period), declared 0: only "no earlier".
 #: (and the forecast: its first fit with 60 training rows falls on a refit origin)
 DATA_DEPENDENT_WARMUP = {"prev_hlc", "opening_range", "forecast"}

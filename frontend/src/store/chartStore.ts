@@ -3,6 +3,11 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { isInterval, type Interval } from '../api/bars.ts';
 import {
+  EQUITY_COMPARE_DEFAULTS,
+  sanitizeEquityCompare,
+  type EquityCompare,
+} from '../api/equityCompare.ts';
+import {
   DEFAULT_CHART_TYPE,
   isChartType,
   isScaleMode,
@@ -41,6 +46,10 @@ export interface ChartState {
   compare: string[];
   addCompare: (symbol: string) => void;
   removeCompare: (symbol: string) => void;
+  /** The Equity compare panel's state (ES3a), saved with the chart; null until it is used. */
+  equityCompare: EquityCompare | null;
+  /** Change some of its fields (the rest from the defaults the first time); null clears it. */
+  setEquityCompare: (changes: Partial<EquityCompare> | null) => void;
   /** Highlighted range button; cleared when the user picks another interval or symbol. */
   range: RangeId | null;
   rangeRequest: RangeRequest | null;
@@ -69,6 +78,7 @@ export type ChartSettings = Pick<
   | 'extended'
   | 'spread'
   | 'compare'
+  | 'equityCompare'
 >;
 
 /** Symbols a chart compares with at most (the backend's MAX_COMPARE). */
@@ -106,6 +116,7 @@ export function sanitizePersisted(persisted: unknown): ChartSettings {
     extended: record['extended'] === true,
     spread: record['spread'] === true,
     compare: sanitizeCompare(record['compare']),
+    equityCompare: sanitizeEquityCompare(record['equityCompare']),
   };
 }
 
@@ -121,6 +132,7 @@ export function chartSettings(state: ChartSettings): ChartSettings {
     extended: state.extended,
     spread: state.spread,
     compare: state.compare,
+    equityCompare: state.equityCompare,
   };
 }
 
@@ -141,6 +153,7 @@ export const useChartStore = create<ChartState>()(
       extended: false,
       spread: false,
       compare: [],
+      equityCompare: null,
       range: null,
       rangeRequest: null,
       addCompare: (symbol) => {
@@ -153,6 +166,14 @@ export const useChartStore = create<ChartState>()(
       },
       removeCompare: (symbol) => {
         set((s) => ({ compare: s.compare.filter((c) => c !== symbol) }));
+      },
+      setEquityCompare: (changes) => {
+        set((s) => ({
+          equityCompare:
+            changes === null
+              ? null
+              : { ...(s.equityCompare ?? EQUITY_COMPARE_DEFAULTS), ...changes },
+        }));
       },
       setSymbol: (symbol) => {
         set((s) =>
