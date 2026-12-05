@@ -296,7 +296,10 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
   await equity.getByRole('radio', { name: 'After months' }).click();
   await equity.getByRole('button', { name: 'Run sweep' }).click();
   const sweep = page.getByRole('region', { name: 'Equity sweep results' });
-  await sweep.getByRole('button', { name: /cases$/ }).first().click();
+  await sweep
+    .getByRole('button', { name: /cases$/ })
+    .first()
+    .click();
   await sweep.getByRole('table', { name: "The bin's cases" }).waitFor();
   await collect('Equity sweep results');
   await sweep.getByRole('button', { name: 'Close the sweep results' }).click();
