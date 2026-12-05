@@ -51,7 +51,8 @@ export function caseAxes(r: EquitySweepResult, k: number): { x: number; y: numbe
 export function showCase(r: EquitySweepResult, k: number): void {
   const t0 = r.t0[k];
   const sale = r.sale[k];
-  if (t0 === undefined || sale === undefined) return;
+  // A skipped case has no sale to show.
+  if (t0 === undefined || sale === undefined || r.value[k] == null) return;
   const changes: Partial<EquityCompare> = { time: t0, sale_time: sale };
   const { x, y } = caseAxes(r, k);
   for (const [param, v] of [

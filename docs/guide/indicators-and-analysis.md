@@ -420,10 +420,41 @@ after Israel's section 102 tax.
   %, the annual net %, the days held, the tax track with its date, the ESPP's lead over the regular buyer and the
   break-even price.
 
+**The Sweep tab** asks the same question over many days at once: was the day picked lucky, or does the ESPP win
+whenever it is bought? **Compare** and **Sweep** at the top switch between the two; the sweep keeps the Compare
+tab's terms (the plan, the tax, the vesting, the amount) and steps one or two of them over a range, always on the
+daily bars.
+
+![The Sweep tab's results under the chart: the statistics, the histogram and a heatmap](img/equity-sweep.png)
+
+- **Metric**: what each case gives, net: the ESPP's lead over the regular buyer in % (the default), the RSU's lead
+  in money on the same amount, one person's net %, annual net % or net gain, or **Who comes out ahead**.
+- **Sweep** and **And**: the first parameter and an optional second (**Nothing else**). **Purchase day** (from the
+  **From** and **To** days, both empty = the last 5 years, every **Step** trading days, calendar days or months by
+  the **unit**), **Holding (months)** (1 to 48 by 1), **Sale day**, **Marginal tax** (31 % to 50 %) and
+  **Vesting (months)** (only for the RSU metrics).
+- **Sell**: **After months** with **Held months** (24 by default), or **On one day** with **Sale day**, unless the
+  holding or the sale day is swept. The sale is the first bar at or after that date. Without the purchase day
+  swept, the Compare tab's purchase day is used.
+- **Stock**: when Planner › Equity names two different employer stocks (the ESPP's and the RSU's), either can be
+  swept instead of the chart's.
+- **Run sweep** runs it in the background (the top bar's chip, **Cancel** stops it); **Show results** opens the
+  last results again. A case that cannot be computed (no sale bar yet, no grant value, the RSU not vested by the
+  sale) is counted as skipped, not shown. At most 20,000 cases.
+- **The results** open under the chart, where the backtest's do (either one opening closes the other): the median,
+  mean, P10, P90 and the share above 0, the **Best** and **Worst** cases, and a histogram whose bars list their
+  cases. One parameter draws the metric against it; two draw a heatmap, the cases above 0 in blue and below it in
+  orange. The arrow keys move over either and **Enter** (or a click) shows that case: the Compare tab at its
+  purchase day, a **Sale** line on the chart, and the card read at the sale. When the settings change after a
+  run, the results say so; **×** closes them.
+- **Overlap**: purchases a week apart held 24 months share almost all of their holding, so 500 cases are not 500
+  independent results; the panel says about how many purchases have holding periods that do not overlap.
+
 What it does not tell you:
 - Not verified: every rule is a model until checked with a tax adviser (the panel says so). Planning only, not
   advice.
 - No exchange rate: money is in the symbol's currency. No commissions, dividends or the US tax.
+- The sweep's past is one stock's history: a share that rose for 5 years makes every purchase look good.
 - The comparison reads the real bars (ADJ as the chart); on a Heikin Ashi chart the indicator that **Add to chart**
   adds reads the chart's bars, as every indicator does, so its line can differ from the panel's costs.
 - An interval without the lookback's months of bars cannot compare: pick a longer interval.

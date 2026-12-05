@@ -286,6 +286,22 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
   await equity.getByRole('table', { name: 'The three buyers' }).waitFor();
   await page.mouse.move(0, 0);
   await collect('Equity compare, with a day');
+  // Its Sweep tab (ES3c): one parameter, then two with a sale day, and the results under the chart.
+  await equity.getByRole('radio', { name: 'Sweep', exact: true }).click();
+  await collect('Equity compare, Sweep');
+  await equity.getByRole('combobox', { name: 'And' }).selectOption('marginal');
+  await equity.getByRole('radio', { name: 'On one day' }).click();
+  await collect('Equity compare, Sweep with two parameters');
+  await equity.getByRole('combobox', { name: 'And' }).selectOption('');
+  await equity.getByRole('radio', { name: 'After months' }).click();
+  await equity.getByRole('button', { name: 'Run sweep' }).click();
+  const sweep = page.getByRole('region', { name: 'Equity sweep results' });
+  await sweep.getByRole('button', { name: /cases$/ }).first().click();
+  await sweep.getByRole('table', { name: "The bin's cases" }).waitFor();
+  await collect('Equity sweep results');
+  await sweep.getByRole('button', { name: 'Close the sweep results' }).click();
+  await collect('Equity compare, Sweep with results closed');
+  await equity.getByRole('radio', { name: 'Compare', exact: true }).click();
   await equity.getByRole('button', { name: 'Clear' }).click();
 
   await walkStrategy(page, collect);
