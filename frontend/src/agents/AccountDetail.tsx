@@ -11,7 +11,8 @@ import { EquityChart } from '../components/EquityChart.tsx';
 import { formatDay } from '../components/calendar.ts';
 import { formatBarTime } from '../components/formatClock.ts';
 import { direction, format } from '../components/formatNumber.ts';
-import settingsCss from '../components/SettingsDialog.module.css';
+import { tabPanel } from '../components/tabPanel.ts';
+import { Tabs } from '../components/Tabs.tsx';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
@@ -230,24 +231,17 @@ export function AccountDetail({
         </>
       )}
       {v?.risk != null && <RiskCard risk={v.risk} when={when} />}
-      <div className={settingsCss.tabs} role="tablist" aria-label="Account">
-        {TABS.map(([id, name]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            id={`account-tab-${id}`}
-            aria-selected={tab === id}
-            className={settingsCss.tab}
-            onClick={() => {
-              setTab(id);
-            }}
-          >
-            {id === 'reconciliation' ? reconciliation : id === 'evaluation' ? evaluation : name}
-          </button>
-        ))}
-      </div>
-      <div role="tabpanel" aria-labelledby={`account-tab-${tab}`} className={styles.tabPanel}>
+      <Tabs
+        id="account"
+        label="Account"
+        tabs={TABS.map(([id, name]) => [
+          id,
+          id === 'reconciliation' ? reconciliation : id === 'evaluation' ? evaluation : name,
+        ])}
+        value={tab}
+        onChange={setTab}
+      />
+      <div {...tabPanel('account', tab)} className={styles.tabPanel}>
         {tab === 'positions' &&
           (v && v.positions.length > 0 ? (
             <table className={styles.table}>
