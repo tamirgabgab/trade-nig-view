@@ -178,13 +178,11 @@ export function EquitySweepTab({ settings: s }: { settings: EquityCompare }) {
               }}
             >
               <option value="">The chart&apos;s ({symbol})</option>
-              {others
-                .filter((o) => o !== symbol)
-                .map((o) => (
-                  <option key={o} value={o}>
-                    {o === espp ? 'The ESPP stock' : 'The RSU stock'} ({o})
-                  </option>
-                ))}
+              {others.map((o) => (
+                <option key={o} value={o}>
+                  {o === espp ? 'The ESPP stock' : 'The RSU stock'} ({o})
+                </option>
+              ))}
             </select>
           </label>
         )}

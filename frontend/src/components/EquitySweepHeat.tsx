@@ -1,12 +1,14 @@
 import { useEffect, useRef, type KeyboardEvent, type MouseEvent } from 'react';
 
 import { SWEEP_PARAMS, type EquitySweepResult } from '../api/equitySweep.ts';
+import { useThemeStore } from '../store/themeStore.ts';
 import { paramValue } from './equitySweepCase.ts';
 import styles from './EquitySweepPanel.module.css';
+import { EQUITY_COLORS } from './useEquityCompareChart.ts';
 
 /**
  * Two swept parameters (ES3c): a cell a case, x across and y up, a diverging scale around 0 (one
- * hue below, the other above, the surface at 0; the winner: the regular's hue or the ESPP's), a
+ * hue below, the other above, the surface at 0; the winner: the regular's colour or the ESPP's), a
  * skipped case left empty. One canvas pixel a cell, scaled up; the pointer or the arrow keys move
  * the cursor, a click or Enter shows that case.
  */
@@ -24,14 +26,16 @@ export function EquitySweepHeat({
   const ref = useRef<HTMLCanvasElement>(null);
   const nx = r.x.length;
   const ny = r.y.length;
+  const theme = useThemeStore((st) => st.theme);
   useEffect(() => {
     const canvas = ref.current;
     const context = canvas?.getContext('2d');
     if (canvas == null || context == null) return;
     const css = getComputedStyle(canvas);
-    const above = css.getPropertyValue('--color-series-1');
-    const below = css.getPropertyValue('--color-series-2');
     const winner = r.metric === 'winner';
+    // The winner wears the buyers' colours; any other metric the diverging pair.
+    const above = winner ? EQUITY_COLORS.espp : css.getPropertyValue('--color-series-1');
+    const below = winner ? EQUITY_COLORS.regular : css.getPropertyValue('--color-series-2');
     const big = Math.max(...r.value.map((v) => Math.abs(v ?? 0)), Number.MIN_VALUE);
     context.clearRect(0, 0, nx, ny);
     r.value.forEach((v, k) => {
@@ -41,7 +45,7 @@ export function EquitySweepHeat({
       context.globalAlpha = Math.abs(shade);
       context.fillRect(Math.floor(k / ny), ny - 1 - (k % ny), 1, 1);
     });
-  }, [r, nx, ny]);
+  }, [r, nx, ny, theme]);
 
   const cell = (event: MouseEvent<HTMLCanvasElement>) => {
     const box = event.currentTarget.getBoundingClientRect();

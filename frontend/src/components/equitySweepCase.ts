@@ -5,7 +5,6 @@ import {
   type EquitySweepResult,
   type SweepParam,
 } from '../api/equitySweep.ts';
-import { barSeconds } from '../chart/visibleRange.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useEquitySweepStore } from '../store/equitySweepStore.ts';
@@ -46,8 +45,8 @@ export function caseAxes(r: EquitySweepResult, k: number): { x: number; y: numbe
 
 /**
  * Case `k` in the Compare tab and on the chart: its purchase day, its sale bar (the "Sale" line,
- * the card read there), the swept rate or vesting; the chart scrolls to the sale (to the
- * purchase's symbol first when the sweep ran on the employer's other stock).
+ * the card read there), the swept rate or vesting; the chart, on the sweep's symbol and daily bars,
+ * scrolls to the sale (older pages load until it is in).
  */
 export function showCase(r: EquitySweepResult, k: number): void {
   const t0 = r.t0[k];
@@ -65,12 +64,13 @@ export function showCase(r: EquitySweepResult, k: number): void {
       changes.vesting_months = v;
     }
   }
+  // On the sweep's symbol and daily bars (a case's sale is a daily bar), unless a replay holds them.
   const chart = useChartStore.getState();
   if (chart.symbol !== r.symbol) chart.setSymbol(r.symbol);
-  useChartStore.getState().setEquityCompare(changes);
+  if (chart.interval !== '1D') chart.setInterval('1D');
+  const now = useChartStore.getState();
+  if (now.symbol !== r.symbol || now.interval !== '1D') return;
+  now.setEquityCompare(changes);
   useEquitySweepStore.getState().setTab('compare');
-  // The chart's own bar at or after the sale (a daily bar's time is its day).
-  const bars = useChartDataStore.getState().data?.bars ?? [];
-  const bar = bars.find((b) => barSeconds(b.time) >= sale);
-  useChartDataStore.getState().focusBar(bar?.time ?? day(sale));
+  useChartDataStore.getState().focusBar(day(sale));
 }

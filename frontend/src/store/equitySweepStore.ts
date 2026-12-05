@@ -28,7 +28,8 @@ interface SweepState {
   show: (open: boolean) => void;
 }
 
-/** The Equity compare panel's sweep (ES3c): its run in the background and its results. */
+/** The Equity compare panel's sweep (ES3c): its run in the background and its results, which
+ *  share the results row with the backtest's: either one opening closes the other. */
 export const useEquitySweepStore = create<SweepState>()((set, get) => {
   const goTo = () => {
     useUiStore.getState().setView('chart');
@@ -76,8 +77,11 @@ export const useEquitySweepStore = create<SweepState>()((set, get) => {
           set({ error: cause instanceof Error ? cause.message : 'The sweep failed' });
         }
       } finally {
-        if (get().running === controller) set({ running: null, pct: null });
-        useJobStore.getState().end(JOB, done);
+        // A run another one replaced leaves the chip and the state to it.
+        if (get().running === controller) {
+          set({ running: null, pct: null });
+          useJobStore.getState().end(JOB, done);
+        }
       }
     },
     cancel: () => {
@@ -88,4 +92,8 @@ export const useEquitySweepStore = create<SweepState>()((set, get) => {
       set({ open });
     },
   };
+});
+
+useStrategyStore.subscribe((now, before) => {
+  if (now.resultsOpen && !before.resultsOpen) useEquitySweepStore.setState({ open: false });
 });

@@ -128,14 +128,26 @@ export function equityCompareBody(q: EquityCompareQuery): Schemas['EquityCompare
   };
 }
 
-/** The Sweep tab's request (ES3c): always the daily bars, of the employer's other stock if
- *  picked. */
+/** The Sweep tab's request (ES3c), always on the daily bars, of the employer's other stock if
+ *  picked. A term a swept parameter replaces is left at a constant (a case shown on the chart
+ *  sets it), so the request, and the results' freshness, follow only what the sweep reads. */
 export function equitySweepBody(
   symbol: string,
   adjusted: boolean,
   s: EquityCompare,
 ): Schemas['EquitySweepRequest'] {
-  return { symbol, adjusted, time: s.time, ...equityTerms(s), sweep: s.sweep };
+  const w = s.sweep;
+  const swept = (p: string) => w.x.param === p || w.y?.param === p;
+  const terms = equityTerms(s);
+  return {
+    symbol: w.symbol ?? symbol,
+    adjusted,
+    time: swept('t0') ? null : s.time,
+    ...terms,
+    marginal_rate: swept('marginal') ? EQUITY_COMPARE_DEFAULTS.marginal_rate : terms.marginal_rate,
+    vesting_months: swept('vesting') ? null : terms.vesting_months,
+    sweep: { ...w, sale: swept('holding') || swept('sale') ? null : w.sale },
+  };
 }
 
 export function parseEquityCompare(body: unknown): EquityCompareResult {

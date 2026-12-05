@@ -3,6 +3,7 @@ import { sweepValue } from './equitySweepCase.ts';
 import styles from './EquitySweepPanel.module.css';
 import { format } from './formatNumber.ts';
 import { scale } from './plotScale.ts';
+import { EQUITY_COLORS } from './useEquityCompareChart.ts';
 
 const W = 400;
 const H = 140;
@@ -52,9 +53,15 @@ export function EquitySweepHistogram({
             <rect
               key={i}
               className={[
-                winner ? (i === 0 ? styles.below : styles.above) : tone(a, b),
+                winner ? styles.neutral : tone(a, b),
                 selected === i ? styles.selected : '',
-              ].join(' ')}
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              // The winner's bars wear the buyers' own colours.
+              style={
+                winner ? { fill: i === 0 ? EQUITY_COLORS.regular : EQUITY_COLORS.espp } : undefined
+              }
               x={x0}
               width={Math.max(x1 - x0, 1)}
               y={y(count)}
