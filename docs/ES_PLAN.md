@@ -389,6 +389,15 @@ Order (user's decision, 2026-12-04, changed the same day): all of Phase ES first
 ES formats every number with `format(value, kind)` from `components/formatNumber.ts` (UX4, ADR 0105), not with the
 old helpers, and follows the 2-decimal rule (CLAUDE.md §5); text the backend writes uses `app.display.fmt`.
 
+### Answers (2026-12-05, before ES3a implementation)
+| Question | Answer |
+|---|---|
+| The history of $L$ months for `espp_price` | The chart's whole history (`WHOLE_HISTORY`, as OBV and `prev_hlc`): the endpoint already loads every bar. An interval with less than $L$ months of bars (1m, usually) shows `NaN`, honestly. The RSU line reads daily bars on every interval, as the plan says (ADR 0108). |
+| "From my salary" | Now: the salary from ES2's store (`chartlab.equity`) and the marginal rate of this year from `POST /api/planner/income-tax`, written into the $m$ field (still editable). Off, with the reason, without a salary. |
+| Where the panel's state is saved | In the chart's layout: an optional `equity_compare` of `LayoutChart`, with no schema version change. |
+| Splitting the round | No: the whole of ES3a in one session. |
+| The panel and the indicator | The panel has its own fields (discount, lookback, sources), saved with the chart; the endpoint runs the same Python. Its markers work without the indicator on the chart; "Add to chart" adds `espp_price` with the panel's values. |
+
 ### Answers (2026-12-04, ESPP on the chart, before ES3a)
 | Question | Answer |
 |---|---|
