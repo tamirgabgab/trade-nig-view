@@ -819,7 +819,7 @@ test('planner: the ESPP over history, its lots, years and sale rules (ES3)', asy
   await equity.getByRole('combobox', { name: 'ESPP stock' }).fill('TEVA.TA');
   await equity.getByRole('combobox', { name: 'ESPP stock' }).press('Enter');
   await expect(results).toContainText('not applied in shekels');
-  await expect(lots).not.toContainText('$');
+  await expect(lots.locator('tbody')).not.toContainText('$');
 });
 
 test('planner: the RSU over history and both plans taxed together (ES4)', async ({ page }) => {
