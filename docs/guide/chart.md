@@ -13,24 +13,31 @@ What is saved where, in short:
 | The grid, each chart's symbol, interval, chart type, scales, indicators and visible range | The open **layout**, on the backend (`data/app.db`), saved a second after every change |
 | Drawings | Per **symbol** (every interval shows them), on the backend |
 | Watchlists and alerts | On the backend |
-| Theme, settings, ETH and SPR, the Structure menu's Gaps and Forecast, the drawing tools' choices | This browser only |
-| The view, the open sidebar tab, a bar replay, undo history | Nowhere: a reload starts on the chart, with the watchlist open, in the present |
+| Theme, settings, ETH and SPR, the Structure menu's Gaps and Forecast, the drawing tools' choices, the open sidebar tab and the panels' widths | This browser only |
+| The view, its tab and, in Agents, the profile | The address (`#/agents/accounts/long_term`): a reload and Back keep it |
+| A bar replay, undo history | Nowhere: a reload starts in the present, with nothing to undo |
 
 ## The top toolbar
 
-![The top toolbar](img/top-toolbar.png)
+![The top toolbar of a window 1,440 px wide: every button in the bar](img/top-toolbar.png)
 
-From left to right: the views, the symbol, intervals, chart type, indicators, alerts, replay, undo, the grid, the
-layout, and the app's buttons at the right end. On a narrower window the chart's bar moves buttons into its
-**More** menu (`⋯`, at the right end), which holds exactly what the width leaves out:
+From left to right: ChartLab's name and the views; on the chart only, the symbol and **Compare with another
+symbol**, the minute menu and the intervals, the chart type, **Indicators** and **Structure**, **Alert**,
+**Replay**, **Undo** and **Redo**. At the right end: a long run's chip and the API dot (every view); the chart grid
+and the layout (the chart only); then the theme, the keyboard shortcuts, **Settings**, fullscreen, the snapshot
+(the chart only) and **More** (the chart, on a narrow window). Each group has its section below.
 
-- below 1,440 px: **Undo**, **Redo**, the theme and the snapshot (**Copy image**, **Download PNG**);
+**Narrow windows.** Under 1,440 px the chart's bar moves buttons into its **More** menu (`⋯`, at the right end),
+which holds exactly what the width leaves out:
+
+- below 1,440 px: **Undo**, **Redo**, the theme and the snapshot (**Copy image**, **Download PNG**); **Indicators**
+  and **Replay** show their icons only;
 - below 1,160 px: **Show keyboard shortcuts** too; below 1,120 px: **Create alert** and fullscreen;
 - below 960 px: **Compare with another symbol**, **Bar replay** and the layout (**Save layout**, with its state,
   **Rename…**, **Make a copy…**, **Open layout…**).
 
-**Settings** always stays in the bar, and the shortcuts and the command palette still work. The app is made for a
-desktop window of 850 px and wider; a phone is not supported.
+**Settings** always stays in the bar, and the shortcuts and the command palette still work. The other views keep
+all their buttons in the bar. The app is made for a desktop window of 850 px and wider; a phone is not supported.
 
 ### Views
 
@@ -38,10 +45,8 @@ desktop window of 850 px and wider; a phone is not supported.
   keeps its state while you are elsewhere: its tab, its profile, a run's results; a view's data is fetched again
   on return when it is old. The address names the place (`#/agents/accounts/long_term`: the view, its tab and,
   in Agents, the profile), so a reload and Back keep it, and the address can be bookmarked; Back closes an open
-  dialog or Agents panel first. Each view but the chart opens on its header: its title, its
-  tabs, its `?`. Below 1440 px the chart's **Indicators** and **Replay** show their icons only, and **Undo**,
-  **Redo** and the theme button leave the bar (Ctrl+Z, Ctrl+Y, Settings and the palette keep them). Only the chart has the symbol-to-layout part of the toolbar. Agents shows each profile's
-  recommendations, written as orders from its saved model, its live paper account, and the paper agents.
+  dialog or Agents panel first. Each view but the chart opens on its header: its title, its tabs, its `?`. Agents
+  has four tabs: **Recommendations**, **Accounts**, **Paper agents** and **Reviews** (the Agents chapter).
 
 ### Symbol and compare
 
@@ -67,8 +72,8 @@ desktop window of 850 px and wider; a phone is not supported.
     ETFs (built from the SIP's trades) and for coins (from their quotes' midpoints).
   - The button shows and presses the minute or second interval in use. It is disabled during a bar replay, and on
     a synthetic symbol, whose finest bars are 1h.
-- **1 hour, 4 hours, 1 day, 1 week, 1 month** (`1h 4h D W M`): one is always pressed. They are locked during a bar
-  replay. Picking one clears the bottom bar's range button.
+- **1 hour, 4 hours, 1 day, 1 week, 1 month** (`1h 4h D W M`): the one in use is pressed (on a minute or second
+  interval, the minute menu is). They are locked during a bar replay. Picking one clears the bottom bar's range button.
 - A symbol that has no bars at the chosen interval falls back: a synthetic symbol on minutes to 1h, a symbol
   without seconds to 1m.
 
@@ -145,7 +150,7 @@ desktop window of 850 px and wider; a phone is not supported.
 
 ![Four charts, with the crosshair and the time range in sync](img/several-charts.png)
 
-- **Chart grid** menu: **One chart**, **Two charts side by side**, **Two charts stacked**, **Four charts**. A chart
+- **Chart grid** menu (at the bar's right end, after the API dot): **One chart**, **Two charts side by side**, **Two charts stacked**, **Four charts**. A chart
   shown for the first time copies the active chart's symbol, interval and type, without its indicators; a chart a
   smaller grid hides keeps its state.
 - **Sync symbol**, **Sync interval** (off at first): the other charts take the active chart's symbol or interval,
@@ -178,20 +183,25 @@ desktop window of 850 px and wider; a phone is not supported.
 
 ### The right end of the toolbar
 
-- **Switch to light theme** (or dark): flips between the Light and Dark themes; Settings has the others.
-- **Show keyboard shortcuts** (`?`): the shortcuts dialog (below).
-- **Settings:** the Settings dialog (below): the app's settings, not only the chart's.
 - **A long run's chip**, on every view, left of the API dot: while a
   [leaderboard](learn:guide-strategies#the-leaderboard) runs, a long run of the Planner's Compare or Withdraw tab (it
   goes on when you leave the Planner) or the [backfill](learn:guide-data#the-backfill), a chip with its name and its
-  share done ("Leaderboard 34%"), the time left in its tooltip once known. A click goes to its screen. When it ends
-  while you are on another screen, a toast says it is done, with **Show**, which goes to its results.
-- **The API dot**, on every view: green when the backend answers (its tooltip says **API**, or **API offline data**
-  when it serves the committed fixtures only), red with the words **API down** when it does not answer.
+  share done ("Leaderboard 34%"), the time left in its tooltip once known. A click goes to its screen (the
+  backfill's: the chart's Data quality tab). When it ends while you are on another screen, a toast says it is done,
+  with **Show**, which goes to its results.
+- **The API dot**, on every view: green when the backend answers (it is named **API**, or **API offline data** when
+  it serves the committed fixtures only; its tooltip gives the backend's version), red with the words **API down**
+  when it does not answer.
+- **Chart grid** and **Layout** (the chart only): see [Several charts](#several-charts) and [Layouts](#layouts).
+- **Switch to light theme** (or dark): flips between the Light and Dark themes; Settings has the others.
+- **Show keyboard shortcuts** (`?`): the shortcuts dialog (below).
+- **Settings:** the Settings dialog (below): the app's settings, not only the chart's.
 - **Enter fullscreen:** the whole page fullscreen (like `F11`); the button then exits.
-- **Take a snapshot:** **Copy image** (`Alt+S`) or **Download PNG** of the active chart: its panes, axes and
-  drawings, without the crosshair or a background picture, under a title band with the symbol, name, interval,
-  exchange and the last bar's prices. The file is named `SYMBOL_interval_YYYY-MM-DD.png`.
+- **Take a snapshot** (the chart only): **Copy image** (`Alt+S`) or **Download PNG** of the active chart: its
+  panes, axes and drawings, without the crosshair or a background picture, under a title band with the symbol,
+  name, interval, exchange and the last bar's prices. The file is named `SYMBOL_interval_YYYY-MM-DD.png`.
+- **More** (`⋯`, the chart only, under 1,440 px): what the window's width leaves out of the bar (Narrow windows,
+  in [The top toolbar](#the-top-toolbar)).
 
 ## Chart settings
 
@@ -207,17 +217,18 @@ Changes apply as you make them and are kept in this browser for every chart.
   - **Volume:** the volume histogram under the price. **Quiet volume (lower and fainter)** draws it in the bottom
     15 % instead of 20 %, fainter.
 - **Appearance** tab:
-  - **Theme:** **Dark**, **Light**, **Midnight**, **Graphite**, **Amber terminal**, **Paper**. **Accent:** **Blue**,
-    **Purple**, **Teal**, **Amber**. **Text size:** 100, 110 or 125 %.
+  - **Theme:** **Dark**, **Light**, **Midnight**, **Graphite**, **Amber terminal**, **Paper**, each with a small
+    preview of a chart in it. **Accent:** **Blue**, **Purple**, **Teal**, **Amber**. **Text size:** 100, 110 or
+    125 %.
   - **Chart background:** **Solid**, **Gradient**, **Topographic lines**, **Ghost history** (the symbol's weekly
-    closes as a faint silhouette, cut at a replay's cursor), **My image** (a picture of yours, dimmed and blurred to
-    taste, kept in this browser and never uploaded), and three animated ones, **Drifting candles**, **Ticker tape**
-    (the watchlist's prices) and **Aurora**, which pause when the tab is hidden or a replay plays and stand still
-    when the system asks for reduced motion.
-  - **Market pulse (tint by the latest change):** a faint green or red tint by the last change, against the
-    previous bar's close (daily and longer) or the previous day's last close (intraday).
+    closes as a faint silhouette, cut at a replay's cursor), **My image** (a picture of yours, with **Dim** and
+    **Blur**, kept in this browser and never uploaded), and three animated ones, **Drifting candles (animated)**,
+    **Ticker tape (animated)** (the watchlist's prices) and **Aurora (animated)**, which pause when the tab is
+    hidden or a replay plays and stand still when the system asks for reduced motion.
   - **Symbol watermark:** the symbol and interval written large behind the bars (not on a grid's small charts). A
     synthetic symbol always says so.
+  - **Market pulse (tint by the latest change):** a faint green or red tint by the last change, against the
+    previous bar's close (daily and longer) or the previous day's last close (intraday).
   - **Watchlist heatmap:** the day's-change tiles under the watchlist.
 - **Data** tab: the backups of `app.db` and `bars.db` ([Backups](learn:guide-data#backups)): the newest of each, how
   many are kept and where, the second folder (`BACKUP_DIR`), a warning when the last one failed or is two days old,
@@ -252,7 +263,7 @@ bottom bar's right end (ADR 0101). Its `?` opens this section.
     - **Statistics:** the bars inside feed the Statistics tab (returns and their distribution);
     - **Trade plan** (three points: entry, target, stop): long or short, the target and stop in %, the reward to
       risk ratio; it feeds the Trade plan tab.
-  - **Rectangle**; **Text** (a new text opens its settings to type it).
+  - **Geometric shapes:** **Rectangle**. **Annotation tools:** **Text** (a new text opens its settings to type it).
   - **Icons:** arrows, trending up or down, check, cross, alert, info, flag, star, bell, lightning, placed with one
     click.
 - **Eraser (click a drawing to remove it):** stays on until clicked again or `Esc`; a locked drawing is spared.
@@ -275,19 +286,22 @@ bottom bar's right end (ADR 0101). Its `?` opens this section.
   the regular trading hours; holidays are not known); the open, high, low and close of the bar under the crosshair
   (or of the last bar, live when the price streams) and its change against the previous bar's close. Below: the
   sector and industry, and **Vol** with its unit (`Vol … USD` for a coin's daily bars, `BTC` for its minutes).
-  - Badges when they apply: a halt, Alpaca and Yahoo disagreeing on the symbol's dividends or splits (it opens the
-    Data quality tab), the edit pencil of a synthetic symbol.
+  - Badges when they apply: a halt, **ESPP** or **RSU** on the employer's stock (Planner › Equity), Alpaca and
+    Yahoo disagreeing on the symbol's dividends or splits (it opens the Data quality tab), the edit pencil of a
+    synthetic symbol; and the **News marks** button (below). A grid's small chart keeps only the market dot and the
+    halt.
 - **An indicator's row** (and an oscillator's in its own pane): its values at the crosshair, and four buttons:
   **Hide** (or Show), **Edit settings**, **Learn** (its learn page) and **Remove** (with Undo). Holding the pointer
   over a row fades the other indicators.
-- **News marks:** marks over the bars with unusually many headlines (US stocks and ETFs, not on seconds); a click
-  under a mark opens the News tab at that bar. Off at first.
+- **News marks** (the button in the legend): marks over the bars with unusually many headlines (US stocks and
+  ETFs, not on seconds); a click under a mark opens the News tab at that bar. Off at first.
 - **The mouse:** the wheel zooms, a drag scrolls, a drag on the price axis stretches it (and turns **auto** off), a
   double-click on it fits it again. `Alt+R` resets the view. **Scroll to the latest bar** appears when the newest
   bar is off screen, and older bars load as you scroll back.
 - **Right-click** anywhere on a chart: **Reset chart view**, **Add indicator**, **Forecast from this bar** (the
-  fan as it would have been drawn on that past bar, to compare with what followed), **Copy price**, **Copy chart image**, the logarithmic and
-  percent scales, and **Remove all indicators…**.
+  fan as it would have been drawn on that past bar, to compare with what followed), **Forecast from the last bar**
+  (once a past bar's forecast is shown), **Copy price** (with the price under the pointer), **Copy chart image**,
+  the logarithmic and percent scales, and **Remove all indicators…**.
 - **The notes under the legend** on intraday bars: how far back the bars go and where older ones come from (a
   click opens the Data quality tab); and, for the last bars, that they are **provisional** (drawn faded): Yahoo's
   bars and the live price fill the time until the SIP's bars arrive 15 minutes later, a coin's until Alpaca's
@@ -326,7 +340,7 @@ bottom bar's right end (ADR 0101). Its `?` opens this section.
 
 - **The rail** of icons on the far right opens a tab; a second click on the open tab closes the panel. Its groups:
   - **Market:** **Watchlist**, **Data window**, **Object tree**, **Alerts**;
-  - **Analysis:** **Statistics**, **Forecast**, **Volatility**, **Regime**, **Risk**, **Trade plan**, **News** ([The
+  - **Analysis:** **Statistics**, **Forecast**, **Volatility**, **Regime**, **Risk**, **Trade plan**, **Equity compare**, **News** ([The
     analysis tabs](learn:guide-indicators-and-analysis#the-analysis-tabs));
   - **Strategy** (the Strategies chapter); **Data:** **Data quality** and **Gaps**
     ([Data quality](learn:guide-data#data-quality), [Gaps](learn:guide-data#gaps));
@@ -344,7 +358,8 @@ bottom bar's right end (ADR 0101). Its `?` opens this section.
 - **The table:** the symbol, its last 20 days as a small line, the last price, and the change and % against the
   previous close. A click (or `Enter`) charts the symbol. Drag a row onto another to move it before it, or onto a
   section's title to move it there.
-  - Right-click a row: remove it, or move it to another section (a synthetic symbol also has Edit and Delete);
+  - Right-click a row: **Set as the ESPP stock** or **Set as the RSU stock** (**Clear the … stock** once it is;
+    Planner › Equity), remove it, or move it to another section (a synthetic symbol also has Edit and Delete);
     right-click a section's title: rename it, or remove it (its symbols stay).
 - **Day's change** tiles: the list's symbols coloured by the day's change (full colour at ±3 %); a click charts
   one. Settings turns them off.

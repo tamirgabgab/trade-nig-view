@@ -14,14 +14,15 @@ it does **not** tell you.
 
 ![The Indicators dialog: the groups, the list and the preview](img/indicators-dialog.png)
 
-Open it with **Indicators** on the top toolbar, `/` on the chart, **Add indicator** in the chart's right-click menu,
-or an "Add …" command of the command palette (`Ctrl+K`).
+Open it with **Indicators** on the top toolbar, `/` on the chart, or **Add indicator** in the chart's right-click
+menu. The command palette's "Add …" commands (`Ctrl+K`) add an indicator at once, without the dialog.
 
 - **Search indicators:** matches, in this order, a short name or id typed in full (`rsi`, `bb`), a short name or
   name that starts with what you typed, a word of the name, then any part of the name or description. There are no
   other aliases.
 - **Indicator groups**, each with its count: **All**, **Favourites**, **Recently used** (the last six you added),
-  then the six families (below). The dialog always opens on All. Favourites and the recent list are kept in this
+  then the six families (below; on screen **Moving averages**, **Bands & channels**, **Oscillators**,
+  **Volatility**, **Volume** and **Structure**). The dialog always opens on All. Favourites and the recent list are kept in this
   browser.
 - **The list:** the name and short name, a line of description, and **Intraday only** for the indicators that have
   no value on daily bars (VWAP, Order Flow, Opening Range). `↑` `↓` move, `Enter` or a click adds the highlighted
@@ -63,7 +64,7 @@ a change back.
 
 - **Inputs**, in the order of the indicator's definition:
   - a number (a length, a multiplier): applied a quarter of a second after you stop typing; a number outside the
-    allowed range is not applied and the field says what it needs;
+    allowed range is not applied, and once you leave the field it says what it needs;
   - a checkbox (a switch): applied at once;
   - a list (a type of average, a session): applied at once. **Source** chooses the price the formula reads:
     close, open, high, low, hl2 (the high and low's middle), hlc3, ohlc4 or hlcc4.
@@ -76,7 +77,7 @@ a change back.
 
 ## Reading the indicators by family
 
-The dialog groups the 42 indicators in six families. Each indicator has a learn page with its formula, defaults,
+The dialog groups the indicators in six families. Each indicator has a learn page with its formula, defaults,
 how to read it, its pitfalls and an exercise; this section only says what the family is for. Every indicator is
 computed on past bars only: its value at a bar never uses a later bar.
 
@@ -165,8 +166,9 @@ Other learn pages explain the ideas behind them: [Bars and sessions](learn:bars-
 They are in the sidebar's **Analysis** group. Each reads the active chart's symbol, interval and ADJ, and stops at
 a replay's cursor, so it answers as of that bar with only the bars before it.
 
-- **The verdict card** (**Headline**) on top gives the answer in one number, a line and a badge. **Details** under
-  it unfolds the tables and charts behind it; each tab remembers whether you left it open.
+- **The verdict card** (**Headline**) on top of Forecast, Volatility, Regime, Risk, Trade plan and News gives the
+  answer in one number, a line and a badge. **Details** under it unfolds the tables and charts behind it; each tab
+  remembers whether you left it open. Statistics and Equity compare show their results directly.
 - Statistics works on the bars the chart has loaded, in the page; the others are computed by the backend on the
   real bars (the chart type does not change them) and need at least 1-minute bars: on a seconds interval they say
   so.
@@ -317,7 +319,8 @@ What it is for: how large a loss is unusual for a position in this symbol over t
 **Value at Risk (VaR)**, the loss exceeded only (100 − confidence) % of the time, and **Expected Shortfall
 (ES)**, the average loss in those cases. Each is computed by four methods and checked against the past.
 
-- **Position:** the money in the position (10,000 at first); only multiplies the ES into **ES on the position**.
+- **Position:** the money in the position, in the symbol's currency (10,000 at first); only multiplies the ES into
+  **ES on the position** ("on $10,000.00: $587.96").
 - **Volatility by:** the volatility the returns are scaled by: **Yang-Zhang, a month** (the default), **Realized
   (5m bars), a month**, or **HAR-RV forecast, the next day** (the last two need daily bars and the symbol's
   5-minute bars).
@@ -333,7 +336,7 @@ What it is for: how large a loss is unusual for a position in this symbol over t
   - **EVT:** a Pareto tail fitted to the largest 10 %, which extrapolates beyond it.
 - **What it shows:**
   - the verdict, always by FHS: the VaR in %, the ES and the ES on the position;
-  - a table of VaR, ES and ES on the position for each method;
+  - a table of VaR, ES and ES on the position (in the symbol's currency) for each method;
   - **the backtests** (on the next bar only, over the last 1,000 bars, each from its own past): the breaches
     against the number expected, Kupiec's p-value (too many or too few), Christoffersen's (breaches in clusters)
     and an ES test; a p-value below 0.05 rejects the method on this history;
@@ -372,7 +375,8 @@ the target before the stop within the holding time, and what that was worth on a
   - **What happened**, for a plan drawn in the past: the actual outcome;
   - **Chances**: entry filled, target first (with its bounds by the order inside a bar), stop first, neither, the
     mean bars to the exit, the expected result, the loss when stopped (beyond −1 R when gaps skipped the stop),
-    the Kelly fraction ("0 (no edge)" when the average is not positive) and a random-walk reference;
+    the Kelly fraction ("0 (no edge)" when the average is not positive) and the **Brownian reference** (the
+    chance of the target first for a random walk with the history's drift);
   - **Expected R by distance**: the same average for other stop and target distances, the drawn plan outlined;
   - **Calibration out of sample**: how close the chance of the target was to the frequency on later bars.
 - **How to use it:** drag the target or the stop and watch the expected R and the heat map; a plan whose nearby
