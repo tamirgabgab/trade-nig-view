@@ -20,7 +20,7 @@ from app.data.bar_service import BarService
 from app.data.universe import Universe
 from app.errors import ChartLabError, DataUnavailableError
 from app.macro.service import MacroService
-from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray, Interval
+from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray, Interval, date_to_ts
 from app.planner.data import AssetRequest, FxSeries, Macro, PlanError, asset_info, usd_ils
 from app.planner.equity_lots import (
     SALES,
@@ -309,15 +309,26 @@ class _Plan:
         return bars, split(self.b.time, self.b.close, self.b.rate, self.lots, bars)
 
 
-def utc_start(day: dt.date) -> int:
-    return int(dt.datetime.combine(day, dt.time(), dt.UTC).timestamp())
+def espp_plan(e: EsppPlanIn) -> EsppPlan:
+    return EsppPlan(
+        date_to_ts(e.start), e.contribution / 100, e.discount / 100, e.lookback_months, e.limit,
+        e.leftover, e.track, e.period_start,
+    )  # fmt: skip
+
+
+def rsu_plan(u: RsuPlanIn) -> RsuPlan:
+    return RsuPlan(
+        date_to_ts(u.start), u.grant, u.grant_in, u.grants, u.vest_years, u.cliff_months,
+        u.vest_every,
+    )  # fmt: skip
+
+
+def salary_of(body: EquityPlanRequest) -> Salary:
+    return Salary(body.salary, body.growth_pct / 100, body.year, body.points)
 
 
 def _espp(e: EsppPlanIn, b: _Bars, salary: Salary, idx: _Bars, warnings: list[str]) -> _Plan:
-    plan = EsppPlan(
-        utc_start(e.start), e.contribution / 100, e.discount / 100, e.lookback_months, e.limit,
-        e.leftover, e.track, e.period_start,
-    )  # fmt: skip
+    plan = espp_plan(e)
     dollars = b.currency == "USD"
     if e.limit and not dollars:
         warnings.append("The $25,000 limit is a US plan's (section 423): not applied in shekels")
@@ -337,15 +348,7 @@ def _espp(e: EsppPlanIn, b: _Bars, salary: Salary, idx: _Bars, warnings: list[st
 def _rsu(
     u: RsuPlanIn, b: _Bars, salary: Salary, idx: _Bars, insurance: bool, warnings: list[str]
 ) -> _Plan:
-    plan = RsuPlan(
-        utc_start(u.start),
-        u.grant,
-        u.grant_in,
-        u.grants,
-        u.vest_years,
-        u.cliff_months,
-        u.vest_every,
-    )
+    plan = rsu_plan(u)
     r = rsu_lots(b.time, b.close, plan)
     if r.skipped:
         warnings.append(
@@ -445,7 +448,7 @@ def equity_plan(
     ESPP's, the RSU's, or both taxed together."""
     warnings = ["Dividends are not modelled: the prices are split-adjusted only"]
     fx = boi_rate(service, macro, universe, warnings)
-    salary = Salary(body.salary, body.growth_pct / 100, body.year, body.points)
+    salary = salary_of(body)
     idx = load_stock(body.index_symbol, service, universe, fx)
     plans: list[_Plan] = []
     if body.espp is not None:

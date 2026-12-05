@@ -39,7 +39,11 @@ function readClock(text: string): { value: string } | { problem: string } {
 /** One-off deposits, recurring deposits and the day everything is sold. */
 export function PlannerDeposits() {
   const { deposits, recurring, end, equity } = usePlannerStore((s) => s.form);
-  const plans = plansRequest(useEquityStore(), new Date().getFullYear());
+  // Only why there is no plan yet: a change on the Equity tab redraws the deposits only then.
+  const missing = useEquityStore((s) => {
+    const plans = plansRequest(s, new Date().getFullYear());
+    return typeof plans === 'string' ? plans : null;
+  });
   const update = usePlannerStore((s) => s.update);
   const changeDeposit = (index: number, changes: Partial<PlannerDeposit>) => {
     update({ deposits: deposits.map((d, i) => (i === index ? { ...d, ...changes } : d)) });
@@ -257,8 +261,8 @@ export function PlannerDeposits() {
       </label>
       {equity && (
         <p className={styles.note}>
-          {typeof plans === 'string'
-            ? `The Equity tab has no plan yet: ${plans}`
+          {missing !== null
+            ? `The Equity tab has no plan yet: ${missing}`
             : 'Each lot’s net on its sale day, the lots still held sold on the last trading day before the end, and the ESPP’s refunds: listed under the results.'}
         </p>
       )}

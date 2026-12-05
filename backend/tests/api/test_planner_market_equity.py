@@ -9,6 +9,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api import planner
+
 EQUITY: dict[str, Any] = {
     "salary": 40_000, "year": 2026, "growth_pct": 3,
     "espp": {"symbol": "AAPL", "start": "2021-01-01", "sale": "quick", "leftover": "refund"},
@@ -76,3 +78,14 @@ def test_withdraw_starts_from_the_plan_with_the_proceeds(e2e_client: TestClient)
 
     assert handed(equity=EQUITY) > handed()
     assert handed(equity=None) == handed()
+
+
+def test_the_equity_tab_s_notes_reach_the_market_plan(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def noted(*args: Any) -> list[Any]:
+        args[-1].append("The dollar's note")
+        return []
+
+    monkeypatch.setattr(planner, "equity_deposits", noted)
+    assert "The dollar's note" in market(e2e_client, equity=EQUITY)["warnings"]

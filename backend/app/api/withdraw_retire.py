@@ -166,7 +166,8 @@ def _setup(body: RetireRequest, service: BarService, macro: Macro, universe: Uni
         raise PlanError("Two phases run on the Market tab's assets, not an assumed return")
     if market.end != body.start:
         raise PlanError("The withdrawals start on the day the Market tab's plan ends")
-    market, _ = with_equity(market, service, macro, universe)
+    # shortcut: the Equity tab's dollar notes are not shown here; Withdraw's one plan shows them.
+    market, _ = with_equity(market, service, macro, universe, [])
     one_off, recurring = schedule(market)
     if not one_off and not recurring:
         raise PlanError("A plan needs at least one deposit")

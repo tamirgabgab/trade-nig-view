@@ -8,6 +8,7 @@ import type {
   WithdrawSimulateRequest,
 } from '../api/planner.ts';
 import {
+  equityOf,
   toMarketRequest,
   toRequest,
   type PlannerForm,
@@ -47,13 +48,12 @@ export function toWithdraw(settings: WithdrawSettings, form: PlannerForm): Withd
   const market = toRequest(form);
   // From the Market tab's plan: its lots are the account, from its last day on, on its own mix.
   const plan = settings.source === 'plan';
-  // With the Equity tab's sales when the Market tab adds them (ES5).
-  const equity = plan ? (toMarketRequest(form).equity ?? null) : null;
   return {
     start: plan ? form.end : settings.start,
     months: Math.round(settings.years * 12),
     capital: plan ? 0 : settings.capital,
-    plan: plan ? { ...market, equity } : null,
+    // With the Equity tab's sales when the Market tab adds them (ES5).
+    plan: plan ? { ...market, equity: equityOf(form) } : null,
     cost_share_pct: settings.costShare,
     rule: {
       kind: settings.rule,

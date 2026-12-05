@@ -19,8 +19,10 @@ from app.api.equity_plan import (
     EquityPlanError,
     EquityPlanRequest,
     boi_rate,
+    espp_plan,
     load_stock,
-    utc_start,
+    rsu_plan,
+    salary_of,
 )
 from app.api.jobs import JobOut, Jobs, Tick, get_planner_jobs, job_out, no_tick
 from app.data.bar_service import BarService
@@ -28,13 +30,14 @@ from app.data.universe import Universe
 from app.errors import DataUnavailableError
 from app.indicators.espp_price import add_months
 from app.macro.service import MacroService
-from app.models.bars import SECONDS_PER_DAY, FloatArray
+from app.models.bars import SECONDS_PER_DAY, FloatArray, date_to_ts, ts_to_date
 from app.planner.data import FxSeries, Macro
-from app.planner.equity_lots import EsppPlan, RsuPlan, Salary, verified
+from app.planner.equity_lots import verified
 from app.planner.equity_worlds import (
     DIVERSIFY,
     HOLD,
     Bars,
+    DepositKind,
     History,
     Outcome,
     PlanTerms,
@@ -179,7 +182,6 @@ def plans_of(
     """The plans' terms of ``body``, their stocks' bars and the dollar (the Equity tab's
     loaders)."""
     fx = boi_rate(service, macro, universe, warnings)
-    salary = Salary(body.salary, body.growth_pct / 100, body.year, body.points)
     plans: list[PlanTerms] = []
     stocks: dict[str, Bars] = {}
 
@@ -189,18 +191,10 @@ def plans_of(
         return symbol.upper()
 
     if (e := body.espp) is not None:
-        plan = EsppPlan(
-            utc_start(e.start), e.contribution / 100, e.discount / 100, e.lookback_months, e.limit,
-            e.leftover, e.track, e.period_start,
-        )  # fmt: skip
-        plans.append(PlanTerms(stock(e.symbol), plan, e.sale, e.hold_years))
+        plans.append(PlanTerms(stock(e.symbol), espp_plan(e), e.sale, e.hold_years))
     if (u := body.rsu) is not None:
-        grant = RsuPlan(
-            utc_start(u.start), u.grant, u.grant_in, u.grants, u.vest_years, u.cliff_months,
-            u.vest_every,
-        )  # fmt: skip
-        plans.append(PlanTerms(stock(u.symbol), grant, u.sale, u.hold_years))
-    return Terms(tuple(plans), salary, 10, insurance=body.insurance), stocks, fx
+        plans.append(PlanTerms(stock(u.symbol), rsu_plan(u), u.sale, u.hold_years))
+    return Terms(tuple(plans), salary_of(body), insurance=body.insurance), stocks, fx
 
 
 def history_of(
@@ -230,7 +224,7 @@ class EquityDepositOut(BaseModel):
 
     date: dt.date
     amount: float
-    kind: Literal["sold", "end", "refund"]
+    kind: DepositKind
 
 
 def equity_deposits(
@@ -239,9 +233,9 @@ def equity_deposits(
 ) -> list[EquityDepositOut]:  # fmt: skip
     """The plans' proceeds on history before ``end``, a deposit each (``proceeds``)."""
     terms, stocks, _ = plans_of(body, service, macro, universe, warnings)
-    got = proceeds(stocks, terms, utc_start(end))
+    got = proceeds(stocks, terms, date_to_ts(end))
     return [
-        EquityDepositOut(date=_date(t // SECONDS_PER_DAY), amount=a, kind=k)  # type: ignore[arg-type]
+        EquityDepositOut(date=ts_to_date(t), amount=a, kind=k)
         for t, a, k in zip(got.time.tolist(), got.amount.tolist(), got.kind, strict=True)
         if a > 0
     ]
@@ -290,13 +284,15 @@ def run_worlds(
     except PlanError as exc:
         raise EquityPlanError(str(exc)) from exc
     tick(0.99)
-    ends = np.array([o.wealth[:, -1] for o in out])
-    real = ends / np.array([o.deflator[-1] for o in out])[:, None]
+    hold, diversify = _way(out, HOLD), _way(out, DIVERSIFY)
+
+    def won(a: list[float], b: list[float]) -> float:
+        return float((np.array(b) > np.array(a)).mean())
+
     return EquityWorldsResponse(
         mode=body.mode, method=body.method, years=list(range(1, body.years + 1)),
-        count=len(out), hold=_way(out, HOLD), diversify=_way(out, DIVERSIFY),
-        won=float((ends[:, DIVERSIFY] > ends[:, HOLD]).mean()),
-        won_real=float((real[:, DIVERSIFY] > real[:, HOLD]).mean()), model=model_out,
+        count=len(out), hold=hold, diversify=diversify, won=won(hold.end, diversify.end),
+        won_real=won(hold.end_real, diversify.end_real), model=model_out,
         history_from=_date(int(p.months[0])), history_to=_date(int(p.months[-1])),
         splice=splice, first_start=first_start, last_start=last_start,
         index_symbol=body.index_symbol.upper(), seconds=time.perf_counter() - started,

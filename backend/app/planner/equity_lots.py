@@ -241,13 +241,12 @@ def espp_lots(
     first = np.array([plan.start], dtype=np.int64)
     k = 0
     while len(time) and (buy_at := int(add_months(first, (k + 1) * lb)[0])) <= time[-1]:
-        months = np.array([add_months(first, k * lb + j)[0] for j in range(lb)], dtype=np.int64)
+        months, amounts = _contributions(plan, salary, k)
         k += 1
         i0, i1 = _last_on_or_before(time, np.array([months[0], buy_at])).tolist()
         if i0 < 0:
             skipped += 1
             continue
-        amounts = plan.contribution * salary.month(years(months))
         paid_time.extend(add_months(months, 1).tolist())
         paid.extend(amounts.tolist())
         x, s0 = float(rate[i1]), float(source[i0])
@@ -274,13 +273,18 @@ def espp_lots(
     )  # fmt: skip
 
 
-def put_aside(plan: EsppPlan, salary: Salary, done: int, end: int) -> float:
-    """The contributions paid before ``end`` into the offering after the first ``done`` (one
-    still running, which ``espp_lots`` leaves out), shekels."""
+def _contributions(plan: EsppPlan, salary: Salary, k: int) -> tuple[IntArray, FloatArray]:
+    """Offering ``k``'s months and each month's contribution, shekels."""
     first = np.array([plan.start], dtype=np.int64)
     lb = plan.lookback_months
-    months = np.array([add_months(first, done * lb + j)[0] for j in range(lb)], dtype=np.int64)
-    amounts = plan.contribution * salary.month(years(months))
+    months = np.array([add_months(first, k * lb + j)[0] for j in range(lb)], dtype=np.int64)
+    return months, plan.contribution * salary.month(years(months))
+
+
+def put_aside(plan: EsppPlan, salary: Salary, k: int, end: int) -> float:
+    """The contributions paid into offering ``k`` before ``end`` (one still running, which
+    ``espp_lots`` leaves out), shekels."""
+    months, amounts = _contributions(plan, salary, k)
     return float(amounts[add_months(months, 1) < end].sum())
 
 

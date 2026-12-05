@@ -54,7 +54,9 @@ shares' value over the shares, the index holding, the cash and the savings, all 
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Mapping
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
+from functools import cache
+from typing import Literal
 
 import numpy as np
 
@@ -85,6 +87,7 @@ from app.planner.scenario_data import panel_of
 #: moves.
 BLOCKS, SHOCKS = 10, 11
 HOLD, DIVERSIFY = 0, 1
+DepositKind = Literal["sold", "end", "refund"]
 INDEX, FX, CPI = "index", "fx", "cpi"
 
 
@@ -136,7 +139,8 @@ class PlanTerms:
 class Terms:
     plans: tuple[PlanTerms, ...]
     salary: Salary
-    years: int
+    #: The anniversaries read (the worlds'; none for the Market plan's proceeds).
+    years: int = 0
     #: Other savings on the anchor day, shekels.
     savings: float = 0.0
     insurance: bool = True
@@ -155,14 +159,13 @@ class Terms:
 @dataclass(frozen=True, slots=True)
 class Realization:
     """One history the plans run on, their starts moved by ``shift`` months; ``anchor`` is the
-    savings' day, ``drawn`` the first drawn time (None: all history)."""
+    savings' day."""
 
     stocks: Mapping[str, Bars]
     index: Bars
     cpi: CpiPath
     shift: int = 0
     anchor: int = 0
-    drawn: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -298,9 +301,8 @@ def evaluate(r: Realization, terms: Terms) -> Outcome:
 
 def _common(h: History) -> tuple[int, int]:
     """The first and the last day every series has (day numbers)."""
-    series = [*h.stocks.values(), h.index]
-    first = max(int(b.days[0]) for b in series)
-    last = min(int(b.days[-1]) for b in series)
+    first = max(int(b.days[0]) for b in [*h.stocks.values(), h.index])
+    last = splice_day(h)
     if h.fx is not None:
         first, last = max(first, int(h.fx[0][0])), min(last, int(h.fx[0][-1]))
     return max(first, int(h.cpi.days[0])), last
@@ -354,9 +356,9 @@ class Model:
     keys: tuple[str, ...]
     mean: FloatArray
     root: FloatArray
-    yearly_mean: FloatArray = field(default_factory=lambda: np.zeros(0))
-    yearly_sd: FloatArray = field(default_factory=lambda: np.zeros(0))
-    correlation: FloatArray = field(default_factory=lambda: np.zeros((0, 0)))
+    yearly_mean: FloatArray
+    yearly_sd: FloatArray
+    correlation: FloatArray
 
 
 @dataclass(frozen=True, slots=True)
@@ -474,9 +476,8 @@ def world(h: History, keys: tuple[str, ...], g: FloatArray, splice: int, last: i
     )  # fmt: skip
     stocks = {s: extended(stock_key(s), b) for s, b in h.stocks.items()}
     return Realization(
-        stocks, extended(INDEX, h.index), cpi, anchor=(splice + 1) * SECONDS_PER_DAY - 1,
-        drawn=(splice + 1) * SECONDS_PER_DAY,
-    )  # fmt: skip
+        stocks, extended(INDEX, h.index), cpi, anchor=(splice + 1) * SECONDS_PER_DAY - 1
+    )
 
 
 def splice_day(h: History) -> int:
@@ -502,6 +503,7 @@ def simulated(
 def with_cpi(terms: Terms, r: Realization) -> Terms:
     """The terms whose tax tables move by ``r``'s CPI (each year's 1 January)."""
 
+    @cache
     def index(year: int) -> float:
         day = int(np.datetime64(f"{year}-01-01", "D").astype(np.int64))
         return float(r.cpi.at(day))
@@ -533,7 +535,7 @@ class Proceeds:
 
     time: IntArray
     amount: FloatArray
-    kind: tuple[str, ...]
+    kind: tuple[DepositKind, ...]
 
 
 def proceeds(stocks: Mapping[str, Bars], terms: Terms, end: int) -> Proceeds:
@@ -548,10 +550,21 @@ def proceeds(stocks: Mapping[str, Bars], terms: Terms, end: int) -> Proceeds:
         if len(b.time) == 0:
             continue
         if isinstance(p.plan, EsppPlan):
-            e = espp_lots(b.time, b.close, b.rate, p.plan, terms.salary, dollars=b.dollar)
-            lots = e.lots
-            refunds += [(int(b.time[o.bar]), o.refunded) for o in e.offerings if o.refunded > 0]
-            left = put_aside(p.plan, terms.salary, len(e.offerings) + e.skipped, end)
+            # On every bar, as the worlds run it: a purchase day that is no trading day buys on
+            # the bar before it, which may be before ``end`` while the day is not.
+            full = stocks[p.symbol]
+            e = espp_lots(full.time, full.close, full.rate, p.plan, terms.salary,
+                          dollars=full.dollar)  # fmt: skip
+            n = len(b.time)
+            done = [o for o in e.offerings if o.bar < n]
+            lots = e.lots.take(e.lots.bar < n)
+            refunds += [(int(b.time[o.bar]), o.refunded) for o in done if o.refunded > 0]
+            # The offering running at ``end``: what was paid into it by then (within the bars)
+            # and the cash carried into it, refunded on the last bar.
+            paid_by = min(end, (int(full.days[-1]) + 1) * SECONDS_PER_DAY)
+            left = put_aside(p.plan, terms.salary, len(done) + e.skipped, paid_by)
+            if len(done) < len(e.offerings):
+                left += e.offerings[len(done)].carried_in
             if left > 0:
                 refunds.append((int(b.time[-1]), left))
         else:
@@ -564,12 +577,12 @@ def proceeds(stocks: Mapping[str, Bars], terms: Terms, end: int) -> Proceeds:
         sold += (sale >= 0).tolist()
     time = [t for t, _ in refunds]
     amount = [a for _, a in refunds]
-    kind = ["refund"] * len(refunds)
+    kind: list[DepositKind] = ["refund"] * len(refunds)
     if parts:
         sp = join(*parts)
         time += sp.time.tolist()
         amount += tax_lots(sp, terms.salary, insurance=terms.insurance).net.tolist()
-        kind += ["sold" if s else "end" for s in sold]
+        kind.extend("sold" if s else "end" for s in sold)
     order = np.argsort(np.array(time, dtype=np.int64), kind="stable")
     return Proceeds(
         np.array(time, dtype=np.int64)[order],

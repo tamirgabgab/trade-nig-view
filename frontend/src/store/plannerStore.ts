@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import type { MarketRequest } from '../api/planner.ts';
+import type { EquityPlanRequest, MarketRequest } from '../api/planner.ts';
 import { plansRequest } from '../planner/equityPlan.ts';
 import { DEFAULT_SIMULATION, type SimulationSettings } from '../planner/simulation.ts';
 import { useEquityStore } from './equityStore.ts';
@@ -194,12 +194,16 @@ export function toRequest(form: PlannerForm): MarketRequest {
   };
 }
 
+/** The Equity tab's plans as they are set, when the Market plan adds their sales (ES5). */
+export function equityOf(form: PlannerForm): EquityPlanRequest | null {
+  if (!form.equity) return null;
+  const plans = plansRequest(useEquityStore.getState(), new Date().getFullYear());
+  return typeof plans === 'string' ? null : plans;
+}
+
 /** The Market tab's request: the plan, the savings vehicles beside it when they are on, and the
- *  Equity tab's plans as they are set when their sales are added (ES5). */
+ *  Equity tab's plans when their sales are added (ES5). */
 export function toMarketRequest(form: PlannerForm): MarketRequest {
-  const equity = form.equity
-    ? plansRequest(useEquityStore.getState(), new Date().getFullYear())
-    : null;
   const terms = (t: VehicleTerms) => ({
     ceiling: t.ceiling,
     management_pct: t.management,
@@ -210,7 +214,7 @@ export function toMarketRequest(form: PlannerForm): MarketRequest {
   return {
     ...toRequest(form),
     vehicles: on ? { study_fund: terms(study), provident_fund: terms(provident) } : null,
-    equity: typeof equity === 'string' ? null : equity,
+    equity: equityOf(form),
   };
 }
 

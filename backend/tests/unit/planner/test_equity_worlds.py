@@ -249,7 +249,8 @@ def test_world_i_is_drawn_from_seed_and_i_alone() -> None:
 
 def test_a_model_with_no_spread_draws_one_world() -> None:
     p = panel(history())
-    flat = Model(p.keys, np.full(len(p.keys), 0.004), np.zeros((len(p.keys), len(p.keys))))
+    k = len(p.keys)
+    flat = Model(p.keys, np.full(k, 0.004), np.zeros((k, k)), np.zeros(k), np.zeros(k), np.eye(k))
     np.testing.assert_array_equal(growths(p, flat, 1, 0, 12, 30), growths(p, flat, 1, 9, 12, 30))
     np.testing.assert_allclose(growths(p, flat, 1, 0, 12, 30), np.exp(0.004))
 
@@ -263,7 +264,6 @@ def test_a_world_keeps_the_history_and_moves_its_cpi_after_the_splice() -> None:
     n = len(h.index.time)
     np.testing.assert_array_equal(r.index.close[:n], h.index.close)
     np.testing.assert_array_equal(r.stocks["X"].time[:n], h.stocks["X"].time)
-    assert r.drawn == (splice + 1) * DAY
     assert r.anchor == (splice + 1) * DAY - 1
     assert (np.diff(r.index.time) > 0).all()
     # The world goes on past the last anniversary for as long as an offering lasts.
@@ -338,3 +338,25 @@ def test_the_proceeds_are_the_lots_net_and_the_refunds_before_the_end() -> None:
     np.testing.assert_allclose(got.amount[~lots].sum(), refunded, rtol=1e-12)
     assert got.time[-1] == b.time[-1]
     assert got.kind[-1] == "refund"
+
+
+def test_a_purchase_on_the_bar_before_a_weekend_purchase_day_is_a_lot_before_the_end() -> None:
+    # The purchase day is a Saturday: the offering buys on Friday's bar, and a Market plan that
+    # ends on Monday gets that lot, not its contributions back.
+    h = history()
+    start = next(
+        d * DAY
+        for d in range(FIRST + 400, FIRST + 460)
+        if np.datetime64(int(add_months(np.array([d * DAY]), 6)[0]) // DAY, "D").item().weekday()
+        == 5
+    )
+    plan = EsppPlan(start, 0.15, 0.15, 6, leftover="refund")
+    t = Terms((PlanTerms("X", plan, "keep", 2),), Salary(40_000.0, 0.03, 2013, 2.25))
+    end = int(add_months(np.array([start]), 6)[0]) + 2 * DAY
+    got = proceeds(h.stocks, t, end)
+    assert got.kind.count("end") == 1
+    friday = int(add_months(np.array([start]), 6)[0]) - DAY
+    assert int(got.time[list(got.kind).index("end")]) == friday
+    # Only the purchase's leftover comes back (under a share), not the six months paid in.
+    back = sum(a for a, k in zip(got.amount, got.kind, strict=True) if k == "refund")
+    assert back < 0.15 * 40_000.0
