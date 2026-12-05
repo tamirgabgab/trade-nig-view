@@ -439,7 +439,7 @@
     7. ה-backfill נבדק כל 5 שניות גם כשלא רץ כלום. עכשיו כל 30 שניות, ו-5 רק כשיש ריצה.
     8. ספירות ב-`compare.ts` לא עברו דרך `format`.
   - ‏simplify לא רץ: הכפילות היחידה היא תבנית של 4 שורות שלוקחת intent, ובכל מקום היא מפעילה פעולה אחרת.
-- **תיקונים שעלו ב-E2E ובצילומים:** ב-guide-coverage, תשעה פקדים ששמם השתנה עודכנו ב-`controls.json`. ב-guide-shots, שני אזורים נקראו "With and without the rate path", ולכן הטבלה נקראת עכשיו "Results with and without the rate path", ובחיפוש יש `exact: true`. נשמרו רק צילומים עם שינוי אמיתי, בלי צילומים שרק השעון זז בהם.
+- **תיקונים שעלו ב-E2E ובצילומים:** ב-guide-coverage, תשעה פקדים ששמם השתנה עודכנו ב-`controls.json`. ב-guide-shots, שני אזורים נקראו "With and without the rate path", ולכן הטבלה נקראת עכשיו "Results with and without the rate path", ובחיפוש יש `exact: true`. נשמרו רק צילומים עם שינוי אמיתי, בלי צילומים שרק השעון זז בהם. ב-E2E המלא, שלושה specs עודכנו להתנהגות החדשה: ‏number-fields (‏Start an account מושבת עם הסיבה כשאין מודל עם edge), ‏planner (הבוחר "Saved scenario" נמצא לפי ה-role, כי גם הכרטיס "Saved scenarios" מתאים לשם) ו-strategy (הפירוט הוא שורה בטבלה). ‏`workspace.spec:59` נכשל פעם אחת ועבר בהרצה חוזרת (flake ידוע).
 - **בדיקות:** ה-backend המלא, ‏vitest מלא, ‏eslint, ‏typecheck ו-prettier. ב-E2E: ‏agents, ‏strategy, ‏markets, ‏sectors, ‏planner, ‏guide-coverage, ‏a11y, ‏digits ו-multichart (הסרגל העליון ב-960, ‏1000, ‏1100 ו-1280, עם ה-chip). ‏CI: ראו את ה-commit האחרון.
 - **הבא:** ‏UX8.
 
