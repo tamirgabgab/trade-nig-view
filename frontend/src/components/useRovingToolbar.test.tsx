@@ -42,6 +42,9 @@ describe('useRovingToolbar (UX9)', () => {
     expect(button('After')).toHaveFocus();
     await user.tab({ shift: true });
     expect(button('Cursor')).toHaveFocus();
+    // A button with no group of its own opens no menu.
+    await user.keyboard('{ArrowRight}');
+    expect(onMenu).not.toHaveBeenCalled();
     await user.keyboard('{ArrowDown}');
     expect(button('Lines')).toHaveFocus();
     await user.keyboard('{ArrowRight}');

@@ -46,7 +46,8 @@ export function useRovingToolbar(ref: RefObject<HTMLElement | null>): void {
         const menu =
           item.getAttribute('aria-haspopup') === 'menu'
             ? item
-            : item.parentElement?.querySelector<HTMLElement>('[data-more]');
+            : // Its own group's arrow: a button straight in the bar has none.
+              item.parentElement?.querySelector<HTMLElement>(':scope > [data-more]');
         if (menu == null) return;
         event.preventDefault();
         menu.click();
