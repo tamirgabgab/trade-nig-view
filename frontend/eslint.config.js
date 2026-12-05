@@ -33,7 +33,7 @@ export default tseslint.config(
       'no-restricted-syntax': [
         'error',
         {
-          selector: "CallExpression[callee.property.name=/^(toFixed|toPrecision)$/]",
+          selector: 'CallExpression[callee.property.name=/^(toFixed|toPrecision)$/]',
           message:
             'Display numbers with format(value, kind) from components/formatNumber.ts (ADR 0105).',
         },
@@ -46,7 +46,7 @@ export default tseslint.config(
         {
           selector: 'Property[key.name=/^(minimum|maximum)(Fraction|Significant)Digits$/]',
           message:
-            'Digits are set in formatNumber.ts\'s DIGITS table only: use format(value, kind) (ADR 0105).',
+            "Digits are set in formatNumber.ts's DIGITS table only: use format(value, kind) (ADR 0105).",
         },
       ],
       'no-restricted-imports': [
