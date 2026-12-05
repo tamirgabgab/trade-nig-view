@@ -222,6 +222,9 @@ def test_the_rsu_alone(e2e_client: TestClient) -> None:
     assert s["contributed"] == 0.0
     assert s["apart_tax"] is None
     assert out["curve"]["plan"][-1] == pytest.approx(s["net"], rel=1e-9)
+    # The curve's index leg puts in each lot's at-vest net, as the lot table does at the end.
+    assert out["curve"]["index"][-1] == pytest.approx(s["index_net"], rel=1e-9)
+    assert [lot["bought"] for lot in lots] == sorted(lot["bought"] for lot in lots)
     assert [r["chosen"] for r in out["rules"]] == [False, True, False, False]
 
 

@@ -330,7 +330,7 @@ def rsu_lots(time: IntArray, source: FloatArray, plan: RsuPlan) -> RsuResult:
                 unvested += shares * n / count
             else:
                 rows.append((b, shares * n / count, a, int(grant[0])))
-    rows.sort(key=lambda r: (r[0], r[3]))  # by vest, then grant: the table reads in time order
+    rows.sort(key=lambda r: (r[0], r[3]))  # by vest, then grant: the RSU table reads in time order
     bar = np.array([r[0] for r in rows], dtype=np.int64)
     grant_time = np.array([r[3] for r in rows], dtype=np.int64)
     zeros = np.zeros(len(rows))
