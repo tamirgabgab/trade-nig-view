@@ -587,7 +587,8 @@ test('B7a: a leaderboard run in the background, ranked, its top saved and opened
     .toBe('done AAPL,NVDA');
   await expect(board).toContainText('is seen only by the chosen model', { timeout: 30_000 });
   const rows = board.getByRole('table', { name: 'Leaderboard rows' });
-  await expect(rows.getByRole('row')).toHaveCount(15); // the header and 7 families x 2 sides
+  // The header, 7 families x 2 sides and the top row's detail under it (its own tables aside).
+  await expect(rows.locator(':scope > * > tr')).toHaveCount(16);
   await expect(board.getByText(/^Holdout from /)).toHaveCount(1); // the top row's, shown in full
   await rows.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'test-results/leaderboard.png' });

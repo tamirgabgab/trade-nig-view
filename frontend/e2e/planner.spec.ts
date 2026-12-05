@@ -429,7 +429,7 @@ test('planner: two options of their own, a saved scenario and a CSV file', async
   await planner.getByRole('tab', { name: 'Apartment' }).click();
   await home.getByLabel('Price ₪').fill('1234567');
   await planner.getByRole('tab', { name: 'Compare' }).click();
-  await compare.getByLabel('Saved scenario').selectOption('Two apartments');
+  await compare.getByRole('combobox', { name: 'Saved scenario' }).selectOption('Two apartments');
   await compare.getByRole('button', { name: 'Load scenario' }).click();
   await expect(compare.getByRole('status')).toContainText('Loaded “Two apartments”');
   await planner.getByRole('tab', { name: 'Apartment' }).click();
@@ -440,10 +440,9 @@ test('planner: two options of their own, a saved scenario and a CSV file', async
   await page.reload();
   await page.getByRole('button', { name: 'Planner', exact: true }).click();
   await planner.getByRole('tab', { name: 'Compare' }).click();
-  await expect(compare.getByLabel('Saved scenario').getByRole('option')).toHaveText([
-    'Choose…',
-    'Two apartments',
-  ]);
+  await expect(
+    compare.getByRole('combobox', { name: 'Saved scenario' }).getByRole('option'),
+  ).toHaveText(['Choose…', 'Two apartments']);
 
   // The exit months as a file: raw numbers, a row a month checked.
   await compare.getByRole('button', { name: 'Compare', exact: true }).click();
@@ -463,7 +462,7 @@ test('planner: two options of their own, a saved scenario and a CSV file', async
   expect(lines).toHaveLength(61);
   expect(lines[60]).toMatch(/^120,2025-01-15,\d+\.?\d*,\d+\.?\d*,/);
 
-  await compare.getByLabel('Saved scenario').selectOption('Two apartments');
+  await compare.getByRole('combobox', { name: 'Saved scenario' }).selectOption('Two apartments');
   await compare.getByRole('button', { name: 'Delete scenario' }).click();
   await compare.getByRole('button', { name: 'Delete “Two apartments”' }).click();
   await expect(compare.getByText('No saved scenario yet.')).toBeVisible();
