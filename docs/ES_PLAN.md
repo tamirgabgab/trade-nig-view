@@ -401,6 +401,38 @@ old helpers, and follows the 2-decimal rule (CLAUDE.md §5); text the backend wr
 | Splitting the round | No: the whole of ES3a in one session. |
 | The panel and the indicator | The panel has its own fields (discount, lookback, sources), saved with the chart; the endpoint runs the same Python. Its markers work without the indicator on the chart; "Add to chart" adds `espp_price` with the panel's values. |
 
+### Answers (2026-12-05, before ES3 and ES4)
+ES3 and ES4 run in one session on **one shared lot engine** (path B): ES3 builds its ESPP source, ES4 adds the RSU
+source, and the income tax is computed a year over every lot together, so the work-income parts of ESPP and RSU
+lots sold in the same year push the bracket up together.
+
+| Question | Answer |
+|---|---|
+| Where | The Equity tab keeps its stock and salary cards on top; under them, sub-tabs **ESPP**, **RSU** and **Together** (ES3 adds ESPP, ES4 adds RSU and Together). |
+| The time | History only: from a start date to the last bar; what is unsold is valued on the last bar. Simulated worlds and the future stay ES5's. |
+| Saving | In the browser's Equity store (`chartlab.equity`), beside ES2's stock and salary; to `app.db` with Phase DEF. |
+| Running | Automatic on every change, a plain request debounced 300 ms (as ES2's tax line); no background job (ES5's). |
+| The offerings | Back-to-back offerings of $L$ months (the lookback, 6) from the first offering's start; a purchase at each one's end at the `espp_price` price. A day with no trading takes the last bar before it, as the indicator does. |
+| The contribution | A % of the gross monthly salary (15 by default, up to the plan's maximum), accumulated in shekels without interest, converted to dollars on the purchase day at the Bank of Israel's rate. |
+| The \$25,000 limit | As section 423: the shares bought in a calendar year times the market price at their offering's start (no discount) at most \$25,000; what it does not buy is refunded in shekels, untaxed. On by default (answer 7). |
+| The leftover short of a whole share | A choice; by default whole shares and the leftover carried to the next offering (refunded after the last); fractional shares or an immediate refund the other options. |
+| 3(i) | The discount is salary of the purchase month, taxed in the purchase year (at that day's rate); the gain from the purchase price on is capital, with no 24 months (`track_3i`). 102 stays the default. |
+| The ESPP's 24 months | From the purchase day (answer 3), the offering start an option, as on the Equity compare panel. |
+| Shekels | **Changed (2026-12-05):** the whole split in the stock's currency (as ES3a: $w$ and $k$), both parts converted at the sale day's rate. M4's indexation (answer 10) is not applied to ESPP and RSU lots; `foreign_share`'s choice records the change. |
+| National Insurance and health | Charged on the work-income part by default (answer 5), a choice; a year's work parts are measured against the year's twelve ceilings (`year_tax(by_month=False)`). |
+| The RSU's grants | The same grant every year (shares, or dollars turned into shares at the grant's 30-day mean, answer 6), for $N$ years, on the start date's anniversary; each grant vests on its own schedule and they overlap. |
+| Vesting | Four years, a 12-month cliff (the cliff's tranches vest at once), then quarterly; the years, the cliff (0–24 months) and the frequency (monthly, quarterly, yearly) are fields. |
+| The sale rules' defaults | Both at the end of the 24 months (an RSU lot vesting after its grant's 24 months is sold at the vest); a quick sale (at the purchase or the vest), hold $N$ years, and keep are the other choices. |
+| An unsold lot | Net as if sold on the last bar (before or after its 24 months), marked "Unsold"; not in the yearly cash flow; the summary shows it apart. |
+| The tax per lot | A year's tax over all its lots (`added_tax` on the year's salary) is split pro rata in each kind: the income tax and National Insurance by the lot's share of the year's work income, the capital tax by its share of the capital gains, the surtax by its share of both. The lots' sum is the year's tax. |
+| Capital losses | Each lot alone, as ES3a: a lot's loss is offset at the capital rate (25 %), not pooled or carried. |
+| Past salaries | This year's salary moved back (and forward) by the yearly growth: $S_y = S\,(1+g)^{y-\text{now}}$, ES2's `yearSalary`. |
+| Against the index | One symbol in a field, SPY by default: the same shekels on the same days (the ESPP's contributions on the purchase days; the RSU's net at the vest), sold with the lot, the gain in its currency at 25 % converted at the sale day. |
+| What is shown | A lot table, a summary, a yearly cash flow and a value-over-time chart (the plan's net against the same money in the index, and the tax a year). |
+| The currency | Shekels everywhere; the lot table also shows the stock's prices in its currency and the sale day's rate. |
+| The sale rules side by side | A small table in the summary: every rule on the same lots (net, tax, effective rate), the chosen one marked. |
+| The start | 1 January five years ago by default, a date field for each plan. |
+
 ### Answers (2026-12-04, ESPP on the chart, before ES3a)
 | Question | Answer |
 |---|---|
