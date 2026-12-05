@@ -51,6 +51,10 @@ test('a configured workspace survives a reload; undo and redo; layouts and watch
   await expect(legend(page)).toContainText('NVIDIA Corporation · 1W');
   await expect(page.getByRole('list', { name: 'Indicators on the chart' })).toContainText('EMA 9');
   await expect(page.getByText('RSI 14', { exact: false }).first()).toBeVisible();
+  // The three lines are loaded: before that the chart ignores a drawing click (slow on Windows).
+  await page.getByRole('button', { name: 'Remove objects' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Remove 3 drawings…' })).toBeVisible();
+  await page.keyboard.press('Escape');
 
   // One history: undo the last line, then the interval switch; redo both.
   await page.mouse.click(box.x + 10, box.y + 10);
