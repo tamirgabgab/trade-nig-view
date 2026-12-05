@@ -1,0 +1,482 @@
+r"""An employee's equity plans as lots, taxed a year over every lot together (ES3, ADR 0112).
+
+One engine for every lot source: ES3's ESPP purchases (``espp_lots``) and ES4's RSU vests. A lot
+is a number of shares acquired on a bar for a price paid :math:`E` a share (0 for an RSU), with a
+section 102 reference value :math:`R` a share (the purchase day's price for an ESPP, answer 9;
+the grant's 30-day mean for an RSU) and the date its 24 months end. Every rule is
+``equity_rules``' and ``verified=False`` until ES7. Defaults to start from, not tax advice.
+
+**The ESPP's offerings** (``docs/ES_PLAN.md``, "Answers (2026-12-05, before ES3 and ES4)"):
+back-to-back offerings of :math:`L` months from the first one's start :math:`t_s`; offering
+:math:`k` runs from :math:`t_s + kL` to its purchase at :math:`t_s + (k+1)L` (calendar months,
+``add_months``), each date the last bar on or before it. Its price is ``espp_price``'s,
+
+.. math::
+    E_k = (1 - d)\,\min(S_{\text{start}_k}, S_{\text{purchase}_k}).
+
+Each month of the offering puts the share :math:`c` of that month's gross salary
+:math:`M\,(1+g)^{y-y_0}` (its calendar year :math:`y`) aside in shekels, with no interest; the
+sum and the cash carried :math:`C_k` are converted on the purchase day at the rate :math:`x`
+(shekels per unit of the stock's currency; 1 for a shekel stock): :math:`D_k = (\sum + C_k)/x`.
+With the \$25,000 limit (a dollar stock only, section 423) the year's purchases valued at their
+offering start keep under it: :math:`n_k S_{\text{start}_k} \le 25{,}000 - U_y`; what the limit
+leaves, :math:`D_k - \min(D_k, n^{\max} E_k)`, is refunded. The shares are
+:math:`n_k = \lfloor \min(D_k, n^{\max}E_k)/E_k \rfloor` (or the fraction), and the leftover is
+carried to the next offering, refunded at once, or 0 with fractions; the last carry is refunded.
+
+**A lot's split at a sale** on bar :math:`j` with the price :math:`S_j` (``equity_rules``): the
+gain :math:`G = S_j - E`; from the 24 months' date the work-income part is
+:math:`w = \min(\max(R - E, 0), \max(G, 0))`, before it :math:`w = \max(G, 0)`; the capital part
+:math:`k = G - w`. Both are in the stock's currency and converted at the sale day's rate
+:math:`x_j` (the user's choice, 2026-12-05, replacing M4's indexation for these lots). Under
+section 3(i) the discount :math:`(R - E)` is salary on the purchase day (at its rate) and the gain
+from :math:`R` is capital: :math:`w = 0`, :math:`k = S_j - R`.
+
+**A year's tax** over every lot sold in it (and every 3(i) purchase): with the year's salary
+:math:`12M_y`, its lots' work income :math:`W_y` and capital gains :math:`K_y` (each lot's
+:math:`k^+`),
+
+.. math::
+    T_y = \text{year\_tax}(12M_y, W_y, K_y) - \text{year\_tax}(12M_y, 0, 0)
+
+(ES1's engine, National Insurance against the year's twelve ceilings). Each lot carries the share
+of each kind its base gives it: the income tax and National Insurance by :math:`w_i/W_y`, the
+capital tax by :math:`k_i^+/K_y` (exactly :math:`0.25\,k_i^+`), the surtax by
+:math:`(w_i + k_i^+)/(W_y + K_y)`. A capital loss is each lot's alone, offset at 25%
+(:math:`0.25\,k_i < 0`). A lot unsold on the last bar is valued as if sold on it: a layer of tax
+on top of that year's sales, :math:`T(W + W_u, K + K_u) - T(W, K)`, shared the same way.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field, replace
+from typing import Literal
+
+import numpy as np
+import numpy.typing as npt
+
+from app.indicators.espp_price import add_months
+from app.models.bars import FloatArray, IntArray
+from app.planner.equity_rules import CAPITAL_RATE, HOLDING_MONTHS, RULES
+from app.planner.income_tax import DEFAULT_POINTS, Tax, tax_year, year_tax
+
+BoolArray = npt.NDArray[np.bool_]
+Sale = Literal["quick", "capital", "hold", "keep"]
+SALES: tuple[Sale, ...] = ("quick", "capital", "hold", "keep")
+Leftover = Literal["carry", "fraction", "refund"]
+Track = Literal["102", "3i"]
+PeriodStart = Literal["purchase", "offering"]
+#: The section 423 limit, dollars a calendar year at the offering start's price.
+LIMIT_USD = 25_000.0
+#: A whole number of shares a hair below an integer (float division) still counts as it.
+_WHOLE = 1e-9
+#: The rules the lots apply (``equity_rules``).
+RULE_IDS = ("split_work", "split_capital", "surtax", "espp_work", "holding_period",
+            "early_sale", "tax_event", "capital_loss", "ni_health", "track_3i",
+            "foreign_share", "us_423")  # fmt: skip
+
+
+def years(time: IntArray) -> IntArray:
+    """Each UTC epoch second's calendar year."""
+    t = np.asarray(time, dtype=np.int64)
+    return t.astype("datetime64[s]").astype("datetime64[Y]").astype(np.int64) + 1970
+
+
+def _last_on_or_before(time: IntArray, at: IntArray) -> IntArray:
+    return np.searchsorted(time, at, side="right") - 1
+
+
+@dataclass(frozen=True, slots=True)
+class Salary:
+    """The gross monthly salary of ``year`` and its yearly growth (a fraction)."""
+
+    monthly: float
+    growth: float
+    year: int
+    points: float = DEFAULT_POINTS
+
+    def month(self, y: int | IntArray) -> FloatArray:
+        return self.monthly * (1.0 + self.growth) ** (np.asarray(y, dtype=np.float64) - self.year)
+
+
+@dataclass(frozen=True, slots=True)
+class Lots:
+    """One entry a lot: the acquisition bar, the shares, the price paid and the 102 reference
+    value a share (the stock's currency), the time the split starts (the 24 months' end; the
+    acquisition under 3(i)), 3(i), and the shekels paid."""
+
+    kind: IntArray
+    bar: IntArray
+    shares: FloatArray
+    paid: FloatArray
+    reference: FloatArray
+    capital_from: IntArray
+    track_3i: BoolArray
+    spent: FloatArray
+
+    def __len__(self) -> int:
+        return len(self.bar)
+
+    def take(self, which: BoolArray) -> Lots:
+        return Lots(
+            self.kind[which], self.bar[which], self.shares[which], self.paid[which],
+            self.reference[which], self.capital_from[which], self.track_3i[which],
+            self.spent[which],
+        )  # fmt: skip
+
+
+ESPP, RSU = 0, 1
+
+
+@dataclass(frozen=True, slots=True)
+class EsppPlan:
+    """The ESPP's terms (fractions; ``start`` the first offering's, UTC epoch seconds)."""
+
+    start: int
+    contribution: float = 0.15
+    discount: float = 0.15
+    lookback_months: int = 6
+    limit: bool = True
+    leftover: Leftover = "carry"
+    track: Track = "102"
+    period_start: PeriodStart = "purchase"
+
+
+@dataclass(frozen=True, slots=True)
+class Offering:
+    start_bar: int
+    bar: int
+    #: The month's contributions put aside in it and the cash carried in, shekels.
+    contributed: float
+    carried_in: float
+    price: float
+    shares: float
+    #: Refunded on the purchase day (the limit, the leftover; the last carry), shekels.
+    refunded: float
+    #: The limit cut the purchase.
+    limited: bool
+
+
+@dataclass(frozen=True, slots=True)
+class EsppResult:
+    lots: Lots
+    offerings: tuple[Offering, ...]
+    #: Every month's contribution: its time (the month's end) and shekels.
+    paid_time: IntArray
+    paid: FloatArray
+    #: Offerings that started before the first bar (no price to buy at).
+    skipped: int
+
+
+def _purchase(plan: EsppPlan, cash: float, price: float, room: float) -> tuple[float, float]:
+    """The shares ``cash`` buys at ``price`` within ``room`` (the limit's money), and the money
+    the limit leaves inside it."""
+    within = min(cash, room)
+    n = within / price if price > 0 else 0.0
+    return (n if plan.leftover == "fraction" else float(np.floor(n + _WHOLE))), within
+
+
+def _espp_arrays(
+    time: IntArray, source: FloatArray, rate: FloatArray, plan: EsppPlan,
+    offerings: list[Offering],
+) -> Lots:  # fmt: skip
+    bars = np.array([o.bar for o in offerings], dtype=np.int64)
+    shares = np.array([o.shares for o in offerings], dtype=np.float64)
+    price = np.array([o.price for o in offerings], dtype=np.float64)
+    bought = time[bars]
+    if plan.track == "3i":
+        capital_from = bought
+    elif plan.period_start == "offering":
+        capital_from = add_months(add_months(bought, -plan.lookback_months), HOLDING_MONTHS)
+    else:
+        capital_from = add_months(bought, HOLDING_MONTHS)
+    return Lots(
+        kind=np.full(len(bars), ESPP, dtype=np.int64),
+        bar=bars,
+        shares=shares,
+        paid=price,
+        reference=source[bars].astype(np.float64),
+        capital_from=np.asarray(capital_from, dtype=np.int64),
+        track_3i=np.full(len(bars), plan.track == "3i"),
+        spent=shares * price * rate[bars],
+    )
+
+
+def espp_lots(
+    time: IntArray, source: FloatArray, rate: FloatArray, plan: EsppPlan, salary: Salary,
+    *, dollars: bool,
+) -> EsppResult:  # fmt: skip
+    """The offerings of ``plan`` over the daily bars ``time``/``source`` (the module docstring);
+    ``rate`` is each bar's shekels per unit of the stock's currency, ``dollars`` whether the
+    \\$25,000 limit applies."""
+    lb = plan.lookback_months
+    limited = plan.limit and dollars
+    used: dict[int, float] = {}
+    offerings: list[Offering] = []
+    paid_time: list[int] = []
+    paid: list[float] = []
+    carry = 0.0
+    skipped = 0
+    first = np.array([plan.start], dtype=np.int64)
+    k = 0
+    while len(time) and (buy_at := int(add_months(first, (k + 1) * lb)[0])) <= time[-1]:
+        months = np.array([add_months(first, k * lb + j)[0] for j in range(lb)], dtype=np.int64)
+        k += 1
+        i0, i1 = _last_on_or_before(time, np.array([months[0], buy_at])).tolist()
+        if i0 < 0:
+            skipped += 1
+            continue
+        amounts = plan.contribution * salary.month(years(months))
+        paid_time.extend(add_months(months, 1).tolist())
+        paid.extend(amounts.tolist())
+        x, s0 = float(rate[i1]), float(source[i0])
+        price = (1.0 - plan.discount) * min(s0, float(source[i1]))
+        cash = (float(amounts.sum()) + carry) / x
+        y = int(years(time[i1 : i1 + 1])[0])
+        room = max(LIMIT_USD - used.get(y, 0.0), 0.0) / s0 * price if limited else cash
+        n, within = _purchase(plan, cash, price, room)
+        if limited:
+            used[y] = used.get(y, 0.0) + n * s0
+        left = 0.0 if plan.leftover == "fraction" else (within - n * price) * x
+        refunded = (cash - within) * x + (left if plan.leftover == "refund" else 0.0)
+        offerings.append(
+            Offering(i0, i1, float(amounts.sum()), carry, price, n, refunded, within < cash)
+        )
+        carry = left if plan.leftover == "carry" else 0.0
+    if offerings and carry > 0.0:
+        offerings[-1] = replace(offerings[-1], refunded=offerings[-1].refunded + carry)
+    return EsppResult(
+        _espp_arrays(time, source, rate, plan, offerings), tuple(offerings),
+        np.array(paid_time, dtype=np.int64), np.array(paid, dtype=np.float64), skipped,
+    )  # fmt: skip
+
+
+def sale_bars(time: IntArray, lots: Lots, sale: Sale, hold_years: int) -> IntArray:
+    """Each lot's sale bar by ``sale`` (the first bar on or after its date), -1 when that is
+    after the last bar or the lot is kept."""
+    if sale == "keep" or len(lots) == 0:
+        return np.full(len(lots), -1, dtype=np.int64)
+    acquired = time[lots.bar]
+    target = {
+        "quick": acquired,
+        "capital": np.maximum(acquired, lots.capital_from),
+        "hold": add_months(acquired, 12 * hold_years),
+    }[sale]
+    j = np.searchsorted(time, target, side="left")
+    return np.where(j < len(time), j, -1).astype(np.int64)
+
+
+@dataclass(frozen=True, slots=True)
+class TaxYearRow:
+    year: int
+    salary: float
+    work: float
+    capital: float
+    losses: float
+    income: float
+    surtax: float
+    insurance: float
+    capital_tax: float
+
+    @property
+    def total(self) -> float:
+        return self.income + self.surtax + self.insurance + self.capital_tax
+
+
+@dataclass(frozen=True, slots=True)
+class Settled:
+    """Each lot at its sale bar (the last bar when unsold), in shekels, and the years."""
+
+    sold: BoolArray
+    bar: IntArray
+    price: FloatArray
+    rate: FloatArray
+    proceeds: FloatArray
+    #: The work-income part at the sale; under 3(i) the discount, taxed at the purchase.
+    work: FloatArray
+    capital: FloatArray
+    income: FloatArray
+    surtax: FloatArray
+    insurance: FloatArray
+    capital_tax: FloatArray
+    years: tuple[TaxYearRow, ...]
+    #: The unsold lots' layer: what selling them on the last bar would add to its year.
+    unsold_tax: Tax = field(default_factory=lambda: Tax(0.0, 0.0, 0.0, 0.0))
+
+    @property
+    def tax(self) -> FloatArray:
+        return self.income + self.surtax + self.insurance + self.capital_tax
+
+    @property
+    def net(self) -> FloatArray:
+        return self.proceeds - self.tax
+
+
+def _added(salary: float, y: int, base: tuple[float, float], more: tuple[float, float],
+           points: float) -> Tax:  # fmt: skip
+    t = tax_year(y)
+
+    def tax(work: float, capital: float) -> Tax:
+        return year_tax(salary, t, one_time=work, capital=capital, points=points, by_month=False)
+
+    before, after = tax(*base), tax(base[0] + more[0], base[1] + more[1])
+    return Tax(
+        after.income - before.income,
+        after.capital - before.capital,
+        after.surtax - before.surtax,
+        after.insurance - before.insurance,
+    )
+
+
+def _share(part: FloatArray, total: float, amount: float) -> FloatArray:
+    return part / total * amount if total > 0.0 else np.zeros_like(part)
+
+
+@dataclass(frozen=True, slots=True)
+class _Taxes:
+    """Each lot's share of every year's tax, added a year (or a layer) at a time."""
+
+    income: FloatArray
+    surtax: FloatArray
+    insurance: FloatArray
+    capital: FloatArray
+
+    def add(
+        self, salary: Salary, y: int, base: tuple[float, float], w: FloatArray, k: FloatArray,
+        insurance: bool,
+    ) -> Tax:  # fmt: skip
+        """Tax ``w`` and ``k`` (the lots' work and capital gains) on top of ``base`` in year
+        ``y``, share it by the module docstring's rule, and return it."""
+        wy, ky = float(w.sum()), float(k.sum())
+        t = _added(12.0 * float(salary.month(y)), y, base, (wy, ky), salary.points)
+        t = replace(t, insurance=t.insurance if insurance else 0.0)
+        self.income[:] += _share(w, wy, t.income)
+        self.insurance[:] += _share(w, wy, t.insurance)
+        self.surtax[:] += _share(w + k, wy + ky, t.surtax)
+        self.capital[:] += _share(k, ky, t.capital)
+        return t
+
+
+def settle(
+    time: IntArray, source: FloatArray, rate: FloatArray, lots: Lots, sale: IntArray,
+    salary: Salary, *, insurance: bool = True,
+) -> Settled:  # fmt: skip
+    """Split and tax every lot sold on ``sale`` (-1: unsold, valued on the last bar), a year at a
+    time over all of them (the module docstring)."""
+    last = len(time) - 1
+    sold = sale >= 0
+    bar = np.where(sold, sale, last).astype(np.int64)
+    price, x = source[bar].astype(np.float64), rate[bar].astype(np.float64)
+    gain = price - lots.paid
+    after = time[bar] >= lots.capital_from
+    cap = np.maximum(lots.reference - lots.paid, 0.0)
+    w = np.where(after, np.minimum(cap, np.maximum(gain, 0.0)), np.maximum(gain, 0.0))
+    w = np.where(lots.track_3i, 0.0, w)
+    k = np.where(lots.track_3i, price - lots.reference, gain - w)
+    work, capital = w * lots.shares * x, k * lots.shares * x
+    # 3(i): the discount is salary on the purchase day, at that day's rate.
+    discount = np.where(
+        lots.track_3i, (lots.reference - lots.paid) * lots.shares * rate[lots.bar], 0.0
+    )
+    sale_year, buy_year = years(time[bar]), years(time[lots.bar])
+    gains = np.maximum(capital, 0.0)
+    taxes = _Taxes(*(np.zeros(len(lots)) for _ in range(4)))
+
+    def realized(y: int) -> tuple[FloatArray, FloatArray]:
+        """Year ``y``'s work (sold lots' at the sale, 3(i) discounts at the purchase) and gains."""
+        in_sale = sold & (sale_year == y)
+        w_part = np.where(in_sale, work, 0.0) + np.where(
+            lots.track_3i & (buy_year == y), discount, 0.0
+        )
+        return w_part, np.where(in_sale, gains, 0.0)
+
+    rows: list[TaxYearRow] = []
+    for y in sorted({*sale_year[sold].tolist(), *buy_year[lots.track_3i].tolist()}):
+        w_part, k_part = realized(y)
+        t = taxes.add(salary, y, (0.0, 0.0), w_part, k_part, insurance)
+        rows.append(
+            TaxYearRow(
+                year=y, salary=12.0 * float(salary.month(y)), work=float(w_part.sum()),
+                capital=float(k_part.sum()),
+                losses=float(capital[sold & (sale_year == y) & (capital < 0.0)].sum()),
+                income=t.income, surtax=t.surtax, insurance=t.insurance, capital_tax=t.capital,
+            )
+        )  # fmt: skip
+    unsold_tax = Tax(0.0, 0.0, 0.0, 0.0)
+    if (~sold).any():
+        y = int(years(time[last : last + 1])[0])
+        w_base, k_base = realized(y)
+        unsold_tax = taxes.add(
+            salary, y, (float(w_base.sum()), float(k_base.sum())),
+            np.where(sold, 0.0, work), np.where(sold, 0.0, gains), insurance,
+        )  # fmt: skip
+    return Settled(
+        sold=sold, bar=bar, price=price, rate=x, proceeds=price * lots.shares * x,
+        work=np.where(lots.track_3i, discount, work), capital=capital, income=taxes.income,
+        surtax=taxes.surtax, insurance=taxes.insurance,
+        capital_tax=taxes.capital + np.where(capital < 0.0, CAPITAL_RATE * capital, 0.0),
+        years=tuple(rows), unsold_tax=unsold_tax,
+    )  # fmt: skip
+
+
+def index_net(
+    time: IntArray, index_close: FloatArray, index_rate: FloatArray, lots: Lots, bar: IntArray
+) -> tuple[FloatArray, FloatArray]:
+    """The same shekels as each lot's (``lots.spent``) in the index on its acquisition bar, sold
+    on ``bar`` (``index_close``/``index_rate`` aligned to ``time``): each one's proceeds and net
+    after 25% on its gain in the index's currency at the sale day's rate (a loss offset)."""
+    buy = index_close[lots.bar]
+    units = np.where(buy > 0, lots.spent / (buy * index_rate[lots.bar]), 0.0)
+    sell = index_close[bar]
+    proceeds = units * sell * index_rate[bar]
+    tax = CAPITAL_RATE * units * (sell - buy) * index_rate[bar]
+    return proceeds, proceeds - tax
+
+
+def verified() -> bool:
+    return all(r.verified for r in RULES if r.id in RULE_IDS)
+
+
+@dataclass(frozen=True, slots=True)
+class Curve:
+    """At each month's last bar: the shekels put in so far, and what the plan and the same
+    money in the index would leave if everything were sold on it (net, plus the cash not yet
+    spent)."""
+
+    bar: IntArray
+    contributed: FloatArray
+    plan: FloatArray
+    index: FloatArray
+
+
+def curve(
+    time: IntArray, source: FloatArray, rate: FloatArray, lots: Lots, sale: IntArray,
+    salary: Salary, paid_time: IntArray, paid: FloatArray, index_close: FloatArray,
+    index_rate: FloatArray, *, insurance: bool = True,
+) -> Curve:  # fmt: skip
+    """``settle`` on the bars up to each month's last bar, the later sales not yet made."""
+    if len(time) == 0:
+        empty = np.zeros(0)
+        return Curve(np.zeros(0, dtype=np.int64), empty, empty, empty)
+    first = int(min(time[lots.bar].min(), paid_time.min()) if len(lots) else time[0])
+    month = time.astype("datetime64[s]").astype("datetime64[M]")
+    ends = np.flatnonzero(np.append(month[1:] != month[:-1], True))
+    ends = ends[time[ends] >= first]
+    put = np.zeros(len(ends))
+    plan = np.zeros(len(ends))
+    index = np.zeros(len(ends))
+    for i, b in enumerate(ends):
+        held = lots.bar <= b
+        sub = lots.take(held)
+        put[i] = float(paid[paid_time <= time[b]].sum())
+        cash = put[i] - float(sub.spent.sum())
+        if len(sub) == 0:
+            plan[i] = index[i] = cash
+            continue
+        upto = slice(0, b + 1)
+        cut = np.where((sale[held] >= 0) & (sale[held] <= b), sale[held], -1)
+        s = settle(time[upto], source[upto], rate[upto], sub, cut, salary, insurance=insurance)
+        _, net = index_net(time[upto], index_close[upto], index_rate[upto], sub, s.bar)
+        plan[i] = cash + float(s.net.sum())
+        index[i] = cash + float(net.sum())
+    return Curve(ends.astype(np.int64), put, plan, index)
