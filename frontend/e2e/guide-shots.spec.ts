@@ -358,6 +358,33 @@ test('planner: the RSU plan', async ({ page }) => {
   await results.screenshot(shot('planner-equity-rsu'));
 });
 
+test('planner: the Equity tab in the Market plan', async ({ page }) => {
+  test.setTimeout(120_000);
+  await freshStart(page);
+  await page.getByTestId('chart-canvas').waitFor();
+  await page
+    .getByRole('navigation', { name: 'Views' })
+    .getByRole('button', { name: 'Planner' })
+    .click();
+  const planner = page.getByRole('region', { name: 'Planner', exact: true });
+  await planner.getByRole('tab', { name: 'Equity' }).click();
+  const equity = planner.getByRole('tabpanel', { name: 'Equity' });
+  await equity.getByRole('combobox', { name: 'ESPP stock' }).fill('AAPL');
+  await equity.getByRole('combobox', { name: 'ESPP stock' }).press('Enter');
+  await equity.getByLabel('Gross salary ₪ a month').fill('40000');
+  await equity.getByRole('combobox', { name: 'First offering year' }).selectOption('2022');
+  await planner.getByRole('tab', { name: 'Market' }).click();
+  const market = planner.getByRole('tabpanel', { name: 'Market' });
+  await market.getByLabel('Ticker 1').fill('aapl');
+  await market.getByRole('checkbox', { name: 'Add the Equity tab’s sales as deposits' }).check();
+  await market.getByRole('button', { name: 'Run', exact: true }).click();
+  const table = market.getByRole('table', { name: 'Deposits from the Equity tab' });
+  await table.waitFor({ timeout: 60_000 });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  await table.screenshot(shot('planner-market-equity'));
+});
+
 test('planner: the equity worlds', async ({ page }) => {
   test.setTimeout(120_000);
   await freshStart(page);

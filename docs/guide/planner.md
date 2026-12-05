@@ -92,6 +92,8 @@ every year.
     stocks are) add each lot's net on its sale day, the lots still held sold on the last trading day before the end,
     and the ESPP's refunds, as deposits; **Deposits from the Equity tab** lists them under the results. Withdraw
     starts from the plan with them; its worlds keep their amounts from history.
+
+    ![Deposits from the Equity tab: the lots' net on their days, a refund, and the lots sold before the end](img/planner-market-equity.png)
 - **Fees:** **Deposit fee %** (from each deposit), **Buy commission %**, **Sell commission %** (on the final sale and
   on the sales that pay fees), **Management fee % a year** (charged monthly as $1 - (1 - \mu)^{1/12}$ of the value)
   and **Account fee ₪ a month**. Fees are paid at each month's end by selling the same share of every lot.
@@ -307,6 +309,22 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
 Your employer's stock and your salary, for the employee equity plans, and the ESPP and the RSU over history, each
 alone or both taxed together. Kept in this browser.
 
+What each part answers, in the order you would use them:
+
+- **The year's tax:** what a shekel more of salary or of a sale's work income costs you this year (the marginal
+  rate).
+- **ESPP** and **RSU:** one plan over the stock's real history: what each lot bought or vested, what it left after
+  tax, and which sale rule did best. Start here to see a plan's mechanics.
+- **Together:** both plans' lots in one year's tax, when you have both.
+- **Worlds:** the future as a spread, not one history: holding the stock against selling each lot and buying the
+  index, and how much of your wealth sits in your employer's stock.
+- **The Market tab:** **Add the Equity tab's sales as deposits** turns the lots' net proceeds into deposits of the
+  Market plan, and from there into Withdraw.
+
+The tax rules are from secondary sources and not yet checked against the law (**Not verified**); each part links its
+learn page: [Income tax](learn:income-tax), [ESPP](learn:espp), [RSU](learn:rsu), [Section 102](learn:section-102)
+and [Simulated worlds](learn:simulated-worlds).
+
 - **The employer's stock:** **ESPP stock** and **RSU stock**, any symbol the app has (they may be the same one),
   applied on Enter or when the field is left; **Clear ESPP stock** and **Clear RSU stock** unset them. The watchlist
   row's menu does the same: **Set as the ESPP stock**, **Set as the RSU stock**, or **Clear the … stock** on the
@@ -332,6 +350,7 @@ Under the salary, **Both plans** holds what the plans share, and the **Plan** ta
   the same day as the lot, 25% on its gain in its currency at the sale day's rate. An ESPP lot's shekels are what it
   cost; an RSU lot's, its net if sold on the vest day.
 - **National Insurance and health on the work income:** on by default, against the year's ceilings.
+- How a sale splits into work income and capital, with examples: [Section 102](learn:section-102).
 
 ### The ESPP plan
 
@@ -366,6 +385,7 @@ runs by itself once the ESPP stock and the salary are set, a moment after the ty
 - Everything is in the stock's currency and turned into shekels at the sale day's rate (your choice, 2026-12-05).
   Dividends are not modelled: the prices are split-adjusted only. The tax rules are copied from their sources and not
   yet checked (**Not verified**).
+- The formulas and a worked example: [ESPP](learn:espp).
 
   ![The ESPP plan: the summary, the sale rules and the value](img/planner-equity-espp.png)
 
@@ -391,6 +411,7 @@ the lots sold in it. It runs once the RSU stock and the salary are set.
 - **The results:** as the ESPP's, without the contributions and the refunds: the summary, **Sale rules compared**,
   the value, **Lots** (a row per vest, with its grant) and **Years**. **Download CSV: RSU lots** and **Download CSV:
   RSU years** save the tables.
+- The formulas and a worked example: [RSU](learn:rsu).
 
   ![The RSU plan: its grants, the vesting and the results](img/planner-equity-rsu.png)
 
