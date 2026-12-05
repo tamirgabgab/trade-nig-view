@@ -143,7 +143,7 @@ describe('FilterCard (AG6)', () => {
     vi.stubGlobal('fetch', fetch);
     renderWithQuery(<FilterCard profile="swing" model="Swing — v2" zone="UTC" waiting={false} />);
     expect(
-      await screen.findByText(/^An edge: \+0\.420 % a trade against \+0\.110 %/),
+      await screen.findByText(/^An edge: \+0\.42% a trade against \+0\.11%/),
     ).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith(
       expect.stringContaining('/recommendations/swing/filter?model=Swing%20%E2%80%94%20v2'),
@@ -155,10 +155,10 @@ describe('FilterCard (AG6)', () => {
     expect(within(table).getByText('180 taken, 120 passed on')).toBeInTheDocument();
     const refits = screen.getByRole('table', { name: 'Refits' });
     expect(
-      within(refits).getByText('GAM (EPV 14.2, 9.1 effective parameters)'),
+      within(refits).getByText('GAM (EPV 14.20, 9.10 effective parameters)'),
     ).toBeInTheDocument();
     expect(within(refits).getByText('news, flow')).toBeInTheDocument();
-    expect(within(refits).getByText('Linear (EPV 9.5)')).toBeInTheDocument();
+    expect(within(refits).getByText('Linear (EPV 9.50)')).toBeInTheDocument();
     expect(
       screen.getByRole('img', { name: /Regime \(variance-ratio z\): its term/ }),
     ).toBeInTheDocument();

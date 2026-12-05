@@ -1,7 +1,7 @@
 import type { Luck } from '../api/research.ts';
 import { DistributionChart } from './DistributionChart.tsx';
 import f from './ForecastPanel.module.css';
-import { formatFraction } from './formatNumber.ts';
+import { format, formatFraction } from './formatNumber.ts';
 
 const BINS = 10;
 
@@ -20,18 +20,18 @@ export function LuckHistogram({ luck }: { luck: Luck }) {
     const i = Math.min(BINS - 1, Math.floor(((v - lo) / span) * BINS));
     counts[i] = (counts[i] ?? 0) + 1;
   }
-  const share = Math.round(luck.better_than * 100);
+  const share = formatFraction(luck.better_than);
 
   return (
     <div>
       <DistributionChart
         dist={{ edges, counts }}
-        label={`Total returns of ${String(luck.copies)} shuffled copies; this run, ${formatFraction(real)}, beat ${String(share)}% of them`}
+        label={`Total returns of ${format(luck.copies, 'count')} shuffled copies; this run, ${formatFraction(real)}, beat ${share} of them`}
         marker={{ at: real, label: 'this run' }}
       />
       <p className={f.note}>
-        This run beat {share}% of {luck.copies} shuffled copies ({luck.block_days}-day blocks of the
-        days it traded, in another order).
+        This run beat {share} of {format(luck.copies, 'count')} shuffled copies ({luck.block_days}
+        -day blocks of the days it traded, in another order).
       </p>
       <details>
         <summary>Copies by total return</summary>

@@ -476,7 +476,7 @@ describe('SyntheticSymbolDialog', () => {
     const preview = await within(dialog).findByRole('region', { name: 'Preview' });
     expect(within(preview).getByRole('img')).toBeInTheDocument();
     expect(within(preview).getByRole('row', { name: /Deepest drawdown/ })).toHaveTextContent(
-      '-45.2 %-61.7 %',
+      '−45.20%−61.70%',
     );
     await vi.waitFor(() => {
       const asked = calls.filter((c) => c.path === '/api/synthetic/shuffle/preview');

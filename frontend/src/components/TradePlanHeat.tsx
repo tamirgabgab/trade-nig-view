@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 
+import { format } from './formatNumber.ts';
 import styles from './TradePlanHeat.module.css';
 
 /**
@@ -57,7 +58,7 @@ export function TradePlanHeat({
                       } as CSSProperties)
                 }
               >
-                {v === null ? '—' : v.toFixed(2)}
+                {format(v, 'ratio')}
               </td>
             ))}
           </tr>

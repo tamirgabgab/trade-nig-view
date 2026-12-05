@@ -8,7 +8,7 @@ import { useStrategyStore } from '../store/strategyStore.ts';
 import styles from './BacktestPanel.module.css';
 import f from './ForecastPanel.module.css';
 import { formatBarTime } from './formatClock.ts';
-import { formatFraction } from './formatNumber.ts';
+import { format, formatFraction } from './formatNumber.ts';
 import { NumberField } from './NumberField.tsx';
 import { datesIn } from './calendar.ts';
 import fieldStyles from './Field.module.css';
@@ -161,11 +161,7 @@ export function ScreenerResults({ query, zone }: { query: ScreenQuery; zone: str
                   : `${x.last_entry.side}, ${String(x.last_entry.bars_ago)} bars ago`}
               </td>
               <td>{x.regime ?? '—'}</td>
-              <td>
-                {x.volatility_percentile === null || x.volatility_percentile === undefined
-                  ? '—'
-                  : x.volatility_percentile.toFixed(0)}
-              </td>
+              <td>{format(x.volatility_percentile, 'count')}</td>
               {query.forecast && <td>{formatFraction(x.p_up)}</td>}
             </tr>
           ))}

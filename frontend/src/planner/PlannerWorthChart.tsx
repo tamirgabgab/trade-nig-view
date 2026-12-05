@@ -96,6 +96,7 @@ export function PlannerWorthChart({
           <g key={name} className={line}>
             <polyline
               points={path
+                // eslint-disable-next-line no-restricted-syntax -- SVG coordinates, not displayed (ADR 0104)
                 .map((p) => `${px(dayOf(p.date)).toFixed(1)},${py(p.worth).toFixed(1)}`)
                 .join(' ')}
             >

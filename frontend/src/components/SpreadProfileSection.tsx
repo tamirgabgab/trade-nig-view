@@ -1,5 +1,6 @@
 import { type SpreadCell, useSpreadProfile } from '../api/spread.ts';
 import styles from './DataQualityPanel.module.css';
+import { format } from './formatNumber.ts';
 
 const OPEN_MINUTES = 9 * 60 + 30;
 
@@ -9,7 +10,7 @@ function slotTime(slot: number, utc: boolean): string {
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
-const fixed = (x: number | null) => (x === null ? '—' : x.toFixed(2));
+const fixed = (x: number | null) => format(x, 'number');
 
 interface Row {
   name: string;
@@ -38,7 +39,7 @@ function profileTable(label: string, first: string, rows: Row[]) {
             <td>{fixed(cell.quotedBps)}</td>
             <td>{fixed(cell.paidCents)}</td>
             <td>{fixed(cell.paidBps)}</td>
-            <td>{cell.n}</td>
+            <td>{format(cell.n, 'count')}</td>
           </tr>
         ))}
       </tbody>

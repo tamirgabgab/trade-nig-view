@@ -1,8 +1,8 @@
 import type { LeaderboardConfig } from '../api/leaderboard.ts';
+import { format } from './formatNumber.ts';
 
 /** A ratio with two decimals; none: a dash. */
-export const ratio = (v: number | null | undefined) =>
-  v === null || v === undefined ? '—' : v.toFixed(2);
+export const ratio = (v: number | null | undefined) => format(v, 'ratio');
 
 /** The same choices (a run with them resumes). */
 export const same = (a: LeaderboardConfig, b: LeaderboardConfig) =>

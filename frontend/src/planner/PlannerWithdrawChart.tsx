@@ -97,6 +97,7 @@ export function PlannerWithdrawChart({ rows, real, depleted, home }: PlannerWith
           const [, high] = extent([...all, 0], 0.06);
           const py = scale([0, high], [panel.top + panel.height, panel.top]);
           const at = (row: WithdrawRow, of: (r: WithdrawRow) => number) =>
+            // eslint-disable-next-line no-restricted-syntax -- SVG coordinates, not displayed (ADR 0104)
             `${px(row.month).toFixed(1)},${py(of(row)).toFixed(1)}`;
           const band = [
             ...shown.map((row) => at(row, panel.ceiling)),

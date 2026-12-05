@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 
+import { format as formatNumber } from '../components/formatNumber.ts';
 import { niceTicks, scale } from '../components/plotScale.ts';
 import styles from './Planner.module.css';
 import { PlannerField } from './PlannerField.tsx';
@@ -102,6 +103,7 @@ export function PlannerHistogram({ x, y, names, measure, format, step }: Planner
       aria-valuemax={hi}
       aria-valuenow={value}
       aria-valuetext={format(value)}
+      // eslint-disable-next-line no-restricted-syntax -- an SVG coordinate, not displayed (ADR 0104)
       transform={`translate(${px(clamp(value)).toFixed(1)} 0)`}
       onPointerDown={(event) => {
         dragged.current = null;
@@ -132,6 +134,7 @@ export function PlannerHistogram({ x, y, names, measure, format, step }: Planner
       ? `at ${format(a)} or above`
       : `between ${format(a)} and ${format(b)}`;
   // The fields show what their step can type: whole shekels, or hundredths of a percent.
+  // eslint-disable-next-line no-restricted-syntax -- an input's value (ADR 0104)
   const typed = (value: number) => Number(value.toFixed(step < 1 ? 2 : 0));
 
   return (
@@ -166,7 +169,7 @@ export function PlannerHistogram({ x, y, names, measure, format, step }: Planner
                     height={bar(count)}
                     rx={1}
                   >
-                    <title>{`${names[row] ?? ''}: ${String(count)} worlds ${span(index, from)}`}</title>
+                    <title>{`${names[row] ?? ''}: ${formatNumber(count, 'count')} worlds ${span(index, from)}`}</title>
                   </rect>
                 );
               })}

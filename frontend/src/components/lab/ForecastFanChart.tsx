@@ -33,14 +33,13 @@ export function ForecastFanChart({
     4,
   ]);
   const last = past.length - 1;
+  /** A point's SVG coordinates, to a tenth of a pixel (geometry, not display text). */
+  // eslint-disable-next-line no-restricted-syntax -- SVG coordinates, not display
+  const pt = (i: number, v: number) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`;
   const band = (lo: number, hi: number) => {
-    const upper = forecast.horizons.map(
-      (h, i) => `${x(last + i + 1).toFixed(1)},${y(q(h.close, hi)).toFixed(1)}`,
-    );
-    const lower = forecast.horizons
-      .map((h, i) => `${x(last + i + 1).toFixed(1)},${y(q(h.close, lo)).toFixed(1)}`)
-      .reverse();
-    const start = `${x(last).toFixed(1)},${y(forecast.lastClose).toFixed(1)}`;
+    const upper = forecast.horizons.map((h, i) => pt(last + i + 1, q(h.close, hi)));
+    const lower = forecast.horizons.map((h, i) => pt(last + i + 1, q(h.close, lo))).reverse();
+    const start = pt(last, forecast.lastClose);
     return [start, ...upper, ...lower].join(' ');
   };
   return (
@@ -61,25 +60,20 @@ export function ForecastFanChart({
       ).map(([lo, hi]) => (
         <polygon key={lo} className={styles.fanBand} points={band(lo, hi)} />
       ))}
-      <polyline
-        className={styles.fanHistory}
-        points={past.map((c, i) => `${x(i).toFixed(1)},${y(c).toFixed(1)}`).join(' ')}
-      />
+      <polyline className={styles.fanHistory} points={past.map((c, i) => pt(i, c)).join(' ')} />
       <polyline
         className={styles.fanMedian}
         points={[
-          `${x(last).toFixed(1)},${y(forecast.lastClose).toFixed(1)}`,
-          ...forecast.horizons.map(
-            (h, i) => `${x(last + i + 1).toFixed(1)},${y(q(h.close, 0.5)).toFixed(1)}`,
-          ),
+          pt(last, forecast.lastClose),
+          ...forecast.horizons.map((h, i) => pt(last + i + 1, q(h.close, 0.5))),
         ].join(' ')}
       />
       {outcomes.length > 0 && (
         <polyline
           className={styles.fanActual}
           points={[
-            `${x(last).toFixed(1)},${y(forecast.lastClose).toFixed(1)}`,
-            ...outcomes.map((o) => `${x(last + o.h).toFixed(1)},${y(o.actual).toFixed(1)}`),
+            pt(last, forecast.lastClose),
+            ...outcomes.map((o) => pt(last + o.h, o.actual)),
           ].join(' ')}
         />
       )}

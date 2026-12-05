@@ -164,7 +164,7 @@ describe('StrategyResearch', () => {
     expect(body).toMatchObject(QUERY);
     expect(body?.symbols.length).toBeGreaterThan(0); // the Default watchlist's symbols
     expect(view).toHaveTextContent('the template summary');
-    expect(within(view).getByRole('table', { name: 'By year' })).toHaveTextContent('2016-5.00%');
+    expect(within(view).getByRole('table', { name: 'By year' })).toHaveTextContent('2016−5.00%');
     expect(view).toHaveTextContent('Still profitable at the highest cost tried.');
     expect(view).toHaveTextContent('2 variations tried');
     expect(view).toHaveTextContent('1 did better than this run');
@@ -177,9 +177,9 @@ describe('StrategyResearch', () => {
     expect(terciles.map((r) => r.textContent)).toEqual([
       'TercileTradesAvg tradeOf the bars',
       'low45.00%34.00%',
-      'high8-1.00%33.00%',
+      'high8−1.00%33.00%',
     ]);
-    expect(within(view).getByRole('img')).toHaveAccessibleName(/beat 75% of them/);
+    expect(within(view).getByRole('img')).toHaveAccessibleName(/beat 75.00% of them/);
 
     await user.selectOptions(within(view).getByLabelText('Effort'), 'low');
     await user.click(within(view).getByRole('button', { name: 'Explain in words' }));
@@ -454,7 +454,7 @@ describe('LuckHistogram', () => {
     expect(rows).toHaveLength(10);
     expect(rows.reduce((a, b) => a + b, 0)).toBe(4);
     expect(screen.getByRole('img')).toHaveAccessibleName(
-      'Total returns of 4 shuffled copies; this run, 30.00%, beat 75% of them',
+      'Total returns of 4 shuffled copies; this run, 30.00%, beat 75.00% of them',
     );
     expect(screen.getByText('this run')).toBeInTheDocument();
   });

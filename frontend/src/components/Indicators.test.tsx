@@ -400,7 +400,7 @@ describe('indicators on the chart', () => {
     const pane = screen.getByRole('list', { name: 'OBV pane' });
     expect(pane.parentElement).toHaveStyle({ top: '320px' });
     await waitFor(() => {
-      expect(pane.querySelector('[data-output="obv"]')).toHaveTextContent('-13.65M');
+      expect(pane.querySelector('[data-output="obv"]')).toHaveTextContent('−13.65M');
     });
   });
 });

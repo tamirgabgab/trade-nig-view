@@ -1,11 +1,13 @@
 import { notYet, useBoardCalibration, type Calibration } from '../api/evaluation.ts';
 import type { ProfileId } from '../api/strategies.ts';
+import { formatDay } from '../components/calendar.ts';
+import { format } from '../components/formatNumber.ts';
 import styles from './Agents.module.css';
 
 function brier(c: Calibration): string {
   return (
     notYet(c.enough, 'independent outcomes') ??
-    `Brier ${(c.brier ?? 0).toFixed(3)} against ${(c.brier_base ?? 0).toFixed(3)} for the base rate (${String(c.n)} forecasts)`
+    `Brier ${format(c.brier ?? 0, 'stat')} against ${format(c.brier_base ?? 0, 'stat')} for the base rate (${String(c.n)} forecasts)`
   );
 }
 
@@ -24,12 +26,12 @@ export function BoardCalibrationLine({
   const c = useBoardCalibration(profile, model).data;
   if (c === undefined || c.model === null) return null;
   return (
-    <p className={styles.muted} aria-label="Forecast calibration">
+    <p className={styles.muted} aria-label="Forecast calibration" data-digits>
       Forecast calibration, {String(c.horizon)} bars ahead on its {String(c.symbols.length)} symbols
       ·{' '}
       {c.since === null
         ? 'no live account yet'
-        : `since its account started (${c.since}): ${brier(c.forward)}`}{' '}
+        : `since its account started (${formatDay(c.since)}): ${brier(c.forward)}`}{' '}
       · before: {brier(c.history)}
     </p>
   );

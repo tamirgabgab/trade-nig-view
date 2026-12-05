@@ -5,6 +5,7 @@ import { barSeconds } from '../chart/visibleRange.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useNewsStore } from '../store/newsStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
+import { formatDay } from './calendar.ts';
 import { Fold } from './Fold.tsx';
 import { formatBarTime } from './formatClock.ts';
 import panel from './ForecastPanel.module.css';
@@ -140,7 +141,7 @@ export function NewsPanel() {
         )}
       </section>
       <p className={`${panel.note} ${panel.section}`}>
-        {data !== undefined && data.since !== null && `Headlines since ${data.since}. `}
+        {data !== undefined && data.since !== null && `Headlines since ${formatDay(data.since)}. `}
         Counted per bar from past bars only (
         <LearnLink target="news">how they are counted</LearnLink>), with no sentiment. A research
         tool, not investment advice.

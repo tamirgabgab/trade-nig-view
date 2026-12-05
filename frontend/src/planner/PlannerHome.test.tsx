@@ -33,7 +33,7 @@ describe('PlannerHome', () => {
     await user.click(run);
 
     const cards = await screen.findByText('First payment', { selector: 'dt' });
-    expect(cards.parentElement).toHaveTextContent('₪3,636');
+    expect(cards.parentElement).toHaveTextContent('₪3,635.88');
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({
       purchase: { tax_brackets: TAX_PRESETS.purchase[1]?.brackets },
@@ -114,8 +114,8 @@ describe('PlannerHome', () => {
       );
     // Against the plan's own highest payment over the whole term (3,635.88).
     expect(rows.slice(1)).toEqual([
-      ['+1 point', '₪3,951', '+₪315', '₪7,500'],
-      ['+2 points', '₪4,326', '+₪690', '₪7,900'],
+      ['+1 point', '₪3,950.50', '+₪314.62', '₪7,500.00'],
+      ['+2 points', '₪4,325.55', '+₪689.67', '₪7,900.00'],
     ]);
   });
 

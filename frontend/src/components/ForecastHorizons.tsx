@@ -1,9 +1,7 @@
 import type { Forecast } from '../api/forecast.ts';
-import { formatPrice } from './formatNumber.ts';
+import { format, formatPrice } from './formatNumber.ts';
 import { atLevel } from './forecastOutcome.ts';
 import styles from './ForecastPanel.module.css';
-
-const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 
 /** One row per bar ahead: the median close, its 80 % interval, P(up) and the expected range. */
 export function ForecastHorizons({ forecast, decimals }: { forecast: Forecast; decimals: number }) {
@@ -28,8 +26,8 @@ export function ForecastHorizons({ forecast, decimals }: { forecast: Forecast; d
             <td>
               {q(h.close, 0.1)} – {q(h.close, 0.9)}
             </td>
-            <td>{pct(h.pUp)}</td>
-            <td>{pct(h.expectedRange)}</td>
+            <td>{format(h.pUp, 'fraction')}</td>
+            <td>{format(h.expectedRange, 'fraction')}</td>
           </tr>
         ))}
       </tbody>

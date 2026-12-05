@@ -1,4 +1,5 @@
 import { notYet, type Calibration } from '../api/evaluation.ts';
+import { format } from '../components/formatNumber.ts';
 import { ReliabilityChart } from '../components/ReliabilityChart.tsx';
 import styles from './Agents.module.css';
 
@@ -12,9 +13,9 @@ export function CalibrationCard({ title, c }: { title: string; c: Calibration })
         <p>{missing ?? 'Not enough yet'}</p>
       ) : (
         <>
-          <p>
-            Brier {c.brier.toFixed(3)} against {c.brier_base.toFixed(3)} for always the base rate (
-            {String(c.n)} forecasts; a bin under 10 is not drawn)
+          <p data-digits>
+            Brier {format(c.brier, 'stat')} against {format(c.brier_base, 'stat')} for always the
+            base rate ({String(c.n)} forecasts; a bin under 10 is not drawn)
           </p>
           <ReliabilityChart
             calibration={{

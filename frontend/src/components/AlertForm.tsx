@@ -43,7 +43,9 @@ interface Line {
   last: number | null;
 }
 
+/** A field's prefilled text (an input's value, not display text). */
 const rounded = (x: number | null | undefined, decimals: number) =>
+  // eslint-disable-next-line no-restricted-syntax -- an input's value keeps its tick (ADR 0104)
   x === null || x === undefined ? '' : String(Number(x.toFixed(decimals)));
 
 /**

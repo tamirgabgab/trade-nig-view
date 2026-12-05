@@ -1,4 +1,5 @@
 import type { Volatility } from '../api/volatility.ts';
+import { format } from './formatNumber.ts';
 import { extent, niceTicks, scale } from './plotScale.ts';
 import styles from './VolatilityCone.module.css';
 import { HORIZON_LABELS, volScale } from './volatilityFormat.ts';
@@ -15,6 +16,11 @@ const BANDS = [
   [1, 5, 0.16],
   [2, 4, 0.24],
 ] as const;
+
+/** An SVG point. */
+const pt = (px: number, py: number) =>
+  // eslint-disable-next-line no-restricted-syntax -- SVG geometry, not a displayed number
+  `${px.toFixed(1)},${py.toFixed(1)}`;
 
 /**
  * The volatility cone: per horizon (x, evenly spaced) the history's percentile bands of the
@@ -41,15 +47,13 @@ export function VolatilityCone({ v, annual }: { v: Volatility; annual: boolean }
     hs.length > 1 ? LEFT + ((W - LEFT - RIGHT) * i) / (hs.length - 1) : (LEFT + W - RIGHT) / 2;
   const line = (values: (number | null)[]) =>
     values
-      .map((val, i) => (val === null ? null : `${x(i).toFixed(1)},${y(val * k).toFixed(1)}`))
+      .map((val, i) => (val === null ? null : pt(x(i), y(val * k))))
       .filter((p) => p !== null)
       .join(' ');
   const polygon = (a: number, b: number) =>
     [
-      ...hs.map((h, i) => `${x(i).toFixed(1)},${y((h.percentiles[b] ?? 0) * k).toFixed(1)}`),
-      ...hs
-        .map((h, i) => `${x(i).toFixed(1)},${y((h.percentiles[a] ?? 0) * k).toFixed(1)}`)
-        .reverse(),
+      ...hs.map((h, i) => pt(x(i), y((h.percentiles[b] ?? 0) * k))),
+      ...hs.map((h, i) => pt(x(i), y((h.percentiles[a] ?? 0) * k))).reverse(),
     ].join(' ');
   const forecasts = hs.map((h) => h.forecast?.median ?? null);
   const unit = annual ? '% / year' : '% / bar';
@@ -65,7 +69,7 @@ export function VolatilityCone({ v, annual }: { v: Volatility; annual: boolean }
           <g key={t}>
             <line className={styles.grid} x1={LEFT} x2={W - RIGHT} y1={y(t)} y2={y(t)} />
             <text className={styles.tickEnd} x={LEFT - 4} y={y(t) + 3}>
-              {t.toFixed(t < 10 ? 1 : 0)}
+              {String(t) /* a round level niceTicks chose, shown as it is */}
             </text>
           </g>
         ))}
@@ -103,7 +107,7 @@ export function VolatilityCone({ v, annual }: { v: Volatility; annual: boolean }
               />
             )}
             <circle className={styles.now} cx={x(i)} cy={y(h.current * k)} r={3}>
-              <title>{`${HORIZON_LABELS[h.label] ?? h.label}: ${(h.current * k).toFixed(1)} ${unit}, rank ${h.rank.toFixed(0)}`}</title>
+              <title>{`${HORIZON_LABELS[h.label] ?? h.label}: ${format(h.current * k, 'number')} ${unit}, rank ${format(h.rank, 'count')}`}</title>
             </circle>
             <text className={styles.label} x={x(i)} y={H - 3}>
               {HORIZON_LABELS[h.label] ?? h.label}

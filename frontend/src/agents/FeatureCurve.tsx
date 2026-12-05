@@ -1,4 +1,5 @@
 import type { FilterCurve } from '../api/metaFilter.ts';
+import { format } from '../components/formatNumber.ts';
 import { scale } from '../components/plotScale.ts';
 import styles from './FeatureCurve.module.css';
 
@@ -8,7 +9,9 @@ const LEFT = 30;
 const BOTTOM = 14;
 const TOP = 4;
 
-const tick = (v: number) => v.toFixed(Math.abs(v) >= 10 ? 0 : 2);
+const tick = (v: number) => format(v, 'number');
+/** An SVG coordinate to a tenth of a unit (not a displayed number). */
+const at = (v: number) => String(Math.round(v * 10) / 10);
 
 /**
  * One feature's term in the filter's log-odds over its training values (AG6, ADR 0097): the
@@ -23,7 +26,7 @@ export function FeatureCurve({ curve: c }: { curve: FilterCurve }) {
   const hi = Math.max(0, ...upper);
   const x = scale([c.x[0] ?? 0, c.x[n - 1] ?? 1], [LEFT, W - 4]);
   const y = scale([lo, hi], [H - BOTTOM, TOP]);
-  const pt = (i: number, v: number) => `${x(c.x[i] ?? 0).toFixed(1)},${y(v).toFixed(1)}`;
+  const pt = (i: number, v: number) => `${at(x(c.x[i] ?? 0))},${at(y(v))}`;
   const line = c.effect.map((e, i) => `${i === 0 ? 'M' : 'L'}${pt(i, e)}`).join('');
   const band =
     upper.map((v, i) => `${i === 0 ? 'M' : 'L'}${pt(i, v)}`).join('') +
@@ -39,7 +42,7 @@ export function FeatureCurve({ curve: c }: { curve: FilterCurve }) {
         {c.slope != null && c.slope_sd != null && (
           <span className={styles.slope}>
             {' '}
-            · slope {c.slope.toFixed(2)} ± {c.slope_sd.toFixed(2)}
+            · slope {format(c.slope, 'ratio')} ± {format(c.slope_sd, 'ratio')}
           </span>
         )}
       </figcaption>

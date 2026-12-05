@@ -66,7 +66,7 @@ describe('range labels', () => {
     ]);
     expect(rangeLabel(drawing('date_range', [200, 190], times), 2, span)).toEqual(['23 bars, 23d']);
     expect(rangeLabel(drawing('date_price_range', [200, 190], times), 2, span)).toEqual([
-      '-10.00 (-5.00%)',
+      '−10.00 (−5.00%)',
       '23 bars, 23d, vol 1.25M',
     ]);
   });

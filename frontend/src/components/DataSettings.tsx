@@ -3,20 +3,13 @@ import { useState } from 'react';
 import { useBackUpNow, useBackups, type Backups } from '../api/backups.ts';
 import panel from './IndicatorSettingsPanel.module.css';
 import styles from './SettingsDialog.module.css';
+import { formatBarTime } from './formatClock.ts';
+import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 import { Button } from './Button.tsx';
 
-const when = (time: number) =>
-  new Date(time * 1000).toLocaleString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-
-function newest(backups: Backups, kind: 'app' | 'bars'): string {
+function newest(backups: Backups, kind: 'app' | 'bars', zone: string): string {
   const found = backups.backups.find((b) => b.kind === kind);
-  return found === undefined ? 'none yet' : when(found.time);
+  return found === undefined ? 'none yet' : formatBarTime(Math.floor(found.time / 60) * 60, zone);
 }
 
 /**
@@ -26,6 +19,7 @@ function newest(backups: Backups, kind: 'app' | 'bars'): string {
  */
 export function DataSettings() {
   const backups = useBackups();
+  const zone = useDisplayTimeZone();
   const backUpNow = useBackUpNow();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
@@ -44,9 +38,9 @@ export function DataSettings() {
       <legend className={panel.label}>Backups</legend>
       <dl className={styles.facts}>
         <dt>app.db</dt>
-        <dd>{newest(data, 'app')}</dd>
+        <dd>{newest(data, 'app', zone)}</dd>
         <dt>bars.db</dt>
-        <dd>{newest(data, 'bars')}</dd>
+        <dd>{newest(data, 'bars', zone)}</dd>
         <dt>Kept</dt>
         <dd>
           {count} {count === 1 ? 'backup' : 'backups'} in <code>{data.folder}</code>

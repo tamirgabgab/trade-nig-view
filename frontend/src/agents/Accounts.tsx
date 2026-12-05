@@ -5,6 +5,7 @@ import { useAccountActions, useAccounts, type Account } from '../api/accounts.ts
 import { errorText } from '../api/client.ts';
 import { PROFILE_IDS, useProfiles, type ProfileId } from '../api/strategies.ts';
 import { Button } from '../components/Button.tsx';
+import { formatDay } from '../components/calendar.ts';
 import { EmptyState } from '../components/EmptyState.tsx';
 import research from '../research/Research.module.css';
 import { useProfileStore } from '../store/profileStore.ts';
@@ -216,7 +217,7 @@ export function Accounts() {
                       setPicked(a.id);
                     }}
                   >
-                    {portfolio ? a.name : a.model} · from {a.start} ·{' '}
+                    {portfolio ? a.name : a.model} · from {formatDay(a.start)} ·{' '}
                     {a.profit != null ? shekels(a.profit, true) : 'no run'}
                   </button>
                 </li>

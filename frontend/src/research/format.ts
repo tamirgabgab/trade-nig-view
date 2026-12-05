@@ -1,19 +1,20 @@
-/** A fraction as a signed percent with one decimal (0.123 -> "+12.3%"); none -> "—". */
-export function signedPercent(value: number | null | undefined, digits = 1): string {
-  if (value === null || value === undefined) return '—';
-  const text = (value * 100).toFixed(digits);
-  // "-0.0" is zero: no sign.
-  return `${Number(text) > 0 ? '+' : ''}${Number(text) === 0 ? (0).toFixed(digits) : text}%`;
+import { format } from '../components/formatNumber.ts';
+
+/** A fraction as a signed percent (0.123 -> "+12.30%"); none -> "—". */
+export function signedPercent(value: number | null | undefined): string {
+  return format(value, 'fraction', { signed: true });
 }
 
-/** A difference of two returns in percentage points (0.021 -> "+2.1"). */
+/** A difference of two returns in percentage points (0.021 -> "+2.10"). */
 export function points(value: number | null | undefined): string {
-  return signedPercent(value).replace('%', '');
+  return format(value === null || value === undefined ? value : value * 100, 'number', {
+    signed: true,
+  });
 }
 
 const ARROW = { up: '↑', down: '↓', flat: '→' } as const;
 
-/** A trend as an arrow and its size: "↑ +3.1%"; the arrow says the direction without colour. */
+/** A trend as an arrow and its size: "↑ +3.10%"; the arrow says the direction without colour. */
 export function trendText(value: number | null, direction: keyof typeof ARROW | null): string {
   return direction === null ? '—' : `${ARROW[direction]} ${signedPercent(value)}`;
 }
@@ -30,10 +31,15 @@ export function yearsBack(iso: string, years: number): string {
  * none).
  * The cell's text keeps the text colour (styles/tokens.test.ts checks it on the strongest mix).
  */
-export function diverging(value: number | null, full: number, floor = 8): string | undefined {
+export function diverging(
+  value: number | null,
+  full: number,
+  floor = 8,
+  [pos, neg] = ['var(--color-up)', 'var(--color-down)'],
+): string | undefined {
   if (value === null || value === 0) return undefined;
   const share = Math.round(floor + (45 - floor) * Math.min(Math.abs(value) / full, 1));
-  const hue = value > 0 ? 'var(--color-up)' : 'var(--color-down)';
+  const hue = value > 0 ? pos : neg;
   return `color-mix(in srgb, ${hue} ${String(share)}%, var(--color-bg))`;
 }
 

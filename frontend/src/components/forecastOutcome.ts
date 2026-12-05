@@ -1,5 +1,6 @@
 import type { Bar } from '../api/bars.ts';
 import type { Forecast } from '../api/forecast.ts';
+import { format } from './formatNumber.ts';
 
 /** The quantile of `levels` at `level` (the backend's levels: 2.5, 10, 25, 50, 75, 90, 97.5 %). */
 export function atLevel(
@@ -67,7 +68,7 @@ export function forecastOutcomes(f: Forecast, bars: readonly Bar[]): Outcome[] {
   return out;
 }
 
-/** "3 of 5 bars: 1 inside 50 %, 2 inside 80 %, 3 inside 95 %; mean |error| 1.2 %". */
+/** "3 of 5 bars: 1 inside 50 %, 2 inside 80 %, 3 inside 95 %; mean |error| 1.20%". */
 export function outcomeSummary(outcomes: readonly Outcome[], k: number): string {
   if (outcomes.length === 0) return '';
   const inside = (width: number) =>
@@ -76,11 +77,11 @@ export function outcomeSummary(outcomes: readonly Outcome[], k: number): string 
   return (
     `${String(outcomes.length)} of ${String(k)} bars: ${String(inside(50))} inside 50 %, ` +
     `${String(inside(80))} inside 80 %, ${String(inside(95))} inside 95 %; ` +
-    `mean |error| ${(mean * 100).toFixed(2)} %`
+    `mean |error| ${format(mean, 'fraction')}`
   );
 }
 
-export const pct = (v: number) => `${(v * 100).toFixed(0)}%`;
+export const pct = (v: number) => format(v, 'fraction');
 
 /** What the PIT histogram says, in words: are the tails too heavy (too narrow) or too light (too
  *  wide), is the forecast biased? Two binomial standard errors count as a difference. */

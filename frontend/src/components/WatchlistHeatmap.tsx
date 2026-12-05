@@ -1,3 +1,4 @@
+import { format } from './formatNumber.ts';
 import styles from './WatchlistHeatmap.module.css';
 
 export interface HeatTile {
@@ -10,10 +11,11 @@ export interface HeatTile {
 /** A move this large (3 %) gets the strongest colour. */
 const FULL_MOVE = 3;
 
-/** A tile's colour: the up or down colour mixed into the surface by the size of the move. */
+/** A tile's colour: the up or down colour mixed into the surface by the size of the move, from 10%
+ *  to at most 40% (UX4: a strong day tints the tile, it does not paint it; the text stays readable). */
 function tileColor(changePct: number | null): string {
   if (changePct === null || changePct === 0) return 'var(--color-surface-raised)';
-  const share = Math.round(15 + 55 * Math.min(Math.abs(changePct) / FULL_MOVE, 1));
+  const share = Math.round(10 + 30 * Math.min(Math.abs(changePct) / FULL_MOVE, 1));
   const hue = changePct > 0 ? 'var(--color-up)' : 'var(--color-down)';
   return `color-mix(in srgb, ${hue} ${String(share)}%, var(--color-surface))`;
 }
@@ -47,9 +49,7 @@ export function WatchlistHeatmap({
           >
             <span className={styles.symbol}>{t.display}</span>
             <span className={styles.change}>
-              {t.changePct === null
-                ? '—'
-                : `${t.changePct > 0 ? '+' : ''}${t.changePct.toFixed(2)}%`}
+              {format(t.changePct, 'percent', { signed: true })}
             </span>
           </button>
         ))}

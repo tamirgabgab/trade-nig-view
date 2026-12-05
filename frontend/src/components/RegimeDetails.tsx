@@ -1,5 +1,6 @@
 import type { Regime, RegimeLabel } from '../api/regime.ts';
 import styles from './ForecastPanel.module.css';
+import { format } from './formatNumber.ts';
 import { f2, pct2 as pct, REGIME_LABELS as LABELS } from './formatStats.ts';
 
 const ORDER: readonly RegimeLabel[] = ['trend', 'random', 'reversion'];
@@ -27,8 +28,8 @@ export function RegimeDetails({ regime }: { regime: Regime }) {
           {LABELS[r.label]} over the last {r.window} bars
         </h3>
         <p className={styles.summary}>
-          Chow-Denning z = {f2(r.cd)}, bootstrap p = {r.pBootstrap.toFixed(3)} (normal{' '}
-          {r.pAsymptotic.toFixed(3)}).{' '}
+          Chow-Denning z = {f2(r.cd)}, bootstrap p = {format(r.pBootstrap, 'stat')} (normal{' '}
+          {format(r.pAsymptotic, 'stat')}).{' '}
           {r.label === 'random'
             ? 'No significant memory in the returns.'
             : r.label === 'trend'
@@ -115,7 +116,7 @@ export function RegimeDetails({ regime }: { regime: Regime }) {
                   const now = r.tint === label && r.highVolatility === high;
                   return (
                     <td key={String(high)} aria-current={now}>
-                      {cell === undefined ? '—' : `${(cell.share * 100).toFixed(0)}%`}
+                      {cell === undefined ? '—' : pct(cell.share)}
                       {now ? ' (now)' : ''}
                     </td>
                   );
@@ -156,7 +157,7 @@ export function RegimeDetails({ regime }: { regime: Regime }) {
                         title={
                           s === undefined
                             ? 'Fewer than two signals'
-                            : `n ${String(s.n)}, t ${f2(s.t)}, hit ${(s.hitRate * 100).toFixed(0)}%`
+                            : `n ${String(s.n)}, t ${f2(s.t)}, hit ${pct(s.hitRate)}`
                         }
                       >
                         {s === undefined ? '—' : pct(s.edge)}

@@ -1,5 +1,6 @@
 import type { RatesPoint } from '../api/planner.ts';
 import { datesIn } from '../components/calendar.ts';
+import { format } from '../components/formatNumber.ts';
 import { extent, niceTicks, scale } from '../components/plotScale.ts';
 import styles from './Planner.module.css';
 import { useChartWidth } from './useChartWidth.ts';
@@ -12,18 +13,20 @@ const AXIS = 24;
 const DAY_MS = 86_400_000;
 
 const dayOf = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / DAY_MS;
+// eslint-disable-next-line no-restricted-syntax -- SVG coordinates, not displayed (ADR 0104)
+const point = (x: number, y: number) => `${x.toFixed(1)},${y.toFixed(1)}`;
 
 /** What a chart draws: the scenario's value and history's of each point. */
 const SERIES = {
   rate: {
     title: 'Bank of Israel rate %',
     of: (p: RatesPoint): [number, number | null] => [p.rate_pct, p.history_rate_pct],
-    text: (v: number) => `${v.toFixed(2)}%`,
+    text: (v: number) => format(v, 'percent'),
   },
   cpi: {
     title: 'CPI, 100 on the first day',
     of: (p: RatesPoint): [number, number | null] => [p.cpi, p.history_cpi],
-    text: (v: number) => v.toFixed(1),
+    text: (v: number) => format(v, 'number'),
   },
 };
 
@@ -58,11 +61,8 @@ export function PlannerRatesChart({
         const next = known[i + 1];
         // A rate holds until the next month: a step; the CPI moves along the month: a line.
         return series === 'rate' && next !== undefined
-          ? [
-              `${x.toFixed(1)},${y.toFixed(1)}`,
-              `${px(dayOf(next.date)).toFixed(1)},${y.toFixed(1)}`,
-            ]
-          : [`${x.toFixed(1)},${y.toFixed(1)}`];
+          ? [point(x, y), point(px(dayOf(next.date)), y)]
+          : [point(x, y)];
       })
       .join(' ');
   };
@@ -88,7 +88,7 @@ export function PlannerRatesChart({
             <g key={value} className={styles.grid}>
               <line x1={LEFT} x2={W - RIGHT} y1={py(value)} y2={py(value)} />
               <text className={styles.axisTick} x={LEFT} y={py(value) - 4}>
-                {value}
+                {format(value, 'number')}
               </text>
             </g>
           ))}

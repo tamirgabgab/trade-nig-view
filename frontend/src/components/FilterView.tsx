@@ -9,6 +9,7 @@ import {
 import { useFilterResponse, type OutputResponse } from '../api/learn.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
 import styles from './FilterView.module.css';
+import { format } from './formatNumber.ts';
 import { ResponsePlot, type PlotSeries } from './ResponsePlot.tsx';
 import { NumberInput } from './NumberInput.tsx';
 import { Button } from './Button.tsx';
@@ -31,13 +32,6 @@ interface Measured {
   out: OutputResponse;
 }
 
-function fixed(value: number | null, digits: number): string {
-  if (value === null || !Number.isFinite(value)) return '—';
-  const text = value.toFixed(digits);
-  // A tiny negative rounds to "-0.00": show it as zero.
-  return Number(text) === 0 ? (0).toFixed(digits) : text;
-}
-
 /** How far the step response rises above its final value, in % of it; null for a band-pass
  *  output (MACD), whose step settles at 0 (its measured DC gain is a rounding residue). */
 function overshoot(out: OutputResponse): number | null {
@@ -45,8 +39,6 @@ function overshoot(out: OutputResponse): number | null {
   if (Math.abs(final) < 1e-9) return null;
   return Math.max(0, (Math.max(...out.step) - final) / Math.abs(final)) * 100;
 }
-
-const percent = (value: number | null) => (value === null ? '—' : `${fixed(value, 1)} %`);
 
 /** Single-line moving averages another average can be compared with. */
 function comparable(specs: readonly IndicatorInfo[], current: string): IndicatorInfo[] {
@@ -265,31 +257,31 @@ export function FilterView({ spec, params, output }: FilterViewProps) {
           <tr>
             <th scope="row">Lag (bars)</th>
             {items.map((m) => (
-              <td key={m.label}>{fixed(m.out.lag, 2)}</td>
+              <td key={m.label}>{format(m.out.lag, 'number')}</td>
             ))}
           </tr>
           <tr>
             <th scope="row">Noise (NRF)</th>
             {items.map((m) => (
-              <td key={m.label}>{fixed(m.out.nrf, 3)}</td>
+              <td key={m.label}>{format(m.out.nrf, 'number')}</td>
             ))}
           </tr>
           <tr>
             <th scope="row">Lag on a trend (bars)</th>
             {items.map((m) => (
-              <td key={m.label}>{fixed(m.out.rampLag, 2)}</td>
+              <td key={m.label}>{format(m.out.rampLag, 'number')}</td>
             ))}
           </tr>
           <tr>
             <th scope="row">DC gain</th>
             {items.map((m) => (
-              <td key={m.label}>{fixed(m.out.dcGain, 3)}</td>
+              <td key={m.label}>{format(m.out.dcGain, 'number')}</td>
             ))}
           </tr>
           <tr>
             <th scope="row">Step overshoot</th>
             {items.map((m) => (
-              <td key={m.label}>{percent(overshoot(m.out))}</td>
+              <td key={m.label}>{format(overshoot(m.out), 'percent')}</td>
             ))}
           </tr>
         </tbody>
@@ -307,7 +299,7 @@ export function FilterView({ spec, params, output }: FilterViewProps) {
           xLabel="bars after the impulse"
           series={series(linear, (o) => byBar(o.impulse))}
           stems={taps <= MAX_STEMS}
-          formatY={(v) => v.toFixed(4)}
+          formatY={(v) => format(v, 'number')}
         />
       )}
       <ResponsePlot
@@ -315,7 +307,7 @@ export function FilterView({ spec, params, output }: FilterViewProps) {
         xLabel="bars after the step"
         series={series(items, (o) => byBar(o.step))}
         reference={selected.dcGain ?? 1}
-        formatY={(v) => v.toFixed(3)}
+        formatY={(v) => format(v, 'number')}
       />
       {linear.length > 0 && (
         <>
@@ -326,14 +318,14 @@ export function FilterView({ spec, params, output }: FilterViewProps) {
             periodAxis
             yDomain={DB_RANGE}
             reference={0}
-            formatY={(v) => `${v.toFixed(1)} dB`}
+            formatY={(v) => `${format(v, 'number')} dB`}
           />
           <ResponsePlot
             title="Group delay by cycle length"
             xLabel="period (bars)"
             series={series(linear, (o) => byPeriod(o, 'groupDelay'))}
             periodAxis
-            formatY={(v) => `${v.toFixed(2)} bars`}
+            formatY={(v) => `${format(v, 'number')} bars`}
           />
         </>
       )}

@@ -363,7 +363,7 @@ describe('Leaderboard', () => {
     await user.click(screen.getByRole('button', { name: 'weekly_cross, long only' }));
     const detail = screen.getByLabelText('Details of weekly_cross, long only');
     expect(detail).toHaveTextContent('The last window chose SMA, weeks 40.');
-    expect(detail).toHaveTextContent('worst drawdown -20.00%');
+    expect(detail).toHaveTextContent('worst drawdown −20.00%');
     expect(within(detail).getByRole('row', { name: /SPY/ })).toHaveAttribute(
       'title',
       'Out of sample 04/01/2010 to 30/12/2016, 120 trials',

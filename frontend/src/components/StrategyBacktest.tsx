@@ -17,7 +17,7 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { DateField } from './DateField.tsx';
 import f from './ForecastPanel.module.css';
-import { formatFraction, formatPrice } from './formatNumber.ts';
+import { format, formatFraction } from './formatNumber.ts';
 import { MetricsTable } from './MetricsTable.tsx';
 import { useChartCurrency } from './useChartCurrency.ts';
 import { NumberField } from './NumberField.tsx';
@@ -256,7 +256,7 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
           <p className={f.note}>
             Hindsight ceiling (reversals and conflicts decided with the future: not achievable): net
             annual return {pct(data.hindsight.cagr)}, net profit{' '}
-            {formatPrice(data.hindsight.netProfit, 0)}.
+            {format(data.hindsight.netProfit, 'money', { signed: true })}.
           </p>
           <p className={f.note}>
             {d.opposite} opposite entries in a position (reversed {d.reversed}, closed {d.closed},

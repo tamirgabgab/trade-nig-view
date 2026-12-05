@@ -1,5 +1,6 @@
 import { useId, useState, type KeyboardEvent, type PointerEvent } from 'react';
 
+import { format } from './formatNumber.ts';
 import { extent, nearestIndex, niceTicks, PERIOD_TICKS, scale } from './plotScale.ts';
 import styles from './ResponsePlot.module.css';
 
@@ -37,9 +38,13 @@ const Y0 = H - M.bottom;
 const Y1 = M.top;
 const STEM_OFFSET = 2.5;
 
+/** An axis tick: a round level `niceTicks` chose, shown as it is (0.005, 2, 1,000). */
 function formatTick(value: number): string {
-  return Math.abs(value) >= 1000 ? value.toExponential(0) : String(Number(value.toPrecision(3)));
+  return Number.isInteger(value) ? format(value, 'count') : String(value);
 }
+
+/** The x under the crosshair: a bar or a period (whole), or a computed x. */
+const formatX = (value: number) => format(value, Number.isInteger(value) ? 'count' : 'number');
 
 /** A small SVG line (or stem) plot with a crosshair readout on hover and arrow keys. */
 export function ResponsePlot({
@@ -83,6 +88,7 @@ export function ResponsePlot({
         pen = false;
         return;
       }
+      // eslint-disable-next-line no-restricted-syntax -- SVG path geometry, not a displayed number
       d += `${pen ? 'L' : 'M'}${sx(x).toFixed(1)},${clampY(y).toFixed(1)}`;
       pen = true;
     });
@@ -204,7 +210,7 @@ export function ResponsePlot({
             role="status"
           >
             <div className={styles.tooltipX}>
-              {xLabel} {formatTick(activeX)}
+              {xLabel} {formatX(activeX)}
             </div>
             {readout.map(({ s, value }) => (
               <div key={s.key} className={styles.tooltipRow}>

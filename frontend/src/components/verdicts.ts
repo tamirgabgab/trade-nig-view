@@ -4,8 +4,8 @@ import type { Regime } from '../api/regime.ts';
 import type { Risk } from '../api/risk.ts';
 import type { TradePlan } from '../api/tradePlan.ts';
 import type { Volatility } from '../api/volatility.ts';
-import { formatPrice } from './formatNumber.ts';
-import { f2, pct1, pct2, REGIME_LABELS, rMultiple, whole } from './formatStats.ts';
+import { format, formatPrice } from './formatNumber.ts';
+import { f2, pct2, REGIME_LABELS, rMultiple, whole } from './formatStats.ts';
 import { riskHorizonLabel, type RiskView } from './riskView.ts';
 import { atLevel } from './forecastOutcome.ts';
 import { expansionEvidence, HORIZON_LABELS, pct0, volScale } from './volatilityFormat.ts';
@@ -30,7 +30,7 @@ export interface Verdict {
 
 const ALPHA = 0.05;
 // Three decimals beside a 0.05 test, so a p just under or over it reads as such.
-const p3 = (x: number | null) => (x === null || !Number.isFinite(x) ? '—' : x.toFixed(3));
+const p3 = (x: number | null) => format(x, 'stat');
 
 /**
  * Regime: the first word from `label` (the bootstrap test at 5 %), the second from
@@ -53,7 +53,7 @@ export function regimeVerdict(r: Regime): Verdict {
   return {
     badge: `${REGIME_LABELS[r.label]}${mood}`,
     alert: false,
-    key: `p = ${r.pBootstrap.toFixed(3)}`,
+    key: `p = ${p3(r.pBootstrap)}`,
     keyNote: `bootstrap, ${String(r.window)} bars`,
     caption: caption + tint,
     facts: [
@@ -84,15 +84,15 @@ export function forecastVerdict(f: Forecast, decimals: number): Verdict | null {
     badge:
       diff === null
         ? 'Not validated at this horizon'
-        : `Loss vs naive ${diff > 0 ? '+' : ''}${(diff * 100).toFixed(1)}% · not tested`,
+        : `Loss vs naive ${format(diff, 'fraction', { signed: true })} · not tested`,
     alert: false,
     key: q(0.5),
     keyNote: `median close in ${String(h.h)} ${h.h === 1 ? 'bar' : 'bars'}`,
-    caption: `80 %: ${q(0.1)} – ${q(0.9)} · P(up) ${pct1(h.pUp)}`,
+    caption: `80 %: ${q(0.1)} – ${q(0.9)} · P(up) ${pct2(h.pUp)}`,
     facts:
       own === undefined
         ? []
-        : [['Out of sample', `${String(own.n)} forecasts, each from its own past`]],
+        : [['Out of sample', `${format(own.n, 'count')} forecasts, each from its own past`]],
   };
 }
 
@@ -136,7 +136,10 @@ export function riskVerdict(r: Risk, view: RiskView, position: number | null): V
       b === undefined
         ? []
         : [
-            ['Breaches (next bar)', `${String(b.breaches)} / ${b.expected.toFixed(0)}`],
+            [
+              'Breaches (next bar)',
+              `${format(b.breaches, 'count')} / ${format(b.expected, 'number')}`,
+            ],
             ['Rate p · cluster p · ES p', ps.map(p3).join(' · ')],
           ],
   };
@@ -168,7 +171,7 @@ export function volatilityVerdict(
       : Number.isFinite(main.rank)
         ? { rank: main.rank, threshold: null, label: 'Rank in the history' }
         : null;
-  const ci = (x: number | null) => (x === null ? '—' : (x * k).toFixed(0));
+  const ci = (x: number | null) => format(x === null ? null : x * k, 'number');
   const evidence = expansionEvidence(s);
   const horizon = HORIZON_LABELS[v.main]?.toLowerCase() ?? v.main;
   return {
@@ -178,12 +181,12 @@ export function volatilityVerdict(
           ? 'In a squeeze'
           : gauge === null
             ? 'No rank'
-            : `Rank ${gauge.rank.toFixed(0)} of 100 · ${gauge.threshold === null ? 'history' : 'last year'}`,
+            : `Rank ${format(gauge.rank, 'count')} of 100 · ${gauge.threshold === null ? 'history' : 'last year'}`,
       alert: false,
-      key: `${(main.current * k).toFixed(1)}%`,
+      key: format(main.current * k, 'percent'),
       keyNote: `${annual ? 'a year' : 'a bar'}, over a ${horizon}`,
       caption: `95 %: ${ci(main.ci[0])}–${ci(main.ci[1])}%${
-        Number.isFinite(main.rank) ? ` · rank in the history ${main.rank.toFixed(0)}` : ''
+        Number.isFinite(main.rank) ? ` · rank in the history ${format(main.rank, 'count')}` : ''
       }`,
       facts:
         s === null || evidence === null
@@ -217,25 +220,25 @@ export function tradePlanVerdict(plan: TradePlan): Verdict {
     badge: noEdge ? `${side} · no edge` : side,
     alert: false,
     key: rMultiple(s.evR),
-    keyNote: `expected (${pct1(s.evReturn)}), ${String(s.paths)} past paths`,
-    caption: `No interval on the mean. Target first ${pct1(s.pTarget)} (${pct1(
+    keyNote: `expected (${pct2(s.evReturn)}), ${format(s.paths, 'count')} past paths`,
+    caption: `No interval on the mean. Target first ${pct2(s.pTarget)} (${pct2(
       s.pTargetBounds[0],
-    )}–${pct1(s.pTargetBounds[1])} by the order inside a bar), stop first ${pct1(s.pStop)}.`,
+    )}–${pct2(s.pTargetBounds[1])} by the order inside a bar), stop first ${pct2(s.pStop)}.`,
     facts:
       plan.calibration === null
-        ? [['Entry filled', pct1(s.pFill)]]
+        ? [['Entry filled', pct2(s.pFill)]]
         : [
-            ['Entry filled', pct1(s.pFill)],
+            ['Entry filled', pct2(s.pFill)],
             [
               'Calibration (Brier)',
-              `${plan.calibration.brier.toFixed(3)} vs ${plan.calibration.brierBase.toFixed(3)} base`,
+              `${format(plan.calibration.brier, 'stat')} vs ${format(plan.calibration.brierBase, 'stat')} base`,
             ],
           ],
   };
 }
 
 /** "+0.12%": a signed excess return. */
-const signed = (x: number | null) => (x !== null && x > 0 ? `+${pct2(x)}` : pct2(x));
+const signed = (x: number | null) => format(x, 'fraction', { signed: true });
 
 /**
  * News (E9): the day after an unusual news day (known only at its close), the events' mean
@@ -280,13 +283,13 @@ export function newsVerdict(s: NewsStudy): Verdict | null {
   return {
     badge,
     alert: false,
-    key: `${pct1(size)} vs ${pct1(other)}`,
+    key: `${pct2(size)} vs ${pct2(other)}`,
     keyNote: `the next day's |move|${s.benchmark === null ? '' : ` over ${s.benchmark}`}, after unusual news vs other days`,
     caption,
     facts: [
-      ['95 % interval', tested ? `${pct1(lo)}–${pct1(hi)} (${times})` : '—'],
+      ['95 % interval', tested ? `${pct2(lo)}–${pct2(hi)} (${times})` : '—'],
       ['Direction', `${signed(drift)} (${direction})`],
-      ['Events', `${whole(n)} of ${whole(s.unusualDays)} unusual days`],
+      ['Events', `${format(n, 'count')} of ${format(s.unusualDays, 'count')} unusual days`],
     ],
   };
 }

@@ -10,6 +10,7 @@ import { PlannerSelect } from './PlannerSelect.tsx';
 import { PlannerTable, type PlannerColumn } from './PlannerTable.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
 import { datesIn } from '../components/calendar.ts';
+import { format } from '../components/formatNumber.ts';
 
 type Measure = 'wealth_real' | 'wealth' | 'xirr_real' | 'xirr';
 const MEASURES: readonly (readonly [Measure, string])[] = [
@@ -37,8 +38,6 @@ const SAMPLES = [
   'x_xirr_real',
   'y_xirr_real',
 ] as const satisfies readonly (keyof SimulationResult['samples'])[];
-const share = (value: number | null) => (value === null ? '—' : percent(value));
-const ratio = (value: number | null) => (value === null ? '—' : value.toFixed(2));
 
 type Row = [label: string, cell: (risk: OptionRisk) => string, note?: string];
 const ROWS: Row[] = [
@@ -55,14 +54,14 @@ const ROWS: Row[] = [
     'The sure real end value worth as much as this spread',
   ],
   ['Ends with nothing or a debt', (r) => percent(r.ruin)],
-  ['Apartment below its loan at some point', (r) => share(r.negative_equity)],
-  ['A payment above the share of income', (r) => share(r.stress)],
-  ['Worst payment over income, median', (r) => share(r.stress_median)],
-  ['Time the account is below its deposits', (r) => share(r.under_water)],
+  ['Apartment below its loan at some point', (r) => percent(r.negative_equity)],
+  ['A payment above the share of income', (r) => percent(r.stress)],
+  ['Worst payment over income, median', (r) => percent(r.stress_median)],
+  ['Time the account is below its deposits', (r) => percent(r.under_water)],
   ['Max drawdown, median', (r) => percent(r.drawdown_median)],
   ['Max drawdown, 95% percentile', (r) => percent(r.drawdown_p95)],
-  ['Sharpe of the yearly returns', (r) => ratio(r.sharpe)],
-  ['Sortino of the yearly returns', (r) => ratio(r.sortino)],
+  ['Sharpe of the yearly returns', (r) => format(r.sharpe, 'ratio')],
+  ['Sortino of the yearly returns', (r) => format(r.sortino, 'ratio')],
 ];
 
 /** A simulation: who wins, how each option is spread, and the risks on the way. */
@@ -100,12 +99,12 @@ export function PlannerSimulation({
   if (history) {
     cards.push([
       'History resampled',
-      `${String(history.months)} months`,
+      `${format(history.months, 'count')} months`,
       `${datesIn(history.first)} to ${datesIn(history.last)}`,
     ]);
     cards.push([
       'Independent terms in it, about',
-      history.effective.toFixed(1),
+      format(history.effective, 'number'),
       'The worlds are many, but they are cut from this much history',
     ]);
   }
@@ -121,7 +120,7 @@ export function PlannerSimulation({
   return (
     <>
       <h2 className={styles.heading}>
-        Simulation: {result.runs.toLocaleString('en-US')} worlds,{' '}
+        Simulation: {format(result.runs, 'count')} worlds,{' '}
         {result.method === 'bootstrap' ? 'block bootstrap' : 'Monte Carlo'}
       </h2>
       <PlannerCards cards={cards} />
@@ -153,7 +152,7 @@ export function PlannerSimulation({
         y={shown(samples[`y_${measure}`])}
         names={names}
         measure={(MEASURES.find(([id]) => id === measure)?.[1] ?? '').toLowerCase()}
-        format={returns ? (v) => `${v.toFixed(1)}%` : shekels}
+        format={returns ? (v) => format(v, 'percent') : shekels}
         step={returns ? 0.1 : 1000}
       />
       <p className={styles.note}>
@@ -165,7 +164,7 @@ export function PlannerSimulation({
       <PlannerTable
         label="Split"
         columns={[
-          [`Share in ${inline(x)}`, (row) => `${String(Math.round(row.weight * 100))}%`],
+          [`Share in ${inline(x)}`, (row) => percent(row.weight)],
           ['Median end value, real', (row) => shekels(row.p50)],
           ['5% percentile', (row) => shekels(row.p5)],
           ['CVaR 5%', (row) => shekels(row.cvar5)],

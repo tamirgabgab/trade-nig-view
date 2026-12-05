@@ -10,6 +10,7 @@ import {
 import { errorText } from '../api/client.ts';
 import { useProfiles } from '../api/strategies.ts';
 import { formatBarTime } from '../components/formatClock.ts';
+import { format } from '../components/formatNumber.ts';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
@@ -47,11 +48,9 @@ const VERDICT: Record<Reconciliation['limits'][number]['verdict'], string> = {
   not_checked: 'Not checked',
 };
 
-/** bps with one decimal; signed for a shortfall (positive: the market was worse). */
+/** bps; signed for a shortfall (positive: the market was worse), else its size. */
 function bps(value: number | null | undefined, sign = false): string {
-  if (value == null) return '—';
-  const text = `${Math.abs(value).toFixed(1)} bps`;
-  return sign && value !== 0 ? `${value > 0 ? '+' : '−'}${text}` : text;
+  return format(value != null && !sign ? Math.abs(value) : value, 'bps', { signed: sign });
 }
 
 function decision(row: JournalRow | null | undefined): string {

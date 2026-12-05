@@ -17,15 +17,16 @@ describe('formatClock', () => {
 describe('formatBarTime', () => {
   it('shows the seconds of a bar off the minute', () => {
     const at = Date.UTC(2026, 10, 20, 14, 30, 5) / 1000;
-    expect(formatBarTime(at, 'UTC')).toBe('Fri 20 Nov 2026 14:30:05');
-    expect(formatBarTime(at - 5, 'UTC')).toBe('Fri 20 Nov 2026 14:30');
+    expect(formatBarTime(at, 'UTC')).toBe('20/11/2026 14:30:05');
+    expect(formatBarTime(at, 'UTC', true)).toBe('Fri 20 Nov 2026 14:30:05');
+    expect(formatBarTime(at - 5, 'UTC')).toBe('20/11/2026 14:30');
   });
 
   it('shows a daily bar as its date and an intraday bar in the display time zone', () => {
-    expect(formatBarTime('2026-11-20', 'Asia/Jerusalem')).toBe('Fri 20 Nov 2026');
+    expect(formatBarTime('2026-11-20', 'Asia/Jerusalem')).toBe('20/11/2026');
     // 14:30 UTC is 16:30 in Israel in winter.
     expect(formatBarTime(Date.UTC(2026, 10, 20, 14, 30) / 1000, 'Asia/Jerusalem')).toBe(
-      'Fri 20 Nov 2026 16:30',
+      '20/11/2026 16:30',
     );
   });
 });

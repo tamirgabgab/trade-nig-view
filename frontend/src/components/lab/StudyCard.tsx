@@ -1,11 +1,12 @@
 import type { Study } from '../../api/lab.ts';
+import { format } from '../formatNumber.ts';
 import styles from './Lab.module.css';
 import { logToPercent } from './labModel.ts';
 import { StudyHistogram } from './StudyHistogram.tsx';
 
-const pct = (r: number | null, digits = 2) =>
-  r === null ? '—' : `${logToPercent(r) >= 0 ? '+' : ''}${logToPercent(r).toFixed(digits)} %`;
-const share = (v: number | null) => (v === null ? '—' : `${(v * 100).toFixed(0)} %`);
+/** A log return as a signed percent change. */
+const pct = (r: number | null) =>
+  format(r === null ? null : logToPercent(r), 'percent', { signed: true });
 
 /**
  * An event study's result: what followed the signal vs what follows any bar, the edge with its
@@ -36,23 +37,23 @@ export function StudyCard({ study }: { study: Study }) {
         <tbody>
           <tr>
             <th scope="row">After the signal</th>
-            <td>{study.events.n}</td>
+            <td>{format(study.events.n, 'count')}</td>
             <td>{pct(study.events.mean)}</td>
             <td>{pct(study.events.median)}</td>
-            <td>{share(study.events.hitRate)}</td>
+            <td>{format(study.events.hitRate, 'fraction')}</td>
           </tr>
           <tr>
             <th scope="row">Any bar</th>
-            <td>{study.baseline.n}</td>
+            <td>{format(study.baseline.n, 'count')}</td>
             <td>{pct(study.baseline.mean)}</td>
             <td>{pct(study.baseline.median)}</td>
-            <td>{share(study.baseline.hitRate)}</td>
+            <td>{format(study.baseline.hitRate, 'fraction')}</td>
           </tr>
         </tbody>
       </table>
       <p className={styles.edge}>
         Edge {pct(study.edge)} · 95 % interval [{pct(lo)}, {pct(hi)}] · t ={' '}
-        {study.tStat === null ? '—' : study.tStat.toFixed(2)}
+        {format(study.tStat, 'ratio')}
       </p>
       <p className={styles.verdict} data-decided={decided || undefined}>
         {verdict}

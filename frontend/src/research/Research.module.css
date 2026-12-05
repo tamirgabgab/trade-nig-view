@@ -52,10 +52,10 @@
   color: var(--color-warning, var(--color-down));
 }
 
-/* Returns by sector and period. */
+/* Returns by sector and period (UX5: up to 1600 px, not 1100). */
 .table {
   width: 100%;
-  max-width: 1100px;
+  max-width: 1600px;
   border-collapse: separate;
   border-spacing: 2px;
   font-size: var(--font-size-sm);
@@ -129,7 +129,7 @@
 
 /* The relative strength chart. */
 .figure {
-  max-width: 1100px;
+  max-width: 1600px;
   margin: var(--space-3) 0 0;
 }
 
@@ -247,6 +247,18 @@
   border-radius: var(--radius-sm);
   color: var(--color-text-strong);
   text-align: center;
+}
+
+/* Wide windows: larger cells (UX5: the matrix no longer a corner of the page). */
+@media (min-width: 1600px) {
+  .matrix {
+    font-size: var(--font-size-lg);
+  }
+
+  .matrix td {
+    min-width: 92px;
+    height: 56px;
+  }
 }
 
 .matrix .link {
@@ -491,6 +503,19 @@
     color-mix(in srgb, var(--color-down) 45%, var(--color-bg)),
     var(--color-bg),
     color-mix(in srgb, var(--color-up) 45%, var(--color-bg))
+  );
+}
+
+.corrScale {
+  flex: 1;
+  height: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--color-corr-neg) 45%, var(--color-bg)),
+    var(--color-bg),
+    color-mix(in srgb, var(--color-corr-pos) 45%, var(--color-bg))
   );
 }
 

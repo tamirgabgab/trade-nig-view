@@ -32,12 +32,11 @@ const TOP = 6;
 const AXIS = 22;
 const SIDE = 10;
 const effect = (move: Move) => Math.max(Math.abs(move.down ?? 0), Math.abs(move.up ?? 0));
-const signed = (value: number | null) => (value === null ? '—' : signedShekels(value));
 
 const COLUMNS: PlannerColumn<Move>[] = [
   ['Input', (move) => `${INPUTS[move.input]}, ${unit(move)}`],
-  ['Moved down', (move) => signed(move.down)],
-  ['Moved up', (move) => signed(move.up)],
+  ['Moved down', (move) => signedShekels(move.down)],
+  ['Moved up', (move) => signedShekels(move.up)],
 ];
 
 interface PlannerTornadoProps {

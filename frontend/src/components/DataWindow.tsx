@@ -35,7 +35,7 @@ export function DataWindow() {
 
   return (
     <div className={styles.window}>
-      <p className={styles.time}>{formatBarTime(values.time, zone)}</p>
+      <p className={styles.time}>{formatBarTime(values.time, zone, true)}</p>
       <dl className={styles.list}>
         {rows.map(([label, value]) => (
           <div key={label} className={styles.row}>

@@ -155,7 +155,7 @@ describe.each(THEMES.flatMap((t) => ACCENTS.map((a) => [t, a])))('%s theme, %s a
   });
 
   it('text keeps 4.5:1 on the strongest cell of a diverging scale (returns, correlation, map)', () => {
-    for (const hue of ['--color-up', '--color-down']) {
+    for (const hue of ['--color-up', '--color-down', '--color-corr-pos', '--color-corr-neg']) {
       const cell = color(`color-mix(in srgb, var(${hue}) 45%, var(--color-bg))`, vars);
       for (const text of ['--color-text', '--color-text-strong'])
         expect(contrast(c(text), cell), `${text} on ${hue} 45%`).toBeGreaterThanOrEqual(4.5);

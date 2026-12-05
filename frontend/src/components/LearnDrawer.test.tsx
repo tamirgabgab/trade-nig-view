@@ -112,7 +112,7 @@ describe('learn drawer', () => {
 
     const table = await within(drawer).findByRole('table');
     expect(within(table).getByRole('row', { name: /Lag \(bars\)/ })).toHaveTextContent('4.00');
-    expect(within(table).getByRole('row', { name: /Noise/ })).toHaveTextContent('0.111');
+    expect(within(table).getByRole('row', { name: /Noise/ })).toHaveTextContent('0.11');
     expect(responses[0]).toEqual({
       id: 'sma',
       params: { length: 9, source: 'close', offset: 0 },
@@ -309,7 +309,7 @@ describe('learn drawer', () => {
     const figure = await within(drawer).findByRole('region', { name: 'SMA: filter view' });
     const table = await within(figure).findByRole('table');
     expect(within(table).getByRole('row', { name: /^Lag \(bars\)/ })).toHaveTextContent('—');
-    expect(within(table).getByRole('row', { name: /DC gain/ })).toHaveTextContent('0.000');
+    expect(within(table).getByRole('row', { name: /DC gain/ })).toHaveTextContent('0.00');
     expect(within(table).getByRole('row', { name: /overshoot/i })).toHaveTextContent('—');
   });
 

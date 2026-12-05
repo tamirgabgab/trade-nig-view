@@ -200,7 +200,7 @@ describe('practice mode', () => {
     expect(panel).not.toHaveTextContent('Trading halts:');
     const list = await within(panel).findByRole('table', { name: 'Practice sessions' });
     expect(within(list).getAllByRole('row')[1]).toHaveTextContent(
-      'AAPL04/03/2024 to 07/03/20243.00%-2.00%1.00%1',
+      'AAPL04/03/2024 to 07/03/20243.00%−2.00%1.00%1',
     );
     expect(usePracticeStore.getState().session).toBeNull();
   });

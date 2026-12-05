@@ -23,7 +23,7 @@ describe('PlannerWinMap', () => {
     expect(cells[2]).toHaveClass(styles.lose3 ?? '');
     expect(cells[0]).toHaveAttribute(
       'title',
-      'Apartment 8.00% a year, Market 2.00%: ₪300,000 at the end',
+      'Apartment 8.00% a year, Market 2.00%: ₪300,000.00 at the end',
     );
     expect(cells[3]).toHaveAttribute('title', 'Cannot run on the data');
   });

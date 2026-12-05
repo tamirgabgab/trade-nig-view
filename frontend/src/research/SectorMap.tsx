@@ -66,9 +66,9 @@ export function SectorMap({
           </select>
         </label>
         <div className={styles.legend} aria-hidden="true">
-          <span>{signedPercent(-full, 0)}</span>
+          <span>{signedPercent(-full)}</span>
           <span className={styles.scale} />
-          <span>{signedPercent(full, 0)}</span>
+          <span>{signedPercent(full)}</span>
         </div>
       </div>
       {data.missing.length > 0 && (
@@ -103,7 +103,7 @@ export function SectorMap({
       <p className={styles.note}>
         One tile per stock of the universe, all one size: the universe holds no weights. Its colour
         shows its {period} {BASIS_WORD[basis]}: the up or down colour, deeper for a larger move
-        (full at {signedPercent(full, 0).replace('+', '±')}); a plain tile has no history that far
+        (full at {signedPercent(full).replace('+', '±')}); a plain tile has no history that far
         back. A sector&apos;s title shows its ETF; a tile charts its stock.
       </p>
     </>

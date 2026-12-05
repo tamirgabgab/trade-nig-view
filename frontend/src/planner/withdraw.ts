@@ -1,3 +1,4 @@
+import { format } from '../components/formatNumber.ts';
 import type {
   WithdrawRealization,
   WithdrawRequest,
@@ -163,10 +164,10 @@ export function leftValues(
   };
 }
 
-/** A plan's rule in words: `₪4,000 a month, net` or `5% of the account a year`. */
+/** A plan's rule in words: `₪4,000.00 a month, net` or `5% of the account a year`. */
 export const ruleLabel = (settings: WithdrawSettings) =>
   settings.rule === 'fixed'
-    ? `₪${settings.amount.toLocaleString('en-US')} a month, net`
+    ? `${format(settings.amount, 'money', { currency: '₪' })} a month, net`
     : `${String(settings.percent)}% of the account a year`;
 
 /** A form's mix in words: `SPY 60%, QQQ 40%`, the shares as the request will carry them. */

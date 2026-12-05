@@ -150,15 +150,15 @@ describe('the Correlation tab', () => {
       within(row)
         .getAllByRole('cell')
         .map((c) => c.textContent),
-    ).toEqual(['1.00', '0.83', '-0.40']);
+    ).toEqual(['1.00', '0.83', '−0.40']);
     const cell = within(row).getByRole('button', { name: 'SPY and XLK: 0.83' });
-    // Together and apart are the up and down colours around a neutral zero (G4); the number
-    // carries the value.
-    expect(cell.closest('td')?.style.background).toContain('--color-up');
+    // Together is blue and apart orange around a neutral zero (UX4: not gain/loss colours); the
+    // number carries the value.
+    expect(cell.closest('td')?.style.background).toContain('--color-corr-pos');
     expect(
-      within(row).getByRole('button', { name: 'SPY and XLF: -0.40' }).closest('td')?.style
+      within(row).getByRole('button', { name: 'SPY and XLF: −0.40' }).closest('td')?.style
         .background,
-    ).toContain('--color-down');
+    ).toContain('--color-corr-neg');
     expect(
       screen.getByText(/over the last 63 of the 1200 sessions every symbol has/),
     ).toBeVisible();
@@ -265,7 +265,7 @@ describe('the Rotation tab', () => {
     }
     const table = screen.getByRole('table', { name: 'Rotation by symbol' });
     expect(within(table).getByRole('row', { name: /^XLK/ })).toHaveTextContent(
-      'XLK103.2101.4Leading',
+      'XLK103.20101.40Leading',
     );
     // A symbol without enough bars has no point, and the table says why.
     expect(within(map).queryByText('NEW')).not.toBeInTheDocument();
@@ -304,7 +304,7 @@ describe('the Rotation tab', () => {
       }),
     ).toBeInTheDocument();
     expect(within(table).getByRole('row', { name: /^XLF/ })).toHaveTextContent(
-      'XLF96.599.6Lagging',
+      'XLF96.5099.60Lagging',
     );
     // A symbol with no trail reads the same on any day.
     expect(within(table).getByRole('row', { name: /^NEW/ })).toHaveTextContent('not enough bars');
@@ -396,7 +396,7 @@ describe('the Breadth tab', () => {
     expect(await screen.findByRole('note')).toHaveTextContent('Survivorship:');
     expect(
       await screen.findByText(
-        '55 members on 20/11/2026: 60% above their 50-day average (of 5 that have one) and 50% above their 200-day average (of 4).',
+        '55 members on 20/11/2026: 60.00% above their 50-day average (of 5 that have one) and 50.00% above their 200-day average (of 4).',
       ),
     ).toBeInTheDocument();
     const shares = screen.getByRole('img', { name: /^Percent of members above/ });
@@ -417,7 +417,7 @@ describe('the Breadth tab', () => {
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Members of' }), 'Tel Aviv 35');
     expect(
-      await screen.findByText(/With 5 members a share moves in steps of 20 points/),
+      await screen.findByText(/With 5 members a share moves in steps of 20.00 points/),
     ).toBeVisible();
     expect(last('/breadth')?.get('group')).toBe('Tel Aviv 35');
     // The warning's way out: the sector ETFs on the rotation map.

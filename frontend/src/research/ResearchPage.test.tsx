@@ -87,13 +87,14 @@ beforeEach(() => {
 
 describe('format', () => {
   it('writes returns, points and trends', () => {
-    expect(signedPercent(0.1234)).toBe('+12.3%');
-    expect(signedPercent(-0.05, 2)).toBe('-5.00%');
-    expect(signedPercent(-0.0001)).toBe('0.0%'); // not "-0.0%"
+    expect(signedPercent(0.1234)).toBe('+12.34%');
+    expect(signedPercent(-0.05)).toBe('−5.00%');
+    expect(signedPercent(-0.0001)).toBe('−0.01%');
+    expect(signedPercent(-0.00001)).toBe('0.00%'); // not "−0.00%"
     expect(signedPercent(null)).toBe('—');
-    expect(points(0.021)).toBe('+2.1');
-    expect(trendText(0.031, 'up')).toBe('↑ +3.1%');
-    expect(trendText(-0.05, 'down')).toBe('↓ -5.0%');
+    expect(points(0.021)).toBe('+2.10');
+    expect(trendText(0.031, 'up')).toBe('↑ +3.10%');
+    expect(trendText(-0.05, 'down')).toBe('↓ −5.00%');
     expect(trendText(null, null)).toBe('—');
     expect(yearsBack('2026-11-20', 3)).toBe('2023-11-20');
     expect(yearsBack('2024-02-29', 1)).toBe('2023-03-01');
@@ -113,28 +114,31 @@ describe('ResearchPage', () => {
         .map((h) => h.textContent),
     ).toEqual(['Sector', ...PERIODS, 'RS trend (63)']);
     const market = within(table).getByRole('row', { name: /SPY the market/ });
-    expect(within(market).getAllByRole('cell')[0]).toHaveTextContent('+1.0%');
+    expect(within(market).getAllByRole('cell')[0]).toHaveTextContent('+1.00%');
     const tech = within(table).getByRole('row', { name: /Information Technology/ });
     // The ETF's return, and under it the difference from the market in points.
     const week = within(tech).getAllByRole('cell')[0];
-    expect(week).toHaveTextContent('+2.0%+1.0');
-    expect(week).toHaveAttribute('title', 'XLK 1W: +2.00% (total return); +1.0 points against SPY');
+    expect(week).toHaveTextContent('+2.00%+1.00');
+    expect(week).toHaveAttribute(
+      'title',
+      'XLK 1W: +2.00% (total return); +1.00 points against SPY',
+    );
     // The colour says the sign; the text keeps the text colour (no colour alone).
     expect(week?.style.background).toContain('--color-up');
     expect(
       within(tech).getByRole('button', { name: /^Relative strength of XLK against SPY/ }),
-    ).toHaveTextContent('↑ +3.1%');
+    ).toHaveTextContent('↑ +3.10%');
 
     // Members only once the sector is opened.
     expect(within(table).queryByRole('row', { name: /AAPL/ })).not.toBeInTheDocument();
     await user.click(within(tech).getByRole('button', { name: /Information Technology/ }));
     const aapl = within(table).getByRole('row', { name: /AAPL/ });
     const cell = within(aapl).getAllByRole('cell')[0];
-    expect(cell).toHaveTextContent('-1.0%-0.5');
+    expect(cell).toHaveTextContent('−1.00%−0.50');
     expect(cell?.style.background).toContain('--color-down');
     expect(
       within(aapl).getByRole('button', { name: /Relative strength of AAPL/ }),
-    ).toHaveTextContent('↓ -5.0%');
+    ).toHaveTextContent('↓ −5.00%');
     // A history that does not reach a period is an empty cell, said in words.
     const young = within(table).getByRole('row', { name: /NEW/ });
     const threeYears = within(young).getAllByRole('cell')[5];
@@ -156,7 +160,7 @@ describe('ResearchPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('row', { name: /TEVA\.TA/ }).querySelector('td')).toHaveAttribute(
       'title',
-      'TEVA.TA 1W: +2.00% (total return); +1.0 points against TA35 (price return on both sides)',
+      'TEVA.TA 1W: +2.00% (total return); +1.00 points against TA35 (price return on both sides)',
     );
   });
 
@@ -240,10 +244,12 @@ describe('ResearchPage', () => {
       'true',
     );
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'AAPL against XLK since 20/11/2025: 112.4 (+12.4%). Over the last 63 sessions its fitted line is rising (+3.1%).',
+      'AAPL against XLK since 20/11/2025: 112.40 (+12.40%). Over the last 63 sessions its fitted line is rising (+3.10%).',
     );
     expect(
-      screen.getByRole('img', { name: 'AAPL against XLK, 100 on 20/11/2025: 112.4 on 20/11/2026' }),
+      screen.getByRole('img', {
+        name: 'AAPL against XLK, 100 on 20/11/2025: 112.40 on 20/11/2026',
+      }),
     ).toBeInTheDocument();
     const strength = () => asked.filter((u) => u.pathname.endsWith('/strength')).at(-1);
     // Its own reference, one year back from the market's last bar, 63 sessions.
@@ -324,12 +330,12 @@ describe('the Map tab (G4)', () => {
     });
     const tech = within(map).getByRole('group', { name: 'Information Technology' });
     // Its ETF in the title, its members as tiles: a loss in the down colour, a gain in the up.
-    expect(tech).toHaveTextContent('XLK +4.0%');
+    expect(tech).toHaveTextContent('XLK +4.00%');
     const aapl = within(tech).getByRole('button', {
-      name: 'AAPL -2.0%: AAPL Inc., 1M. Chart it',
+      name: 'AAPL −2.00%: AAPL Inc., 1M. Chart it',
     });
     expect(aapl.style.background).toContain('--color-down');
-    const fresh = within(tech).getByRole('button', { name: /^NEW \+6.0%: NEW Inc., 1M/ });
+    const fresh = within(tech).getByRole('button', { name: /^NEW \+6.00%: NEW Inc., 1M/ });
     expect(fresh.style.background).toContain('--color-up');
     expect(within(map).getByRole('group', { name: 'Tel Aviv 35' })).toBeInTheDocument();
     // The members are 2026's leaders: the warning is always there.

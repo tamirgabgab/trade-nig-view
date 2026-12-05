@@ -1208,7 +1208,8 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
                 views={[view]}
                 hoverIndex={hoverIndex}
                 barCount={bars.length}
-                decimals={decimals}
+                // Off the price scale: 2 digits whatever the symbol's tick (UX4).
+                decimals={2}
                 label={`${view.label} pane`}
               />
             </div>

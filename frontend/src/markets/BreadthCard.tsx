@@ -1,8 +1,8 @@
 import { marketDay, type MarketBreadth, type MarketGroup } from '../api/markets.ts';
 import { formatDay } from '../components/calendar.ts';
+import { format } from '../components/formatNumber.ts';
 import styles from './Markets.module.css';
 
-const percent = (v: number | null) => (v === null ? '—' : `${v.toFixed(0)}%`);
 const day = (iso: string | null) => (iso === null ? '—' : formatDay(iso));
 
 /**
@@ -55,8 +55,8 @@ export function BreadthCard({
               <th scope="row">{m.name}</th>
               <td className={styles.up}>{m.up}</td>
               <td className={styles.down}>{m.down}</td>
-              <td>{percent(m.above50)}</td>
-              <td>{percent(m.above200)}</td>
+              <td>{format(m.above50, 'percent')}</td>
+              <td>{format(m.above200, 'percent')}</td>
             </tr>
           ))}
         </tbody>

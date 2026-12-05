@@ -1,5 +1,5 @@
 import type { Ticket } from '../api/agents.ts';
-import { formatPrice, groupThousands } from '../components/formatNumber.ts';
+import { format } from '../components/formatNumber.ts';
 
 /**
  * A recommendation's ticket in words (AG1b, ADR 0089): its action, the order in one sentence, the
@@ -37,20 +37,17 @@ const REASONS: Record<string, string> = {
 /** Why an entry has no size: each cause `_units` of backend/app/backtest/engine.py has. */
 export const NO_SIZE =
   'the capital buys no unit, or a number the size needs is not known yet (the volatility forecast for a size by volatility, the VaR under a VaR cap, the stop for a size by risk)';
-export const price = (value: number) => formatPrice(value, 2);
-export const money = (value: number) => `$${groupThousands(value.toFixed(0))}`;
-/** Shekels (AG2): "₪103,250", signed when ``sign`` ("+₪1,200", "−₪350"). */
-export function shekels(value: number, sign = false): string {
-  const whole = Math.round(value);
-  const text = `₪${groupThousands(String(Math.abs(whole)))}`;
-  return whole < 0 ? `−${text}` : sign && whole > 0 ? `+${text}` : text;
-}
+export const price = (value: number) => format(value, 'price');
+export const money = (value: number) => format(value, 'money', { currency: '$' });
+/** Shekels (AG2): "₪103,250.00", signed when ``sign`` ("+₪1,200.00", "−₪350.00"). */
+export const shekels = (value: number, sign = false) =>
+  format(value, 'money', { currency: '₪', signed: sign });
 
-/** Whole units for a stock (no fraction), else to four decimals. */
+/** Whole units for a stock (no fraction), else a quantity (UX4: 47.2895 → "47.29 units"). */
 export function unitsText(units: number): string {
   return Number.isInteger(units)
-    ? `${groupThousands(String(units))} shares`
-    : `${units.toFixed(4)} units`;
+    ? `${format(units, 'count')} shares`
+    : `${format(units, 'quantity')} units`;
 }
 
 /** A ticket's action as a badge's tone (UX3): buy up, sell short and close down. */
@@ -167,11 +164,9 @@ export function barDay(time: string | number, intraday: boolean): string | numbe
     : time;
 }
 
-/** "+0.62 %" (a percent, signed); null: "—". */
-export function signedPercent(value: number | null | undefined, decimals = 2): string {
-  if (value === null || value === undefined) return '—';
-  return `${value > 0 ? '+' : ''}${value.toFixed(decimals)} %`;
-}
+/** "+0.62%" (a percent, signed); null: "—". */
+export const signedPercent = (value: number | null | undefined) =>
+  format(value, 'percent', { signed: true });
 
 const PRICES = new Set([
   'close',
@@ -210,11 +205,11 @@ export function factText(key: string, value: number | string | boolean): string 
   if (['capital', 'value', 'risk'].includes(key)) return money(value);
   if (key === 'units') return unitsText(value);
   if (SIGNED.has(key)) return signedPercent(value);
-  if (key === 'p_up' || key === 'first_share') return `${value.toFixed(0)} %`;
-  if (key === 'deflated_sharpe') return value.toFixed(2);
-  if (key.includes('brier')) return value.toFixed(3);
-  if (key === 'news_ratio') return `${value.toFixed(1)}×`;
-  return Number.isInteger(value) ? groupThousands(String(value)) : value.toFixed(1);
+  if (key === 'p_up' || key === 'first_share') return format(value, 'percent');
+  if (key === 'deflated_sharpe') return format(value, 'ratio');
+  if (key.includes('brier')) return format(value, 'stat');
+  if (key === 'news_ratio') return `${format(value, 'ratio')}×`;
+  return format(value, Number.isInteger(value) ? 'count' : 'number');
 }
 
 /** Claude's words with each `{fact}` filled from the card (the backend checked that each is one). */

@@ -46,15 +46,15 @@ describe('PlannerCompare', () => {
         name: 'Apartment against market: 15/01/2015 to 15/01/2025',
       }),
     ).toBeInTheDocument();
-    expect(card('Put in by each')).toHaveTextContent('₪900,000');
-    expect(card('Apartment: worth at the end')).toHaveTextContent('₪2,100,000');
-    expect(card('Apartment minus market')).toHaveTextContent('−₪400,000');
+    expect(card('Put in by each')).toHaveTextContent('₪900,000.00');
+    expect(card('Apartment: worth at the end')).toHaveTextContent('₪2,100,000.00');
+    expect(card('Apartment minus market')).toHaveTextContent('−₪400,000.00');
     expect(card('Market: yearly return')).toHaveTextContent('12.07%');
-    expect(card('Market: net worth averaged over time')).toHaveTextContent('₪1,400,000');
+    expect(card('Market: net worth averaged over time')).toHaveTextContent('₪1,400,000.00');
     // The breakeven rates: one without a root, and the rent as shekels a month.
     expect(card('Apartment appreciation')).toHaveTextContent('6.25% a year');
     expect(card('Mortgage rates')).toHaveTextContent('None in range');
-    expect(card('Rent')).toHaveTextContent('₪8,250 a month');
+    expect(card('Rent')).toHaveTextContent('₪8,250.00 a month');
     expect(screen.getByText('After the last published CPI it is held flat')).toBeVisible();
     expect(screen.queryByRole('table', { name: 'Win map' })).not.toBeInTheDocument();
     // What the answer depends on: the apartment's return by source, adding up to it.
@@ -85,10 +85,10 @@ describe('PlannerCompare', () => {
     });
     expect(worth.querySelectorAll('polyline')).toHaveLength(2);
     expect(screen.getByRole('button', { name: /net worth/i })).toBeInTheDocument();
-    expect(cells('Liquidity', 'Cash at once')).toEqual(['Cash at once', '₪0', '₪2,500,000']);
-    expect(cells('Liquidity', 'Apartment, forced sale at −10%')).toEqual([
-      'Apartment, forced sale at −10%',
-      '₪1,900,000',
+    expect(cells('Liquidity', 'Cash at once')).toEqual(['Cash at once', '₪0.00', '₪2,500,000.00']);
+    expect(cells('Liquidity', 'Apartment, forced sale at −10.00%')).toEqual([
+      'Apartment, forced sale at −10.00%',
+      '₪1,900,000.00',
       '—',
     ]);
     expect(card('Dwelling prices and the market')).toHaveTextContent('0.12');
@@ -101,7 +101,7 @@ describe('PlannerCompare', () => {
     act(() => {
       usePlannerHomeStore.getState().update({ rent: { ...DEFAULT_HOME.rent, monthly: 9_000 } });
     });
-    expect(card('Rent')).toHaveTextContent('₪8,250 a month');
+    expect(card('Rent')).toHaveTextContent('₪8,250.00 a month');
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({
       x: {
@@ -150,14 +150,14 @@ describe('PlannerCompare', () => {
     // The apartment's side is named for its account, in the cards and in the map.
     expect(card('P(apartment and account > market)')).toHaveTextContent('33.33%');
     expect(card('Independent terms, about')).toHaveTextContent('1.0');
-    expect(card('Median difference')).toHaveTextContent('−₪120,000');
+    expect(card('Median difference')).toHaveTextContent('−₪120,000.00');
     expect(
       screen.getByText('Earlier starts cannot run: AAPL has no data before 24/12/2001.'),
     ).toBeVisible();
     expect(screen.queryByText(/^Later starts cannot run/)).not.toBeInTheDocument();
     const map = screen.getByRole('table', { name: 'Win map' });
     expect(within(map).getAllByRole('row')).toHaveLength(3);
-    expect(card('Apartment and account: worth at the end')).toHaveTextContent('₪2,100,000');
+    expect(card('Apartment and account: worth at the end')).toHaveTextContent('₪2,100,000.00');
   });
 
   it('simulates with the form’s settings and shows the distribution', async () => {
@@ -224,7 +224,7 @@ describe('PlannerCompare', () => {
     );
     expect(mean).toBeDisabled();
     // The plan as entered is shown with it; a plain Compare afterwards drops the simulation.
-    expect(card('Put in by each')).toHaveTextContent('₪900,000');
+    expect(card('Put in by each')).toHaveTextContent('₪900,000.00');
     await user.click(screen.getByRole('button', { name: 'Compare' }));
     await vi.waitFor(() => {
       expect(screen.queryByRole('table', { name: 'Risk' })).not.toBeInTheDocument();
@@ -305,7 +305,7 @@ describe('PlannerCompare', () => {
       x: { home: { price: 2_000_000 } },
       y: { home: { price: 3_000_000 }, market: { assets: [{ symbol: 'SPY' }] } },
     });
-    expect(card('Apartment A: worth at the end')).toHaveTextContent('₪2,100,000');
+    expect(card('Apartment A: worth at the end')).toHaveTextContent('₪2,100,000.00');
     expect(usePlannerStore.getState().contents.b.home).toBe(true);
     // Each apartment is sold on its own "Sold on": another day of the month runs too (K4).
     expect(sent[0]).toMatchObject({
@@ -518,7 +518,7 @@ describe('PlannerCompare with a rate and inflation scenario', () => {
     const table = await screen.findByRole('table', { name: 'With and without the scenario' });
     expect(sent).toEqual([{ steps: [{ month: 0, rate_pct: 4.5, inflation_pct: 2.5 }] }, null]);
     expect(within(table).getByText('Apartment minus market').closest('tr')).toHaveTextContent(
-      'Apartment minus market−₪400,000−₪150,000',
+      'Apartment minus market−₪400,000.00−₪150,000.00',
     );
     expect(
       screen.getByText(/^Without the scenario: assumed inflation of 2.5% a year/),

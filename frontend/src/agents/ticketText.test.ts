@@ -71,7 +71,7 @@ describe('ticketText', () => {
   it('says a limit buy in one sentence, its exits, risk and validity under it', () => {
     expect(keyLine(LIMIT_BUY)).toBe('Buy 105 AAPL at 190.00 or lower');
     expect(summaryLine(LIMIT_BUY)).toBe(
-      'Stop 180.00 · target 220.00 · $1,050 at risk · valid until cancelled',
+      'Stop 180.00 · target 220.00 · $1,050.00 at risk · valid until cancelled',
     );
     expect(badgeText(LIMIT_BUY)).toBe('Buy · limit');
     expect(listLine(LIMIT_BUY, day)).toBe('Limit 190.00 · stop 180.00 · 105 shares');
@@ -93,7 +93,7 @@ describe('ticketText', () => {
       order: { ...ORDER, kind: 'market', price: null, time_in_force: null },
       size: { capital: 20_000, units: 0.5, value: 100, risk: null },
     };
-    expect(keyLine(t)).toBe('Buy 0.5000 AAPL at the next open');
+    expect(keyLine(t)).toBe('Buy 0.50 AAPL at the next open');
     expect(summaryLine(t)).toBe('Stop 180.00 · target 220.00');
   });
 
@@ -152,28 +152,29 @@ describe('ticketText', () => {
   });
 
   it('signs a percent; none is a dash', () => {
-    expect(signedPercent(0.6234)).toBe('+0.62 %');
-    expect(signedPercent(-1.5)).toBe('-1.50 %');
+    expect(signedPercent(0.6234)).toBe('+0.62%');
+    expect(signedPercent(-1.5)).toBe('−1.50%');
     expect(signedPercent(null)).toBe('—');
   });
 });
 
 describe('shekels (AG2)', () => {
-  it('rounds to whole shekels, signed on request, never "−₪0"', () => {
-    expect(shekels(103_250.4)).toBe('₪103,250');
-    expect(shekels(1_200, true)).toBe('+₪1,200');
-    expect(shekels(-350.6, true)).toBe('−₪351');
-    expect(shekels(-0.4, true)).toBe('₪0');
+  it('writes shekels to the agora, signed on request, never "−₪0.00"', () => {
+    expect(shekels(103_250.4)).toBe('₪103,250.40');
+    expect(shekels(1_200, true)).toBe('+₪1,200.00');
+    expect(shekels(-350.6, true)).toBe('−₪350.60');
+    expect(shekels(-0.4, true)).toBe('−₪0.40');
+    expect(shekels(-0.004, true)).toBe('₪0.00');
   });
 });
 
 describe('the Why filled from the card (AG7)', () => {
   it('shows each fact as its row does', () => {
     expect(factText('stop', 220)).toBe('220.00');
-    expect(factText('capital', 20_000)).toBe('$20,000');
+    expect(factText('capital', 20_000)).toBe('$20,000.00');
     expect(factText('units', 40)).toBe('40 shares');
-    expect(factText('p_up', 57.3)).toBe('57 %');
-    expect(factText('expected_value', 0.31)).toBe('+0.31 %');
+    expect(factText('p_up', 57.3)).toBe('57.30%');
+    expect(factText('expected_value', 0.31)).toBe('+0.31%');
     expect(factText('deflated_sharpe', 0.814)).toBe('0.81');
     expect(factText('calibration_brier', 0.2412)).toBe('0.241');
     expect(factText('regime', 'reversion')).toBe('mean-reverting');
@@ -183,6 +184,6 @@ describe('the Why filled from the card (AG7)', () => {
   });
 
   it('fills every placeholder and leaves an unknown one as it was', () => {
-    expect(filledText('Up {p_up}; {nope}', { p_up: 57.3 })).toBe('Up 57 %; {nope}');
+    expect(filledText('Up {p_up}; {nope}', { p_up: 57.3 })).toBe('Up 57.30%; {nope}');
   });
 });

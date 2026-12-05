@@ -60,7 +60,7 @@ function cells({ row, periods, basis, against, relativeBasis, window, ...on }: R
                 ? row.last === null
                   ? `${row.display}: its daily bars are not here yet`
                   : `${row.display} ${period}: its history does not reach back that far`
-                : `${row.display} ${period}: ${signedPercent(value, 2)} (${BASIS_WORD[basis]})${versus}`
+                : `${row.display} ${period}: ${signedPercent(value)} (${BASIS_WORD[basis]})${versus}`
             }
           >
             {signedPercent(value)}
@@ -79,7 +79,7 @@ function cells({ row, periods, basis, against, relativeBasis, window, ...on }: R
             title={
               row.direction === null
                 ? (waiting ?? `Fewer than ${String(window)} sessions shared with ${against}`)
-                : `Against ${against}, the fitted line of its relative strength changed ${signedPercent(row.trend, 2)} over ${String(window)} sessions: open the chart`
+                : `Against ${against}, the fitted line of its relative strength changed ${signedPercent(row.trend)} over ${String(window)} sessions: open the chart`
             }
             onClick={() => {
               on.onStrength(row.symbol);

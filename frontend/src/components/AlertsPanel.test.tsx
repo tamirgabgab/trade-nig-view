@@ -53,9 +53,7 @@ describe('AlertsPanel', () => {
     const list = screen.getByRole('region', { name: 'Your alerts' });
     const log = screen.getByRole('region', { name: 'Log' });
     expect(within(log).getByText(FIRING.title)).toBeInTheDocument();
-    expect(
-      within(log).getByText(/431\.5 · bar Fri 20 Nov 2026 · and 2 earlier bars/),
-    ).toBeVisible();
+    expect(within(log).getByText(/431\.50 · bar 20\/11\/2026 · and 2 earlier bars/)).toBeVisible();
 
     await user.click(within(list).getByRole('button', { name: /^AAPL crossing up 200Active/ }));
     expect(useChartStore.getState().symbol).toBe('AAPL');

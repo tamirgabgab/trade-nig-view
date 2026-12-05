@@ -122,6 +122,7 @@ export function sliderRange(
   bounds: { min?: number | undefined; max?: number | undefined } = {},
 ): { min: number; max: number; step: number } {
   const step = param?.step ?? (param?.type === 'int' ? 1 : 0.1);
+  // eslint-disable-next-line no-restricted-syntax -- rounds the value (float noise), not display
   const min = Number((Math.ceil((bounds.min ?? param?.min ?? 0) / step - 1e-9) * step).toFixed(10));
   const max = Math.max(
     bounds.max ?? Math.min(param?.max ?? SLIDER_CAP, SLIDER_CAP),

@@ -1,5 +1,6 @@
 import { useState, type PointerEvent } from 'react';
 
+import { format } from '../components/formatNumber.ts';
 import { extent, niceTicks, scale } from '../components/plotScale.ts';
 import { useChartWidth } from '../planner/useChartWidth.ts';
 import styles from './Research.module.css';
@@ -11,6 +12,8 @@ const TOP = 10;
 const BOTTOM = 22;
 /** The least distance between two names at the lines' ends: a line of text. */
 const NAME_GAP = 14;
+/** An SVG coordinate to a tenth of a pixel (not a displayed number). */
+const tenth = (v: number) => String(Math.round(v * 10) / 10);
 
 export interface Line {
   /** Its name, written at the line's end and in the readout: identity is never colour alone. */
@@ -58,7 +61,7 @@ export function LineChart({
       .map((v, i) =>
         v === null
           ? ''
-          : `${i > 0 && values[i - 1] !== null ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`,
+          : `${i > 0 && values[i - 1] !== null ? 'L' : 'M'}${tenth(x(i))},${tenth(y(v))}`,
       )
       .join('');
   const onMove = (event: PointerEvent<SVGSVGElement>) => {
@@ -97,7 +100,7 @@ export function LineChart({
           <g key={t}>
             <line className={styles.grid} x1={LEFT} x2={width - RIGHT} y1={y(t)} y2={y(t)} />
             <text className={`${styles.tick} ${styles.tickEnd}`} x={LEFT - 6} y={y(t) + 4}>
-              {t}
+              {format(t, Number.isInteger(t) ? 'count' : 'number')}
             </text>
           </g>
         ))}

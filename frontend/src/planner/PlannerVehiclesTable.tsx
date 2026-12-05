@@ -3,8 +3,6 @@ import styles from './Planner.module.css';
 import { percent, shekels, signedShekels } from './plannerFormat.ts';
 import type { VehicleRow } from './vehicleRows.ts';
 
-const money = (value: number | null) => (value === null ? '—' : shekels(value));
-
 /** The market account and the savings vehicles on the same deposits (M5). */
 export function PlannerVehiclesTable({ rows }: { rows: VehicleRow[] }) {
   return (
@@ -33,11 +31,11 @@ export function PlannerVehiclesTable({ rows }: { rows: VehicleRow[] }) {
               {row.vehicle}
               {row.locked_until !== null && ` (locked until ${formatDay(row.locked_until)})`}
             </td>
-            <td>{money(row.deposited)}</td>
-            <td>{money(row.above)}</td>
-            <td>{money(row.value)}</td>
-            <td>{money(row.tax)}</td>
-            <td>{money(row.fees)}</td>
+            <td>{shekels(row.deposited)}</td>
+            <td>{shekels(row.above)}</td>
+            <td>{shekels(row.value)}</td>
+            <td>{shekels(row.tax)}</td>
+            <td>{shekels(row.fees)}</td>
             <td>{shekels(row.net_value)}</td>
             <td>{percent(row.xirr_net)}</td>
             <td className={row.difference < 0 ? styles.bad : undefined}>

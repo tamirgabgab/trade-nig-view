@@ -5,11 +5,10 @@ import type { SectorRun, WatchlistQuery, WatchlistRun } from '../api/watchlistRu
 import styles from './BacktestPanel.module.css';
 import { EquityChart } from './EquityChart.tsx';
 import f from './ForecastPanel.module.css';
-import { formatFraction } from './formatNumber.ts';
+import { format, formatFraction } from './formatNumber.ts';
 import { MetricsTable } from './MetricsTable.tsx';
 
-const ratio = (v: number | null | undefined) =>
-  v === null || v === undefined ? '—' : v.toFixed(2);
+const ratio = (v: number | null | undefined) => format(v, 'ratio');
 
 /**
  * A watchlist run by sector (E4, ADR 0069), from the same runs as the Symbols tab (nothing ran

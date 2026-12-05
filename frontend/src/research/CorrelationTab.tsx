@@ -9,11 +9,12 @@ import styles from './Research.module.css';
 import { Survivorship } from './Survivorship.tsx';
 import { diverging } from './format.ts';
 import { datesIn } from '../components/calendar.ts';
+import { format } from '../components/formatNumber.ts';
 
 const WINDOWS = [21, 63, 126, 252];
 
-const two = (rho: number | null) => (rho === null ? '—' : rho.toFixed(2));
-
+/** Correlation's colours (UX4): blue and orange, not the gain/loss green and red. */
+const CORR: [string, string] = ['var(--color-corr-pos)', 'var(--color-corr-neg)'];
 /**
  * The correlation of daily log returns over the last sessions (E3, ADR 0068): the sector ETFs
  * with the market, or one group's benchmark with its members. A cell opens that pair's value over
@@ -125,15 +126,17 @@ export function CorrelationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => 
                           return (
                             <td
                               key={column.symbol}
-                              style={{ background: i === j ? undefined : diverging(rho, 1, 0) }}
+                              style={{
+                                background: i === j ? undefined : diverging(rho, 1, 0, CORR),
+                              }}
                             >
                               {i === j ? (
-                                <span className={styles.diagonal}>{two(rho)}</span>
+                                <span className={styles.diagonal}>{format(rho, 'ratio')}</span>
                               ) : (
                                 <button
                                   type="button"
                                   className={styles.link}
-                                  aria-label={`${row.display} and ${column.display}: ${two(rho)}`}
+                                  aria-label={`${row.display} and ${column.display}: ${format(rho, 'ratio')}`}
                                   aria-pressed={
                                     pair !== null &&
                                     pair.includes(row.symbol) &&
@@ -144,7 +147,7 @@ export function CorrelationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => 
                                     setPair([row.symbol, column.symbol]);
                                   }}
                                 >
-                                  {two(rho)}
+                                  {format(rho, 'ratio')}
                                 </button>
                               )}
                             </td>
@@ -156,11 +159,11 @@ export function CorrelationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => 
                 </table>
                 <div className={styles.legend} aria-hidden="true">
                   <span>−1</span>
-                  <span className={styles.scale} />
+                  <span className={styles.corrScale} />
                   <span>+1</span>
                 </div>
                 <p className={styles.legendText}>
-                  −1 (down colour): they move against each other; +1 (up colour): together; near 0:
+                  −1 (orange): they move against each other; +1 (blue): together; near 0:
                   independently. The stronger, the deeper.
                 </p>
               </div>
@@ -174,9 +177,9 @@ export function CorrelationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => 
                     level={0}
                     domain={[-1, 1]}
                     height={300}
-                    label={`The correlation of ${display(shown.a)} and ${display(shown.b)} over ${String(data.window)} sessions, from ${datesIn(shown.time[0] ?? '')} to ${datesIn(shown.time.at(-1) ?? '')}: ${two(shown.rho.at(-1) ?? null)} at the end`}
+                    label={`The correlation of ${display(shown.a)} and ${display(shown.b)} over ${String(data.window)} sessions, from ${datesIn(shown.time[0] ?? '')} to ${datesIn(shown.time.at(-1) ?? '')}: ${format(shown.rho.at(-1), 'ratio')} at the end`}
                     readout={(k) =>
-                      `${display(shown.a)} and ${display(shown.b)} · ${datesIn(shown.time[k] ?? '')} · ${two(shown.rho[k] ?? null)}`
+                      `${display(shown.a)} and ${display(shown.b)} · ${datesIn(shown.time[k] ?? '')} · ${format(shown.rho[k], 'ratio')}`
                     }
                   />
                 )}

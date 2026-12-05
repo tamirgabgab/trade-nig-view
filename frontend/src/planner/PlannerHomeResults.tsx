@@ -1,5 +1,6 @@
 import type { HomeResult } from '../api/planner.ts';
 import { datesIn, formatDay } from '../components/calendar.ts';
+import { format } from '../components/formatNumber.ts';
 import styles from './Planner.module.css';
 import { PlannerHeadline } from './PlannerHeadline.tsx';
 import { PlannerHeading } from './PlannerHeading.tsx';
@@ -44,7 +45,7 @@ const SCHEDULE: PlannerColumn<ScheduleRow>[] = [
 /** A rise of a yearly rate in whole points: `+1 point`, `+2 points`. */
 const rise = (fraction: number) => {
   const points = Math.round(fraction * 100);
-  return `+${String(points)} point${points === 1 ? '' : 's'}`;
+  return `${format(points, 'count', { signed: true })} point${points === 1 ? '' : 's'}`;
 };
 
 /** An apartment run: the totals, each track, and the months until the sale and of the loan. */

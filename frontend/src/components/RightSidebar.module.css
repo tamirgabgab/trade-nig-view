@@ -78,7 +78,7 @@
 .table th {
   position: sticky;
   top: 0;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-1);
   background: var(--color-bg);
   color: var(--color-text-muted);
   font-weight: 400;
@@ -91,7 +91,8 @@
 }
 
 .table td {
-  padding: 5px var(--space-2);
+  /* Tight between the columns: the signed changes (UX4) fit the sidebar's width. */
+  padding: 5px var(--space-1);
   text-align: right;
 }
 

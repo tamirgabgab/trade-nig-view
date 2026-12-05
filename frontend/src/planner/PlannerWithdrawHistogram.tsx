@@ -1,6 +1,7 @@
+import { format as formatNumber } from '../components/formatNumber.ts';
 import { niceTicks, scale } from '../components/plotScale.ts';
 import styles from './Planner.module.css';
-import { wholePercent } from './plannerFormat.ts';
+import { plainPercent } from './plannerFormat.ts';
 import { bins, quantile } from './sampleStats.ts';
 import { useChartWidth } from './useChartWidth.ts';
 
@@ -55,7 +56,7 @@ export function PlannerWithdrawHistogram({
   const py = scale([0, tallest], [TOP + PLOT, TOP]);
   const width = (hi - lo) / BINS;
   const of = (count: number) =>
-    `${String(count)} of ${String(total)} (${wholePercent(count / total)})`;
+    `${formatNumber(count, 'count')} of ${formatNumber(total, 'count')} (${plainPercent(count / total)})`;
   const median = none ? null : quantile(sorted, 0.5);
   // A mark's label goes right of its line, or left when the line is near the right edge, the two
   // on two rows. Two marks close together put their labels outward on one row instead, the left
@@ -94,7 +95,7 @@ export function PlannerWithdrawHistogram({
       <svg
         viewBox={`0 0 ${String(W)} ${String(H)}`}
         role="img"
-        aria-label={`What is left, ${unit}, over ${String(total)} ${noun}`}
+        aria-label={`What is left, ${unit}, over ${formatNumber(total, 'count')} ${noun}`}
       >
         {ranOut > 0 && (
           <g className={styles.ranOut}>
@@ -152,8 +153,8 @@ export function PlannerWithdrawHistogram({
       </svg>
       <figcaption className={styles.note}>
         {median === null
-          ? `None of the ${String(total)} ${noun} lasted.`
-          : `${ranOut > 0 ? `Of the ${String(sorted.length)} that lasted, the` : 'The'} median is ${format(median)}; nine in ten are between ${format(quantile(sorted, 0.05))} and ${format(quantile(sorted, 0.95))}.`}
+          ? `None of the ${formatNumber(total, 'count')} ${noun} lasted.`
+          : `${ranOut > 0 ? `Of the ${formatNumber(sorted.length, 'count')} that lasted, the` : 'The'} median is ${format(median)}; nine in ten are between ${format(quantile(sorted, 0.05))} and ${format(quantile(sorted, 0.95))}.`}
       </figcaption>
     </figure>
   );

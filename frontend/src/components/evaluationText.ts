@@ -1,5 +1,5 @@
 import { METRICS, type Metric } from '../api/evaluate.ts';
-import { formatFraction, formatPrice } from './formatNumber.ts';
+import { format, formatFraction } from './formatNumber.ts';
 
 /** The Evaluate section's words and numbers (B4). */
 
@@ -7,10 +7,9 @@ export const metricLabel = (metric: Metric) => METRICS.find(([m]) => m === metri
 
 /** A metric as its table shows it. */
 export function metricText(metric: Metric, value: number | null | undefined): string {
-  if (value === null || value === undefined) return '—';
   if (metric === 'cagr') return formatFraction(value);
-  if (metric === 'net_profit') return formatPrice(value, 0);
-  return value.toFixed(2);
+  if (metric === 'net_profit') return format(value, 'money');
+  return format(value, 'ratio');
 }
 
 /** The Deflated Sharpe among the trials of the rules on the symbol. */

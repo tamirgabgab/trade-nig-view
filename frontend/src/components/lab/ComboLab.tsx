@@ -9,7 +9,7 @@ import {
   type Scenario,
   type Study,
 } from '../../api/lab.ts';
-import { formatPrice } from '../formatNumber.ts';
+import { format, formatPrice } from '../formatNumber.ts';
 import styles from './Lab.module.css';
 import { buildRules, chartLines, logToPercent, type RuleSpec } from './labModel.ts';
 import { LabOutcome } from './LabOutcome.tsx';
@@ -33,8 +33,7 @@ const MAX_RULES = 3;
 
 const edgeText = (s: Study | null | undefined) => {
   if (s === null || s === undefined || s.edge === null) return '—';
-  const v = logToPercent(s.edge);
-  return `${v >= 0 ? '+' : ''}${v.toFixed(2)} % (n = ${String(s.events.n)})`;
+  return `${format(logToPercent(s.edge), 'percent', { signed: true })} (n = ${format(s.events.n, 'count')})`;
 };
 
 /**

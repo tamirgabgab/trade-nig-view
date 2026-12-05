@@ -4,6 +4,7 @@ import { formatDay } from './calendar.ts';
 import { calendarYears, dayReturns, MS_PER_DAY } from './dayReturns.ts';
 import styles from './DayCalendar.module.css';
 import { shade } from './equityCurve.ts';
+import { format } from './formatNumber.ts';
 
 const CELL = 11;
 const STEP = CELL + 2;
@@ -14,7 +15,6 @@ const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 /** A day this big colours its square fully. */
 const FULL = 0.03;
 
-const pct = (v: number | null) => (v === null ? '—' : `${(v * 100).toFixed(2)}%`);
 const dayText = (day: number) => formatDay(new Date(day * MS_PER_DAY).toISOString().slice(0, 10));
 
 /**
@@ -62,7 +62,7 @@ export function DayCalendar({
           `${String(y.year)}: ${String(y.cells.length)} sessions, ${String(ranked.filter((d) => d.ret > 0).length)} up` +
           (best === undefined || worst === undefined
             ? ''
-            : `; best ${pct(best.ret)} on ${dayText(best.day)}, worst ${pct(worst.ret)} on ${dayText(worst.day)}`);
+            : `; best ${format(best.ret, 'fraction', { signed: true })} on ${dayText(best.day)}, worst ${format(worst.ret, 'fraction', { signed: true })} on ${dayText(worst.day)}`);
         // A month's label over the column of its first day.
         const labels = MONTHS.map((name, m) => {
           const first = y.cells.find((c) => new Date(c.day.day * MS_PER_DAY).getUTCMonth() === m);
@@ -108,7 +108,7 @@ export function DayCalendar({
                       height={CELL}
                       rx={2}
                     >
-                      <title>{`${dayText(day.day)}: strategy ${pct(day.strategy)}, buy & hold ${pct(day.held)}`}</title>
+                      <title>{`${dayText(day.day)}: strategy ${format(day.strategy, 'fraction', { signed: true })}, buy & hold ${format(day.held, 'fraction', { signed: true })}`}</title>
                     </rect>
                   );
                 })}

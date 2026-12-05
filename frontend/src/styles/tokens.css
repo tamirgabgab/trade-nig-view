@@ -36,6 +36,9 @@
   --color-up-flash: rgb(8 153 129 / 32%);
   --color-down-flash: rgb(242 54 69 / 30%);
   --color-warning: #f7a600;
+  /* Correlation (UX4): blue for together, orange for against; not the gain/loss colours. */
+  --color-corr-pos: #2f6fe4;
+  --color-corr-neg: #ef7d1a;
   --color-on-danger: #ffffff;
   --color-on-accent: #ffffff;
   /* Forecast vs actual: the band an actual close fell in (and model A in the calibration). */

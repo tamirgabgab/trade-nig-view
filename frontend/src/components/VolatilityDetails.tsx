@@ -1,7 +1,8 @@
 import type { Volatility } from '../api/volatility.ts';
 import styles from './ForecastPanel.module.css';
+import { format } from './formatNumber.ts';
 import { VolatilityCone } from './VolatilityCone.tsx';
-import { pct1 } from './formatStats.ts';
+import { pct2 } from './formatStats.ts';
 import { expansionEvidence, HORIZON_LABELS, pct0, volScale } from './volatilityFormat.ts';
 
 /**
@@ -11,8 +12,7 @@ import { expansionEvidence, HORIZON_LABELS, pct0, volScale } from './volatilityF
  */
 export function VolatilityDetails({ v, annual }: { v: Volatility; annual: boolean }) {
   const k = volScale(v, annual);
-  const vol = (x: number | null) => (x === null ? '—' : (x * k).toFixed(1));
-  const vol0 = (x: number | null) => (x === null ? '—' : (x * k).toFixed(0));
+  const vol = (x: number | null) => format(x === null ? null : x * k, 'number');
   const s = v.squeeze;
   const main = HORIZON_LABELS[v.main]?.toLowerCase() ?? v.main;
   const realized = v.estimator === 'realized_5m';
@@ -51,15 +51,13 @@ export function VolatilityDetails({ v, annual }: { v: Volatility; annual: boolea
                   <th scope="row" title={`${String(h.bars)} bars`}>
                     {HORIZON_LABELS[h.label] ?? h.label}
                   </th>
-                  <td title={`95 % interval ${vol0(h.ci[0])}–${vol0(h.ci[1])}`}>
-                    {vol(h.current)}
-                  </td>
-                  <td>{h.rank.toFixed(0)}</td>
+                  <td title={`95 % interval ${vol(h.ci[0])}–${vol(h.ci[1])}`}>{vol(h.current)}</td>
+                  <td>{format(h.rank, 'count')}</td>
                   {h.forecast === null ? (
                     <td title="Fewer than 30 independent outcomes in the history">—</td>
                   ) : (
                     <td>
-                      {vol(h.forecast.median)} ({vol0(h.forecast.low)}–{vol0(h.forecast.high)})
+                      {vol(h.forecast.median)} ({vol(h.forecast.low)}–{vol(h.forecast.high)})
                     </td>
                   )}
                   <td>{pct0(h.forecast?.coverage ?? null)}</td>
@@ -69,9 +67,9 @@ export function VolatilityDetails({ v, annual }: { v: Volatility; annual: boolea
           </table>
         </div>
         <p className={styles.note}>
-          {annual ? '% a year' : '% a bar'} ({v.barsPerYear.toFixed(0)} bars a year). Now (hover:
-          its 95 % interval); Rank: % of the history&apos;s windows at or below today. HAR: the next
-          h bars, median (10–90 %); In 80 %: how often 500 past forecasts held the outcome.
+          {annual ? '% a year' : '% a bar'} ({format(v.barsPerYear, 'count')} bars a year). Now
+          (hover: its 95 % interval); Rank: % of the history&apos;s windows at or below today. HAR:
+          the next h bars, median (10–90 %); In 80 %: how often 500 past forecasts held the outcome.
         </p>
       </section>
       {s !== null && (
@@ -80,8 +78,8 @@ export function VolatilityDetails({ v, annual }: { v: Volatility; annual: boolea
             Squeeze ({main}){s.active ? ': now in a squeeze' : ''}
           </h3>
           <p className={styles.summary}>
-            Rank among the last year: {s.rank === null ? '—' : s.rank.toFixed(0)} (squeeze at{' '}
-            {String(s.threshold)} or below).
+            Rank among the last year: {format(s.rank, 'count')} (squeeze at {String(s.threshold)} or
+            below).
           </p>
           <table className={styles.table} aria-label="Squeeze statistics">
             <tbody>
@@ -107,7 +105,7 @@ export function VolatilityDetails({ v, annual }: { v: Volatility; annual: boolea
                   Events
                 </th>
                 <td>
-                  {String(s.events)} ({String(s.independent)})
+                  {format(s.events, 'count')} ({format(s.independent, 'count')})
                 </td>
               </tr>
               <tr>
@@ -115,7 +113,7 @@ export function VolatilityDetails({ v, annual }: { v: Volatility; annual: boolea
                   |Move| after / any
                 </th>
                 <td>
-                  {pct1(s.moveEvents[0])} / {pct1(s.moveAll[0])}
+                  {pct2(s.moveEvents[0])} / {pct2(s.moveAll[0])}
                 </td>
               </tr>
             </tbody>
@@ -167,9 +165,9 @@ export function VolatilityDetails({ v, annual }: { v: Volatility; annual: boolea
                     {sc.label}
                     {i === 0 ? ' (best)' : ''}
                   </th>
-                  <td>{sc.qlike.toFixed(3)}</td>
+                  <td>{format(sc.qlike, 'stat')}</td>
                   {reference !== null && (
-                    <td>{sc.bias === null ? '—' : `×${sc.bias.toFixed(2)}`}</td>
+                    <td>{sc.bias === null ? '—' : `×${format(sc.bias, 'ratio')}`}</td>
                   )}
                 </tr>
               ))}

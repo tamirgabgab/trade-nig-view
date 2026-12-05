@@ -10,6 +10,7 @@ import type {
   SeriesAttachedParameter,
 } from 'lightweight-charts';
 
+import { format } from '../components/formatNumber.ts';
 import type { MarkerSource } from './seriesData.ts';
 import { withAlpha } from './theme.ts';
 
@@ -51,11 +52,7 @@ export class TradeLayer implements ISeriesPrimitive {
           context.strokeStyle = withAlpha(color, EDGE_ALPHA);
           context.strokeRect(x1, top, width, height);
           context.fillStyle = color;
-          context.fillText(
-            `${box.ret > 0 ? '+' : ''}${(box.ret * 100).toFixed(1)}%`,
-            x2 + 3,
-            top - 3,
-          );
+          context.fillText(format(box.ret, 'fraction', { signed: true }), x2 + 3, top - 3);
         }
       });
     },

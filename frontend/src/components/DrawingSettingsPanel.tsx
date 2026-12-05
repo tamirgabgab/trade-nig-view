@@ -312,7 +312,10 @@ export function DrawingSettingsPanel() {
                 // rounded to the symbol's tick (F-3): the stored price changes only when typed.
                 value={
                   drafts[index] ??
-                  (decimals === undefined ? point.price : point.price.toFixed(decimals))
+                  (decimals === undefined
+                    ? point.price
+                    : // eslint-disable-next-line no-restricted-syntax -- an input's value (ADR 0104)
+                      point.price.toFixed(decimals))
                 }
                 onChange={(event) => {
                   const text = event.target.value;

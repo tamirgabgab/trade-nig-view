@@ -4,6 +4,7 @@ import { errorText } from '../api/client.ts';
 import { useSymbols } from '../api/market.ts';
 import { useRotation, type Basis, type Quadrant, type RotationPoint } from '../api/sectors.ts';
 import { formatDay } from '../components/calendar.ts';
+import { format } from '../components/formatNumber.ts';
 import { sectorColour } from '../components/sectorColour.ts';
 import { LearnLink } from '../components/LearnLink.tsx';
 import { GroupSelect } from './GroupSelect.tsx';
@@ -21,7 +22,6 @@ const QUADRANT_WORD: Record<Quadrant, string> = {
   lagging: 'Lagging',
   improving: 'Improving',
 };
-const one = (v: number | null) => (v === null ? '—' : v.toFixed(1));
 /** The player's pace: one position of the trail per step. */
 const STEP_MS = 700;
 
@@ -233,8 +233,8 @@ export function RotationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => voi
                             {p.display}
                           </button>
                         </th>
-                        <td>{one(now?.x ?? null)}</td>
-                        <td>{one(now?.y ?? null)}</td>
+                        <td>{format(now?.x, 'number')}</td>
+                        <td>{format(now?.y, 'number')}</td>
                         <td>
                           {now === null
                             ? 'not there yet'

@@ -525,7 +525,8 @@ export class ChartEngine {
       const format =
         volumeScale || line.style.format === 'volume'
           ? { type: 'volume' as const }
-          : { type: 'price' as const, ...priceFormat(this.decimals) };
+          : // An oscillator's pane is off the price scale: 2 digits whatever the tick (UX4).
+            { type: 'price' as const, ...priceFormat(line.ownPane ? 2 : this.decimals) };
       entry.series.applyOptions({
         color: line.color,
         // A volume-scale line has nothing to follow on a symbol without volume (forex, indices).

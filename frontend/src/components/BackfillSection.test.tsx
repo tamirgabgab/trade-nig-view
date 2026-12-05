@@ -103,7 +103,7 @@ describe('BackfillSection', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       'Not running: daily bars only. 25% of the intraday history since 2016 is here.',
     );
-    expect(screen.getByText('58.2 GB free')).toBeInTheDocument();
+    expect(screen.getByText('58.20 GB free')).toBeInTheDocument();
   });
 
   it('starts and pauses the backfill', async () => {
@@ -147,7 +147,7 @@ describe('BackfillSection', () => {
     const dialog = screen.getByRole('alertdialog', {
       name: 'Backfill the 1m bars of AAPL to 2016?',
     });
-    expect(dialog).toHaveTextContent('About 98 MB on disk (58.2 GB free).');
+    expect(dialog).toHaveTextContent('About 98 MB on disk (58.20 GB free).');
     expect(sent).toEqual([]); // nothing is marked before the answer
 
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
@@ -187,7 +187,7 @@ describe('BackfillSection', () => {
     await user.click(box);
     const dialog = screen.getByRole('alertdialog', { name: 'Download the order flow of AAPL?' });
     expect(dialog).toHaveTextContent('Its 20 most recent sessions, and each new one');
-    expect(dialog).toHaveTextContent('About 0.5 MB on disk (58.2 GB free)');
+    expect(dialog).toHaveTextContent('About 0.50 MB on disk (58.20 GB free)');
     expect(dialog).toHaveTextContent('only sums a minute are stored, never the trades');
     expect(dialog).toHaveTextContent('an estimate, not measured');
     expect(sent).toEqual([]); // nothing is marked, and nothing downloads, before the answer

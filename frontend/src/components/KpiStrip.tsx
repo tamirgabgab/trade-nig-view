@@ -31,6 +31,7 @@ export function KpiStrip({
           label={row.label}
           value={row.value(strategy)}
           sub={`Buy & hold ${row.value(held)}`}
+          tone={row.tone?.(strategy)}
           lead={i === 0}
         />
       ))}

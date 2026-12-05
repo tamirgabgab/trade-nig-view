@@ -3,6 +3,7 @@
  * drawn by AnimatedBackdrop. Everything is faint (opacity ≤ 0.12, the ticker's text 0.3) so the
  * bars stay the hero; time is in seconds.
  */
+import { format } from './formatNumber.ts';
 
 /** A small seeded random generator (mulberry32): the same scene on every visit. */
 function random(seed: number) {
@@ -59,8 +60,8 @@ export function tickerText(
     .filter((q) => q.last !== null)
     .map((q) => {
       const pct =
-        q.changePct === null ? '' : ` ${q.changePct >= 0 ? '+' : ''}${q.changePct.toFixed(2)}%`;
-      return `${q.display} ${(q.last ?? 0).toFixed(2)}${pct}`;
+        q.changePct === null ? '' : ` ${format(q.changePct, 'percent', { signed: true })}`;
+      return `${q.display} ${format(q.last, 'price')}${pct}`;
     })
     .join('     ');
 }

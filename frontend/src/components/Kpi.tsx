@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
 
+import { direction } from './formatNumber.ts';
 import styles from './Kpi.module.css';
 
 /**
  * A key number (UX3, ADR 0103): its name, its value and an optional line under it (buy-and-hold's,
  * a share). It is a group of a `<dl>`: the strips and the cards of key numbers are lists of these.
- * `lead` makes the first number of a strip larger. The colour of a gain or a loss is UX4's.
+ * `lead` makes the first number of a strip larger. `tone` is the signed number (a gain or a loss)
+ * whose direction colours the value (UX4): up green, down red, zero the text's colour.
  */
 export function Kpi({
   label,
@@ -13,6 +15,7 @@ export function Kpi({
   sub,
   lead = false,
   boxed = false,
+  tone,
   title,
 }: {
   label: ReactNode;
@@ -21,6 +24,8 @@ export function Kpi({
   lead?: boolean;
   /** In a grid of cards (the Agents' accounts and agents) rather than a strip. */
   boxed?: boolean;
+  /** A gain or a loss: its sign colours the value; null or none: no colour. */
+  tone?: number | null | undefined;
   title?: string | undefined;
 }) {
   return (
@@ -28,6 +33,7 @@ export function Kpi({
       className={styles.kpi}
       data-lead={lead ? '' : undefined}
       data-boxed={boxed ? '' : undefined}
+      data-dir={tone === undefined || tone === null ? undefined : direction(tone)}
       title={title}
     >
       <dt className={styles.label}>{label}</dt>

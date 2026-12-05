@@ -55,6 +55,7 @@ function path(
       pen = false;
       return;
     }
+    // eslint-disable-next-line no-restricted-syntax -- SVG coordinates, not display
     d += `${pen ? 'L' : 'M'}${x(i - shift).toFixed(1)},${y(v).toFixed(1)}`;
     pen = true;
   });

@@ -2,6 +2,7 @@ import { errorText } from '../api/client.ts';
 import { type ActionRow, type ActionStatus, useCorporateActions } from '../api/quality.ts';
 import styles from './DataQualityPanel.module.css';
 import { datesIn } from './calendar.ts';
+import { format } from './formatNumber.ts';
 
 const STATUS_LABEL: Record<ActionStatus, string> = {
   match: 'Agree',
@@ -13,13 +14,13 @@ const STATUS_LABEL: Record<ActionStatus, string> = {
 
 function value(row: ActionRow, x: number | null): string {
   if (x === null) return '—';
-  const shown = String(Number(x.toPrecision(6)));
-  return row.kind === 'split' ? `×${shown}` : shown;
+  if (row.kind !== 'split') return format(x, 'money'); // a dividend per share
+  return `×${format(x, Number.isInteger(x) ? 'count' : 'ratio')}`;
 }
 
 function day(row: ActionRow): string {
   const { alpacaDate: a, yahooDate: y } = row;
-  return a !== null && y !== null && a !== y ? `${a} / ${y}` : (a ?? y ?? '');
+  return datesIn(a !== null && y !== null && a !== y ? `${a} / ${y}` : (a ?? y ?? ''));
 }
 
 /**
@@ -87,7 +88,7 @@ export function CorporateActionsSection({ symbol }: { symbol: string }) {
           {c.other.map((o, k) => (
             <li key={k} className={styles.series}>
               <span className={styles.name}>{o.type.replaceAll('_', ' ')}</span>
-              <span className={styles.source}>{o.date ?? ''}</span>
+              <span className={styles.source}>{datesIn(o.date ?? '')}</span>
               <span className={styles.detail}>{o.detail}</span>
             </li>
           ))}

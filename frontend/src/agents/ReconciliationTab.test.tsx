@@ -131,14 +131,14 @@ describe('ReconciliationTab (AG3)', () => {
       '(1 with a cause of their own, 1 following one), 1 unexplained',
     );
     const fills = screen.getByRole('table', { name: 'Fill realism' });
-    expect(fills).toHaveTextContent('+4.4 bps');
-    expect(fills).toHaveTextContent('+2.2 bps');
+    expect(fills).toHaveTextContent('+4.38 bps');
+    expect(fills).toHaveTextContent('+2.19 bps');
     expect(screen.getByRole('table', { name: 'Limit orders on the tape' })).toHaveTextContent(
       'Traded through',
     );
     const costs = screen.getByRole('region', { name: 'Costs' });
     expect(costs).toHaveTextContent(
-      'Slippage at the open: assumed 1.0 bps, measured 5.4 bps (mean of 1 fills, median 5.4 bps)',
+      'Slippage at the open: assumed 1.00 bps, measured 5.38 bps (mean of 1 fills, median 5.38 bps)',
     );
     expect(costs).toHaveTextContent('A proposal needs 20 fills');
     expect(costs).not.toHaveTextContent('Proposed');
@@ -158,7 +158,7 @@ describe('ReconciliationTab (AG3)', () => {
     stub({ ...REPORT, tape: false, costs: { ...REPORT.costs, proposed: 3.25 } });
     renderWithQuery(<ReconciliationTab id="a1" when={when} />);
     const costs = await screen.findByRole('region', { name: 'Costs' });
-    expect(costs).toHaveTextContent('Proposed: slippage 3.3 bps for position.');
+    expect(costs).toHaveTextContent('Proposed: slippage 3.25 bps for position.');
     expect(costs).toHaveTextContent('Nothing changes until you edit');
     expect(screen.getByText(/No SIP access/)).toBeInTheDocument();
   });

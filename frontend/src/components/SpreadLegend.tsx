@@ -1,6 +1,7 @@
 import { TriangleAlert } from 'lucide-react';
 
 import { SPREAD_COLOR, type SpreadBar } from '../api/spread.ts';
+import { format } from './formatNumber.ts';
 import styles from './IndicatorLegend.module.css';
 
 interface SpreadLegendProps {
@@ -17,8 +18,9 @@ export function SpreadLegend({ bar, loaded, total, error }: SpreadLegendProps) {
     <ul className={styles.list} aria-label="Spread pane">
       <li className={styles.row}>
         <span className={styles.label}>Spread</span>
-        <span className={styles.value} style={{ color: SPREAD_COLOR }} data-output="spread">
-          {bar === undefined ? '—' : `${bar.cents.toFixed(2)} c · ${bar.bps.toFixed(2)} bps`}
+        <span className={styles.value} data-output="spread">
+          <span className={styles.swatch} style={{ background: SPREAD_COLOR }} aria-hidden="true" />
+          {bar === undefined ? '—' : `${format(bar.cents, 'number')} c · ${format(bar.bps, 'bps')}`}
         </span>
         {error === null && loaded < total && (
           <span className={styles.note}>

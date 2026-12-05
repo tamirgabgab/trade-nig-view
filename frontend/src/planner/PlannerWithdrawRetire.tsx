@@ -1,11 +1,15 @@
 import panel from '../components/IndicatorSettingsPanel.module.css';
 import { DateField } from '../components/DateField.tsx';
+import { format } from '../components/formatNumber.ts';
 import type { WithdrawRetire } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
 import { PlannerField } from './PlannerField.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
 import { yearsBetween } from './withdraw.ts';
+
+// eslint-disable-next-line no-restricted-syntax -- an input's value, to a tenth of a year (ADR 0104)
+const tenth = (age: number) => Number(age.toFixed(1));
 
 const PROVIDENT = [
   ['lump_sum', 'Lump sum'],
@@ -62,9 +66,9 @@ export function PlannerWithdrawRetire({
             </label>
             <PlannerField
               label="Until age"
-              value={Number((atSwitch + years).toFixed(1))}
-              min={Number((atSwitch + 1).toFixed(1))}
-              max={Number((atSwitch + 100).toFixed(1))}
+              value={tenth(atSwitch + years)}
+              min={tenth(atSwitch + 1)}
+              max={tenth(atSwitch + 100)}
               step={1}
               onChange={(age) => {
                 // Whole months of withdrawals, at least a year.
@@ -128,7 +132,7 @@ export function PlannerWithdrawRetire({
           <p className={styles.note}>
             Run history and Simulate repeat these deposits on every start and world, then withdraw
             from the lots they built; each savings vehicle runs alone beside the account. Age{' '}
-            {Number(atSwitch.toFixed(1))} on the switch day. A study fund unlocks 3 years after its
+            {format(atSwitch, 'number')} on the switch day. A study fund unlocks 3 years after its
             first deposit from the retirement age (6 before it); a provident fund is taxed on its
             real gain as a lump sum, and untaxed from 60 as an annuity. Months past the data are
             drawn, and marked. Run is the Market tab’s plan alone, without the capital. No

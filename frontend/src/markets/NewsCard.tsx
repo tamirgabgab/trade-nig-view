@@ -1,6 +1,6 @@
 import type { NewsSummary } from '../api/markets.ts';
 import { formatDay } from '../components/calendar.ts';
-import { plural } from '../components/formatNumber.ts';
+import { format, plural } from '../components/formatNumber.ts';
 import { LearnLink } from '../components/LearnLink.tsx';
 import styles from './Markets.module.css';
 
@@ -55,7 +55,7 @@ export function NewsCard({
                 </th>
                 <td>{row.count}</td>
                 <td className={row.unusual ? styles.unusual : undefined}>
-                  {row.ratio === null ? '—' : `${row.ratio.toFixed(1)}×`}
+                  {row.ratio === null ? '—' : `${format(row.ratio, 'ratio')}×`}
                   {row.unusual && ' unusual'}
                 </td>
               </tr>

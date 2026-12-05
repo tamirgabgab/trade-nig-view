@@ -1,7 +1,8 @@
 import type { ScenarioResult } from '../api/planner.ts';
+import { format } from '../components/formatNumber.ts';
 import { extent, niceTicks, scale } from '../components/plotScale.ts';
 import styles from './Planner.module.css';
-import { plainPercent, shekels } from './plannerFormat.ts';
+import { shekels } from './plannerFormat.ts';
 import { useChartWidth } from './useChartWidth.ts';
 import { datesIn } from '../components/calendar.ts';
 
@@ -49,7 +50,7 @@ interface PlannerLeadChartProps {
 export function PlannerLeadChart({ points, lead, names, discount }: PlannerLeadChartProps) {
   const [box, W] = useChartWidth();
   const RIGHT = Math.max(Math.min(RIGHT_MAX, W - 130), 0);
-  const off = `forced sale at −${plainPercent(discount)}`;
+  const off = `forced sale at ${format(-discount, 'fraction')}`;
   const label: Record<Series, string> = {
     x: names[0],
     y: names[1],
@@ -69,6 +70,7 @@ export function PlannerLeadChart({ points, lead, names, discount }: PlannerLeadC
   const line = (series: Series) =>
     points
       .filter((p) => p[series] !== null)
+      // eslint-disable-next-line no-restricted-syntax -- SVG coordinates, not displayed (ADR 0104)
       .map((p) => `${px(p.months).toFixed(1)},${py(p[series] ?? 0).toFixed(1)}`)
       .join(' ');
   const leader = lead.leader === null ? null : names[lead.leader === 'x' ? 0 : 1];

@@ -31,13 +31,13 @@ describe('BoardPortfolio (AG4)', () => {
   it('shows the capital over the tickets, equally or by risk parity, with the limit that cut', () => {
     render(<BoardPortfolio board={board} />);
     expect(screen.getByRole('row', { name: /AAPL/ })).toHaveTextContent(
-      'AAPL20.0%$20,000100 shares',
+      'AAPL20.00%$20,000.00100 shares',
     );
-    expect(screen.getByText(/Cash left \$80,000 of \$100,000/)).toBeInTheDocument();
+    expect(screen.getByText(/Cash left \$80,000\.00 of \$100,000\.00/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: 'Risk parity' }));
     expect(screen.getByRole('row', { name: /AAPL/ })).toHaveTextContent(
-      'AAPL40.0%$25,000125 sharesper-symbol limit',
+      'AAPL40.00%$25,000.00125 sharesper-symbol limit',
     );
-    expect(screen.getByText(/Cash left \$75,000/)).toBeInTheDocument();
+    expect(screen.getByText(/Cash left \$75,000\.00/)).toBeInTheDocument();
   });
 });

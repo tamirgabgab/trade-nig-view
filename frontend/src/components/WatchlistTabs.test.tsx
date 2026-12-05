@@ -293,11 +293,11 @@ describe('the Watchlist section and its tabs', () => {
     await user.click(within(panel).getByRole('tab', { name: 'Sectors' }));
     const sectors = within(panel).getByRole('table', { name: 'Sectors' });
     const [, tech, cars, energy, all] = within(sectors).getAllByRole('row');
-    expect(tech).toHaveTextContent('Information Technology21.50%65.00%-10.00%0.90XLK 7.00%');
+    expect(tech).toHaveTextContent('Information Technology21.50%65.00%−10.00%0.90XLK 7.00%');
     expect(cars).toHaveTextContent('Consumer Discretionary11.00%4');
     expect(cars).toHaveTextContent('Its symbols 7.00%');
     // Only its ETF ran: its part of the portfolio, no portfolio of its own to open.
-    expect(energy).toHaveTextContent('Energy1-0.50%2———');
+    expect(energy).toHaveTextContent('Energy1−0.50%2———');
     expect(within(energy as HTMLElement).queryByRole('button')).toBeNull();
     expect(all).toHaveTextContent('All sectors42.00%12');
     expect(panel).toHaveTextContent("The watchlist's one portfolio made 6.00%");
@@ -358,7 +358,7 @@ describe('the Watchlist section and its tabs', () => {
     await within(section).findByText(/^Default: 4 symbols\./);
     await user.click(within(section).getByRole('button', { name: 'Screen' }));
     const table = await screen.findByRole('table', { name: 'Screener' });
-    expect(within(table).getAllByRole('row')[1]).toHaveTextContent(/Fri 27 Nov 2026 \d\d:00/);
+    expect(within(table).getAllByRole('row')[1]).toHaveTextContent(/27\/11\/2026 \d\d:00/);
     expect(calls).toBe(1);
     await user.click(within(section).getByRole('button', { name: 'Screen' }));
     await waitFor(() => {

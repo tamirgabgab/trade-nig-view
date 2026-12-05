@@ -1,6 +1,6 @@
 import type { DepositRow } from '../api/planner.ts';
 import styles from './Planner.module.css';
-import { price, shekels } from './plannerFormat.ts';
+import { fx, price, shekels, signedShekels } from './plannerFormat.ts';
 import { datesIn } from '../components/calendar.ts';
 
 /** One row per deposit: what it bought and at what price, and what it is worth at the end.
@@ -34,17 +34,19 @@ export function PlannerDepositsTable({
               {row.lots
                 .map(
                   (lot) =>
-                    `${lot.symbol} ${price(lot.price)}${lot.fx === 1 ? '' : ` × ${price(lot.fx)}`}`,
+                    `${lot.symbol} ${price(lot.price)}${lot.fx === 1 ? '' : ` × ${fx(lot.fx)}`}`,
                 )
                 .join('; ')}
             </td>
             <td>{shekels(row.value)}</td>
             <td className={row.gross_gain < 0 ? styles.bad : undefined}>
-              {shekels(row.gross_gain)}
+              {signedShekels(row.gross_gain)}
             </td>
             {!yearly && <td>{shekels(row.tax)}</td>}
             {!yearly && (
-              <td className={row.net_gain < 0 ? styles.bad : undefined}>{shekels(row.net_gain)}</td>
+              <td className={row.net_gain < 0 ? styles.bad : undefined}>
+                {signedShekels(row.net_gain)}
+              </td>
             )}
           </tr>
         ))}

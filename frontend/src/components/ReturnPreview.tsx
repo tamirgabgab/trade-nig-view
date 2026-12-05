@@ -1,11 +1,12 @@
 import { useReturnPreview, type ParametricDefinition } from '../api/synthetic.ts';
 import { DistributionChart } from './DistributionChart.tsx';
+import { format } from './formatNumber.ts';
 import { useDebounced } from './lab/useDebounced.ts';
 import styles from './SyntheticSymbolDialog.module.css';
 
-const pct = (v: number) => `${v.toFixed(1)} %`;
+const pct = (v: number) => format(v, 'percent');
 /** A moment, or what stands for one with no finite value. */
-const moment = (v: number | null, none = '∞') => (v === null ? none : v.toFixed(2));
+const moment = (v: number | null, none = '∞') => (v === null ? none : format(v, 'number'));
 
 /** What a parametric symbol draws (null: nothing to ask): its daily returns as a histogram over
  *  the family's density, and the drawn numbers next to the asked ones. */

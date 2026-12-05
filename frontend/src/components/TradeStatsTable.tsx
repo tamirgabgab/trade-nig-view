@@ -1,24 +1,26 @@
 import type { Sides } from '../api/backtest.ts';
 import f from './ForecastPanel.module.css';
-import { formatFraction, formatPrice } from './formatNumber.ts';
+import { format, formatFraction } from './formatNumber.ts';
 
 type Stats = Sides['all'];
 
-const ratio = (v: number | null) => (v === null ? '—' : v.toFixed(2));
+const ratio = (v: number | null) => format(v, 'ratio');
+/** A trade's return: signed. */
+const ret = (v: number | null) => format(v, 'fraction', { signed: true });
 
 const ROWS: { label: string; value: (s: Stats) => string }[] = [
-  { label: 'Trades', value: (s) => String(s.trades) },
-  { label: 'Net profit', value: (s) => formatPrice(s.net_profit, 0) },
+  { label: 'Trades', value: (s) => format(s.trades, 'count') },
+  { label: 'Net profit', value: (s) => format(s.net_profit, 'money', { signed: true }) },
   { label: 'Win rate', value: (s) => formatFraction(s.win_rate) },
   { label: 'Profit factor', value: (s) => ratio(s.profit_factor) },
-  { label: 'Average trade', value: (s) => formatFraction(s.avg_return) },
-  { label: 'Average win', value: (s) => formatFraction(s.avg_win) },
-  { label: 'Average loss', value: (s) => formatFraction(s.avg_loss) },
-  { label: 'Best trade', value: (s) => formatFraction(s.best) },
-  { label: 'Worst trade', value: (s) => formatFraction(s.worst) },
+  { label: 'Average trade', value: (s) => ret(s.avg_return) },
+  { label: 'Average win', value: (s) => ret(s.avg_win) },
+  { label: 'Average loss', value: (s) => ret(s.avg_loss) },
+  { label: 'Best trade', value: (s) => ret(s.best) },
+  { label: 'Worst trade', value: (s) => ret(s.worst) },
   {
     label: 'Bars held, average',
-    value: (s) => (s.avg_bars === null ? '—' : s.avg_bars.toFixed(1)),
+    value: (s) => format(s.avg_bars, 'number'),
   },
 ];
 

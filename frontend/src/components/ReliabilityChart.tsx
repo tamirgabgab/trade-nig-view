@@ -1,4 +1,5 @@
 import type { PlanCalibration } from '../api/tradePlan.ts';
+import { format } from './formatNumber.ts';
 import styles from './ReliabilityChart.module.css';
 
 const S = 160;
@@ -51,7 +52,7 @@ export function ReliabilityChart({ calibration }: { calibration: PlanCalibration
               cy={S - scale(o)}
               r={2 + 4 * Math.sqrt(n / max)}
             >
-              <title>{`forecast ${(f * 100).toFixed(0)}%, observed ${(o * 100).toFixed(0)}% (${String(n)})`}</title>
+              <title>{`forecast ${format(f, 'fraction')}, observed ${format(o, 'fraction')} (${format(n, 'count')})`}</title>
             </circle>
           );
         })}

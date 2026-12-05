@@ -1,4 +1,5 @@
 import type { Hypothesis } from '../api/claudeReviews.ts';
+import { format } from '../components/formatNumber.ts';
 
 const DAY_MS = 86_400_000;
 
@@ -9,7 +10,7 @@ export function statusText(h: Hypothesis, label: string): string {
       const dsr =
         h.median_dsr == null
           ? 'no Deflated Sharpe yet'
-          : `median Deflated Sharpe ${h.median_dsr.toFixed(2)}`;
+          : `median Deflated Sharpe ${format(h.median_dsr, 'ratio')}`;
       return `Walked forward: ${dsr}, beat buy-and-hold on ${String(h.beat ?? 0)} of ${String(h.scored ?? 0)} symbols (out of sample)`;
     }
     case 'walking':

@@ -1,9 +1,11 @@
 import type { ParamInfo } from '../api/indicators.ts';
+import { groupThousands } from './formatNumber.ts';
 
 export type ParsedInput = { ok: true; value: number } | { ok: false; error: string };
 
 function range(param: ParamInfo): string {
-  const fmt = (v: number) => v.toLocaleString('en-US');
+  // A bound echoes the parameter's own value (an input), so it keeps its digits.
+  const fmt = (v: number) => groupThousands(String(v));
   if (param.min !== null && param.max !== null)
     return ` from ${fmt(param.min)} to ${fmt(param.max)}`;
   if (param.min !== null) return ` of at least ${fmt(param.min)}`;

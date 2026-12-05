@@ -1,7 +1,8 @@
 import type { ScenarioResult } from '../api/planner.ts';
+import { format } from '../components/formatNumber.ts';
 import styles from './Planner.module.css';
 import { PlannerCards, type PlannerCard } from './PlannerCards.tsx';
-import { inline, percent, plainPercent, points, shekels } from './plannerFormat.ts';
+import { inline, percent, points, shekels } from './plannerFormat.ts';
 import { PlannerHeading } from './PlannerHeading.tsx';
 import { PlannerLeadChart } from './PlannerLeadChart.tsx';
 import { PlannerTable, type PlannerColumn } from './PlannerTable.tsx';
@@ -19,9 +20,6 @@ const SOURCES: Row<Decomposition>[] = [
   ['Costs and taxes', (d) => points(d.costs)],
   ['The apartment’s yearly return', (d) => percent(d.total)],
 ];
-const money = (value: number | null) => (value === null ? '—' : shekels(value));
-/** Two decimals, with a real minus sign. */
-const fixed = (value: number) => value.toFixed(2).replace('-', '−');
 
 /**
  * What the comparison's answer depends on: the apartment's return by source, each input moved
@@ -49,15 +47,15 @@ export function PlannerExplain({
   if (correlation) {
     cards.push([
       'Dwelling prices and the market',
-      fixed(correlation.value),
-      `The correlation of their yearly returns over ${String(correlation.years)} years; 95% interval ${fixed(correlation.low)} to ${fixed(correlation.high)}`,
+      format(correlation.value, 'ratio'),
+      `The correlation of their yearly returns over ${String(correlation.years)} years; 95% interval ${format(correlation.low, 'ratio')} to ${format(correlation.high, 'ratio')}`,
     ]);
   }
-  const off = `−${plainPercent(liquidity.discount)}`;
+  const off = format(-liquidity.discount, 'fraction');
   const rows: Row<Liquidity>[] = [
     ['Cash at once', (l) => shekels(l.cash)],
-    ['Apartment, sold normally', (l) => money(l.apartment)],
-    [`Apartment, forced sale at ${off}`, (l) => money(l.forced)],
+    ['Apartment, sold normally', (l) => shekels(l.apartment)],
+    [`Apartment, forced sale at ${off}`, (l) => shekels(l.forced)],
     ['End value with a forced sale', (l) => shekels(l.wealth_forced)],
   ];
   const liquidityColumns: PlannerColumn<Row<Liquidity>>[] = [
@@ -119,7 +117,7 @@ export function PlannerExplain({
         An exit is checked every {lead.step_months} month{lead.step_months === 1 ? '' : 's'}: the
         chart shows each option’s end value if all were sold then.
         {correlation &&
-          ` The correlation pairs the yearly returns of the dwelling price index and the market mix in shekels over ${String(correlation.years)} years; its 95% interval is ${fixed(correlation.low)} to ${fixed(correlation.high)}, so read it as rough.`}
+          ` The correlation pairs the yearly returns of the dwelling price index and the market mix in shekels over ${String(correlation.years)} years; its 95% interval is ${format(correlation.low, 'ratio')} to ${format(correlation.high, 'ratio')}, so read it as rough.`}
       </p>
       <PlannerLeadChart
         points={result.average.points}

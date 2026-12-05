@@ -1,18 +1,19 @@
 import { type Sequence, type ShuffleRequest, useShufflePreview } from '../api/synthetic.ts';
 import { useDebounced } from './lab/useDebounced.ts';
+import { format } from './formatNumber.ts';
 import { extent, scale } from './plotScale.ts';
 import styles from './SyntheticSymbolDialog.module.css';
 import { datesIn } from './calendar.ts';
 
 const W = 300;
 const H = 120;
-const pct = (v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(1)} %`;
+const pct = (v: number) => format(v, 'percent', { signed: true });
 
 const ROWS: readonly [string, (m: Sequence) => string][] = [
   ['Total return', (m) => pct(m.totalReturnPct)],
   ['Deepest drawdown', (m) => pct(m.maxDrawdownPct)],
   ['Worst year', (m) => `${pct(m.worstYearPct)} (${String(m.worstYear)})`],
-  ['Longest losing streak', (m) => `${String(m.longestLosingStreak)} days`],
+  ['Longest losing streak', (m) => `${format(m.longestLosingStreak, 'count')} days`],
 ];
 
 /** A shuffled copy against its source (null: nothing to ask): both closes on a log scale, and
@@ -38,6 +39,7 @@ export function ShufflePreview({
   const x = scale([0, Math.max(p.dates.length - 1, 1)], [4, W - 4]);
   const y = scale(extent([...p.sourceClose, ...p.copyClose], 0.04), [H - 4, 4], true);
   const line = (closes: number[]) =>
+    // eslint-disable-next-line no-restricted-syntax -- SVG geometry, not a displayed number
     closes.map((c, i) => `${x(i).toFixed(1)},${y(c).toFixed(1)}`).join(' ');
   return (
     <section className={styles.preview} aria-label="Preview">
@@ -52,8 +54,8 @@ export function ShufflePreview({
       </svg>
       <p className={styles.hint}>
         <span className={styles.sourceKey}>{sourceName}</span> against{' '}
-        <span className={styles.copyKey}>the copy</span>: {String(p.bars)} days from{' '}
-        {datesIn(p.start)} to {datesIn(p.end)}, {String(p.blocks)} blocks.
+        <span className={styles.copyKey}>the copy</span>: {format(p.bars, 'count')} days from{' '}
+        {datesIn(p.start)} to {datesIn(p.end)}, {format(p.blocks, 'count')} blocks.
       </p>
       <table className={styles.stats}>
         <thead>

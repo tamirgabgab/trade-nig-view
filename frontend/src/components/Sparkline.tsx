@@ -21,6 +21,7 @@ export function Sparkline({
     .map((v, i) => {
       const x = (i / (values.length - 1)) * width;
       const y = height - 1 - ((v - low) / span) * (height - 2);
+      // eslint-disable-next-line no-restricted-syntax -- SVG geometry, not a displayed number
       return `${x.toFixed(1)},${y.toFixed(1)}`;
     })
     .join(' ');

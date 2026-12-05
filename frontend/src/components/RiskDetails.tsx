@@ -2,7 +2,8 @@ import { useState } from 'react';
 
 import { RISK_METHODS, type Risk } from '../api/risk.ts';
 import styles from './ForecastPanel.module.css';
-import { f2 as p, pct2 as pct, whole } from './formatStats.ts';
+import { format } from './formatNumber.ts';
+import { pct2 as pct, whole } from './formatStats.ts';
 import { RiskControls } from './RiskControls.tsx';
 import {
   DEFAULT_RISK_VIEW,
@@ -109,11 +110,13 @@ export function RiskDetails({
                   <tr key={m.id}>
                     <th scope="row">{m.label}</th>
                     <td>
-                      {b === undefined ? '—' : `${String(b.breaches)} / ${b.expected.toFixed(0)}`}
+                      {b === undefined
+                        ? '—'
+                        : `${format(b.breaches, 'count')} / ${format(b.expected, 'number')}`}
                     </td>
-                    <td>{p(b?.kupiec ?? null)}</td>
-                    <td>{p(b?.christoffersen ?? null)}</td>
-                    <td>{p(b?.z2P ?? null)}</td>
+                    <td>{format(b?.kupiec, 'stat')}</td>
+                    <td>{format(b?.christoffersen, 'stat')}</td>
+                    <td>{format(b?.z2P, 'stat')}</td>
                   </tr>
                 );
               })}
@@ -126,7 +129,7 @@ export function RiskDetails({
         <section className={styles.section} aria-label="Tail">
           <h3 className={styles.heading}>The {side === 'long' ? 'left' : 'right'} tail</h3>
           <p className={styles.summary}>
-            ξ = {fit.xi.toFixed(2)} (
+            ξ = {format(fit.xi, 'number')} (
             {fit.xi > 0.05
               ? 'a fat, power-law tail'
               : fit.xi < -0.05

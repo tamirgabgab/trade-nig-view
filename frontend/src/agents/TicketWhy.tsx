@@ -6,6 +6,7 @@ import { useAssistantInfo } from '../api/assistant.ts';
 import { errorText } from '../api/client.ts';
 import { explainTicket, useSavedWhy } from '../api/claudeReviews.ts';
 import { useBoardCalibration } from '../api/evaluation.ts';
+import { formatDay } from '../components/calendar.ts';
 import { usageText } from '../components/claudeUsage.ts';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
@@ -56,7 +57,7 @@ export function TicketWhy({ ticket, board }: { ticket: Ticket; board: Board }) {
         <>
           <p>{filledText(why.text, why.facts)}</p>
           <p className={styles.muted}>
-            Claude, from this card as of {why.made_at.slice(0, 10)} ·{' '}
+            Claude, from this card as of {formatDay(why.made_at.slice(0, 10))} ·{' '}
             {usageText(
               why.usage,
               info.data?.models.find((m) => m.id === why.usage.model)?.label ?? why.usage.model,

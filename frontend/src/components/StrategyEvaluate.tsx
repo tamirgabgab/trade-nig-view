@@ -36,6 +36,7 @@ function defaultAxis(n: NumberOut): Axis {
   // A negative number moves the other way: its -50 % is the larger value.
   const [min, max] = [moved(n, -0.5), moved(n, 0.5)].sort((a, b) => a - b) as [number, number];
   const tenth = (max - min) / 10;
+  // eslint-disable-next-line no-restricted-syntax -- rounds the step value (an input), not display
   const step = n.integer ? Math.max(1, Math.round(tenth)) : Number(tenth.toPrecision(2)) || 1;
   return { path: n.path, min, max, step };
 }

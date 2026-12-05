@@ -3,13 +3,13 @@ import { useState } from 'react';
 import type { Forecast, Validation } from '../api/forecast.ts';
 import { ForecastCalibration } from './ForecastCalibration.tsx';
 import styles from './ForecastPanel.module.css';
+import { format } from './formatNumber.ts';
 
 const NAMES: Record<Validation['model'], string> = {
   naive: 'Naive',
   a: 'A: OLS',
   c: 'C: Ridge + HAR',
 };
-const pct = (v: number | null, digits = 1) => (v === null ? '—' : `${(v * 100).toFixed(digits)}%`);
 
 /**
  * Walk-forward scores of the three models at one horizon: the pinball loss against the naive
@@ -70,18 +70,19 @@ export function ForecastValidation({ forecast }: { forecast: Forecast }) {
                 <td>
                   {naive === null || naive <= 0 || v.model === 'naive'
                     ? '—'
-                    : `${v.pinball <= naive ? '' : '+'}${(((v.pinball - naive) / naive) * 100).toFixed(1)}%`}
+                    : format((v.pinball - naive) / naive, 'fraction', { signed: true })}
                 </td>
-                <td>{v.coverage.map((c) => pct(c, 0).replace('%', '')).join('/')}</td>
-                <td>{v.r2 === null ? '—' : v.r2.toFixed(3)}</td>
-                <td>{pct(v.hitRate, 0)}</td>
+                <td>{v.coverage.map((c) => format(c * 100, 'number')).join('/')}</td>
+                <td>{format(v.r2, 'stat')}</td>
+                <td>{format(v.hitRate, 'fraction')}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <p className={styles.note}>
-        {rows[0]?.n ?? 0} forecasts out of sample, each made with bars up to its own date only.
+        {format(rows[0]?.n ?? 0, 'count')} forecasts out of sample, each made with bars up to its
+        own date only.
       </p>
       <ForecastCalibration rows={rows} model={forecast.model} />
     </div>

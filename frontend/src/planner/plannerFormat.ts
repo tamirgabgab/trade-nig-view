@@ -1,40 +1,31 @@
-const WHOLE = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-const PRICE = new Intl.NumberFormat('en-US', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 4,
-});
+import { format } from '../components/formatNumber.ts';
 
-/** Shekels, rounded to whole ones: `₪12,345`, `−₪12,345`. */
-export function shekels(value: number): string {
-  const sign = value < -0.5 ? '−' : '';
-  return `${sign}₪${WHOLE.format(Math.abs(value))}`;
-}
+/** Shekels with their agorot (UX4): `₪12,345.00`, `−₪12,345.00`; a dash for none. */
+export const shekels = (value: number | null | undefined) =>
+  format(value, 'money', { currency: '₪' });
 
-/** A fraction as a percentage with two decimals (`0.0712` → `7.12%`); a dash for null. */
-export function percent(value: number | null | undefined): string {
-  return value === null || value === undefined ? '—' : `${(value * 100).toFixed(2)}%`;
-}
+/** A fraction as a percentage (`0.0712` → `7.12%`); a dash for null. */
+export const percent = (value: number | null | undefined) => format(value, 'fraction');
 
-/** A price or an exchange rate: 2 to 4 decimals. */
-export const price = (value: number) => PRICE.format(value);
+/** A price; a dash for none. */
+export const price = (value: number | null | undefined) => format(value, 'price');
+
+/** The ₪/$ exchange rate: 3 decimals (`3.654`). */
+export const fx = (value: number) => format(value, 'fx');
 
 /** A difference of two rates in percentage points, signed: `+1.32`, `−0.80`, and `0.00`. */
-export function points(value: number): string {
-  const shown = Math.abs(value * 100).toFixed(2);
-  return shown === '0.00' ? shown : `${value < 0 ? '−' : '+'}${shown}`;
-}
+export const points = (value: number) => format(value * 100, 'number', { signed: true });
 
-/** A change in shekels with its sign: `+₪300,000`, `−₪340,000`; nothing stays `₪0`. */
-export function signedShekels(value: number): string {
-  const text = shekels(value);
-  return value >= 0.5 ? `+${text}` : text;
-}
+/** A change in shekels with its sign: `+₪300,000.00`, `−₪340,000.00`; nothing stays `₪0.00`. */
+export const signedShekels = (value: number | null | undefined) =>
+  format(value, 'money', { currency: '₪', signed: true });
 
-/** A share as a plain percentage, with only the decimals it has: `10%`, `7.5%`, `0%`. */
-export const plainPercent = (fraction: number) => `${String(Number((fraction * 100).toFixed(2)))}%`;
+/** A share as a percentage: `10.00%`, `7.50%`. */
+export const plainPercent = (fraction: number) => format(fraction, 'fraction');
 
-/** A share to the nearest whole percent: `67%`. */
-export const wholePercent = (fraction: number) => `${String(Math.round(fraction * 100))}%`;
+/** A number of years: whole ones with no point (`30`), a part of one with two digits (`2.50`). */
+export const yearsNumber = (value: number) =>
+  format(value, Number.isInteger(value) ? 'count' : 'number');
 
 /** An option's name inside a sentence: `Apartment A` → `apartment A`. */
 export const inline = (name: string) => name.charAt(0).toLowerCase() + name.slice(1);

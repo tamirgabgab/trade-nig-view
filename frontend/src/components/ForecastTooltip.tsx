@@ -1,5 +1,5 @@
 import type { Forecast } from '../api/forecast.ts';
-import { formatPrice } from './formatNumber.ts';
+import { format, formatPrice } from './formatNumber.ts';
 import { atLevel } from './forecastOutcome.ts';
 import styles from './ForecastTooltip.module.css';
 
@@ -57,7 +57,7 @@ export function ForecastTooltip({
           {q(0.025)} – {q(0.975)}
         </dd>
         <dt>P(up)</dt>
-        <dd>{(hz.pUp * 100).toFixed(1)}%</dd>
+        <dd>{format(hz.pUp, 'fraction')}</dd>
       </dl>
       <div className={styles.hint}>Click the fan for the details</div>
     </div>

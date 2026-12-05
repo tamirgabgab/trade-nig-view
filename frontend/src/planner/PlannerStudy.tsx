@@ -5,16 +5,21 @@ import { PlannerHeading } from './PlannerHeading.tsx';
 import { inline, percent, shekels } from './plannerFormat.ts';
 import { PlannerWinMap } from './PlannerWinMap.tsx';
 import { datesIn } from '../components/calendar.ts';
+import { format } from '../components/formatNumber.ts';
 
 /** The same scenario over every start history allows, and the win map. */
 export function PlannerStudy({ result, names }: { result: StudyResult; names: [string, string] }) {
   const [x, y] = names;
   const s = result.summary;
   const cards: PlannerCard[] = [
-    ['Windows', String(s.windows), `Starts from ${datesIn(s.first)} to ${datesIn(s.last)}`],
+    [
+      'Windows',
+      format(s.windows, 'count'),
+      `Starts from ${datesIn(s.first)} to ${datesIn(s.last)}`,
+    ],
     [
       'Independent terms, about',
-      s.effective.toFixed(1),
+      format(s.effective, 'number'),
       'Overlapping windows share most of their history: this is how many separate terms it holds',
     ],
     [`P(${inline(x)} > ${inline(y)})`, percent(s.p_win), 'A tie counts as half'],
@@ -34,9 +39,9 @@ export function PlannerStudy({ result, names }: { result: StudyResult; names: [s
       </PlannerHeading>
       <PlannerCards cards={cards} />
       <p className={styles.note}>
-        The {s.windows} windows overlap: only about {s.effective.toFixed(1)} independent terms of{' '}
-        {Math.round(result.months / 12)} years, so read the probability with care. Every window uses
-        the same amounts and rent; the betterment tax’s linear rule is off.
+        The {format(s.windows, 'count')} windows overlap: only about {format(s.effective, 'number')}{' '}
+        independent terms of {Math.round(result.months / 12)} years, so read the probability with
+        care. Every window uses the same amounts and rent; the betterment tax’s linear rule is off.
       </p>
       {result.before !== null && (
         <p className={styles.note}>Earlier starts cannot run: {datesIn(result.before)}.</p>

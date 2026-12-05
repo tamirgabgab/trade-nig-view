@@ -1,7 +1,8 @@
 import type { NewsBand, NewsStudy } from '../api/news.ts';
 import styles from './ForecastPanel.module.css';
+import { format } from './formatNumber.ts';
 
-const in100 = (x: number) => (x * 100).toFixed(2);
+const in100 = (x: number) => format(x * 100, 'number');
 
 /** "1.97 ± 1.54": the mean in % with its 95 % interval's half width (the interval is symmetric). */
 function cell(band: NewsBand, i: number): string {

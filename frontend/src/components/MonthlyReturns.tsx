@@ -4,10 +4,11 @@ import type { MonthRow } from '../api/backtest.ts';
 import f from './ForecastPanel.module.css';
 import styles from './BacktestPanel.module.css';
 import { monthGrid, shade } from './equityCurve.ts';
+import { format } from './formatNumber.ts';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-const pct = (v: number | null) => (v === null ? '—' : `${(v * 100).toFixed(1)}%`);
+const pct = (v: number | null) => format(v, 'fraction', { signed: true });
 
 /** A cell's td (a function, not a component: one component per file). */
 function cell(key: number, value: number | null, title: string) {

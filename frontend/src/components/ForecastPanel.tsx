@@ -15,6 +15,7 @@ import styles from './ForecastPanel.module.css';
 import { NumberInput } from './NumberInput.tsx';
 import { ForecastValidation } from './ForecastValidation.tsx';
 import { formatBarTime } from './formatClock.ts';
+import { format } from './formatNumber.ts';
 import { Skeleton } from './Skeleton.tsx';
 import { useChartForecast, usePastOrigin } from './useChartForecast.ts';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
@@ -270,7 +271,7 @@ export function ForecastPanel() {
                     .map((c) => (
                       <tr key={c.feature}>
                         <th scope="row">{c.feature}</th>
-                        <td>{c.value.toPrecision(3)}</td>
+                        <td>{format(c.value, 'ratio')}</td>
                       </tr>
                     ))}
                 </tbody>

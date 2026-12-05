@@ -1,4 +1,5 @@
 import type { Distribution } from '../drawings/returnStats.ts';
+import { format } from './formatNumber.ts';
 import { extent, scale } from './plotScale.ts';
 import styles from './StatisticsPanel.module.css';
 
@@ -7,7 +8,7 @@ const H = 120;
 const BOTTOM = 16;
 const CURVE_POINTS = 80;
 
-const pct = (v: number) => `${v >= 0 ? '+' : ''}${(v * 100).toFixed(2)}%`;
+const pct = (v: number) => format(v, 'fraction', { signed: true });
 
 /**
  * A histogram of `dist` with the normal curve of the same mean and standard deviation over it
@@ -61,13 +62,14 @@ export function DistributionChart({
               y={y(c)}
               height={H - BOTTOM - y(c)}
             >
-              <title>{`${pct(edges[i] ?? lo)} to ${pct(edges[i + 1] ?? hi)}: ${String(c)}`}</title>
+              <title>{`${pct(edges[i] ?? lo)} to ${pct(edges[i + 1] ?? hi)}: ${format(c, 'count')}`}</title>
             </rect>
           );
         })}
         {curve.length > 0 && (
           <polyline
             className={styles.normal}
+            // eslint-disable-next-line no-restricted-syntax -- SVG coordinates, not display
             points={curve.map(([v, c]) => `${x(v).toFixed(1)},${y(c).toFixed(1)}`).join(' ')}
           />
         )}

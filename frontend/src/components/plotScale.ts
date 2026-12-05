@@ -22,6 +22,7 @@ export function niceTicks(min: number, max: number, count = 5): number[] {
   const step = ([1, 2, 5, 10].find((m) => m * magnitude >= raw) ?? 10) * magnitude;
   const ticks: number[] = [];
   for (let t = Math.ceil(min / step) * step; t <= max + step * 1e-9; t += step) {
+    // eslint-disable-next-line no-restricted-syntax -- rounds the tick value (float noise), not display
     ticks.push(Math.abs(t) < step * 1e-9 ? 0 : Number(t.toPrecision(12)));
   }
   return ticks;
@@ -35,6 +36,7 @@ export function logTicks(min: number, max: number, count = 5): number[] {
   const all: number[] = [];
   for (let k = Math.floor(Math.log10(min)); k <= Math.ceil(Math.log10(max)); k += 1) {
     for (const m of [1, 2, 5]) {
+      // eslint-disable-next-line no-restricted-syntax -- rounds the tick value (float noise), not display
       const t = Number((m * 10 ** k).toPrecision(12));
       if (t >= min && t <= max) all.push(t);
     }

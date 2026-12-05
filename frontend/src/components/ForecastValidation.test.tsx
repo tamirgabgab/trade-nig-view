@@ -48,8 +48,8 @@ describe('ForecastValidation', () => {
   it('shows each model against the naive one at the picked horizon', () => {
     render(<ForecastValidation forecast={forecast(3)} />);
     const table = screen.getByRole('table', { name: 'Validation out of sample' });
-    expect(within(table).getByRole('row', { name: /A: OLS/ })).toHaveTextContent('+2.0%');
-    expect(within(table).getByRole('row', { name: /C: Ridge/ })).toHaveTextContent('-3.0%');
+    expect(within(table).getByRole('row', { name: /A: OLS/ })).toHaveTextContent('+2.00%');
+    expect(within(table).getByRole('row', { name: /C: Ridge/ })).toHaveTextContent('−3.00%');
   });
 
   it('falls back to the last horizon there is when k shrinks', () => {

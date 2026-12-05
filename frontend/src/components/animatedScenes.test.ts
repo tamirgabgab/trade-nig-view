@@ -29,7 +29,7 @@ describe('animated scenes', () => {
         { display: 'MSFT', last: 586.91, changePct: -5.08 },
         { display: 'XYZ', last: null, changePct: null },
       ]),
-    ).toBe('AAPL 23.56 +0.77%     MSFT 586.91 -5.08%');
+    ).toBe('AAPL 23.56 +0.77%     MSFT 586.91 −5.08%');
     expect(tickerOffset(10, 24, 100)).toBe(40);
     expect(tickerOffset(1, 24, 0)).toBe(0);
   });

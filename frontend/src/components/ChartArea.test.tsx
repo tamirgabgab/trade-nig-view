@@ -104,7 +104,7 @@ describe('ChartArea', () => {
     expect(await within(legend()).findByText('Apple Inc. · 1D · NASDAQ')).toBeInTheDocument();
     expect(field('C')).toBe('342.56');
     expect(field('O')).toBe('348.00');
-    expect(field('change')).toBe('-6.65 (-1.90%)');
+    expect(field('change')).toBe('−6.65 (−1.90%)');
     expect(field('Vol')).toBe('62.35M');
     expect(legend().querySelector('[data-field="C"]')).toHaveClass('down');
 

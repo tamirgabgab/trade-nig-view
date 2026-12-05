@@ -54,7 +54,7 @@ describe('forecastOutcomes', () => {
     expect(out[0]?.percentile).toBe(55); // 101 is the 55th of 1..99 % (90 + p * 20)
     expect(out[2]?.percentile).toBe(0);
     expect(outcomeSummary(out, 5)).toBe(
-      '3 of 5 bars: 1 inside 50 %, 2 inside 80 %, 2 inside 95 %; mean |error| 5.33 %',
+      '3 of 5 bars: 1 inside 50 %, 2 inside 80 %, 2 inside 95 %; mean |error| 5.33%',
     );
   });
 
@@ -80,7 +80,7 @@ describe('pitVerdict', () => {
       /too wide/,
     );
     expect(pitVerdict([0.1, 0.15, 0.15, 0.15, 0.15, 0.05, 0.05, 0.05, 0.05, 0.1], 500)).toMatch(
-      /70% fell below the median: the forecast was too high/,
+      /70.00% fell below the median: the forecast was too high/,
     );
   });
 });

@@ -63,7 +63,7 @@ describe('TicketWhy', () => {
     renderWithQuery(<TicketWhy ticket={TICKET} board={BOARD} />);
     await explain();
     expect(
-      await screen.findByText('Up 57 % over 5 bars, a stop at 220.00; it buys (Buy).'),
+      await screen.findByText('Up 57.30% over 5 bars, a stop at 220.00; it buys (Buy).'),
     ).toBeInTheDocument();
     expect(sent).toMatchObject({ board_model: 'Position — v1', ticket: { symbol: 'AAPL' } });
   });
@@ -77,18 +77,18 @@ describe('TicketWhy', () => {
         jsonResponse(init?.method === 'POST' ? changed : WHY),
     });
     renderWithQuery(<TicketWhy ticket={TICKET} board={BOARD} />);
-    expect(await screen.findByText(/^Up 57 %/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Up 57.30%/)).toBeInTheDocument();
     expect(
       screen.getByText(/kept as it is while the card’s numbers are the same/),
     ).toBeInTheDocument();
     await explain();
-    expect(await screen.findByText('Now up 61 %.')).toBeInTheDocument();
+    expect(await screen.findByText('Now up 61.20%.')).toBeInTheDocument();
   });
 
   it('keeps showing a kept explanation with Claude off, with no Explain', async () => {
     stubApi({ '/api/recommendations/position/why': { body: WHY } });
     renderWithQuery(<TicketWhy ticket={TICKET} board={BOARD} />);
-    expect(await screen.findByText(/^Up 57 %/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Up 57.30%/)).toBeInTheDocument();
     // Explain shows until Claude's state is read: gone, the state is known (off).
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: 'Explain' })).toBeNull();

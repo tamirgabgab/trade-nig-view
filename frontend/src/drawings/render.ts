@@ -1,5 +1,5 @@
 import { withAlpha } from '../chart/theme.ts';
-import { formatPrice } from '../components/formatNumber.ts';
+import { format, formatPrice } from '../components/formatNumber.ts';
 import { ICON_PATHS } from './iconPaths.ts';
 import { rangeLabel, type Span } from './measure.ts';
 import { isPattern, PATTERN_LABELS, patternRatios, type PatternType } from './patterns.ts';
@@ -149,10 +149,10 @@ function drawTradePlan(
   segment(ctx, { x: left, y: a.y }, { x: left + width, y: a.y });
   const mid = left + width / 2;
   const move = (p: Anchor) =>
-    `${formatPrice(p.price, state.decimals)} (${(((p.price - entry.price) / entry.price) * 100).toFixed(2)}%)`;
+    `${formatPrice(p.price, state.decimals)} (${format((p.price - entry.price) / entry.price, 'fraction', { signed: true })})`;
   const risk = stop === undefined ? 0 : Math.abs(entry.price - stop.price);
   const reward = Math.abs(target.price - entry.price);
-  const ratio = risk > 0 ? `, R:R ${(reward / risk).toFixed(2)}` : '';
+  const ratio = risk > 0 ? `, R:R ${format(reward / risk, 'ratio')}` : '';
   const up = b.y < a.y;
   tag(ctx, `Target ${move(target)}${ratio}`, mid, b.y + (up ? -12 : 12), state.up);
   if (c !== undefined && stop !== undefined) {
@@ -227,7 +227,7 @@ function drawPattern(
     const b = pts[to];
     if (a === undefined || b === undefined || !Number.isFinite(value)) continue;
     segment(ctx, a, b);
-    tag(ctx, value.toFixed(3), (a.x + b.x) / 2, (a.y + b.y) / 2, color);
+    tag(ctx, format(value, 'ratio'), (a.x + b.x) / 2, (a.y + b.y) / 2, color);
   }
   ctx.setLineDash([]);
   PATTERN_LABELS[type].forEach((label, i) => {

@@ -5,7 +5,9 @@ import { errorText } from '../api/client.ts';
 import { notYet } from '../api/evaluation.ts';
 import { MODELS, useBoardFilter, type FilterRefit, type MetaFilter } from '../api/metaFilter.ts';
 import type { ProfileId } from '../api/strategies.ts';
+import { formatDay } from '../components/calendar.ts';
 import { EquityChart } from '../components/EquityChart.tsx';
+import { format } from '../components/formatNumber.ts';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
 import { CalibrationCard } from './CalibrationCard.tsx';
@@ -15,8 +17,6 @@ import { signedPercent } from './ticketText.ts';
 type Side = MetaFilter['filtered_stats'];
 
 const CAPITAL = 100; // the curves' start: a growth of 100
-const fixed = (v: number | null | undefined, d = 2) => (v == null ? '—' : v.toFixed(d));
-const share = (v: number | null | undefined) => (v == null ? '—' : `${(100 * v).toFixed(0)} %`);
 const day = (d: number) => new Date(d * 86_400_000).toISOString().slice(0, 10);
 
 function growth(returns: readonly number[]): number[] {
@@ -26,14 +26,17 @@ function growth(returns: readonly number[]): number[] {
 
 /** A statistic of one side, or what it still needs. */
 const rows: readonly [string, (s: Side, trials: number) => string][] = [
-  ['Sharpe, a year', (s) => notYet(s.sharpe.enough, 'daily returns') ?? fixed(s.sharpe.annual)],
+  [
+    'Sharpe, a year',
+    (s) => notYet(s.sharpe.enough, 'daily returns') ?? format(s.sharpe.annual, 'ratio'),
+  ],
   [
     'Deflated Sharpe',
     (s, trials) =>
       notYet(s.sharpe.enough, 'daily returns') ??
-      (s.deflated == null ? '—' : `${s.deflated.toFixed(2)} over ${String(trials)} trials`),
+      (s.deflated == null ? '—' : `${format(s.deflated, 'ratio')} over ${String(trials)} trials`),
   ],
-  ['Hit rate', (s) => notYet(s.trades.enough, 'trades') ?? share(s.trades.hit_rate)],
+  ['Hit rate', (s) => notYet(s.trades.enough, 'trades') ?? format(s.trades.hit_rate, 'fraction')],
   [
     'Average win and loss',
     (s) =>
@@ -47,15 +50,15 @@ function nullText(f: MetaFilter): string {
   const n = f.null;
   const missing = notYet(n.enough, 'trades taken by a fitted filter');
   if (missing !== null) return `${missing}: no verdict.`;
-  const against = `${signedPercent(n.mean, 3)} a trade against ${signedPercent(n.random, 3)} for 1,000 random filters of the same size (p = ${fixed(n.p, 3)})`;
+  const against = `${signedPercent(n.mean)} a trade against ${signedPercent(n.random)} for 1,000 random filters of the same size (p = ${format(n.p, 'stat')})`;
   return n.edge === true ? `An edge: ${against}.` : `No edge found: ${against}.`;
 }
 
 function modelText(r: FilterRefit): string {
   if (r.choice === 'none') return `No filter: ${r.why ?? ''}`;
   const gam =
-    r.choice === 'gam' && r.edf != null ? `, ${r.edf.toFixed(1)} effective parameters` : '';
-  return `${MODELS[r.choice]} (EPV ${fixed(r.epv, 1)}${gam})`;
+    r.choice === 'gam' && r.edf != null ? `, ${format(r.edf, 'number')} effective parameters` : '';
+  return `${MODELS[r.choice]} (EPV ${format(r.epv, 'number')}${gam})`;
 }
 
 /**
@@ -119,7 +122,7 @@ export function FilterCard({
           {!f.exact && ' Walked on the current data, not exactly as its leaderboard run.'}
         </p>
         <p role="status">
-          <strong>{nullText(f)}</strong>
+          <strong data-digits>{nullText(f)}</strong>
         </p>
         <table className={styles.table} aria-label="With and without the filter">
           <thead>
@@ -158,8 +161,8 @@ export function FilterCard({
           heldLabel="Without"
         />
         <p className={styles.muted}>
-          Out of sample, then the holdout from {f.holdout_from}; a trade passed on is flat over its
-          bars. Rule {f.rule}.
+          Out of sample, then the holdout from {formatDay(f.holdout_from)}; a trade passed on is
+          flat over its bars. Rule {f.rule}.
         </p>
         <table className={styles.table} aria-label="Refits">
           <thead>
@@ -174,7 +177,7 @@ export function FilterCard({
           <tbody>
             {[...f.refits, f.current].map((r) => (
               <tr key={r.first ?? 'now'}>
-                <th scope="row">{r.first ?? 'Now (the tickets’)'}</th>
+                <th scope="row">{r.first != null ? formatDay(r.first) : 'Now (the tickets’)'}</th>
                 <td>{modelText(r)}</td>
                 <td>
                   {String(r.trades)} trades: {String(r.wins)} earned, {String(r.losses)} not
@@ -213,11 +216,11 @@ export function FilterCard({
             <tbody>
               {[...f.trades].reverse().map((t, i) => (
                 <tr key={i}>
-                  <th scope="row">{t.day}</th>
+                  <th scope="row">{formatDay(t.day)}</th>
                   <td>{t.symbol}</td>
                   <td>{t.side === 1 ? 'Long' : 'Short'}</td>
                   <td>{signedPercent(100 * t.ret)}</td>
-                  <td>{share(t.p)}</td>
+                  <td>{format(t.p, 'fraction')}</td>
                   <td>{t.p === null ? 'No filter' : t.taken ? 'Taken' : 'Passed on'}</td>
                 </tr>
               ))}

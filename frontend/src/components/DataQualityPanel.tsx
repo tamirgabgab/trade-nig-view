@@ -15,6 +15,7 @@ import { BackfillSection } from './BackfillSection.tsx';
 import { CorporateActionsSection } from './CorporateActionsSection.tsx';
 import styles from './DataQualityPanel.module.css';
 import { formatBarTime } from './formatClock.ts';
+import { format } from './formatNumber.ts';
 import { SpreadProfileSection } from './SpreadProfileSection.tsx';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 import { Button } from './Button.tsx';
@@ -39,8 +40,6 @@ function depth(s: SeriesQuality, from: string): string {
 /** A bar's time as the chart shows it: a daily bar (UTC midnight) by its date, no clock time. */
 const barTime = (s: SeriesQuality, t: number, zone: string) =>
   formatBarTime(s.series === '1D' ? new Date(t * 1000).toISOString().slice(0, 10) : t, zone);
-
-const fixed = (x: number | null, digits: number) => (x === null ? 'n/a' : x.toFixed(digits));
 
 /**
  * Data quality (ADR 0045): every cached series of the chart's symbol (where it came from, its
@@ -79,7 +78,7 @@ export function DataQualityPanel() {
             <span className={styles.detail}>
               {s.first === null || s.last === null
                 ? 'no bars'
-                : `${String(s.bars)} bars, ${barTime(s, s.first, zone)} to ${barTime(s, s.last, zone)}`}
+                : `${format(s.bars, 'count')} bars, ${barTime(s, s.first, zone)} to ${barTime(s, s.last, zone)}`}
             </span>
             <span className={styles.detail}>
               {depth(s, from)}; refreshed {formatBarTime(s.fetchedAt, zone)}
@@ -119,19 +118,19 @@ export function DataQualityPanel() {
           {score.data !== undefined && !score.isFetching && (
             <dl className={styles.score} aria-label="Alpaca against Yahoo">
               <dt>Bars in common</dt>
-              <dd>{score.data.common}</dd>
+              <dd>{format(score.data.common, 'count')}</dd>
               <dt>Only in Alpaca / only in Yahoo</dt>
               <dd>
-                {score.data.onlyAlpaca} / {score.data.onlyYahoo}
+                {format(score.data.onlyAlpaca, 'count')} / {format(score.data.onlyYahoo, 'count')}
               </dd>
               <dt>Close difference, median (bp)</dt>
-              <dd>{fixed(score.data.closeBpMedian, 2)}</dd>
+              <dd>{format(score.data.closeBpMedian, 'number')}</dd>
               <dt>Close difference, 99th percentile (bp)</dt>
-              <dd>{fixed(score.data.closeBpP99, 2)}</dd>
+              <dd>{format(score.data.closeBpP99, 'number')}</dd>
               <dt>Close difference, largest (bp)</dt>
-              <dd>{fixed(score.data.closeBpMax, 2)}</dd>
+              <dd>{format(score.data.closeBpMax, 'number')}</dd>
               <dt>Volume, Alpaca over Yahoo (median)</dt>
-              <dd>{fixed(score.data.volumeRatioMedian, 3)}</dd>
+              <dd>{format(score.data.volumeRatioMedian, 'ratio')}</dd>
             </dl>
           )}
         </>

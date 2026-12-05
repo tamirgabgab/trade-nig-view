@@ -7,14 +7,13 @@ import styles from './BacktestPanel.module.css';
 import { EquityChart } from './EquityChart.tsx';
 import f from './ForecastPanel.module.css';
 import { formatBarTime } from './formatClock.ts';
-import { formatFraction } from './formatNumber.ts';
+import { format, formatFraction } from './formatNumber.ts';
 import { MetricsTable } from './MetricsTable.tsx';
 import { SectorResults } from './SectorResults.tsx';
 import { datesIn } from './calendar.ts';
 import { SegmentedControl } from './SegmentedControl.tsx';
 
-const ratio = (v: number | null | undefined) =>
-  v === null || v === undefined ? '—' : v.toFixed(2);
+const ratio = (v: number | null | undefined) => format(v, 'ratio');
 
 /** The symbols table's columns: a header, the value it sorts by and how it shows. */
 const COLUMNS: [
@@ -26,7 +25,7 @@ const COLUMNS: [
   ['Total return', (r) => r.strategy?.total_return, formatFraction],
   ['Max drawdown', (r) => r.strategy?.max_drawdown, formatFraction],
   ['Sharpe', (r) => r.strategy?.sharpe, ratio],
-  ['Trades', (r) => r.strategy?.trades, (v) => (v === null || v === undefined ? '—' : String(v))],
+  ['Trades', (r) => r.strategy?.trades, (v) => format(v, 'count')],
   ['Win rate', (r) => r.strategy?.win_rate, formatFraction],
   ['Buy & hold', (r) => r.buy_and_hold?.cagr, formatFraction],
   ['Deflated Sharpe', (r) => r.deflated_sharpe, formatFraction],

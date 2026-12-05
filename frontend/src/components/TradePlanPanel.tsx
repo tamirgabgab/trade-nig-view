@@ -11,7 +11,8 @@ import { useDrawingStore } from '../store/drawingStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { EmptyState } from './EmptyState.tsx';
 import { Fold } from './Fold.tsx';
-import { pct1 as pct, rMultiple as r } from './formatStats.ts';
+import { format } from './formatNumber.ts';
+import { pct2 as pct, rMultiple as r } from './formatStats.ts';
 import { useDebounced } from './lab/useDebounced.ts';
 import { LearnLink } from './LearnLink.tsx';
 import { NumberField } from './NumberField.tsx';
@@ -149,13 +150,16 @@ export function TradePlanPanel() {
         <UnitVolatilitySelect value={volatility} onChange={setVolatility} />
       </div>
       <p className={`${styles.summary} ${styles.section}`}>
-        {target.price > entry.price ? 'Long' : 'Short'} for {h} bars: {shares} shares risk{' '}
-        {((account * riskPct) / 100).toFixed(0)} to the stop.
+        {target.price > entry.price ? 'Long' : 'Short'} for {h} bars: {format(shares, 'count')}{' '}
+        shares risk{' '}
+        {format((account * riskPct) / 100, 'money', currency === undefined ? {} : { currency })} to
+        the stop.
         {plan !== undefined && Math.abs(entry.price - plan.originClose) > 1e-9 * entry.price && (
           <>
             {' '}
             The entry is an order ({entry.price > plan.originClose ? 'above' : 'below'} the close of{' '}
-            {plan.originClose.toFixed(decimals)}): it fills only if the price reaches it.
+            {format(plan.originClose, 'price', { decimals })}): it fills only if the price reaches
+            it.
           </>
         )}
       </p>
@@ -207,7 +211,7 @@ export function TradePlanPanel() {
                     </tr>
                     <tr>
                       <th scope="row">Mean bars to the exit</th>
-                      <td>{s.bars.toFixed(1)}</td>
+                      <td>{format(s.bars, 'number')}</td>
                     </tr>
                     <tr>
                       <th scope="row">Expected result</th>
@@ -256,9 +260,9 @@ export function TradePlanPanel() {
                 <h3 className={styles.heading}>Calibration out of sample</h3>
                 <ReliabilityChart calibration={plan.calibration} />
                 <p className={styles.summary}>
-                  Brier {plan.calibration.brier.toFixed(3)} against{' '}
-                  {plan.calibration.brierBase.toFixed(3)} for the base rate ({plan.calibration.n}{' '}
-                  past plans).
+                  Brier {format(plan.calibration.brier, 'stat')} against{' '}
+                  {format(plan.calibration.brierBase, 'stat')} for the base rate (
+                  {format(plan.calibration.n, 'count')} past plans).
                 </p>
               </section>
             )}

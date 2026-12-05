@@ -1,9 +1,10 @@
 import type { Study } from '../../api/lab.ts';
+import { format } from '../formatNumber.ts';
 import { extent, scale } from '../plotScale.ts';
 import styles from './Lab.module.css';
 import { logToPercent } from './labModel.ts';
 
-const pct = (r: number) => `${logToPercent(r) >= 0 ? '+' : ''}${logToPercent(r).toFixed(1)} %`;
+const pct = (r: number) => format(logToPercent(r), 'percent', { signed: true });
 
 const W = 560;
 const H = 90;

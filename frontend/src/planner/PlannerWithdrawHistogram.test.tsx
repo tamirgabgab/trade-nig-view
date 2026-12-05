@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 
-import { wholePercent } from './plannerFormat.ts';
+import { plainPercent } from './plannerFormat.ts';
 import { PlannerWithdrawHistogram } from './PlannerWithdrawHistogram.tsx';
 
 const draw = (values: number[]) =>
@@ -11,7 +11,7 @@ const draw = (values: number[]) =>
       start={1}
       noun="starts"
       unit="as a percent of the start"
-      format={wholePercent}
+      format={plainPercent}
     />,
   );
 const anchor = (text: RegExp) => screen.getByText(text).getAttribute('text-anchor');

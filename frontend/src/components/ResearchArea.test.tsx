@@ -185,8 +185,8 @@ describe('ResearchArea', () => {
     expect(card).toHaveTextContent('A long fall keeps it below 30.');
     const row = (name: string) =>
       within(within(card).getByRole('table', { name })).getByRole('row', { name: /annual/ });
-    expect(row('RSI 10: in sample')).toHaveTextContent('Net annual return12.00%10.00%');
-    expect(row('RSI 10: out of sample')).toHaveTextContent('Net annual return2.00%8.00%');
+    expect(row('RSI 10: in sample')).toHaveTextContent('Net annual return+12.00%+10.00%');
+    expect(row('RSI 10: out of sample')).toHaveTextContent('Net annual return+2.00%+8.00%');
     expect(card).toHaveTextContent(
       'In sample: 02/01/2015 to 31/12/2021 (1762 bars), the results Claude saw',
     );

@@ -62,10 +62,10 @@ describe('PlannerWithdraw', () => {
       'title',
       expect.stringContaining('From month 3 no month is paid in full again'),
     );
-    expect(card('Left at the end')).toHaveTextContent('₪0');
-    expect(card('Taken, net')).toHaveTextContent('₪27,000');
-    expect(card('Tax paid')).toHaveTextContent('₪1,500');
-    expect(card('Fees and commissions')).toHaveTextContent('₪150');
+    expect(card('Left at the end')).toHaveTextContent('₪0.00');
+    expect(card('Taken, net')).toHaveTextContent('₪27,000.00');
+    expect(card('Tax paid')).toHaveTextContent('₪1,500.00');
+    expect(card('Fees and commissions')).toHaveTextContent('₪150.00');
     expect(screen.getByText('After the last published CPI it is held flat')).toBeVisible();
     // The two bounds of the tax beside the plan: for a fixed amount, how long it lasts.
     const bounds = screen.getByRole('table', { name: 'Tax bounds' });
@@ -77,9 +77,9 @@ describe('PlannerWithdraw', () => {
           .map((cell) => cell.textContent),
       );
     expect(rows.slice(1)).toEqual([
-      ['0%: everything sold is gain', 'Until 15/04/2030', '₪0', '₪1,500'],
-      ['50%: as entered', 'Until 15/04/2030', '₪0', '₪1,500'],
-      ['100%: only growth is gain', 'All of it', '₪1,500', '₪1,500'],
+      ['0%: everything sold is gain', 'Until 15/04/2030', '₪0.00', '₪1,500.00'],
+      ['50.00%: as entered', 'Until 15/04/2030', '₪0.00', '₪1,500.00'],
+      ['100%: only growth is gain', 'All of it', '₪1,500.00', '₪1,500.00'],
     ]);
     // A row a year, and the months as a file.
     const years = screen.getByRole('table', { name: 'Withdrawals by year' });
@@ -116,8 +116,8 @@ describe('PlannerWithdraw', () => {
       rule: { kind: 'percent', percent: 6 },
       returns: { mode: 'assumed', yearly_pct: 5 },
     });
-    expect(card('Income, first month')).toHaveTextContent('₪10,000');
-    expect(card('Lowest month, real')).toHaveTextContent('₪9,800');
+    expect(card('Income, first month')).toHaveTextContent('₪10,000.00');
+    expect(card('Lowest month, real')).toHaveTextContent('₪9,800.00');
     expect(screen.queryByText('The money ends', { selector: 'dt' })).toBeNull();
     const bounds = screen.getByRole('table', { name: 'Tax bounds' });
     expect(
@@ -199,8 +199,11 @@ describe('PlannerWithdraw', () => {
       home: { value: 2_000_000, use: 'rent_out', rent: 5_500, role: 'kept' },
     });
     expect(card('The apartment')).toHaveTextContent('Kept');
-    expect(card('The apartment')).toHaveAttribute('title', expect.stringContaining('₪1,900,000'));
-    expect(card('Net worth at the end')).toHaveTextContent('₪1,900,000');
+    expect(card('The apartment')).toHaveAttribute(
+      'title',
+      expect.stringContaining('₪1,900,000.00'),
+    );
+    expect(card('Net worth at the end')).toHaveTextContent('₪1,900,000.00');
     // At the floor of the tax the account emptied sooner, and the apartment was sold then.
     const bounds = screen.getByRole('table', { name: 'Tax bounds' });
     expect(
@@ -211,7 +214,7 @@ describe('PlannerWithdraw', () => {
     expect(within(bounds).getByText('Forced sale on 15/03/2030')).toBeVisible();
     const years = screen.getByRole('table', { name: 'Withdrawals by year' });
     expect(within(years).getByRole('columnheader', { name: 'Apartment, cash' })).toBeVisible();
-    expect(within(years).getByText('₪6,000')).toBeVisible();
+    expect(within(years).getByText('₪6,000.00')).toBeVisible();
   });
 
   it('sells the apartment on a date and says when', async () => {
@@ -259,25 +262,25 @@ describe('PlannerWithdraw', () => {
     expect(sent[0]).toMatchObject({ months: 120, sustain_pct: 95 });
     // The plan itself is run with it.
     expect(screen.getByRole('heading', { name: /^Withdrawals:/ })).toBeVisible();
-    expect(card('Lasts in')).toHaveTextContent('67% of the 3 starts');
-    expect(card('Lasts in')).toHaveAttribute('title', expect.stringContaining('33% to 100%'));
-    expect(card('Sustainable amount')).toHaveTextContent('₪5,250');
+    expect(card('Lasts in')).toHaveTextContent('66.67% of the 3 starts');
+    expect(card('Lasts in')).toHaveAttribute('title', expect.stringContaining('33.33% to 100.00%'));
+    expect(card('Sustainable amount')).toHaveTextContent('₪5,250.00');
     expect(card('Independent terms, about')).toHaveTextContent('1.0');
     // What is left: as a percent of the start, in shekels of the first day, the ran-out apart.
     const chart = screen.getByRole('img', { name: /^What is left, as a percent of the start/ });
     expect(chart).toBeVisible();
-    expect(within(chart).getByText('Ran out: 1 of 3 (33%)')).toBeVisible();
-    expect(screen.getByText(/^Of the 2 that lasted, the median is 84%/)).toBeVisible();
+    expect(within(chart).getByText('Ran out: 1 of 3 (33.33%)')).toBeVisible();
+    expect(screen.getByText(/^Of the 2 that lasted, the median is 84.00%/)).toBeVisible();
     await user.click(screen.getByRole('checkbox', { name: 'As a percent of the start' }));
     expect(screen.getByRole('img', { name: /^What is left, in shekels/ })).toBeVisible();
-    expect(screen.getByText(/^Of the 2 that lasted, the median is ₪840,000/)).toBeVisible();
+    expect(screen.getByText(/^Of the 2 that lasted, the median is ₪840,000.00/)).toBeVisible();
     // The share still paying over the years, and the bounds as numbers.
     expect(
       screen.getByRole('img', { name: /^The share of the starts still paying/ }),
     ).toBeVisible();
     const bounds = screen.getByRole('table', { name: 'Tax bounds over the starts' });
     expect(within(bounds).getAllByRole('row')).toHaveLength(4);
-    expect(within(bounds).getByText('33%')).toBeVisible();
+    expect(within(bounds).getByText('33.33%')).toBeVisible();
     expect(screen.getByText(/^Earlier starts cannot run: AAPL has no data before/)).toBeVisible();
     expect(
       screen.getByText('The CPI is assumed: every window has the same inflation'),
@@ -323,7 +326,7 @@ describe('PlannerWithdraw', () => {
     ).toBeVisible();
     expect(sent[0]).toMatchObject({ method: 'monte_carlo', runs: 1000, market_mean_pct: null });
     expect(
-      screen.getByText(/grows 6.4% a year with a volatility of 17.2%, both estimated/),
+      screen.getByText(/grows 6.40% a year with a volatility of 17.20%, both estimated/),
     ).toBeVisible();
     expect(screen.getByRole('img', { name: /^The monthly income by year/ })).toBeVisible();
     expect(screen.queryByText('Sustainable amount', { selector: 'dt' })).toBeNull();
@@ -352,7 +355,7 @@ describe('PlannerWithdraw', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     // Nothing lasted: the bar apart, and an axis without a NaN on it.
     const chart = screen.getByRole('img', { name: /^What is left/ });
-    expect(within(chart).getByText('Ran out: 3 of 3 (100%)')).toBeVisible();
+    expect(within(chart).getByText('Ran out: 3 of 3 (100.00%)')).toBeVisible();
     expect(chart.textContent).not.toContain('NaN');
     expect(screen.getByText('None of the 3 worlds lasted.')).toBeVisible();
   });
@@ -379,7 +382,7 @@ describe('PlannerWithdraw', () => {
       returns: { mode: 'mix' },
       plan: { end: '2025-01-02', assets: [{ symbol: 'SPY' }] },
     });
-    expect(card('The account')).toHaveTextContent('₪310,000');
+    expect(card('The account')).toHaveTextContent('₪310,000.00');
     expect(card('The account')).toHaveAttribute(
       'title',
       expect.stringContaining('120 deposits from 02/01/2015'),
@@ -446,7 +449,7 @@ describe('PlannerWithdraw', () => {
     });
     // Each from its own lots: no bounds, and the shekels of the switch day.
     expect(screen.queryByRole('table', { name: /^Tax bounds/ })).toBeNull();
-    expect(card('Lasts in')).toHaveTextContent('67% of the 3 worlds');
+    expect(card('Lasts in')).toHaveTextContent('66.67% of the 3 worlds');
     expect(card('Median taken, real')).toHaveAttribute(
       'title',
       'Net, in shekels of the switch day',
@@ -503,7 +506,7 @@ describe('PlannerWithdraw', () => {
     const rows = within(table)
       .getAllByRole('row')
       .map((r) => within(r).queryAllByRole('cell')[0]?.textContent);
-    expect(rows.slice(1)).toEqual(['A: ₪4,000 a month, net', 'B: 5% of the account a year']);
+    expect(rows.slice(1)).toEqual(['A: ₪4,000.00 a month, net', 'B: 5% of the account a year']);
     // The full results are of the option on screen.
     expect(screen.getByRole('heading', { name: /^Option A: withdrawals/ })).toBeVisible();
   });
@@ -537,8 +540,8 @@ describe('PlannerWithdraw', () => {
           .map((cell) => cell.textContent),
       );
     expect(rows.slice(1)).toEqual([
-      ['As it happened', 'Until 15/04/2030', '₪0', '₪27,000'],
-      ['In reverse', 'All of it', '₪9,000', '₪27,000'],
+      ['As it happened', 'Until 15/04/2030', '₪0.00', '₪27,000.00'],
+      ['In reverse', 'All of it', '₪9,000.00', '₪27,000.00'],
     ]);
   });
 
@@ -567,7 +570,7 @@ describe('PlannerWithdraw', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Include an apartment I own' }));
     await user.click(fold('The apartment'));
     expect(apartment?.open).toBe(false);
-    expect(apartment).toHaveTextContent('₪2,000,000, lived in, kept');
+    expect(apartment).toHaveTextContent('₪2,000,000.00, lived in, kept');
     // An apartment that was included opens with the tab.
     renderWithQuery(<PlannerWithdraw hidden={false} />);
     const again = screen.getAllByText('The apartment', { selector: 'summary > :first-child' });

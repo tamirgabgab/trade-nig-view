@@ -69,6 +69,7 @@ export function topoPaths(width: number, height: number, seed = 7): string[] {
         const wobble = harmonics.reduce((sum, h) => sum + h.a * Math.sin(h.k * theta + h.phase), 1);
         const x = cx + r * wobble * Math.cos(theta);
         const y = cy + r * wobble * Math.sin(theta);
+        // eslint-disable-next-line no-restricted-syntax -- SVG path geometry, not a displayed number
         points.push(`${x.toFixed(1)},${y.toFixed(1)}`);
       }
       paths.push(`M${points.join('L')}Z`);
@@ -91,6 +92,7 @@ export function ghostPath(closes: readonly number[], width: number, height: numb
   const span = Math.max(...logs) - lo || 1;
   const xy = logs.map(
     (v, i) =>
+      // eslint-disable-next-line no-restricted-syntax -- SVG path geometry, not a displayed number
       `${((i / (logs.length - 1)) * width).toFixed(1)},${(height * (0.95 - 0.75 * ((v - lo) / span))).toFixed(1)}`,
   );
   return `M0,${String(height)}L${xy.join('L')}L${String(width)},${String(height)}Z`;

@@ -14,10 +14,11 @@ import { ChartNoAxesColumn } from 'lucide-react';
 import { DistributionChart } from './DistributionChart.tsx';
 import { EmptyState } from './EmptyState.tsx';
 import { formatBarTime } from './formatClock.ts';
+import { format } from './formatNumber.ts';
 import styles from './StatisticsPanel.module.css';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 
-const pct = (v: number) => (Number.isFinite(v) ? `${(v * 100).toFixed(3)}%` : '—');
+const pct = (v: number) => format(v, 'fraction');
 
 /** The table under a histogram (a render helper, not a component). */
 function numbersTable(dist: Distribution, rows: [string, string][] = []) {
@@ -26,7 +27,7 @@ function numbersTable(dist: Distribution, rows: [string, string][] = []) {
       <tbody>
         {(
           [
-            ['Bars (n)', String(dist.n)],
+            ['Bars (n)', format(dist.n, 'count')],
             ['Mean', pct(dist.mean)],
             ['Standard deviation', pct(dist.std)],
             ['Min / max', `${pct(dist.min)} / ${pct(dist.max)}`],
@@ -153,7 +154,7 @@ export function StatisticsPanel() {
                     : [
                         ['Annualised mean', pct(returns.mean * k)],
                         ['Annualised volatility', pct(returns.std * Math.sqrt(k))],
-                        ['Bars per year', k.toFixed(1)],
+                        ['Bars per year', format(k, 'number')],
                       ],
                 )}
               </>

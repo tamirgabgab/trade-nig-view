@@ -99,8 +99,8 @@ describe('forecastVerdict', () => {
     const v = forecastVerdict(forecast([row('naive', 5, 0.01), row('c', 5, 0.0097)]), 2);
     expect(v?.key).toBe('100.12');
     expect(v?.keyNote).toBe('median close in 5 bars');
-    expect(v?.caption).toBe('80 %: 94.00 – 106.00 · P(up) 52.3%');
-    expect(v?.badge).toBe('Loss vs naive -3.0% · not tested');
+    expect(v?.caption).toBe('80 %: 94.00 – 106.00 · P(up) 52.34%');
+    expect(v?.badge).toBe('Loss vs naive −3.00% · not tested');
     expect(v?.facts).toEqual([['Out of sample', '480 forecasts, each from its own past']]);
   });
 
@@ -114,7 +114,7 @@ describe('forecastVerdict', () => {
       ]),
       2,
     );
-    expect(v?.badge).toBe('Loss vs naive +2.0% · not tested');
+    expect(v?.badge).toBe('Loss vs naive +2.00% · not tested');
   });
 
   it('says "not validated" without a naive loss, a positive one or the model', () => {
@@ -150,11 +150,11 @@ describe('riskVerdict', () => {
     const v = riskVerdict(risk, view, 10_000);
     expect(v?.key).toBe('5.00%');
     expect(v?.keyNote).toBe('99 % VaR, next bar, long');
-    expect(v?.caption).toBe('Historical (FHS). ES 6.00% · on 10,000: 600');
+    expect(v?.caption).toBe('Historical (FHS). ES 6.00% · on 10,000.00: 600.00');
     expect(v?.badge).toBe('Backtest: rejected at 5 %');
     expect(v?.alert).toBe(true);
     expect(v?.facts).toEqual([
-      ['Breaches (next bar)', '30 / 10'],
+      ['Breaches (next bar)', '30 / 10.00'],
       ['Rate p · cluster p · ES p', '0.000 · — · 0.010'],
     ]);
   });
@@ -208,15 +208,13 @@ describe('volatilityVerdict', () => {
 
   it('reads the main horizon with its interval, and the history rank with no squeeze rank', () => {
     const out = volatilityVerdict(vol, true);
-    expect(out?.verdict.key).toBe(`${(0.02 * 100 * Math.sqrt(252)).toFixed(1)}%`);
+    expect(out?.verdict.key).toBe('31.75%');
     expect(out?.verdict.keyNote).toBe('a year, over a month');
-    expect(out?.verdict.caption).toBe(
-      `95 %: ${(0.015 * 100 * Math.sqrt(252)).toFixed(0)}–—% · rank in the history 70`,
-    );
+    expect(out?.verdict.caption).toBe('95 %: 23.81–—% · rank in the history 70');
     expect(out?.gauge).toEqual({ rank: 70, threshold: null, label: 'Rank in the history' });
     expect(out?.verdict.badge).toBe('Rank 70 of 100 · history');
     expect(out?.verdict.facts).toEqual([
-      ['×1.5 expansion', '25%, no evidence either way (the interval holds the base rate)'],
+      ['×1.5 expansion', '25.00%, no evidence either way (the interval holds the base rate)'],
     ]);
   });
 
@@ -224,7 +222,7 @@ describe('volatilityVerdict', () => {
     const out = volatilityVerdict(withSqueeze({ rank: 4, active: true }), false);
     expect(out?.gauge).toEqual({ rank: 4, threshold: 10, label: 'Rank among the last year' });
     expect(out?.verdict.badge).toBe('In a squeeze');
-    expect(out?.verdict.key).toBe('2.0%');
+    expect(out?.verdict.key).toBe('2.00%');
     expect(out?.verdict.keyNote).toBe('a bar, over a month');
     expect(volatilityVerdict(withSqueeze({ rank: 40 }), false)?.verdict.badge).toBe(
       'Rank 40 of 100 · last year',
@@ -234,8 +232,12 @@ describe('volatilityVerdict', () => {
   it('states the expansion evidence as the details do', () => {
     const fact = (ci: [number | null, number | null], p: number | null = 0.3) =>
       volatilityVerdict(withSqueeze({ ci, p }), true)?.verdict.facts;
-    expect(fact([0.2, 0.5])).toEqual([['×1.5 expansion', '30%, more likely than after any bar']]);
-    expect(fact([0.01, 0.05])).toEqual([['×1.5 expansion', '30%, less likely than after any bar']]);
+    expect(fact([0.2, 0.5])).toEqual([
+      ['×1.5 expansion', '30.00%, more likely than after any bar'],
+    ]);
+    expect(fact([0.01, 0.05])).toEqual([
+      ['×1.5 expansion', '30.00%, less likely than after any bar'],
+    ]);
     expect(fact([null, 0.5])).toEqual([]);
     expect(fact([0.2, 0.5], null)).toEqual([]);
     expect(volatilityVerdict(withSqueeze(null), true)?.verdict.facts).toEqual([]);
@@ -288,12 +290,12 @@ describe('tradePlanVerdict', () => {
     const v = tradePlanVerdict(plan);
     expect(v.badge).toBe('Long · 10 bars');
     expect(v.key).toBe('0.12R');
-    expect(v.keyNote).toBe('expected (0.4%), 1500 past paths');
+    expect(v.keyNote).toBe('expected (0.40%), 1,500 past paths');
     expect(v.caption).toBe(
-      'No interval on the mean. Target first 30.0% (28.0%–31.0% by the order inside a bar), stop first 60.0%.',
+      'No interval on the mean. Target first 30.00% (28.00%–31.00% by the order inside a bar), stop first 60.00%.',
     );
     expect(v.facts).toEqual([
-      ['Entry filled', '60.0%'],
+      ['Entry filled', '60.00%'],
       ['Calibration (Brier)', '0.100 vs 0.200 base'],
     ]);
   });
@@ -307,7 +309,7 @@ describe('tradePlanVerdict', () => {
 
   it('has no calibration fact without one, and says when no path reached the entry', () => {
     expect(tradePlanVerdict({ ...plan, calibration: null }).facts).toEqual([
-      ['Entry filled', '60.0%'],
+      ['Entry filled', '60.00%'],
     ]);
     const none = tradePlanVerdict({ ...plan, summary: null });
     expect(none.key).toBe('—');
@@ -329,13 +331,13 @@ describe('newsVerdict', () => {
   it("names bigger moves the day after when the interval is above the other days' size", () => {
     const v = newsVerdict(base);
     expect(v?.badge).toBe('Bigger moves');
-    expect(v?.key).toBe('2.1% vs 1.3%');
+    expect(v?.key).toBe('2.10% vs 1.30%');
     expect(v?.keyNote).toBe("the next day's |move| over SPY, after unusual news vs other days");
     expect(v?.caption).toBe(
       "The day after unusual news moved ×1.62 the other days' size, at 95 %.",
     );
     expect(v?.facts).toEqual([
-      ['95 % interval', '1.6%–2.6% (×1.62)'],
+      ['95 % interval', '1.60%–2.60% (×1.62)'],
       ['Direction', '+0.10% (no evidence)'],
       ['Events', '12 of 14 unusual days'],
     ]);

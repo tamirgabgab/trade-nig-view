@@ -18,7 +18,7 @@ describe('PlannerSimulation', () => {
     expect(card('P(apartment > market)')).toHaveTextContent('25.00%');
     expect(card('Dominance')).toHaveTextContent('Market over apartment, second order');
     expect(card('History resampled')).toHaveTextContent('295 months');
-    expect(card('Independent terms in it, about')).toHaveTextContent('2.5');
+    expect(card('Independent terms in it, about')).toHaveTextContent('2.46');
     expect(screen.queryByText('Modelled market')).not.toBeInTheDocument();
     expect(
       screen.getByText('Inflation has no spread: it is the same in every world'),
@@ -28,8 +28,12 @@ describe('PlannerSimulation', () => {
       within(within(risk).getByText(label).closest('tr') ?? risk)
         .getAllByRole('cell')
         .map((cell) => cell.textContent);
-    expect(cells('CVaR 5%, real')).toEqual(['CVaR 5%, real', '₪800,000', '₪800,000']);
-    expect(cells('Certainty equivalent')).toEqual(['Certainty equivalent', '₪1,800,000', 'Ruin']);
+    expect(cells('CVaR 5%, real')).toEqual(['CVaR 5%, real', '₪800,000.00', '₪800,000.00']);
+    expect(cells('Certainty equivalent')).toEqual([
+      'Certainty equivalent',
+      '₪1,800,000.00',
+      'Ruin',
+    ]);
     // What an option does not have (a loan, a payment, an account) is a dash, not a zero.
     expect(cells('Apartment below its loan at some point').slice(1)).toEqual(['5.00%', '—']);
     expect(cells('Time the account is below its deposits').slice(1)).toEqual(['—', '30.00%']);
@@ -45,9 +49,9 @@ describe('PlannerSimulation', () => {
           .map((cell) => cell.textContent),
       );
     expect(shares).toEqual([
-      ['0%', '₪2,300,000', '₪900,000', '₪700,000'],
-      ['50%', '₪2,150,000', '₪1,200,000', '₪1,000,000'],
-      ['100%', '₪2,000,000', '₪1,000,000', '₪800,000'],
+      ['0.00%', '₪2,300,000.00', '₪900,000.00', '₪700,000.00'],
+      ['50.00%', '₪2,150,000.00', '₪1,200,000.00', '₪1,000,000.00'],
+      ['100.00%', '₪2,000,000.00', '₪1,000,000.00', '₪800,000.00'],
     ]);
   });
 
@@ -67,7 +71,7 @@ describe('PlannerSimulation', () => {
     // The pooled real returns run from -1 % to 5 %: the handle restarts inside them.
     expect(Number(a().getAttribute('aria-valuenow'))).toBeLessThan(5);
     expect(screen.getByText(/^Apartment:/, { selector: 'p' })).toHaveTextContent(
-      /end between \d\.\d% and \d\.\d%/,
+      /end between \d\.\d\d% and \d\.\d\d%/,
     );
     // The same numbers from a new simulation: the handles start again at the quartiles.
     const start = a().getAttribute('aria-valuenow');

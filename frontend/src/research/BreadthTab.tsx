@@ -8,10 +8,10 @@ import { LineChart } from './LineChart.tsx';
 import styles from './Research.module.css';
 import { Survivorship } from './Survivorship.tsx';
 import { datesIn } from '../components/calendar.ts';
+import { format } from '../components/formatNumber.ts';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 
 const RANGES = [1, 2, 3];
-const percent = (v: number | null) => (v === null ? '—' : `${v.toFixed(0)}%`);
 
 /**
  * Breadth (E3, ADR 0068): the share of a group's members above their own 50- and 200-day
@@ -66,11 +66,11 @@ export function BreadthTab({ onEtfs }: { onEtfs: () => void }) {
               {last < 0
                 ? 'No member has bars in this range.'
                 : `${String(data.members)} members on ${datesIn(data.time[last] ?? '')}: ` +
-                  `${percent(data.above50[last] ?? null)} above their 50-day average (of ${String(data.counted50)} that have one) and ` +
-                  `${percent(data.above200[last] ?? null)} above their 200-day average (of ${String(data.counted200)}).`}
+                  `${format(data.above50[last], 'percent')} above their 50-day average (of ${String(data.counted50)} that have one) and ` +
+                  `${format(data.above200[last], 'percent')} above their 200-day average (of ${String(data.counted200)}).`}
               {data.members > 0 &&
                 data.members < 10 &&
-                ` With ${String(data.members)} members a share moves in steps of ${(100 / data.members).toFixed(0)} points.`}
+                ` With ${String(data.members)} members a share moves in steps of ${format(100 / data.members, 'number')} points.`}
             </p>
             {last >= 0 && (
               <>
@@ -82,9 +82,9 @@ export function BreadthTab({ onEtfs }: { onEtfs: () => void }) {
                   ]}
                   level={50}
                   domain={[0, 100]}
-                  label={`Percent of members above their 50-day and 200-day averages, ${datesIn(data.time[0] ?? '')} to ${datesIn(data.time[last] ?? '')}: ${percent(data.above50[last] ?? null)} and ${percent(data.above200[last] ?? null)} at the end`}
+                  label={`Percent of members above their 50-day and 200-day averages, ${datesIn(data.time[0] ?? '')} to ${datesIn(data.time[last] ?? '')}: ${format(data.above50[last], 'percent')} and ${format(data.above200[last], 'percent')} at the end`}
                   readout={(k) =>
-                    `${datesIn(data.time[k] ?? '')} · above the 50-day average ${percent(data.above50[k] ?? null)} (solid) · above the 200-day ${percent(data.above200[k] ?? null)} (dashed)`
+                    `${datesIn(data.time[k] ?? '')} · above the 50-day average ${format(data.above50[k], 'percent')} (solid) · above the 200-day ${format(data.above200[k], 'percent')} (dashed)`
                   }
                 />
                 <LineChart

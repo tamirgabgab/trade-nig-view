@@ -36,12 +36,12 @@ describe('NewsPanel', () => {
     renderWithQuery(<NewsPanel />);
     const card = await screen.findByRole('region', { name: 'Headline' });
     expect(card).toHaveTextContent('Bigger moves');
-    expect(card).toHaveTextContent('2.1% vs 1.3%');
+    expect(card).toHaveTextContent('2.10% vs 1.30%');
     const list = await screen.findByRole('region', { name: 'Headlines by bar' });
     const groups = within(list).getAllByRole('region');
     expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual([
       'After the last close',
-      'Thu 19 Nov 2026',
+      '19/11/2026',
     ]);
     expect(groups[1]).toHaveTextContent('2 · ×4.50 usual');
     expect(groups[1]).toHaveTextContent('Unusual');
@@ -56,7 +56,7 @@ describe('NewsPanel', () => {
     useNewsStore.setState({ pick: { symbol: 'AAPL', interval: '1D', time: '2026-11-19' } });
     renderWithQuery(<NewsPanel />);
     expect(
-      await screen.findByRole('heading', { name: 'Headlines of Thu 19 Nov 2026' }),
+      await screen.findByRole('heading', { name: 'Headlines of 19/11/2026' }),
     ).toBeInTheDocument();
     expect(asked.news[0]?.get('at')).toBe(String(Date.parse('2026-11-19T00:00:00Z') / 1000));
     fireEvent.click(screen.getByRole('button', { name: 'Show the latest' }));

@@ -20,16 +20,16 @@ describe('PlannerLeadChart', () => {
     const series = [...svg.querySelectorAll('polyline')].map((line) => line.dataset['series']);
     expect(series).toEqual(['x_forced', 'x', 'y']);
     const titles = [...svg.querySelectorAll('title')].map((t) => t.textContent);
-    expect(titles).toContain('Apartment after 80 months (15/09/2021): ₪1,700,000');
-    expect(titles).toContain('Market after 120 months (15/01/2025): ₪2,500,000');
+    expect(titles).toContain('Apartment after 80 months (15/09/2021): ₪1,700,000.00');
+    expect(titles).toContain('Market after 120 months (15/01/2025): ₪2,500,000.00');
     expect(titles).toContain(
-      'Apartment, forced sale at −10% after 40 months (15/05/2018): ₪800,000',
+      'Apartment, forced sale at −10.00% after 40 months (15/05/2018): ₪800,000.00',
     );
     // A value scale beside the lines: the points themselves only show under the pointer.
-    expect(screen.getByText('₪2,000,000')).toBeInTheDocument();
+    expect(screen.getByText('₪2,000,000.00')).toBeInTheDocument();
     // Named at the lines' ends and in the legend, not by colour alone.
     expect(screen.getAllByText('Apartment').length).toBeGreaterThan(0);
-    expect(screen.getByText('Apartment, forced sale at −10%')).toBeInTheDocument();
+    expect(screen.getByText('Apartment, forced sale at −10.00%')).toBeInTheDocument();
   });
 
   it('marks the month from which the leader stays ahead', () => {
@@ -44,7 +44,7 @@ describe('PlannerLeadChart', () => {
     // 120 months: every other year, never half a year.
     expect(screen.getByText('Year 2')).toBeInTheDocument();
     expect(screen.queryByText(/^Year \d+\.\d/)).not.toBeInTheDocument();
-    expect(screen.getByText('A, forced sale at −7.5%')).toBeInTheDocument();
+    expect(screen.getByText('A, forced sale at −7.50%')).toBeInTheDocument();
     unmount();
     const short = POINTS.map((p, i) => ({ ...p, months: 12 * (i + 1) }));
     render(

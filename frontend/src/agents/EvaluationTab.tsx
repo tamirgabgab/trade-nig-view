@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { errorText } from '../api/client.ts';
 import { notYet, useEvaluation, type Band } from '../api/evaluation.ts';
+import { format } from '../components/formatNumber.ts';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
 import { CalibrationCard } from './CalibrationCard.tsx';
@@ -17,18 +18,15 @@ function bandText(band: Band, sessions: number): string {
   const after = `after ${String(sessions)} final session${sessions === 1 ? '' : 's'}`;
   switch (band.state) {
     case 'below':
-      return `Below the band ${after}: under the lower line, which 95 % of its models’ records never cross. Its edge may be gone.`;
+      return `Below the band ${after}: under the lower line, which 95% of its models’ records never cross. Its edge may be gone.`;
     case 'above':
-      return `Above the band ${after}: better than 95 % of its models’ records. Luck counts too.`;
+      return `Above the band ${after}: better than 95% of its models’ records. Luck counts too.`;
     case 'inside':
       return `Inside the band ${after}: as its models’ records would be.`;
     default:
       return 'No final session yet: the band starts at its first close.';
   }
 }
-
-const fixed = (v: number | null | undefined, d = 2) => (v == null ? '—' : v.toFixed(d));
-const share = (v: number | null | undefined) => (v == null ? '—' : `${(100 * v).toFixed(0)} %`);
 
 /**
  * The Evaluation tab (AG5, ADR 0095): a forward record (a live account's or a forward paper
@@ -77,7 +75,7 @@ export function EvaluationTab({ id }: { id: string }) {
             <th scope="row">Forward Sharpe, a year</th>
             <td>
               {forward.enough.ok
-                ? `${fixed(forward.annual)}; Deflated Sharpe ${fixed(forward.psr)} (one trial)`
+                ? `${format(forward.annual, 'ratio')}; Deflated Sharpe ${format(forward.psr, 'ratio')} (one trial)`
                 : '—'}
             </td>
             <td>{needs(forward.enough, 'daily returns')}</td>
@@ -86,7 +84,7 @@ export function EvaluationTab({ id }: { id: string }) {
             <th scope="row">Against buy-and-hold</th>
             <td>
               {excess.enough.ok
-                ? `Sharpe ${fixed(excess.annual)} on the excess; Deflated Sharpe ${fixed(excess.psr)}`
+                ? `Sharpe ${format(excess.annual, 'ratio')} on the excess; Deflated Sharpe ${format(excess.psr, 'ratio')}`
                 : '—'}
             </td>
             <td>{needs(excess.enough, 'daily returns')}</td>
@@ -96,11 +94,11 @@ export function EvaluationTab({ id }: { id: string }) {
             <td>
               {track.out_of_sample == null
                 ? '—'
-                : `Its models’ Sharpe ${track.out_of_sample.toFixed(2)} a year out of sample ${
+                : `Its models’ Sharpe ${format(track.out_of_sample, 'ratio')} a year out of sample ${
                     track.needed == null
                       ? 'is too low for any length to tell it from luck'
-                      : `needs ${(track.needed / MONTH).toFixed(1)} months: about ${fixed(track.months_left, 1)} more`
-                  }${track.own != null ? `; its own record needs ${(track.own / MONTH).toFixed(1)} months` : ''}`}
+                      : `needs ${format(track.needed / MONTH, 'number')} months: about ${format(track.months_left, 'number')} more`
+                  }${track.own != null ? `; its own record needs ${format(track.own / MONTH, 'number')} months` : ''}`}
             </td>
             <td>{`${String(e.sessions)} sessions`}</td>
           </tr>
@@ -108,7 +106,7 @@ export function EvaluationTab({ id }: { id: string }) {
             <th scope="row">Closed trades</th>
             <td>
               {trades.enough.ok
-                ? `${share(trades.hit_rate)} won; on average ${signedPercent(trades.average_win)} and ${signedPercent(trades.average_loss)}`
+                ? `${format(trades.hit_rate, 'fraction')} won; on average ${signedPercent(trades.average_win)} and ${signedPercent(trades.average_loss)}`
                 : '—'}
             </td>
             <td>{needs(trades.enough, 'trades')}</td>
@@ -130,7 +128,8 @@ export function EvaluationTab({ id }: { id: string }) {
         {p.enough.ok ? (
           <p>
             In {String(p.enough.have)} practice sessions on its symbols you beat buy-and-hold{' '}
-            {String(p.beat_hold)} times (sign test p = {fixed(p.p_value, 3)}) and the strategy{' '}
+            {String(p.beat_hold)} times (sign test p ={' '}
+            <span data-digits>{format(p.p_value, 'stat')}</span>) and the strategy{' '}
             {String(p.beat_strategy)} times; median annual excess {signedPercent(p.median_excess)}
             {p.forward_excess != null &&
               `, the model’s forward excess ${signedPercent(p.forward_excess)}`}
@@ -166,8 +165,9 @@ export function EvaluationTab({ id }: { id: string }) {
           ) : c.enough.ok ? (
             <p>
               Over {String(c.enough.have)} common sessions: {signedPercent(c.mine)} against{' '}
-              {signedPercent(c.theirs)}; Sharpe {fixed(c.mine_sharpe)} against{' '}
-              {fixed(c.theirs_sharpe)}; the chance this one is better: {share(c.psr)}.
+              {signedPercent(c.theirs)}; Sharpe {format(c.mine_sharpe, 'ratio')} against{' '}
+              {format(c.theirs_sharpe, 'ratio')}; the chance this one is better:{' '}
+              {format(c.psr, 'fraction')}.
             </p>
           ) : (
             <p>{notYet(c.enough, 'common sessions')}</p>

@@ -1,5 +1,6 @@
 import type { Agent, AgentRun } from '../api/agents.ts';
 import { Badge } from '../components/Badge.tsx';
+import { formatDay } from '../components/calendar.ts';
 
 const LABELS = {
   in_sample: 'In-sample',
@@ -21,7 +22,7 @@ export function SampleMarks({
 }) {
   return samples.map((s) => {
     const python = frozen?.find((f) => f.name === s.strategy)?.strategy.kind === 'python';
-    const seen = `${s.data_until}, the last day seen when ${python ? 'it was saved' : 'its model was made'}`;
+    const seen = `${formatDay(s.data_until)}, the last day seen when ${python ? 'it was saved' : 'its model was made'}`;
     return (
       <Badge
         key={s.strategy}

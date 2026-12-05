@@ -166,7 +166,7 @@ describe('the Evaluate tabs of the results panel', () => {
     const grid = await within(panel).findByRole('table', { name: 'Sweep' });
     const rows = within(grid).getAllByRole('row');
     expect(rows[0]).toHaveTextContent('m n \\ m k1020');
-    expect(rows[1]).toHaveTextContent('100.50-0.20');
+    expect(rows[1]).toHaveTextContent('100.50−0.20');
     expect(rows[2]).toHaveTextContent('201.10×');
     const best = within(grid).getByText('1.10');
     expect(best).toHaveAttribute('aria-current', 'true');
@@ -195,7 +195,7 @@ describe('the Evaluate tabs of the results panel', () => {
       'true',
     );
     expect(within(windows).getAllByRole('row')[1]).toHaveTextContent(
-      '02/01/201502/01/2018 to 31/12/2018151.204.00%-6.00%4',
+      '02/01/201502/01/2018 to 31/12/2018151.204.00%−6.00%4',
     );
     expect(panel).toHaveTextContent(
       '1 windows of 1 year: each traded the point with the best Sharpe over the 3 years before it, of 3 points (m n)',
@@ -209,7 +209,7 @@ describe('the Evaluate tabs of the results panel', () => {
     useStrategyStore.getState().showLuck(BASE);
     const trades = await within(panel).findByRole('table', { name: 'The trades redrawn' });
     expect(within(trades).getAllByRole('row')[1]).toHaveTextContent(
-      'Net annual return-5.00%5.00%15.00%',
+      'Net annual return−5.00%5.00%15.00%',
     );
     expect(trades).toHaveTextContent('Draws that lost money12.00%');
     expect(panel).toHaveTextContent('Too few bars to redraw.');

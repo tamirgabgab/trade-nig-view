@@ -7,8 +7,10 @@ import { isIntraday } from '../api/bars.ts';
 import { errorText } from '../api/client.ts';
 import { useEvaluation } from '../api/evaluation.ts';
 import { fetchStrategy, useProfiles } from '../api/strategies.ts';
+import { formatDay } from '../components/calendar.ts';
 import { DateField } from '../components/DateField.tsx';
 import { formatBarTime } from '../components/formatClock.ts';
+import { format } from '../components/formatNumber.ts';
 import { NumberField } from '../components/NumberField.tsx';
 import { ProfilePicker } from '../components/ProfilePicker.tsx';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
@@ -59,7 +61,7 @@ function Empty({ board, label }: { board: Board; label: string }) {
           <p className={styles.muted}>
             {e.family}: beat buy-and-hold on {e.beat} of {e.scored} symbols out of sample and{' '}
             {e.holdout_beat} of {e.holdout_symbols} on the holdout; median Deflated Sharpe{' '}
-            {e.median_dsr != null ? e.median_dsr.toFixed(2) : '—'}.
+            {format(e.median_dsr, 'ratio')}.
           </p>
         )}
       </section>
@@ -235,7 +237,7 @@ export function Recommendations() {
                 ? `made by the scheduled run at ${formatBarTime(Math.floor(Date.parse(stored.made_at) / 60_000) * 60, zone)}`
                 : asOf === ''
                   ? 'the last closed bar'
-                  : `as of ${asOf}`}{' '}
+                  : `as of ${formatDay(asOf)}`}{' '}
               · {board.more > 0 && `${String(board.more)} more beyond the five · `}
               {board.quiet} with nothing to do
               {Object.keys(board.skipped).length > 0 &&

@@ -1,6 +1,12 @@
 import type { Metrics } from '../api/backtest.ts';
+import { direction } from './formatNumber.ts';
 import f from './ForecastPanel.module.css';
 import { METRICS } from './metricRows.ts';
+
+/** A row's gain or loss direction for the cell's colour (UX4), if the row is one. */
+function tone(row: (typeof METRICS)[number], m: Metrics) {
+  return row.tone === undefined ? undefined : direction(row.tone(m));
+}
 
 /** A run's metrics against buy-and-hold's over the same bars, net of costs (B1; brief: the five
  * rows an idea's card shows, C3; `you`: a practice's first, B6). */
@@ -34,9 +40,9 @@ export function MetricsTable({
         {(brief ? METRICS.slice(1, 6) : METRICS).map((row) => (
           <tr key={row.label}>
             <th scope="row">{row.label}</th>
-            {you !== undefined && <td>{row.value(you)}</td>}
-            <td>{row.value(strategy)}</td>
-            <td>{row.value(held)}</td>
+            {you !== undefined && <td data-dir={tone(row, you)}>{row.value(you)}</td>}
+            <td data-dir={tone(row, strategy)}>{row.value(strategy)}</td>
+            <td data-dir={tone(row, held)}>{row.value(held)}</td>
           </tr>
         ))}
       </tbody>

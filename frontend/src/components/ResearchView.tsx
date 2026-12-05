@@ -7,7 +7,7 @@ import type { Strategy } from '../api/strategies.ts';
 import { ClaudeOptions } from './ClaudeOptions.tsx';
 import { usageText } from './claudeUsage.ts';
 import f from './ForecastPanel.module.css';
-import { formatFraction, formatPercent, formatPrice } from './formatNumber.ts';
+import { format, formatFraction, formatPercent, formatPrice } from './formatNumber.ts';
 import { LuckHistogram } from './LuckHistogram.tsx';
 import styles from './StrategyPanel.module.css';
 import { datesIn } from './calendar.ts';
@@ -106,7 +106,7 @@ export function ResearchView({
           ? 'Still profitable at the highest cost tried.'
           : r.break_even_cost_pct === 0
             ? 'Not profitable even without commission.'
-            : `The profit is gone at about ${formatPrice(r.break_even_cost_pct, 3)}% a fill.`}
+            : `The profit is gone at about ${format(r.break_even_cost_pct, 'percent')} a fill.`}
       </p>
 
       <h4 className={styles.subheading}>Variations</h4>

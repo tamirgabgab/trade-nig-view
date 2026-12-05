@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { useIndicatorList, type Params } from '../../api/indicators.ts';
 import { useLab, type LabSource, type Op, type LabInterval, type Scenario } from '../../api/lab.ts';
-import { formatPrice } from '../formatNumber.ts';
+import { format, formatPrice } from '../formatNumber.ts';
 import styles from './Lab.module.css';
 import { buildRules, chartLines, missingIndicator, OP_LABEL, withDefaults } from './labModel.ts';
 import { LabOutcome } from './LabOutcome.tsx';
@@ -99,7 +99,7 @@ export function EventLab({ block }: { block: EventBlock }) {
               setThreshold(Number(event.target.value));
             }}
           />
-          <output className={styles.value}>{Number(threshold.toPrecision(4))}</output>
+          <output className={styles.value}>{format(threshold, 'number')}</output>
         </label>
         <label className={styles.slider}>
           <span>Look ahead</span>
@@ -119,7 +119,7 @@ export function EventLab({ block }: { block: EventBlock }) {
         {(data) => (
           <>
             <MiniChart
-              title={`Signals: ${name} ${OP_LABEL[rule.op]} ${String(Number(rule.threshold.toPrecision(4)))}`}
+              title={`Signals: ${name} ${OP_LABEL[rule.op]} ${format(rule.threshold, 'number')}`}
               time={data.time}
               close={data.close}
               overlays={overlays}

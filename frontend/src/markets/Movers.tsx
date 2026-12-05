@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useSymbols } from '../api/market.ts';
 import { marketDay, valueOf, type MarketGroup, type StockRow } from '../api/markets.ts';
 import { formatDay } from '../components/calendar.ts';
-import { direction } from '../components/formatNumber.ts';
+import { direction, format } from '../components/formatNumber.ts';
 import { isMarketOpen } from '../components/marketHours.ts';
 import { useNow } from '../components/useNow.ts';
 import { signedPercent } from '../research/format.ts';
@@ -138,7 +138,7 @@ export function Movers({
                     {row.name}
                   </td>
                   {list === 'volume' ? (
-                    <td>{value.toFixed(1)}×</td>
+                    <td>{format(value, 'ratio')}×</td>
                   ) : (
                     <td className={styles[direction(value)]}>{signedPercent(value)}</td>
                   )}

@@ -1,3 +1,4 @@
+import { format } from './formatNumber.ts';
 import type { Gauge } from './verdicts.ts';
 import styles from './VerdictCard.module.css';
 
@@ -17,7 +18,7 @@ export function RankGauge({ gauge }: { gauge: Gauge }) {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(at)}
-        aria-valuetext={`${at.toFixed(0)} of 100${
+        aria-valuetext={`${format(at, 'count')} of 100${
           gauge.threshold === null ? '' : `, a squeeze at ${String(gauge.threshold)} or below`
         }`}
       >

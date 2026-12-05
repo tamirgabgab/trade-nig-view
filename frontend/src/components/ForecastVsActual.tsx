@@ -1,7 +1,7 @@
 import type { Bar } from '../api/bars.ts';
 import type { Forecast } from '../api/forecast.ts';
 import { formatBarTime } from './formatClock.ts';
-import { formatPrice } from './formatNumber.ts';
+import { format, formatPrice } from './formatNumber.ts';
 import { bandColor, outcomeSummary, type Band, type Outcome } from './forecastOutcome.ts';
 import { ForecastFanChart } from './lab/ForecastFanChart.tsx';
 import styles from './ForecastPanel.module.css';
@@ -15,7 +15,6 @@ const LEGEND: readonly [Band, string][] = [
 ];
 
 const percentile = (p: number) => (p === 0 ? '<1' : p === 99 ? '>99' : String(p));
-const signed = (v: number, text: string) => `${v > 0 ? '+' : ''}${text}`;
 
 /**
  * The forecast against what happened next: the fan with the actual closes as dots in their
@@ -82,7 +81,7 @@ export function ForecastVsActual({
                 </th>
                 <td>{formatPrice(o.median, decimals)}</td>
                 <td>{formatPrice(o.actual, decimals)}</td>
-                <td>{signed(o.error, `${(o.errorPct * 100).toFixed(2)}%`)}</td>
+                <td>{format(o.errorPct, 'fraction', { signed: true })}</td>
                 <td>
                   <span className={styles.swatch} style={{ background: bandColor(o.band) }} />
                   {o.band === null ? 'out' : `${String(o.band)} %`}

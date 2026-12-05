@@ -77,9 +77,7 @@ describe('DataQualityPanel', () => {
       },
     });
     render(<DataQualityPanel />);
-    expect(
-      await screen.findByText('390 bars, Mon 24 Dec 2001 to Fri 20 Nov 2026'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('390 bars, 24/12/2001 to 20/11/2026')).toBeInTheDocument();
   });
 
   it('asks Yahoo again when the comparison is clicked after a failure', async () => {
@@ -287,9 +285,9 @@ describe('Corporate actions in the Data quality tab', () => {
       'row',
     );
     expect(rows.slice(1).map((r) => r.textContent)).toEqual([
-      '2026-08-11 / 2026-08-14dividend0.260.26Dates differ',
-      '2020-08-31split—×4Only Yahoo',
-      '2026-11-12dividend0.270.27Agree',
+      '11/08/2026 / 14/08/2026dividend0.260.26Dates differ',
+      '31/08/2020split—×4Only Yahoo',
+      '12/11/2026dividend0.270.27Agree',
     ]);
     expect(screen.getByText('name changes')).toBeInTheDocument();
     expect(screen.getByText('old_symbol AAPL')).toBeInTheDocument();

@@ -123,7 +123,7 @@ describe('BacktestPanel', () => {
     renderWithQuery(<BacktestPanel />);
     const panel = screen.getByRole('region', { name: 'Results panel' });
     expect(await within(panel).findByRole('img')).toHaveAccessibleName(
-      /strategy ended at 103,400, buy-and-hold at 103,000; deepest drawdown -6.00% against 0.00%/,
+      /strategy ended at 103,400\.00, buy-and-hold at 103,000\.00; deepest drawdown −6\.00% against 0\.00%/,
     );
     expect(panel).toHaveTextContent('Out of sample →');
     expect(panel).toHaveTextContent(
@@ -142,25 +142,25 @@ describe('BacktestPanel', () => {
     await user.click(within(panel).getByRole('tab', { name: 'Trades' }));
     const trades = within(panel).getByRole('table', { name: 'Trades' });
     const rows = within(trades).getAllByRole('row');
-    expect(rows[2]).toHaveTextContent('-6,600-6.00%3,400'); // its P&L, return and the running total
+    expect(rows[2]).toHaveTextContent('−6,600.00−6.00%+3,400.00'); // its P&L, return and the running total
     await user.click(within(trades).getByRole('button', { name: 'Show trade 2 on the chart' }));
     expect(useChartStore.getState().symbol).toBe('AAPL'); // the run's symbol first
     expect(useChartDataStore.getState().focus?.time).toBe('2021-01-04');
 
     await user.click(within(panel).getByRole('tab', { name: 'Calendar' }));
     const months = within(panel).getByRole('table', { name: 'Monthly returns' });
-    expect(within(months).getByRole('row', { name: /2020/ })).toHaveTextContent('4.0%');
+    expect(within(months).getByRole('row', { name: /2020/ })).toHaveTextContent('+4.00%');
     expect(
-      within(months).getByTitle('Jan 2021: strategy -3.0%, buy & hold 2.0%'),
-    ).toHaveTextContent('-3.0%');
+      within(months).getByTitle('Jan 2021: strategy −3.00%, buy & hold +2.00%'),
+    ).toHaveTextContent('−3.00%');
     // The days, each against the day before's last equity (the capital for the first).
     expect(
       within(panel).getByRole('img', {
-        name: /^Daily returns 2020: 3 sessions, 2 up; best 5.77% on 31\/12\/2020/,
+        name: /^Daily returns 2020: 3 sessions, 2 up; best \+5.77% on 31\/12\/2020/,
       }),
     ).toBeInTheDocument();
     expect(
-      within(panel).getByText('05/01/2021: strategy -3.36%, buy & hold 0.98%'),
+      within(panel).getByText('05/01/2021: strategy −3.36%, buy & hold +0.98%'),
     ).toBeInTheDocument();
 
     await user.click(within(panel).getByRole('button', { name: 'Close the results' }));

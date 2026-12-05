@@ -15,6 +15,7 @@ import { drawnBand, useEvaluation, useEvaluationLabel } from '../api/evaluation.
 import { useProfiles } from '../api/strategies.ts';
 import { errorText } from '../api/client.ts';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
+import { formatDay } from '../components/calendar.ts';
 import { EquityChart } from '../components/EquityChart.tsx';
 import { formatBarTime } from '../components/formatClock.ts';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
@@ -31,6 +32,7 @@ import { SampleMarks } from './SampleMarks.tsx';
 import { barDay, money, ORDER_KINDS, price, signedPercent, unitsText } from './ticketText.ts';
 import { Button } from '../components/Button.tsx';
 import { Kpi } from '../components/Kpi.tsx';
+import { direction } from '../components/formatNumber.ts';
 
 const TABS = [
   ['positions', 'Positions'],
@@ -124,7 +126,9 @@ export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () 
           {agent.name}
         </h2>
         <span className={styles.muted}>
-          {d.mode === 'replay' ? `Replay ${d.start} to ${d.end ?? '—'}` : `Forward from ${d.start}`}{' '}
+          {d.mode === 'replay'
+            ? `Replay ${formatDay(d.start)} to ${d.end != null ? formatDay(d.end) : '—'}`
+            : `Forward from ${formatDay(d.start)}`}{' '}
           · {d.strategies.map((s) => s.strategy).join(', ')} · {money(capital)}
         </span>
         <SampleMarks samples={r?.samples ?? []} frozen={agent.frozen} />
@@ -180,10 +184,16 @@ export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () 
         <>
           <dl className={styles.kpis}>
             <Kpi boxed label="Equity" value={money(last)} />
-            <Kpi boxed label="Since start" value={signedPercent(100 * (last / capital - 1))} />
+            <Kpi
+              boxed
+              label="Since start"
+              tone={last - capital}
+              value={signedPercent(100 * (last / capital - 1))}
+            />
             <Kpi
               boxed
               label="Buy-and-hold"
+              tone={held !== undefined ? held - capital : null}
               value={held !== undefined ? signedPercent(100 * (held / capital - 1)) : '—'}
             />
             <Kpi boxed label="Open positions" value={String(r.positions.length)} />
@@ -250,7 +260,11 @@ export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () 
                         <td>{when(p.entry_time)}</td>
                         <td>{price(p.entry_price)}</td>
                         <td>{price(p.price)}</td>
-                        <td>
+                        <td
+                          data-dir={direction(
+                            (p.side === 'long' ? 1 : -1) * (p.price - p.entry_price),
+                          )}
+                        >
                           {signedPercent(
                             100 * (p.side === 'long' ? 1 : -1) * (p.price / p.entry_price - 1),
                           )}

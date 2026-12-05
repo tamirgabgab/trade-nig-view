@@ -3,13 +3,14 @@ import { useState } from 'react';
 
 import { useAlertActions, useAlerts, type Alert } from '../api/alerts.ts';
 import { errorText } from '../api/client.ts';
+import { useSymbols } from '../api/market.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { EmptyState } from './EmptyState.tsx';
 import panel from './ForecastPanel.module.css';
 import { formatBarTime } from './formatClock.ts';
-import { plural } from './formatNumber.ts';
+import { format, plural } from './formatNumber.ts';
 import tree from './ObjectTree.module.css';
 import { Skeleton } from './Skeleton.tsx';
 import styles from './AlertsPanel.module.css';
@@ -30,6 +31,7 @@ const permissionNow = (): Permission =>
 export function AlertsPanel() {
   const zone = useDisplayTimeZone();
   const alerts = useAlerts();
+  const symbols = useSymbols().data;
   const actions = useAlertActions();
   const openModal = useUiStore((s) => s.openModal);
   const showToast = useUiStore((s) => s.showToast);
@@ -169,7 +171,9 @@ export function AlertsPanel() {
                     <span>{f.title}</span>
                     <span className={styles.meta}>
                       {formatBarTime(Math.round(f.time), zone)} ·{' '}
-                      {f.price.toLocaleString('en-US', { maximumSignificantDigits: 10 })}
+                      {format(f.price, 'price', {
+                        decimals: symbols?.find((s) => s.symbol === f.symbol)?.decimals ?? 2,
+                      })}
                       {f.bar !== null && ` · bar ${formatBarTime(f.bar, zone)}`}
                       {f.earlier > 0 && ` · and ${plural(f.earlier, 'earlier bar')}`}
                     </span>

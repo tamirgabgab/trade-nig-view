@@ -1,5 +1,6 @@
 import { useAssistantInfo } from '../api/assistant.ts';
 import type { Review } from '../api/claudeReviews.ts';
+import { formatDay } from '../components/calendar.ts';
 import { usageText } from '../components/claudeUsage.ts';
 import styles from './Agents.module.css';
 import { statusText } from './reviewText.ts';
@@ -12,11 +13,16 @@ export function ReviewCard({ review: r, label }: { review: Review; label: string
     ...Object.entries(r.symbols).map(([k, symbol]) => `symbol ${k.toUpperCase()}: ${symbol}`),
   ];
   return (
-    <article className={styles.ticket} aria-label={`Review of ${r.made_at.slice(0, 10)}`}>
+    <article
+      className={styles.ticket}
+      aria-label={`Review of ${formatDay(r.made_at.slice(0, 10))}`}
+    >
       <h3 className={styles.ticketTitle}>
-        {r.made_at.slice(0, 16).replace('T', ' ')} UTC{' '}
+        {formatDay(r.made_at.slice(0, 10))} {r.made_at.slice(11, 16)} UTC{' '}
         <span className={styles.muted}>
-          {r.since === null ? 'since each record started' : `since ${r.since.slice(0, 10)}`}
+          {r.since === null
+            ? 'since each record started'
+            : `since ${formatDay(r.since.slice(0, 10))}`}
         </span>
       </h3>
       <p>{r.summary}</p>

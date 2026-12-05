@@ -70,12 +70,14 @@ export function IndicatorLegend({
                 const volume =
                   output.style.format === 'volume' || output.style.price_scale === 'volume';
                 return (
-                  <span
-                    key={output.name}
-                    className={styles.value}
-                    style={{ color: output.color }}
-                    data-output={output.name}
-                  >
+                  <span key={output.name} className={styles.value} data-output={output.name}>
+                    {/* The series' colour on a swatch; the number in the text colour (UX4: a
+                        line colour need not be readable as text). */}
+                    <span
+                      className={styles.swatch}
+                      style={{ background: output.color }}
+                      aria-hidden="true"
+                    />
                     {value === null || value === undefined
                       ? '—'
                       : volume

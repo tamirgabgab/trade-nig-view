@@ -4,7 +4,7 @@ import type { Schemas } from '../api/client.ts';
 import type { SymbolForward } from '../api/evaluation.ts';
 import { MODELS, type TicketFilter } from '../api/metaFilter.ts';
 import { formatBarTime } from '../components/formatClock.ts';
-import { formatPrice } from '../components/formatNumber.ts';
+import { format, formatPrice } from '../components/formatNumber.ts';
 import styles from './Agents.module.css';
 import { TicketWhy } from './TicketWhy.tsx';
 import {
@@ -52,7 +52,7 @@ function Row({ term, value }: { term: string; value: string | null | undefined }
 function trackText(e: SymbolEvidence): string | null {
   const perYear = e.bars_per_year;
   if (e.track_bars === null || perYear === null || perYear <= 0) return null;
-  const years = (bars: number) => `${(bars / perYear).toFixed(1)} years`;
+  const years = (bars: number) => `${format(bars / perYear, 'number')} years`;
   // No MinTRL: none is long enough when the Sharpe is not above its trials' best (a DSR of at
   // most 0.5), else it was not measured (a row run before AG1b).
   const needs =
@@ -78,7 +78,7 @@ function filterText(f: TicketFilter): string {
   if (f.status === 'computing') return 'Its trades are being walked: the card below the board';
   if (f.status === 'failed') return `None: ${f.note ?? 'no record'}`;
   if (f.model == null || f.model === 'none' || f.p == null) return `No filter: ${f.note ?? ''}`;
-  const why = `P(earn) ${(100 * f.p).toFixed(0)} %, ${MODELS[f.model]}, EPV ${(f.epv ?? 0).toFixed(1)}`;
+  const why = `P(earn) ${format(f.p, 'fraction')}, ${MODELS[f.model]}, EPV ${format(f.epv ?? 0, 'number')}`;
   return `${f.take === true ? 'Take' : 'Pass on'} (${why}); shown only`;
 }
 
@@ -161,7 +161,7 @@ export function TicketView({
                 {exits.second_target != null && (
                   <Row
                     term="Second target"
-                    value={`${price(exits.second_target)} (the first closes ${String(exits.first_share)} %)`}
+                    value={`${price(exits.second_target)} (the first closes ${format(exits.first_share, 'percent')})`}
                   />
                 )}
                 {exits.trailing != null && (
@@ -188,7 +188,9 @@ export function TicketView({
               <Row term="Regime" value={t.regime ? REGIMES[t.regime] : null} />
               <Row
                 term="Volatility percentile"
-                value={t.volatility_percentile != null ? t.volatility_percentile.toFixed(0) : null}
+                value={
+                  t.volatility_percentile != null ? format(t.volatility_percentile, 'count') : null
+                }
               />
               <Row
                 term="News"
@@ -221,7 +223,7 @@ export function TicketView({
             <h3 id="ticket-forecast">Forecast</h3>
             <dl className={styles.list}>
               <Row term="Horizon" value={forecast ? `${String(forecast.horizon)} bars` : null} />
-              <Row term="Chance up" value={forecast ? `${forecast.p_up.toFixed(0)} %` : null} />
+              <Row term="Chance up" value={forecast ? format(forecast.p_up, 'percent') : null} />
               <Row
                 term="Expected return"
                 value={forecast ? signedPercent(forecast.expected) : null}
@@ -238,7 +240,7 @@ export function TicketView({
                   term="Deflated Sharpe"
                   value={
                     e.deflated_sharpe != null
-                      ? `${e.deflated_sharpe.toFixed(2)} over ${String(e.trials)} trials`
+                      ? `${format(e.deflated_sharpe, 'ratio')} over ${String(e.trials)} trials`
                       : null
                   }
                 />

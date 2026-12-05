@@ -4,7 +4,7 @@ import { useChartWidth } from '../planner/useChartWidth.ts';
 import { autoLog, decimate, drawdown, highest, lowest } from './equityCurve.ts';
 import styles from './EquityChart.module.css';
 import { formatBarTime, localDate } from './formatClock.ts';
-import { formatFraction, formatPrice } from './formatNumber.ts';
+import { format, formatFraction } from './formatNumber.ts';
 import { extent, logTicks, niceTicks, scale } from './plotScale.ts';
 import fieldStyles from './Field.module.css';
 
@@ -15,6 +15,10 @@ const GAP = 14;
 const BOTTOM = 18;
 /** The equity's share of the height; the drawdown's thin strip takes the rest (G3). */
 const EQUITY_SHARE = 0.82;
+
+/** An SVG coordinate to a tenth of a pixel (geometry, not display text). */
+// eslint-disable-next-line no-restricted-syntax -- SVG coordinates, not display
+const px = (v: number) => v.toFixed(1);
 
 type Scale = 'auto' | 'linear' | 'log';
 
@@ -96,13 +100,13 @@ export function EquityChart({
   const columns = Math.max(width - LEFT - RIGHT, 1);
   const path = (values: readonly number[], to: (v: number) => number) =>
     decimate(values, columns)
-      .map((i, k) => `${k === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${to(values[i] ?? 0).toFixed(1)}`)
+      .map((i, k) => `${k === 0 ? 'M' : 'L'}${px(x(i))},${px(to(values[i] ?? 0))}`)
       .join('');
   const area = (values: readonly number[]) =>
-    `${path(values, yDd)}L${x(n - 1).toFixed(1)},${yDd(0).toFixed(1)}L${x(0).toFixed(1)},${yDd(0).toFixed(1)}Z`;
+    `${path(values, yDd)}L${px(x(n - 1))},${px(yDd(0))}L${px(x(0))},${px(yDd(0))}Z`;
   const bandArea = (top: readonly number[], bottom: readonly number[]) => {
     const idx = decimate(top, columns);
-    const pt = (i: number, v: number) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`;
+    const pt = (i: number, v: number) => `${px(x(i))},${px(y(v))}`;
     const up = idx.map((i, k) => `${k === 0 ? 'M' : 'L'}${pt(i, top[i] ?? 0)}`).join('');
     const down = [...idx]
       .reverse()
@@ -116,8 +120,8 @@ export function EquityChart({
   const summary =
     n === 0
       ? 'No bars'
-      : `Equity from ${date(0)} to ${date(last)}: ${label === 'Strategy' ? 'the strategy' : label} ended at ${formatPrice(equity[last] ?? 0, 0)}, ` +
-        `${heldLabel === 'Buy & hold' ? 'buy-and-hold' : heldLabel} at ${formatPrice(held[last] ?? 0, 0)}; deepest drawdown ` +
+      : `Equity from ${date(0)} to ${date(last)}: ${label === 'Strategy' ? 'the strategy' : label} ended at ${format(equity[last] ?? 0, 'money')}, ` +
+        `${heldLabel === 'Buy & hold' ? 'buy-and-hold' : heldLabel} at ${format(held[last] ?? 0, 'money')}; deepest drawdown ` +
         `${formatFraction(lowest(dd))} against ${formatFraction(lowest(ddHeld))}`;
   const read = hover ?? last;
 
@@ -134,14 +138,14 @@ export function EquityChart({
           {n > 0 && (
             <>
               {date(read)} · <span className={styles.strategyKey}>{label}</span>{' '}
-              {formatPrice(equity[read] ?? 0, 0)} ({formatFraction(dd[read] ?? 0)}) ·{' '}
-              <span className={styles.heldKey}>{heldLabel}</span> {formatPrice(held[read] ?? 0, 0)}{' '}
+              {format(equity[read] ?? 0, 'money')} ({formatFraction(dd[read] ?? 0)}) ·{' '}
+              <span className={styles.heldKey}>{heldLabel}</span> {format(held[read] ?? 0, 'money')}{' '}
               ({formatFraction(ddHeld[read] ?? 0)})
               {shown && (
                 <>
                   {' '}
                   · <span className={styles.bandKey}>Band</span>{' '}
-                  {formatPrice(shown.p5[read] ?? 0, 0)}–{formatPrice(shown.p95[read] ?? 0, 0)}
+                  {format(shown.p5[read] ?? 0, 'money')}–{format(shown.p95[read] ?? 0, 'money')}
                 </>
               )}
             </>
@@ -183,7 +187,7 @@ export function EquityChart({
           <g key={`e${String(t)}`}>
             <line className={styles.grid} x1={LEFT} x2={width - RIGHT} y1={y(t)} y2={y(t)} />
             <text className={styles.tick} x={LEFT - 4} y={y(t) + 3}>
-              {formatPrice(t, 0)}
+              {format(t, 'money')}
             </text>
           </g>
         ))}

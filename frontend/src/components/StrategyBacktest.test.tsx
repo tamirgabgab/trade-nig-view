@@ -185,7 +185,7 @@ describe('StrategyBacktest', () => {
     expect(row('Net profit')).toHaveTextContent('52,000');
     expect(row('Net profit')).toHaveTextContent('120,000');
     expect(row('Net annual return')).toHaveTextContent('8.40%');
-    expect(row('Max drawdown')).toHaveTextContent('-21.00%');
+    expect(row('Max drawdown')).toHaveTextContent('−21.00%');
     expect(row('Sharpe')).toHaveTextContent('0.90');
     expect(row('Win rate')).toHaveTextContent('—');
     expect(screen.getByText(/Hindsight ceiling/)).toHaveTextContent('12.00%');
@@ -193,7 +193,7 @@ describe('StrategyBacktest', () => {
       '7 opposite entries in a position (reversed 4, closed 1, held 2)',
     );
     expect(screen.getByText(/After an opposite entry/)).toHaveTextContent(
-      'over 20 bars, a year: reverse 10.00%, close -0.10%, hold 5.00%',
+      'over 20 bars, a year: reverse 10.00%, close −0.10%, hold 5.00%',
     );
     expect(screen.getByText(/entries over the cap/)).toHaveTextContent(
       '2 entries over the cap of 10 a month',

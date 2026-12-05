@@ -8,7 +8,9 @@ import { errorText } from '../api/client.ts';
 import { useProfiles } from '../api/strategies.ts';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { EquityChart } from '../components/EquityChart.tsx';
+import { formatDay } from '../components/calendar.ts';
 import { formatBarTime } from '../components/formatClock.ts';
+import { direction, format } from '../components/formatNumber.ts';
 import settingsCss from '../components/SettingsDialog.module.css';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import research from '../research/Research.module.css';
@@ -94,9 +96,9 @@ export function AccountDetail({
         <Badge>{STATUS[account.status]}</Badge>
         <span className={styles.muted}>
           {account.models.join(' + ')}
-          {account.portfolio && ` (${WEIGHTS[account.weighting]})`} · from {account.start} ·{' '}
-          {shekels(account.capital)} at {account.rate0.toFixed(3)} ₪/$ ·{' '}
-          {account.symbols.join(', ')}
+          {account.portfolio && ` (${WEIGHTS[account.weighting]})`} · from{' '}
+          {formatDay(account.start)} · {shekels(account.capital)} at{' '}
+          <span data-digits>{format(account.rate0, 'fx')}</span> ₪/$ · {account.symbols.join(', ')}
         </span>
       </header>
       {account.status !== 'retired' && (
@@ -161,8 +163,8 @@ export function AccountDetail({
       )}
       {account.cursor == null && (
         <p className={research.note}>
-          Flat until its first session ({account.start}) closes a bar: its first entry is a new
-          signal of the model.
+          Flat until its first session ({formatDay(account.start)}) closes a bar: its first entry is
+          a new signal of the model.
         </p>
       )}
       <dl className={styles.kpis}>
@@ -170,13 +172,19 @@ export function AccountDetail({
         <Kpi
           boxed
           label="Since start"
+          tone={account.profit}
           value={
             account.profit != null
               ? `${shekels(account.profit, true)} (${percent(account.profit)})`
               : '—'
           }
         />
-        <Kpi boxed label="Today" value={v?.today != null ? shekels(v.today, true) : '—'} />
+        <Kpi
+          boxed
+          label="Today"
+          tone={v?.today}
+          value={v?.today != null ? shekels(v.today, true) : '—'}
+        />
         <Kpi
           boxed
           label="Trading"
@@ -192,10 +200,10 @@ export function AccountDetail({
         <Kpi
           boxed
           label="₪ per $"
-          value={account.rate != null ? account.rate.toFixed(3) : '—'}
+          value={<span data-digits>{format(account.rate, 'fx')}</span>}
           title={
             account.rate_day != null
-              ? `The Bank of Israel’s rate of ${account.rate_day} (at the start: ${account.rate0.toFixed(3)} of ${account.rate0_day})`
+              ? `The Bank of Israel’s rate of ${formatDay(account.rate_day)} (at the start: ${format(account.rate0, 'fx')} of ${formatDay(account.rate0_day)})`
               : 'No rate yet'
           }
         />
@@ -263,7 +271,7 @@ export function AccountDetail({
                     <td>{when(p.entry_time)}</td>
                     <td>{price(p.entry_price)}</td>
                     <td>{p.mark != null ? `${price(p.mark)} (provisional)` : price(p.price)}</td>
-                    <td>{shekels(p.profit, true)}</td>
+                    <td data-dir={direction(p.profit)}>{shekels(p.profit, true)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -335,7 +343,7 @@ export function AccountDetail({
                       <td>
                         {when(t.exit_time)} at {price(t.exit_price)}
                       </td>
-                      <td>{signedPercent(100 * t.ret)}</td>
+                      <td data-dir={direction(t.ret)}>{signedPercent(100 * t.ret)}</td>
                       <td>{t.reason}</td>
                     </tr>
                   ))}

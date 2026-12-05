@@ -5,16 +5,15 @@ import panel from '../components/IndicatorSettingsPanel.module.css';
 import styles from './Planner.module.css';
 import { PlannerBandChart } from './PlannerBandChart.tsx';
 import { PlannerCards, type PlannerCard } from './PlannerCards.tsx';
-import { plainPercent, shekels, wholePercent } from './plannerFormat.ts';
+import { plainPercent, shekels, yearsNumber } from './plannerFormat.ts';
 import { PlannerHeading } from './PlannerHeading.tsx';
 import { PlannerTable, type PlannerColumn } from './PlannerTable.tsx';
 import { PlannerWithdrawHistogram } from './PlannerWithdrawHistogram.tsx';
 import { quantile } from './sampleStats.ts';
 import { leftValues, yearsBetween } from './withdraw.ts';
 import { datesIn } from '../components/calendar.ts';
+import { format } from '../components/formatNumber.ts';
 import { Button } from '../components/Button.tsx';
-
-const rounded = (value: number) => String(Number(value.toFixed(1)));
 
 const ALTERNATIVES: Record<WithdrawVehicle['kind'], string> = {
   account: 'The plain account',
@@ -68,8 +67,8 @@ export function PlannerWithdrawMany({
   const ceiling = lots ? entered : (bounds[2] as WithdrawBound);
   const windows = result.method === 'windows';
   const noun = windows ? 'starts' : 'worlds';
-  const years = rounded(result.months / 12);
-  const termYears = rounded((evidence.term_months ?? result.months) / 12);
+  const years = yearsNumber(result.months / 12);
+  const termYears = yearsNumber((evidence.term_months ?? result.months) / 12);
   // The withdrawals' shekels: of their first day, the switch day with both phases.
   const day = lots ? 'the switch day' : 'the first day';
   // Where the drawn months begin, when every realization has the same first one.
@@ -94,8 +93,8 @@ export function PlannerWithdrawMany({
       ? ([
           [
             'Lasts in',
-            `${wholePercent(entered.lasts)} of the ${String(count)} ${noun}`,
-            `${lots ? 'Each from its own lots' : `At the tax bounds: ${wholePercent(floor.lasts)} to ${wholePercent(ceiling.lasts)}`}. One lasts when its last month is paid in full`,
+            `${plainPercent(entered.lasts)} of the ${format(count, 'count')} ${noun}`,
+            `${lots ? 'Each from its own lots' : `At the tax bounds: ${plainPercent(floor.lasts)} to ${plainPercent(ceiling.lasts)}`}. One lasts when its last month is paid in full`,
           ],
         ] satisfies PlannerCard[])
       : []),
@@ -105,7 +104,7 @@ export function PlannerWithdrawMany({
           [
             'Sustainable amount',
             shekels(result.sustainable.amount),
-            `The largest monthly amount that lasts in at least ${rounded(result.sustainable.target_pct)}% of the ${noun}, at the cost share entered`,
+            `The largest monthly amount that lasts in at least ${format(result.sustainable.target_pct, 'percent')} of the ${noun}, at the cost share entered`,
           ],
         ] satisfies PlannerCard[])),
     ...(fixed
@@ -119,13 +118,13 @@ export function PlannerWithdrawMany({
         ] satisfies PlannerCard[])),
     [
       'Median left',
-      wholePercent(entered.left_real / start),
+      plainPercent(entered.left_real / start),
       `${shekels(entered.left_real)} in shekels of ${day}, of the ${shekels(start)} ${lots ? 'the median switch handed over' : 'there was'}: the ${what}. Over all the ${noun}, the ones that ran out included`,
     ],
     ['Median taken, real', shekels(entered.taken_real), `Net, in shekels of ${day}`],
     [
       'Median worst fall',
-      wholePercent(quantile(drawdowns, 0.5)),
+      plainPercent(quantile(drawdowns, 0.5)),
       `The deepest fall of the net worth from its peak, in shekels of ${day}`,
     ],
     ...(evidence.independent === null
@@ -133,14 +132,14 @@ export function PlannerWithdrawMany({
       : ([
           [
             'Independent terms, about',
-            evidence.independent.toFixed(1),
+            format(evidence.independent, 'number'),
             `Separate terms of ${termYears} years in the history used`,
           ],
         ] satisfies PlannerCard[])),
   ];
   const columns: PlannerColumn<[string, WithdrawBound]>[] = [
     ['Cost share', ([label]) => label],
-    ['Lasts in', ([, b]) => wholePercent(b.lasts)],
+    ['Lasts in', ([, b]) => plainPercent(b.lasts)],
     ['Median left, real', ([, b]) => shekels(b.left_real)],
     ['Median taken, real', ([, b]) => shekels(b.taken_real)],
     ['Median lowest month, real', ([, b]) => shekels(b.lowest_net_real)],
@@ -148,7 +147,7 @@ export function PlannerWithdrawMany({
   const vehicleColumns: PlannerColumn<WithdrawVehicle>[] = [
     ['Money in', (v) => ALTERNATIVES[v.kind]],
     ...(fixed || vehicles.some((v) => v.lasts < 1)
-      ? ([['Lasts in', (v) => wholePercent(v.lasts)]] satisfies PlannerColumn<WithdrawVehicle>[])
+      ? ([['Lasts in', (v) => plainPercent(v.lasts)]] satisfies PlannerColumn<WithdrawVehicle>[])
       : []),
     ['Median left, real', (v) => shekels(v.left_real)],
     ['Median taken, real', (v) => shekels(v.taken_real)],
@@ -156,7 +155,7 @@ export function PlannerWithdrawMany({
     ['Sold that day, net', (v) => shekels(v.switch_net)],
     ...(fixed
       ? ([
-          ['Sustainable amount', (v) => (v.sustainable == null ? '—' : shekels(v.sustainable))],
+          ['Sustainable amount', (v) => shekels(v.sustainable)],
         ] satisfies PlannerColumn<WithdrawVehicle>[])
       : []),
   ];
@@ -168,25 +167,25 @@ export function PlannerWithdrawMany({
       <h2 className={styles.heading}>
         {option === undefined ? '' : `${option}, `}
         {windows
-          ? `History: ${String(count)} starts, ${datesIn(first)} to ${datesIn(last)}`
-          : `Simulation: ${String(count)} worlds, ${result.method === 'bootstrap' ? 'cut from history' : 'a modelled market'}`}
+          ? `History: ${format(count, 'count')} starts, ${datesIn(first)} to ${datesIn(last)}`
+          : `Simulation: ${format(count, 'count')} worlds, ${result.method === 'bootstrap' ? 'cut from history' : 'a modelled market'}`}
         {lots ? ', both phases' : ''}
       </h2>
       <PlannerCards cards={cards} />
       {evidence.independent !== null && (
         <p className={styles.note}>
           {windows
-            ? `The ${String(count)} starts overlap, so they`
-            : `The worlds are cut from ${String(evidence.history_months ?? 0)} months of history, which`}{' '}
-          hold only about {evidence.independent.toFixed(1)} separate terms of {termYears} years:
-          read every share here with that in mind.
+            ? `The ${format(count, 'count')} starts overlap, so they`
+            : `The worlds are cut from ${format(evidence.history_months ?? 0, 'count')} months of history, which`}{' '}
+          hold only about {format(evidence.independent, 'number')} separate terms of {termYears}{' '}
+          years: read every share here with that in mind.
         </p>
       )}
       {drawn != null && <p className={styles.note}>{drawn.note}</p>}
       {market !== null && (
         <p className={styles.note}>
-          The market is a model: it grows {rounded(market.mean_pct)}% a year with a volatility of{' '}
-          {rounded(market.sd_pct)}%
+          The market is a model: it grows {format(market.mean_pct, 'percent')} a year with a
+          volatility of {format(market.sd_pct, 'percent')}
           {market.estimated ? ', both estimated from the mix’s history' : ''}. Real markets fall
           harder than a model of this kind does.
         </p>
@@ -275,14 +274,14 @@ export function PlannerWithdrawMany({
         start={asPercent ? 1 : start}
         noun={noun}
         unit={`${asPercent ? 'as a percent of the start' : 'in shekels'}${real ? ` (of ${day})` : ''}`}
-        format={asPercent ? wholePercent : shekels}
+        format={asPercent ? plainPercent : shekels}
       />
       <p className={styles.note}>
         Each bar counts the {noun} whose {what} ends in its range
         {ranOut === 0
           ? ''
           : home
-            ? `; the ${String(ranOut)} that ran out still hold the apartment’s worth, and are among the bars`
+            ? `; the ${format(ranOut, 'count')} that ran out still hold the apartment’s worth, and are among the bars`
             : '; those that ran out are the bar apart, on the same scale'}
         .{' '}
         {lots
@@ -300,7 +299,7 @@ export function PlannerWithdrawMany({
               bands: lots ? [] : [[p.floor, p.ceiling]],
             }))}
             top={1.06}
-            format={wholePercent}
+            format={plainPercent}
             legend={[
               `The share of the ${noun} still paying in full`,
               ...(lots ? [] : ['Between the tax bounds (cost share 0% to 100%)']),
@@ -315,7 +314,7 @@ export function PlannerWithdrawMany({
           <>
             <h2 className={styles.heading}>The income, by year</h2>
             <PlannerBandChart
-              label={`The monthly income by year, over ${String(count)} ${noun}`}
+              label={`The monthly income by year, over ${format(count, 'count')} ${noun}`}
               points={result.income.map((y) => ({
                 year: y.year,
                 value: y.p50,
@@ -351,7 +350,7 @@ export function PlannerWithdrawMany({
           ...(lots ? (['switch_value', 'first_drawn', 'drawn_share', 'source'] as const) : []),
         ]}
       >
-        {`Each of the ${String(count)} ${noun}, as a file`}
+        {`Each of the ${format(count, 'count')} ${noun}, as a file`}
       </PlannerHeading>
       {drawn != null &&
         (fixed ? (

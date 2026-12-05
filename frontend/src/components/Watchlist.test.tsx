@@ -39,12 +39,12 @@ describe('Watchlist', () => {
 
     const spx = await rowFor('SPX');
     expect(await within(spx).findByText('6,910.39')).toBeInTheDocument();
-    expect(within(spx).getByText('-265.44')).toHaveClass('down');
-    expect(within(spx).getByText('-3.70%')).toHaveClass('down');
+    expect(within(spx).getByText('−265.44')).toHaveClass('down');
+    expect(within(spx).getByText('−3.70%')).toHaveClass('down');
 
     const gbp = await rowFor('GBPUSD');
     expect(within(gbp).getByText('1.30809')).toBeInTheDocument();
-    expect(within(gbp).getByText('0.00061')).toHaveClass('up');
+    expect(within(gbp).getByText('+0.00061')).toHaveClass('up');
   });
 
   it('shows a dash with the reason for a failed symbol without breaking the others', async () => {

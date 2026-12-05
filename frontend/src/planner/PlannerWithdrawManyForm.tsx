@@ -1,3 +1,4 @@
+import { format } from '../components/formatNumber.ts';
 import panel from '../components/IndicatorSettingsPanel.module.css';
 import type { WithdrawMany, WithdrawRetire } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
@@ -36,7 +37,7 @@ export function PlannerWithdrawManyForm({
   const runs = retire?.runs ?? many.runs;
   // Only a mean measured on history has an uncertainty: not a typed one.
   const measured = !modelled || (!assumed && many.estimate);
-  const worlds = `${runs.toLocaleString('en-US')} worlds ${modelled ? 'of a modelled market' : 'cut from the mix’s history'}`;
+  const worlds = `${format(runs, 'count')} worlds ${modelled ? 'of a modelled market' : 'cut from the mix’s history'}`;
   return (
     <PlannerFold
       title="History and simulated worlds"

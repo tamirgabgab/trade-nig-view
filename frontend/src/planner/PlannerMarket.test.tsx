@@ -61,7 +61,9 @@ describe('PlannerMarket', () => {
     // Every number the cards showed is still there, in its group.
     const costs = screen.getByRole('heading', { name: 'Costs' }).parentElement;
     if (costs === null) throw new Error('no Costs group');
-    expect(within(costs).getByText('Capital-gains tax').nextSibling).toHaveTextContent('₪61,043');
+    expect(within(costs).getByText('Capital-gains tax').nextSibling).toHaveTextContent(
+      '₪61,042.86',
+    );
     for (const label of ['Deposited', 'Net gain', 'Yearly return, gross', 'Net value, real']) {
       expect(screen.getByText(label, { selector: 'dt' })).toBeInTheDocument();
     }
@@ -114,7 +116,7 @@ describe('PlannerMarket', () => {
 
     const table = await screen.findByRole('table', { name: 'Tax by year' });
     expect(within(table).getByText('2024')).toBeInTheDocument();
-    expect(within(table).getByText('₪150')).toBeInTheDocument();
+    expect(within(table).getByText('₪150.00')).toBeInTheDocument();
     const deposits = screen.getByRole('table', { name: 'Deposits' });
     expect(within(deposits).queryByRole('columnheader', { name: 'Tax' })).not.toBeInTheDocument();
     expect(sent).toMatchObject({
@@ -181,7 +183,7 @@ describe('PlannerMarket', () => {
       'Provident fund, as an annuity (no tax on the fund)',
     ]);
     // The study fund ends ₪56,371 above the account's ₪371,629.
-    expect(rows[2]).toHaveTextContent('+₪56,371');
+    expect(rows[2]).toHaveTextContent('+₪56,371.41');
     expect(sent).toMatchObject({
       vehicles: {
         study_fund: { ceiling: 20_000, management_pct: 0.55, gains_pct: 25 },

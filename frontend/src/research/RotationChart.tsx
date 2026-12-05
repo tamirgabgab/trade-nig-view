@@ -190,7 +190,7 @@ export function RotationChart({
                 <g
                   className={styles.mover}
                   style={{
-                    transform: `translate(${x(head.x).toFixed(1)}px, ${y(head.y).toFixed(1)}px)`,
+                    transform: `translate(${String(Math.round(x(head.x) * 10) / 10)}px, ${String(Math.round(y(head.y) * 10) / 10)}px)`,
                   }}
                 >
                   {/* A wider target than the mark. */}
