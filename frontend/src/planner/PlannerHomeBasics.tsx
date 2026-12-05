@@ -140,9 +140,7 @@ export function PlannerHomeBasics() {
         {loan >= 0
           ? `The loan: ${shekels(loan)} (${percent(loan / price)} of the price). `
           : 'The equity is more than the price. '}
-        The sale is on the last whole month from the purchase before “Sold on”. Only a simulation
-        uses the own volatility: this apartment moves around its index by that much a year, as one
-        apartment moves more than the average.
+        Only a simulation uses the own volatility.
       </p>
       <PlannerLearn page="rent-or-buy">Rent or buy: the apartment’s ledger</PlannerLearn>
     </Card>

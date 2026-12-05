@@ -104,8 +104,8 @@ export function PlannerSlot() {
       )}
       <p className={styles.note}>
         {same
-          ? 'The Compare tab builds both options from these forms: an apartment against the same money in this mix. Untick the box to give option B its own forms.'
-          : 'The Market, Apartment and Withdraw tabs show this option. Option B began as a copy of option A; ticking the box copies option A again.'}
+          ? 'Compare builds both options from these forms; untick the box to give option B its own.'
+          : 'The Market, Apartment and Withdraw tabs show this option; ticking the box copies option A again.'}
       </p>
     </div>
   );

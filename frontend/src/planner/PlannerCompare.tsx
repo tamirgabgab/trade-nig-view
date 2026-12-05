@@ -240,13 +240,10 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
         <Card title="The two options" className={styles.section}>
           <p className={styles.note}>
             {same
-              ? 'Both options come from the Market and Apartment tabs as they are; untick “Option B is the same as option A” there to give option B its own forms.'
+              ? 'Both options come from the Market and Apartment tabs as they are.'
               : 'Each option comes from its own Market and Apartment tabs.'}{' '}
-            Both spend the same money on the same days: what one pays beyond the other (an
-            apartment’s equity and purchase costs, then its monthly payment and owner costs less
-            rent, or a deposit), the other invests in its mix. Each apartment sells on its own “Sold
-            on”; the rest on the later sale (with no apartment, option A’s market end), and an
-            earlier sale’s net waits in its option’s mix until then.
+            Both spend the same money on the same days: what one pays beyond the other, the other
+            invests in its mix.
           </p>
           <PlannerLearn page="same-money">The same money rule</PlannerLearn>
           <div className={styles.grid}>
@@ -333,11 +330,8 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
             </label>
           </div>
           <p className={styles.note}>
-            The plan starts on every month the data allows (empty dates: as far as it goes). The
-            apartment’s value, rates and CPI follow history only where their tab says “historical”.
-            Ticked, the box (it needs historical rates in the Apartment tab) takes your rates as
-            today’s quotes: a fixed or variable track that is not CPI-linked moves by the Bank of
-            Israel rate on the window’s purchase day less today’s.
+            The plan starts on every month the data allows (empty dates: as far as it goes). The box
+            needs historical rates in the Apartment tab.
           </p>
           <PlannerLearn page="overlapping-windows">Overlapping windows</PlannerLearn>
         </Card>

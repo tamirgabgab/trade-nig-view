@@ -99,7 +99,7 @@ describe('PlannerWithdraw', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'The account grows by' }), [
       'assumed',
     ]);
-    expect(screen.getByText(/^The Market tab’s mix is not used/)).toBeVisible();
+    expect(screen.getByText(/its mix is not used/)).toBeVisible();
     await user.selectOptions(screen.getByRole('combobox', { name: 'Withdrawal rule' }), [
       'percent',
     ]);
@@ -389,7 +389,7 @@ describe('PlannerWithdraw', () => {
     );
     // The tax is known lot by lot: no bounds to show.
     expect(screen.queryByRole('table', { name: 'Tax bounds' })).toBeNull();
-    expect(screen.getByText(/oldest lot first/)).toBeVisible();
+    expect(screen.getByText(/oldest sold first/)).toBeVisible();
   });
 
   it('runs both phases on every world, each vehicle alone, and says what is drawn', async () => {
