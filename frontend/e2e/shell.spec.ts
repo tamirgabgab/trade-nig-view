@@ -82,7 +82,7 @@ test('a learn page narrows the chart on a wide window and lies over it on a narr
   await expect(drawer).toHaveCount(0);
   await expect.poll(async () => (await box(chart)).width).toBeCloseTo(before.width, 0);
 
-  // Below 1100px the drawer lies over the chart, which keeps its width.
+  // Below 1024 px the drawer lies over the chart, which keeps its width.
   await page.setViewportSize({ width: 1000, height: 900 });
   // The docked watchlist turns into a closed floating one first.
   await expect(page.getByRole('region', { name: 'Watchlist' })).toHaveCount(0);

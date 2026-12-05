@@ -34,7 +34,7 @@ test('two and four charts: each its own, the active one acts, Alt+1 to Alt+4', a
   await expect(gridButton(page)).toHaveAccessibleName('Chart grid: Four charts');
   await expect(charts(page)).toHaveCount(4);
   // A chart shown for the first time copies the active one's symbol and interval.
-  for (const n of [1, 2, 3, 4]) await expect(legend(page, n)).toContainText('Apple Inc. · 1D');
+  for (const n of [1, 2, 3, 4]) await expect(legend(page, n)).toContainText('AAPL · 1D');
   await expect(chart(page, 1)).toHaveAccessibleName(/\(active\)$/);
 
   // A click in chart 2 makes it the active one: the toolbar acts on it alone.
@@ -46,8 +46,8 @@ test('two and four charts: each its own, the active one acts, Alt+1 to Alt+4', a
     .getByRole('group', { name: 'Interval' })
     .getByRole('button', { name: '1 week' })
     .click();
-  await expect(legend(page, 2)).toContainText('Apple Inc. · 1W');
-  await expect(legend(page, 1)).toContainText('Apple Inc. · 1D');
+  await expect(legend(page, 2)).toContainText('AAPL · 1W');
+  await expect(legend(page, 1)).toContainText('AAPL · 1D');
 
   // Alt+1 goes back to chart 1, and the toolbar shows its interval again.
   await page.keyboard.press('Alt+1');
@@ -59,16 +59,106 @@ test('two and four charts: each its own, the active one acts, Alt+1 to Alt+4', a
   // Two side by side: charts 3 and 4 are hidden, kept for later; chart 2 keeps its interval.
   await pickGrid(page, 'Two charts side by side');
   await expect(charts(page)).toHaveCount(2);
-  await expect(legend(page, 2)).toContainText('Apple Inc. · 1W');
+  await expect(legend(page, 2)).toContainText('AAPL · 1W');
 
-  // No page scroll down to the narrow width (the grid button takes room in the top bar).
-  for (const width of [1100, 1000, 960]) {
+  // No page scroll down to the narrow width: what the bar leaves out is in its More menu (UX11).
+  for (const width of [1280, 1100, 1000, 960, 850]) {
     await page.setViewportSize({ width, height: 800 });
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow, `overflow at ${String(width)} px`).toBeLessThanOrEqual(0);
   }
+});
+
+test('a small chart: one legend line, its indicators folded; More holds what the bar leaves out', async ({
+  page,
+}) => {
+  await page.getByTestId('chart-canvas').click();
+  await page.keyboard.press('/');
+  await page.keyboard.type('SMA');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Indicators' })).toBeHidden();
+  // One chart alone keeps its full legend.
+  await expect(page.getByLabel('Price legend')).toContainText('Apple Inc. · 1D · NASDAQ');
+
+  await pickGrid(page, 'Four charts');
+  await expect(charts(page)).toHaveCount(4);
+  const first = legend(page, 1);
+  await expect(first).toContainText(/^AAPL · 1D.*C[\d.,]+[+−]?[\d.,]+ \([+−]?[\d.,]+%\)/);
+  await expect(first).not.toContainText('NASDAQ');
+  await expect(first).not.toContainText('Vol');
+  await expect(first.locator('[data-field="O"]')).toHaveCount(0);
+  // One line high.
+  expect((await first.boundingBox())?.height).toBeLessThan(48);
+
+  // The indicator lines fold into one button, per chart.
+  const fold = first.getByRole('button', { name: '1 indicator' });
+  await expect(fold).toHaveAttribute('aria-expanded', 'false');
+  await expect(first.getByText(/^SMA/)).toHaveCount(0);
+  await fold.click();
+  await expect(fold).toHaveAttribute('aria-expanded', 'true');
+  await expect(first.getByText(/^SMA/)).toBeVisible();
+
+  // The pointer on a bar: its O H L C.
+  const box = await chart(page, 1).getByTestId('chart-canvas').boundingBox();
+  if (box === null) throw new Error('chart 1 has no box');
+  await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.5, { steps: 4 });
+  await expect(first.locator('[data-field="O"]')).toBeVisible();
+  await page.mouse.move(box.x + box.width * 0.4, 5);
+  await expect(first.locator('[data-field="O"]')).toHaveCount(0);
+
+  // Under 1440 px Undo leaves the bar for More; under 960 px Compare and the layout too.
+  const more = page.getByRole('button', { name: 'More' });
+  await more.click();
+  const menu = page.getByRole('menu', { name: 'More' });
+  await expect(menu.getByRole('menuitem', { name: /^Undo/ })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: /^Save layout/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(more).toBeFocused();
+  await page.setViewportSize({ width: 850, height: 800 });
+  await expect(page.getByRole('button', { name: /^Layout: / })).toBeHidden();
+  await more.click();
+  await expect(menu.getByRole('menuitem', { name: /^Save layout/ })).toBeVisible();
+  await menu.getByRole('menuitem', { name: 'Compare with another symbol' }).click();
+  await expect(page.getByRole('dialog', { name: 'Compare with' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await expect(more).toHaveCount(0);
+});
+
+test('the line between the charts drags; a double click halves the grid again', async ({
+  page,
+}) => {
+  await pickGrid(page, 'Two charts side by side');
+  await expect(charts(page)).toHaveCount(2);
+  const width = async (n: number) => (await chart(page, n).boundingBox())?.width ?? 0;
+  const half = await width(1);
+  const line = page.getByRole('separator', { name: 'Resize the chart columns' });
+  const box = await line.boundingBox();
+  if (box === null) throw new Error('the line has no box');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x - 150, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(() => width(1)).toBeLessThan(half - 100);
+  expect(await width(2)).toBeGreaterThan(half + 100);
+  await line.dblclick();
+  await expect.poll(() => width(1)).toBeCloseTo(half, 0);
+});
+
+test('at 1024 to 1099 px the side panel is docked, 280 px wide, beside the chart', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1050, height: 800 });
+  const panel = page.locator('#side-panel');
+  await expect(panel).toBeVisible();
+  const side = await panel.boundingBox();
+  const canvas = await page.getByTestId('chart-canvas').boundingBox();
+  if (side === null || canvas === null) throw new Error('no box');
+  expect(side.width).toBeCloseTo(280, 0);
+  // Beside the chart, not over it.
+  expect(canvas.x + canvas.width).toBeLessThanOrEqual(side.x + 1);
 });
 
 test('the crosshair and the symbol sync by time; turned off, they do not', async ({ page }) => {
@@ -99,8 +189,8 @@ test('the crosshair and the symbol sync by time; turned off, they do not', async
     .click({ position: { x: 200, y: 150 } });
   await page.keyboard.type('NVDA');
   await page.keyboard.press('Enter');
-  await expect(legend(page, 1)).toContainText('NVIDIA Corporation · 1D');
-  await expect(legend(page, 2)).toContainText('NVIDIA Corporation · 1D');
+  await expect(legend(page, 1)).toContainText('NVDA · 1D');
+  await expect(legend(page, 2)).toContainText('NVDA · 1D');
 });
 
 test('the time span syncs: chart 2 follows chart 1 back in time', async ({ page }) => {
@@ -133,7 +223,7 @@ test('a layout keeps the grid, every chart and the active one across a reload', 
     .click({ position: { x: 200, y: 150 } });
   await page.keyboard.type('MSFT');
   await page.keyboard.press('Enter');
-  await expect(legend(page, 2)).toContainText('Microsoft Corporation · 1D');
+  await expect(legend(page, 2)).toContainText('MSFT · 1D');
   const layoutButton = page.getByRole('button', { name: /^Layout: / });
   // Saved a moment after the change.
   await expect
@@ -156,7 +246,7 @@ test('a layout keeps the grid, every chart and the active one across a reload', 
   });
   await reload(page);
   await expect(charts(page)).toHaveCount(2);
-  await expect(legend(page, 1)).toContainText('Apple Inc. · 1D');
-  await expect(legend(page, 2)).toContainText('Microsoft Corporation · 1D');
+  await expect(legend(page, 1)).toContainText('AAPL · 1D');
+  await expect(legend(page, 2)).toContainText('MSFT · 1D');
   await expect(chart(page, 2)).toHaveAccessibleName(/\(active\)$/);
 });

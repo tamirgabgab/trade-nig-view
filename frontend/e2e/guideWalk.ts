@@ -205,6 +205,10 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
   ]) {
     await visit(typeof name === 'string' ? name : name.source, click(name));
   }
+  // What a narrow window's bar leaves out, in its More menu (UX11): at 850 px it holds it all.
+  await page.setViewportSize({ width: 850, height: 1080 });
+  await visit('More', click('More'));
+  await page.setViewportSize({ width: 1920, height: 1080 });
   for (const item of ['Open layout…', 'Rename…', 'Make a copy…']) {
     await visit(item, async () => {
       await button(/^Layout: /).click();

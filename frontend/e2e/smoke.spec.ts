@@ -206,6 +206,8 @@ test('? lists the keyboard shortcuts', async ({ page }) => {
 });
 
 test('the camera menu saves the chart as a PNG with a title band', async ({ page }) => {
+  // The camera button is in the bar from 1440 px (below, in its More menu, UX11).
+  await page.setViewportSize({ width: 1440, height: 800 });
   await expect(legend(page)).toContainText('Apple Inc.');
   await page.getByRole('button', { name: 'Take a snapshot' }).click();
   const download = page.waitForEvent('download');
