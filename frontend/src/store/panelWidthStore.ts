@@ -9,8 +9,6 @@ import { useMediaQuery } from '../components/useMediaQuery.ts';
  * row (UX11). */
 export type Panel = 'sidebar' | 'learn' | 'results' | 'columns' | 'rows';
 
-const PANELS: readonly Panel[] = ['sidebar', 'learn', 'results', 'columns', 'rows'];
-
 /** Default, minimum and maximum size of each panel: px (the window also caps it), or for the
  *  grid's splits ‰ of the grid. */
 export const PANEL_WIDTHS: Record<Panel, { initial: number; min: number; max: number }> = {
@@ -37,7 +35,9 @@ export function sanitizePersisted(persisted: unknown): Widths {
       ? clampWidth(panel, v)
       : PANEL_WIDTHS[panel].initial;
   };
-  return Object.fromEntries(PANELS.map((panel) => [panel, width(panel)])) as Widths;
+  return Object.fromEntries(
+    (Object.keys(PANEL_WIDTHS) as Panel[]).map((panel) => [panel, width(panel)]),
+  ) as Widths;
 }
 
 /** The widths the user dragged the side panels to, remembered between visits. */
