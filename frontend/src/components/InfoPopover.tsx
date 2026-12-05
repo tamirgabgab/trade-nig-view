@@ -34,7 +34,7 @@ export function InfoPopover({
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
-      e.preventDefault(); // not the floating sidebar's Esc too
+      e.preventDefault(); // not the floating sidebar's Esc too (this listener captures: it runs first)
       close(true);
     };
     const onDown = (e: PointerEvent) => {
@@ -42,10 +42,10 @@ export function InfoPopover({
       if (t instanceof Node && (box.current?.contains(t) || button.current?.contains(t))) return;
       close(false);
     };
-    window.addEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
     window.addEventListener('pointerdown', onDown);
     return () => {
-      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keydown', onKey, true);
       window.removeEventListener('pointerdown', onDown);
     };
   }, [open]);

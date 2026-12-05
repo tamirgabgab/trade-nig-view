@@ -27,7 +27,8 @@ import { StrategyBacktest } from './StrategyBacktest.tsx';
 import { StrategyEvaluate } from './StrategyEvaluate.tsx';
 import { StrategyWatchlist } from './StrategyWatchlist.tsx';
 import { emptySide, newRow, toStrategy } from './ruleDraft.ts';
-import { Leaderboard, LeaderboardMethod } from './Leaderboard.tsx';
+import { Leaderboard } from './Leaderboard.tsx';
+import { LeaderboardMethod } from './LeaderboardMethod.tsx';
 import { ResearchArea } from './ResearchArea.tsx';
 import { SavedResearch } from './SavedResearch.tsx';
 import { SizingEditor } from './SizingEditor.tsx';
@@ -42,7 +43,8 @@ import { Badge } from './Badge.tsx';
 import { Button } from './Button.tsx';
 import { ClaudeOff } from './ClaudeOff.tsx';
 import { InfoPopover } from './InfoPopover.tsx';
-import { SectionMenu, StrategySection } from './StrategySections.tsx';
+import { SectionMenu } from './SectionMenu.tsx';
+import { StrategySection } from './StrategySection.tsx';
 
 const ROWS: { kind: SignalKind; label: string; glyph: string; color: string }[] = [
   { kind: 'long_entry', label: 'Long entries', glyph: '▲', color: 'var(--color-up)' },
@@ -196,7 +198,10 @@ export function StrategyPanel() {
     }
     saveStrategy(text, own ? current.revision : 0, current.strategy).then(
       (revision) => {
+        const now = useStrategyStore.getState().current;
         choose({ ...current, source: 'saved', name: text, revision });
+        // Edits made while it was saving stay, as unsaved changes.
+        if (now?.name === current.name && now.source === current.source) edit(now.strategy);
         setMessage(`Saved as “${text}”.`);
         void client.invalidateQueries({ queryKey: ['strategies'] });
       },

@@ -31,11 +31,14 @@ a script's command line, the disclaimer twice).
   whether it is docked open. Each persisted field is checked on load (`sanitizeStrategyState`); a strategy of
   another profile, a replay's cut or an evaluation tab is dropped.
 - **Unsaved changes.** `choose` records the strategy as it was chosen (`pristine`: the saved version, the
-  example's or the file's; none for new rules and Claude's). A badge says "Unsaved changes" while they differ;
-  after a reload with such a draft one toast says "Draft restored" with **Discard** (back to `pristine`, or to no
-  strategy).
+  example's or the file's; none for new rules and Claude's). A badge says "Unsaved changes" while they differ,
+  compared as the editor writes rules (indicators renumbered, `ago` filled in) with every object's keys sorted, so
+  an edit undone is not a change; after a reload with such a draft one toast says "Draft restored" with
+  **Discard** (back to `pristine`, or to no strategy; it does nothing once another strategy of that name and
+  source is not the current one). Edits made while a save is running stay, as unsaved changes.
 - **Behind "i" and "?".** `InfoPopover`: a button with `aria-haspopup="dialog"` opening a small non-modal dialog
-  that takes the focus; Esc or a click outside closes it and the focus goes back to its button; it opens leftwards.
+  that takes the focus; Esc (heard while capturing, so the floating sidebar's own Esc does not also close the
+  sidebar) or a click outside closes it and the focus goes back to its button; it opens leftwards.
   The profile's facts and learn link are behind "About the <profile> profile"; the leaderboard's method behind
   "How the leaderboard ranks". The profile's one-line description stays visible.
 - **Fewer disclaimers.** One "Claude is off" line under the anchor menu (Describe, Ideas and Claude's families say

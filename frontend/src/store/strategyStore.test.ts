@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { DEFAULT_COSTS } from '../api/backtest.ts';
 import type { RulesStrategy } from '../api/strategies.ts';
+import { fromStrategy, toStrategy } from '../components/ruleDraft.ts';
 import { sanitizeStrategyState, unsaved, useStrategyStore } from './strategyStore.ts';
 import { useUiStore } from './uiStore.ts';
 
@@ -15,6 +16,10 @@ const RULES: RulesStrategy = {
 } as unknown as RulesStrategy;
 
 const initial = () => useStrategyStore.getInitialState();
+const isUnsaved = () => {
+  const c = useStrategyStore.getState().current;
+  return c !== null && unsaved(c);
+};
 
 describe('the Strategy tab kept across a reload (UX8)', () => {
   beforeEach(() => {
@@ -33,6 +38,21 @@ describe('the Strategy tab kept across a reload (UX8)', () => {
     choose({ source: 'new', name: 'rules', revision: 0, strategy: RULES });
     const n = useStrategyStore.getState().current;
     expect(n !== null && unsaved(n)).toBe(true); // saved nowhere
+  });
+
+  it('the same rules built another way are not unsaved: as the editor writes them, any key order', () => {
+    const cond = { left: { price: 'close', ago: 0 }, op: '>', right: { value: 1, ago: 0 } };
+    const saved = { ...RULES, long: { entry: [[cond]], exit: [] } } as unknown as RulesStrategy;
+    const { choose, edit } = useStrategyStore.getState();
+    choose({ source: 'saved', name: 'Mine', revision: 1, strategy: saved });
+    const d = fromStrategy(saved);
+    edit(toStrategy(saved, d.long, d.short, d.filters)); // what the editor writes back
+    expect(isUnsaved()).toBe(false);
+    const reordered = Object.fromEntries(Object.entries(saved).reverse()) as RulesStrategy;
+    edit(reordered);
+    expect(isUnsaved()).toBe(false);
+    edit({ ...saved, max_trades: 3 });
+    expect(isUnsaved()).toBe(true);
   });
 
   it('keeps what has the right shape, and the run shares the current strategy', () => {
@@ -92,6 +112,20 @@ describe('the Strategy tab kept across a reload (UX8)', () => {
     );
     expect(other.current).toBeNull(); // a Position strategy under Day: not the tab's
     expect(sanitizeStrategyState(null, initial())).toMatchObject({ current: null, run: null });
+    const current = { source: 'saved', name: 'x', revision: 1, strategy: RULES };
+    for (const broken of [
+      { ...current, source: 'elsewhere' },
+      { ...current, revision: 'x' },
+      { ...current, pristine: {} },
+      { ...current, range: { start: 5, until: null } },
+    ]) {
+      expect(sanitizeStrategyState({ current: broken }, initial()).current).toBeNull();
+    }
+    const costs = sanitizeStrategyState(
+      { settings: { capital: '5000', spread: 'wide', cost_pct: 0.2, extra: 1 } },
+      initial(),
+    ).settings;
+    expect(costs).toEqual({ ...DEFAULT_COSTS, cost_pct: 0.2 }); // only the well-typed cost
   });
 
   it('says a draft was restored, and Discard goes back to the saved version', async () => {
@@ -110,6 +144,16 @@ describe('the Strategy tab kept across a reload (UX8)', () => {
     const toast = useUiStore.getState().toast;
     expect(toast?.message).toBe('Draft restored');
     expect(toast?.action?.label).toBe('Discard');
+    useStrategyStore
+      .getState()
+      .choose({ source: 'example', name: 'Mine', revision: 0, strategy: RULES });
+    useStrategyStore.getState().edit({ ...RULES, description: 'new work' });
+    toast?.action?.run(); // another strategy by the same name: left alone
+    expect(useStrategyStore.getState().current?.strategy.description).toBe('new work');
+    useStrategyStore
+      .getState()
+      .choose({ source: 'saved', name: 'Mine', revision: 2, strategy: saved });
+    useStrategyStore.getState().edit(RULES);
     toast?.action?.run();
     expect(useStrategyStore.getState().current?.strategy).toEqual(saved);
     localStorage.removeItem('chartlab.strategy');

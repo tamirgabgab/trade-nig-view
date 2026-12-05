@@ -5,6 +5,7 @@ import { format, formatFraction } from './formatNumber.ts';
 import { barsText, costsText, sizingText, spreadText } from './strategyText.ts';
 
 const pct = formatFraction;
+const n = (count: number) => format(count, 'count');
 
 /**
  * What a backtest's numbers rest on (B1 to E8): the hindsight ceiling, the opposite entries and
@@ -31,28 +32,28 @@ export function BacktestNotes({
         {format(data.hindsight.netProfit, 'money', { signed: true })}.
       </p>
       <p className={f.note}>
-        {d.opposite} opposite entries in a position (reversed {d.reversed}, closed {d.closed}, held{' '}
-        {d.held}); {d.conflicts} bars with both entries (long {d.conflict_long}, short{' '}
-        {d.conflict_short}, neither {d.conflict_none}); {d.skipped_by_cap} entries over the cap of{' '}
-        {data.maxTrades} a {capPeriod ?? 'period'}.
+        {n(d.opposite)} opposite entries in a position (reversed {n(d.reversed)}, closed{' '}
+        {n(d.closed)}, held {n(d.held)}); {n(d.conflicts)} bars with both entries (long{' '}
+        {n(d.conflict_long)}, short {n(d.conflict_short)}, neither {n(d.conflict_none)});{' '}
+        {n(d.skipped_by_cap)} entries over the cap of {n(data.maxTrades)} a {capPeriod ?? 'period'}.
       </p>
       {Object.keys(d.scores).length > 0 && (
         <p className={f.note}>
-          After an opposite entry, over {data.reversalWindow} bars, a year: reverse{' '}
+          After an opposite entry, over {n(data.reversalWindow)} bars, a year: reverse{' '}
           {pct(d.scores['reverse'] ?? null)}, close {pct(d.scores['close'] ?? null)}, hold{' '}
           {pct(d.scores['hold'] ?? null)}.
         </p>
       )}
       <p className={f.note}>
-        Over {data.bars} {data.interval} bars
+        Over {n(data.bars)} {data.interval} bars
         {barsText(data.time, data.source, crypto ? 'crypto' : undefined)},{' '}
         {costsText(query.settings)}, each trade with {sizingText(query.strategy.sizing)}
         {data.openAtEnd ? '; the open trade closed at the last close' : ''}
         {d.unsized > 0
-          ? `; ${String(d.unsized)} entries unsized (no stop level, forecast or VaR history yet, or under one share)`
+          ? `; ${n(d.unsized)} entries unsized (no stop level, forecast or VaR history yet, or under one share)`
           : ''}
         {d.expired + d.cancelled > 0
-          ? `; ${String(d.expired)} entry orders expired unfilled, ${String(d.cancelled)} cancelled`
+          ? `; ${n(d.expired)} entry orders expired unfilled, ${n(d.cancelled)} cancelled`
           : ''}
         .{' '}
         {spreadText(

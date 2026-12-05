@@ -8,6 +8,7 @@ import type { ProfileId, Strategy } from '../api/strategies.ts';
 import type { BacktestTrade } from '../api/backtest.ts';
 import { isRecord } from '../api/client.ts';
 import { PROFILE_IDS } from '../api/strategies.ts';
+import { fromStrategy, toStrategy } from '../components/ruleDraft.ts';
 import { useUiStore } from './uiStore.ts';
 
 export type StrategySource = 'saved' | 'example' | 'python' | 'new' | 'claude';
@@ -27,13 +28,35 @@ export interface CurrentStrategy {
   pristine?: Strategy | null;
 }
 
+/** A strategy as text that does not depend on how it was built: rules as the editor writes them
+ *  (indicators renumbered, `ago` filled in), every object's keys sorted. */
+function canonical(s: Strategy): string {
+  let rebuilt: Strategy = s;
+  if (s.kind === 'rules') {
+    const d = fromStrategy(s);
+    rebuilt = toStrategy(s, d.long, d.short, d.filters);
+  }
+  return JSON.stringify(rebuilt, (_key, v: unknown) =>
+    isRecord(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v,
+  );
+}
+
 /** The current strategy differs from its saved version, or has none (UX8). */
 export const unsaved = (c: CurrentStrategy): boolean =>
-  c.pristine == null || JSON.stringify(c.strategy) !== JSON.stringify(c.pristine);
+  c.pristine == null || canonical(c.strategy) !== canonical(c.pristine);
 
 /** The Strategy tab's sections (UX8), in the anchor menu's order. */
 export const SECTIONS = ['build', 'backtest', 'evaluate', 'leaderboard', 'ideas'] as const;
 export type SectionId = (typeof SECTIONS)[number];
+export const SECTION_TITLES: Record<SectionId, string> = {
+  build: 'Build',
+  backtest: 'Backtest',
+  evaluate: 'Evaluate',
+  leaderboard: 'Leaderboard',
+  ideas: 'Ideas',
+};
+/** The id of a section's heading: the anchor menu scrolls to it. */
+export const sectionHeadingId = (id: SectionId) => `strategy-section-${id}`;
 type Open = Record<SectionId, boolean>;
 const OPEN: Open = {
   build: true,
@@ -146,6 +169,38 @@ type Kept = Pick<StrategyState, (typeof KEPT)[number]>;
 
 const isStrategy = (v: unknown): v is Strategy =>
   isRecord(v) && (v['kind'] === 'rules' || v['kind'] === 'python');
+const SOURCES: readonly unknown[] = ['saved', 'example', 'python', 'new', 'claude'];
+const SPREADS: readonly unknown[] = ['off', 'quoted', 'paid'];
+const RUN_TABS: readonly ResultsTab[] = ['overview', 'performance', 'trades', 'monthly'];
+const isDay = (v: unknown) => v === null || typeof v === 'string';
+
+function isCurrent(c: unknown): c is CurrentStrategy {
+  if (!isRecord(c)) return false;
+  const range = c['range'];
+  return (
+    SOURCES.includes(c['source']) &&
+    typeof c['name'] === 'string' &&
+    typeof c['revision'] === 'number' &&
+    isStrategy(c['strategy']) &&
+    (c['pristine'] == null || isStrategy(c['pristine'])) &&
+    (range === undefined || (isRecord(range) && isDay(range['start']) && isDay(range['until'])))
+  );
+}
+
+/** Each cost of the right type (a finite number, a known spread), else the current one. */
+function settingsOf(v: unknown, current: RunSettings): RunSettings {
+  if (!isRecord(v)) return current;
+  const ok = (key: string, d: unknown) => {
+    const x = v[key];
+    if (key === 'spread') return SPREADS.includes(x);
+    return typeof d === 'number'
+      ? typeof x === 'number' && Number.isFinite(x)
+      : typeof x === typeof d;
+  };
+  return Object.fromEntries(
+    Object.entries(current).map(([key, d]) => [key, ok(key, d) ? v[key] : d]),
+  ) as unknown as RunSettings;
+}
 
 /** What survives from storage: each field of the right shape, else its default. A run whose
  *  strategy is the current one shares its object, as `showRun` left it (the tab compares them). */
@@ -153,10 +208,7 @@ export function sanitizeStrategyState(persisted: unknown, current: StrategyState
   const p = isRecord(persisted) ? persisted : {};
   const profile = PROFILE_IDS.find((id) => id === p['profile']) ?? current.profile;
   const c = p['current'];
-  const kept =
-    isRecord(c) && isStrategy(c['strategy']) && typeof c['name'] === 'string'
-      ? (c as unknown as CurrentStrategy)
-      : null;
+  const kept = isCurrent(c) ? c : null;
   const r = p['run'];
   let run =
     isRecord(r) && isRecord(r['query']) && isStrategy(r['query']['strategy'])
@@ -176,9 +228,7 @@ export function sanitizeStrategyState(persisted: unknown, current: StrategyState
     profile,
     current: kept?.strategy.profile === profile ? kept : null,
     show: bool(p['show'], current.show),
-    settings: isRecord(p['settings'])
-      ? { ...current.settings, ...(p['settings'] as Partial<RunSettings>) }
-      : current.settings,
+    settings: settingsOf(p['settings'], current.settings),
     costTyped: bool(p['costTyped'], current.costTyped),
     run,
     resultsOpen: run !== null && bool(p['resultsOpen'], false),
@@ -191,15 +241,13 @@ export function sanitizeStrategyState(persisted: unknown, current: StrategyState
   };
 }
 
-const RUN_TABS: readonly ResultsTab[] = ['overview', 'performance', 'trades', 'monthly'];
-
 /** After a reload with an unsaved draft: say so once, with Discard (UX8). */
 function restored(state: StrategyState | undefined): void {
   const c = state?.current;
   if (c == null || !unsaved(c)) return;
   useUiStore.getState().showAction('Draft restored', 'Discard', () => {
     const s = useStrategyStore.getState();
-    if (s.current?.name !== c.name) return;
+    if (s.current?.name !== c.name || s.current.source !== c.source) return; // another strategy
     if (c.pristine == null) s.choose(null);
     else s.edit(c.pristine);
   });

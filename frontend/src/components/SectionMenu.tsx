@@ -1,0 +1,73 @@
+import { useEffect, useRef, useState } from 'react';
+
+import {
+  SECTION_TITLES,
+  SECTIONS,
+  sectionHeadingId,
+  useStrategyStore,
+  type SectionId,
+} from '../store/strategyStore.ts';
+import styles from './StrategySections.module.css';
+
+/**
+ * The Strategy tab's anchor menu (UX8): sticky at the top of the panel. An anchor unfolds its
+ * section, scrolls to it and focuses its heading; the section in view is the current one.
+ */
+export function SectionMenu() {
+  const nav = useRef<HTMLElement>(null);
+  const [current, setCurrent] = useState<SectionId>('build');
+  // The anchor clicked last: it stays current while the panel is scrolled to its end (a short
+  // last section cannot scroll up to the menu).
+  const clicked = useRef<SectionId | null>(null);
+  useEffect(() => {
+    // The panel scrolls, not the window: scroll events do not bubble, so listen while capturing,
+    // and only to the boxes that hold the menu.
+    const onScroll = (e: Event) => {
+      const box = e.target instanceof Document ? e.target.scrollingElement : e.target;
+      if (!(box instanceof Element) || !box.contains(nav.current)) return;
+      if (clicked.current !== null && box.scrollTop + box.clientHeight >= box.scrollHeight - 1) {
+        return;
+      }
+      clicked.current = null;
+      const bottom = nav.current?.getBoundingClientRect().bottom ?? 0;
+      let inView: SectionId = 'build';
+      for (const id of SECTIONS) {
+        const top = document.getElementById(sectionHeadingId(id))?.getBoundingClientRect().top;
+        if (top !== undefined && top <= bottom + 8) inView = id;
+      }
+      setCurrent(inView);
+    };
+    document.addEventListener('scroll', onScroll, true);
+    return () => {
+      document.removeEventListener('scroll', onScroll, true);
+    };
+  }, []);
+  const go = (id: SectionId) => {
+    useStrategyStore.getState().setOpen(id, true);
+    clicked.current = id;
+    setCurrent(id);
+    // After the unfolded section has rendered.
+    requestAnimationFrame(() => {
+      const heading = document.getElementById(sectionHeadingId(id));
+      heading?.scrollIntoView({ block: 'start' });
+      heading?.querySelector('button')?.focus({ preventScroll: true });
+    });
+  };
+  return (
+    <nav ref={nav} className={styles.menu} aria-label="Strategy sections">
+      {SECTIONS.map((id) => (
+        <button
+          key={id}
+          type="button"
+          className={styles.anchor}
+          aria-current={current === id ? 'location' : undefined}
+          onClick={() => {
+            go(id);
+          }}
+        >
+          {SECTION_TITLES[id]}
+        </button>
+      ))}
+    </nav>
+  );
+}

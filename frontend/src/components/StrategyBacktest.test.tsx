@@ -214,7 +214,7 @@ describe('StrategyBacktest', () => {
     );
     // The run says which bars it traded and where they came from (A4b).
     expect(screen.getByText(/a fill, each trade/)).toHaveTextContent(
-      'Over 5000 1D bars from 27/11/2006 to 27/11/2026 (Yahoo),',
+      'Over 5,000 1D bars from 27/11/2006 to 27/11/2026 (Yahoo),',
     );
     // Editing the cost without running again leaves the note on the cost of the run shown.
     await user.clear(cost);

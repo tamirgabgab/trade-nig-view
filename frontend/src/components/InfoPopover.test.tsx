@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { InfoPopover } from './InfoPopover.tsx';
 
@@ -29,5 +29,28 @@ describe('InfoPopover (UX8)', () => {
     await user.click(button);
     await user.click(button); // its button again: closed
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('Esc closes it first: a window listener under it sees the key handled', async () => {
+    const user = userEvent.setup();
+    const sidebar = vi.fn();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) sidebar();
+    };
+    window.addEventListener('keydown', onKey); // like the floating sidebar's, added before
+    render(
+      <InfoPopover kind="info" label="About it">
+        <p>Facts.</p>
+      </InfoPopover>,
+    );
+    const button = screen.getByRole('button', { name: 'About it' });
+    await user.click(button);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(button).toHaveFocus();
+    expect(sidebar).not.toHaveBeenCalled();
+    await user.keyboard('{Escape}'); // closed: the Esc is the sidebar's again
+    expect(sidebar).toHaveBeenCalledOnce();
+    window.removeEventListener('keydown', onKey);
   });
 });
