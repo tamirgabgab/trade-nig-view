@@ -4402,3 +4402,29 @@
 - **‏simplify:** לא רץ. אחרי ה-ponytail והתיקונים לא נשארה כפילות ששווה להסיר.
 - **בדיקות:** ‏`test_risk_limits` (וקטורי יד, golden ו-properties), ‏`test_agent_limits` (‏hash נעוץ, kill, ‏block, ‏daily loss, משקלים), ‏`test_accounts`, ‏`test_agents`, ‏`test_recommendations`, וכל ה-unit (2853). ‏ruff, ‏pyright, ‏vitest (‏src/agents ו-src/api), ‏lint, ‏typecheck, ‏format. ‏E2E: ‏`agents.spec.ts` ו-`guide-coverage.spec.ts`. התמונות של המדריך צולמו מחדש.
 - **הבא:** ‏AG5 עד AG7, בכל סדר.
+
+### 2026-12-04 — ‏AG5: הערכה כנה, רשומה קדימה מול הרצועה של המודלים (‏ADR 0095)
+- **המסגרת:** נייר בלבד. ‏AG5 רק קורא ומודד: שום מספר של ה-engine, אינדיקטור, ‏golden model, מודל או hash של סוכן לא זז, והיומן append-only. התשובות 77 עד 88 של המשתמש נרשמו ב-PHASE5_PLAN לפני המימוש (בכולן ההמלצה, חוץ מ-Sharpe מתגלגל של 63 יום).
+- **מה נבנה:**
+  - **הסטטיסטיקה (`14a5e95`, ‏`backtest/evaluation.py`):** ‏stationary block bootstrap (בלוק ממוצע 21, ‏1,000 הגרלות, ‏seed 0), נקודות 5/50/95, ורצועה סימולטנית תחתונה לפי עומק (α 5 %: לכל היותר 5 % מהמסלולים חוצים אותה). ‏reliability ו-Brier מול שיעור הבסיס (משותף עם trade plan), ו-sign test בלי תיקו. ‏golden models סקלריים ו-properties.
+  - **הרשומה של מודל (`8a7a30e`, ‏`agent/record.py`):** המשפחה נבדקת שוב באותם סימולים, חלונות ועלויות של ה-leaderboard, והמודל רץ על ה-holdout; תשואה יומית בסוף כל session. מחושב פעם אחת ברקע (`Records`) ונשמר ב-`model_records`; כישלון נוסה שוב אחרי שעה. מודל שנשמר מ-AG5 שומר את `walk` שלו.
+  - **ההערכה (`f2a14f1`, ‏`agent/evaluate.py`, ‏`api/evaluation.py`):** ‏`GET /api/agents/{id}/evaluation[?compare=]` (חשבון בשקלים, סוכן forward בדולרים, ‏replay מחזיר 422) ו-`GET /api/recommendations/{profile}/calibration`. ‏`AgentService` בודק את הרצועה כשה-reconciliation מגיע, ושומר את המצב האחרון (`agent_notes` "bands").
+  - **‏frontend (`429767a`):** הרצועה ב-`EquityChart`, הטאב Evaluation, ‏`CalibrationCard`, ‏`RollingSharpe`, השורה Forward record בכרטיס, ושורת הכיול מתחת ללוח. במדריך: סעיף Evaluation ב-`agents.md`, ‏`controls.json` ו-`guideWalk`; ‏`agents.spec.ts` בודק את הטאב.
+- **‏ponytail (‏full, ‏`9d33c85`):** שדות שלא נקראו (`time`, ‏`rolling_time`) ועטיפה לזוג יצאו.
+- **‏code-review (‏high, ‏`edd2ecf..HEAD`), עשרה ממצאים, כולם תוקנו (`374d44c`):**
+  1. השינוי של `listings_of` שבר את `test_leaderboard`.
+  2. השוואה שנכשלה הסתירה את כל הטאב. עכשיו היא מראה את הסיבה.
+  3. כישלון של רשומה נשמר לתמיד. עכשיו נוסה שוב אחרי שעה (`RETRY_S`).
+  4. ‏StopIteration כשהמשפחה של המודל כבר לא קיימת. עכשיו שגיאה שאומרת את זה.
+  5. "back in its band" נאמר גם כשהעקומה עלתה מעל. עכשיו "above its band".
+  6. ‏Forward record ערבב מודלים. עכשיו רק המודל של הלוח.
+  7. ‏polling כל 30 שניות הריץ הערכה מלאה. עכשיו רק בזמן חישוב (5 שניות).
+  8. תיקו נספר ב-sign test. עכשיו לא.
+  9. שני רכיבים בקובץ אחד. פוצלו.
+  10. התמונות של המדריך לא צולמו מחדש. צולמו (`agents-account`, ‏`agents-recommendations`).
+- **תקלה שנמצאה בצילומים (`0036417`):** חשבון שה-equity שלו ירד לאפס או מתחתיו (short) נתן שורש מרוכב בתשואה השנתית, וההערכה נפלה ב-500. עכשיו זה ‏-100 % בשנה (`annual`, עם בדיקה).
+- **‏CI (`1979911`):** הריצה המלאה מצאה שתי בדיקות שלא היו בבדיקות האזור: ה-store ‏`model_records` נשאר פתוח כשה-app נסגר (על Windows ‏`WinError 32` הפיל את `test_openapi_export`), ו-`walk` חסר בערך הצפוי של `test_strategies`. נוסף `Records.stop()`, ש-`close_stores` קורא לו.
+- **‏simplify:** לא רץ כ-skill. הכפילות היחידה ששווה הסרה (ההרצה מחדש עד הריצה האחרונה, ב-`GET /agents/{id}/run` וב-evaluation) אוחדה ל-`last_run` ביד (`0036417`).
+- **בדיקות:** ‏`test_evaluate` (רצועה שתולה נשארת בפנים; יתרון שנעלם באמצע נתפס ב-15 לפחות מתוך 20), ‏`test_band` ו-`test_band_properties`, ‏`test_model_record`, ‏`test_evaluation` (‏API וה-toast), ‏`test_leaderboard`, ‏`test_accounts`, ‏`test_reconcile`, ‏`test_agents`, ‏`test_agent_limits`, ‏`test_recommendations`. ‏ruff, ‏format, ‏pyright; ‏vitest, ‏lint, ‏typecheck, ‏format. ‏E2E: ‏`agents.spec.ts` ו-`guide-coverage.spec.ts`.
+- **תוכנית AG6 עודכנה (התשובות 89 עד 91):** שני מודלים ב-numpy, לוגיסטית ליניארית בייסיאנית (‏rank features, ‏prior ‏L2, ‏Laplace) ו-GAM לוגיסטי עם P-splines (‏λ לפי ה-marginal likelihood על חלון האימון). כלל קבוע בוחר ביניהם בכל refit, מחלון האימון בלבד: פחות מ-50 אירועים במחלקה הקטנה, אין מסנן; ‏EPV מתחת ל-10 הליניארי, 10 ומעלה ה-GAM, עם hysteresis (‏12 למעלה, 8 למטה). בלי רשת נוירונים. הסף: תוחלת נטו חיובית. ה-null: אלף מסננים אקראיים עם אותו שיעור קבלה.
+- **הבא:** ‏AG6 ו-AG7, בכל סדר, ואחריהם AG8. אחרי הסבב האחרון: כל רשימות הדמו יחד.

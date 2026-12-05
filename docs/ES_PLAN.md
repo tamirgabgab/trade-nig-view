@@ -1,6 +1,6 @@
 # Phase ES — Employee equity: ESPP and RSU (plan)
 
-- Status: **in progress.** Planned 2026-12-04; ES0 done 2026-12-05 (ADR 0104, `backend/app/planner/equity_rules.py`). Asked for by the user on 2026-12-04:
+- Status: **in progress.** Planned 2026-12-04; ES0 done 2026-12-05 (ADR 0104, `backend/app/planner/equity_rules.py`); ES1 done 2026-12-05 (ADR 0106, `backend/app/planner/income_tax.py`). Asked for by the user on 2026-12-04:
   - Model employees' equity benefits, mainly a high-tech worker's ESPP and RSU.
   - A symbol can be marked as the employer's ESPP stock or RSU stock. There is one such stock for each, because an
     employee works for one company.
@@ -315,7 +315,7 @@ the RSU's grant day alike):
 | Round | Content | Size | Model |
 |---|---|---|---|
 | ES0 | **The rules, from the secondary sources already gathered** and the user's answers. These are the conflicts' defaults:<ul><li>The 102 split.</li><li>The 24 months.</li><li>The early-sale rule.</li><li>National Insurance and health.</li><li>The dollar as in M4.</li><li>2026 brackets, credit points, surtax.</li></ul>It writes `equity_rules.py` facts, every one `verified=False` with its source, plus the learn pages' skeletons and an ADR. Reading the primary sources moved to ES7 (user's decision, 2026-12-04). | M | Opus 5.5, high |
-| ES1 | **An income-tax engine:**<ul><li>Brackets by year (2024–2026, frozen 2025–2027).</li><li>Credit points.</li><li>The surtax on work and on capital.</li><li>National Insurance and health with their ceilings.</li><li>The marginal tax of an added amount.</li></ul>Pure functions, the full harness, and the Tax Authority's worked examples as hand vectors. | M | Opus 5.5, high |
+| ES1 | **An income-tax engine:**<ul><li>Brackets by year (2022–2026 from the official tables, 2027 frozen, the CPI from 2028).</li><li>Credit points.</li><li>The surtax on work and on capital.</li><li>National Insurance and health with their ceilings.</li><li>The marginal tax of an added amount.</li></ul>Pure functions, the full harness, and hand vectors computed by hand (the booklets have no worked examples). Done 2026-12-05 (ADR 0106). | M | Opus 5.5, high |
 | ES2 | **The employer's stock and the Equity tab's frame:**<ul><li>Picking the ESPP and RSU symbols.</li><li>The badges on the chart and watchlist.</li><li>The salary inputs.</li><li>The guide entries.</li></ul> | S–M | Sonnet 5.5, high |
 | ES3a | **Employee equity on the chart:**<ul><li>The `espp_price` indicator: the rolling lookback price, four sources, the tinted band, the RSU's 30-day reference line as an option.</li><li>The Equity compare panel: one day picked on the chart; Regular, ESPP and RSU; per share or the same amount; gross and net; \$ / % / annual %.</li><li>The 102 tax per share (the ESPP's 24 months from the purchase or the offering start, the RSU's from the grant), the RSU's vesting option, the break-even of $p$ % and the RSU's $q$ %.</li><li>The markers on the chart, the pane and the card.</li></ul>The full harness; the learn page and the guide. | L | Opus 5.5, high |
 | ES3b | **Many tickers:** the Tickers tab: a typed list, a watchlist or the employer's stocks, up to 50 in a background job; one day or every purchase day of $N$ years sold after $H$ months (medians); the sortable columns; a row opens its chart. | M | Opus 5.5, high |
@@ -441,6 +441,20 @@ old helpers, and follows the 2-decimal rule (CLAUDE.md §5); text the backend wr
 | Many tickers | Yes, ES3b's tickers with a ticker selector and a table of each ticker's statistics. |
 | The ranges of $m$ and $V$ | $m$ 31 %–50 % by 1; $V$ 0–48 months by 3; both editable. |
 | The size | Up to 20,000 cases a ticker. |
+
+### Answers (2026-12-05, before ES1)
+| Question | Answer |
+|---|---|
+| Verified | Every year and rule `verified=False`, the official tables too: ES7 checks the copy. |
+| The National Insurance pages | `www.btl.gov.il` allowed in the environment and read (rates, income limits, 2026). |
+| The years | 2022–2026 from the tables, 2027 as 2026, then the CPI from 1 January 2027 without catching up; before 2022 the 2022 table. |
+| Without a CPI path | An assumed 2% a year, a field (`index`). |
+| The income | The year's taxable income; pension deposits' credits and deductions out of scope. |
+| Credit points | A field, 2.25 by default. |
+| The 2% on capital | Capital is the top slice of the year; capital alone above the threshold an option. |
+| National Insurance on a one-time amount | By the month it is paid; the year's twelve ceilings an option. |
+| Exposure | Backend only. |
+| The learn page | `income-tax.md` in full, marked "Not verified", not in `CONCEPT_PAGES`. |
 
 ### Answers (2026-12-05, before ES0)
 | Question | Answer |
