@@ -22,7 +22,10 @@ export function PageHeader({
 }) {
   return (
     <header className={styles.header}>
-      <h1 className={styles.title}>{title}</h1>
+      {/* Where "Skip to content" goes (UX9). */}
+      <h1 className={styles.title} data-page-title="">
+        {title}
+      </h1>
       <div className={styles.tabs}>{tabs}</div>
       {actions !== undefined && <div className={styles.actions}>{actions}</div>}
       {guide !== undefined && <GuideButton section={guide} />}

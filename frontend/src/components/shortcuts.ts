@@ -19,6 +19,7 @@ export const SHORTCUT_SECTIONS: { title: string; shortcuts: Shortcut[] }[] = [
         keys: ['Alt+Shift+1–5'],
         action: 'Go to Chart, Markets, Sectors, Planner or Agents',
       },
+      { keys: ['Alt+←'], action: 'Back: the place before, or close the open dialog' },
     ],
   },
   {
@@ -44,6 +45,21 @@ export const SHORTCUT_SECTIONS: { title: string; shortcuts: Shortcut[] }[] = [
       { keys: ['↑', '↓'], action: 'Move the selection' },
       { keys: ['Enter'], action: 'Pick the selected item' },
       { keys: ['Tab'], action: 'Move to the next control' },
+    ],
+  },
+  {
+    title: 'Tabs',
+    shortcuts: [
+      { keys: ['←', '→'], action: 'The previous or next tab' },
+      { keys: ['Home', 'End'], action: 'The first or last tab' },
+    ],
+  },
+  {
+    title: 'Toolbars',
+    shortcuts: [
+      { keys: ['↑', '↓'], action: "Move along the drawing toolbar or the sidebar's icons" },
+      { keys: ['Home', 'End'], action: 'Their first or last button' },
+      { keys: ['→'], action: "Open a drawing tool group's list" },
     ],
   },
   {

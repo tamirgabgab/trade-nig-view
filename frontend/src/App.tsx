@@ -26,6 +26,7 @@ import { LearnIndexDialog } from './components/LearnIndexDialog.tsx';
 import { RightSidebar } from './components/RightSidebar.tsx';
 import { SettingsDialog } from './components/SettingsDialog.tsx';
 import { ShortcutsDialog } from './components/ShortcutsDialog.tsx';
+import { SkipLinks } from './components/SkipLinks.tsx';
 import { SymbolSearchDialog } from './components/SymbolSearchDialog.tsx';
 import { SyntheticSymbolDialog } from './components/SyntheticSymbolDialog.tsx';
 import { Toast } from './components/Toast.tsx';
@@ -130,6 +131,7 @@ export function App() {
           : undefined
       }
     >
+      <SkipLinks />
       <TopToolbar className={styles.top} />
       {/* Under a page: out of the Tab order and the accessibility tree while it is open. */}
       <div className={styles.contents} inert={view !== 'chart'}>

@@ -60,7 +60,7 @@ describe('App shell', () => {
     renderWithQuery(<App />);
 
     expect(screen.getByRole('toolbar', { name: 'App toolbar' })).toBeInTheDocument();
-    expect(screen.getByRole('navigation', { name: 'Drawing tools' })).toBeInTheDocument();
+    expect(screen.getByRole('toolbar', { name: 'Drawing tools' })).toBeInTheDocument();
     expect(screen.getByRole('main', { name: 'Chart' })).toBeInTheDocument();
     expect(
       screen.getByRole('complementary', { name: 'Watchlist and details' }),
@@ -100,7 +100,7 @@ describe('App shell', () => {
   it('selects one drawing tool at a time, and back to the cursor', async () => {
     const user = userEvent.setup();
     renderWithQuery(<App />);
-    const toolbar = screen.getByRole('navigation', { name: 'Drawing tools' });
+    const toolbar = screen.getByRole('toolbar', { name: 'Drawing tools' });
     const cursor = within(toolbar).getByRole('button', { name: 'Cross cursor' });
     const trend = within(toolbar).getByRole('button', { name: 'Trend line' });
 

@@ -60,6 +60,7 @@ export function ToolGroupButton({ group }: { group: ToolGroup }) {
         <button
           type="button"
           className={styles.more}
+          data-more=""
           aria-label={`${group.label}: all tools`}
           aria-haspopup="menu"
           aria-expanded={open}

@@ -44,7 +44,7 @@ export function ChartWorkspace({ className }: ChartWorkspaceProps) {
   );
 
   return (
-    <main className={[styles.workspace, className].join(' ')} aria-label="Chart">
+    <main id="chart-main" className={[styles.workspace, className].join(' ')} aria-label="Chart">
       {/* Under the planner: out of the Tab order (the learn drawer opens over the planner). */}
       <div className={styles.grid} data-grid={grid} inert={covered}>
         {Array.from({ length: GRID_CHARTS[grid] }, (_, slot) => (

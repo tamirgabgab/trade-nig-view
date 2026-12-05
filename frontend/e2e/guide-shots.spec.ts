@@ -56,7 +56,7 @@ test('the chart', async ({ page }) => {
   await chartWithIndicators(page);
   await page.screenshot(shot('overview'));
   await page.getByRole('toolbar', { name: 'App toolbar' }).screenshot(shot('top-toolbar'));
-  await page.getByRole('navigation', { name: 'Drawing tools' }).screenshot(shot('drawing-toolbar'));
+  await page.getByRole('toolbar', { name: 'Drawing tools' }).screenshot(shot('drawing-toolbar'));
   await page
     .getByRole('contentinfo', { name: 'Chart range and scale' })
     .screenshot(shot('bottom-bar'));
