@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { assetDepths, runMarket, type AssetDepth, type MarketResult } from '../api/planner.ts';
 import { toMarketRequest, toRequest, usePlannerStore } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
+import { shekels } from './plannerFormat.ts';
+import { PlannerTable } from './PlannerTable.tsx';
 import { PlannerAssets } from './PlannerAssets.tsx';
 import { PlannerAssetsTable } from './PlannerAssetsTable.tsx';
 import { PlannerDeposits } from './PlannerDeposits.tsx';
@@ -39,6 +41,13 @@ function sameDayLater(day: string, months: number): string {
  * The planner's market side: deposits into a mix of assets, sold on one day. The inputs on the
  * left are kept in the browser; the results come from POST /api/planner/market.
  */
+/** Where each of the Equity tab's deposits comes from (ES5). */
+const EQUITY_KINDS: Record<MarketResult['equity_deposits'][number]['kind'], string> = {
+  sold: 'A lot sold by its rule',
+  end: 'A lot still held, sold before the end',
+  refund: 'An ESPP refund',
+};
+
 export function PlannerMarket({ hidden }: { hidden: boolean }) {
   const form = usePlannerStore((s) => s.form);
   const reset = usePlannerStore((s) => s.reset);
@@ -179,6 +188,20 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
                   ` USD/ILS is Yahoo’s market rate from ${result.fx_market_from}.`}
               </p>
             )}
+          </>
+        )}
+        {result !== null && depths === null && result.equity_deposits.length > 0 && (
+          <>
+            <h2 className={styles.heading}>Deposits from the Equity tab</h2>
+            <PlannerTable
+              label="Deposits from the Equity tab"
+              columns={[
+                ['Date', (row) => datesIn(row.date)],
+                ['From', (row) => EQUITY_KINDS[row.kind]],
+                ['Amount', (row) => shekels(row.amount)],
+              ]}
+              rows={result.equity_deposits}
+            />
           </>
         )}
         {result !== null && depths === null && result.vehicles.length > 0 && (

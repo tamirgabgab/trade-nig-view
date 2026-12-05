@@ -11,6 +11,9 @@ export type EsppTrack = EsppIn['track'];
 export type EsppPeriodStart = EsppIn['period_start'];
 export type EquitySale = EsppIn['sale'];
 type RsuIn = Schemas['RsuPlanIn'];
+type WorldsIn = Schemas['EquityWorldsRequest'];
+export type WorldsMode = NonNullable<WorldsIn['mode']>;
+export type WorldsMethod = NonNullable<WorldsIn['method']>;
 export type RsuGrantIn = RsuIn['grant_in'];
 export type RsuVestEvery = RsuIn['vest_every'];
 
@@ -68,6 +71,24 @@ export interface RsuSettings {
   holdYears: number;
 }
 
+/** The Worlds view's settings (ES5, ADR 0115). */
+export interface WorldsSettings {
+  /** Every start of history, or simulated worlds. */
+  mode: WorldsMode;
+  method: WorldsMethod;
+  runs: number;
+  seed: number;
+  blockMonths: number;
+  /** The years from the plans' start. */
+  years: number;
+  /** The model's stock: its own volatility and the index's mean, or the two typed below. */
+  estimate: boolean;
+  meanPct: number;
+  sdPct: number;
+  /** Other savings today, ₪: they grow with the index. */
+  savings: number;
+}
+
 export interface EquityData {
   /** The employer's ESPP and RSU stocks (a symbol id), or null: one each, maybe the same. */
   espp: string | null;
@@ -84,6 +105,7 @@ export interface EquityData {
   insurance: boolean;
   /** The index the same shekels are compared with. */
   indexSymbol: string;
+  worlds: WorldsSettings;
 }
 
 interface EquityState extends EquityData {
@@ -94,6 +116,7 @@ interface EquityState extends EquityData {
   updateEspp: (changes: Partial<EsppSettings>) => void;
   updateRsu: (changes: Partial<RsuSettings>) => void;
   setIndex: (symbol: string) => void;
+  updateWorlds: (changes: Partial<WorldsSettings>) => void;
 }
 
 /** The fields' bounds: a month's salary ₪, its growth %, credit points. */
@@ -142,6 +165,32 @@ export const RSU_DEFAULTS: RsuSettings = {
   holdYears: 3,
 };
 
+/** The Worlds fields' bounds (the endpoint's). */
+export const RUNS_MIN = 10;
+export const RUNS_MAX = 10_000;
+export const BLOCK_MAX = 60;
+export const YEARS_MAX = 40;
+export const MEAN_MIN = -50;
+export const MEAN_MAX = 100;
+export const SD_MAX = 200;
+export const SAVINGS_MAX = 1e10;
+export const MODES: readonly WorldsMode[] = ['simulate', 'history'];
+export const METHODS: readonly WorldsMethod[] = ['bootstrap', 'model'];
+
+export const WORLDS_DEFAULTS: WorldsSettings = {
+  // A thousand worlds from seed 1, ten years, block bootstrap (the user's answers, 2026-12-05).
+  mode: 'simulate',
+  method: 'bootstrap',
+  runs: 1000,
+  seed: 1,
+  blockMonths: 12,
+  years: 10,
+  estimate: true,
+  meanPct: 7,
+  sdPct: 30,
+  savings: 0,
+};
+
 export const EQUITY_DEFAULTS: EquityData = {
   espp: null,
   rsu: null,
@@ -152,6 +201,7 @@ export const EQUITY_DEFAULTS: EquityData = {
   rsuPlan: RSU_DEFAULTS,
   insurance: true,
   indexSymbol: 'SPY',
+  worlds: WORLDS_DEFAULTS,
 };
 
 /** What a stored value holds where it is of the right kind, the defaults elsewhere. */
@@ -159,6 +209,7 @@ export function readEquity(persisted: unknown): EquityData {
   const from = isRecord(persisted) ? persisted : {};
   const plan = isRecord(from['esppPlan']) ? from['esppPlan'] : {};
   const rsu = isRecord(from['rsuPlan']) ? from['rsuPlan'] : {};
+  const worlds = isRecord(from['worlds']) ? from['worlds'] : {};
   const stock = (value: unknown) => (typeof value === 'string' && value !== '' ? value : null);
   // The fields' own bounds (PlannerEquity), so a stored value never asks what a field refuses.
   const number = (value: unknown, fallback: number, min: number, max: number) =>
@@ -171,6 +222,7 @@ export function readEquity(persisted: unknown): EquityData {
     options.find((option) => option === value) ?? fallback;
   const d = ESPP_DEFAULTS;
   const r = RSU_DEFAULTS;
+  const w = WORLDS_DEFAULTS;
   return {
     espp: stock(from['espp']),
     rsu: stock(from['rsu']),
@@ -204,6 +256,18 @@ export function readEquity(persisted: unknown): EquityData {
     },
     insurance: flag(from['insurance'], EQUITY_DEFAULTS.insurance),
     indexSymbol: stock(from['indexSymbol']) ?? EQUITY_DEFAULTS.indexSymbol,
+    worlds: {
+      mode: one(worlds['mode'], MODES, w.mode),
+      method: one(worlds['method'], METHODS, w.method),
+      runs: whole(worlds['runs'], w.runs, RUNS_MIN, RUNS_MAX),
+      seed: whole(worlds['seed'], w.seed, 0, Number.MAX_SAFE_INTEGER),
+      blockMonths: whole(worlds['blockMonths'], w.blockMonths, 1, BLOCK_MAX),
+      years: whole(worlds['years'], w.years, 1, YEARS_MAX),
+      estimate: flag(worlds['estimate'], w.estimate),
+      meanPct: number(worlds['meanPct'], w.meanPct, MEAN_MIN, MEAN_MAX),
+      sdPct: number(worlds['sdPct'], w.sdPct, 0, SD_MAX),
+      savings: number(worlds['savings'], w.savings, 0, SAVINGS_MAX),
+    },
   };
 }
 
@@ -229,6 +293,9 @@ export const useEquityStore = create<EquityState>()(
       },
       setIndex: (symbol) => {
         set({ indexSymbol: symbol });
+      },
+      updateWorlds: (changes) => {
+        set((state) => ({ worlds: { ...state.worlds, ...changes } }));
       },
     }),
     {

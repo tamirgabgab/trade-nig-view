@@ -1,6 +1,7 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { EQUITY_DEFAULTS, useEquityStore } from '../store/equityStore.ts';
 import { sanitizePersisted, usePlannerStore } from '../store/plannerStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
@@ -36,6 +37,7 @@ const RESULT = {
   vehicles: [],
   path: [{ date: '2025-01-02', value: 432_671.45, deposited: 188_500 }],
   warnings: [],
+  equity_deposits: [],
 };
 
 const problem = (detail: string, extra: object = {}) =>
@@ -61,6 +63,34 @@ describe('PlannerMarket', () => {
       toast?.action?.run();
     });
     expect(usePlannerStore.getState().form.end).toBe('2031-01-01');
+  });
+
+  it('adds the Equity tab’s sales as deposits on request, and lists them (ES5)', async () => {
+    const user = userEvent.setup();
+    let sent: Record<string, unknown> = {};
+    const equity = [{ date: '2022-07-01', amount: 12_345, kind: 'sold' }];
+    stubApi({
+      '/api/planner/market': (_url, init) => {
+        sent = JSON.parse(init?.body as string) as Record<string, unknown>;
+        return jsonResponse({ ...RESULT, equity_deposits: sent['equity'] === null ? [] : equity });
+      },
+    });
+    useEquityStore.setState({ ...EQUITY_DEFAULTS, espp: 'AAPL', salary: 40_000 });
+    renderWithQuery(<PlannerMarket hidden={false} />);
+    const box = screen.getByRole('checkbox', { name: 'Add the Equity tab’s sales as deposits' });
+    await user.click(box);
+    expect(screen.getByText(/listed under the results/)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Run with these inputs' }));
+    const table = await screen.findByRole('table', { name: 'Deposits from the Equity tab' });
+    expect(table).toHaveTextContent('01/07/2022A lot sold by its rule₪12,345.00');
+    expect(sent['equity']).toMatchObject({ espp: { symbol: 'AAPL' }, salary: 40_000 });
+    // Off: no plan sent, and no rows.
+    await user.click(box);
+    useEquityStore.setState({ ...EQUITY_DEFAULTS });
+    await user.click(screen.getByRole('button', { name: 'Run' }));
+    await waitFor(() => {
+      expect(sent['equity']).toBeNull();
+    });
   });
 
   it('guides before a run, then leads with the net value on the sale day', async () => {

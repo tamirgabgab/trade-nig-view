@@ -6,6 +6,8 @@ import {
   type PlannerDeposit,
   type PlannerRecurring,
 } from '../store/plannerStore.ts';
+import { useEquityStore } from '../store/equityStore.ts';
+import { plansRequest } from './equityPlan.ts';
 import styles from './Planner.module.css';
 import { PlannerNumber } from './PlannerNumber.tsx';
 import { DateField } from '../components/DateField.tsx';
@@ -36,7 +38,8 @@ function readClock(text: string): { value: string } | { problem: string } {
 
 /** One-off deposits, recurring deposits and the day everything is sold. */
 export function PlannerDeposits() {
-  const { deposits, recurring, end } = usePlannerStore((s) => s.form);
+  const { deposits, recurring, end, equity } = usePlannerStore((s) => s.form);
+  const plans = plansRequest(useEquityStore(), new Date().getFullYear());
   const update = usePlannerStore((s) => s.update);
   const changeDeposit = (index: number, changes: Partial<PlannerDeposit>) => {
     update({ deposits: deposits.map((d, i) => (i === index ? { ...d, ...changes } : d)) });
@@ -242,6 +245,23 @@ export function PlannerDeposits() {
         <Plus size={14} aria-hidden="true" />
         Add recurring deposit
       </Button>
+      <label className={panel.check}>
+        <input
+          type="checkbox"
+          checked={equity}
+          onChange={(event) => {
+            update({ equity: event.target.checked });
+          }}
+        />
+        Add the Equity tab’s sales as deposits
+      </label>
+      {equity && (
+        <p className={styles.note}>
+          {typeof plans === 'string'
+            ? `The Equity tab has no plan yet: ${plans}`
+            : 'Each lot’s net on its sale day, the lots still held sold on the last trading day before the end, and the ESPP’s refunds: listed under the results.'}
+        </p>
+      )}
       <label className={styles.inline}>
         Sell everything on
         <DateField

@@ -32,6 +32,8 @@ interface PlannerBandChartProps {
   marker?: number | undefined;
   /** The legend of the faded line. */
   drawnLegend?: string | undefined;
+  /** A level marked across the chart, with its name. */
+  reference?: { value: number; label: string } | undefined;
 }
 
 /** A line over the years with bands around it: a share still paying, an income fan. */
@@ -44,6 +46,7 @@ export function PlannerBandChart({
   drawn,
   marker,
   drawnLegend,
+  reference,
 }: PlannerBandChartProps) {
   const [box, W] = useChartWidth();
   const last = points.at(-1)?.year ?? 1;
@@ -87,6 +90,14 @@ export function PlannerBandChart({
               ].join(' ')}
             />
           ))}
+          {reference !== undefined && reference.value < highest && (
+            <g className={styles.marker}>
+              <line x1={SIDE} x2={W - SIDE} y1={py(reference.value)} y2={py(reference.value)} />
+              <text x={SIDE + 4} y={py(reference.value) - 4}>
+                {reference.label}
+              </text>
+            </g>
+          )}
           {drawn === undefined ? (
             <polyline points={points.map((p) => at(p.year, p.value)).join(' ')} />
           ) : (

@@ -1,8 +1,11 @@
-import type { EquityPlanRequest } from '../api/planner.ts';
+import type { EquityPlanRequest, EquityWorldsRequest } from '../api/planner.ts';
 import { type EquityData, START_YEAR_MIN } from '../store/equityStore.ts';
 
-/** The Equity tab's plan views (ES3 and ES4): each plan alone, or both taxed together. */
-export type EquityView = 'espp' | 'rsu' | 'together';
+/** The Equity tab's plan views (ES3 to ES5): each plan alone, both taxed together, and both
+ *  over many worlds. */
+export type EquityView = 'espp' | 'rsu' | 'together' | 'worlds';
+/** The views of one result over history. */
+export type PlanView = Exclude<EquityView, 'worlds'>;
 
 export const MONTHS = [
   'January',
@@ -35,7 +38,7 @@ const day = (year: number, month: number) => `${String(year)}-${String(month).pa
  */
 export function planRequest(
   data: EquityData,
-  view: EquityView,
+  view: PlanView,
   now: number,
 ): EquityPlanRequest | string {
   const espp = view !== 'rsu';
@@ -84,5 +87,38 @@ export function planRequest(
     points: data.points,
     insurance: data.insurance,
     index_symbol: data.indexSymbol,
+  };
+}
+
+/** The plans whose stock is set, both taxed together when both are; or why there is none. */
+export function plansRequest(data: EquityData, now: number): EquityPlanRequest | string {
+  if (data.espp === null && data.rsu === null) return 'Set the ESPP or the RSU stock.';
+  return planRequest(
+    data,
+    data.espp === null ? 'rsu' : data.rsu === null ? 'espp' : 'together',
+    now,
+  );
+}
+
+/**
+ * The Worlds request (`/api/planner/equity-worlds`): the plans whose stock is set, both taxed
+ * together when both are, with the Worlds settings; or why there is none yet.
+ */
+export function worldsRequest(data: EquityData, now: number): EquityWorldsRequest | string {
+  if (data.espp === null && data.rsu === null) return 'Set a plan’s stock above to see its worlds.';
+  const plan = plansRequest(data, now);
+  if (typeof plan === 'string') return plan;
+  const w = data.worlds;
+  return {
+    ...plan,
+    mode: w.mode,
+    method: w.method,
+    runs: w.runs,
+    seed: w.seed,
+    block_months: w.blockMonths,
+    years: w.years,
+    stock_mean_pct: w.estimate ? null : w.meanPct,
+    stock_sd_pct: w.estimate ? null : w.sdPct,
+    savings: w.savings,
   };
 }
