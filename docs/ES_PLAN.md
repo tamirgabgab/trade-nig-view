@@ -1,6 +1,6 @@
 # Phase ES — Employee equity: ESPP and RSU (plan)
 
-- Status: **in progress.** Planned 2026-12-04; ES0 done 2026-12-05 (ADR 0104, `backend/app/planner/equity_rules.py`). Asked for by the user on 2026-12-04:
+- Status: **in progress.** Planned 2026-12-04; ES0 done 2026-12-05 (ADR 0104, `backend/app/planner/equity_rules.py`); ES1 done 2026-12-05 (ADR 0106, `backend/app/planner/income_tax.py`). Asked for by the user on 2026-12-04:
   - Model employees' equity benefits, mainly a high-tech worker's ESPP and RSU.
   - A symbol can be marked as the employer's ESPP stock or RSU stock. There is one such stock for each, because an
     employee works for one company.
@@ -441,6 +441,20 @@ old helpers, and follows the 2-decimal rule (CLAUDE.md §5); text the backend wr
 | Many tickers | Yes, ES3b's tickers with a ticker selector and a table of each ticker's statistics. |
 | The ranges of $m$ and $V$ | $m$ 31 %–50 % by 1; $V$ 0–48 months by 3; both editable. |
 | The size | Up to 20,000 cases a ticker. |
+
+### Answers (2026-12-05, before ES1)
+| Question | Answer |
+|---|---|
+| Verified | Every year and rule `verified=False`, the official tables too: ES7 checks the copy. |
+| The National Insurance pages | `www.btl.gov.il` allowed in the environment and read (rates, income limits, 2026). |
+| The years | 2022–2026 from the tables, 2027 as 2026, then the CPI from 1 January 2027 without catching up; before 2022 the 2022 table. |
+| Without a CPI path | An assumed 2% a year, a field (`index`). |
+| The income | The year's taxable income; pension deposits' credits and deductions out of scope. |
+| Credit points | A field, 2.25 by default. |
+| The 2% on capital | Capital is the top slice of the year; capital alone above the threshold an option. |
+| National Insurance on a one-time amount | By the month it is paid; the year's twelve ceilings an option. |
+| Exposure | Backend only. |
+| The learn page | `income-tax.md` in full, marked "Not verified", not in `CONCEPT_PAGES`. |
 
 ### Answers (2026-12-05, before ES0)
 | Question | Answer |
