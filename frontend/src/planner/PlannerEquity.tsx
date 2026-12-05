@@ -204,6 +204,9 @@ export function PlannerEquity({ hidden }: { hidden: boolean }) {
           </div>
           <PlannerLearn page="section-102">Section 102</PlannerLearn>
         </Card>
+      </div>
+      {/* The plans on the results side (UX13: in the form column the side stayed blank). */}
+      <div className={styles.results}>
         <Tabs
           id="planner-equity"
           label="Plan"
