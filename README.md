@@ -231,12 +231,18 @@ user's machine.
   breadth, the day's news and the Bank of Israel's rate, yearly inflation and dollar rate with the value before
   each, and Israel over time (the rate, the real rate on the CPI known that day, inflation, the monthly CPI, USD/ILS
   and the new mortgages' rates, on small charts, with a learn page on the real rate, the Fisher ratio); one Period (the day, or 1W to 3Y) for the map and the movers, the US stocks live in market hours. A symbol
-  charts it, a news row opens its News tab, a sector's title opens Sectors.
+  charts it, a news row opens its News tab, a sector's title opens Sectors on its row.
 - One way to show a number (UX4, ADR 0105): at most 2 decimals everywhere (a price by its symbol's tick, statistics
   and the ₪/$ rate 3), the true minus and a sign on every change, dates as DD/MM/YYYY, gains and losses in the up
   and down colours on cards and tables, correlation in blue and orange. Every view opens on its header (title, tabs,
   `?`), keeps its tab and results while you are elsewhere, and answers Ctrl+K, `?` and Alt+Shift+1 to 5; a render
   error shows Try again instead of a blank page (UX5).
+- One meaning per word and flows that finish (UX6, ADR 0107): a saved leaderboard row leads to its recommendations
+  or to an account, a blocked button says why before the click, empty screens have the button that acts, side
+  panels close on Esc, a sector's link opens its row; a long run (a leaderboard, a Planner simulation, a backfill)
+  shows in the top bar and says when it is done. The Planner in cards (UX7): an error leads to its input on any tab
+  or option, Reset inputs and Load scenario can be undone, Compare sums up options A and B with the inputs that
+  differ and takes a saved scenario's option as B.
 - Yahoo (default), Tiingo fallback, Alpaca SIP bars back to 2016, bars to the second from SIP trades, the
   bid-ask spread from SIP quotes and live prices from the IEX stream (market data only), a SQLite cache, a Data
   quality tab with the spread by time of day and Alpaca's dividends and splits checked against Yahoo's (a legend
