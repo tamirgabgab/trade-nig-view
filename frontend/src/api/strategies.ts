@@ -47,6 +47,8 @@ export interface SavedStrategy {
   profile: string;
   /** Saved from a leaderboard (a model, UX6), not written by hand. */
   model: boolean;
+  /** When it was last saved (ISO 8601, UTC). */
+  updatedAt: string;
 }
 
 export interface StrategyCatalog {
@@ -109,7 +111,12 @@ export function parseCatalog(body: unknown): StrategyCatalog {
   return {
     saved: records(f('saved')).map((item) => {
       const g = fieldsOf<Schemas['StrategySummary']>(item);
-      return { name: String(g('name')), profile: String(g('profile')), model: g('model') === true };
+      return {
+        name: String(g('name')),
+        profile: String(g('profile')),
+        model: g('model') === true,
+        updatedAt: String(g('updated_at')),
+      };
     }),
     examples: records(f('examples')).map((item) => ({
       name: String(item['name']),

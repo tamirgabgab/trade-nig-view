@@ -5,9 +5,14 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Leaderboard as Board, LeaderboardRow } from '../api/leaderboard.ts';
 import { useProfileStore } from '../store/profileStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { Leaderboard } from './Leaderboard.tsx';
 import { nextVersion } from './leaderboardText.ts';
+
+/** The rows of a table's body, its own (not a nested table's): a row's detail is one (UX6). */
+const bodyRows = (table: HTMLElement) =>
+  Array.from((table as HTMLTableElement).tBodies[0]?.rows ?? []);
 
 const metrics = (sharpe: number, cagr: number, trades: number) => ({
   net_profit: 0,
@@ -164,9 +169,11 @@ describe('Leaderboard', () => {
     expect(await screen.findByText('12 of 48 windows walked')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument();
     const table = await screen.findByRole('table', { name: 'Leaderboard rows' }, { timeout: 6000 });
-    const [, first, second] = within(table).getAllByRole('row');
+    // The top row is open: its detail is the row under it (UX6), then the second row.
+    const [first, detail, second] = bodyRows(table);
     expect(first).toHaveTextContent('weekly_trend, long only');
     expect(first).toHaveTextContent('0.97');
+    expect(detail).toHaveTextContent('Save as v1');
     expect(second).toHaveTextContent('Not enough trades');
     // The top row is shown in full: its holdout and its symbols.
     expect(screen.getByLabelText('Holdout of weekly_trend, long only')).toHaveTextContent(
@@ -204,7 +211,8 @@ describe('Leaderboard', () => {
     });
     renderWithQuery(<Leaderboard />);
     const table = await screen.findByRole('table', { name: 'Leaderboard rows' });
-    expect(within(table).getAllByRole('row')).toHaveLength(3);
+    // Two rows, the top one open under itself (UX6).
+    expect(bodyRows(table)).toHaveLength(3);
     // Only the sectors some of the run's symbols are in can be read.
     const read = screen.getByLabelText('Read the rows on');
     expect(
@@ -214,10 +222,10 @@ describe('Leaderboard', () => {
     ).toEqual(["All the run's symbols", 'Information Technology (1 of 2)', 'No sector (1 of 2)']);
     await user.selectOptions(read, 'Information Technology');
     await waitFor(() => {
-      expect(within(table).getAllByRole('row')).toHaveLength(2);
+      expect(bodyRows(table)).toHaveLength(2); // the row and its detail
     });
     expect(asked.at(-1)).toBe('Information Technology');
-    expect(within(table).getAllByRole('row')[1]).toHaveTextContent('0.501/120');
+    expect(bodyRows(table)[0]).toHaveTextContent('0.501/120');
     expect(
       screen.getByText(/Nothing ran again: each model's numbers were chosen on all 2/),
     ).toBeInTheDocument();
@@ -309,6 +317,32 @@ describe('Leaderboard', () => {
     });
     expect(useStrategyStore.getState().current?.source).toBe('saved');
     expect(await screen.findByRole('button', { name: 'Save as v2' })).toBeInTheDocument();
+  });
+
+  it('after Save: its recommendations, and Start an account only on a model with an edge (UX6)', async () => {
+    const user = userEvent.setup();
+    const name = 'Long-term — v1 · long only (does not beat buy-and-hold)';
+    stubApi({
+      '/api/leaderboard/long_term': () => jsonResponse(board(done())),
+      '/api/leaderboard/long_term/save': () => jsonResponse({ name, row: row('weekly_trend', 1) }),
+      '/api/accounts/models/long_term': () => jsonResponse([{ name, edge: false, side: 'long' }]),
+      '/api/accounts': () => jsonResponse([]),
+    });
+    renderWithQuery(<Leaderboard />);
+    const [first] = await screen.findAllByRole('button', { name: 'Save as v1' });
+    if (first === undefined) throw new Error('no Save button');
+    await user.click(first);
+    const start = await screen.findByRole('button', { name: 'Start an account' });
+    await waitFor(() => {
+      expect(start).toHaveAccessibleDescription(
+        'It does not beat buy-and-hold: no account starts on it.',
+      );
+    });
+    expect(start).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'See its recommendations' }));
+    expect(useUiStore.getState().view).toBe('agents');
+    expect(useUiStore.getState().agentsGo).toMatchObject({ tab: 'recommendations', model: name });
+    expect(useProfileStore.getState().profile).toBe('long_term');
   });
 
   it('drops a saved model that arrives after a later one (V5b-3)', async () => {

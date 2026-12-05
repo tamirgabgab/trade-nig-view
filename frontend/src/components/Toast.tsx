@@ -7,7 +7,8 @@ import { usePresence } from './usePresence.ts';
 /** A toast stays this long unless dismissed or undone. */
 const TOAST_MS = 5000;
 
-/** Bottom-centre notice, with Undo when the action can be undone (removing an indicator). */
+/** Bottom-centre notice, with Undo when the action can be undone (removing an indicator), or
+ * Show when a long run is done elsewhere (UX6). */
 export function Toast() {
   const toast = useUiStore((s) => s.toast);
   const dismiss = useUiStore((s) => s.dismissToast);
@@ -34,16 +35,16 @@ export function Toast() {
   return (
     <div className={styles.toast} role="status" {...attrs} key={shown.seq}>
       <span>{shown.message}</span>
-      {shown.undo !== null && (
+      {shown.action !== null && (
         <button
           type="button"
           className={styles.undo}
           onClick={() => {
-            shown.undo?.();
+            shown.action?.run();
             dismiss();
           }}
         >
-          Undo
+          {shown.action.label}
         </button>
       )}
       <span

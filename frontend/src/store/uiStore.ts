@@ -8,7 +8,8 @@ export interface Toast {
   /** Bumped per toast, so a new toast restarts the timer even with the same text. */
   seq: number;
   message: string;
-  undo: (() => void) | null;
+  /** The toast's one button: Undo, or Show (a long run's results, UX6). */
+  action: { label: string; run: () => void } | null;
   /** Called once the toast is on screen (an account's notes are then marked as seen). */
   shown: (() => void) | null;
 }
@@ -114,6 +115,21 @@ export interface UiState {
   snapshot: { seq: number; mode: SnapshotMode } | null;
   requestSnapshot: (mode: SnapshotMode) => void;
   dismissToast: () => void;
+  /** A toast with a button of its own name (Show), not Undo. */
+  showAction: (message: string, label: string, run: () => void) => void;
+  /** Where Agents goes next (UX6): a tab and a model there; consumed by the tab that opens. */
+  agentsGo: AgentsGo | null;
+  openAgents: (go: Omit<AgentsGo, 'seq'>) => void;
+  /** The sector Sectors › Returns opens and scrolls to (UX6), consumed once shown. */
+  sectorFocus: string | null;
+  openSector: (sector: string) => void;
+}
+
+/** Agents' next place: Recommendations on a model, or Accounts with its start panel on one. */
+export interface AgentsGo {
+  seq: number;
+  tab: 'recommendations' | 'accounts';
+  model: string;
 }
 
 /** A modal dialog is open or a page covers the chart: the chart's hotkeys stay quiet. */
@@ -209,7 +225,12 @@ export const useUiStore = create<UiState>()((set) => ({
   toast: null,
   showToast: (message, undo, shown) => {
     set((s) => ({
-      toast: { seq: (s.toast?.seq ?? 0) + 1, message, undo: undo ?? null, shown: shown ?? null },
+      toast: {
+        seq: (s.toast?.seq ?? 0) + 1,
+        message,
+        action: undo === undefined ? null : { label: 'Undo', run: undo },
+        shown: shown ?? null,
+      },
     }));
   },
   snapshot: null,
@@ -218,5 +239,18 @@ export const useUiStore = create<UiState>()((set) => ({
   },
   dismissToast: () => {
     set({ toast: null });
+  },
+  showAction: (message, label, run) => {
+    set((s) => ({
+      toast: { seq: (s.toast?.seq ?? 0) + 1, message, action: { label, run }, shown: null },
+    }));
+  },
+  agentsGo: null,
+  openAgents: (go) => {
+    set((s) => ({ agentsGo: { ...go, seq: (s.agentsGo?.seq ?? 0) + 1 }, view: 'agents' }));
+  },
+  sectorFocus: null,
+  openSector: (sector) => {
+    set({ sectorFocus: sector, view: 'research' });
   },
 }));

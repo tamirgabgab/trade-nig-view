@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 
 import { errorText } from '../api/client.ts';
 import {
@@ -11,7 +11,10 @@ import {
   type LeaderboardRow,
   type ProfileId,
 } from '../api/leaderboard.ts';
-import { fetchStrategy } from '../api/strategies.ts';
+import { useAccountModels, useAccounts } from '../api/accounts.ts';
+import { fetchStrategy, useProfiles } from '../api/strategies.ts';
+import { useProfileStore } from '../store/profileStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import f from './ForecastPanel.module.css';
 import t from './Leaderboard.module.css';
@@ -37,6 +40,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
   const [draft, setDraft] = useState<LeaderboardConfig | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [savedName, setSavedName] = useState<string | null>(null);
+  /** The row open under itself (UX6): null until one is clicked (the top one), '' none. */
   const [shown, setShown] = useState<string | null>(null);
   /** Rows opened: a strategy that arrives after a later one, or after the strategy changed some
    *  other way, is dropped. */
@@ -78,6 +82,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
         setSavedName(name);
         void refresh();
         void client.invalidateQueries({ queryKey: ['strategies'] });
+        void client.invalidateQueries({ queryKey: ['accounts'] });
       },
       (e: unknown) => {
         setError(errorText(e));
@@ -108,9 +113,9 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
   if (sector !== null && !(onBoard.length > 1 && onBoard.some((s) => s.sector === sector))) {
     setSector(null);
   }
-  // The row shown in full: the one clicked, else the top one.
+  // The row shown in full, under it: the one clicked (again: closed), else the top one.
   const picked = shown ?? (rows[0] === undefined ? null : `${rows[0].family}:${rows[0].side}`);
-  const detail = rows.find((r) => `${r.family}:${r.side}` === picked);
+  const version = nextVersion(data.saved);
 
   return (
     <>
@@ -288,17 +293,13 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
         </p>
       )}
       {savedName !== null && (
-        <p className={f.note} role="status">
-          Saved as “{savedName}”.{' '}
-          <Button
-            size="sm"
-            onClick={() => {
-              open(savedName);
-            }}
-          >
-            Open in the tab
-          </Button>
-        </p>
+        <SavedModel
+          profile={profile}
+          name={savedName}
+          onOpen={() => {
+            open(savedName);
+          }}
+        />
       )}
       {rows.length > 0 && onBoard.length > 1 && (
         <label className={f.field}>
@@ -343,42 +344,49 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
           <tbody>
             {rows.map((row) => {
               const key = `${row.family}:${row.side}`;
+              const open = key === picked;
               return (
-                <tr key={key} aria-current={key === picked}>
-                  <td>{row.rank ?? '—'}</td>
-                  <th scope="row">
-                    <button
-                      type="button"
-                      className={styles.link}
-                      aria-expanded={key === picked}
-                      onClick={() => {
-                        setShown(key);
-                      }}
-                    >
-                      {row.name}
-                    </button>
-                    {row.note !== null && row.note !== undefined && (
-                      <span className={t.why}>{row.note}</span>
-                    )}
-                  </th>
-                  <td>{ratio(row.median_dsr)}</td>
-                  <td>{`${String(row.beat)}/${String(row.scored)}`}</td>
-                  <td>{row.trades}</td>
-                </tr>
+                <Fragment key={key}>
+                  <tr aria-current={open}>
+                    <td>{row.rank ?? '—'}</td>
+                    <th scope="row">
+                      <button
+                        type="button"
+                        className={styles.link}
+                        aria-expanded={open}
+                        onClick={() => {
+                          setShown(open ? '' : key);
+                        }}
+                      >
+                        {row.name}
+                      </button>
+                      {row.note !== null && row.note !== undefined && (
+                        <span className={t.why}>{row.note}</span>
+                      )}
+                    </th>
+                    <td>{ratio(row.median_dsr)}</td>
+                    <td>{`${String(row.beat)}/${String(row.scored)}`}</td>
+                    <td>{row.trades}</td>
+                  </tr>
+                  {open && (
+                    <tr>
+                      <td colSpan={5} className={t.detail}>
+                        <LeaderboardDetail
+                          row={row}
+                          version={version}
+                          disabled={running || row.values === null}
+                          onSave={() => {
+                            save(row);
+                          }}
+                        />
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
               );
             })}
           </tbody>
         </table>
-      )}
-      {detail !== undefined && (
-        <LeaderboardDetail
-          row={detail}
-          version={nextVersion(data.saved)}
-          disabled={running || detail.values === null}
-          onSave={() => {
-            save(detail);
-          }}
-        />
       )}
       {data.saved.length > 0 && (
         <p className={f.note}>
@@ -398,5 +406,68 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
         </p>
       )}
     </>
+  );
+}
+
+/**
+ * A model just saved (UX6): where it goes next. See its recommendations, Start an account (not
+ * on a model that does not beat buy-and-hold, nor when the profile has its account: the reason
+ * beside the button), or open it in the tab.
+ */
+function SavedModel({
+  profile,
+  name,
+  onOpen,
+}: {
+  profile: ProfileId;
+  name: string;
+  onOpen: () => void;
+}) {
+  const models = useAccountModels(profile).data;
+  const accounts = useAccounts().data;
+  const label = useProfiles().data?.find((p) => p.id === profile)?.label ?? profile;
+  const edge = models?.find((m) => m.name === name)?.edge;
+  const live = accounts?.some(
+    (a) => !a.portfolio && a.profile === profile && a.status !== 'retired',
+  );
+  const blocked =
+    edge === false
+      ? 'It does not beat buy-and-hold: no account starts on it.'
+      : live === true
+        ? `The ${label} profile has its account: retire it first.`
+        : null;
+  const go = (tab: 'recommendations' | 'accounts') => {
+    useProfileStore.getState().setProfile(profile);
+    useUiStore.getState().openAgents({ tab, model: name });
+  };
+  return (
+    <div className={f.note} role="status">
+      <p>Saved as “{name}”.</p>
+      <div className={t.saved}>
+        <Button
+          size="sm"
+          onClick={() => {
+            go('recommendations');
+          }}
+        >
+          See its recommendations
+        </Button>
+        <Button
+          size="sm"
+          disabled={blocked !== null || edge === undefined}
+          title={blocked ?? undefined}
+          aria-describedby={blocked === null ? undefined : 'saved-model-blocked'}
+          onClick={() => {
+            go('accounts');
+          }}
+        >
+          Start an account
+        </Button>
+        <Button size="sm" onClick={onOpen}>
+          Open in the tab
+        </Button>
+      </div>
+      {blocked !== null && <p id="saved-model-blocked">{blocked}</p>}
+    </div>
   );
 }

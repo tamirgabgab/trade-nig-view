@@ -62,8 +62,31 @@ describe('StartAccountPanel (AG2)', () => {
     expect(options[0]).toBeDisabled();
     fireEvent.click(screen.getByLabelText('Short only'));
     expect(model).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Start the account' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('No Position model of this side');
+    // Said before the click (UX6): the button is disabled, its reason beside it.
+    expect(screen.getByRole('button', { name: 'Start the account' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Start the account' })).toHaveAccessibleDescription(
+      'No Position model of this side beats buy-and-hold: save one from its leaderboard.',
+    );
+  });
+
+  it('opens on the model it was asked for (UX6), and Esc closes it', async () => {
+    stub();
+    const onClose = vi.fn();
+    renderWithQuery(
+      <StartAccountPanel
+        profile="position"
+        label="Position"
+        model="Position — v1 · long only"
+        onStarted={() => undefined}
+        onClose={onClose}
+      />,
+    );
+    await waitFor(() => {
+      expect(screen.getByLabelText('Model')).toHaveValue('Position — v1 · long only');
+    });
+    expect(screen.getByLabelText('Long only')).toBeChecked();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalled();
   });
 
   it('starts the chosen model with the shekels and the limits, the profile’s changed', async () => {
@@ -96,6 +119,9 @@ describe('StartAccountPanel (AG2)', () => {
     const fetch = stub();
     panel();
     const amount = await screen.findByLabelText('Amount ₪');
+    await waitFor(() => {
+      expect(screen.getByLabelText('Model')).toHaveValue('Position — v3 · long+short');
+    });
     fireEvent.change(amount, { target: { value: '0' } });
     fireEvent.blur(amount);
     fireEvent.click(screen.getByRole('button', { name: 'Start the account' }));

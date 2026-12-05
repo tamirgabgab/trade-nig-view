@@ -17,6 +17,7 @@ import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
 import { LimitsFields } from './LimitsFields.tsx';
 import { Button } from '../components/Button.tsx';
+import { useEscape } from '../components/useEscape.ts';
 import { heldBy } from '../components/useHeldSubmit.ts';
 
 const SIDES: readonly [Side, string][] = [
@@ -33,18 +34,21 @@ const SIDES: readonly [Side, string][] = [
 export function StartAccountPanel({
   profile,
   label,
+  model: wanted = null,
   onStarted,
   onClose,
 }: {
   profile: ProfileId;
   label: string;
+  /** The model to start on (a saved model's Start an account, UX6); null: the newest. */
+  model?: string | null;
   onStarted: (account: Account) => void;
   onClose: () => void;
 }) {
   const models = useAccountModels(profile);
   const actions = useAccountActions();
   const [chosen, setSide] = useState<Side | null>(null);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(wanted);
   const [capital, setCapital] = useState(100_000);
   const defaults = useDefaultLimits([profile]).data;
   const [edited, setLimits] = useState<Limits | null>(null);
@@ -55,16 +59,23 @@ export function StartAccountPanel({
   useEffect(() => {
     first.current?.focus();
   }, []);
-  // The newest model's side until one is chosen.
-  const side = chosen ?? models.data?.find((m) => m.edge)?.side ?? 'long';
+  useEscape(onClose);
+  // The asked model's side, else the newest model's, until one is chosen.
+  const side =
+    chosen ??
+    models.data?.find((m) => m.name === wanted && m.edge)?.side ??
+    models.data?.find((m) => m.edge)?.side ??
+    'long';
   const mine = (models.data ?? []).filter((m) => m.side === side);
   const model = mine.find((m) => m.name === picked) ?? mine.find((m) => m.edge) ?? null;
 
+  // Why it cannot start (UX6): beside the disabled button, before the click.
+  const blocked =
+    model === null
+      ? `No ${label} model of this side beats buy-and-hold: save one from its leaderboard.`
+      : null;
   const start = () => {
-    if (model === null) {
-      setError(`No ${label} model of this side beats buy-and-hold: save one from its leaderboard.`);
-      return;
-    }
+    if (model === null) return;
     setBusy(true);
     setError(null);
     actions.start(profile, model.name, capital, limits).then(onStarted, (e: unknown) => {
@@ -146,7 +157,9 @@ export function StartAccountPanel({
         <div className={styles.formActions}>
           <Button
             variant="primary"
-            disabled={busy}
+            disabled={busy || blocked !== null}
+            title={blocked ?? undefined}
+            aria-describedby={blocked === null ? undefined : 'start-account-blocked'}
             onClick={(e) => {
               if (!heldBy(e.currentTarget.closest('aside'))) start();
             }}
@@ -155,6 +168,11 @@ export function StartAccountPanel({
           </Button>
           <Button onClick={onClose}>Cancel</Button>
         </div>
+        {blocked !== null && (
+          <p id="start-account-blocked" className={styles.muted}>
+            {blocked}
+          </p>
+        )}
         <p className={styles.muted}>Paper only: no order leaves ChartLab.</p>
       </div>
     </aside>

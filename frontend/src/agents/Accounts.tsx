@@ -1,7 +1,7 @@
 import { Briefcase, Wallet } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-import { useAccountActions, useAccounts, type Account } from '../api/accounts.ts';
+import { useAccountActions, useAccountModels, useAccounts, type Account } from '../api/accounts.ts';
 import { errorText } from '../api/client.ts';
 import { PROFILE_IDS, useProfiles, type ProfileId } from '../api/strategies.ts';
 import { Button } from '../components/Button.tsx';
@@ -9,6 +9,7 @@ import { formatDay } from '../components/calendar.ts';
 import { EmptyState } from '../components/EmptyState.tsx';
 import research from '../research/Research.module.css';
 import { useProfileStore } from '../store/profileStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import { AccountDetail } from './AccountDetail.tsx';
 import styles from './Agents.module.css';
 import { shekels, signedPercent } from './ticketText.ts';
@@ -36,8 +37,24 @@ export function Accounts() {
   const [starting, setStarting] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  /** The model the start panel opens on (from a saved model, UX6); null: its newest. */
+  const [model, setModel] = useState<string | null>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const list = accounts.data ?? [];
+  const models = useAccountModels(shared).data;
+  // Opened from a saved model (UX6): its profile's card, the start panel on it.
+  const go = useUiStore((s) => s.agentsGo);
+  const [took, setTook] = useState<number | null>(null);
+  if (go?.tab === 'accounts' && go.seq !== took) {
+    setTook(go.seq);
+    setPortfolio(false);
+    setPicked(null);
+    setModel(go.model);
+    setStarting(true);
+  }
+  useEffect(() => {
+    if (go?.tab === 'accounts') useUiStore.setState({ agentsGo: null });
+  }, [go]);
   const label = (id: Choice) =>
     id === 'portfolio' ? 'Portfolio' : (labels.find((p) => p.id === id)?.label ?? id);
   // A profile's account: its newest not retired (a portfolio is not a profile's).
@@ -70,12 +87,18 @@ export function Accounts() {
     );
   };
   const open = () => {
+    setModel(null);
     setStarting(true);
   };
   const close = () => {
     setStarting(false);
     opener.current?.focus();
   };
+  // Why an account cannot start (UX6): said beside the disabled button, not after the form.
+  const blocked =
+    models !== undefined && !models.some((m) => m.edge)
+      ? `No ${label(shared)} model beats buy-and-hold: save one from its leaderboard.`
+      : null;
 
   return (
     <div className={styles.agents}>
@@ -185,6 +208,7 @@ export function Accounts() {
                 label: 'Start an account',
                 onClick: open,
                 expanded: starting,
+                blocked,
               }}
               actionRef={opener}
             >
@@ -238,6 +262,7 @@ export function Accounts() {
       {starting && profile !== 'portfolio' && (
         <StartAccountPanel
           profile={profile}
+          model={model}
           label={label(profile)}
           onClose={close}
           onStarted={(started: Account) => {
