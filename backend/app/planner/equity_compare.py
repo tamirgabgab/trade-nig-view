@@ -1,6 +1,6 @@
 r"""A regular buyer, an ESPP buyer and an RSU holder from one day :math:`t_0` (ES3a, ADR 0109).
 
-The chart's Equity compare panel, and later ES3b, ES3c, ES3 and ES4, follow three people from the
+The chart's Equity compare panel, and later ES3c's sweep, ES3 and ES4, follow three people from the
 same day: one who bought a share at the price :math:`R_0 = S_{t_0}`, one whose ESPP bought it at
 :math:`E_0 = P_{t_0}` (``espp_price``), and one granted RSUs worth :math:`A = A_{t_0}` (the 30-day
 reference value). At every later bar :math:`t` each one's value, gross and net gain under section
@@ -127,13 +127,17 @@ def annual(ret: FloatArray, days: FloatArray) -> FloatArray:
     return out
 
 
-def espp_net(gain: FloatArray, w: float, after: BoolArray, c: float, m: float) -> FloatArray:
+def espp_net(
+    gain: FloatArray, w: float | FloatArray, after: BoolArray, c: float, m: float | FloatArray
+) -> FloatArray:
     """The ESPP buyer's net gain per share (``after``: from the 24 months' date)."""
     work = np.where(after, np.minimum(w, np.maximum(gain, 0.0)), np.maximum(gain, 0.0))
     return gain - m * work - c * (gain - work)
 
 
-def rsu_net(price: FloatArray, a: float, after: BoolArray, c: float, m: float) -> FloatArray:
+def rsu_net(
+    price: FloatArray, a: float | FloatArray, after: BoolArray, c: float, m: float | FloatArray
+) -> FloatArray:
     """The RSU holder's net per share: all work income before the date, the split from it."""
     work = np.where(after, np.minimum(a, price), price)
     return price - m * work - c * (price - work)
