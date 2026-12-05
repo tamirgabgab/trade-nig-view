@@ -430,6 +430,8 @@ tax, plus the plan's cash and the other savings. The result is a spread, not one
   wealth), the end values' histogram and table, and with **A model** its yearly means, volatilities and
   correlations. **Values** switches between real (today's shekels, by each world's CPI) and nominal.
 
+  ![The Worlds view: hold against diversify over simulated worlds](img/planner-equity-worlds.png)
+
 ## Synthetic symbols
 
 An invented series you can chart, backtest or plan with, as `SYN:<name>`. **Symbol search** opens **New synthetic
