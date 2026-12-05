@@ -235,3 +235,18 @@ a link to the guide's section on the key.
 | — | Compare's summary of A and B | **One line per option** with its main inputs, and **"N inputs differ"** that opens a table of only the inputs that differ. |
 | — | A saved scenario as option B | **You choose which of its options goes into B**, its A by default. |
 | — | Shorter notes in the Planner | **Cut and link**: a block keeps its short point and links to the guide or the learn page for the rest (no "How it works" fold). |
+
+### Answers (2026-12-05, before UX8)
+| # | Question | Answer |
+|---|---|---|
+| 6 | UX11 (small screens and the chart grid) and UX12 (a Strategies view): in or out? | **UX11 in, UX12 out**: the sections solve U-4 inside the sidebar; UX11 fixes real bugs (the top bar at 850 px, the 2×2 legends). |
+| — | How the Strategy tab's five sections behave in a 320 px column | **A sticky anchor menu and foldable sections**: each section a Card whose heading folds it, the fold kept; an anchor opens its section, scrolls to it and focuses its heading. |
+| — | What goes in each section | **As the guide has it**: Build (profile, Describe, the strategy, its rules, sizing, signals, Save) · Backtest (the run, its research, Saved research) · Evaluate (Sweep, Walk-forward, Luck, Across the watchlist) · Leaderboard · Ideas (the research area). |
+| — | Where the backtest's numbers stay | **Only in the results panel**: the sidebar's table goes; the hindsight ceiling and the decision counts move to the panel's Performance tab; the sidebar keeps a status line, Open the results, Show trades and Research. |
+| — | What a reload keeps (`localStorage`) | **The sidebar's tab (and whether it is open), the current strategy with its unsaved changes, Capital and the costs, and the last backtest's query**: its results are computed again after the reload (the same configuration adds no trial) and the results panel opens on the tab it was on. |
+| — | How an unsaved draft is told apart | **An "Unsaved changes" badge** beside the strategy while it differs from its saved version, and after a reload one toast "Draft restored · Discard" (Discard: the saved version, or Choose… when there is none). |
+| — | Where the one "Claude is off" goes | **Once, under the anchor menu**; Ideas then shows the saved ideas only, or a short empty state, with no key text. |
+| — | What stays visible ("cut and link") | **One line**: the profile's description stays; Decides on, Context, Trade cap, Overnight and the learn link go behind "i"; the leaderboard's method (walk-forward, Deflated Sharpe, holdout, Why so strict) behind "?"; "Paper research only, not investment advice" once, at the tab's bottom. |
+
+Defaults taken without a question (said in the plan): Build and Backtest open at first, Evaluate, Leaderboard and
+Ideas folded; the anchor menu highlights the section in view.
