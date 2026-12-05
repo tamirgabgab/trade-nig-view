@@ -30,8 +30,6 @@ from dataclasses import dataclass
 
 #: The capital part's rate (``capital_gains.rate``).
 CAPITAL_RATE = 0.25
-#: A holder of 10 % or more pays this on the capital part: recorded, not modelled.
-SUBSTANTIAL_HOLDER_RATE = 0.30
 #: The top bracket before the surtax, 2026: the default marginal rate of a work-income part.
 TOP_RATE = 0.47
 #: The trustee's holding period, in months.
@@ -42,12 +40,6 @@ REFERENCE_DAYS = 30
 SURTAX_THRESHOLD = 721_560.0
 SURTAX_RATE = 0.03
 SURTAX_CAPITAL_RATE = 0.02
-#: 26 U.S.C. section 423 (a US plan).
-US_MAX_DISCOUNT = 0.15
-US_MAX_OFFERING_MONTHS = 27
-US_YEARLY_LIMIT = 25_000.0
-US_QUALIFYING_FROM_OFFERING_MONTHS = 24
-US_QUALIFYING_FROM_PURCHASE_MONTHS = 12
 
 #: What ``read`` says of a page found in the search but never opened.
 SEARCHED = "searched 2026-12-04, page not opened"

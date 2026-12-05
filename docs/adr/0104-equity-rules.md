@@ -31,7 +31,7 @@ reading of the primary sources to ES7 and asked that ES0 write the rules down fr
   - The work-income part of a foreign share is turned into shekels at the sale day's exchange rate; the purchase or
     grant day's is an option on the form.
 - **The numbers.** The few constants ES3a needs sit beside the rules (`CAPITAL_RATE`, `TOP_RATE`, `HOLDING_MONTHS`,
-  `REFERENCE_DAYS`, the surtax and §423's limits), and a test ties each to its rule's text. The brackets, the credit
+  `REFERENCE_DAYS` and the surtax's), and a test ties each to its rule's text. The brackets, the credit
   point and National Insurance stay text: their tables, by year, are ES1's `income_tax.py`, which also settles the
   years before 2026 and after the freeze.
 - **Backend only.** No endpoint and no screen; ES2 and ES3a show the rules. The learn pages `espp`, `rsu` and

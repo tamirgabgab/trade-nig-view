@@ -68,7 +68,6 @@ def test_what_a_rule_rests_on_is_an_official_rule_already_read() -> None:
 
 def test_the_constants_are_the_rules_numbers() -> None:
     assert pct(eq.CAPITAL_RATE) in rule("split_capital").rule
-    assert pct(eq.SUBSTANTIAL_HOLDER_RATE) in rule("split_capital").rule
     assert pct(eq.TOP_RATE) in rule("brackets_2026").rule
     assert f"{eq.REFERENCE_DAYS} trading days" in rule("split_work").rule
     assert f"{eq.HOLDING_MONTHS} months" in rule("holding_period").rule
@@ -76,9 +75,3 @@ def test_the_constants_are_the_rules_numbers() -> None:
     assert f"{eq.SURTAX_THRESHOLD:,.0f}" in surtax
     assert pct(eq.SURTAX_RATE) in surtax
     assert pct(eq.SURTAX_CAPITAL_RATE) in surtax
-    us = rule("us_423").rule
-    assert pct(eq.US_MAX_DISCOUNT) in us
-    assert f"{eq.US_MAX_OFFERING_MONTHS} months" in us
-    assert f"${eq.US_YEARLY_LIMIT:,.0f}" in us
-    assert f"{eq.US_QUALIFYING_FROM_OFFERING_MONTHS} months" in us
-    assert f"{eq.US_QUALIFYING_FROM_PURCHASE_MONTHS} after" in us
