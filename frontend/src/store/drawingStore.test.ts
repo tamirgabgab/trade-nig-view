@@ -39,6 +39,16 @@ describe('drawingStore', () => {
     expect(useDrawingStore.getState()).toMatchObject({ symbol: null, drawings: [] });
   });
 
+  it('keeps a drawing made while the next symbol loads, to be saved', () => {
+    useDrawingStore.getState().unload();
+    const other = { ...line, id: 'b' };
+    useDrawingStore.getState().add(other);
+    useDrawingStore.getState().load('MSFT', 3, [line]);
+    const s = useDrawingStore.getState();
+    expect(s.drawings.map((d) => d.id)).toEqual(['a', 'b']);
+    expect(s.edits).toBe(1);
+  });
+
   it('removes all drawings and puts them back on the same symbol only', () => {
     const removed = useDrawingStore.getState().removeAll();
     expect(useDrawingStore.getState().drawings).toEqual([]);

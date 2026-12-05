@@ -112,7 +112,18 @@ export const useDrawingStore = create<DrawingState>()(
       hoverId: null,
 
       load: (symbol, revision, drawings) => {
-        set({ symbol, revision, drawings, edits: 0, selectedId: null, hoverId: null });
+        set((s) => {
+          // Drawn while the symbol's drawings were loading (after unload): kept, and saved.
+          const meanwhile = s.symbol === null ? s.drawings : [];
+          return {
+            symbol,
+            revision,
+            drawings: [...drawings, ...meanwhile],
+            edits: meanwhile.length > 0 ? 1 : 0,
+            selectedId: null,
+            hoverId: null,
+          };
+        });
       },
       saved: (revision) => {
         set({ revision });
