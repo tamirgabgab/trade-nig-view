@@ -12,9 +12,10 @@ from hypothesis.extra.numpy import arrays
 
 from app.analysis.gaps import Gap, find_gaps
 from app.indicators.catalog import CATALOG
+from app.indicators.core import SOURCES
 from app.models.bars import BarFrame
 from tests.golden.harness import check_no_lookahead
-from tests.golden.models import golden_opening_range, golden_pivots, golden_prev_hlc
+from tests.golden.models import golden_opening_range, golden_pivots, golden_prev_hlc, golden_price
 from tests.golden.test_golden_structure import as_golden, golden_of
 from tests.property.test_bands_oscillators_properties import bars
 
@@ -181,3 +182,16 @@ def test_opening_range_no_lookahead_and_golden(
     np.testing.assert_array_equal(out["low"], want_low)
     known = ~np.isnan(out["high"])
     assert (out["high"][known] >= out["low"][known]).all()
+
+
+@settings(max_examples=60, deadline=None)
+@given(data=st.data(), frame=bars(), source=st.sampled_from(SOURCES))
+def test_price_no_lookahead_and_golden(data: st.DataObject, frame: BarFrame, source: str) -> None:
+    spec = CATALOG["price"]
+    check_no_lookahead(spec, frame, {"source": source}, _ks(data, frame))
+    want = golden_price(
+        frame.open.tolist(), frame.high.tolist(), frame.low.tolist(), frame.close.tolist(), source
+    )
+    np.testing.assert_allclose(
+        spec.run(frame, {"source": source})["price"], want, rtol=1e-9, atol=1e-12
+    )
