@@ -1,12 +1,34 @@
-import { EQUITY_DEFAULTS, equityLabel, readEquity, yearSalary } from './equityStore.ts';
+import {
+  EQUITY_DEFAULTS,
+  ESPP_DEFAULTS,
+  equityLabel,
+  readEquity,
+  yearSalary,
+} from './equityStore.ts';
 
 describe('equityStore', () => {
   it('reads what was stored, and the defaults for anything damaged', () => {
     expect(readEquity(null)).toEqual(EQUITY_DEFAULTS);
     expect(
       readEquity({ espp: 'NVDA', rsu: '', salary: 30_000, growthPct: 3, points: 2.75 }),
-    ).toEqual({ espp: 'NVDA', rsu: null, salary: 30_000, growthPct: 3, points: 2.75 });
+    ).toEqual({ ...EQUITY_DEFAULTS, espp: 'NVDA', salary: 30_000, growthPct: 3, points: 2.75 });
     expect(readEquity({ espp: 4, salary: -1, growthPct: -60, points: 21 })).toEqual(
+      EQUITY_DEFAULTS,
+    );
+  });
+
+  it('reads the ESPP plan field by field, the defaults for a damaged one', () => {
+    const stored = {
+      esppPlan: { startYear: 2019, contributionPct: 10, leftover: 'refund', sale: 'never' },
+      insurance: false,
+      indexSymbol: '',
+    };
+    expect(readEquity(stored)).toEqual({
+      ...EQUITY_DEFAULTS,
+      esppPlan: { ...ESPP_DEFAULTS, startYear: 2019, contributionPct: 10, leftover: 'refund' },
+      insurance: false,
+    });
+    expect(readEquity({ esppPlan: { offeringMonths: 28, track: 'x', limit: 1 } })).toEqual(
       EQUITY_DEFAULTS,
     );
   });

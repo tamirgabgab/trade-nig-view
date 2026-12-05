@@ -300,8 +300,8 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
 
 ## Equity
 
-Your employer's stock and your salary, for the employee equity plans (ESPP and RSU; the plans themselves come in
-later rounds). Kept in this browser, for both options.
+Your employer's stock and your salary, for the employee equity plans, and the ESPP over history (the RSU comes in
+the next round). Kept in this browser, for both options.
 
 - **The employer's stock:** **ESPP stock** and **RSU stock**, any symbol the app has (they may be the same one),
   applied on Enter or when the field is left; **Clear ESPP stock** and **Clear RSU stock** unset them. The watchlist
@@ -318,6 +318,43 @@ later rounds). Kept in this browser, for both options.
   year (the tax amounts are frozen through 2027). More in [Income tax](learn:income-tax).
 
   ![The Equity tab: the employer's stock, the salary and the year's tax](img/planner-equity.png)
+
+### The ESPP plan
+
+The ESPP stock's plan over its history, from the first offering to the last bar: every offering's purchase, each lot
+sold by a rule, and the tax a year over all the lots sold in it (one lot's work income raises another's bracket). It
+runs by itself once the ESPP stock and the salary are set, a moment after the typing stops.
+
+- **The terms:** **First offering year** and **First offering month** (the 1st; 1 January five years ago by default),
+  **Contribution of the salary** (%, of each month's gross salary, that year's grown by **Growth a year**),
+  **Discount** (%) and **Offering months** (offerings run back to back). The purchase price is the discount off the
+  lower of the offering's first and last closes (each the last bar on or before the date); the shekels are turned
+  into the stock's currency at the purchase day's Bank of Israel rate.
+- **$25,000 a year limit:** a US plan's (section 423): the shares bought in a calendar year are worth at most
+  $25,000 at the offering's first price; the excess is refunded. Not applied to a shekel stock.
+- **Short of a whole share:** **Carried to the next offering** (the last offering's carry is refunded), **Bought as a
+  fraction of a share**, or **Refunded**.
+- **Tax track:** **Section 102, capital track** (sold after the 24 months, the discount, up to the gain, is work
+  income and the rest of the gain capital; sold before, all of the gain is work income) or **Section 3(i)** (the
+  discount is salary in the purchase year, at that day's rate; the gain from the purchase close is capital).
+  **24 months from** the purchase, or the offering's start.
+- **Sell each lot:** **At the end of the 24 months** (the next trading day; under 3(i) the purchase day),
+  **On the purchase day**, **After a number of years** (**Years held**), or **Kept (valued today)**. A lot whose
+  sale day has not come is valued on the last bar, as if sold then, and marked **Unsold**.
+- **National Insurance and health on the work income:** on by default, against the year's ceilings.
+- **Compared index:** the same shekels as each lot's, put in this symbol (SPY by default) on the purchase day and
+  sold the same day as the lot, 25% on its gain in its currency at the sale day's rate.
+- **The results:** the summary (contributed, refunded, the net of every lot after its tax with the refunds, the gain,
+  the tax, the tax of the gross gain, the unsold lots after tax, and the same money in the index); **Sale rules
+  compared**, the four rules side by side; the value of the plan and of the index at each month's end, as if
+  everything were sold then; **Lots**, a row per purchase (prices in the stock's currency, money in ₪); and
+  **Years**, the money in and out and the tax of each year. **Download CSV: ESPP lots** and **Download CSV: ESPP
+  years** save the two tables.
+- Everything is in the stock's currency and turned into shekels at the sale day's rate (your choice, 2026-12-05).
+  Dividends are not modelled: the prices are split-adjusted only. The tax rules are copied from their sources and not
+  yet checked (**Not verified**).
+
+  ![The ESPP plan: the summary, the sale rules and the value](img/planner-equity-espp.png)
 
 ## Synthetic symbols
 

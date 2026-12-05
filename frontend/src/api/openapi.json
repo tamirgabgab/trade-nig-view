@@ -3005,6 +3005,41 @@
         }
       }
     },
+    "/api/planner/equity-plan": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Equity Plan",
+        "description": "The ESPP's lots, years, summary, every sale rule side by side, and the value curve.",
+        "operationId": "equity_plan_api_planner_equity_plan_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EquityPlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquityPlanResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No bars, no dollar rate, or a currency not planned"
+          }
+        }
+      }
+    },
     "/api/planner/equity-sweep": {
       "post": {
         "tags": [
@@ -13700,6 +13735,435 @@
         "title": "EquityCompareSettings",
         "description": "The chart's Equity compare panel (ES3a, ADR 0109): t0, its terms and what it shows.\nRates and p, q are fractions; every field has its default, so a partial state is read."
       },
+      "EquityCurveOut": {
+        "properties": {
+          "time": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Time"
+          },
+          "contributed": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Contributed"
+          },
+          "plan": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Plan"
+          },
+          "index": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Index"
+          }
+        },
+        "type": "object",
+        "required": [
+          "time",
+          "contributed",
+          "plan",
+          "index"
+        ],
+        "title": "EquityCurveOut"
+      },
+      "EquityLotOut": {
+        "properties": {
+          "bought": {
+            "type": "integer",
+            "title": "Bought",
+            "description": "The purchase bar's time (UTC epoch seconds)"
+          },
+          "offering_start": {
+            "type": "integer",
+            "title": "Offering Start"
+          },
+          "shares": {
+            "type": "number",
+            "title": "Shares"
+          },
+          "price_paid": {
+            "type": "number",
+            "title": "Price Paid",
+            "description": "A share, in the stock's currency"
+          },
+          "reference": {
+            "type": "number",
+            "title": "Reference",
+            "description": "The 102 reference value a share (the purchase price)"
+          },
+          "capital_from": {
+            "type": "integer",
+            "title": "Capital From",
+            "description": "When its 24 months end (3(i): the purchase)"
+          },
+          "sold": {
+            "type": "boolean",
+            "title": "Sold"
+          },
+          "sale": {
+            "type": "integer",
+            "title": "Sale",
+            "description": "The sale bar's time; the last bar when unsold"
+          },
+          "sale_price": {
+            "type": "number",
+            "title": "Sale Price"
+          },
+          "rate": {
+            "type": "number",
+            "title": "Rate",
+            "description": "Shekels per unit of the stock's currency on the sale day"
+          },
+          "spent": {
+            "type": "number",
+            "title": "Spent",
+            "description": "Shekels paid"
+          },
+          "proceeds": {
+            "type": "number",
+            "title": "Proceeds"
+          },
+          "work": {
+            "type": "number",
+            "title": "Work",
+            "description": "The work-income part, ₪ (3(i): the discount at purchase)"
+          },
+          "capital": {
+            "type": "number",
+            "title": "Capital"
+          },
+          "income": {
+            "type": "number",
+            "title": "Income"
+          },
+          "surtax": {
+            "type": "number",
+            "title": "Surtax"
+          },
+          "insurance": {
+            "type": "number",
+            "title": "Insurance"
+          },
+          "capital_tax": {
+            "type": "number",
+            "title": "Capital Tax"
+          },
+          "tax": {
+            "type": "number",
+            "title": "Tax"
+          },
+          "net": {
+            "type": "number",
+            "title": "Net"
+          },
+          "index_net": {
+            "type": "number",
+            "title": "Index Net",
+            "description": "The same shekels in the index, sold the same day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bought",
+          "offering_start",
+          "shares",
+          "price_paid",
+          "reference",
+          "capital_from",
+          "sold",
+          "sale",
+          "sale_price",
+          "rate",
+          "spent",
+          "proceeds",
+          "work",
+          "capital",
+          "income",
+          "surtax",
+          "insurance",
+          "capital_tax",
+          "tax",
+          "net",
+          "index_net"
+        ],
+        "title": "EquityLotOut"
+      },
+      "EquityPlanRequest": {
+        "properties": {
+          "espp": {
+            "$ref": "#/components/schemas/EsppPlanIn"
+          },
+          "salary": {
+            "type": "number",
+            "maximum": 10000000000.0,
+            "minimum": 0.0,
+            "title": "Salary",
+            "description": "The gross monthly salary of `year`, ₪"
+          },
+          "growth_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": -50.0,
+            "title": "Growth Pct",
+            "description": "Its yearly growth, %",
+            "default": 0.0
+          },
+          "year": {
+            "type": "integer",
+            "maximum": 2100.0,
+            "minimum": 1990.0,
+            "title": "Year",
+            "description": "The year of `salary`"
+          },
+          "points": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Points",
+            "description": "Credit points",
+            "default": 2.25
+          },
+          "insurance": {
+            "type": "boolean",
+            "title": "Insurance",
+            "description": "National Insurance and health on the work-income part",
+            "default": true
+          },
+          "index_symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Index Symbol",
+            "default": "SPY"
+          }
+        },
+        "type": "object",
+        "required": [
+          "espp",
+          "salary",
+          "year"
+        ],
+        "title": "EquityPlanRequest"
+      },
+      "EquityPlanResponse": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "index_symbol": {
+            "type": "string",
+            "title": "Index Symbol"
+          },
+          "last": {
+            "type": "integer",
+            "title": "Last",
+            "description": "The last bar's time"
+          },
+          "lots": {
+            "items": {
+              "$ref": "#/components/schemas/EquityLotOut"
+            },
+            "type": "array",
+            "title": "Lots"
+          },
+          "years": {
+            "items": {
+              "$ref": "#/components/schemas/EquityYearOut"
+            },
+            "type": "array",
+            "title": "Years"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/EquitySummaryOut"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/EquityRuleOut"
+            },
+            "type": "array",
+            "title": "Rules"
+          },
+          "curve": {
+            "$ref": "#/components/schemas/EquityCurveOut"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped",
+            "description": "Offerings that started before the stock's first bar"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "index_symbol",
+          "last",
+          "lots",
+          "years",
+          "summary",
+          "rules",
+          "curve",
+          "skipped",
+          "warnings",
+          "verified"
+        ],
+        "title": "EquityPlanResponse"
+      },
+      "EquityRuleOut": {
+        "properties": {
+          "sale": {
+            "type": "string",
+            "enum": [
+              "quick",
+              "capital",
+              "hold",
+              "keep"
+            ],
+            "title": "Sale"
+          },
+          "net": {
+            "type": "number",
+            "title": "Net"
+          },
+          "tax": {
+            "type": "number",
+            "title": "Tax"
+          },
+          "gain": {
+            "type": "number",
+            "title": "Gain"
+          },
+          "effective_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sale",
+          "net",
+          "tax",
+          "gain",
+          "effective_rate"
+        ],
+        "title": "EquityRuleOut"
+      },
+      "EquitySummaryOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "shares": {
+            "type": "number",
+            "title": "Shares"
+          },
+          "contributed": {
+            "type": "number",
+            "title": "Contributed"
+          },
+          "refunded": {
+            "type": "number",
+            "title": "Refunded"
+          },
+          "spent": {
+            "type": "number",
+            "title": "Spent"
+          },
+          "proceeds": {
+            "type": "number",
+            "title": "Proceeds"
+          },
+          "tax": {
+            "type": "number",
+            "title": "Tax",
+            "description": "Every lot's tax, the unsold ones' as if sold on the last bar"
+          },
+          "unsold_value": {
+            "type": "number",
+            "title": "Unsold Value"
+          },
+          "unsold_tax": {
+            "type": "number",
+            "title": "Unsold Tax"
+          },
+          "net": {
+            "type": "number",
+            "title": "Net",
+            "description": "Every lot's net and the refunds"
+          },
+          "gain": {
+            "type": "number",
+            "title": "Gain",
+            "description": "The net less the contributions"
+          },
+          "effective_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Rate",
+            "description": "The tax over the gross gain"
+          },
+          "index_net": {
+            "type": "number",
+            "title": "Index Net"
+          },
+          "index_gain": {
+            "type": "number",
+            "title": "Index Gain"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "shares",
+          "contributed",
+          "refunded",
+          "spent",
+          "proceeds",
+          "tax",
+          "unsold_value",
+          "unsold_tax",
+          "net",
+          "gain",
+          "effective_rate",
+          "index_net",
+          "index_gain"
+        ],
+        "title": "EquitySummaryOut"
+      },
       "EquitySweepRequest": {
         "properties": {
           "symbol": {
@@ -14053,6 +14517,185 @@
         "type": "object",
         "title": "EquitySweepSettings",
         "description": "The Equity compare panel's Sweep tab (ES3c): one or two axes, the sale and the metric."
+      },
+      "EquityYearOut": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "salary": {
+            "type": "number",
+            "title": "Salary"
+          },
+          "contributed": {
+            "type": "number",
+            "title": "Contributed"
+          },
+          "refunded": {
+            "type": "number",
+            "title": "Refunded"
+          },
+          "proceeds": {
+            "type": "number",
+            "title": "Proceeds"
+          },
+          "work": {
+            "type": "number",
+            "title": "Work"
+          },
+          "capital": {
+            "type": "number",
+            "title": "Capital"
+          },
+          "losses": {
+            "type": "number",
+            "title": "Losses"
+          },
+          "income": {
+            "type": "number",
+            "title": "Income"
+          },
+          "surtax": {
+            "type": "number",
+            "title": "Surtax"
+          },
+          "insurance": {
+            "type": "number",
+            "title": "Insurance"
+          },
+          "capital_tax": {
+            "type": "number",
+            "title": "Capital Tax"
+          },
+          "tax": {
+            "type": "number",
+            "title": "Tax",
+            "description": "The year's tax, capital losses offset"
+          },
+          "cash": {
+            "type": "number",
+            "title": "Cash",
+            "description": "Proceeds and refunds less contributions and the tax"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "salary",
+          "contributed",
+          "refunded",
+          "proceeds",
+          "work",
+          "capital",
+          "losses",
+          "income",
+          "surtax",
+          "insurance",
+          "capital_tax",
+          "tax",
+          "cash"
+        ],
+        "title": "EquityYearOut"
+      },
+      "EsppPlanIn": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start",
+            "description": "The first offering's start"
+          },
+          "contribution": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Contribution",
+            "description": "% of the gross salary",
+            "default": 15.0
+          },
+          "discount": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Discount",
+            "description": "%",
+            "default": 15.0
+          },
+          "lookback_months": {
+            "type": "integer",
+            "maximum": 27.0,
+            "minimum": 1.0,
+            "title": "Lookback Months",
+            "description": "The offering's length",
+            "default": 6
+          },
+          "limit": {
+            "type": "boolean",
+            "title": "Limit",
+            "description": "The $25,000 a year of section 423",
+            "default": true
+          },
+          "leftover": {
+            "type": "string",
+            "enum": [
+              "carry",
+              "fraction",
+              "refund"
+            ],
+            "title": "Leftover",
+            "default": "carry"
+          },
+          "track": {
+            "type": "string",
+            "enum": [
+              "102",
+              "3i"
+            ],
+            "title": "Track",
+            "default": "102"
+          },
+          "period_start": {
+            "type": "string",
+            "enum": [
+              "purchase",
+              "offering"
+            ],
+            "title": "Period Start",
+            "description": "Where a lot's 24 months start",
+            "default": "purchase"
+          },
+          "sale": {
+            "type": "string",
+            "enum": [
+              "quick",
+              "capital",
+              "hold",
+              "keep"
+            ],
+            "title": "Sale",
+            "default": "capital"
+          },
+          "hold_years": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Hold Years",
+            "default": 3
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "start"
+        ],
+        "title": "EsppPlanIn"
       },
       "EvaluationOut": {
         "properties": {

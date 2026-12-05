@@ -194,6 +194,10 @@ user's machine.
   steps the purchase day, the holding or the sale day, the marginal rate or the vesting (one or two at once) in
   the background, and shows the cases under the chart: their statistics, a histogram, a line or a heatmap, and
   any case on the chart.
+- The ESPP over history (ES3), in the Planner's Equity tab: back-to-back offerings from the salary, the lookback
+  price, the $25,000 limit and the leftover, each lot sold by a rule (at the 24 months, at once, after N years or
+  kept) and taxed a year over all of them under section 102 or 3(i) (not yet verified), the four rules side by
+  side, the lots, the years' cash flow and the value against the same money in an index.
 - Synthetic `SYN:` symbols: scenarios, the CBS dwelling index, parametric draws (Student-t, jumps, GARCH) and
   shuffled copies of real symbols.
 

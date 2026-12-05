@@ -1,0 +1,190 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import type { EquityPlan } from '../api/planner.ts';
+import { EQUITY_DEFAULTS, ESPP_DEFAULTS, useEquityStore } from '../store/equityStore.ts';
+import { renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
+import { PlannerEquity } from './PlannerEquity.tsx';
+
+const T = 1_656_633_600; // 2022-07-01
+const LOT = {
+  bought: T,
+  offering_start: T - 181 * 86_400,
+  shares: 100,
+  price_paid: 85,
+  reference: 100,
+  capital_from: T + 730 * 86_400,
+  sold: true,
+  sale: T + 731 * 86_400,
+  sale_price: 150,
+  rate: 3.5,
+  spent: 29_750,
+  proceeds: 52_500,
+  work: 5_250,
+  capital: 17_500,
+  income: 2_000,
+  surtax: 0,
+  insurance: 600,
+  capital_tax: 4_375,
+  tax: 6_975,
+  net: 45_525,
+  index_net: 40_000,
+};
+const RULE = { net: 45_600, tax: 6_975, gain: 15_000, effective_rate: 0.3 };
+const PLAN: EquityPlan = {
+  symbol: 'AAPL',
+  index_symbol: 'SPY',
+  last: T + 900 * 86_400,
+  lots: [LOT, { ...LOT, bought: T + 184 * 86_400, sold: false, net: 30_000 }],
+  years: [
+    {
+      year: 2022,
+      salary: 300_000,
+      contributed: 30_000,
+      refunded: 75,
+      proceeds: 0,
+      work: 0,
+      capital: 0,
+      losses: 0,
+      income: 0,
+      surtax: 0,
+      insurance: 0,
+      capital_tax: 0,
+      tax: 0,
+      cash: -29_925,
+    },
+  ],
+  summary: {
+    currency: 'USD',
+    shares: 200,
+    contributed: 60_000,
+    refunded: 75,
+    spent: 59_500,
+    proceeds: 52_500,
+    tax: 9_000,
+    unsold_value: 33_000,
+    unsold_tax: 3_000,
+    net: 75_600,
+    gain: 15_600,
+    effective_rate: 0.3,
+    index_net: 70_000,
+    index_gain: 10_000,
+  },
+  rules: [
+    { ...RULE, sale: 'quick' },
+    { ...RULE, sale: 'capital', net: 75_600 },
+    { ...RULE, sale: 'hold' },
+    { ...RULE, sale: 'keep' },
+  ],
+  curve: {
+    time: [T, T + 31 * 86_400],
+    contributed: [5_000, 10_000],
+    plan: [5_100, 10_400],
+    index: [5_050, 10_100],
+  },
+  skipped: 0,
+  warnings: ['Dividends are not modelled: the prices are split-adjusted only'],
+  verified: false,
+};
+
+beforeEach(() => {
+  useEquityStore.setState({ ...EQUITY_DEFAULTS });
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('PlannerEquityEspp', () => {
+  it('asks for the ESPP stock and the salary first', async () => {
+    stubApi({ '/api/symbols': { body: SYMBOLS } });
+    renderWithQuery(<PlannerEquity hidden={false} />);
+    expect(screen.getByText('Set the ESPP stock above to see the plan.')).toBeVisible();
+    useEquityStore.getState().setStock('espp', 'AAPL');
+    expect(await screen.findByText('Type the gross salary to see the plan.')).toBeVisible();
+  });
+
+  it('sends the plan, shows the summary, the rules, the lots and the years', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    stubApi({
+      '/api/symbols': { body: SYMBOLS },
+      '/api/planner/equity-plan': (_url, init) => {
+        sent.push(JSON.parse(init?.body as string));
+        return Promise.resolve(new Response(JSON.stringify(PLAN), { status: 200 }));
+      },
+    });
+    useEquityStore.getState().setStock('espp', 'AAPL');
+    useEquityStore.getState().update({ salary: 25_000 });
+    renderWithQuery(<PlannerEquity hidden={false} />);
+    const rules = await screen.findByRole('table', { name: 'Sale rules compared' });
+    const now = new Date().getFullYear();
+    expect(sent.at(-1)).toEqual({
+      espp: {
+        symbol: 'AAPL',
+        start: `${String(now - 5)}-01-01`,
+        contribution: 15,
+        discount: 15,
+        lookback_months: 6,
+        limit: true,
+        leftover: 'carry',
+        track: '102',
+        period_start: 'purchase',
+        sale: 'capital',
+        hold_years: 3,
+      },
+      salary: 25_000,
+      growth_pct: 0,
+      year: now,
+      points: 2.25,
+      insurance: true,
+      index_symbol: 'SPY',
+    });
+    expect(within(rules).getByText('At the end of the 24 months (chosen)')).toBeVisible();
+    expect(within(rules).getAllByText('30.00%')).toHaveLength(4);
+    expect(screen.getByText('₪75,600.00', { selector: 'dd' })).toBeVisible();
+    expect(screen.getByText('Unsold, after tax')).toBeVisible();
+    expect(screen.getByText(/Not verified/)).toBeVisible();
+    const lots = screen.getByRole('table', { name: 'ESPP lots' });
+    expect(within(lots).getByText('01/07/2022')).toBeVisible();
+    expect(within(lots).getAllByText('$85.00')).toHaveLength(2);
+    expect(within(lots).getByText('Unsold')).toBeVisible();
+    expect(
+      within(screen.getByRole('table', { name: 'ESPP years' })).getByText('−₪29,925.00'),
+    ).toBeVisible();
+    expect(screen.getByRole('img', { name: /ESPP and SPY/ })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Download CSV: ESPP lots' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Download CSV: ESPP years' })).toBeVisible();
+
+    const hold = screen.getByRole('spinbutton', { name: 'Years held' });
+    expect(hold).toBeDisabled();
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Sell each lot' }), 'hold');
+    expect(hold).toBeEnabled();
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Tax track' }), '3i');
+    expect(screen.getByRole('combobox', { name: '24 months from' })).toBeDisabled();
+    await user.click(screen.getByRole('checkbox', { name: /National Insurance/ }));
+    await waitFor(() => {
+      expect(sent.at(-1)).toMatchObject({
+        espp: { sale: 'hold', track: '3i' },
+        insurance: false,
+      });
+    });
+    expect(useEquityStore.getState().esppPlan).toEqual({
+      ...ESPP_DEFAULTS,
+      sale: 'hold',
+      track: '3i',
+    });
+  });
+
+  it('says why the plan could not be computed', async () => {
+    stubApi({
+      '/api/symbols': { body: SYMBOLS },
+      '/api/planner/equity-plan': { status: 422, body: { detail: 'No daily bars for AAPL' } },
+    });
+    useEquityStore.getState().setStock('espp', 'AAPL');
+    useEquityStore.getState().update({ salary: 25_000 });
+    renderWithQuery(<PlannerEquity hidden={false} />);
+    expect(await screen.findByText(/The plan could not be computed/)).toHaveTextContent(
+      'No daily bars for AAPL',
+    );
+  });
+});

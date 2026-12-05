@@ -842,7 +842,8 @@ capital gain, everything work income on a sale before the trustee period).
 - [x] ES3c — The sweep: the purchase day, the holding, the marginal rate or the vesting stepped; a histogram for
   one parameter, a heatmap for two, the statistics, over the employer's stock (or its two stocks) (2026-12-05,
   ADR 0111)
-- [ ] ES3 — ESPP: offerings, the lookback price, contributions, lots, the 102 and 3(i) tax, the sale rules
+- [x] ES3 — ESPP: offerings, the lookback price, contributions, lots, the 102 and 3(i) tax, the sale rules; one lot
+  engine taxed a year over all the lots, which ES4's RSU joins (2026-12-05, ADR 0112)
 - [ ] ES4 — RSU: grants, vesting, refreshers, lots, the 102 split, sell at vest against hold
 - [ ] ES5 — Worlds, the concentration risk, and the proceeds into the Market plan and Withdraw
 - [ ] ES6 — Learn pages, the guide and a review of the phase

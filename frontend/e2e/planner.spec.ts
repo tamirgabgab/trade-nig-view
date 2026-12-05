@@ -782,3 +782,39 @@ test('planner: the employer’s stock is marked in the watchlist, and the salary
   await expect(row).toContainText('RSU');
   await expect(row).not.toContainText('ESPP');
 });
+
+test('planner: the ESPP over history, its lots, years and sale rules (ES3)', async ({ page }) => {
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
+  const planner = page.getByRole('region', { name: 'Planner' });
+  await planner.getByRole('tab', { name: 'Equity' }).click();
+  const equity = planner.getByRole('tabpanel', { name: 'Equity' });
+  const results = equity.getByRole('group', { name: 'ESPP results' });
+  await expect(results).toContainText('Set the ESPP stock above to see the plan.');
+  await equity.getByRole('combobox', { name: 'ESPP stock' }).fill('AAPL');
+  await equity.getByRole('combobox', { name: 'ESPP stock' }).press('Enter');
+  await equity.getByLabel('Gross salary ₪ a month').fill('40000');
+  await equity.getByRole('combobox', { name: 'First offering year' }).selectOption('2021');
+
+  // Six-month offerings from January 2021 to the data's last bar (November 2026): 11 lots.
+  const lots = results.getByRole('table', { name: 'ESPP lots' });
+  await expect(lots.locator('tbody tr')).toHaveCount(11);
+  await expect(lots.locator('tbody tr').first()).toContainText('01/07/2021');
+  const rules = results.getByRole('table', { name: 'Sale rules compared' });
+  await expect(rules.locator('tbody tr')).toHaveCount(4);
+  await expect(rules).toContainText('At the end of the 24 months (chosen)');
+  await expect(results.getByRole('table', { name: 'ESPP years' }).locator('tbody tr')).toHaveCount(
+    6,
+  );
+  await expect(results.getByRole('img', { name: /ESPP and SPY/ })).toBeVisible();
+  await expect(results).toContainText('Not verified');
+
+  // Sold on the purchase day: no lot is left unsold, and the rule's row is the one chosen.
+  await equity.getByRole('combobox', { name: 'Sell each lot' }).selectOption('quick');
+  await expect(rules).toContainText('On the purchase day (chosen)');
+  await expect(lots).not.toContainText('Unsold');
+  // A shekel stock: no $25,000 limit, prices in shekels.
+  await equity.getByRole('combobox', { name: 'ESPP stock' }).fill('TEVA.TA');
+  await equity.getByRole('combobox', { name: 'ESPP stock' }).press('Enter');
+  await expect(results).toContainText('not applied in shekels');
+  await expect(lots).not.toContainText('$');
+});

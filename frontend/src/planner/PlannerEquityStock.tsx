@@ -3,25 +3,27 @@ import { useId, useState } from 'react';
 import fieldStyles from '../components/Field.module.css';
 import panel from '../components/IndicatorSettingsPanel.module.css';
 import { Button } from '../components/Button.tsx';
-import { type EquityKind, useEquityStore } from '../store/equityStore.ts';
 import styles from './Planner.module.css';
 
 /**
- * One of the employer's stocks: a symbol the app has, applied on Enter or when the field is left
- * (so the badge never marks a half-typed ticker), and Clear. `known` lists the symbols, or null
- * while they load or when they failed: nothing unchecked is applied then.
+ * A symbol field (the employer's stocks, the index): a symbol the app has, applied on Enter or
+ * when the field is left (so the badge never marks a half-typed ticker), and Clear when
+ * `clearable`. `known` lists the symbols, or null while they load or when they failed: nothing
+ * unchecked is applied then.
  */
 export function PlannerEquityStock({
-  kind,
   label,
+  symbol,
   known,
+  apply: setStock,
+  clearable = true,
 }: {
-  kind: EquityKind;
   label: string;
+  symbol: string | null;
   known: readonly string[] | null;
+  apply: (symbol: string | null) => void;
+  clearable?: boolean;
 }) {
-  const symbol = useEquityStore((s) => s[kind]);
-  const setStock = useEquityStore((s) => s.setStock);
   const [draft, setDraft] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const errorId = useId();
@@ -30,15 +32,17 @@ export function PlannerEquityStock({
     const typed = draft.trim();
     // The app's own spelling of the symbol, whatever the case typed.
     const found = known?.find((k) => k.toUpperCase() === typed.toUpperCase());
-    if (typed !== '' && found === undefined) {
+    if ((typed !== '' || !clearable) && found === undefined) {
       setProblem(
         known === null
           ? 'The app’s symbols have not loaded: try again in a moment.'
-          : `${typed} is not a symbol the app has.`,
+          : typed === ''
+            ? 'Type a symbol the app has.'
+            : `${typed} is not a symbol the app has.`,
       );
       return;
     }
-    setStock(kind, found ?? null);
+    setStock(found ?? null);
     setDraft(null);
     setProblem(null);
   };
@@ -72,10 +76,10 @@ export function PlannerEquityStock({
           </span>
         )}
       </label>
-      {symbol !== null && (
+      {clearable && symbol !== null && (
         <Button
           onClick={() => {
-            setStock(kind, null);
+            setStock(null);
             setDraft(null);
             setProblem(null);
           }}

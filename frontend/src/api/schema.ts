@@ -1037,6 +1037,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/equity-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Equity Plan
+         * @description The ESPP's lots, years, summary, every sale rule side by side, and the value curve.
+         */
+        post: operations["equity_plan_api_planner_equity_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/equity-sweep": {
         parameters: {
             query?: never;
@@ -5404,6 +5424,214 @@ export interface components {
             sale_time?: number | null;
             sweep?: components["schemas"]["EquitySweepSettings"];
         };
+        /** EquityCurveOut */
+        EquityCurveOut: {
+            /** Time */
+            time: number[];
+            /** Contributed */
+            contributed: number[];
+            /** Plan */
+            plan: number[];
+            /** Index */
+            index: number[];
+        };
+        /** EquityLotOut */
+        EquityLotOut: {
+            /**
+             * Bought
+             * @description The purchase bar's time (UTC epoch seconds)
+             */
+            bought: number;
+            /** Offering Start */
+            offering_start: number;
+            /** Shares */
+            shares: number;
+            /**
+             * Price Paid
+             * @description A share, in the stock's currency
+             */
+            price_paid: number;
+            /**
+             * Reference
+             * @description The 102 reference value a share (the purchase price)
+             */
+            reference: number;
+            /**
+             * Capital From
+             * @description When its 24 months end (3(i): the purchase)
+             */
+            capital_from: number;
+            /** Sold */
+            sold: boolean;
+            /**
+             * Sale
+             * @description The sale bar's time; the last bar when unsold
+             */
+            sale: number;
+            /** Sale Price */
+            sale_price: number;
+            /**
+             * Rate
+             * @description Shekels per unit of the stock's currency on the sale day
+             */
+            rate: number;
+            /**
+             * Spent
+             * @description Shekels paid
+             */
+            spent: number;
+            /** Proceeds */
+            proceeds: number;
+            /**
+             * Work
+             * @description The work-income part, ₪ (3(i): the discount at purchase)
+             */
+            work: number;
+            /** Capital */
+            capital: number;
+            /** Income */
+            income: number;
+            /** Surtax */
+            surtax: number;
+            /** Insurance */
+            insurance: number;
+            /** Capital Tax */
+            capital_tax: number;
+            /** Tax */
+            tax: number;
+            /** Net */
+            net: number;
+            /**
+             * Index Net
+             * @description The same shekels in the index, sold the same day
+             */
+            index_net: number;
+        };
+        /** EquityPlanRequest */
+        EquityPlanRequest: {
+            espp: components["schemas"]["EsppPlanIn"];
+            /**
+             * Salary
+             * @description The gross monthly salary of `year`, ₪
+             */
+            salary: number;
+            /**
+             * Growth Pct
+             * @description Its yearly growth, %
+             * @default 0
+             */
+            growth_pct: number;
+            /**
+             * Year
+             * @description The year of `salary`
+             */
+            year: number;
+            /**
+             * Points
+             * @description Credit points
+             * @default 2.25
+             */
+            points: number;
+            /**
+             * Insurance
+             * @description National Insurance and health on the work-income part
+             * @default true
+             */
+            insurance: boolean;
+            /**
+             * Index Symbol
+             * @default SPY
+             */
+            index_symbol: string;
+        };
+        /** EquityPlanResponse */
+        EquityPlanResponse: {
+            /** Symbol */
+            symbol: string;
+            /** Index Symbol */
+            index_symbol: string;
+            /**
+             * Last
+             * @description The last bar's time
+             */
+            last: number;
+            /** Lots */
+            lots: components["schemas"]["EquityLotOut"][];
+            /** Years */
+            years: components["schemas"]["EquityYearOut"][];
+            summary: components["schemas"]["EquitySummaryOut"];
+            /** Rules */
+            rules: components["schemas"]["EquityRuleOut"][];
+            curve: components["schemas"]["EquityCurveOut"];
+            /**
+             * Skipped
+             * @description Offerings that started before the stock's first bar
+             */
+            skipped: number;
+            /** Warnings */
+            warnings: string[];
+            /** Verified */
+            verified: boolean;
+        };
+        /** EquityRuleOut */
+        EquityRuleOut: {
+            /**
+             * Sale
+             * @enum {string}
+             */
+            sale: "quick" | "capital" | "hold" | "keep";
+            /** Net */
+            net: number;
+            /** Tax */
+            tax: number;
+            /** Gain */
+            gain: number;
+            /** Effective Rate */
+            effective_rate: number | null;
+        };
+        /** EquitySummaryOut */
+        EquitySummaryOut: {
+            /** Currency */
+            currency: string;
+            /** Shares */
+            shares: number;
+            /** Contributed */
+            contributed: number;
+            /** Refunded */
+            refunded: number;
+            /** Spent */
+            spent: number;
+            /** Proceeds */
+            proceeds: number;
+            /**
+             * Tax
+             * @description Every lot's tax, the unsold ones' as if sold on the last bar
+             */
+            tax: number;
+            /** Unsold Value */
+            unsold_value: number;
+            /** Unsold Tax */
+            unsold_tax: number;
+            /**
+             * Net
+             * @description Every lot's net and the refunds
+             */
+            net: number;
+            /**
+             * Gain
+             * @description The net less the contributions
+             */
+            gain: number;
+            /**
+             * Effective Rate
+             * @description The tax over the gross gain
+             */
+            effective_rate: number | null;
+            /** Index Net */
+            index_net: number;
+            /** Index Gain */
+            index_gain: number;
+        };
         /** EquitySweepRequest */
         EquitySweepRequest: {
             /** Symbol */
@@ -5561,6 +5789,108 @@ export interface components {
             metric: "espp_vs_regular" | "rsu_vs_regular" | "net_regular" | "net_espp" | "net_rsu" | "annual_regular" | "annual_espp" | "money_regular" | "money_espp" | "money_rsu" | "winner";
             /** Symbol */
             symbol?: string | null;
+        };
+        /** EquityYearOut */
+        EquityYearOut: {
+            /** Year */
+            year: number;
+            /** Salary */
+            salary: number;
+            /** Contributed */
+            contributed: number;
+            /** Refunded */
+            refunded: number;
+            /** Proceeds */
+            proceeds: number;
+            /** Work */
+            work: number;
+            /** Capital */
+            capital: number;
+            /** Losses */
+            losses: number;
+            /** Income */
+            income: number;
+            /** Surtax */
+            surtax: number;
+            /** Insurance */
+            insurance: number;
+            /** Capital Tax */
+            capital_tax: number;
+            /**
+             * Tax
+             * @description The year's tax, capital losses offset
+             */
+            tax: number;
+            /**
+             * Cash
+             * @description Proceeds and refunds less contributions and the tax
+             */
+            cash: number;
+        };
+        /** EsppPlanIn */
+        EsppPlanIn: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Start
+             * Format: date
+             * @description The first offering's start
+             */
+            start: string;
+            /**
+             * Contribution
+             * @description % of the gross salary
+             * @default 15
+             */
+            contribution: number;
+            /**
+             * Discount
+             * @description %
+             * @default 15
+             */
+            discount: number;
+            /**
+             * Lookback Months
+             * @description The offering's length
+             * @default 6
+             */
+            lookback_months: number;
+            /**
+             * Limit
+             * @description The $25,000 a year of section 423
+             * @default true
+             */
+            limit: boolean;
+            /**
+             * Leftover
+             * @default carry
+             * @enum {string}
+             */
+            leftover: "carry" | "fraction" | "refund";
+            /**
+             * Track
+             * @default 102
+             * @enum {string}
+             */
+            track: "102" | "3i";
+            /**
+             * Period Start
+             * @description Where a lot's 24 months start
+             * @default purchase
+             * @enum {string}
+             */
+            period_start: "purchase" | "offering";
+            /**
+             * Sale
+             * @default capital
+             * @enum {string}
+             */
+            sale: "quick" | "capital" | "hold" | "keep";
+            /**
+             * Hold Years
+             * @default 3
+             */
+            hold_years: number;
         };
         /** EvaluationOut */
         EvaluationOut: {
@@ -17417,6 +17747,37 @@ export interface operations {
                 };
             };
             /** @description No bar at t0, or no lookback's months before it */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    equity_plan_api_planner_equity_plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EquityPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EquityPlanResponse"];
+                };
+            };
+            /** @description No bars, no dollar rate, or a currency not planned */
             422: {
                 headers: {
                     [name: string]: unknown;

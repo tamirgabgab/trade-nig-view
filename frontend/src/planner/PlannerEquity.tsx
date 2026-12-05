@@ -16,6 +16,7 @@ import {
 } from '../store/equityStore.ts';
 import { Card } from '../components/Card.tsx';
 import styles from './Planner.module.css';
+import { PlannerEquityEspp } from './PlannerEquityEspp.tsx';
 import { PlannerEquityStock } from './PlannerEquityStock.tsx';
 import { PlannerField } from './PlannerField.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
@@ -30,8 +31,8 @@ function taxYears(now: number): (readonly [string, string])[] {
 
 /**
  * The Equity tab (ES2, ADR 0107): the employer's ESPP and RSU stocks, which the chart and the
- * watchlist mark, and the salary with its year's tax through ES1's engine. ES3 and ES4 add the
- * plans themselves.
+ * watchlist mark, and the salary with its year's tax through ES1's engine; then the ESPP over
+ * history (ES3, ADR 0112). ES4 adds the RSU and both together.
  */
 export function PlannerEquity({ hidden }: { hidden: boolean }) {
   const now = new Date().getFullYear();
@@ -61,8 +62,22 @@ export function PlannerEquity({ hidden }: { hidden: boolean }) {
             one. A watchlist row’s menu sets them too.
           </p>
           <div className={styles.grid}>
-            <PlannerEquityStock kind="espp" label="ESPP stock" known={known} />
-            <PlannerEquityStock kind="rsu" label="RSU stock" known={known} />
+            <PlannerEquityStock
+              label="ESPP stock"
+              symbol={data.espp}
+              known={known}
+              apply={(symbol) => {
+                data.setStock('espp', symbol);
+              }}
+            />
+            <PlannerEquityStock
+              label="RSU stock"
+              symbol={data.rsu}
+              known={known}
+              apply={(symbol) => {
+                data.setStock('rsu', symbol);
+              }}
+            />
           </div>
           <datalist id="planner-equity-symbols">
             {known?.map((symbol) => (
@@ -148,6 +163,7 @@ export function PlannerEquity({ hidden }: { hidden: boolean }) {
             </>
           )}
         </Card>
+        <PlannerEquityEspp hidden={hidden} known={known} />
       </div>
     </div>
   );

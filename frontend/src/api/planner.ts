@@ -307,3 +307,51 @@ export function parseIncomeTax(body: unknown): IncomeTax {
 
 export const fetchIncomeTax = (request: IncomeTaxRequest) =>
   apiPost('/planner/income-tax', request, parseIncomeTax);
+
+/** POST /api/planner/equity-plan (ES3, ADR 0112): the ESPP's lots over history. */
+export type EquityPlanRequest = Schemas['EquityPlanRequest'];
+export type EquityPlan = Schemas['EquityPlanResponse'];
+export type EquityLot = Schemas['EquityLotOut'];
+export type EquityYear = Schemas['EquityYearOut'];
+export type EquityRule = Schemas['EquityRuleOut'];
+
+const EQUITY_SUMMARY_NUMBERS = [
+  'contributed',
+  'refunded',
+  'spent',
+  'shares',
+  'proceeds',
+  'tax',
+  'unsold_value',
+  'unsold_tax',
+  'net',
+  'gain',
+  'index_net',
+  'index_gain',
+] as const satisfies readonly (keyof EquityPlan['summary'])[];
+
+/** Checks the shape the tab relies on (the lists, the curve and every summary number). */
+export function parseEquityPlan(body: unknown): EquityPlan {
+  const summary = isRecord(body) ? body['summary'] : undefined;
+  const curve = isRecord(body) ? body['curve'] : undefined;
+  if (
+    !isRecord(body) ||
+    !isRecord(summary) ||
+    !isRecord(curve) ||
+    typeof body['verified'] !== 'boolean' ||
+    !['lots', 'years', 'rules', 'warnings'].every((key) => Array.isArray(body[key])) ||
+    !['time', 'contributed', 'plan', 'index'].every((key) => Array.isArray(curve[key]))
+  ) {
+    throw new Error('Unexpected /api/planner/equity-plan response');
+  }
+  for (const key of EQUITY_SUMMARY_NUMBERS) {
+    if (typeof summary[key] !== 'number' || !Number.isFinite(summary[key])) {
+      throw new Error(`Expected a finite number for ${key}`);
+    }
+  }
+  // Checked above: the lists and every number the tab reads.
+  return body as unknown as EquityPlan;
+}
+
+export const fetchEquityPlan = (request: EquityPlanRequest) =>
+  apiPost('/planner/equity-plan', request, parseEquityPlan);
