@@ -281,6 +281,8 @@ user's machine.
   change; the bar under the pointer) with their indicators folded and no watermark; the lines between the charts
   drag; the top bar's More menu holds whatever a narrower window leaves out, down to 850 px; the side panel stays
   beside the chart from 1,024 px.
+- A user guide that matches the screen (UX13): read whole against the new UI, every picture retaken, the Strategy
+  chapter in the order of the tab's sections; the statistics' 3 decimals marked and checked with the rest.
 - Yahoo (default), Tiingo fallback, Alpaca SIP bars back to 2016, bars to the second from SIP trades, the
   bid-ask spread from SIP quotes and live prices from the IEX stream (market data only), a SQLite cache, a Data
   quality tab with the spread by time of day and Alpaca's dividends and splits checked against Yahoo's (a legend

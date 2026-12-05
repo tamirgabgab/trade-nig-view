@@ -786,7 +786,7 @@ other. Every tax and pension number with its source and date; no advice wording.
   years at retirement age, the real rate by Fisher, the rules kept marked as the user's choice, the long runs in
   the background with their progress, time left and Cancel, and an issue for a failed nightly E2E
 
-### Phase UX — Usability and look (in progress)
+### Phase UX — Usability and look (done 2026-12-05)
 Asked for by the user on 2026-12-04 ([UX_PLAN.md](UX_PLAN.md)): uniform data entry with every value seen whole, a
 more professional look, the TradingView logo moved to an About tab, and a broad usability scan. Presentation only:
 no number moves.
@@ -807,7 +807,9 @@ no number moves.
 - [x] UX11 — Small screens and the chart grid: one-line legends and no watermark on a grid's small charts, a More
   menu in the top bar, the side panel docked from 1,024 px, draggable grid lines (ADR 0115)
 - ~~UX12 — A Strategies view~~ (out: the user's answer before UX8; the sections answer U-4 in the sidebar)
-- [ ] UX13 — The close: the guide against the new UI, every screenshot retaken, the demo
+- [x] UX13 — The close: the guide read whole against the new UI (strategies.md in the Strategy tab's order, the top
+  toolbar in one section), every screenshot retaken, a last pass at 1,280 and 1,440 px in both themes and its fixes,
+  the combined demo
 
 ### Phase DEF — One Settings place for the whole app (planned 2026-12-04)
 Asked for by the user on 2026-12-04 ([DEF_PLAN.md](DEF_PLAN.md)): one Settings page behind the gear for every
