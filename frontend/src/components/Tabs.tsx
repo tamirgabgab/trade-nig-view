@@ -30,18 +30,12 @@ export function Tabs<T extends string>({
 }) {
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const at = tabs.findIndex(([each]) => each === value);
-    const to =
-      event.key === 'ArrowRight'
-        ? (at + 1) % tabs.length
-        : event.key === 'ArrowLeft'
-          ? (at + tabs.length - 1) % tabs.length
-          : event.key === 'Home'
-            ? 0
-            : event.key === 'End'
-              ? tabs.length - 1
-              : null;
-    const next = to === null ? undefined : tabs[to];
-    if (to === null || next === undefined) return;
+    const n = tabs.length;
+    const to = { ArrowRight: (at + 1) % n, ArrowLeft: (at + n - 1) % n, Home: 0, End: n - 1 }[
+      event.key
+    ];
+    const next = to === undefined ? undefined : tabs[to];
+    if (to === undefined || next === undefined) return;
     event.preventDefault();
     onChange(next[0]);
     event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[to]?.focus();
