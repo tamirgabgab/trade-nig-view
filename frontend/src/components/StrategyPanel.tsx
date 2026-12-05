@@ -13,11 +13,11 @@ import {
   type SignalKind,
   type Strategy,
 } from '../api/strategies.ts';
-import type { DraftRun } from '../api/assistant.ts';
+import { useAssistantInfo, type DraftRun } from '../api/assistant.ts';
 import { errorText } from '../api/client.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useProfileStore } from '../store/profileStore.ts';
-import { useStrategyStore, type CurrentStrategy } from '../store/strategyStore.ts';
+import { unsaved, useStrategyStore, type CurrentStrategy } from '../store/strategyStore.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { LearnLink } from './LearnLink.tsx';
 import f from './ForecastPanel.module.css';
@@ -27,7 +27,7 @@ import { StrategyBacktest } from './StrategyBacktest.tsx';
 import { StrategyEvaluate } from './StrategyEvaluate.tsx';
 import { StrategyWatchlist } from './StrategyWatchlist.tsx';
 import { emptySide, newRow, toStrategy } from './ruleDraft.ts';
-import { Leaderboard } from './Leaderboard.tsx';
+import { Leaderboard, LeaderboardMethod } from './Leaderboard.tsx';
 import { ResearchArea } from './ResearchArea.tsx';
 import { SavedResearch } from './SavedResearch.tsx';
 import { SizingEditor } from './SizingEditor.tsx';
@@ -38,7 +38,11 @@ import { useChartCurrency } from './useChartCurrency.ts';
 import { ProfilePicker } from './ProfilePicker.tsx';
 import { useChartSignals } from './useChartSignals.ts';
 import { datesIn } from './calendar.ts';
+import { Badge } from './Badge.tsx';
 import { Button } from './Button.tsx';
+import { ClaudeOff } from './ClaudeOff.tsx';
+import { InfoPopover } from './InfoPopover.tsx';
+import { SectionMenu, StrategySection } from './StrategySections.tsx';
 
 const ROWS: { kind: SignalKind; label: string; glyph: string; color: string }[] = [
   { kind: 'long_entry', label: 'Long entries', glyph: '▲', color: 'var(--color-up)' },
@@ -70,7 +74,7 @@ function pythonStrategy(file: PythonFile, profile: Strategy['profile']): Strateg
 /**
  * The Strategy tab (P4 B0): pick a trader profile and a strategy (saved, an example or a Python
  * file in `strategies/`), and see on the chart where it would enter and leave, long and short.
- * The trades themselves come with the backtest engine (B1).
+ * In five sections under an anchor menu (UX8): Build, Backtest, Evaluate, Leaderboard, Ideas.
  */
 export function StrategyPanel() {
   const profiles = useProfiles().data ?? [];
@@ -85,10 +89,14 @@ export function StrategyPanel() {
   const { result, profile, onDecision } = useChartSignals();
   const client = useQueryClient();
   const currency = useChartCurrency();
-  const [name, setName] = useState('');
+  const claudeOff = useAssistantInfo().data?.enabled === false;
+  // A draft restored after a reload (UX8): its name back in the field, new rules in the editor.
+  const [name, setName] = useState(() =>
+    current === null || current.source === 'new' ? '' : current.name.replace(/^Example: /, ''),
+  );
   const [message, setMessage] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(() => current?.source === 'new');
 
   const saved = (catalog.data?.saved ?? []).filter((s) => s.profile === profileId);
   const examples = (catalog.data?.examples ?? []).filter((e) => e.strategy.profile === profileId);
@@ -217,277 +225,321 @@ export function StrategyPanel() {
   const maxTrades = strategy?.max_trades ?? profile?.defaultMaxTrades ?? 10;
   const decision = profile?.decisionIntervals[0];
 
+  const needsStrategy = <p className={f.note}>Choose a strategy in Build first.</p>;
+
   return (
     <div className={f.panel}>
-      <ProfilePicker value={profileId} onChange={switchProfile} className={styles.profiles} />
-      {profile !== undefined && (
+      <SectionMenu />
+      {claudeOff && (
         <div className={f.section}>
-          <p className={f.note}>
-            {profile.description}{' '}
-            <LearnLink target={`profile-${profile.id.replace('_', '-')}`}>
-              What the {profile.label} profile&apos;s numbers mean
-            </LearnLink>
-          </p>
-          <dl className={styles.facts}>
-            <dt>Decides on</dt>
-            <dd>{profile.decisionIntervals.join(' or ')} bars</dd>
-            <dt>Context</dt>
-            <dd>
-              {profile.contextIntervals.length > 0
-                ? `${profile.contextIntervals.join(', ')} (once its bar has closed)`
-                : 'none'}
-            </dd>
-            <dt>Trade cap</dt>
-            <dd>
-              {profile.defaultMaxTrades} a {profile.capPeriod} by default (a parameter)
-            </dd>
-            <dt>Overnight</dt>
-            <dd>{profile.overnight ? 'held' : 'flat at the close'}</dd>
-          </dl>
+          <ClaudeOff to="describe a strategy, propose ideas or add leaderboard families" />
         </div>
       )}
-
-      <StrategyAssistant onUse={takeFromClaude} />
-
-      <div className={f.section}>
-        <label className={f.field}>
-          Strategy
-          <select
-            className={styles.choose}
-            value={current === null ? '' : `${current.source}:${current.name}`}
-            onChange={(event) => {
-              onChoose(event.target.value);
-            }}
-          >
-            <option value="">Choose…</option>
-            {current?.source === 'claude' && (
-              <option value={`claude:${current.name}`}>From Claude: {current.name}</option>
-            )}
-            <optgroup label="New">
-              <option value="new:rules">New rules strategy</option>
-            </optgroup>
-            {(
-              [
-                ['Models', saved.filter((s) => s.model)],
-                ['My strategies', saved.filter((s) => !s.model)],
-              ] as const
-            ).map(
-              ([group, items]) =>
-                items.length > 0 && (
-                  <optgroup key={group} label={group}>
-                    {items.map((s) => (
-                      <option key={s.name} value={`saved:${s.name}`}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ),
-            )}
-            {examples.length > 0 && (
-              <optgroup label="Examples">
-                {examples.map((e) => (
-                  <option key={e.name} value={`example:${e.name}`}>
-                    {e.name}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            {files.length > 0 && (
-              <optgroup label="Python files">
-                {files.map((p) => (
-                  <option key={p.module} value={`python:${p.module}`}>
-                    {p.module}.py
-                  </option>
-                ))}
-              </optgroup>
-            )}
-          </select>
-        </label>
-        {catalog.isError && <p className={styles.error}>{errorText(catalog.error)}</p>}
-        {strategy === undefined ? (
-          <p className={f.note}>Choose a strategy to see where it would enter and leave.</p>
-        ) : (
-          <>
-            {strategy.description !== '' && (
-              <p className={f.note}>{datesIn(strategy.description)}</p>
-            )}
-            {strategy.kind === 'rules' ? (
-              <>
-                {editing && profile !== undefined ? (
-                  <StrategyEditor strategy={strategy} profile={profile} onChange={edit} />
-                ) : (
-                  <StrategyRules strategy={strategy} />
-                )}
-                <button
-                  type="button"
-                  className={styles.link}
-                  aria-pressed={editing}
-                  onClick={() => {
-                    setEditing(!editing);
-                  }}
-                >
-                  {editing ? 'Done editing' : 'Edit rules'}
-                </button>
-              </>
-            ) : file?.error ? (
-              <p className={styles.error} role="alert">
-                {file.error}
+      <StrategySection id="build">
+        <div className={styles.profileRow}>
+          <ProfilePicker value={profileId} onChange={switchProfile} className={styles.profiles} />
+          {profile !== undefined && (
+            <InfoPopover kind="info" label={`About the ${profile.label} profile`}>
+              <dl className={styles.facts}>
+                <dt>Decides on</dt>
+                <dd>{profile.decisionIntervals.join(' or ')} bars</dd>
+                <dt>Context</dt>
+                <dd>
+                  {profile.contextIntervals.length > 0
+                    ? `${profile.contextIntervals.join(', ')} (once its bar has closed)`
+                    : 'none'}
+                </dd>
+                <dt>Trade cap</dt>
+                <dd>
+                  {profile.defaultMaxTrades} a {profile.capPeriod} by default (a parameter)
+                </dd>
+                <dt>Overnight</dt>
+                <dd>{profile.overnight ? 'held' : 'flat at the close'}</dd>
+              </dl>
+              <p>
+                <LearnLink target={`profile-${profile.id.replace('_', '-')}`}>
+                  What the {profile.label} profile&apos;s numbers mean
+                </LearnLink>
               </p>
-            ) : (
-              <div className={f.settings}>
-                {file?.params.map((p) =>
-                  p.type === 'bool' ? (
-                    <label key={p.name} className={f.check}>
-                      <input
-                        type="checkbox"
-                        checked={strategy.params?.[p.name] === true}
-                        onChange={(event) => {
-                          edit({
-                            ...strategy,
-                            params: { ...strategy.params, [p.name]: event.target.checked },
-                          });
-                        }}
-                      />
-                      {p.label}
-                    </label>
-                  ) : (
-                    <NumberField
-                      key={p.name}
-                      label={p.label}
-                      value={Number(strategy.params?.[p.name] ?? p.default)}
-                      min={p.min ?? -1e12}
-                      max={p.max ?? 1e12}
-                      step={p.type === 'int' ? 1 : 0.1}
-                      onCommit={(v) => {
-                        const value = p.type === 'int' ? Math.round(v) : v;
-                        edit({ ...strategy, params: { ...strategy.params, [p.name]: value } });
-                      }}
-                    />
-                  ),
-                )}
-              </div>
-            )}
-            {profile !== undefined && (
-              <div className={f.settings}>
-                <NumberField
-                  label={`Trades a ${profile.capPeriod} at most`}
-                  value={maxTrades}
-                  min={1}
-                  max={10_000}
-                  step={1}
-                  onCommit={(v) => {
-                    edit({ ...strategy, max_trades: Math.round(v) });
-                  }}
-                />
-              </div>
-            )}
-            <SizingEditor strategy={strategy} currency={currency} onChange={edit} />
-          </>
-        )}
-      </div>
+            </InfoPopover>
+          )}
+        </div>
+        {profile !== undefined && <p className={`${f.note} ${f.section}`}>{profile.description}</p>}
 
-      {strategy !== undefined && (
+        <StrategyAssistant onUse={takeFromClaude} />
+
         <div className={f.section}>
-          <div className={styles.actions}>
-            <Button
-              size="sm"
-              aria-pressed={show}
-              onClick={() => {
-                setShow(!show);
+          <label className={f.field}>
+            Strategy
+            <select
+              className={styles.choose}
+              value={current === null ? '' : `${current.source}:${current.name}`}
+              onChange={(event) => {
+                onChoose(event.target.value);
               }}
             >
-              {show ? 'Hide signals' : 'Show signals on the chart'}
-            </Button>
-          </div>
-          {show && !onDecision && decision !== undefined && (
-            <p className={f.note}>
-              Signals are computed on the {profile?.decisionIntervals.join(' or ')} bars of this
-              profile.{' '}
-              <Button
-                size="sm"
-                onClick={() => {
-                  setChartInterval(decision);
-                }}
-              >
-                Switch the chart to {decision}
-              </Button>
-            </p>
-          )}
-          {show && result.isError && (
-            <p className={styles.error} role="alert">
-              {errorText(result.error)}
-            </p>
-          )}
-          {show && result.isFetching && result.data === undefined && (
-            <p className={f.note} role="status">
-              Computing the signals…
-            </p>
-          )}
-          {show && onDecision && result.data !== undefined && (
-            <>
-              <table className={f.table} aria-label="Signals">
-                <tbody>
-                  {ROWS.map((row) => (
-                    <tr key={row.kind}>
-                      <th scope="row">
-                        <span className={styles.glyph} style={{ color: row.color }} aria-hidden>
-                          {row.glyph}
-                        </span>
-                        {row.label}
-                      </th>
-                      <td>{result.data.times[row.kind].length}</td>
-                    </tr>
+              <option value="">Choose…</option>
+              {current?.source === 'claude' && (
+                <option value={`claude:${current.name}`}>From Claude: {current.name}</option>
+              )}
+              <optgroup label="New">
+                <option value="new:rules">New rules strategy</option>
+              </optgroup>
+              {(
+                [
+                  ['Models', saved.filter((s) => s.model)],
+                  ['My strategies', saved.filter((s) => !s.model)],
+                ] as const
+              ).map(
+                ([group, items]) =>
+                  items.length > 0 && (
+                    <optgroup key={group} label={group}>
+                      {items.map((s) => (
+                        <option key={s.name} value={`saved:${s.name}`}>
+                          {s.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ),
+              )}
+              {examples.length > 0 && (
+                <optgroup label="Examples">
+                  {examples.map((e) => (
+                    <option key={e.name} value={`example:${e.name}`}>
+                      {e.name}
+                    </option>
                   ))}
-                </tbody>
-              </table>
-              <p className={f.note}>
-                Over {result.data.bars} {result.data.interval} bars, from past bars only. A signal
-                fills at the next open, under the cap.
-              </p>
+                </optgroup>
+              )}
+              {files.length > 0 && (
+                <optgroup label="Python files">
+                  {files.map((p) => (
+                    <option key={p.module} value={`python:${p.module}`}>
+                      {p.module}.py
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+            </select>
+          </label>
+          {current !== null && unsaved(current) && (
+            <Badge tone="warning" className={styles.unsaved}>
+              Unsaved changes
+            </Badge>
+          )}
+          {catalog.isError && <p className={styles.error}>{errorText(catalog.error)}</p>}
+          {strategy === undefined ? (
+            <p className={f.note}>Choose a strategy to see where it would enter and leave.</p>
+          ) : (
+            <>
+              {strategy.description !== '' && (
+                <p className={f.note}>{datesIn(strategy.description)}</p>
+              )}
+              {strategy.kind === 'rules' ? (
+                <>
+                  {editing && profile !== undefined ? (
+                    <StrategyEditor strategy={strategy} profile={profile} onChange={edit} />
+                  ) : (
+                    <StrategyRules strategy={strategy} />
+                  )}
+                  <button
+                    type="button"
+                    className={styles.link}
+                    aria-pressed={editing}
+                    onClick={() => {
+                      setEditing(!editing);
+                    }}
+                  >
+                    {editing ? 'Done editing' : 'Edit rules'}
+                  </button>
+                </>
+              ) : file?.error ? (
+                <p className={styles.error} role="alert">
+                  {file.error}
+                </p>
+              ) : (
+                <div className={f.settings}>
+                  {file?.params.map((p) =>
+                    p.type === 'bool' ? (
+                      <label key={p.name} className={f.check}>
+                        <input
+                          type="checkbox"
+                          checked={strategy.params?.[p.name] === true}
+                          onChange={(event) => {
+                            edit({
+                              ...strategy,
+                              params: { ...strategy.params, [p.name]: event.target.checked },
+                            });
+                          }}
+                        />
+                        {p.label}
+                      </label>
+                    ) : (
+                      <NumberField
+                        key={p.name}
+                        label={p.label}
+                        value={Number(strategy.params?.[p.name] ?? p.default)}
+                        min={p.min ?? -1e12}
+                        max={p.max ?? 1e12}
+                        step={p.type === 'int' ? 1 : 0.1}
+                        onCommit={(v) => {
+                          const value = p.type === 'int' ? Math.round(v) : v;
+                          edit({ ...strategy, params: { ...strategy.params, [p.name]: value } });
+                        }}
+                      />
+                    ),
+                  )}
+                </div>
+              )}
+              {profile !== undefined && (
+                <div className={f.settings}>
+                  <NumberField
+                    label={`Trades a ${profile.capPeriod} at most`}
+                    value={maxTrades}
+                    min={1}
+                    max={10_000}
+                    step={1}
+                    onCommit={(v) => {
+                      edit({ ...strategy, max_trades: Math.round(v) });
+                    }}
+                  />
+                </div>
+              )}
+              <SizingEditor strategy={strategy} currency={currency} onChange={edit} />
             </>
           )}
         </div>
-      )}
 
-      {strategy !== undefined && <StrategyBacktest strategy={strategy} />}
-      {strategy !== undefined && <StrategyEvaluate strategy={strategy} />}
-      {strategy !== undefined && <StrategyWatchlist strategy={strategy} />}
-
-      {strategy !== undefined && (
-        <div className={f.section}>
-          <div className={styles.actions}>
-            <label className={`${f.field} ${f.textField}`}>
-              Name
-              <input
-                value={name}
-                maxLength={60}
-                onChange={(event) => {
-                  setName(event.target.value);
-                }}
-              />
-            </label>
-            <Button size="sm" onClick={save}>
-              Save strategy
-            </Button>
-            {current?.source === 'saved' && (
+        {strategy !== undefined && (
+          <div className={f.section}>
+            <div className={styles.actions}>
               <Button
-                variant="danger"
                 size="sm"
+                aria-pressed={show}
                 onClick={() => {
-                  setDeleting(true);
+                  setShow(!show);
                 }}
               >
-                Delete
+                {show ? 'Hide signals' : 'Show signals on the chart'}
               </Button>
+            </div>
+            {show && !onDecision && decision !== undefined && (
+              <p className={f.note}>
+                Signals are computed on the {profile?.decisionIntervals.join(' or ')} bars of this
+                profile.{' '}
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setChartInterval(decision);
+                  }}
+                >
+                  Switch the chart to {decision}
+                </Button>
+              </p>
+            )}
+            {show && result.isError && (
+              <p className={styles.error} role="alert">
+                {errorText(result.error)}
+              </p>
+            )}
+            {show && result.isFetching && result.data === undefined && (
+              <p className={f.note} role="status">
+                Computing the signals…
+              </p>
+            )}
+            {show && onDecision && result.data !== undefined && (
+              <>
+                <table className={f.table} aria-label="Signals">
+                  <tbody>
+                    {ROWS.map((row) => (
+                      <tr key={row.kind}>
+                        <th scope="row">
+                          <span className={styles.glyph} style={{ color: row.color }} aria-hidden>
+                            {row.glyph}
+                          </span>
+                          {row.label}
+                        </th>
+                        <td>{result.data.times[row.kind].length}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className={f.note}>
+                  Over {result.data.bars} {result.data.interval} bars, from past bars only. A signal
+                  fills at the next open, under the cap.
+                </p>
+              </>
             )}
           </div>
-        </div>
-      )}
-      {message !== null && (
-        <p className={`${f.note} ${f.section}`} role="status">
-          {message}
-        </p>
-      )}
+        )}
+
+        {strategy !== undefined && (
+          <div className={f.section}>
+            <div className={styles.actions}>
+              <label className={`${f.field} ${f.textField}`}>
+                Name
+                <input
+                  value={name}
+                  maxLength={60}
+                  onChange={(event) => {
+                    setName(event.target.value);
+                  }}
+                />
+              </label>
+              <Button size="sm" onClick={save}>
+                Save strategy
+              </Button>
+              {current?.source === 'saved' && (
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={() => {
+                    setDeleting(true);
+                  }}
+                >
+                  Delete
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+        {message !== null && (
+          <p className={`${f.note} ${f.section}`} role="status">
+            {message}
+          </p>
+        )}
+      </StrategySection>
+
+      <StrategySection id="backtest">
+        {strategy === undefined ? needsStrategy : <StrategyBacktest strategy={strategy} />}
+        <SavedResearch />
+      </StrategySection>
+
+      <StrategySection id="evaluate">
+        {strategy === undefined ? (
+          needsStrategy
+        ) : (
+          <>
+            <StrategyEvaluate strategy={strategy} />
+            <StrategyWatchlist strategy={strategy} />
+          </>
+        )}
+      </StrategySection>
+
+      <StrategySection id="leaderboard" actions={<LeaderboardMethod />}>
+        <Leaderboard />
+      </StrategySection>
+
+      <StrategySection id="ideas">
+        <ResearchArea
+          onUse={(strategy, from, run, note) => {
+            takeFromClaude(strategy, from, run, note);
+            setShow(true); // an idea's signals on the chart
+          }}
+        />
+      </StrategySection>
+
+      <p className={`${f.note} ${f.section}`}>Paper research only, not investment advice.</p>
       {deleting && current !== null && (
         <ConfirmDialog
           title={`Delete the strategy “${current.name}”?`}
@@ -499,15 +551,6 @@ export function StrategyPanel() {
           }}
         />
       )}
-      <ResearchArea
-        onUse={(strategy, from, run, note) => {
-          takeFromClaude(strategy, from, run, note);
-          setShow(true); // an idea's signals on the chart
-        }}
-      />
-      <Leaderboard />
-      <SavedResearch />
-      <p className={`${f.note} ${f.section}`}>Paper research only, not investment advice.</p>
     </div>
   );
 }

@@ -39,8 +39,10 @@ export function StrategyWatchlist({ strategy }: { strategy: Strategy }) {
     void client.resetQueries({ queryKey: postedKey(path, query), exact: true });
 
   return (
-    <section className={f.section} aria-label="Watchlist">
-      <h3 className={f.heading}>Watchlist</h3>
+    <section className={f.section} aria-labelledby="strategy-watchlist">
+      <h3 id="strategy-watchlist" className={f.heading}>
+        Across the watchlist
+      </h3>
       <p className={f.note}>
         {watchlist === undefined
           ? 'No watchlist open.'

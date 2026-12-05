@@ -490,11 +490,11 @@ describe('LeaderboardClaude', () => {
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: 'Ask Claude for families' })).toBeNull();
     });
-    expect(screen.queryByText(/collect-intraday/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'backfill them first' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('radio', { name: 'Day' }));
-    expect(
-      await screen.findByText(/collect-intraday.ps1 -Backfill 2016-01-01/),
-    ).toBeInTheDocument();
+    // A link to the guide's backfill, not a script's command line (UX8, V-16).
+    expect(await screen.findByRole('link', { name: 'backfill them first' })).toBeInTheDocument();
+    expect(screen.queryByText(/collect-intraday/)).not.toBeInTheDocument();
   });
 });
 

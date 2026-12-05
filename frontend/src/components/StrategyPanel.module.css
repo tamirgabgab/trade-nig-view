@@ -209,3 +209,21 @@ input.wideInput {
   width: 100%;
   min-width: 0;
 }
+
+/* The profile picker and its "i" on one line (UX8). */
+.profileRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-right: var(--space-3);
+}
+
+.profileRow > .profiles {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-right: 0;
+}
+
+.unsaved {
+  margin-top: var(--space-1);
+}

@@ -153,7 +153,7 @@ describe('the Watchlist section and its tabs', () => {
     stubApi({});
     const user = userEvent.setup();
     renderWithQuery(<StrategyWatchlist strategy={STRATEGY} />);
-    const section = screen.getByRole('region', { name: 'Watchlist' });
+    const section = screen.getByRole('region', { name: 'Across the watchlist' });
     expect(await within(section).findByText(/^Default: 4 symbols\./)).toBeInTheDocument();
     const target = within(section).getByLabelText('Risk parity: volatility % a year');
     await user.clear(target);
@@ -354,7 +354,7 @@ describe('the Watchlist section and its tabs', () => {
         <BacktestPanel />
       </>,
     );
-    const section = screen.getByRole('region', { name: 'Watchlist' });
+    const section = screen.getByRole('region', { name: 'Across the watchlist' });
     await within(section).findByText(/^Default: 4 symbols\./);
     await user.click(within(section).getByRole('button', { name: 'Screen' }));
     const table = await screen.findByRole('table', { name: 'Screener' });

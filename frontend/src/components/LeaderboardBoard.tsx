@@ -125,9 +125,13 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
           .map((fam) => `${fam.name} (${String(fam.points)} points)`)
           .join(', ')}
         : each long only, and long and short{config.short_only && ', and short only'}.
-        {(profile === 'day' || profile === 'swing') &&
-          " Day and Swing read Alpaca's 5-minute and hourly bars: on your machine, first run " +
-            '.\\scripts\\collect-intraday.ps1 -Backfill 2016-01-01 and the symbols.'}
+        {(profile === 'day' || profile === 'swing') && (
+          <>
+            {' '}
+            Day and Swing read 5-minute and hourly bars:{' '}
+            <LearnLink target="guide-data#the-backfill">backfill them first</LearnLink>.
+          </>
+        )}
       </p>
       <LeaderboardClaude profile={profile} families={data.families} running={running} />
       <label className={styles.stack}>
@@ -272,15 +276,6 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
           Defaults
         </Button>
       </div>
-      <p className={f.note}>
-        Each family walks forward on these symbols together: each window&apos;s numbers with the
-        best median in-sample Sharpe trade them all through the next. Ranked by median Deflated
-        Sharpe, deflated by every configuration of every family tried on each symbol; 30
-        out-of-sample trades needed (a close at a window&apos;s end does not count). Holdout: the
-        last 30% of the span, run only for the top row and rows you save. Paper research only, not
-        investment advice.{' '}
-        <LearnLink target="backtesting-honestly#overfitting">Why so strict</LearnLink>
-      </p>
       {run !== null && <LeaderboardStatus run={run} />}
       {data.running && data.running !== profile && (
         <p className={f.note} role="status">

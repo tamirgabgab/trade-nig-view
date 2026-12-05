@@ -8,7 +8,7 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { ClaudeOptions } from './ClaudeOptions.tsx';
 import { usageText } from './claudeUsage.ts';
-import { costsText } from './strategyText.ts';
+import { LearnLink } from './LearnLink.tsx';
 import f from './ForecastPanel.module.css';
 import { IdeaCard, type UseIdea } from './IdeaCard.tsx';
 import styles from './StrategyPanel.module.css';
@@ -75,8 +75,7 @@ export function ResearchArea({ onUse }: { onUse: UseIdea }) {
 
   return (
     <div className={f.section}>
-      <h3 className={f.heading}>Research area</h3>
-      {/* Claude off: said once, at the top of the tab (UX3). */}
+      {/* Claude off: said once, under the tab's anchor menu (UX8). */}
       {info.data?.enabled === false ? null : (
         <>
           <label className={styles.stack}>
@@ -135,9 +134,9 @@ export function ResearchArea({ onUse }: { onUse: UseIdea }) {
             </Button>
           </div>
           <p className={f.note}>
-            On {symbol}, at {costsText(settings)} as in the backtest. Claude sees the results of the
-            first 70% of the bars only, and neither the symbol nor the dates; each idea is then
-            tested on the last 30% too. Every idea is saved and counted.
+            On {symbol}, at the backtest&apos;s costs. Claude sees the first 70% of the bars only;
+            each idea is then tested on the rest.{' '}
+            <LearnLink target="guide-strategies#ideas">How ideas are tested</LearnLink>
           </p>
         </>
       )}
@@ -160,6 +159,9 @@ export function ResearchArea({ onUse }: { onUse: UseIdea }) {
         <p className={styles.error} role="alert">
           {errorText(ideas.error)}
         </p>
+      )}
+      {ideas.data?.length === 0 && info.data?.enabled === false && (
+        <p className={f.note}>No ideas yet.</p>
       )}
       {(ideas.data ?? []).map((item) => (
         <IdeaCard key={item.id} item={item} onUse={onUse} />

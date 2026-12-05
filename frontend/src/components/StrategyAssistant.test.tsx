@@ -64,15 +64,12 @@ function answer(over: Partial<TranslateResult['translation']> = {}, history = 2)
 }
 
 describe('StrategyAssistant', () => {
-  it('says how to turn Claude on when there is no key', async () => {
+  it('shows nothing when there is no key (the tab says so once, UX8)', async () => {
     stubApi({ '/api/assistant': { body: { enabled: false, models: INFO.models } } });
-    renderWithQuery(<StrategyAssistant onUse={vi.fn()} />);
-    expect(await screen.findByText(/Claude is off/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'How to turn it on' })).toHaveAttribute(
-      'href',
-      '#guide-getting-started#keys',
-    );
-    expect(screen.queryByRole('button', { name: 'Translate' })).toBeNull();
+    const { container } = renderWithQuery(<StrategyAssistant onUse={vi.fn()} />);
+    await waitFor(() => {
+      expect(container).toBeEmptyDOMElement();
+    });
   });
 
   it('translates, takes the strategy and sends a correction in the same conversation', async () => {
