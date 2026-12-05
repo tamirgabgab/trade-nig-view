@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { dailyRows, freshStart, present, shown } from './fixtures.ts';
+import { dailyRows, freshStart, present, reload, shown } from './fixtures.ts';
 
 test.beforeEach(async ({ page }) => {
   await freshStart(page);
@@ -45,7 +45,7 @@ test('planner: deposits into AAPL give a row per deposit, the totals and the dat
   await expect(planner.getByRole('alert')).toContainText(`AAPL has no data before ${shown(first)}`);
   // The earlier run's results are gone: never an error above someone else's numbers.
   await expect(deposits).toBeHidden();
-  await page.reload();
+  await reload(page);
   await page.getByRole('button', { name: 'Planner', exact: true }).click();
   await expect(planner.getByLabel('Ticker 1')).toHaveValue('AAPL');
   await expect(planner.getByLabel('Deposit date 1', { exact: true })).toHaveValue('02/01/1990');
@@ -128,11 +128,13 @@ test('planner: an apartment with one fixed track, a saved purchase-tax table and
   await expect(home.getByRole('alert')).toContainText('The equity cannot exceed the price');
   await expect(cards).toBeHidden();
 
-  // The inputs and the saved table survive a reload; the market tab is still the first one.
-  await page.reload();
-  await page.getByRole('button', { name: 'Planner', exact: true }).click();
-  await expect(planner.getByRole('heading', { name: 'Planner: market account' })).toBeVisible();
-  await planner.getByRole('tab', { name: 'Apartment' }).click();
+  // The inputs and the saved table survive a reload, and the address keeps the tab (UX9).
+  await reload(page);
+  await expect(page).toHaveURL(/#\/planner\/apartment$/);
+  await expect(planner.getByRole('tab', { name: 'Apartment' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   await expect(table).toHaveValue('saved:Mine');
   await expect(home.getByLabel('Purchase tax bracket 1 rate %')).toHaveValue('5');
   await expect(home.getByLabel('Track 1 years')).toHaveValue('20');
@@ -437,7 +439,7 @@ test('planner: two options of their own, a saved scenario and a CSV file', async
   await home.getByRole('radio', { name: 'Option B' }).click();
   await expect(home.getByLabel('Price ₪')).toHaveValue('3000000');
   // It survives a reload: it is kept by the backend, not by the browser.
-  await page.reload();
+  await reload(page);
   await page.getByRole('button', { name: 'Planner', exact: true }).click();
   await planner.getByRole('tab', { name: 'Compare' }).click();
   await expect(
@@ -555,7 +557,7 @@ test('planner: withdrawals from a capital, on an assumed return and on the mix',
   await expect(bounds.getByRole('row')).toHaveCount(4);
   await expect(withdraw.getByRole('img', { name: /^Balance and monthly income/ })).toBeVisible();
   // The settings are kept: a reload shows the percent rule again.
-  await page.reload();
+  await reload(page);
   await page.getByRole('button', { name: 'Planner', exact: true }).click();
   await planner.getByRole('tab', { name: 'Withdraw' }).click();
   await expect(withdraw.getByLabel('Withdrawal rule')).toHaveValue('percent');
@@ -743,7 +745,8 @@ test('planner: the charts draw their text at its own size in the narrow column a
   await compare.getByRole('button', { name: 'Compare', exact: true }).click();
   const lead = compare.getByRole('img', { name: 'End value by exit month: Apartment and Market' });
   await expect(lead).toBeVisible();
-  // One SVG unit is one pixel: a 12 px label is 12 px, not shrunk with the chart (about 8 before).
+  // One SVG unit is one pixel: an axis label (the caption role, 11 px, UX10) is 11 px, not shrunk
+  // with the chart (about 8 before).
   const size = await lead
     .locator('text')
     .first()
@@ -752,7 +755,7 @@ test('planner: the charts draw their text at its own size in the narrow column a
       const scale = svg ? svg.getBoundingClientRect().width / svg.viewBox.baseVal.width : 0;
       return parseFloat(getComputedStyle(el).fontSize) * scale;
     });
-  expect(size).toBeGreaterThanOrEqual(11.5);
+  expect(size).toBeGreaterThanOrEqual(10.5);
 });
 
 test('planner: the employer’s stock is marked in the watchlist, and the salary’s tax is shown (ES2)', async ({

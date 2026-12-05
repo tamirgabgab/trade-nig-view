@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { freshStart } from './fixtures.ts';
+import { freshStart, reload } from './fixtures.ts';
 
 // Several charts at once (G9): the grid menu, the active chart, the sync and the saved layout.
 
@@ -154,7 +154,7 @@ test('a layout keeps the grid, every chart and the active one across a reload', 
   await page.evaluate(() => {
     localStorage.clear();
   });
-  await page.reload();
+  await reload(page);
   await expect(charts(page)).toHaveCount(2);
   await expect(legend(page, 1)).toContainText('Apple Inc. · 1D');
   await expect(legend(page, 2)).toContainText('Microsoft Corporation · 1D');

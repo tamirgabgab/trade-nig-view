@@ -4,7 +4,7 @@ import type { Board } from '../api/agents.ts';
 import type { Schemas } from '../api/client.ts';
 import { format } from '../components/formatNumber.ts';
 import styles from './Agents.module.css';
-import { money, unitsText } from './ticketText.ts';
+import { money, unitsNumber } from './ticketText.ts';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 
 type Weighting = Schemas['BoardPortfolio']['weighting'];
@@ -44,7 +44,7 @@ export function BoardPortfolio({ board }: { board: Board }) {
           <tr>
             <th scope="col">Symbol</th>
             <th scope="col">Weight</th>
-            <th scope="col">Amount</th>
+            <th scope="col">Amount ($)</th>
             <th scope="col">Units</th>
             <th scope="col">Cut by</th>
           </tr>
@@ -54,8 +54,8 @@ export function BoardPortfolio({ board }: { board: Board }) {
             <tr key={a.symbol}>
               <th scope="row">{a.symbol}</th>
               <td>{a.asked_pct != null ? format(a.asked_pct, 'percent') : 'no forecast'}</td>
-              <td>{money(a.amount)}</td>
-              <td>{a.units != null ? unitsText(a.units) : '—'}</td>
+              <td>{format(a.amount, 'money')}</td>
+              <td>{a.units != null ? unitsNumber(a.units) : '—'}</td>
               <td>{a.cut != null ? (CUTS[a.cut] ?? a.cut) : ''}</td>
             </tr>
           ))}

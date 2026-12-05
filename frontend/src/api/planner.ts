@@ -308,7 +308,7 @@ export function parseIncomeTax(body: unknown): IncomeTax {
 export const fetchIncomeTax = (request: IncomeTaxRequest) =>
   apiPost('/planner/income-tax', request, parseIncomeTax);
 
-/** POST /api/planner/equity-plan (ES3, ADR 0112): the ESPP's lots over history. */
+/** POST /api/planner/equity-plan (ES3, ADR 0113): the ESPP's lots over history. */
 export type EquityPlanRequest = Schemas['EquityPlanRequest'];
 export type EquityPlan = Schemas['EquityPlanResponse'];
 export type EquityLot = Schemas['EquityLotOut'];

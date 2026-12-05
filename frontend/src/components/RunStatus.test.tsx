@@ -22,7 +22,7 @@ const run = (here: boolean) => ({
 describe('RunStatus (UX6)', () => {
   beforeEach(() => {
     useJobStore.setState({ runs: [] });
-    useUiStore.setState({ toast: null, view: 'chart', pageGo: null });
+    useUiStore.setState({ toast: null, view: 'chart', pageTabs: {} });
     stubApi({
       '/api/leaderboard/position': () =>
         jsonResponse({ families: [], run: null, running: null, saved: [], sectors: [] }),
@@ -40,7 +40,7 @@ describe('RunStatus (UX6)', () => {
     await userEvent.setup().click(chip);
     expect(useUiStore.getState()).toMatchObject({
       view: 'planner',
-      pageGo: { view: 'planner', tab: 'compare' },
+      pageTabs: { planner: 'compare' },
     });
   });
 

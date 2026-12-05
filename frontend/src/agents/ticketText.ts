@@ -46,10 +46,12 @@ export const shekels = (value: number, sign = false) =>
 /** Whole units for a stock (no fraction), else a crypto's quantity to 4 significant digits (UX4:
  *  0.012345 → "0.01235 units"). */
 export function unitsText(units: number): string {
-  return Number.isInteger(units)
-    ? `${format(units, 'count')} shares`
-    : `${format(units, 'quantity', { crypto: true })} units`;
+  return `${unitsNumber(units)} ${Number.isInteger(units) ? 'shares' : 'units'}`;
 }
+
+/** The number alone, for a table column whose header names the unit (UX10). */
+export const unitsNumber = (units: number) =>
+  Number.isInteger(units) ? format(units, 'count') : format(units, 'quantity', { crypto: true });
 
 /** A ticket's action as a badge's tone (UX3): buy up, sell short and close down. */
 export const actionTone = (action: Ticket['action']): 'up' | 'down' | 'neutral' =>
@@ -98,7 +100,7 @@ export function keyLine(t: Ticket): string {
   const order = t.order;
   if (order === null) return t.symbol;
   const verb = t.side === 1 ? 'buy' : 'sell short';
-  const units = t.size ? `${unitsText(t.size.units).replace(/ (shares|units)$/, '')} ` : '';
+  const units = t.size ? `${unitsNumber(t.size.units)} ` : '';
   const entry = `${verb} ${units}${t.symbol} ${priceText(order, t.side)}`;
   return t.action === 'reverse'
     ? `Close ${held} at the next open, then ${entry}`

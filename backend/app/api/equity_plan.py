@@ -1,4 +1,4 @@
-"""``/api/planner/equity-plan`` - the Planner's Equity tab (ES3, ADR 0112): the employer's ESPP
+"""``/api/planner/equity-plan`` - the Planner's Equity tab (ES3, ADR 0113): the employer's ESPP
 over history, as lots taxed a year over all of them (``app.planner.equity_lots``), on the
 stock's daily bars (split-adjusted, no dividends), the Bank of Israel's dollar and an index."""
 

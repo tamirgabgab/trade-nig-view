@@ -30,7 +30,7 @@
   overflow: hidden;
   flex: 1;
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -62,14 +62,14 @@
 
 .price {
   color: var(--color-text-strong);
-  font-size: 22px;
+  font-size: var(--text-display);
   font-weight: 600;
   line-height: 1.2;
 }
 
 .currency {
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .meta {
@@ -77,14 +77,14 @@
   justify-content: space-between;
   gap: var(--space-2);
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .range {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .rangeHead {

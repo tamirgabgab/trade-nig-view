@@ -233,6 +233,7 @@ dialog says under the table. `Esc` also cancels a drawing in progress.
 | Every view | `Ctrl+K` | Open the command palette (symbols, indicators, actions) |
 | Every view | `?` | Show keyboard shortcuts |
 | Every view | `Alt+Shift+1–5` | Go to Chart, Markets, Sectors, Planner or Agents |
+| Every view | `Alt+←` | Back: the place before, or close the open dialog |
 | Chart | `A–Z` | Search a symbol (start typing a ticker) |
 | Chart | `/` | Add an indicator |
 | Chart | `F` | Star the highlighted indicator (in the indicators list) |
@@ -248,6 +249,11 @@ dialog says under the table. `Esc` also cancels a drawing in progress.
 | Lists and menus | `↑` `↓` | Move the selection |
 | Lists and menus | `Enter` | Pick the selected item |
 | Lists and menus | `Tab` | Move to the next control |
+| Tabs | `←` `→` | The previous or next tab |
+| Tabs | `Home` `End` | The first or last tab |
+| Toolbars | `↑` `↓` | Move along the drawing toolbar or the sidebar's icons |
+| Toolbars | `Home` `End` | Their first or last button |
+| Toolbars | `→` | Open a drawing tool group's list |
 | Drawing | `Alt+T` | Trend line |
 | Drawing | `Alt+H` | Horizontal line |
 | Drawing | `Alt+V` | Vertical line |

@@ -17,7 +17,7 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-sans);
-  font-size: var(--font-size-md);
+  font-size: var(--text-body);
   line-height: 1.4;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
@@ -109,7 +109,7 @@ kbd {
   border: 1px solid var(--color-border-strong);
   border-radius: 3px;
   font-family: var(--font-mono);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .visually-hidden {
@@ -178,4 +178,14 @@ td[data-dir='up'] {
 
 td[data-dir='down'] {
   color: var(--color-down-text);
+}
+
+/* Sticky column headers (UX10): a table in a scrolling region keeps its header in view. The
+   header is painted with the surface under the table: a container on a surface sets
+   --table-head-bg. */
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--table-head-bg, var(--color-bg));
 }

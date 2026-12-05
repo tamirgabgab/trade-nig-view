@@ -65,6 +65,7 @@ export function IconButton({
       aria-pressed={pressed}
       aria-disabled={comingIn ? true : rest['aria-disabled']}
       tabIndex={comingIn ? -1 : rest.tabIndex}
+      data-soon={comingIn ? '' : undefined}
       aria-description={comingIn ? `Coming in ${comingIn}` : rest['aria-description']}
       aria-keyshortcuts={shortcut}
       onClick={comingIn ? undefined : onClick}

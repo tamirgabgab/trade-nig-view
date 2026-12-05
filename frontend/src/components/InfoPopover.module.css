@@ -16,7 +16,7 @@
   background: var(--color-surface-raised);
   box-shadow: var(--shadow-overlay);
   color: var(--color-text);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   font-weight: 400;
   text-align: left;
   white-space: normal;

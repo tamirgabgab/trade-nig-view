@@ -70,7 +70,7 @@
   gap: var(--space-1);
   min-width: 0;
   color: var(--color-warning);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .errorText {
@@ -82,7 +82,7 @@
 
 .note {
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 /* The legend ignores the pointer (the chart below stays draggable); only the actions take it. */

@@ -53,7 +53,7 @@
 
 .layoutName {
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   padding: 0 var(--space-2);
 }
 

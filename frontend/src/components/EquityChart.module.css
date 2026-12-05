@@ -15,7 +15,7 @@
   justify-content: space-between;
   min-height: 22px;
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .scale {
@@ -61,7 +61,7 @@
 .date,
 .splitLabel {
   fill: var(--color-text-muted);
-  font-size: 12px;
+  font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
 }
 
@@ -71,6 +71,10 @@
 
 .end {
   text-anchor: end;
+}
+
+.middle {
+  text-anchor: middle;
 }
 
 .strategy {

@@ -33,6 +33,7 @@ import { LazyBoundary } from './LazyBoundary.tsx';
 import styles from './RightSidebar.module.css';
 import { NARROW_QUERY, useMediaQuery } from './useMediaQuery.ts';
 import { usePresence } from './usePresence.ts';
+import { useRovingToolbar } from './useRovingToolbar.ts';
 import { ForecastPanel } from './ForecastPanel.tsx';
 import { StatisticsPanel } from './StatisticsPanel.tsx';
 import { SymbolCard } from './SymbolCard.tsx';
@@ -176,6 +177,9 @@ export function RightSidebar({ className }: RightSidebarProps) {
   const panel = usePresence(open ? tab : null);
   const shownTab = TABS.find((t) => t.tab === panel.shown);
   const asideRef = useRef<HTMLElement>(null);
+  // One Tab stop; ↑/↓ move along the rail (UX9).
+  const railRef = useRef<HTMLDivElement>(null);
+  useRovingToolbar(railRef);
   const panelWidth = usePanelWidthStore((s) => s.sidebar);
 
   // Floating: Esc or a click outside the sidebar closes it.
@@ -206,6 +210,7 @@ export function RightSidebar({ className }: RightSidebarProps) {
     >
       {panel.shown !== null && (
         <section
+          id="side-panel"
           className={[styles.panel, narrow ? styles.floating : ''].join(' ')}
           // A width dragged on a larger screen still leaves the chart 360 px on a smaller one.
           style={{
@@ -252,6 +257,8 @@ export function RightSidebar({ className }: RightSidebarProps) {
         </section>
       )}
       <div
+        ref={railRef}
+        id="sidebar-rail"
         className={styles.widgetBar}
         role="toolbar"
         aria-label="Sidebar widgets"

@@ -20,7 +20,8 @@ import { EquityChart } from '../components/EquityChart.tsx';
 import { formatBarTime } from '../components/formatClock.ts';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import research from '../research/Research.module.css';
-import settingsCss from '../components/SettingsDialog.module.css';
+import { tabPanel } from '../components/tabPanel.ts';
+import { Tabs } from '../components/Tabs.tsx';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -29,7 +30,7 @@ import { EvaluationTab } from './EvaluationTab.tsx';
 import { ReconciliationTab } from './ReconciliationTab.tsx';
 import { RiskCard } from './RiskCard.tsx';
 import { SampleMarks } from './SampleMarks.tsx';
-import { barDay, money, ORDER_KINDS, price, signedPercent, unitsText } from './ticketText.ts';
+import { barDay, money, ORDER_KINDS, price, signedPercent, unitsNumber } from './ticketText.ts';
 import { Button } from '../components/Button.tsx';
 import { Kpi } from '../components/Kpi.tsx';
 import { direction } from '../components/formatNumber.ts';
@@ -219,24 +220,17 @@ export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () 
       )}
       {started && (
         <>
-          <div className={settingsCss.tabs} role="tablist" aria-label="Agent">
-            {tabs.map(([id, name]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                id={`agent-tab-${id}`}
-                aria-selected={tab === id}
-                className={settingsCss.tab}
-                onClick={() => {
-                  setTab(id);
-                }}
-              >
-                {id === 'reconciliation' ? reconciliation : id === 'evaluation' ? evaluation : name}
-              </button>
-            ))}
-          </div>
-          <div role="tabpanel" aria-labelledby={`agent-tab-${tab}`} className={styles.tabPanel}>
+          <Tabs
+            id="agent"
+            label="Agent"
+            tabs={tabs.map(([id, name]) => [
+              id,
+              id === 'reconciliation' ? reconciliation : id === 'evaluation' ? evaluation : name,
+            ])}
+            value={tab}
+            onChange={setTab}
+          />
+          <div {...tabPanel('agent', tab)} className={styles.tabPanel}>
             {tab === 'positions' &&
               (r && r.positions.length > 0 ? (
                 <table className={styles.table}>
@@ -256,7 +250,7 @@ export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () 
                       <tr key={`${p.strategy} ${p.symbol}`}>
                         <th scope="row">{p.symbol}</th>
                         <td>{p.side}</td>
-                        <td>{unitsText(p.units)}</td>
+                        <td>{unitsNumber(p.units)}</td>
                         <td>{when(p.entry_time)}</td>
                         <td>{price(p.entry_price)}</td>
                         <td>{price(p.price)}</td>
@@ -328,7 +322,7 @@ export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () 
                       <td>{row.kind}</td>
                       <td>{row.symbol ?? ''}</td>
                       <td>{row.action ?? ''}</td>
-                      <td>{row.units != null && row.units !== 0 ? unitsText(row.units) : ''}</td>
+                      <td>{row.units != null && row.units !== 0 ? unitsNumber(row.units) : ''}</td>
                       <td>{row.price != null ? price(row.price) : ''}</td>
                     </tr>
                   ))}

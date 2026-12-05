@@ -29,7 +29,9 @@ and the command palette still work.
 
 - **Chart, Markets, Sectors, Planner, Agents:** switch the view (Alt+Shift+1 to 5 from any view). Every view
   keeps its state while you are elsewhere: its tab, its profile, a run's results; a view's data is fetched again
-  on return when it is old. A reload opens the chart. Each view but the chart opens on its header: its title, its
+  on return when it is old. The address names the place (`#/agents/accounts/long_term`: the view, its tab and,
+  in Agents, the profile), so a reload and Back keep it, and the address can be bookmarked; Back closes an open
+  dialog or Agents panel first. Each view but the chart opens on its header: its title, its
   tabs, its `?`. Below 1440 px the chart's **Indicators** and **Replay** show their icons only, and **Undo**,
   **Redo** and the theme button leave the bar (Ctrl+Z, Ctrl+Y, Settings and the palette keep them). Only the chart has the symbol-to-layout part of the toolbar. Agents shows each profile's
   recommendations, written as orders from its saved model, its live paper account, and the paper agents.
@@ -218,6 +220,8 @@ bottom bar's right end (ADR 0101). Its `?` opens this section.
 - **The tool groups** have a main button, which draws with the group's last tool, and a small arrow (**... : all
   tools**) that lists them all. A second click on the active tool turns it off. A finished drawing hands back to
   the cursor unless **Stay in drawing mode** is on.
+- **From the keyboard:** the toolbar is one `Tab` stop; `↑` `↓` move along it, `Home` and `End` go to its first and
+  last button, and `→` opens a tool group's list. The sidebar's icons work the same way.
   - **Trend line tools:** **Trend line** (`Alt+T`, two points), **Ray** (from the first point through the second,
     on to the edge), **Extended line** (both ways), **Horizontal line** (`Alt+H`), **Horizontal ray**,
     **Vertical line** (`Alt+V`), **Parallel channel** (three points).

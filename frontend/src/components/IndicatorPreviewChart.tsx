@@ -54,10 +54,14 @@ export function IndicatorPreviewChart({ spec }: { spec: IndicatorInfo }) {
     return <p className={styles.previewNote}>Could not draw the preview.</p>;
   }
   if (query.data?.id !== spec.id) {
+    // A skeleton of the chart's height (UX10), so the inputs under it do not jump.
     return (
-      <p className={`${styles.previewNote} ${styles.previewLoading}`} role="status">
-        Drawing the preview…
-      </p>
+      <div className={styles.previewLoading} role="status">
+        <span className="visually-hidden">Drawing the preview…</span>
+        {Array.from({ length: 24 }, (_, i) => (
+          <span key={i} aria-hidden="true" style={{ height: `${String(30 + ((i * 37) % 45))}%` }} />
+        ))}
+      </div>
     );
   }
   const { overlays, pane } = chartLines(

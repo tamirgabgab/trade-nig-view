@@ -8,6 +8,8 @@ import { AppearanceSettings } from './AppearanceSettings.tsx';
 import { DataSettings } from './DataSettings.tsx';
 import panel from './IndicatorSettingsPanel.module.css';
 import { ModalShell } from './ModalShell.tsx';
+import { tabPanel } from './tabPanel.ts';
+import { Tabs } from './Tabs.tsx';
 import styles from './SettingsDialog.module.css';
 import { usePresence } from './usePresence.ts';
 import { Button } from './Button.tsx';
@@ -59,30 +61,8 @@ export function SettingsDialog() {
         closeModal('settings');
       }}
     >
-      <div className={styles.tabs} role="tablist" aria-label="Settings sections">
-        {TABS.map(([id, name]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            id={`settings-tab-${id}`}
-            aria-selected={tab === id}
-            aria-controls="settings-panel"
-            className={styles.tab}
-            onClick={() => {
-              setTab(id);
-            }}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-      <div
-        className={styles.body}
-        id="settings-panel"
-        role="tabpanel"
-        aria-labelledby={`settings-tab-${tab}`}
-      >
+      <Tabs id="settings" label="Settings sections" tabs={TABS} value={tab} onChange={setTab} />
+      <div className={styles.body} {...tabPanel('settings', tab)}>
         {tab === 'appearance' ? (
           <AppearanceSettings />
         ) : tab === 'data' ? (

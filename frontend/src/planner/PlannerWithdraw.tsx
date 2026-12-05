@@ -206,7 +206,13 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
     : `option ${slot.toUpperCase()}’s mix (the one on screen)`;
 
   return (
-    <div className={styles.page} role="tabpanel" aria-label="Withdraw" hidden={hidden}>
+    <div
+      className={styles.page}
+      role="tabpanel"
+      id="planner-panel-withdraw"
+      aria-labelledby="planner-tab-withdraw"
+      hidden={hidden}
+    >
       <form
         id="planner-withdraw"
         className={styles.form}

@@ -9,6 +9,7 @@
   width: min(300px, 100%);
   border-left: 1px solid var(--color-border-strong);
   background: var(--color-surface);
+  --table-head-bg: var(--color-surface);
   box-shadow: var(--shadow-panel);
   animation: panel-in var(--duration-base) var(--ease-out);
 }
@@ -34,7 +35,7 @@
   overflow: hidden;
   margin: 0;
   color: var(--color-text-strong);
-  font-size: var(--font-size-xl);
+  font-size: var(--text-title);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -68,7 +69,7 @@
 .section {
   margin: var(--space-4) 0 var(--space-2);
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -103,7 +104,7 @@
   grid-column: 1 / -1;
   margin: 0;
   color: var(--color-down-text);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .check {
@@ -188,5 +189,5 @@
 .note {
   margin: var(--space-1) 0 0;
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }

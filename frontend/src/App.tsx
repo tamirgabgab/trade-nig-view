@@ -27,6 +27,7 @@ import { LearnIndexDialog } from './components/LearnIndexDialog.tsx';
 import { RightSidebar } from './components/RightSidebar.tsx';
 import { SettingsDialog } from './components/SettingsDialog.tsx';
 import { ShortcutsDialog } from './components/ShortcutsDialog.tsx';
+import { SkipLinks } from './components/SkipLinks.tsx';
 import { SymbolSearchDialog } from './components/SymbolSearchDialog.tsx';
 import { SyntheticSymbolDialog } from './components/SyntheticSymbolDialog.tsx';
 import { Toast } from './components/Toast.tsx';
@@ -35,6 +36,7 @@ import { useAppHotkeys } from './components/useAppHotkeys.ts';
 import { NARROW_QUERY, useMediaQuery } from './components/useMediaQuery.ts';
 import { usePresence } from './components/usePresence.ts';
 import { useLivePrices } from './components/useLivePrices.ts';
+import { startRouter } from './routes.ts';
 import { useEquitySweepStore } from './store/equitySweepStore.ts';
 import { recordHistory } from './store/historyStore.ts';
 import { PANEL_WIDTHS, usePanelWidthStore } from './store/panelWidthStore.ts';
@@ -117,6 +119,8 @@ export function App() {
   useEffect(() => startWorkspaceSync(), []);
   // The open layout is loaded from the backend, then saved after every change.
   useEffect(() => startLayoutSync(), []);
+  // The address follows the place, and Back and a reload keep it (UX9).
+  useEffect(() => startRouter(), []);
   return (
     <div
       className={[
@@ -135,6 +139,7 @@ export function App() {
           : undefined
       }
     >
+      <SkipLinks />
       <TopToolbar className={styles.top} />
       {/* Under a page: out of the Tab order and the accessibility tree while it is open. */}
       <div className={styles.contents} inert={view !== 'chart'}>

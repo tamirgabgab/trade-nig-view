@@ -23,6 +23,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
+  --table-head-bg: var(--color-surface);
 }
 
 .tile {
@@ -57,7 +58,7 @@
   justify-content: space-between;
   min-width: 0;
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .tileHead strong {
@@ -71,7 +72,7 @@
 .value {
   grid-column: 1 / -1;
   color: var(--color-text-strong);
-  font-size: var(--font-size-2xl);
+  font-size: var(--text-display);
   font-weight: 600;
   line-height: 1.2;
 }
@@ -84,7 +85,7 @@
   padding: 0 var(--space-3);
   border-top: 1px solid var(--color-border);
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .proxy strong {
@@ -161,14 +162,14 @@
 .title {
   margin: 0;
   color: var(--color-text-strong);
-  font-size: var(--font-size-xl);
+  font-size: var(--text-title);
   font-weight: 600;
 }
 
 .meta {
   margin: var(--space-2) 0 0;
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 /* A card's rows: a symbol, its name and a number or two. */
@@ -189,7 +190,7 @@
 
 .list thead th {
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .list th:first-child {
@@ -225,7 +226,7 @@
 
 .macro dt {
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .macro dd {
@@ -234,7 +235,7 @@
 
 .macroValue {
   color: var(--color-text-strong);
-  font-size: var(--font-size-xl);
+  font-size: var(--text-title);
   font-weight: 600;
 }
 
@@ -264,7 +265,7 @@
 /* The name, then the value read: one line each, so the charts of a row line up. */
 .macroHead {
   display: grid;
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .macroHead > * {
@@ -275,7 +276,7 @@
 
 .macroName {
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
 }
 
 .macroRead {
@@ -305,7 +306,7 @@
 
 .macroTick {
   fill: var(--color-text-muted);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-variant-numeric: tabular-nums;
 }
 

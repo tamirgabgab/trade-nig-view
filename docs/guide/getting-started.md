@@ -96,6 +96,11 @@ aligned, and wide enough for the whole value: money up to 1,000,000,000.
   searchable list of this guide's chapters, every indicator's page and the concept pages (warm-up, lag, backtesting
   honestly, ...). A pick opens it in the drawer on the right; links inside a page open other pages.
 - **The `?` buttons** in the header of a sidebar tab or a dialog open this guide at that tab's or dialog's section.
+- **Skip links:** the first `Tab` on a view shows **Skip to content** (past the toolbars to the chart or the page's
+  title) and, on the chart, **Skip to the side panel** (the open panel, else its icons).
+- **Links:** the address names the view, its tab and, in Agents, the profile (`#/sectors/relative-strength`,
+  `#/agents/accounts/long_term`): a bookmark or a reload opens that place, and Back walks through the views and tabs
+  you went to (a profile pick does not add a step). Back closes an open dialog or Agents panel first.
 - **Tooltips:** hold the pointer over any icon for its name and shortcut. `?` on the chart lists every keyboard
   shortcut, as does [Keyboard shortcuts](learn:guide-reference#keyboard-shortcuts).
 - When something does not work, see [Troubleshooting and FAQ](learn:guide-troubleshooting); the guide's terms are in

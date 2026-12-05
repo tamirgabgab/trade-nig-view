@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { freshStart } from './fixtures.ts';
+import { freshStart, reload } from './fixtures.ts';
 
 /** Synthetic symbols (K0): create from the symbol search, chart it at 1h, keep it in a watchlist
  *  across a reload, edit it from the legend, delete it from the watchlist. */
@@ -78,7 +78,7 @@ test('create, chart, keep, edit and delete a synthetic symbol', async ({ page })
       });
   // 1 px: the table was already that much wider than the panel before K0 (rounding).
   await expect.poll(overflow).toBeLessThanOrEqual(1);
-  await page.reload();
+  await reload(page);
   await expect(legend(page)).toContainText('E2E uptrend · 1D · Synthetic');
   await expect(row).toBeVisible();
 

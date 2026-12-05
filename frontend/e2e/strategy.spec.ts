@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-import { claudeOn, freshStart } from './fixtures.ts';
+import { claudeOn, freshStart, reload } from './fixtures.ts';
 
 /** A section of the Strategy tab, unfolded from its anchor (UX8: Evaluate, Leaderboard and Ideas
  *  are folded at first). */
@@ -73,7 +73,7 @@ test('Strategy tab: a profile, an example and a Python file, their signals, save
   await tab.getByRole('textbox', { name: 'Name' }).fill('My breakout');
   await tab.getByRole('button', { name: 'Save strategy' }).click();
   await expect(tab).toContainText('Saved as “My breakout”.');
-  await page.reload(); // the sidebar's tab is kept (UX8)
+  await reload(page); // the sidebar's tab is kept (UX8)
   await expect(
     page.getByRole('region', { name: 'Strategy' }).getByRole('option', { name: 'My breakout' }),
   ).toBeAttached();
@@ -118,7 +118,7 @@ test('C0: a calendar rule built in the editor, filled at its own open and close'
 
   // UX8: a reload keeps the unsaved rules and the run's results, and says so once.
   await expect(tab.getByText('Unsaved changes')).toBeVisible();
-  await page.reload();
+  await reload(page);
   await expect(page.getByRole('status').filter({ hasText: 'Draft restored' })).toBeVisible();
   await expect(tab.getByRole('group', { name: 'Long: exit when', exact: true })).toBeVisible(); // editor
   await expect(tab.getByText('Unsaved changes')).toBeVisible();
@@ -241,7 +241,7 @@ test('C2: research in depth on a backtest, explained, saved and reopened', async
   await tab.getByRole('textbox', { name: 'Research name' }).fill('MA cross research');
   await tab.getByRole('button', { name: 'Save research' }).click();
   await expect(tab).toContainText('Saved as “MA cross research”.');
-  await page.reload(); // the sidebar's tab is kept (UX8)
+  await reload(page); // the sidebar's tab is kept (UX8)
   const saved = page
     .getByRole('region', { name: 'Strategy' })
     .getByRole('combobox', { name: 'Saved research' });
@@ -403,7 +403,7 @@ test('B2: the results under the chart, the trades on it, by side and by month', 
   await expect(panel).toBeHidden();
   await tab.getByRole('button', { name: 'Open the results' }).click();
   await expect(panel).toBeVisible();
-  await page.reload(); // UX8: the run is kept and computed again, on the tab it was on
+  await reload(page); // UX8: the run is kept and computed again, on the tab it was on
   await expect(
     page.getByRole('region', { name: 'Results panel' }).getByRole('tab', { name: 'Calendar' }),
   ).toHaveAttribute('aria-selected', 'true');

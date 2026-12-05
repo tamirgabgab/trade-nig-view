@@ -5,7 +5,7 @@
 .title {
   margin: 0 0 var(--space-1);
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   font-weight: 400;
 }
 
@@ -48,7 +48,7 @@
 
 .symbol {
   max-width: 100%;
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   overflow: hidden;
   font-weight: 600;
   text-overflow: ellipsis;
@@ -56,6 +56,6 @@
 }
 
 .change {
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
 }

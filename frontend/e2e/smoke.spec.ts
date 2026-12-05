@@ -1,6 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { adjusted, dailyRows, freshStart, intradayColumn, present, price } from './fixtures.ts';
+import {
+  adjusted,
+  dailyRows,
+  freshStart,
+  intradayColumn,
+  present,
+  price,
+  reload,
+} from './fixtures.ts';
 
 const legend = (page: Page) => page.getByLabel('Price legend');
 const field = (page: Page, name: string) => legend(page).locator(`[data-field="${name}"]`);
@@ -42,7 +50,7 @@ test('symbol search, interval and log scale end to end', async ({ page }) => {
   await expect(log).toHaveAttribute('aria-pressed', 'true');
 
   // Settings survive a reload (localStorage).
-  await page.reload();
+  await reload(page);
   await expect(legend(page)).toContainText('NVIDIA Corporation · 1W · NASDAQ');
   await expect(page.getByRole('button', { name: 'Logarithmic scale' })).toHaveAttribute(
     'aria-pressed',
@@ -258,7 +266,7 @@ test('the side panel and the learn panel widen by a drag on their left edge, and
   await learn.focus();
   for (let i = 0; i < 4; i += 1) await page.keyboard.press('ArrowLeft');
   await expect(learn).toHaveAttribute('aria-valuenow', '676');
-  await page.reload();
+  await reload(page);
   await expect
     .poll(async () => (await panel.boundingBox())?.width ?? 0)
     .toBeCloseTo(before + 200, -1);
@@ -300,7 +308,7 @@ test('appearance: theme, accent, text size, chart backgrounds with an image, hea
   await expect(page.getByRole('button', { name: 'Remove image' })).toBeVisible();
   await page.keyboard.press('Escape');
 
-  await page.reload();
+  await reload(page);
   await expect(html).toHaveAttribute('data-theme', 'midnight');
   await expect(html).toHaveAttribute('data-accent', 'purple');
   await expect(backdrop).toHaveAttribute('data-backdrop', 'image');

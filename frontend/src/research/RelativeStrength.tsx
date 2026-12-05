@@ -55,7 +55,6 @@ export function RelativeStrength({
   const data = strength.data;
   const references = [market, ...groups.map((g) => g.benchmark)].filter((r) => r !== null);
   const last = data === undefined ? null : (data.rs.at(-1) ?? null);
-  const fitted = data === undefined ? null : (data.trend.at(-1) ?? null);
 
   return (
     <>
@@ -143,11 +142,11 @@ export function RelativeStrength({
             <p className={styles.note} role="status">
               {data.time.length === 0 || last === null
                 ? `${data.symbol} and ${data.benchmark} share no day in this range.`
-                : `${data.symbol} against ${data.benchmark} since ${datesIn(data.time[0] ?? '')}: ` +
-                  `${format(last, 'number')} (${signedPercent(last / 100 - 1)}). ` +
+                : // The numbers are in the chart's readout (UX10: once, not twice).
+                  `${data.symbol} against ${data.benchmark}: ` +
                   (data.direction === null
-                    ? `No trend yet: fewer than ${String(data.window)} sessions.`
-                    : `Over the last ${String(data.window)} sessions its fitted line is ${TREND_WORD[data.direction]} (${signedPercent(fitted)}).`)}
+                    ? `no trend yet, fewer than ${String(data.window)} sessions.`
+                    : `over the last ${String(data.window)} sessions its fitted line is ${TREND_WORD[data.direction]}.`)}
               {data.inDollars &&
                 ' Both are in US dollars: the result carries the exchange rate’s own move.'}
               {data.basis === 'price' &&

@@ -23,7 +23,7 @@ export const SALE_NAMES: readonly (readonly [EquitySale, string])[] = [
   ['keep', 'Kept (valued today)'],
 ];
 
-/** The ESPP's terms and how its lots are sold (ES3, ADR 0112). */
+/** The ESPP's terms and how its lots are sold (ES3, ADR 0113). */
 export interface EsppSettings {
   /** The first offering's start: its year and month (the 1st). */
   startYear: number;

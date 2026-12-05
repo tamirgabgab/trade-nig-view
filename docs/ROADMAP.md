@@ -802,8 +802,8 @@ no number moves.
 - [x] UX6 — From a model to an account: links after a save, empty states with a way on, the renames
 - [x] UX7 — The Planner: cards, errors that lead to the field, undo, Compare with saved scenarios
 - [x] UX8 — The Strategy workspace in sections; results and drafts kept across a reload (ADR 0110)
-- [ ] UX9 — Links and the keyboard: hash routes and Back, one Tabs component, skip links
-- [ ] UX10 — Type, tables and charts: type roles, sticky headers, units in headers
+- [x] UX9 — Links and the keyboard: hash routes and Back, one Tabs component, skip links
+- [x] UX10 — Type, tables and charts: type roles, sticky headers, units in headers
 - [ ] UX11 — Small screens and the chart grid (in: the user's answer before UX8)
 - ~~UX12 — A Strategies view~~ (out: the user's answer before UX8; the sections answer U-4 in the sidebar)
 - [ ] UX13 — The close: the guide against the new UI, every screenshot retaken, the demo
@@ -843,7 +843,7 @@ capital gain, everything work income on a sale before the trustee period).
   one parameter, a heatmap for two, the statistics, over the employer's stock (or its two stocks) (2026-12-05,
   ADR 0111)
 - [x] ES3 — ESPP: offerings, the lookback price, contributions, lots, the 102 and 3(i) tax, the sale rules; one lot
-  engine taxed a year over all the lots, which ES4's RSU joins (2026-12-05, ADR 0112)
+  engine taxed a year over all the lots, which ES4's RSU joins (2026-12-05, ADR 0113)
 - [ ] ES4 — RSU: grants, vesting, refreshers, lots, the 102 split, sell at vest against hold
 - [ ] ES5 — Worlds, the concentration risk, and the proceeds into the Market plan and Withdraw
 - [ ] ES6 — Learn pages, the guide and a review of the phase

@@ -11,14 +11,15 @@ import { EquityChart } from '../components/EquityChart.tsx';
 import { formatDay } from '../components/calendar.ts';
 import { formatBarTime } from '../components/formatClock.ts';
 import { direction, format } from '../components/formatNumber.ts';
-import settingsCss from '../components/SettingsDialog.module.css';
+import { tabPanel } from '../components/tabPanel.ts';
+import { Tabs } from '../components/Tabs.tsx';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
 import { EvaluationTab } from './EvaluationTab.tsx';
 import { ReconciliationTab } from './ReconciliationTab.tsx';
 import { RiskCard } from './RiskCard.tsx';
-import { barDay, ORDER_KINDS, price, shekels, signedPercent, unitsText } from './ticketText.ts';
+import { barDay, ORDER_KINDS, price, shekels, signedPercent, unitsNumber } from './ticketText.ts';
 import { Button } from '../components/Button.tsx';
 import { Badge } from '../components/Badge.tsx';
 import { Kpi } from '../components/Kpi.tsx';
@@ -230,24 +231,17 @@ export function AccountDetail({
         </>
       )}
       {v?.risk != null && <RiskCard risk={v.risk} when={when} />}
-      <div className={settingsCss.tabs} role="tablist" aria-label="Account">
-        {TABS.map(([id, name]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            id={`account-tab-${id}`}
-            aria-selected={tab === id}
-            className={settingsCss.tab}
-            onClick={() => {
-              setTab(id);
-            }}
-          >
-            {id === 'reconciliation' ? reconciliation : id === 'evaluation' ? evaluation : name}
-          </button>
-        ))}
-      </div>
-      <div role="tabpanel" aria-labelledby={`account-tab-${tab}`} className={styles.tabPanel}>
+      <Tabs
+        id="account"
+        label="Account"
+        tabs={TABS.map(([id, name]) => [
+          id,
+          id === 'reconciliation' ? reconciliation : id === 'evaluation' ? evaluation : name,
+        ])}
+        value={tab}
+        onChange={setTab}
+      />
+      <div {...tabPanel('account', tab)} className={styles.tabPanel}>
         {tab === 'positions' &&
           (v && v.positions.length > 0 ? (
             <table className={styles.table}>
@@ -267,7 +261,7 @@ export function AccountDetail({
                   <tr key={`${p.strategy} ${p.symbol}`}>
                     <th scope="row">{p.symbol}</th>
                     <td>{p.side}</td>
-                    <td>{unitsText(p.units)}</td>
+                    <td>{unitsNumber(p.units)}</td>
                     <td>{when(p.entry_time)}</td>
                     <td>{price(p.entry_price)}</td>
                     <td>{p.mark != null ? `${price(p.mark)} (provisional)` : price(p.price)}</td>
@@ -387,7 +381,7 @@ export function AccountDetail({
                   </td>
                   <td>{row.symbol ?? ''}</td>
                   <td>{row.action ?? ''}</td>
-                  <td>{row.units != null && row.units !== 0 ? unitsText(row.units) : ''}</td>
+                  <td>{row.units != null && row.units !== 0 ? unitsNumber(row.units) : ''}</td>
                   <td>{row.price != null ? price(row.price) : ''}</td>
                   <td>{row.wall ? formatBarTime(Date.parse(row.wall) / 1000, zone) : ''}</td>
                 </tr>

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
 import { removeModel, saveEdgeModel, SYMBOLS } from './agentModel.ts';
-import { freshStart, openDetails } from './fixtures.ts';
+import { freshStart, openDetails, reload } from './fixtures.ts';
 import { measure, undo } from './guideWalk.ts';
 
 /**
@@ -73,7 +73,7 @@ test('the chart', async ({ page }) => {
   await chartWithIndicators(page);
   await page.screenshot(shot('overview'));
   await page.getByRole('toolbar', { name: 'App toolbar' }).screenshot(shot('top-toolbar'));
-  await page.getByRole('navigation', { name: 'Drawing tools' }).screenshot(shot('drawing-toolbar'));
+  await page.getByRole('toolbar', { name: 'Drawing tools' }).screenshot(shot('drawing-toolbar'));
   await page
     .getByRole('contentinfo', { name: 'Chart range and scale' })
     .screenshot(shot('bottom-bar'));
@@ -451,7 +451,7 @@ test('agents', async ({ page }) => {
     await start.getByRole('button', { name: 'Cancel', exact: true }).click();
 
     await pastAccount(page, name);
-    await page.reload();
+    await reload(page);
     await page
       .getByRole('navigation', { name: 'Views' })
       .getByRole('button', { name: 'Agents' })

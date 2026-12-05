@@ -36,4 +36,32 @@ describe('EquityChart (AG5 band)', () => {
     expect(container.querySelectorAll('g[aria-hidden="true"] path')).toHaveLength(0);
     expect(screen.queryByText('Band')).toBeNull();
   });
+
+  it('dates the bottom with evenly spread days, and scales the drawdown from 0 to its deepest (UX10)', () => {
+    const time = Array.from({ length: 30 }, (_, i) => 1_762_300_800 + i * 86_400);
+    const equity = time.map((_, i) => 100 - (i % 7));
+    const { container } = render(
+      <EquityChart {...BASE} time={time} equity={equity} held={equity} band={null} />,
+    );
+    const texts = [...container.querySelectorAll('text')].map((t) => t.textContent);
+    const dates = texts.filter((t) => /^\d{2}\/\d{2}\/\d{4}$/.test(t));
+    expect(dates.length).toBeGreaterThanOrEqual(2);
+    expect(dates.length).toBeLessThanOrEqual(6);
+    expect(dates[0]).toBe('05/11/2025');
+    expect(dates.at(-1)).toBe('04/12/2025');
+    expect(texts.filter((t) => t.endsWith('%'))).toHaveLength(3);
+  });
+
+  it('names each day once on an intraday curve', () => {
+    const time = Array.from({ length: 40 }, (_, i) => 1_762_335_000 + i * 1_800);
+    const equity = time.map((_, i) => 100 + (i % 5));
+    const { container } = render(
+      <EquityChart {...BASE} time={time} equity={equity} held={equity} band={null} />,
+    );
+    const dates = [...container.querySelectorAll('text')]
+      .map((t) => t.textContent)
+      .filter((t) => /^\d{2}\/\d{2}\/\d{4}$/.test(t));
+    expect(dates).toEqual([...new Set(dates)]);
+    expect(dates.length).toBeGreaterThan(0);
+  });
 });

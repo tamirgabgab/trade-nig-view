@@ -5,21 +5,21 @@
 
 .page {
   color: var(--color-text);
-  font-size: var(--font-size-md);
+  font-size: var(--text-body);
   line-height: 1.6;
 }
 
 .page h2 {
   margin: var(--space-4) 0 var(--space-2);
   color: var(--color-text-strong);
-  font-size: var(--font-size-lg);
+  font-size: var(--text-subtitle);
   font-weight: 600;
 }
 
 .page h3 {
   margin: var(--space-3) 0 var(--space-1);
   color: var(--color-text-strong);
-  font-size: var(--font-size-md);
+  font-size: var(--text-body);
   font-weight: 600;
 }
 
@@ -55,7 +55,7 @@
   overflow-x: auto;
   margin: 0 0 var(--space-3);
   border-collapse: collapse;
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
 }
 

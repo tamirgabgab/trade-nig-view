@@ -1,5 +1,5 @@
 .panel {
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
 }
 
@@ -46,7 +46,7 @@
 .heading {
   margin: 0 0 var(--space-1);
   color: var(--color-text-strong);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   font-weight: 600;
 }
 
@@ -144,7 +144,7 @@
 
 .axis {
   fill: var(--color-text-muted);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .barNaive {

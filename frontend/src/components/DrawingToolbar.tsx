@@ -24,15 +24,19 @@ import groupStyles from './ToolGroupButton.module.css';
 import { ToolGroupButton } from './ToolGroupButton.tsx';
 import styles from './Toolbar.module.css';
 import { usePresence } from './usePresence.ts';
+import { useRovingToolbar } from './useRovingToolbar.ts';
 
 const ICON_SIZE = 20;
 const icon = (Icon: typeof Crosshair) => <Icon size={ICON_SIZE} strokeWidth={1.5} />;
 
-/** Left vertical toolbar: cursor, drawing tool groups, magnet, drawing mode, lock, hide. */
+/** Left vertical toolbar: cursor, drawing tool groups, magnet, drawing mode, lock, hide. One Tab
+ *  stop; the arrow keys move inside it (UX9). */
 export function DrawingToolbar({ className }: { className?: string | undefined }) {
   const s = useDrawingStore();
   const [magnetMenu, setMagnetMenu] = useState(false);
   const menu = usePresence(magnetMenu ? true : null);
+  const barRef = useRef<HTMLDivElement>(null);
+  useRovingToolbar(barRef);
   const magnetRef = useRef<HTMLDivElement>(null);
   const closeMagnet = useCallback(() => {
     setMagnetMenu(false);
@@ -74,7 +78,13 @@ export function DrawingToolbar({ className }: { className?: string | undefined }
     }));
 
   return (
-    <nav className={[styles.bar, styles.vertical, className].join(' ')} aria-label="Drawing tools">
+    <div
+      ref={barRef}
+      className={[styles.bar, styles.vertical, className].join(' ')}
+      role="toolbar"
+      aria-label="Drawing tools"
+      aria-orientation="vertical"
+    >
       <IconButton
         label="Cross cursor"
         icon={icon(Crosshair)}
@@ -120,6 +130,7 @@ export function DrawingToolbar({ className }: { className?: string | undefined }
         <button
           type="button"
           className={groupStyles.more}
+          data-more=""
           aria-label="Magnet: weak or strong"
           aria-haspopup="menu"
           aria-expanded={magnetMenu}
@@ -210,6 +221,6 @@ export function DrawingToolbar({ className }: { className?: string | undefined }
           />
         )}
       </div>
-    </nav>
+    </div>
   );
 }

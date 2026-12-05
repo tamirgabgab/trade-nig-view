@@ -52,7 +52,7 @@ const PERIOD: readonly (readonly [EsppPeriodStart, string])[] = [
 ];
 
 /**
- * The ESPP over history (ES3, ADR 0112): its terms and how its lots are sold, then each lot's
+ * The ESPP over history (ES3, ADR 0113): its terms and how its lots are sold, then each lot's
  * tax a year over all of them, asked once the typing stops (no job: it takes milliseconds).
  */
 export function PlannerEquityEspp({

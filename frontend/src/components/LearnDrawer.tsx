@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import { useIndicatorList } from '../api/indicators.ts';
 import { useLearnIndex } from '../api/lab.ts';
@@ -11,6 +11,8 @@ import { withDefaults } from './lab/labModel.ts';
 import { usePanelWidthStore } from '../store/panelWidthStore.ts';
 import { TryIt } from './lab/TryIt.tsx';
 import { LearnPage } from './LearnPage.tsx';
+import { tabPanel } from './tabPanel.ts';
+import { Tabs } from './Tabs.tsx';
 import { ResizeHandle } from './ResizeHandle.tsx';
 import { restoreFocus, type OverlayAttrs } from './usePresence.ts';
 import type { IndicatorView } from './useChartIndicators.ts';
@@ -43,8 +45,7 @@ export function LearnDrawer({
   const [tab, setTab] = useState<Tab>('page');
   const titleId = useId();
   const width = usePanelWidthStore((s) => s.learn);
-  const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
-  const tablist = useRef<HTMLDivElement>(null);
+  const drawerRef = useRef<HTMLElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   // An indicator on the chart (its uid), or a page opened from the index ("page:<slug>").
   const view = views.find((v) => v.instance.uid === learnFor);
@@ -67,13 +68,13 @@ export function LearnDrawer({
   // the Learn button that opened the drawer when it closes.
   useEffect(() => {
     const active = document.activeElement;
-    if (active instanceof HTMLElement && !tablist.current?.parentElement?.contains(active)) {
+    if (active instanceof HTMLElement && !drawerRef.current?.contains(active)) {
       opener.current = active;
     }
-    tablist.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
+    drawerRef.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
   }, [learnFor]);
   useEffect(() => {
-    const drawer = tablist.current?.parentElement;
+    const drawer = drawerRef.current;
     return () => {
       restoreFocus(opener.current, drawer);
     };
@@ -87,18 +88,9 @@ export function LearnDrawer({
   );
   const shown = tabs.some((t) => t.id === tab) ? tab : 'page';
 
-  const onTabKey = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
-    event.preventDefault();
-    const i = tabs.findIndex((t) => t.id === shown);
-    const next = tabs[(i + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
-    if (next === undefined) return;
-    setTab(next.id);
-    tabRefs.current[next.id]?.focus();
-  };
-
   return (
     <aside
+      ref={drawerRef}
       className={overPlanner ? `${styles.drawer ?? ''} ${styles.raised ?? ''}` : styles.drawer}
       // The App's column on a wide chart (it sets --learn-column), else over what is there.
       style={{ width: `var(--learn-column, min(${String(width)}px, 100vw))` }}
@@ -137,40 +129,16 @@ export function LearnDrawer({
           }}
         />
       </header>
-      <div
-        ref={tablist}
+      <Tabs
+        id={titleId}
+        label="Learn sections"
+        tabs={tabs.map((t) => [t.id, t.label] as const)}
+        value={shown}
+        onChange={setTab}
         className={styles.tabs}
-        role="tablist"
-        aria-label="Learn sections"
-        onKeyDown={onTabKey}
-      >
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            ref={(el) => {
-              tabRefs.current[t.id] = el;
-            }}
-            type="button"
-            role="tab"
-            id={`${titleId}-${t.id}`}
-            className={styles.tab}
-            aria-selected={shown === t.id}
-            aria-controls={`${titleId}-panel`}
-            tabIndex={shown === t.id ? 0 : -1}
-            onClick={() => {
-              setTab(t.id);
-            }}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-      <div
-        id={`${titleId}-panel`}
-        className={styles.body}
-        role="tabpanel"
-        aria-labelledby={`${titleId}-${shown}`}
-      >
+        tabClassName={styles.tab}
+      />
+      <div className={styles.body} {...tabPanel(titleId, shown)}>
         {shown === 'page' || spec === undefined ? (
           <LearnPage slug={slug} anchor={anchor} nav={learnNav} />
         ) : shown === 'try' ? (

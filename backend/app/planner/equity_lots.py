@@ -1,4 +1,4 @@
-r"""An employee's equity plans as lots, taxed a year over every lot together (ES3, ADR 0112).
+r"""An employee's equity plans as lots, taxed a year over every lot together (ES3, ADR 0113).
 
 One engine for every lot source: ES3's ESPP purchases (``espp_lots``) and ES4's RSU vests. A lot
 is a number of shares acquired on a bar for a price paid :math:`E` a share (0 for an RSU), with a

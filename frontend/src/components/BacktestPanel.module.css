@@ -6,6 +6,7 @@
   min-width: 0;
   min-height: 0;
   background: var(--color-surface);
+  --table-head-bg: var(--color-surface);
 }
 
 .header {
@@ -31,7 +32,7 @@
   flex: 1;
   overflow: hidden;
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--text-small);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -43,7 +44,7 @@
   border-radius: 4px;
   background: transparent;
   color: var(--color-text-muted);
-  font-size: 18px;
+  font-size: var(--text-title);
   cursor: pointer;
 }
 
@@ -78,12 +79,6 @@
 .trades {
   width: auto;
   white-space: nowrap;
-}
-
-.trades thead th {
-  position: sticky;
-  top: 0;
-  background: var(--color-surface);
 }
 
 .win td:nth-child(9),

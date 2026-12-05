@@ -261,6 +261,12 @@ user's machine.
   anchor menu that stays in view, each folding; a backtest's numbers once, in the results panel; a reload keeps the
   sidebar's tab, the strategy with its unsaved changes (marked, with Discard) and the last backtest's results; the
   profile's facts and the leaderboard's method behind "i" and "?".
+- An address for every place (UX9, ADR 0112): `#/agents/accounts/long_term` names the view, its tab and Agents'
+  profile, so a reload, a bookmark and Back keep it; Back closes an open dialog or side panel first. One tab strip
+  with ←/→ and Home/End everywhere, skip links past the top bar, and the drawing tools and the rail as one Tab stop
+  each with ↑/↓.
+- Seven type roles and three weights that Text size scales (UX10), table headers that stay in view, the equity
+  chart's drawdown on a band of its own with dates, units named in the column headers.
 - Yahoo (default), Tiingo fallback, Alpaca SIP bars back to 2016, bars to the second from SIP trades, the
   bid-ask spread from SIP quotes and live prices from the IEX stream (market data only), a SQLite cache, a Data
   quality tab with the spread by time of day and Alpaca's dividends and splits checked against Yahoo's (a legend

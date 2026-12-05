@@ -250,3 +250,19 @@ a link to the guide's section on the key.
 
 Defaults taken without a question (said in the plan): Build and Backtest open at first, Evaluate, Leaderboard and
 Ideas folded; the anchor menu highlights the section in view.
+
+### Answers (2026-12-05, before UX9 and UX10)
+| # | Question | Answer |
+|---|---|---|
+| 5 | Rename the top view "Research" to "Sectors" (answered before UX4; done in UX5) | **Already "Sectors"**; the address says it too: **`#/sectors`**, with `#/research` read as an alias; the internal id `research` stays. |
+| — | How deep a hash route goes | **View + tab + profile**: `#/chart`, `#/markets`, `#/sectors/returns`, `#/planner/withdraw`, `#/agents/accounts/long_term` (the profile only in Agents, where it decides what is shown). The chart's symbol is not in the address (the layout is kept by the backend). |
+| — | Back while a dialog or a side panel is open | **Closes it and stays in place**: opening a modal dialog (Settings, Indicators, Symbol search…) or an Agents side panel (Start an account, New paper agent…) adds a history entry; the first Back closes only it, and the focus goes back to its opener. Esc works as before. |
+| — | The URL against the persisted `uiStore` (`sidebarTab`, docked) | **The URL wins** for what it names (view, tab, profile); the chart's side panel is not in the address, so its persisted tab and docking stay as they are. |
+| — | Push or replace | **A view or a tab pushes** (Back walks through them); **a profile replaces** (Back does not walk through every pick). |
+| — | One Tabs component (the 7 strips: Agents, Sectors, Planner, Settings, Learn, an account, a paper agent) | **Automatic activation**: one Tab stop per strip, the arrow keys select at once, Home/End, `aria-controls` on every tab. |
+| — | Skip links | **Two**: "Skip to content" (the chart on Chart, the page's heading elsewhere) and, on Chart, "Skip to the side panel" (the open panel, else the rail). |
+| — | Arrow keys in the drawing toolbar and the rail | **A roving tabindex**: one Tab stop per toolbar, on its last focused button; ↑/↓ move across the groups, Home/End to the first and last, → opens a tool group's menu. |
+| — | The type scale | **Roles on today's base**: caption 11 (axis ticks, notes), small 12 (tables, the side panel), body 13, subtitle 14, title 16 (a Card's heading), page 20 (a page's title), display 24 (a KPI's number); weights 400/500/600; all scale with Text size; nothing under 11 px. Dense text stays 12. |
+| — | Sticky table headers | **Every table that scrolls, by one rule**: the shared table style's `thead` sticks with an opaque background wherever the table is in a scrolling region. |
+| — | The drawdown band of the equity charts | **A separate, taller band** (about 25% of the height) with its own % scale and three ticks (0, the middle, the deepest); the strategy's drawdown filled, buy-and-hold's a line; one shared time axis with 4–6 dates (DD/MM/YYYY) by the width; the same component in every equity chart. |
+| — | Which V-23 leftovers go in | **All four**: a skeleton in the Indicators dialog instead of a blank 200 px box; the Data quality header on one line and the Relative strength summary once; a chart-grid icon that does not look like a checkbox; units in the column headers, not in each cell. |
