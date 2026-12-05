@@ -3005,6 +3005,126 @@
         }
       }
     },
+    "/api/planner/equity-sweep": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Equity Sweep",
+        "description": "Every case at once.",
+        "operationId": "equity_sweep_api_planner_equity_sweep_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EquitySweepRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquitySweepResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Too many cases, an empty axis, or no purchase day"
+          }
+        }
+      }
+    },
+    "/api/planner/equity-sweep/job": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Equity Sweep Job",
+        "description": "The sweep in the background (``/planner/jobs``).",
+        "operationId": "equity_sweep_job_api_planner_equity_sweep_job_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EquitySweepRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/equity-sweep/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Equity Sweep Job Result",
+        "description": "A background run's result, or its error as ``/planner/equity-sweep`` would give it.",
+        "operationId": "equity_sweep_job_result_api_planner_equity_sweep_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquitySweepResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/planner/run": {
       "post": {
         "tags": [
@@ -13113,39 +13233,10 @@
             "minLength": 1,
             "title": "Symbol"
           },
-          "interval": {
-            "$ref": "#/components/schemas/Interval",
-            "default": "1D"
-          },
           "adjusted": {
             "type": "boolean",
             "title": "Adjusted",
             "default": true
-          },
-          "until": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Until",
-            "description": "Replay cursor: no bar after it"
-          },
-          "extended": {
-            "type": "boolean",
-            "title": "Extended",
-            "description": "On the extended-hours bars, like the chart",
-            "default": false
-          },
-          "time": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Time",
-            "description": "t0: the first bar at or after it (UTC epoch seconds) is the purchase"
           },
           "discount": {
             "type": "number",
@@ -13253,6 +13344,35 @@
             "title": "Q",
             "description": "RSU kept share of A, a fraction",
             "default": 1.0
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval",
+            "default": "1D"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until",
+            "description": "Replay cursor: no bar after it"
+          },
+          "extended": {
+            "type": "boolean",
+            "title": "Extended",
+            "description": "On the extended-hours bars, like the chart",
+            "default": false
+          },
+          "time": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Time",
+            "description": "t0: the first bar at or after it (UTC epoch seconds) is the purchase"
           }
         },
         "type": "object",
@@ -13558,12 +13678,381 @@
             "type": "boolean",
             "title": "Show Rsu",
             "default": true
+          },
+          "sale_time": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sale Time"
+          },
+          "sweep": {
+            "$ref": "#/components/schemas/EquitySweepSettings"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "EquityCompareSettings",
         "description": "The chart's Equity compare panel (ES3a, ADR 0109): t0, its terms and what it shows.\nRates and p, q are fractions; every field has its default, so a partial state is read."
+      },
+      "EquitySweepRequest": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "adjusted": {
+            "type": "boolean",
+            "title": "Adjusted",
+            "default": true
+          },
+          "discount": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Discount",
+            "description": "%",
+            "default": 15.0
+          },
+          "lookback_months": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Lookback Months",
+            "default": 6
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "close",
+              "open",
+              "hl2",
+              "oc2"
+            ],
+            "title": "Source",
+            "default": "close"
+          },
+          "rsu_source": {
+            "type": "string",
+            "enum": [
+              "close",
+              "open",
+              "hl2",
+              "oc2"
+            ],
+            "title": "Rsu Source",
+            "default": "close"
+          },
+          "capital_rate": {
+            "type": "number",
+            "exclusiveMaximum": 1.0,
+            "minimum": 0.0,
+            "title": "Capital Rate",
+            "description": "A fraction",
+            "default": 0.25
+          },
+          "marginal_rate": {
+            "type": "number",
+            "exclusiveMaximum": 1.0,
+            "minimum": 0.0,
+            "title": "Marginal Rate",
+            "description": "A fraction",
+            "default": 0.47
+          },
+          "start": {
+            "type": "string",
+            "enum": [
+              "purchase",
+              "offering"
+            ],
+            "title": "Start",
+            "description": "Where the ESPP's 24 months start",
+            "default": "purchase"
+          },
+          "vesting_months": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 48.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vesting Months",
+            "description": "The RSU lot vests V months after t0; null: none"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount",
+            "description": "The same amount for each; null: per share"
+          },
+          "p": {
+            "type": "number",
+            "maximum": 5.0,
+            "minimum": -0.5,
+            "title": "P",
+            "description": "Break-even return, a fraction",
+            "default": 0.0
+          },
+          "q": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Q",
+            "description": "RSU kept share of A, a fraction",
+            "default": 1.0
+          },
+          "time": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time",
+            "description": "t0 when it is not swept (UTC epoch seconds)"
+          },
+          "sweep": {
+            "$ref": "#/components/schemas/EquitySweepSettings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol"
+        ],
+        "title": "EquitySweepRequest"
+      },
+      "EquitySweepResponse": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "espp_vs_regular",
+              "rsu_vs_regular",
+              "net_regular",
+              "net_espp",
+              "net_rsu",
+              "annual_regular",
+              "annual_espp",
+              "money_regular",
+              "money_espp",
+              "money_rsu",
+              "winner"
+            ],
+            "title": "Metric"
+          },
+          "x_param": {
+            "type": "string",
+            "enum": [
+              "t0",
+              "holding",
+              "sale",
+              "marginal",
+              "vesting"
+            ],
+            "title": "X Param"
+          },
+          "y_param": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "t0",
+                  "holding",
+                  "sale",
+                  "marginal",
+                  "vesting"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y Param"
+          },
+          "x": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "X",
+            "description": "The x axis's values (dates as the bars' times)"
+          },
+          "y": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Y",
+            "description": "The y axis's values; empty with one parameter"
+          },
+          "t0": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "T0",
+            "description": "Per case (x-major): the purchase bar's time"
+          },
+          "sale": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Sale",
+            "description": "Per case: the sale bar's time"
+          },
+          "value": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Value",
+            "description": "Per case: the metric; null: skipped"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/SweepStatsResponse"
+          },
+          "edges": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Edges",
+            "description": "The histogram's bin edges (winner: 0, 0.5, 1)"
+          },
+          "counts": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Counts",
+            "description": "Its counts (winner: the regular, the ESPP buyer)"
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "metric",
+          "x_param",
+          "y_param",
+          "x",
+          "y",
+          "t0",
+          "sale",
+          "value",
+          "stats",
+          "edges",
+          "counts",
+          "verified"
+        ],
+        "title": "EquitySweepResponse"
+      },
+      "EquitySweepSettings": {
+        "properties": {
+          "x": {
+            "$ref": "#/components/schemas/SweepAxisSettings"
+          },
+          "y": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SweepAxisSettings"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "holding_months": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Holding Months",
+            "default": 24
+          },
+          "sale": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sale"
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "espp_vs_regular",
+              "rsu_vs_regular",
+              "net_regular",
+              "net_espp",
+              "net_rsu",
+              "annual_regular",
+              "annual_espp",
+              "money_regular",
+              "money_espp",
+              "money_rsu",
+              "winner"
+            ],
+            "title": "Metric",
+            "default": "espp_vs_regular"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "EquitySweepSettings",
+        "description": "The Equity compare panel's Sweep tab (ES3c): one or two axes, the sale and the metric."
       },
       "EvaluationOut": {
         "properties": {
@@ -30368,6 +30857,65 @@
         ],
         "title": "SustainableOut"
       },
+      "SweepAxisSettings": {
+        "properties": {
+          "param": {
+            "type": "string",
+            "enum": [
+              "t0",
+              "holding",
+              "sale",
+              "marginal",
+              "vesting"
+            ],
+            "title": "Param",
+            "default": "t0"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "stop": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop"
+          },
+          "step": {
+            "type": "number",
+            "maximum": 10000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Step",
+            "default": 5
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "trading",
+              "calendar",
+              "months"
+            ],
+            "title": "Unit",
+            "default": "trading"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SweepAxisSettings",
+        "description": "One swept parameter's range (ES3c): dates as UTC epoch seconds (null: the default, the\nlast 5 years to the last bar), months, or a fraction for the marginal rate."
+      },
       "SweepRequest": {
         "properties": {
           "symbol": {
@@ -30622,6 +31170,125 @@
           "idea"
         ],
         "title": "SweepResponse"
+      },
+      "SweepStatsResponse": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "description": "The cases computed"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped",
+            "description": "The cases that could not be (counted, not shown)"
+          },
+          "median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median"
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean"
+          },
+          "p10": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P10"
+          },
+          "p90": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P90"
+          },
+          "worst": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst",
+            "description": "The worst case's index"
+          },
+          "best": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best"
+          },
+          "above_zero": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Above Zero",
+            "description": "The share of the cases above 0, a fraction"
+          },
+          "independent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Independent",
+            "description": "About this many purchase periods do not overlap (t0 swept, H fixed)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "skipped",
+          "median",
+          "mean",
+          "p10",
+          "p90",
+          "worst",
+          "best",
+          "above_zero",
+          "independent"
+        ],
+        "title": "SweepStatsResponse"
       },
       "SymbolEvidence": {
         "properties": {

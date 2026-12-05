@@ -26,21 +26,18 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Literal
 
 import numpy as np
 
 from app.indicators.espp_price import add_months
 from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray
+from app.models.layouts import SweepMetric, SweepParam, SweepUnit
 from app.planner.equity_compare import Terms, annual, espp_net, rsu_net
 from app.planner.equity_rules import HOLDING_MONTHS
 
-Param = Literal["t0", "holding", "sale", "marginal", "vesting"]
-Unit = Literal["trading", "calendar", "months"]
-Metric = Literal[
-    "espp_vs_regular", "rsu_vs_regular", "net_regular", "net_espp", "net_rsu", "annual_regular",
-    "annual_espp", "money_regular", "money_espp", "money_rsu", "winner",
-]  # fmt: skip
+Param = SweepParam
+Unit = SweepUnit
+Metric = SweepMetric
 #: The metrics that read the RSU (the vesting only moves these).
 RSU_METRICS: frozenset[Metric] = frozenset({"rsu_vs_regular", "net_rsu", "money_rsu"})
 #: The same amount of "RSU against regular" when the panel is per share.
