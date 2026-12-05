@@ -5,11 +5,13 @@ import { deleteScenario, fetchScenario, fetchScenarios, saveScenario } from '../
 import panel from '../components/IndicatorSettingsPanel.module.css';
 import styles from './Planner.module.css';
 import {
+  applyAsOptionB,
   applyScenario,
   captureScenario,
   parseScenarioState,
   plannerSnapshot,
 } from './scenarioState.ts';
+import type { Slot } from '../store/plannerStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { useHomeTaxes } from './useHomeTaxes.ts';
 import { Button } from '../components/Button.tsx';
@@ -27,6 +29,8 @@ export function PlannerScenarios({ onLoaded }: { onLoaded?: () => void } = {}) {
   const list = useQuery({ queryKey: KEY, queryFn: fetchScenarios });
   const [name, setName] = useState('');
   const [chosen, setChosen] = useState('');
+  // Which of the chosen scenario's options "Load as option B" takes (UX7).
+  const [from, setFrom] = useState<Slot>('a');
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState('');
@@ -67,17 +71,24 @@ export function PlannerScenarios({ onLoaded }: { onLoaded?: () => void } = {}) {
       return `Saved “${typed}”`;
     });
   };
-  const load = () => {
+  // The whole scenario, or one of its options as option B; either can be undone.
+  const load = (asB: boolean) => {
     act(async () => {
       const state = parseScenarioState((await fetchScenario(chosen)).state);
       const restore = plannerSnapshot();
-      applyScenario(state);
-      setName(chosen);
+      if (asB) applyAsOptionB(state, from);
+      else {
+        applyScenario(state);
+        setName(chosen);
+      }
       onLoaded?.();
-      useUiStore.getState().showToast(`Loaded “${chosen}”`, () => {
+      const done = asB
+        ? `Loaded “${chosen}” option ${from.toUpperCase()} as option B`
+        : `Loaded “${chosen}”`;
+      useUiStore.getState().showToast(done, () => {
         restore(true);
       });
-      return `Loaded “${chosen}”`;
+      return done;
     });
   };
   const remove = () => {
@@ -134,6 +145,19 @@ export function PlannerScenarios({ onLoaded }: { onLoaded?: () => void } = {}) {
                 ))}
               </select>
             </label>
+            <label>
+              Its option to load as B
+              <select
+                className={panel.control}
+                value={from}
+                onChange={(event) => {
+                  setFrom(event.target.value === 'b' ? 'b' : 'a');
+                }}
+              >
+                <option value="a">Option A</option>
+                <option value="b">Option B</option>
+              </select>
+            </label>
             <div className={`${styles.buttons ?? ''} ${styles.wide ?? ''}`}>
               {confirming && picked ? (
                 <>
@@ -148,8 +172,21 @@ export function PlannerScenarios({ onLoaded }: { onLoaded?: () => void } = {}) {
                 </>
               ) : (
                 <>
-                  <Button disabled={busy || picked === undefined} onClick={load}>
+                  <Button
+                    disabled={busy || picked === undefined}
+                    onClick={() => {
+                      load(false);
+                    }}
+                  >
                     Load scenario
+                  </Button>
+                  <Button
+                    disabled={busy || picked === undefined}
+                    onClick={() => {
+                      load(true);
+                    }}
+                  >
+                    Load as option B
                   </Button>
                   <Button
                     variant="danger"
@@ -184,7 +221,7 @@ export function PlannerScenarios({ onLoaded }: { onLoaded?: () => void } = {}) {
       )}
       <p className={styles.note}>
         A scenario holds both options, what each contains and this tab’s settings. Loading one
-        replaces what the three tabs hold now.
+        replaces what the tabs hold now; loading it as option B replaces option B only.
       </p>
     </Card>
   );

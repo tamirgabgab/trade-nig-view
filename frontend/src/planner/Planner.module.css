@@ -935,3 +935,35 @@
 .progress progress {
   flex: 1 1 8rem;
 }
+
+/* Compare: what each option holds, and the inputs that differ (UX7). */
+.summary {
+  margin-top: var(--space-3);
+}
+
+.summary dl {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+}
+
+.summary dl > div {
+  display: grid;
+  grid-template-columns: 5.5em 1fr;
+  gap: var(--space-2);
+}
+
+.summary dt {
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+
+.summary dd {
+  margin: 0;
+}
+
+.summary summary {
+  margin-bottom: var(--space-2);
+  color: var(--color-accent-text);
+  cursor: pointer;
+}

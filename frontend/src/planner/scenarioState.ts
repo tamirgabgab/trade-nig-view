@@ -124,6 +124,28 @@ export function applyScenario(state: ScenarioState): void {
 }
 
 /**
+ * One option of a saved scenario as option B (UX7): option A stays as it is on screen, now with
+ * forms of its own apart from B, and B takes the chosen option's forms and what it holds.
+ */
+export function applyAsOptionB(state: ScenarioState, from: Slot): void {
+  const market = usePlannerStore.getState();
+  const forms = linked(market.same, formsOf(market));
+  const plans = linked(market.same, withdrawsOf(market));
+  const homes = linked(market.same, homesOf(usePlannerHomeStore.getState()));
+  usePlannerStore.setState((s) => ({
+    loads: s.loads + 1,
+    same: false,
+    slot: 'a',
+    form: forms.a,
+    other: state.market[from],
+    withdraw: plans.a,
+    withdrawOther: state.withdraw?.[from] ?? plans.b,
+    contents: { ...s.contents, b: state.contents[from] },
+  }));
+  usePlannerHomeStore.setState({ slot: 'a', home: homes.a, other: state.home[from] });
+}
+
+/**
  * The tabs' inputs as they are, and how to put them back (UX7: Undo after Reset inputs or Load
  * scenario). `fresh` starts the tabs' results again, as a load does: they were of other inputs.
  */

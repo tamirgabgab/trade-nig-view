@@ -39,6 +39,7 @@ import { DateField } from '../components/DateField.tsx';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
 import { PlannerError } from './PlannerError.tsx';
+import { PlannerCompareSummary } from './PlannerCompareSummary.tsx';
 import { problemOf, type PlannerProblem } from './plannerProblem.tsx';
 
 type Status = 'idle' | 'comparing' | 'studying' | 'simulating';
@@ -276,6 +277,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
               }}
             />
           </div>
+          <PlannerCompareSummary same={same} contents={contents} market={market} home={homes} />
         </Card>
         <Card title="History" className={styles.section}>
           <div className={styles.grid}>

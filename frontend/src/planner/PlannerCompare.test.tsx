@@ -456,6 +456,25 @@ describe('PlannerCompare', () => {
     expect(sent[1]?.home?.price).toBe(4_444_444);
   });
 
+  it('says what each option holds and lists the inputs that differ (UX7)', async () => {
+    const user = userEvent.setup();
+    stubApi({ '/api/planner/tax-presets': { body: TAX_PRESETS } });
+    usePlannerStore.setState({ same: false, other: { ...DEFAULT_FORM, end: '2030-01-02' } });
+    usePlannerHomeStore.setState({ other: { ...DEFAULT_HOME, price: 3_000_000 } });
+    renderWithQuery(<PlannerCompare hidden={false} />);
+    const line = (option: string) => screen.getByText(option, { selector: 'dt' }).nextSibling;
+    expect(line('Option A')).toHaveTextContent(/^an apartment of ₪[\d,]+\.00 with ₪/);
+    expect(line('Option B')).toHaveTextContent(/^the mix SPY 100\.00%$/);
+    await user.click(screen.getByText('2 inputs differ'));
+    const table = screen.getByRole('table', { name: 'Inputs that differ' });
+    expect(within(table).getByRole('row', { name: /market › end/ })).toHaveTextContent(
+      '02/01/202502/01/2030',
+    );
+    expect(within(table).getByRole('row', { name: /apartment › price/ })).toHaveTextContent(
+      '3,000,000',
+    );
+  });
+
   it('shows why a comparison cannot run and drops the earlier results', async () => {
     const user = userEvent.setup();
     let fail = false;
