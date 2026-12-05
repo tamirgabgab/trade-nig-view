@@ -3,6 +3,7 @@ import { isIntraday } from '../api/bars.ts';
 import type { Schemas } from '../api/client.ts';
 import type { SymbolForward } from '../api/evaluation.ts';
 import { MODELS, type TicketFilter } from '../api/metaFilter.ts';
+import { formatDay } from '../components/calendar.ts';
 import { formatBarTime } from '../components/formatClock.ts';
 import { format, formatPrice } from '../components/formatNumber.ts';
 import styles from './Agents.module.css';
@@ -269,7 +270,7 @@ export function TicketView({
         <Button onClick={onChart}>Open the chart</Button>
         <Button onClick={onModel}>Open the model in Strategy</Button>
         <span className={styles.muted}>
-          {board.model} · data to {board.data_until ?? '—'}
+          {board.model} · data to {board.data_until === null ? '—' : formatDay(board.data_until)}
         </span>
       </footer>
     </article>
