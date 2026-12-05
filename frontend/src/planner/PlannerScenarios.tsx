@@ -7,6 +7,7 @@ import styles from './Planner.module.css';
 import { applyScenario, captureScenario, parseScenarioState } from './scenarioState.ts';
 import { useHomeTaxes } from './useHomeTaxes.ts';
 import { Button } from '../components/Button.tsx';
+import { Card } from '../components/Card.tsx';
 
 const KEY = ['planner', 'scenarios'];
 
@@ -79,8 +80,7 @@ export function PlannerScenarios({ onLoaded }: { onLoaded?: () => void } = {}) {
   };
 
   return (
-    <fieldset className={styles.section}>
-      <legend>Saved scenarios</legend>
+    <Card title="Saved scenarios" className={styles.section}>
       <div className={styles.grid}>
         <label>
           Scenario name
@@ -175,6 +175,6 @@ export function PlannerScenarios({ onLoaded }: { onLoaded?: () => void } = {}) {
         A scenario holds both options, what each contains and this tab’s settings. Loading one
         replaces what the three tabs hold now.
       </p>
-    </fieldset>
+    </Card>
   );
 }

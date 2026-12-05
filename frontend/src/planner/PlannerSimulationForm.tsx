@@ -3,6 +3,7 @@ import { PlannerField } from './PlannerField.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
 import type { SimulationSettings } from './simulation.ts';
 import { PlannerLearn } from './PlannerLearn.tsx';
+import { Card } from '../components/Card.tsx';
 
 const METHODS: readonly (readonly [SimulationSettings['method'], string])[] = [
   ['bootstrap', 'Block bootstrap (history in blocks)'],
@@ -21,8 +22,7 @@ export function PlannerSimulationForm({ settings, onChange }: PlannerSimulationF
   };
   const modelled = settings.method === 'monte_carlo';
   return (
-    <fieldset className={styles.section}>
-      <legend>Simulation</legend>
+    <Card title="Simulation" className={styles.section}>
       <div className={styles.grid}>
         <PlannerSelect
           className={styles.wide}
@@ -136,6 +136,6 @@ export function PlannerSimulationForm({ settings, onChange }: PlannerSimulationF
         The income rises with the CPI; 0 skips the payment stress.
       </p>
       <PlannerLearn page="simulated-worlds">Simulated worlds</PlannerLearn>
-    </fieldset>
+    </Card>
   );
 }

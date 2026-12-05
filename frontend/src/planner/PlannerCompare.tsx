@@ -37,6 +37,7 @@ import { PlannerGuide } from './PlannerGuide.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
 import { DateField } from '../components/DateField.tsx';
 import { Button } from '../components/Button.tsx';
+import { Card } from '../components/Card.tsx';
 
 type Status = 'idle' | 'comparing' | 'studying' | 'simulating';
 /** The names of the two options and the rents of their apartments, as a comparison ran. */
@@ -233,8 +234,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
         }}
       >
         <h1 className={styles.title}>Planner: compare two options</h1>
-        <fieldset className={styles.section}>
-          <legend>The two options</legend>
+        <Card title="The two options" className={styles.section}>
           <p className={styles.note}>
             {same
               ? 'Both options come from the Market and Apartment tabs as they are; untick “Option B is the same as option A” there to give option B its own forms.'
@@ -272,9 +272,8 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
               }}
             />
           </div>
-        </fieldset>
-        <fieldset className={styles.section}>
-          <legend>History</legend>
+        </Card>
+        <Card title="History" className={styles.section}>
           <div className={styles.grid}>
             <label>
               First start
@@ -335,7 +334,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
             Israel rate on the window’s purchase day less today’s.
           </p>
           <PlannerLearn page="overlapping-windows">Overlapping windows</PlannerLearn>
-        </fieldset>
+        </Card>
         <PlannerSimulationForm
           settings={settings}
           onChange={(simulation) => {

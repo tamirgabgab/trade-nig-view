@@ -7,6 +7,7 @@ import { PlannerField } from './PlannerField.tsx';
 import { PlannerPreset } from './PlannerPreset.tsx';
 import { useHomeTaxes } from './useHomeTaxes.ts';
 import { datesIn } from '../components/calendar.ts';
+import { Card } from '../components/Card.tsx';
 
 /** The purchase-tax table and the betterment tax: built-in tables, editable and saveable. */
 export function PlannerHomeTaxes() {
@@ -17,14 +18,13 @@ export function PlannerHomeTaxes() {
   const { presets, failed, taxes } = useHomeTaxes();
   if (taxes === null) {
     return (
-      <fieldset className={styles.section}>
-        <legend>Taxes</legend>
+      <Card title="Taxes" className={styles.section}>
         <p className={failed ? styles.error : styles.note} role={failed ? 'alert' : undefined}>
           {failed
             ? 'The tax tables could not be loaded. Check that the backend runs, then reload.'
             : 'Loading the tax tables…'}
         </p>
-      </fieldset>
+      </Card>
     );
   }
   const spec = taxes.betterment;
@@ -34,8 +34,7 @@ export function PlannerHomeTaxes() {
   const custom = (spec.brackets ?? []).length > 0;
   return (
     <>
-      <fieldset className={styles.section}>
-        <legend>Purchase tax</legend>
+      <Card title="Purchase tax" className={styles.section}>
         <PlannerPreset
           label="Purchase tax"
           preset={purchaseTax.preset}
@@ -66,9 +65,8 @@ export function PlannerHomeTaxes() {
             whatever the purchase year. Defaults, not tax advice.
           </p>
         )}
-      </fieldset>
-      <fieldset className={styles.section}>
-        <legend>Betterment tax (at the sale)</legend>
+      </Card>
+      <Card title="Betterment tax (at the sale)" className={styles.section}>
         <PlannerPreset
           label="Betterment tax"
           preset={betterment.preset}
@@ -146,7 +144,7 @@ export function PlannerHomeTaxes() {
             setSpec({ brackets });
           }}
         />
-      </fieldset>
+      </Card>
     </>
   );
 }

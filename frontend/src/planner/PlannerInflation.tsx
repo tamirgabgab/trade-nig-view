@@ -3,6 +3,7 @@ import { usePlannerStore } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
 import { PlannerNumber } from './PlannerNumber.tsx';
 import { PlannerRateScenario } from './PlannerRateScenario.tsx';
+import { Card } from '../components/Card.tsx';
 
 /**
  * The inflation both sides of the planner use: real results, linked tracks, indexed costs; and a
@@ -13,8 +14,7 @@ export function PlannerInflation() {
   const update = usePlannerStore((s) => s.update);
   const assumed = inflation.mode === 'assumed';
   return (
-    <fieldset className={styles.section}>
-      <legend>Inflation</legend>
+    <Card title="Inflation" className={styles.section}>
       <div className={styles.grid}>
         <label className={styles.wide}>
           Index
@@ -86,6 +86,6 @@ export function PlannerInflation() {
         spread evenly over its months. Without a draw the index follows the mean.
       </p>
       <PlannerRateScenario />
-    </fieldset>
+    </Card>
   );
 }

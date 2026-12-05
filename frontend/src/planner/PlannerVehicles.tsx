@@ -2,6 +2,7 @@ import panel from '../components/IndicatorSettingsPanel.module.css';
 import { usePlannerStore, type VehicleTerms } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
 import { PlannerNumber } from './PlannerNumber.tsx';
+import { Card } from '../components/Card.tsx';
 
 const FIELDS: {
   key: keyof VehicleTerms;
@@ -51,8 +52,7 @@ export function PlannerVehicles() {
   const vehicles = usePlannerStore((s) => s.form.vehicles);
   const update = usePlannerStore((s) => s.update);
   return (
-    <fieldset className={styles.section}>
-      <legend>Savings vehicles</legend>
+    <Card title="Savings vehicles" className={styles.section}>
       <label className={panel.check}>
         <input
           type="checkbox"
@@ -92,6 +92,6 @@ export function PlannerVehicles() {
           ceiling is 2026’s moved by the plan’s inflation.
         </p>
       )}
-    </fieldset>
+    </Card>
   );
 }

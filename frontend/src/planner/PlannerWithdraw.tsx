@@ -45,6 +45,7 @@ import {
 } from './plannerProblem.tsx';
 import { datesIn } from '../components/calendar.ts';
 import { Button } from '../components/Button.tsx';
+import { Card } from '../components/Card.tsx';
 
 const RETURNS = [
   ['mix', 'The Market tab’s mix'],
@@ -216,8 +217,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
       >
         <h1 className={styles.title}>Planner: withdrawals</h1>
         <PlannerSlot />
-        <fieldset className={styles.section}>
-          <legend>The account</legend>
+        <Card title="The account" className={styles.section}>
           <div className={styles.grid}>
             <PlannerSelect
               className={styles.wide}
@@ -308,7 +308,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
             </>
           )}
           <PlannerLearn page="cost-basis">The cost of what is sold</PlannerLearn>
-        </fieldset>
+        </Card>
         {/* Two phases hold no apartment: hidden, and kept as it was for when the box is unticked. */}
         <div hidden={retire}>
           <PlannerWithdrawHome
@@ -320,8 +320,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
             }}
           />
         </div>
-        <fieldset className={styles.section}>
-          <legend>The withdrawals</legend>
+        <Card title="The withdrawals" className={styles.section}>
           <div className={styles.grid}>
             {!fromPlan && (
               <label>
@@ -408,7 +407,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
           <PlannerLearn page="withdrawals">
             Withdrawals: what is left, and for how long
           </PlannerLearn>
-        </fieldset>
+        </Card>
         <PlannerWithdrawManyForm
           many={settings.many}
           set={(changes) => {

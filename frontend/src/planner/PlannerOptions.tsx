@@ -2,6 +2,7 @@ import panel from '../components/IndicatorSettingsPanel.module.css';
 import { usePlannerStore, type PlannerForm } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
 import { PlannerNumber } from './PlannerNumber.tsx';
+import { Card } from '../components/Card.tsx';
 
 const FILL_MODES: { value: PlannerForm['fill']['mode']; label: string }[] = [
   { value: 'close', label: 'Close' },
@@ -31,8 +32,7 @@ export function PlannerOptions() {
   const update = usePlannerStore((s) => s.update);
   return (
     <>
-      <fieldset className={styles.section}>
-        <legend>Fees</legend>
+      <Card title="Fees" className={styles.section}>
         <div className={styles.grid}>
           <label>
             Deposit fee %
@@ -99,9 +99,8 @@ export function PlannerOptions() {
             />
           </label>
         </div>
-      </fieldset>
-      <fieldset className={styles.section}>
-        <legend>Taxes</legend>
+      </Card>
+      <Card title="Taxes" className={styles.section}>
         <div className={styles.grid}>
           <label>
             Capital gains %
@@ -183,9 +182,8 @@ export function PlannerOptions() {
           />
           Count a loss as a tax shield (simple: tax = rate × gain, negative on a loss)
         </label>
-      </fieldset>
-      <fieldset className={styles.section}>
-        <legend>Buy price inside the day</legend>
+      </Card>
+      <Card title="Buy price inside the day" className={styles.section}>
         <div className={styles.grid}>
           <label className={styles.wide}>
             Model
@@ -236,7 +234,7 @@ export function PlannerOptions() {
         <p className={styles.note}>
           Without a time and without a draw, each purchase uses the model’s expected price.
         </p>
-      </fieldset>
+      </Card>
     </>
   );
 }

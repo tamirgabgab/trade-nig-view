@@ -2,6 +2,7 @@ import { usePlannerHomeStore, type HomeForm } from '../store/plannerHomeStore.ts
 import styles from './Planner.module.css';
 import { PlannerField } from './PlannerField.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
+import { Card } from '../components/Card.tsx';
 
 const RENT_MODES = [
   ['live', 'I live in it (the rent I save)'],
@@ -29,8 +30,7 @@ export function PlannerHomeCosts() {
   const rented = rent.mode === 'rent_out';
   return (
     <>
-      <fieldset className={styles.section}>
-        <legend>Rent</legend>
+      <Card title="Rent" className={styles.section}>
         <div className={styles.grid}>
           <PlannerSelect
             label="Rent"
@@ -100,9 +100,8 @@ export function PlannerHomeCosts() {
             }}
           />
         </div>
-      </fieldset>
-      <fieldset className={styles.section}>
-        <legend>Costs</legend>
+      </Card>
+      <Card title="Costs" className={styles.section}>
         <div className={styles.grid}>
           <PlannerField
             label="Lawyer % of the price"
@@ -182,7 +181,7 @@ export function PlannerHomeCosts() {
             }}
           />
         </div>
-      </fieldset>
+      </Card>
     </>
   );
 }

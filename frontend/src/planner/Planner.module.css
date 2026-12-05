@@ -47,17 +47,9 @@
   font-weight: 600;
 }
 
+/* A Card (ADR 0106): the card draws the border, the padding and the title. */
 .section {
   margin: 0 0 var(--space-4);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-}
-
-.section legend {
-  padding: 0 var(--space-1);
-  color: var(--color-text-strong);
-  font-weight: 600;
 }
 
 /* Not a date field's calendar button or its days (ADR 0079): they sit in the field's row. */
@@ -119,18 +111,21 @@
   width: 30%;
 }
 
-/* A mortgage track inside the Mortgage section. */
+/* A mortgage track inside the Mortgage card: a subheading over its fields, a rule above it. */
 .track {
   margin: 0 0 var(--space-3);
-  padding: var(--space-2) var(--space-3) var(--space-3);
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-sm);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
 }
 
-.track legend {
+.trackHead {
   display: flex;
   align-items: center;
   gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-strong);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
 }
 
 .track .remove {

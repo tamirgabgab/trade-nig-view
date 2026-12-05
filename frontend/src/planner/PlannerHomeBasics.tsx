@@ -6,6 +6,7 @@ import { percent, shekels } from './plannerFormat.ts';
 import { PlannerSelect } from './PlannerSelect.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
 import { DateField } from '../components/DateField.tsx';
+import { Card } from '../components/Card.tsx';
 
 const VALUE_MODES = [
   ['assumed', 'Assumed growth'],
@@ -19,8 +20,7 @@ export function PlannerHomeBasics() {
   const assumed = value.mode === 'assumed';
   const loan = price - equity;
   return (
-    <fieldset className={styles.section}>
-      <legend>Apartment</legend>
+    <Card title="Apartment" className={styles.section}>
       <div className={styles.grid}>
         <PlannerField
           label="Price ₪"
@@ -142,6 +142,6 @@ export function PlannerHomeBasics() {
         apartment moves more than the average.
       </p>
       <PlannerLearn page="rent-or-buy">Rent or buy: the apartment’s ledger</PlannerLearn>
-    </fieldset>
+    </Card>
   );
 }
