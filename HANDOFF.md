@@ -472,7 +472,9 @@
   - **"ישן":** המפתח הוא גוף הבקשה, ובו מונח ערך קבוע במקום מונח שפרמטר סרוק מחליף (בלי `time` כש-t0 נסרק, ובלי `sale` כש-holding או sale נסרקים). כך הצגת מקרה לא מסמנת את התוצאות שלו כישנות.
 - **בדיקות:**
   - **Backend:** ‏34 בדיקות יחידה למנוע (scoreboard מול לולאה על `equity_compare` לכל מדד, ‏`rtol=1e-9`, ו-hypothesis) ו-7 בדיקות API (מקרה שווה ל-net_pct של equity-compare בבר המכירה). כל `tests/api` ו-`tests/unit/planner`: ‏1,602 עברו.
-  - **Frontend:** ‏vitest של הפאנל, הטאב, ה-store והבקשה (11), ושל הכרטיס בבר המכירה. ‏E2E: ‏`equity-sweep.spec.ts` (2), ‏`equity-compare.spec.ts`, ‏`guide-coverage.spec.ts`.
+  - **Frontend:** ‏vitest של הפאנל, הטאב, ה-store והבקשה (14), ושל הכרטיס בבר המכירה. ‏E2E: ‏`equity-sweep.spec.ts` (2), ‏`equity-compare.spec.ts`, ‏`guide-coverage.spec.ts`.
+- **ניקוי:** ‏ponytail ‏(full) קיצר את הקוד. ‏code-review ‏(high, ‏`81598cf..HEAD`) מצא 10 ממצאים, וכולם תוקנו: המנוע מסרב לטווח שעובר את מגבלת המקרים לפני שהוא בונה אותו (גם בימים קלנדריים ובחודשים); חודשי holding ו-vesting עגולים ובגבולות הפאנל (1 עד 120, 0 עד 48), גם ב-UI וגם בהצגת מקרה; ספירת החפיפה רק על מקרים שחושבו; מקרה לא מוצג בזמן replay שנועל סמל אחר או interval אחר; התיאור של מקרה מראה את הציר שאינו תאריך גם כשהציר השני תאריך, ומקרה שדולג נקרא "skipped"; ה-p וה-q של ה-break-even ו-holding שלא נקרא לא משנים את הבקשה; הבוחר Stock נשאר כשהמניה שנבחרה כבר לא של המעסיק; ו-11 רשומות `manual` ב-`controls.json`. ‏simplify לא רץ: אחרי ponytail והתיקונים לא נשארה כפילות ששווה הסרה.
+- **תיקון אגב:** ‏Windows CI של ES3a נפל על `datetime.fromtimestamp` לפני 1970 במודל ה-golden (`tests/golden/equity_models.py`); עכשיו חשבון מ-`EPOCH`.
 - **הבא:** ‏ES3 (ESPP: הצעות, מגרשים ומס).
 
 ### 2026-12-05 — ‏UX8: הטאב Strategy בחלקים, מה שנשמר ברענון ופחות הסתייגויות (‏ADR 0110)
