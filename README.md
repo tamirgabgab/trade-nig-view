@@ -270,6 +270,10 @@ user's machine.
   each with ↑/↓.
 - Seven type roles and three weights that Text size scales (UX10), table headers that stay in view, the equity
   chart's drawdown on a band of its own with dates, units named in the column headers.
+- Small screens and the chart grid (UX11, ADR 0115): a grid's small charts show a one-line legend (symbol, close,
+  change; the bar under the pointer) with their indicators folded and no watermark; the lines between the charts
+  drag; the top bar's More menu holds whatever a narrower window leaves out, down to 850 px; the side panel stays
+  beside the chart from 1,024 px.
 - Yahoo (default), Tiingo fallback, Alpaca SIP bars back to 2016, bars to the second from SIP trades, the
   bid-ask spread from SIP quotes and live prices from the IEX stream (market data only), a SQLite cache, a Data
   quality tab with the spread by time of day and Alpaca's dividends and splits checked against Yahoo's (a legend

@@ -804,7 +804,8 @@ no number moves.
 - [x] UX8 — The Strategy workspace in sections; results and drafts kept across a reload (ADR 0110)
 - [x] UX9 — Links and the keyboard: hash routes and Back, one Tabs component, skip links
 - [x] UX10 — Type, tables and charts: type roles, sticky headers, units in headers
-- [ ] UX11 — Small screens and the chart grid (in: the user's answer before UX8)
+- [x] UX11 — Small screens and the chart grid: one-line legends and no watermark on a grid's small charts, a More
+  menu in the top bar, the side panel docked from 1,024 px, draggable grid lines (ADR 0115)
 - ~~UX12 — A Strategies view~~ (out: the user's answer before UX8; the sections answer U-4 in the sidebar)
 - [ ] UX13 — The close: the guide against the new UI, every screenshot retaken, the demo
 
