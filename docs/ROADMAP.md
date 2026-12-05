@@ -840,7 +840,8 @@ for predicting entries and exits and sizing positions; everything that fits Char
 - [ ] DT9 — Optional: earnings from SEC filings (a new source)
 - [ ] DT10 — Optional: Congress's disclosed trades (a new source)
 - [ ] DT11 — The day-trade desk: one screen through the steps, ending at ChartLab's own paper account at most
-- [ ] DT12 — The close: learn pages, the guide, a review, one combined demo
+- [ ] DT12 — Claude skills over ChartLab's own API, like the pack's (DT12a over today's API, DT12b over DT's tools)
+- [ ] DT13 — The close: learn pages, the guide, a review, one combined demo
 
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their

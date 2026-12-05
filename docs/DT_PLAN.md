@@ -17,6 +17,7 @@
 | 2 | Which rounds | All of them: the setup's history, the session clock, exits and sizing, the check and the scanner, and everything else that fits the app |
 | 3 | Horizon | Intraday and daily alike: every tool works on both; flat-by applies to intraday only |
 | 4 | The pool's depth | Both side by side: all the history and a recent window (60 days by default, a setting) |
+| 5 | Skills | Add a round of Claude skills over ChartLab, like the pack's, for the useful workflows (DT12); every round is a future task |
 
 ## Rules for every round
 - **Paper only (CLAUDE.md §10).** The pack's `trader-broker` sends orders to Alpaca or IBKR: that part is **out of
@@ -48,6 +49,29 @@
 | `trader-analyst` | Quarterly revenue, margins, net income and EPS from SEC XBRL company facts, each against the same quarter a year before, TTM, a derived Q4, a one-off flag | None: no fundamentals | A new source, SEC EDGAR (DT9, optional) |
 | `trader-pelosi` | Congress members' disclosed trades from the House Clerk's PDFs, the days to disclose, trades in held stocks flagged | None | A new source and PDF parsing (DT10, optional) |
 | `trader-broker` | Renders the ticket, records the user's yes, sends the order to Alpaca or IBKR | Recommendation tickets (AG1b) and paper accounts inside ChartLab (AG2, ADR 0090) | **Out of scope** for a real broker; a one-trade path to ChartLab's own paper account (DT11) |
+
+## Rounds at a glance
+Every round is a **future task**: nothing is built yet. "Session" groups the rounds that can share one session (the
+user decides; CLAUDE.md §9 allows several rounds in one session when the user says so); a session runs at the
+highest model and effort among its rounds.
+
+| Round | What | Status | Model | Session |
+|---|---|---|---|---|
+| DT1 | The setup's own history and the verdict against break-even | Future | Opus 5.5, high | S1, alone (the largest and the base of DT2, DT5 and DT12) |
+| DT2 | The session clock: paths from the same time of day, ending at flat-by | Future | Opus 5.5, high | S2, with DT3 (both inside the Trade plan) |
+| DT3 | Exit rules in the Trade plan drawing, the spread floor | Future | Sonnet 5.5, high | S2, with DT2 |
+| DT4 | Sizing that names its limit, the fresh-price re-size, the budget split | Future | Sonnet 5.5, high | S3, with DT5 (the same limits) |
+| DT5 | The pre-trade check: PASS or BLOCK, the day's risk at the stops, the entry window | Future | Opus 5.5, high | S3, with DT4 |
+| DT6 | Setups: the five daily rules as strategies, the ORB scan and trigger | Future | Sonnet 5.5, high | S4, with DT7 (the trigger becomes an alert) |
+| DT7 | Alerts from the plan and the clock | Future | Sonnet 5.5, high | S4, with DT6 |
+| DT8 | News before the trade: tags, new since you looked, earnings inside the trade | Future | Sonnet 5.5, high | S5, alone; or with DT9 if SEC is approved (8-K filings) |
+| DT9 | Optional: earnings from SEC filings (a new source) | Future, waits for question 9 | Opus 5.5, high | S5 with DT8, or alone |
+| DT10 | Optional: Congress's disclosed trades (a new source) | Future, waits for question 9 | Sonnet 5.5, high | Alone (a new source and a PDF dependency) |
+| DT11 | The day-trade desk: one screen through the steps | Future | Opus 5.5, high | S6, alone (it needs DT1 to DT8) |
+| DT12 | Claude skills over ChartLab, like the pack's | Future | Sonnet 5.5, high | DT12a (skills over today's API) can run any time, even before DT1; DT12b (skills over DT's tools) with DT13 |
+| DT13 | The close: learn pages, the guide, a review, one combined demo | Future | Sonnet 5.5, medium | S7, with DT12b |
+
+At most seven sessions for DT1 to DT13 (DT10 and DT12a apart), fewer if the user merges more.
 
 ## Rounds
 Each round lists what it builds, where, and the recommended model. Every round ends with the cleanup pipeline,
@@ -124,7 +148,33 @@ the area's tests, the guide and a demo line in `HANDOFF.md`.
     (DT5) → alerts (DT7).
   - The end: the ticket to ChartLab's own paper account with an explicit confirm, or no hand-off at all
     (question 12). Never a broker.
-- **DT12 — The close.** *Sonnet 5.5, medium.*
+- **DT12 — Claude skills over ChartLab.** *Sonnet 5.5, high.*
+  - What the pack is, made for ChartLab: skills (`.claude/skills/<name>/SKILL.md`, in git, English, plus a small
+    standard-library Python script each) that call the running app's own API (`http://127.0.0.1:8000/api`), so a
+    skill answers with the same numbers as the screen: one implementation (CLAUDE.md §2). Each says when to use it,
+    what it reads, its steps, its rules and what it never does, in the pack's honest wording.
+  - **DT12a, over today's API** (no DT round needed first):
+    - `/chartlab-plan SYMBOL` — the Trade plan's odds, E[R] and size for an entry, a stop and a target
+      (`/api/trade-plan`).
+    - `/chartlab-scan` — the screener over a watchlist's strategies (`/api/watchlist/screen`).
+    - `/chartlab-brief` — a morning brief of the watchlists: the move from yesterday's close, the news, the halts and
+      the regime (`/api/news`, `/api/halts`, `/api/regime`).
+    - `/chartlab-backtest STRATEGY SYMBOL` — a backtest with the honest metrics and the multiple-testing note
+      (`/api/backtest`, `/api/evaluate`).
+    - `/chartlab-risk SYMBOL` — volatility, VaR and ES (`/api/volatility`, `/api/risk`).
+    - `/chartlab-alerts` — list, add, pause or delete an alert (`/api/alerts`).
+    - `/chartlab-agents` — the paper agents' boards and accounts, read only (`/api/recommendations`, `/api/accounts`).
+    - `/chartlab-planner` — a Market or Withdraw plan and the Equity tab's plan in words (`/api/planner/*`).
+  - **DT12b, over DT's tools:** `/chartlab-history` (DT1), `/chartlab-session` (DT2), `/chartlab-size` (DT4),
+    `/chartlab-check` (DT5), `/chartlab-orb` (DT6), `/chartlab-alert-plan` (DT7), `/chartlab-news` (DT8), and
+    `/chartlab-earnings` and `/chartlab-congress` if DT9 and DT10 are built.
+  - **Rules:** a skill only reads the local API or writes through it (alerts, saved plans); it never calls a broker,
+    never names an Alpaca host (`test_alpaca_safety.py` scans `.claude/skills`), never places an order, and never
+    prints a number the API did not return. When the app is not running it says so in one line.
+  - **Tests:** every skill's frontmatter (name, description, argument hint), every endpoint it names exists in the
+    OpenAPI schema, and its script runs on a recorded response with no network.
+  - Each skill's line in the user guide (a new chapter, "Claude skills"), and how to copy them to `~/.claude/skills`.
+- **DT13 — The close.** *Sonnet 5.5, medium.*
   - Learn pages (the setup's history and break-even, the session clock, sizing to a max loss, the pre-trade check,
     the opening-range breakout), the guide and its screenshots, a review against the rules, one combined demo.
 
@@ -144,3 +194,6 @@ the area's tests, the guide and a demo line in `HANDOFF.md`.
     effective 2026-06-04, phased in until 2027-10-20). Keep an optional guard, off by default, after checking the
     notice, or leave it out?
 15. **The order of the rounds:** as above, or the user's own (for example DT1, DT4, DT5 first)?
+16. **Merged sessions:** the "Session" column above (S1 to S7), or every round alone?
+17. **DT12a's timing:** right away (it needs nothing from DT), after DEF with the rest, or with DT12b?
+18. **The skills' scope:** the eight of DT12a, or fewer (for example plan, scan and brief first)?
