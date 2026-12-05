@@ -90,8 +90,8 @@ every year.
   - **Sell everything on:** the end day. Deposits on or after it are dropped, with a warning.
   - **Add the Equity tab's sales as deposits:** the Equity tab's plans as they are set (both taxed together when both
     stocks are) add each lot's net on its sale day, the lots still held sold on the last trading day before the end,
-    and the ESPP's refunds, as deposits; **Deposits from the Equity tab** lists them under the results, marked
-    **Not verified** (the section 102 rules are not yet checked). Withdraw and **Two phases** start from the plan with
+    and the ESPP's refunds, as deposits; **Deposits from the Equity tab** lists them under the results, and the
+    warnings say **Not verified** (the section 102 rules are not yet checked). Withdraw and **Two phases** start from the plan with
     them; Withdraw's worlds keep their amounts from history.
 
     ![Deposits from the Equity tab: the lots' net on their days, a refund, and the lots sold before the end](img/planner-market-equity.png)
