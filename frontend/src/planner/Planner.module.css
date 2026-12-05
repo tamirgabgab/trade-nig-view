@@ -47,7 +47,7 @@
   font-weight: 600;
 }
 
-/* A Card (ADR 0106): the card draws the border, the padding and the title. */
+/* A Card (ADR 0107): the card draws the border, the padding and the title. */
 .section {
   margin: 0 0 var(--space-4);
 }

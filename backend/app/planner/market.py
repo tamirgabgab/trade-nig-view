@@ -231,7 +231,7 @@ class PlanError(ValueError):
     ``withdraw_years``, an apartment's ``home_start``, ``home_end``, ``home_equity`` or
     ``home_tracks``, a comparison's ``contents``; ``b.home_equity`` is option B's) and ``fix`` the
     one date that input can take to clear it, when there is one. Only the endpoints whose form has
-    that input send them on (ADR 0081, ADR 0106)."""
+    that input send them on (ADR 0081, ADR 0107)."""
 
     def __init__(self, message: str, field: str | None = None, fix: date | None = None) -> None:
         super().__init__(message)

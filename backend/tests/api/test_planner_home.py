@@ -226,7 +226,7 @@ def test_plans_that_cannot_run_are_422(
 def test_an_error_names_the_input_it_is_about(
     client: TestClient, changes: dict[str, Any], field: str | None
 ) -> None:
-    # The Planner leads to the input (UX7, ADR 0106); no fix date: none clears these.
+    # The Planner leads to the input (UX7, ADR 0107); no fix date: none clears these.
     body = client.post("/api/planner/home", json={**BASE, **changes}).json()
     assert (body.get("field"), body.get("fix")) == (field, None)
 
