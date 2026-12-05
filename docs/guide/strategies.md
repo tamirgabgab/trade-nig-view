@@ -25,10 +25,11 @@ the tab scrolls: an anchor unfolds its section and goes to it, and the section i
 Backtest are open at first; the sections stay as you leave them. When Claude is off, one line under the menu says
 so, with a link to turning it on.
 
-Every run opens its results in the **results panel** under the chart (see [The results panel](#the-results-panel)):
-the numbers are there only. A reload keeps the tab: the sidebar's tab, the strategy with its unsaved changes, the
-capital and the costs, and the last backtest, which is run again (it is not counted as a new trial) and shown on
-the results tab it was on.
+Every backtest, evaluation and watchlist run opens its results in the **results panel** under the chart (see
+[The results panel](#the-results-panel)): the numbers are there only. A backtest's **Research** and its saved
+research show in the Backtest section, and the ideas' cards in Ideas. A reload keeps the tab: the sidebar's tab,
+the strategy with its unsaved changes, the capital and the costs, and the last backtest, which is run again (it is
+not counted as a new trial) and shown on the results tab it was on.
 
 ## Trader profiles
 
@@ -62,11 +63,11 @@ and all three end in the same document, run by the same engine.
 
 ### Choosing a strategy
 
-- **Strategy:** the list. **Choose…** (empty); **New › New rules strategy**; **Models** (this profile's models, saved
-  from its [leaderboard](#the-leaderboard)); **My strategies** (the strategies of this profile you saved yourself);
-  **Examples** (the built-in ones, all of the Position profile: MA 20/50 cross with the weekly trend, RSI reversion
-  outside trends, Monday open to Wednesday close); **Python files** (`<file>.py`, listed under every profile); and
-  **From Claude: <name>** after you take Claude's answer.
+- **Strategy:** the list. **Choose…** (empty); **From Claude: <name>** after you take Claude's answer; **New › New
+  rules strategy**; **Models** (this profile's models, saved from its [leaderboard](#the-leaderboard)); **My
+  strategies** (the strategies of this profile you saved yourself); **Examples** (the built-in ones, all of the
+  Position profile: MA 20/50 cross with the weekly trend, RSI reversion outside trends, Monday open to Wednesday
+  close); and **Python files** (`<file>.py`, listed under every profile).
 - Under it, the strategy's description and its rules in words: "enter when …", "Enters with …" (a priced entry
   order, see [How orders fill](#how-orders-fill)), "exit when …", "Entries only while …", "Also exits on the other
   side's entry", "Then …" (the break-even and the second target; see [Exits and closes](#exits-and-closes)) and
@@ -110,9 +111,9 @@ it and **Done editing** to close the editor.
 ### In plain words, through Claude
 
 With an `ANTHROPIC_API_KEY` in `.env`, **Describe a strategy** turns a description into a rules strategy. Without
-one, a single line there says Claude is off (no description, research area or Claude's families), with a
-**How to turn it on** link to [Keys](learn:guide-getting-started#keys); the research area and the leaderboard then
-show only what is saved.
+one, **Describe a strategy** is not shown: the single line under the anchor menu says Claude is off (no
+description, no ideas, no Claude's families), with a **How to turn it on** link to
+[Keys](learn:guide-getting-started#keys); Ideas and the leaderboard then show only what is saved.
 
 - **In your own words** (up to 4,000 characters): the description. The request also sends today's date, the
   chart's symbol and interval and the tab's profile.
@@ -143,6 +144,24 @@ function `signals(bars, params, ind)` that returns the long and short entries an
   and names the bar. It catches most look-ahead, not all.
 - A file runs with the app's own rights: run only code you have read. Its signals fill at the next open unless the strategy carries an entry order (see
   [How orders fill](#how-orders-fill)).
+
+### Position size
+
+**Position size** is saved with the strategy:
+
+- **A share of the equity** (the default, **% of the equity**, 100): that share of the equity at the entry.
+- **Fixed units** (**Units**) or **Fixed money** (**Money**, in the symbol's currency).
+- **Fixed risk at the stop** (**% of the equity at risk**, 1 at first): the size that loses that share of the
+  equity if the stop is hit. Only for a strategy with a stop.
+- **Volatility target** (**Target volatility % a year**, 15 at first): the equity times the target over the
+  forecast yearly volatility at the bar before. **Volatility forecast:** **HAR** (fitted on the decision bars
+  themselves, refitted every 20 bars) or **HAR-RV** (from 5-minute bars; only on daily bars of a US stock, an
+  ETF or a coin, otherwise nothing opens and a note says why).
+- **Cap the one-bar 99% VaR** and **VaR at most, % of the equity** (2 at first): a smaller size when the side's
+  historical one-bar 99 % VaR, over the last 250 returns, would lose more than that share.
+- Units are rounded down for stocks and ETFs. An entry that gets no size (no stop, no forecast or VaR yet, less than
+  one unit) opens nothing and is counted.
+- More in [Position sizing](learn:position-sizing).
 
 ### Saving a strategy
 
@@ -185,72 +204,9 @@ decision interval of the profile (otherwise the profile's first one). The indica
 - Every run is recorded among the strategy's trials on the symbol (see
   [The trial count and the Deflated Sharpe](#the-trial-count-and-the-deflated-sharpe)).
 
-### How orders fill
-
-- A signal is read at the close of a bar; by default its order is a market order that fills at the **next bar's
-  open**. Calendar rules may fill at the same bar's open or close (see [The rule editor](#the-rule-editor)).
-- **An entry order.** A strategy may instead enter with a **limit**, a **stop**, a **stop-limit**, or a limit for
-  the next session's opening or closing auction (daily and weekly bars only), priced from the signal bar's close or
-  an indicator's output, and valid for the day, a number of bars, or until cancelled. The tab does not edit it
-  yet: a leaderboard model can carry one, and the rule editor keeps it when you edit the rules. A limit fills only
-  when the bar trades **through** its price (a touch fills nothing), at the open when the bar opens beyond it, and
-  pays no slippage or spread; a stop fills at its price, or at the open when the bar gaps through it, and pays both.
-  A new entry of the same side replaces the waiting order at the new close's price; the other side's entry, the
-  side's own exit signal and, on the Day profile, the session's last minutes cancel it; an order that outlives its
-  time in force expires.
-- One position at a time, entered only when flat: no adding to a position, no leverage, never more than the
-  equity. Idle cash earns no interest.
-- Stops, targets and trailing stops fill inside a bar at their level, or at the open when the bar opened beyond
-  it. When a stop and a target are both inside one bar, the stop is assumed first.
-- A fill moves against you by the slippage and the costs below. With **Auction fills** on, a fill at a session's
-  open or close takes the official auction price (see [Auctions](learn:guide-data#auctions-and-halts)).
-- Nothing fills during a recorded trading halt; the fill moves to the first bar after it.
-- If the equity falls to zero or below (a short that gaps through its stop can lose more than the capital), the
-  position is closed and the run stops trading.
-- A position still open at the last bar is closed there at the close, with its costs, and flagged.
-
-### Exits and closes
-
-A position ends at the first of:
-
-- **its exit signal** or **the time stop** (bars held): at the next open;
-- **a stop**, **a target** or **a trailing stop** (a percent of the fill price, or a multiple of the ATR of the bar
-  before the fill; a trailing stop moves after each bar); a strategy may also move its stop to the entry price once
-  a gain is reached (a break-even stop) or close part of the position at a first target and the rest at a second;
-- **the other side's entry**, when the strategy exits on it (the default). The engine then **reverses**,
-  **closes** or **holds**, whichever earned most over the earlier opposite entries whose window (the profile's
-  12, 70, 20 or 12 bars) has ended; until five such windows have ended, it reverses. The notes count the three;
-- **the Day profile's session end**: at the close of the session's last bar, and at the next session's open after
-  an early close it did not know of;
-- **the last bar**.
-
-When both entries fire on one bar while flat, the side whose closed trades earned more takes it, once each side has
-five closed trades; before that, neither. In a position, both entries on one bar cancel out.
-
-The notes (in the results panel's **Performance**) also give a **hindsight ceiling**: the same run with every one
-of those decisions taken by its own future. It is a ceiling no rule can reach, not a result.
-
-### Position size
-
-**Position size** is saved with the strategy:
-
-- **A share of the equity** (the default, **% of the equity**, 100): that share of the equity at the entry.
-- **Fixed units** (**Units**) or **Fixed money** (**Money**, in the symbol's currency).
-- **Fixed risk at the stop** (**% of the equity at risk**, 1 at first): the size that loses that share of the
-  equity if the stop is hit. Only for a strategy with a stop.
-- **Volatility target** (**Target volatility % a year**, 15 at first): the equity times the target over the
-  forecast yearly volatility at the bar before. **Volatility forecast:** **HAR** (fitted on the decision bars
-  themselves, refitted every 20 bars) or **HAR-RV** (from 5-minute bars; only on daily bars of a US stock, an
-  ETF or a coin, otherwise nothing opens and a note says why).
-- **Cap the one-bar 99% VaR** and **VaR at most, % of the equity** (2 at first): a smaller size when the side's
-  historical one-bar 99 % VaR, over the last 250 returns, would lose more than that share.
-- Units are rounded down for stocks and ETFs. An entry that gets no size (no stop, no forecast or VaR yet, less than
-  one unit) opens nothing and is counted.
-- More in [Position sizing](learn:position-sizing).
-
 ### Costs
 
-The costs are settings of the run, kept until the page reloads and not saved with the strategy.
+The costs are settings of the run, kept across a reload and not saved with the strategy.
 
 - **Commission % a fill:** a percent of each fill's traded value.
 - **Slippage, bps:** each fill moves against you by this fraction of the price.
@@ -263,7 +219,6 @@ The costs are settings of the run, kept until the page reloads and not saved wit
     ([Seconds and the spread](learn:guide-data#seconds-and-the-spread)); daily bars, and a symbol not sampled yet,
     pay none.
   - **Auction fills:** see [How orders fill](#how-orders-fill).
-- With the commission alone, a long round trip from price $p$ to $q$ returns $(1-c)\,q/p - c - 1$.
 
 ### The results panel
 
@@ -285,12 +240,7 @@ the capital bought at the first traded open and sold at the last close, at the s
 - The tabs of [Evaluate](#evaluate), [the watchlist](#across-the-watchlist) and [practice](#replay-and-practice)
   join these when you run them.
 
-How the numbers are computed: every number is net of costs, from the equity at each close. The Sharpe ratio is
-the mean bar return over its standard deviation, times the square root of the bars a year, with a risk-free rate
-of 0. The drawdown counts the capital as the first peak. The win rate is the share of trades with a positive net
-return; the profit factor is the gains over the losses; the exposure is the share of bars in a position.
-
-## Research on a backtest
+### Research on a backtest
 
 After a run, **Research** runs tens of variations of it at once and shows how much of the result holds:
 
@@ -316,6 +266,11 @@ After a run, **Research** runs tens of variations of it at once and shows how mu
 
 The main run and the variations count among the trials; the cost rows and the copies do not.
 
+### Saved research
+
+- **Saved research:** reopens a saved research as it was run; nothing runs again. **Delete research** asks first.
+- **Explain in words** on a reopened research saves the explanation into it.
+
 ## Evaluate
 
 **Evaluate** tests the rules on bars they were not tuned on, and corrects for every configuration you tried.
@@ -324,7 +279,7 @@ The main run and the variations count among the trials; the cost rows and the co
   +50 % of its value at first. **Second number** (**None** at first) adds a second axis with its own fields.
 - **Best by:** **Sharpe** (the default), **Net annual return**, **Calmar** or **Net profit**.
 - **In sample, years** (3), **Out of sample, years** (1) and **Anchored** (off): the walk-forward's windows.
-- **Sweep**, **Walk-forward** and **Luck & skill:** run each into its tab of the results panel. The note above
+- **Sweep**, **Walk-forward** and **Luck & skill:** run each into its tab of the results panel. The note under
   them counts the points of the grid.
 
 ### Sweep
@@ -372,12 +327,12 @@ above 0, from this one run) and the Deflated Sharpe.
 - It is strict on purpose: windows that overlap count as separate tries, so a modest Sharpe after many tries reads
   as luck. More in [Backtesting honestly](learn:backtesting-honestly#overfitting).
 
-## Across the watchlist
+### Across the watchlist
 
-**Watchlist** runs the strategy on every symbol of the watchlist that is open (up to 200), each once:
+**Run on watchlist** runs the strategy on every symbol of the watchlist that is open (up to 200), each once:
 
 - **Risk parity: volatility % a year** (10): the target of the risk-parity portfolio.
-- **Run on watchlist:** opens three tabs.
+- **Run on watchlist:** runs it and opens three tabs.
   - **Symbols:** each symbol's net annual return, total return, max drawdown, Sharpe, trades, win rate,
     buy-and-hold and Deflated Sharpe; click a heading to sort by it. Symbols that could not run are listed with
     the reason.
@@ -421,29 +376,6 @@ Filters: **Regime**, **Volatility pct. from** / **to**, **P(up) at least** (with
 A symbol's name opens it on the chart with the strategy's signals. A signal is not a trade: the cap or a held
 position could have blocked it.
 
-## Ideas
-
-The **Ideas** section asks Claude for strategies toward a goal and tests each one on bars Claude never saw.
-
-- **Your goal**, **Model**, **Effort**, **Number of ideas** (3, 4 or 5) and **From "<strategy>"** (start from the tab's
-  strategy); **Propose ideas** sends them.
-- The run's history is split once: the first 70 % of its bars are in sample, the rest out of sample. Claude sees
-  the goal, the profile, the interval and the in-sample numbers of buy-and-hold and of the starting strategy: no
-  symbol, no dates, nothing out of sample.
-- Each idea is run on both parts and kept as a card, **Idea: <name>**, with warnings (fewer than 5 trades out of
-  sample, an out-of-sample return under half the in-sample one, or under buy-and-hold) and the number of ideas
-  tried for that goal and symbol.
-- On a card: **Results** (the whole range, the split marked), **Show on chart** (puts it in the tab), **Research
-  deeper (in sample)** (puts it in the tab with **To** before the split), **Walk-forward** (3 years in, 1 out)
-  and **Delete idea** (hides it; it stays counted).
-- The best points of a sweep and a walk-forward are kept here too.
-- Every request reuses the same out-of-sample part: the more ideas you look at, the less it is out of sample.
-
-## Saved research
-
-- **Saved research:** reopens a saved research as it was run; nothing runs again. **Delete research** asks first.
-- **Explain in words** on a reopened research saves the explanation into it.
-
 ## The leaderboard
 
 ![A profile's leaderboard](img/leaderboard.png)
@@ -482,7 +414,7 @@ they did out of sample, after correcting for every try.
   row you save.
 - **Save as vN:** saves the final model as the strategy "<Profile> — vN · <side>" (long only, long+short, or short
   only), marked "(does not beat buy-and-hold)" unless more than half the symbols beat it out of sample and on the
-  holdout. Then three buttons:
+  holdout. Then "Saved as “<name>”." and three buttons:
   - **See its recommendations:** Agents › [Recommendations](learn:guide-agents#recommendations) on that model and
     its profile;
   - **Start an account:** Agents › Accounts with [Start an account](learn:guide-agents#starting-an-account) open on
@@ -490,10 +422,30 @@ they did out of sample, after correcting for every try.
     the profile already has a live account;
   - **Open in the tab:** loads it in the Strategy tab.
 - **Read the rows on:** re-reads the rows on one sector's symbols, without running again.
+- **Saved models:** under the rows, a link for each of the profile's saved models; a click loads it in the
+  Strategy tab.
 - **Claude's families** (with Claude): **Families** (1 to 3), **Model**, **Effort**, **Looking for (optional)**
   and **Ask Claude for families** add families of Claude's for the next run; Claude sees no data and no results.
   **Remove** deletes one (its tries stay counted).
 - Day and Swing need the intraday history of the [backfill](learn:guide-data#the-backfill).
+
+## Ideas
+
+The **Ideas** section asks Claude for strategies toward a goal and tests each one on bars Claude never saw.
+
+- **Your goal**, **Model**, **Effort**, **Number of ideas** (3, 4 or 5) and **From "<strategy>"** (start from the tab's
+  strategy); **Propose ideas** sends them.
+- The run's history is split once: the first 70 % of its bars are in sample, the rest out of sample. Claude sees
+  the goal, the profile, the interval and the in-sample numbers of buy-and-hold and of the starting strategy: no
+  symbol, no dates, nothing out of sample.
+- Each idea is run on both parts and kept as a card, **Idea: <name>**, with warnings (fewer than 5 trades out of
+  sample, an out-of-sample return under half the in-sample one, or under buy-and-hold) and the number of ideas
+  tried for that goal and symbol.
+- On a card: **Results** (the whole range, the split marked), **Show on chart** (puts it in the tab), **Research
+  deeper (in sample)** (puts it in the tab with **To** before the split), **Walk-forward** (3 years in, 1 out)
+  and **Delete idea** (hides it; it stays counted).
+- The best points of a sweep and a walk-forward are kept here too.
+- Every request reuses the same out-of-sample part: the more ideas you look at, the less it is out of sample.
 
 ## Replay and practice
 
@@ -532,3 +484,62 @@ they did out of sample, after correcting for every try.
 - **Costs you did not set.** The defaults are a 0.05 % commission and no slippage: set yours, and read the costs
   table of Research.
 - More in [Backtesting honestly](learn:backtesting-honestly).
+
+## How the engine works
+
+What the engine does with a strategy's signals, the same in a backtest, Evaluate, the leaderboard and the Agents
+view.
+
+### How orders fill
+
+- A signal is read at the close of a bar; by default its order is a market order that fills at the **next bar's
+  open**. Calendar rules may fill at the same bar's open or close (see [The rule editor](#the-rule-editor)).
+- **An entry order.** A strategy may instead enter with a **limit**, a **stop**, a **stop-limit**, or a limit for
+  the next session's opening or closing auction (daily and weekly bars only), priced from the signal bar's close or
+  an indicator's output, and valid for the day, a number of bars, or until cancelled. The tab does not edit it
+  yet: a leaderboard model can carry one, and the rule editor keeps it when you edit the rules. A limit fills only
+  when the bar trades **through** its price (a touch fills nothing), at the open when the bar opens beyond it, and
+  pays no slippage or spread; a stop fills at its price, or at the open when the bar gaps through it, and pays both.
+  A new entry of the same side replaces the waiting order at the new close's price; the other side's entry, the
+  side's own exit signal and, on the Day profile, the session's last minutes cancel it; an order that outlives its
+  time in force expires.
+- One position at a time, entered only when flat: no adding to a position, no leverage, never more than the
+  equity. Idle cash earns no interest.
+- Stops, targets and trailing stops fill inside a bar at their level, or at the open when the bar opened beyond
+  it. When a stop and a target are both inside one bar, the stop is assumed first.
+- A fill moves against you by the slippage and the costs below. With **Auction fills** on, a fill at a session's
+  open or close takes the official auction price (see [Auctions](learn:guide-data#auctions-and-halts)).
+- Nothing fills during a recorded trading halt; the fill moves to the first bar after it.
+- If the equity falls to zero or below (a short that gaps through its stop can lose more than the capital), the
+  position is closed and the run stops trading.
+- A position still open at the last bar is closed there at the close, with its costs, and flagged.
+
+### Exits and closes
+
+A position ends at the first of:
+
+- **its exit signal** or **the time stop** (bars held): at the next open;
+- **a stop**, **a target** or **a trailing stop** (a percent of the fill price, or a multiple of the ATR of the bar
+  before the fill; a trailing stop moves after each bar); a strategy may also move its stop to the entry price once
+  a gain is reached (a break-even stop) or close part of the position at a first target and the rest at a second;
+- **the other side's entry**, when the strategy exits on it (the default). The engine then **reverses**,
+  **closes** or **holds**, whichever earned most over the earlier opposite entries whose window (the profile's
+  12, 70, 20 or 12 bars) has ended; until five such windows have ended, it reverses. The notes count the three;
+- **the Day profile's session end**: at the close of the session's last bar, and at the next session's open after
+  an early close it did not know of;
+- **the last bar**.
+
+When both entries fire on one bar while flat, the side whose closed trades earned more takes it, once each side has
+five closed trades; before that, neither. In a position, both entries on one bar cancel out.
+
+The notes (in the results panel's **Performance**) also give a **hindsight ceiling**: the same run with every one
+of those decisions taken by its own future. It is a ceiling no rule can reach, not a result.
+
+### How the numbers are computed
+
+Every number is net of costs, from the equity at each close. The Sharpe ratio is
+the mean bar return over its standard deviation, times the square root of the bars a year, with a risk-free rate
+of 0. The drawdown counts the capital as the first peak. The win rate is the share of trades with a positive net
+return; the profit factor is the gains over the losses; the exposure is the share of bars in a position.
+
+With the commission alone, a long round trip from price $p$ to $q$ returns $(1-c)\,q/p - c - 1$.

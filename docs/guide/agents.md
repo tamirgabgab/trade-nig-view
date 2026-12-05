@@ -18,7 +18,11 @@ anywhere: see [Paper only](#paper-only).
 - **Recommendations**, **Accounts**, **Paper agents** and **Reviews** (the **Agent pages** tabs): the view opens on
   Recommendations, then on the tab you left.
 - The view opens on the profile shown elsewhere (see **Profile** below); when that profile has no saved model, it
-  opens on the profile of the newest saved model instead.
+  opens on the profile of the newest saved model instead, unless the address names the profile or a saved model
+  led there.
+- **The address:** the browser's address names the tab and, in Recommendations, Accounts and Reviews, the profile
+  (`#/agents/accounts/long_term`, for example), so a reload or a bookmark opens the same place, and **Back**
+  returns to the view or tab before (a change of profile adds no step).
 - The **?** at the top opens the section of the tab on screen.
 - Recommendations, Accounts and Paper agents read a **saved model**: a strategy saved from a profile's
   [leaderboard](learn:guide-strategies#the-leaderboard) with **Save as vN**. A strategy you saved yourself has no
@@ -26,8 +30,8 @@ anywhere: see [Paper only](#paper-only).
   saved model for the … profile" and **Open the leaderboard**, which opens the Strategy tab where it is run.
 - A leaderboard's **See its recommendations** and **Start an account** (after **Save**) open this view on that model
   ([The leaderboard](learn:guide-strategies#the-leaderboard)).
-- The side panels (**Start an account**, **Start a portfolio**, **New paper agent**) close on `Esc`, as **Cancel**
-  does, and give the focus back to the button that opened them.
+- The side panels (**Start an account**, **Start a portfolio**, **New paper agent**) close on `Esc` or the browser's
+  **Back**, as **Cancel** does, and give the focus back to the button that opened them.
 
 ## Paper only
 
@@ -91,9 +95,10 @@ does not tell you.
     entry, or the session's end);
   - **Hold:** keep the position; nothing to place.
   
-  In the list, **Waiting** marks an entry order placed at an earlier close and still resting. **In-sample** marks a
-  bar within the data the model was chosen and checked on (its leaderboard run up to the holdout's end: the holdout
-  took no part in the choice, but the model was tested on it, so its result there is no longer unseen).
+  In the list, **Waiting** marks an entry order placed at an earlier close and still resting. Beside the action in
+  the head, **In-sample** marks a bar within the data the model was chosen and checked on (its leaderboard run up
+  to the holdout's end: the holdout took no part in the choice, but the model was tested on it, so its result
+  there is no longer unseen).
   **Bar not final yet** marks a bar that may still change (today's bar before the final data arrives; see
   [How late each one is](learn:guide-data#how-late-each-one-is)).
 - **The key line:** the order in one sentence, such as "Buy 37 AAPL at 228.40 or lower", and under it the stop, the
@@ -136,7 +141,7 @@ does not tell you.
     pays the default commission and no slippage) and $k$ the fills still to pay: 2 for an entry and its exit, 3 for a
     reversal, 1 for a close or a held position's exit.
   - **Meta-label filter:** whether the [filter](#the-meta-label-filter) would take the trade or pass on it, its
-    P(earn), its model and the model's events per parameter ("Take (P(earn) 61 %, GAM, EPV 14.2); shown only"). An
+    P(earn), its model and the model's events per parameter ("Take (P(earn) 61.00%, GAM, EPV 14.20); shown only"). An
     entry's at the last close, a held position's at the close before its entry; none for a close. "No filter: Not
     enough yet (12 of 50 events)" until the model has enough trades; "Its trades are being walked" while the filter's
     first walk runs (see the card under the recommendations). Only on recommendations read now: not on the scheduled
@@ -157,7 +162,7 @@ What the leaderboard knew of the model on this symbol when it was saved:
   (a Deflated Sharpe of at most 0.5). "Its need not measured": a row saved before the measure existed.
 - **Holdout, a year:** the model's net annual return on the holdout against buy-and-hold's over the same bars.
 - **Forward record:** the symbol's closed trades in the profile's live account on this model: how many, how many
-  won and their compounded net return ("3 trades closed in Position account, 2 won, +4.10 % net"). "None yet: no live
+  won and their compounded net return ("3 trades closed in Position account, 2 won, +4.10% net"). "None yet: no live
   account on this model", or "No trade closed yet in …". A record, not yet evidence: the account's
   [Track record](#track-record) says when it is enough, and [Paper trading and forward testing](learn:paper-trading)
   what a forward record and a track record can and cannot show.
@@ -249,7 +254,7 @@ It is walked once a model, in the background (a minute or two), and kept.
 
 ## Accounts
 
-![A Long-term account on the test data, started in 2005 on three synthetic symbols that fall for years and end in 2018 (so its **Today** spans the years since), under the Long-term limits: its shekels, the profit split between the trading and the dollar, its Risk card, and its curve against buy-and-hold](img/agents-account.png)
+![A Long-term account on the test data, started in 2005 on three synthetic symbols that fall for years and end in 2018 (so its **Today** spans the years since), under the Long-term limits: its shekels, the profit split between the trading and the dollar, its curve against buy-and-hold, and its Risk card](img/agents-account.png)
 
 A **live paper account** runs one profile's saved model on the real clock, from an amount of shekels, and shows over
 time what it made or lost. There is at most one live account a profile, and any number of
@@ -280,7 +285,8 @@ time what it made or lost. There is at most one live account a profile, and any 
   - **Journal:** see [The journal and notifications](#the-journal-and-notifications);
   - **Reconciliation:** see [Reconciliation](#reconciliation);
   - **Track record:** see [Track record](#track-record).
-- **Earlier accounts:** the profile's retired accounts (the Portfolio card's: its retired portfolios), each with its
+- **Earlier <profile> accounts** (the Portfolio card's: **Earlier portfolios**): the profile's retired accounts
+  (or portfolios), each with its
   model (a portfolio's name), its first session and its profit. Click one to show it (its positions are sold, its
   trades all closed).
 - During a session the account is marked at the newest minute's price: "a session is open, the positions marked at
@@ -300,7 +306,7 @@ time what it made or lost. There is at most one live account a profile, and any 
    - **Model:** the profile's saved models of that side, newest first;
    - **Amount ₪** (100,000 at first);
    - **Limits:** the profile's (see [Limits and the kill switch](#limits-and-the-kill-switch)), each on or off.
-3. **Start the account** (or **Cancel**, **Close** or `Esc`). When no model of the chosen side beats buy-and-hold, the
+3. **Start the account** (or **Cancel**, **Close**, `Esc` or **Back**). When no model of the chosen side beats buy-and-hold, the
    button is disabled, with its reason under it and as its tooltip.
 
 The account starts **flat** at the next session that has not opened yet, and its first entry is a new signal of the
@@ -324,7 +330,7 @@ In **Accounts**, choose the **Portfolio** card and **Start a portfolio**. The pa
   - **Risk parity: by volatility:** each symbol $\tau / (n\,\sigma)$ of the equity at its entry, $n$ the number of
     symbols, $\sigma$ its volatility forecast a year and $\tau$ the **Target volatility %** (10 at first).
 - **Limits:** the strictest of its models' profiles' (each limit's smallest), each on or off.
-- **Amount ₪**, then **Start the portfolio** (or **Cancel**, **Close** or `Esc`).
+- **Amount ₪**, then **Start the portfolio** (or **Cancel**, **Close**, `Esc` or **Back**).
 
 It starts flat at the next session and decides on the bars of each model's profile, at the quickest profile's
 cursor, with the costliest profile's costs.
@@ -390,7 +396,7 @@ rate moves the whole account in shekels, positions and cash alike.
 - **Resume:** entries again from the next close.
 - **Retire** (a question that names the account; **Retire the account** confirms): the account is sold at this
   moment and stops for good. It
-  moves to **Earlier accounts**, with its journal.
+  moves to **Earlier <profile> accounts** (a portfolio: **Earlier portfolios**), with its journal.
 - **Reset** (**Retire and start anew**): retires the account and opens **Start an account** (a portfolio's:
   **Start a portfolio**) for a new one. There is no reset in place: the old account stays in the history.
 - A **Stopped** account (its kill switch) has **Retire** and **Reset** only.
@@ -600,11 +606,12 @@ the clock: it runs when you ask. It is how to see what an account (or a portfoli
     trade; the panel lists them). Each model chosen is added to **Models** with its symbols; **Remove …** takes it
     out, and **Add a model** adds another;
   - with two models or more, **Weights** as a portfolio's ([Starting a portfolio](#starting-a-portfolio));
+  - **Capital** (dollars);
   - **Use limits** (off at first): the strictest limits of its models' profiles, each on or off
     ([Limits and the kill switch](#limits-and-the-kill-switch));
-  - **Capital** (dollars) and **Start** (its first session);
+  - **Start** (its first session);
   - **Run:** **Replay a window of the past** to an **End** day, or **Forward, to the last closed bar**;
-  - **Create the agent** (it says what is missing), **Cancel**, **Close** or `Esc`.
+  - **Create the agent** (it says what is missing), **Cancel**, **Close**, `Esc` or **Back**.
 - **The agent:** its run, its model and its capital, and:
   - **Run to the last closed bar:** the first run freezes the model (a later change to the model does not reach
     the agent) and starts its journal; a replay runs to its end day, a forward agent to now. "Not started yet"
@@ -646,8 +653,8 @@ it changes no account, agent, recommendation or model.
   and no band percentile. The review lists the letters ("record A: …, symbol A: …").
 - **A review:** a summary, up to five **Observations**, and one to three **Hypotheses**. As in [Why](#why), every
   number in the text is one of the facts, filled in by ChartLab.
-- **Hypotheses:** each is a strategy family in rules, on the profile. It is saved as an Idea (Strategy tab,
-  Research) and added to the profile's [leaderboard](learn:guide-strategies#the-leaderboard), where it is walked
+- **Hypotheses:** each is a strategy family in rules, on the profile. It is saved as an Idea (Strategy tab ›
+  Ideas) and added to the profile's [leaderboard](learn:guide-strategies#the-leaderboard), where it is walked
   forward like any family: at once, or once the leaderboard running now ends (**Stop** on a leaderboard drops what
   was waiting: Run walks it later). Every configuration it tries is
   counted among the profile's trials, so every row's Deflated Sharpe on the leaderboard is deflated by it too: a
