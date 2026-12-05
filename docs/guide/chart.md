@@ -21,9 +21,16 @@ What is saved where, in short:
 ![The top toolbar](img/top-toolbar.png)
 
 From left to right: the views, the symbol, intervals, chart type, indicators, alerts, replay, undo, the grid, the
-layout, and the app's buttons at the right end. At narrow widths the keyboard-shortcuts button (below 1,160 px),
-Alert and Fullscreen (below 1,120 px) and the theme button (below 1,000 px) are hidden; their shortcuts, Settings
-and the command palette still work.
+layout, and the app's buttons at the right end. On a narrower window the chart's bar moves buttons into its
+**More** menu (`⋯`, at the right end), which holds exactly what the width leaves out:
+
+- below 1,440 px: **Undo**, **Redo**, the theme and the snapshot (**Copy image**, **Download PNG**);
+- below 1,160 px: **Show keyboard shortcuts** too; below 1,120 px: **Create alert** and fullscreen;
+- below 960 px: **Compare with another symbol**, **Bar replay** and the layout (**Save layout**, with its state,
+  **Rename…**, **Make a copy…**, **Open layout…**).
+
+**Settings** always stays in the bar, and the shortcuts and the command palette still work. The app is made for a
+desktop window of 850 px and wider; a phone is not supported.
 
 ### Views
 
@@ -142,6 +149,13 @@ and the command palette still work.
   line, and follow a scroll or a zoom.
 - **The active chart** has the outlined frame. A click in a chart, or `Alt+1` to `Alt+4`, makes it active; the
   toolbar, the sidebar, the shortcuts, undo and replay act on it.
+- **Resize the chart columns** and **Resize the chart rows:** drag the line between the charts (or `←` `→`, `↑` `↓`
+  on it) to give one chart more room, from a quarter to three quarters of the grid; a double-click halves it again.
+  The split is remembered.
+- **A small chart** of a grid (narrower than 600 px or lower than 420 px) has a one-line legend: the symbol,
+  interval, market dot, close and change (its tooltip names the symbol in full), the bar's open, high, low and
+  close while the pointer is on the chart, and no watermark. The lines over the price fold into one button
+  (**1 indicator**, **2 indicators, 1 compared**) that opens them. One chart alone always has the full legend.
 
 ### Layouts
 
@@ -197,8 +211,8 @@ Changes apply as you make them and are kept in this browser for every chart.
     when the system asks for reduced motion.
   - **Market pulse (tint by the latest change):** a faint green or red tint by the last change, against the
     previous bar's close (daily and longer) or the previous day's last close (intraday).
-  - **Symbol watermark:** the symbol and interval written large behind the bars. A synthetic symbol always says
-    so.
+  - **Symbol watermark:** the symbol and interval written large behind the bars (not on a grid's small charts). A
+    synthetic symbol always says so.
   - **Watchlist heatmap:** the day's-change tiles under the watchlist.
 - **Data** tab: the backups of `app.db` and `bars.db` ([Backups](learn:guide-data#backups)): the newest of each, how
   many are kept and where, the second folder (`BACKUP_DIR`), a warning when the last one failed or is two days old,
@@ -312,8 +326,9 @@ bottom bar's right end (ADR 0101). Its `?` opens this section.
   - **Strategy** (the Strategies chapter); **Data:** **Data quality** and **Gaps**
     ([Data quality](learn:guide-data#data-quality), [Gaps](learn:guide-data#gaps));
   - **Learn pages:** the list of this guide's chapters and the learn pages; **Calendar**: a later phase.
-- **Resize the side panel:** drag its left edge (or `←` `→` on it); a double-click returns it to 320 px. Below
-  1,100 px the panel floats over the chart and closes with `Esc` or a click outside.
+- **Resize the side panel:** drag its left edge (or `←` `→` on it); a double-click returns it to 320 px. From 1,024
+  to 1,099 px the panel stays beside the chart, at most 280 px wide; below 1,024 px it floats over the chart and
+  closes with `Esc` or a click outside.
 - The `?` in a tab's header opens its section of this guide.
 
 ### The watchlist

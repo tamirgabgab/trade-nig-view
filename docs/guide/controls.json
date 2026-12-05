@@ -62,7 +62,8 @@
     "^Agents › Accounts › Start a portfolio › Models › [^›]+$": "guide-agents#starting-a-portfolio",
     "^Agents › Accounts › Long-term account › Account › Track record(?: \\(below the band\\))?$": "guide-agents#track-record",
     "^Equity sweep results › (?:Best|Worst|Show): Bought \\d{4}-\\d{2}-\\d{2}, sold \\d{4}-\\d{2}-\\d{2}.*$": "guide-indicators-and-analysis#equity-compare",
-    "^Equity sweep results › .+: \\d+ cases$": "guide-indicators-and-analysis#equity-compare"
+    "^Equity sweep results › .+: \\d+ cases$": "guide-indicators-and-analysis#equity-compare",
+    "^App toolbar › More › Save layout [^›]+ Ctrl\\+S$": "guide-chart#the-top-toolbar"
   },
   "controls": {
     "App toolbar › Alert": "guide-chart#alerts",
@@ -928,7 +929,21 @@
     "Watchlist and details › Strategy › Leaderboard › How the leaderboard ranks": "guide-strategies#the-leaderboard",
     "Watchlist and details › Strategy › Ideas › Model": "guide-strategies#ideas",
     "Watchlist and details › Strategy › Ideas › Effort": "guide-strategies#ideas",
-    "Watchlist and details › Strategy › Ideas › Number of ideas": "guide-strategies#ideas"
+    "Watchlist and details › Strategy › Ideas › Number of ideas": "guide-strategies#ideas",
+    "App toolbar › More": "guide-chart#the-top-toolbar",
+    "App toolbar › More › Compare with another symbol": "guide-chart#the-top-toolbar",
+    "App toolbar › More › Bar replay": "guide-chart#the-top-toolbar",
+    "App toolbar › More › Create alert Alt+A": "guide-chart#the-top-toolbar",
+    "App toolbar › More › Undo Ctrl+Z": "guide-chart#the-top-toolbar",
+    "App toolbar › More › Redo Ctrl+Y": "guide-chart#the-top-toolbar",
+    "App toolbar › More › Switch to light theme": "guide-chart#the-top-toolbar",
+    "App toolbar › More › Show keyboard shortcuts ?": "guide-chart#the-top-toolbar",
+    "App toolbar › More › Enter fullscreen": "guide-chart#the-top-toolbar",
+    "App toolbar › More › Copy image Alt+S": "guide-chart#the-top-toolbar",
+    "App toolbar › More › Download PNG": "guide-chart#the-top-toolbar",
+    "App toolbar › More › Rename…": "guide-chart#the-top-toolbar",
+    "App toolbar › More › Make a copy…": "guide-chart#the-top-toolbar",
+    "App toolbar › More › Open layout…": "guide-chart#the-top-toolbar"
   },
   "manual": {
     "Planner › Compare › Cancel (while Simulate runs)": "guide-planner#compare",
@@ -1055,6 +1070,10 @@
     "Watchlist and details › Equity compare › And step": "guide-indicators-and-analysis#equity-compare",
     "Watchlist and details › Equity compare › And unit": "guide-indicators-and-analysis#equity-compare",
     "Watchlist and details › Equity compare › Choose And from on a calendar": "guide-indicators-and-analysis#equity-compare",
-    "Watchlist and details › Equity compare › Choose And to on a calendar": "guide-indicators-and-analysis#equity-compare"
+    "Watchlist and details › Equity compare › Choose And to on a calendar": "guide-indicators-and-analysis#equity-compare",
+    "App toolbar › More › Exit bar replay": "guide-chart#the-top-toolbar",
+    "App toolbar › More › Exit fullscreen": "guide-chart#the-top-toolbar",
+    "App toolbar › More › Switch to dark theme": "guide-chart#the-top-toolbar",
+    "Chart <n>: <symbol> <interval> › Price legend › <n> indicators, <n> compared (a grid's small chart)": "guide-chart#several-charts"
   }
 }
