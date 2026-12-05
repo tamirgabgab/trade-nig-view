@@ -22,6 +22,12 @@ interface EquityState extends EquityData {
   update: (changes: Partial<Pick<EquityData, 'salary' | 'growthPct' | 'points'>>) => void;
 }
 
+/** The fields' bounds: a month's salary ₪, its growth %, credit points. */
+export const SALARY_MAX = 10_000_000;
+export const GROWTH_MIN = -50;
+export const GROWTH_MAX = 100;
+export const POINTS_MAX = 20;
+
 export const EQUITY_DEFAULTS: EquityData = {
   espp: null,
   rsu: null,
@@ -34,14 +40,15 @@ export const EQUITY_DEFAULTS: EquityData = {
 export function readEquity(persisted: unknown): EquityData {
   const from = isRecord(persisted) ? persisted : {};
   const stock = (value: unknown) => (typeof value === 'string' && value !== '' ? value : null);
-  const number = (value: unknown, fallback: number, min: number) =>
-    typeof value === 'number' && Number.isFinite(value) && value >= min ? value : fallback;
+  // The fields' own bounds (PlannerEquity), so a stored value never asks what a field refuses.
+  const number = (value: unknown, fallback: number, min: number, max: number) =>
+    typeof value === 'number' && value >= min && value <= max ? value : fallback;
   return {
     espp: stock(from['espp']),
     rsu: stock(from['rsu']),
-    salary: number(from['salary'], EQUITY_DEFAULTS.salary, 0),
-    growthPct: number(from['growthPct'], EQUITY_DEFAULTS.growthPct, -100),
-    points: number(from['points'], EQUITY_DEFAULTS.points, 0),
+    salary: number(from['salary'], EQUITY_DEFAULTS.salary, 0, SALARY_MAX),
+    growthPct: number(from['growthPct'], EQUITY_DEFAULTS.growthPct, GROWTH_MIN, GROWTH_MAX),
+    points: number(from['points'], EQUITY_DEFAULTS.points, 0, POINTS_MAX),
   };
 }
 

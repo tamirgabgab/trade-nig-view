@@ -6,7 +6,7 @@ describe('equityStore', () => {
     expect(
       readEquity({ espp: 'NVDA', rsu: '', salary: 30_000, growthPct: 3, points: 2.75 }),
     ).toEqual({ espp: 'NVDA', rsu: null, salary: 30_000, growthPct: 3, points: 2.75 });
-    expect(readEquity({ espp: 4, salary: -1, growthPct: 'x', points: Number.NaN })).toEqual(
+    expect(readEquity({ espp: 4, salary: -1, growthPct: -60, points: 21 })).toEqual(
       EQUITY_DEFAULTS,
     );
   });

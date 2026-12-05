@@ -95,6 +95,8 @@ export function Watchlist() {
   const activeSymbol = useChartStore((s) => s.symbol);
   const setSymbol = useChartStore((s) => s.setSymbol);
   const openModal = useUiStore((s) => s.openModal);
+  const employer = { espp: useEquityStore((s) => s.espp), rsu: useEquityStore((s) => s.rsu) };
+  const setStock = useEquityStore((s) => s.setStock);
   const symbolsQuery = useSymbols();
   const universe = useMemo(
     () => new Map((symbolsQuery.data ?? []).map((info) => [info.symbol, info])),
@@ -181,19 +183,18 @@ export function Watchlist() {
           },
         ]
       : [];
-    const equity = useEquityStore.getState();
     const stock = (kind: EquityKind, name: string): MenuItem =>
-      equity[kind] === at.symbol
+      employer[kind] === at.symbol
         ? {
             label: `Clear the ${name} stock`,
             onSelect: () => {
-              equity.setStock(kind, null);
+              setStock(kind, null);
             },
           }
         : {
             label: `Set as the ${name} stock`,
             onSelect: () => {
-              equity.setStock(kind, at.symbol);
+              setStock(kind, at.symbol);
             },
           };
     return [

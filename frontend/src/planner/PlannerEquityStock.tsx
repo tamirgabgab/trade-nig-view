@@ -9,7 +9,7 @@ import styles from './Planner.module.css';
 /**
  * One of the employer's stocks: a symbol the app has, applied on Enter or when the field is left
  * (so the badge never marks a half-typed ticker), and Clear. `known` lists the symbols, or null
- * while they load (anything is taken then).
+ * while they load or when they failed: nothing unchecked is applied then.
  */
 export function PlannerEquityStock({
   kind,
@@ -30,11 +30,15 @@ export function PlannerEquityStock({
     const typed = draft.trim();
     // The app's own spelling of the symbol, whatever the case typed.
     const found = known?.find((k) => k.toUpperCase() === typed.toUpperCase());
-    if (typed !== '' && known !== null && found === undefined) {
-      setProblem(`${typed} is not a symbol the app has.`);
+    if (typed !== '' && found === undefined) {
+      setProblem(
+        known === null
+          ? 'The app’s symbols have not loaded: try again in a moment.'
+          : `${typed} is not a symbol the app has.`,
+      );
       return;
     }
-    setStock(kind, typed === '' ? null : (found ?? typed.toUpperCase()));
+    setStock(kind, found ?? null);
     setDraft(null);
     setProblem(null);
   };

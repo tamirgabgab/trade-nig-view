@@ -6423,7 +6423,10 @@ export interface components {
              * @description The year's taxable salary, shekels
              */
             salary: number;
-            /** Year */
+            /**
+             * Year
+             * @description From the first table (2022)
+             */
             year: number;
             /**
              * Points

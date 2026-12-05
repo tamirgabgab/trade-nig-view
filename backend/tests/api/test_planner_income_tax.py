@@ -33,9 +33,8 @@ def test_the_marginal_rate_is_a_months_extra_1000(client: TestClient) -> None:
     assert out["marginal"] == pytest.approx(0.31 + 0.1217)
 
 
-def test_early_and_late_years(client: TestClient) -> None:
-    early = post(client, salary=100_000, year=2019)
-    assert (early["year"], early["assumed"]) == (2019, False)
+def test_a_late_year_is_moved_by_the_assumed_cpi(client: TestClient) -> None:
+    assert post(client, salary=100_000, year=2026)["assumed"] is False
     late = post(client, salary=100_000, year=2029)
     assert late["assumed"] is True
 
@@ -44,7 +43,7 @@ def test_early_and_late_years(client: TestClient) -> None:
     "body",
     [
         {"salary": -1, "year": 2026},
-        {"salary": 1, "year": 1900},
+        {"salary": 1, "year": 2021},
         {"salary": 1, "year": 2026, "points": -1},
     ],
 )

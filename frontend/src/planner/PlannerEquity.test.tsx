@@ -46,6 +46,26 @@ describe('PlannerEquity', () => {
     expect(espp).toHaveValue('');
   });
 
+  it('applies nothing unchecked while the app’s symbols are not there', async () => {
+    const user = userEvent.setup();
+    stubApi({ '/api/symbols': { status: 500, body: { detail: 'down' } } });
+    renderWithQuery(<PlannerEquity hidden={false} />);
+    await user.type(screen.getByRole('combobox', { name: 'ESPP stock' }), 'AAPL{Enter}');
+    expect(screen.getByRole('alert')).toHaveTextContent('symbols have not loaded');
+    expect(useEquityStore.getState().espp).toBeNull();
+  });
+
+  it('says nothing is unverified once the engine says so', async () => {
+    stubApi({
+      '/api/symbols': { body: SYMBOLS },
+      '/api/planner/income-tax': { body: { ...TAX, verified: true } },
+    });
+    useEquityStore.getState().update({ salary: 25_000 });
+    renderWithQuery(<PlannerEquity hidden={false} />);
+    expect(await screen.findByText(/income tax/)).toHaveTextContent('on ₪1,000.00 more');
+    expect(screen.queryByText(/Not verified/)).not.toBeInTheDocument();
+  });
+
   it('shows the year’s tax of the salary, and asks the engine for the year picked', async () => {
     const user = userEvent.setup();
     const sent: unknown[] = [];
@@ -66,7 +86,9 @@ describe('PlannerEquity', () => {
     expect(line).toHaveTextContent('43.17%');
     expect(screen.getByText(/Not verified/)).toBeVisible();
     const now = new Date().getFullYear();
-    expect(sent.at(-1)).toEqual({ salary: 300_000, year: now, points: 2.25 });
+    await waitFor(() => {
+      expect(sent.at(-1)).toEqual({ salary: 300_000, year: now, points: 2.25 });
+    });
     await user.selectOptions(screen.getByRole('combobox', { name: 'Tax year' }), String(now + 1));
     await waitFor(() => {
       expect(sent.at(-1)).toEqual({ salary: 330_000, year: now + 1, points: 2.25 });

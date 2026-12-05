@@ -279,7 +279,8 @@ later rounds). Kept in this browser, for both options.
 - **The year's tax:** for the **Tax year** picked (this year's salary grown to it), the income tax, the surtax, National
   Insurance and health, the net, and **the marginal rate**: the tax on 1,000 ₪ more paid in one month, surtax and
   insurance included. The tables of 2022–2026 are copied from the Tax Authority's and National Insurance's and not
-  yet checked; after 2026 the amounts move by an assumed 2% CPI a year. More in [Income tax](learn:income-tax).
+  yet checked. From 2027 National Insurance's limits, and from 2028 the tax amounts, move by an assumed 2% CPI a
+  year (the tax amounts are frozen through 2027). More in [Income tax](learn:income-tax).
 
   ![The Equity tab: the employer's stock, the salary and the year's tax](img/planner-equity.png)
 

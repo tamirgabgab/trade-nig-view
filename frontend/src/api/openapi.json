@@ -15923,7 +15923,7 @@
         "properties": {
           "salary": {
             "type": "number",
-            "maximum": 1000000000.0,
+            "maximum": 1000000000000.0,
             "minimum": 0.0,
             "title": "Salary",
             "description": "The year's taxable salary, shekels"
@@ -15931,8 +15931,9 @@
           "year": {
             "type": "integer",
             "maximum": 2100.0,
-            "minimum": 1990.0,
-            "title": "Year"
+            "minimum": 2022.0,
+            "title": "Year",
+            "description": "From the first table (2022)"
           },
           "points": {
             "type": "number",

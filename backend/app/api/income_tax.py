@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from app.planner.income_tax import (
     DEFAULT_POINTS,
+    FIRST_YEAR,
     INSURANCE_KNOWN,
     added_tax,
     tax_year,
@@ -20,8 +21,8 @@ MARGINAL_STEP = 1_000.0
 
 
 class IncomeTaxRequest(BaseModel):
-    salary: float = Field(ge=0, le=1e9, description="The year's taxable salary, shekels")
-    year: int = Field(ge=1990, le=2100)
+    salary: float = Field(ge=0, le=1e12, description="The year's taxable salary, shekels")
+    year: int = Field(ge=FIRST_YEAR, le=2100, description="From the first table (2022)")
     points: float = Field(default=DEFAULT_POINTS, ge=0, le=20, description="Credit points")
 
 

@@ -5,7 +5,15 @@ import { useSymbols } from '../api/market.ts';
 import { fetchIncomeTax } from '../api/planner.ts';
 import { format } from '../components/formatNumber.ts';
 import { Notice } from '../components/Notice.tsx';
-import { useEquityStore, yearSalary } from '../store/equityStore.ts';
+import { useDebounced } from '../components/lab/useDebounced.ts';
+import {
+  GROWTH_MAX,
+  GROWTH_MIN,
+  POINTS_MAX,
+  SALARY_MAX,
+  useEquityStore,
+  yearSalary,
+} from '../store/equityStore.ts';
 import styles from './Planner.module.css';
 import { PlannerEquityStock } from './PlannerEquityStock.tsx';
 import { PlannerField } from './PlannerField.tsx';
@@ -31,10 +39,12 @@ export function PlannerEquity({ hidden }: { hidden: boolean }) {
   const symbols = useSymbols();
   const known = useMemo(() => symbols.data?.map((s) => s.symbol) ?? null, [symbols.data]);
   const salary = yearSalary(data, Number(year), now);
+  // Asked once the typing stops: a field applies every number typed on the way (2, 25, 250…).
+  const asked = useDebounced({ salary, year: Number(year), points: data.points }, 300);
   const tax = useQuery({
-    queryKey: ['planner', 'income-tax', salary, year, data.points],
-    queryFn: () => fetchIncomeTax({ salary, year: Number(year), points: data.points }),
-    enabled: !hidden && data.salary > 0,
+    queryKey: ['planner', 'income-tax', asked],
+    queryFn: () => fetchIncomeTax(asked),
+    enabled: !hidden && asked.salary > 0,
     placeholderData: keepPreviousData,
   });
   const t = tax.data;
@@ -73,7 +83,7 @@ export function PlannerEquity({ hidden }: { hidden: boolean }) {
               unit="₪"
               kind="money"
               value={data.salary}
-              max={10_000_000}
+              max={SALARY_MAX}
               onChange={(value) => {
                 data.update({ salary: value });
               }}
@@ -84,8 +94,8 @@ export function PlannerEquity({ hidden }: { hidden: boolean }) {
               unit="%"
               kind="percent"
               value={data.growthPct}
-              min={-50}
-              max={100}
+              min={GROWTH_MIN}
+              max={GROWTH_MAX}
               step={0.1}
               onChange={(value) => {
                 data.update({ growthPct: value });
@@ -94,7 +104,7 @@ export function PlannerEquity({ hidden }: { hidden: boolean }) {
             <PlannerField
               label="Credit points"
               value={data.points}
-              max={20}
+              max={POINTS_MAX}
               step={0.25}
               onChange={(value) => {
                 data.update({ points: value });
@@ -126,13 +136,17 @@ export function PlannerEquity({ hidden }: { hidden: boolean }) {
                 Salary {money(salary)} a year: income tax {money(t.income)}
                 {t.surtax > 0 && <>, surtax {money(t.surtax)}</>}, National Insurance and health{' '}
                 {money(t.insurance)}, net {money(t.net)}. The marginal rate:{' '}
-                <strong>{format(t.marginal, 'fraction')}</strong> on 1,000 ₪ more in one month.
+                <strong>{format(t.marginal, 'fraction')}</strong> on {money(1_000)} more in one
+                month.
               </p>
-              <Notice>
-                Not verified: the tables are copied from the Tax Authority’s and National
-                Insurance’s, unchecked (ES7).
-                {t.assumed && ' After 2026 the amounts move by an assumed 2% CPI a year.'}
-              </Notice>
+              {(!t.verified || t.assumed) && (
+                <Notice>
+                  {!t.verified &&
+                    'Not verified: the tables are copied from the Tax Authority’s and National Insurance’s, unchecked (ES7). '}
+                  {t.assumed &&
+                    'From 2027 National Insurance’s limits, and from 2028 the tax amounts, move by an assumed 2% CPI a year.'}
+                </Notice>
+              )}
             </>
           )}
         </fieldset>
