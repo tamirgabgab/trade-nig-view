@@ -826,6 +826,22 @@ new runs only and are recorded in each run.
 - [ ] DEF8 — Planner, alerts and news defaults
 - [ ] DEF9 — Keys, privacy, diagnostics and the close
 
+### Phase DT — Ideas from the Day Trader skill pack (planned 2026-12-05, after DEF)
+Asked for by the user on 2026-12-05 ([DT_PLAN.md](DT_PLAN.md)): the Day Trader skill pack (MIT) read as inspiration
+for predicting entries and exits and sizing positions; everything that fits ChartLab, paper only, never a broker.
+- [ ] DT1 — The setup's own history (every past firing to target, stop or neither) and a verdict against break-even
+- [ ] DT2 — The session clock: the Trade plan's paths from the same time of day, ending at a flat-by time
+- [ ] DT3 — Exit rules in the Trade plan drawing: opening-range, %, ATR and price stops, R targets, a spread floor
+- [ ] DT4 — Sizing that names its binding limit, re-sized at a fresh price, and a budget split by weights
+- [ ] DT5 — The pre-trade check: PASS or BLOCK with the reasons, the day's risk at the stops, the entry window
+- [ ] DT6 — Setups: the five daily rules as strategies and the intraday opening-range scan and trigger
+- [ ] DT7 — Alerts from the plan (stop, target, flat-by), time and % move rules, the opening bell
+- [ ] DT8 — News before the trade: tags, new since you looked, the move, an earnings date inside the trade
+- [ ] DT9 — Optional: earnings from SEC filings (a new source)
+- [ ] DT10 — Optional: Congress's disclosed trades (a new source)
+- [ ] DT11 — The day-trade desk: one screen through the steps, ending at ChartLab's own paper account at most
+- [ ] DT12 — The close: learn pages, the guide, a review, one combined demo
+
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their
 plans' parameters, and the Israeli tax under section 102 (the work-income part at the marginal rate, the rest a 25 %

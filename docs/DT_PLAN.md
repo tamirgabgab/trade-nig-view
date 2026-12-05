@@ -1,0 +1,146 @@
+# Phase DT — Ideas from the Day Trader skill pack (plan)
+
+- Status: **planned** (2026-12-05), not started. Asked for by the user on 2026-12-05: read the Day Trader skill pack
+  as inspiration for ChartLab, "mainly for everything about predicting buys and sells and computing optimal
+  positions"; then "don't run it: research, build a work plan, call it Phase DT and split into rounds everything that
+  can be built into my interface".
+- Source: `github.com/jakeschincariol/day-trader-skill`, commit `3d0f4ef` (2026-10-20), MIT licence, read on
+  2026-12-05 (all eleven `SKILL.md` files and the README). Eleven Claude skills, plain Python over free Yahoo,
+  Nasdaq Trader, SEC EDGAR and House Clerk data: scanner, news, entry, exit, timemachine, budget, risk, broker,
+  alerts, analyst, pelosi. No code was copied; a round that copies any keeps the MIT notice in `NOTICE`.
+- Order: after Phase DEF (the standing order, 2026-12-04: ES, then DEF), unless the user decides otherwise.
+
+## The user's answers (2026-12-05, while planning)
+| # | Question | Answer |
+|---|---|---|
+| 1 | When | Plan only for now; nothing is built in this session |
+| 2 | Which rounds | All of them: the setup's history, the session clock, exits and sizing, the check and the scanner, and everything else that fits the app |
+| 3 | Horizon | Intraday and daily alike: every tool works on both; flat-by applies to intraday only |
+| 4 | The pool's depth | Both side by side: all the history and a recent window (60 days by default, a setting) |
+
+## Rules for every round
+- **Paper only (CLAUDE.md §10).** The pack's `trader-broker` sends orders to Alpaca or IBKR: that part is **out of
+  scope**. Nothing here calls a trading, account or order endpoint; a "ticket" goes at most to ChartLab's own paper
+  accounts (ADR 0090), if the user says so (question 12).
+- **Data through `BarService`.** The pack reads Yahoo's 60 days of 5-minute bars; ChartLab has Alpaca's 5-minute
+  bars back to 2016 (`scripts/backfill`). A new source (SEC EDGAR, the House Clerk) is a provider under
+  `app/data/providers`, with fixtures, rate limits and `OFFLINE=1`, and only with the user's approval (question 9).
+- **Never** change indicator ids, params, defaults, numeric results or the golden models. A new number is a new
+  output with its own harness (golden model, hand vectors, properties with `check_no_lookahead`).
+- **Deterministic by default.** The Trade plan uses every historical window once, with no random draws (ADR 0012).
+  Random replays only if the user asks (question 8), then with a recorded seed shown beside the result.
+- **The pack's honest wording, kept:** "matched a rule", never "a buy"; a partial scan says how partial; a hit
+  older than a bar says so; a stop is "a plan, not a guarantee" (a gap fills past it); a replay "is not a
+  prediction"; every quote shows its age.
+- Every displayed number through `format(value, kind)` (ADR 0105); the guide follows the UI (ADR 0087).
+
+## What ChartLab already has (the pack, mapped)
+| The pack | What it does | ChartLab today | Gap (a round below) |
+|---|---|---|---|
+| `trader-timemachine` | 10,000 resampled rests-of-session from the same time of day over 60 days; the same rule re-run on each past session; a verdict against break-even | **Trade plan** (T1, ADR 0012): every past path at today's volatility, the Brownian bridge for a bar that touches both levels, P(target / stop / neither), E[R], Kelly $f^*$, an EV heat map, walk-forward calibration | No **history of the setup itself** (DT1); paths not tied to the **time of day** and not ending at a **flat-by** time (DT2); no break-even verdict (DT1) |
+| `trader-exit` | Stop at the opening range's mid or low, %, K×ATR, a price; target as R; stop rounded away from the entry; refused when too tight for the spread; flat by 15:55 | The engine's stops and targets (B1, B3): ATR stops, trailing, scale-out, break-even | Those stop rules in the Trade plan drawing, and a **spread floor** from A2b's spread by time of day (`app.data.spread_profile`) rather than the pack's fixed 0.05 % (DT3) |
+| `trader-budget` | Whole shares = the smallest of four limits; says **which limit decided**; re-sizes at a fresher, higher price and refuses when reward:risk fell; a weights mode splitting a budget with a cap and redistribution | Sizing in the strategy (B3), the ticket's size (AG1b, ADR 0089), portfolio weights (AG4, ADR 0094) | The **binding limit named**; the **re-size at a fresh price** and its refusal; a budget split for a list (DT4) |
+| `trader-risk` | PASS / BLOCK per order with the reasons: max loss, reward:risk, the day's risk as the sum of max losses at the stops, trades a day, the entry window (09:45–15:30, early closes), duplicates, an optional PDT guard; an exit never blocked; a batch checked as if each order filled; a price over 15 minutes old not used | AG4 limits (exposure, per symbol, positions, a daily loss stop, a drawdown kill switch) gating the agents' entries | A **pre-trade check of one ticket** on screen; the **day's risk budget at the stops**; the **entry window**; the stale-price rule (DT5) |
+| `trader-entry` | The first **closed** bar above the opening-range high (or a level), with an optional volume multiple of the range bars; waiting / triggered / expired / not open yet | The `opening_range` indicator, indicator alerts (G8, ADR 0082), the screener on the last closed bar (B5, ADR 0048) | An **ORB trigger** state per symbol, with the volume check and the entry window (DT6) |
+| `trader-scanner` | A universe built from Nasdaq Trader's lists (common stock, ADRs; no warrants, units, preferreds); a daily scan on closes (20-day closing high, bull flag, reclaim of the 20-day mean, RSI(14) under 30, oversold bounce); an intraday ORB scan in two stages | The universe (`config/universe.toml`), sectors and breadth (Phase E), the screener over a watchlist's strategies (B5) | The five daily rules as built-in strategies, the **intraday ORB scan** of the universe and the two-stage trick (DT6) |
+| `trader-alerts` | From a plan, three alerts in one go (stop, target, "flat by" at the flat-by time); above / below, % move from the previous close, a time of day, the opening bell; each rings once, re-arms on request, carries a date; a time alert moves with an early close | Price and indicator alerts (G8), checked on the server while the app runs | **Alerts from a plan**, **time** and **% move** rules, the opening bell, date-scoped rules, the early-close shift (DT7) |
+| `trader-news` | Headlines and 8-K filings per ticker, only what is new, each tagged (earnings, analyst, legal, deal, capital, people, risk, halt, regulatory, macro), important 8-K items flagged, a MOVING mark at 3 % from yesterday's close | Alpaca news by bar with a study around unusual news days (E9, ADR 0080), halts (E8) | **Tags** and **"new since you looked"**, the move beside the headline, an **earnings date inside the trade** warning; 8-K filings only with a new source (DT8) |
+| `trader-analyst` | Quarterly revenue, margins, net income and EPS from SEC XBRL company facts, each against the same quarter a year before, TTM, a derived Q4, a one-off flag | None: no fundamentals | A new source, SEC EDGAR (DT9, optional) |
+| `trader-pelosi` | Congress members' disclosed trades from the House Clerk's PDFs, the days to disclose, trades in held stocks flagged | None | A new source and PDF parsing (DT10, optional) |
+| `trader-broker` | Renders the ticket, records the user's yes, sends the order to Alpaca or IBKR | Recommendation tickets (AG1b) and paper accounts inside ChartLab (AG2, ADR 0090) | **Out of scope** for a real broker; a one-trade path to ChartLab's own paper account (DT11) |
+
+## Rounds
+Each round lists what it builds, where, and the recommended model. Every round ends with the cleanup pipeline,
+the area's tests, the guide and a demo line in `HANDOFF.md`.
+
+- **DT1 — The setup's own history and the verdict.** *Opus 5.5, high.*
+  - An event study (`app/analysis/setup_history.py`): every past bar where a setup fired, each run with the plan's
+    stop and target rules to target, stop or neither (out at the flat-by time intraday, at h bars on daily bars),
+    and its R. Setups: an ORB, a close above a level, the scanner's five daily rules (DT6), or a strategy's entry
+    (`strategies/`).
+  - Beside the Trade plan's unconditional odds: n fired, target / stop / neither, the mean R, and the same over the
+    recent window (answer 4).
+  - The verdict line against break-even, $p^* = 1/(1+R)$, on the firings that hit one side (thresholds: question 7),
+    and a line when more than 40 % hit neither.
+  - A bar that touches both levels counts as the stop, as in the pack, or is split by the Trade plan's bridge
+    (question 13).
+- **DT2 — The session clock.** *Opus 5.5, high.*
+  - For intraday bars, the Trade plan's paths taken from the same time of day (± k bars) and ending at a flat-by
+    time: the session's close, an early close from the exchange calendar, or the user's time.
+  - "Still open at flat-by" and the fan of the price there (median, 5–95 %). All history and the recent window side
+    by side.
+  - Random replays with a seed only if the user asks (question 8).
+- **DT3 — Exit rules in the Trade plan drawing.** *Sonnet 5.5, high.*
+  - Stops at the opening range's mid or low, a %, K×ATR on the session's bars, or a price; the target as a multiple
+    of R or a price; the stop rounded away from the entry to the symbol's tick, the target to the nearest tick.
+  - Refused, with the reason and the fix: a stop on the wrong side, a target already passed, a stop inside the
+    spread at that time of day (A2b), an entry after the flat-by time.
+- **DT4 — Sizing that names its limit.** *Sonnet 5.5, high.*
+  - Whole shares (fractions for crypto) = the smallest of: max loss at the stop ÷ risk per share, the position cap,
+    the largest order, the cash after a buffer; the table of all four with the deciding one marked.
+  - The entry it sizes at: the higher of the plan's and a fresh quote (under 15 minutes old); refused when reward:risk
+    falls under the minimum ("the move already happened").
+  - A budget split over a list by weights: the buffer off the top, weights renormalised, a cap with its excess
+    shared out, slices under the minimum dropped (if AG4's weights do not already cover it; checked at the round's
+    start).
+  - In the Trade plan and on the agents' tickets.
+- **DT5 — The pre-trade check.** *Opus 5.5, high.*
+  - One ticket (or a list) checked on screen, PASS or BLOCK with every reason: max loss, reward:risk, the day's risk
+    as the sum of max losses at the stops of today's entries, trades today, the entry window (default 09:45–15:30
+    New York, shifted on an early close), duplicates, the price's age.
+  - A list checked in order as if each passed order had filled; an exit only warned, never blocked.
+  - On AG4's limits and the paper accounts' log; paper only. An optional PDT guard (question 14).
+- **DT6 — Setups: the opening-range scan and the daily rules.** *Sonnet 5.5, high.*
+  - The five daily rules on closes as built-in strategies (one implementation for the screener, the backtester, the
+    agent and DT1): 20-day closing high, bull flag (up > 10 % over 10 sessions, then 5 closes inside 5 %), a reclaim
+    of the 20-day mean, RSI(14) under 30, an oversold bounce.
+  - The intraday ORB scan of the universe or a watchlist in two stages (closes as a necessary condition, then highs
+    and lows), each symbol's state (waiting and how far, triggered with the bar and the price, expired, not open
+    yet), the optional volume multiple of the range bars, listed most traded first.
+- **DT7 — Alerts from the plan and the clock.** *Sonnet 5.5, high.*
+  - "Alert my plan": the stop, the target and the flat-by time in one go, dated to the plan's day.
+  - New rules: a time of day on trading days (moved on an early close), a % move from the previous close (up, down or
+    either, at most once a day), the opening bell, re-arm when the price comes back.
+  - An ORB trigger from DT6 as an alert.
+- **DT8 — News before the trade.** *Sonnet 5.5, high.*
+  - Alpaca's headlines tagged by keyword (earnings, analyst, legal, deal, capital, people, risk, halt, regulatory,
+    macro), "new since you last looked", the move from yesterday's close beside each headline, a MOVING mark (3 %,
+    a setting).
+  - A warning when an earnings date falls inside a planned trade (the date's source: question 10).
+  - 8-K filings with their important items only with the SEC source (question 9).
+- **DT9 — Earnings from the filings (optional, a new source).** *Opus 5.5, high.*
+  - SEC EDGAR's XBRL company facts: revenue, gross, operating and net margins, net income and diluted EPS by quarter,
+    each against the same quarter a year before, TTM; Q4 derived from the 10-K and marked; a one-off flag when net
+    income exceeds operating income; banks without a gross margin.
+  - A provider with fixtures and the SEC's rate limit; SEC asks for a User-Agent with a name and an email (the
+    user's own, kept in `.env`, never sent elsewhere).
+- **DT10 — Congress's disclosed trades (optional, a new source).** *Sonnet 5.5, high.*
+  - The House Clerk's yearly index and the PTR PDFs: who, owner, ticker, buy or sell, options, amount range, trade
+    and filing dates, days to disclose (over 45 flagged); trades in held symbols flagged. Always says it is public,
+    days or weeks late, not early. PDF text extraction is a new dependency (asked first).
+- **DT11 — The day-trade desk.** *Opus 5.5, high.*
+  - One screen that walks a trade in the pack's order, each step a part that already exists: scan (DT6) → news (DT8)
+    → trigger (DT6) → exits (DT3) → the setup's history and the session replay (DT1, DT2) → size (DT4) → check
+    (DT5) → alerts (DT7).
+  - The end: the ticket to ChartLab's own paper account with an explicit confirm, or no hand-off at all
+    (question 12). Never a broker.
+- **DT12 — The close.** *Sonnet 5.5, medium.*
+  - Learn pages (the setup's history and break-even, the session clock, sizing to a max loss, the pre-trade check,
+    the opening-range breakout), the guide and its screenshots, a review against the rules, one combined demo.
+
+## Questions still open (asked before DT1)
+5. **Sides:** long only, like the pack, or long and short, like the Trade plan?
+6. **Limits' units:** in dollars (the pack's $50 a trade, $150 a day), in % of the account, or both?
+7. **The verdict's thresholds:** the pack's 5 and 15 points from break-even, or a confidence interval on the hit rate
+   from the number of firings (a small n says "too few")?
+8. **Sampling:** keep the Trade plan deterministic (every window once), or add the pack's random replays with a seed?
+9. **New sources:** SEC EDGAR (8-K filings, earnings facts) and the House Clerk: yes, no, or later? DT9 and DT10 stay
+   optional until answered.
+10. **Earnings dates:** from where (Alpaca's corporate actions, the news, a manual date per symbol)?
+11. **Where the tools live:** inside the Trade plan drawing and the Research tab, or a new Day-trade view (DT11) only?
+12. **The ticket's end:** to ChartLab's own paper account with a confirm, or no hand-off at all?
+13. **A bar that touches both levels:** the stop, like the pack (conservative), or the Trade plan's bridge?
+14. **The PDT guard:** the pack says FINRA removed the $25,000 pattern-day-trader minimum (Regulatory Notice 26-10,
+    effective 2026-06-04, phased in until 2027-10-20). Keep an optional guard, off by default, after checking the
+    notice, or leave it out?
+15. **The order of the rounds:** as above, or the user's own (for example DT1, DT4, DT5 first)?
