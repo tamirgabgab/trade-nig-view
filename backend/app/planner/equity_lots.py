@@ -274,6 +274,16 @@ def espp_lots(
     )  # fmt: skip
 
 
+def put_aside(plan: EsppPlan, salary: Salary, done: int, end: int) -> float:
+    """The contributions paid before ``end`` into the offering after the first ``done`` (one
+    still running, which ``espp_lots`` leaves out), shekels."""
+    first = np.array([plan.start], dtype=np.int64)
+    lb = plan.lookback_months
+    months = np.array([add_months(first, done * lb + j)[0] for j in range(lb)], dtype=np.int64)
+    amounts = plan.contribution * salary.month(years(months))
+    return float(amounts[add_months(months, 1) < end].sum())
+
+
 @dataclass(frozen=True, slots=True)
 class RsuPlan:
     """The RSU's terms: ``grants`` grants a year apart from ``start`` (UTC epoch seconds), each

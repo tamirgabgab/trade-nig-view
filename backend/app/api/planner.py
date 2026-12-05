@@ -625,12 +625,14 @@ def accumulate(
 
 
 def with_equity(
-    body: MarketRequest, service: BarService, macro: Macro, universe: Universe
-) -> tuple[MarketRequest, list[EquityDepositOut]]:
-    """``body`` with the Equity tab's proceeds among its deposits (ES5), and those deposits."""
+    body: MarketRequest, service: BarService, macro: Macro, universe: Universe,
+    warnings: list[str] | None = None,
+) -> tuple[MarketRequest, list[EquityDepositOut]]:  # fmt: skip
+    """``body`` with the Equity tab's proceeds among its deposits (ES5), and those deposits;
+    their notes (the dollar's source) go to ``warnings``."""
     if body.equity is None:
         return body, []
-    got = equity_deposits(body.equity, body.end, service, macro, universe)
+    got = equity_deposits(body.equity, body.end, service, macro, universe, warnings or [])
     deposits = [*body.deposits, *(DepositIn(date=d.date, amount=d.amount) for d in got)]
     if len(deposits) > MAX_DEPOSITS:
         raise PlanError(
@@ -643,9 +645,11 @@ def with_equity(
 def _run(
     body: MarketRequest, service: BarService, macro: MacroService, universe: Universe
 ) -> MarketResponse:
-    body, equity = with_equity(body, service, macro, universe)
+    notes: list[str] = []
+    body, equity = with_equity(body, service, macro, universe, notes)
     ran = accumulate(body, service, macro, universe)
-    result, assets, fx, warnings, cpi = ran.result, ran.assets, ran.fx, ran.warnings, ran.cpi
+    result, assets, fx, cpi = ran.result, ran.assets, ran.fx, ran.cpi
+    warnings = [*ran.warnings, *(n for n in notes if n not in ran.warnings)]
     vehicles = [] if body.vehicles is None else vehicles_of(body, ran, macro)
     if vehicles:
         warnings.extend(VEHICLE_NOTES)

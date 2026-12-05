@@ -150,12 +150,14 @@ def test_savings_follow_the_index_from_their_anchor() -> None:
     np.testing.assert_allclose(b.wealth - a.wealth, [100_000.0 * level[j] / level[1000]] * 2)
 
 
-def test_the_deflator_is_the_cpi_over_the_start_s() -> None:
+def test_the_deflator_is_the_cpi_over_the_anchor_s() -> None:
+    # Real values in the anchor's shekels: today's.
     h = history()
     t = terms()
-    out = evaluate(real(h), t)
+    anchor = int(h.index.time[1000])
+    out = evaluate(real(h, anchor), t)
     days = points(t.start, 3) // DAY
-    np.testing.assert_allclose(out.deflator, h.cpi.at(days) / h.cpi.at(t.start // DAY))
+    np.testing.assert_allclose(out.deflator, h.cpi.at(days) / h.cpi.at(anchor // DAY))
 
 
 # --- every start ------------------------------------------------------------------------------
@@ -170,11 +172,12 @@ def test_every_start_fits_the_shared_history() -> None:
     first, last = int(h.index.days[0]), int(h.index.days[-1])
     s = np.array([t.start])
     # The first start is the first month start LEAD_DAYS into the history; the last, the last
-    # whose years and the offering running at their end (6 months) end by its last day.
+    # whose years and the offering running at their end (6 months) end by its last day (a
+    # purchase at midnight needs that day's bar).
     assert int(add_months(s, moved[0])[0]) >= (first + LEAD_DAYS) * DAY
     assert int(add_months(s, moved[0] - 1)[0]) < (first + LEAD_DAYS) * DAY
-    assert int(add_months(s, moved[-1] + 12 * t.years + 6)[0]) <= (last + 1) * DAY
-    assert int(add_months(s, moved[-1] + 1 + 12 * t.years + 6)[0]) > (last + 1) * DAY
+    assert int(add_months(s, moved[-1] + 12 * t.years + 6)[0]) <= last * DAY
+    assert int(add_months(s, moved[-1] + 1 + 12 * t.years + 6)[0]) > last * DAY
 
 
 def test_every_start_s_anchor_sits_in_the_plan() -> None:
@@ -216,6 +219,14 @@ def test_a_typed_mean_and_volatility_are_the_model_s_yearly_ones() -> None:
     assert m.yearly_mean[j] == plain.yearly_mean[j]
 
 
+def test_a_typed_volatility_alone_keeps_the_stock_s_expected_growth() -> None:
+    p = panel(history())
+    i = p.keys.index(stock_key("X"))
+    plain, wider = model(p), model(p, None, 60.0)
+    assert wider.yearly_sd[i] == pytest.approx(0.60, rel=1e-12)
+    assert wider.yearly_mean[i] == pytest.approx(plain.yearly_mean[i], rel=1e-12)
+
+
 def test_the_model_s_root_rebuilds_the_covariance() -> None:
     p = panel(history())
     m = model(p)
@@ -253,7 +264,7 @@ def test_a_world_keeps_the_history_and_moves_its_cpi_after_the_splice() -> None:
     np.testing.assert_array_equal(r.index.close[:n], h.index.close)
     np.testing.assert_array_equal(r.stocks["X"].time[:n], h.stocks["X"].time)
     assert r.drawn == (splice + 1) * DAY
-    assert r.anchor == splice * DAY
+    assert r.anchor == (splice + 1) * DAY - 1
     assert (np.diff(r.index.time) > 0).all()
     # The world goes on past the last anniversary for as long as an offering lasts.
     end = add_months(points(t.start, t.years)[-1:], t.tail)[0] // DAY
@@ -304,7 +315,7 @@ def test_the_proceeds_are_the_lots_net_and_the_refunds_before_the_end() -> None:
         Salary(40_000.0, 0.03, 2013, 2.25), 3,
     )  # fmt: skip
     end = int(h.index.time[1500])
-    got = proceeds(real(h), t, end)
+    got = proceeds(h.stocks, t, end)
     assert (got.time < end).all()
     assert (np.diff(got.time) >= 0).all()
     assert set(got.kind) == {"sold", "refund"}
@@ -317,5 +328,13 @@ def test_the_proceeds_are_the_lots_net_and_the_refunds_before_the_end() -> None:
     ).net
     lots = np.array([k != "refund" for k in got.kind])
     np.testing.assert_allclose(np.sort(got.amount[lots]), np.sort(net), rtol=1e-12)
-    refunded = sum(o.refunded for o in e.offerings)
+    # The refunds, and the offering still running at the end refunded on the last bar: what
+    # the full history paid into it before the end.
+    full = espp_lots(h.stocks["X"].time, h.stocks["X"].close, h.stocks["X"].rate, plan, t.salary,
+                     dollars=True)  # fmt: skip
+    running = float(full.paid[full.paid_time < end].sum() - e.paid.sum())
+    assert running > 0
+    refunded = sum(o.refunded for o in e.offerings) + running
     np.testing.assert_allclose(got.amount[~lots].sum(), refunded, rtol=1e-12)
+    assert got.time[-1] == b.time[-1]
+    assert got.kind[-1] == "refund"

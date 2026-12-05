@@ -29,7 +29,7 @@ from app.errors import DataUnavailableError
 from app.indicators.espp_price import add_months
 from app.macro.service import MacroService
 from app.models.bars import SECONDS_PER_DAY, FloatArray
-from app.planner.data import Macro
+from app.planner.data import FxSeries, Macro
 from app.planner.equity_lots import EsppPlan, RsuPlan, Salary, verified
 from app.planner.equity_worlds import (
     DIVERSIFY,
@@ -38,7 +38,6 @@ from app.planner.equity_worlds import (
     History,
     Outcome,
     PlanTerms,
-    Realization,
     Terms,
     every_start,
     model,
@@ -173,13 +172,13 @@ def _label(key: str) -> str:
     return key.removeprefix("stock/") if key.startswith("stock/") else key.upper()
 
 
-def history_of(
+def plans_of(
     body: EquityPlanRequest, service: BarService, macro: Macro, universe: Universe,
     warnings: list[str],
-) -> tuple[History, Terms]:  # fmt: skip
-    """The real series and the plans' terms of ``body`` (the Equity tab's loaders)."""
+) -> tuple[Terms, dict[str, Bars], FxSeries | None]:  # fmt: skip
+    """The plans' terms of ``body``, their stocks' bars and the dollar (the Equity tab's
+    loaders)."""
     fx = boi_rate(service, macro, universe, warnings)
-    idx = load_stock(body.index_symbol, service, universe, fx)
     salary = Salary(body.salary, body.growth_pct / 100, body.year, body.points)
     plans: list[PlanTerms] = []
     stocks: dict[str, Bars] = {}
@@ -201,6 +200,16 @@ def history_of(
             u.vest_every,
         )  # fmt: skip
         plans.append(PlanTerms(stock(u.symbol), grant, u.sale, u.hold_years))
+    return Terms(tuple(plans), salary, 10, insurance=body.insurance), stocks, fx
+
+
+def history_of(
+    body: EquityPlanRequest, service: BarService, macro: Macro, universe: Universe,
+    warnings: list[str],
+) -> tuple[History, Terms]:  # fmt: skip
+    """The real series and the plans' terms of ``body``."""
+    terms, stocks, fx = plans_of(body, service, macro, universe, warnings)
+    idx = load_stock(body.index_symbol, service, universe, fx)
     try:
         cpi = historical_cpi(macro.get("cpi").data)
     except DataUnavailableError as exc:
@@ -212,7 +221,6 @@ def history_of(
         (fx.days, fx.values) if fx is not None and dollar else None,
         cpi,
     )
-    terms = Terms(tuple(plans), salary, 10, insurance=body.insurance)
     return history, terms
 
 
@@ -226,12 +234,12 @@ class EquityDepositOut(BaseModel):
 
 
 def equity_deposits(
-    body: EquityPlanRequest, end: dt.date, service: BarService, macro: Macro, universe: Universe
+    body: EquityPlanRequest, end: dt.date, service: BarService, macro: Macro, universe: Universe,
+    warnings: list[str],
 ) -> list[EquityDepositOut]:  # fmt: skip
     """The plans' proceeds on history before ``end``, a deposit each (``proceeds``)."""
-    history, terms = history_of(body, service, macro, universe, [])
-    r = Realization(history.stocks, history.index, history.cpi)
-    got = proceeds(r, terms, utc_start(end))
+    terms, stocks, _ = plans_of(body, service, macro, universe, warnings)
+    got = proceeds(stocks, terms, utc_start(end))
     return [
         EquityDepositOut(date=_date(t // SECONDS_PER_DAY), amount=a, kind=k)  # type: ignore[arg-type]
         for t, a, k in zip(got.time.tolist(), got.amount.tolist(), got.kind, strict=True)

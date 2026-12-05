@@ -34,7 +34,7 @@ its co-movement stay. A typed yearly mean :math:`\mu` and volatility
 of :math:`\Sigma` scaled to :math:`\sigma`. World :math:`i` is drawn from ``(seed, i)`` alone, on
 streams of its own, always for ``paths.MAX_MONTHS`` months: a longer horizon or more worlds leave
 the earlier ones as they were. Each world's CPI moves the tax tables of the years after the known
-ones (ES1's ``index``) and deflates its real values.
+ones (ES1's ``index``) and deflates its real values to the anchor's day (today's shekels).
 
 **At a point** :math:`t` (the bars up to it, the later sales not yet made):
 
@@ -69,6 +69,7 @@ from app.planner.equity_lots import (
     Split,
     espp_lots,
     join,
+    put_aside,
     rsu_lots,
     sale_bars,
     split,
@@ -167,7 +168,7 @@ class Realization:
 @dataclass(frozen=True, slots=True)
 class Outcome:
     """At each anniversary, hold's and diversify's: the wealth (nominal shekels) and the
-    concentration (``(2, Y)``), and the CPI over the start's (``(Y,)``)."""
+    concentration (``(2, Y)``), and the CPI over the anchor's (``(Y,)``: today's shekels)."""
 
     wealth: FloatArray
     concentration: FloatArray
@@ -288,7 +289,7 @@ def evaluate(r: Realization, terms: Terms) -> Outcome:
             total = stock + rest + other
             concentration[way, k] = stock / total if total > 0 else 0.0
     days = at // SECONDS_PER_DAY
-    deflator = r.cpi.at(days) / r.cpi.at(start // SECONDS_PER_DAY)
+    deflator = r.cpi.at(days) / r.cpi.at(r.anchor // SECONDS_PER_DAY)
     return Outcome(wealth, concentration, np.asarray(deflator, dtype=np.float64))
 
 
@@ -324,7 +325,8 @@ def shifts(h: History, terms: Terms) -> list[int]:
         if s < month:
             k += 1
             continue
-        if int(add_months(start, k + 12 * terms.years + terms.tail)[0]) > (last + 1) * day:
+        # A purchase at midnight needs that day's bar.
+        if int(add_months(start, k + 12 * terms.years + terms.tail)[0]) > last * day:
             return out
         out.append(k)
         k += 1
@@ -393,7 +395,8 @@ def panel(h: History) -> Panel:
 
 def model(p: Panel, mean_pct: float | None = None, sd_pct: float | None = None) -> Model:
     """The correlated lognormals of ``p`` (the stocks' expected growth already the index's); a typed
-    yearly mean or volatility replaces every stock's."""
+    yearly mean or volatility replaces every stock's (a volatility alone keeps the expected
+    growth)."""
     logs = np.log(p.ratios)
     mean = logs.mean(axis=1)
     cov = np.atleast_2d(np.cov(logs))
@@ -403,6 +406,8 @@ def model(p: Panel, mean_pct: float | None = None, sd_pct: float | None = None) 
         sd = float(np.sqrt(12.0 * cov[i, i]))
         if sd_pct is not None:
             f = sd_pct / 100 / sd if sd > 0 else 0.0
+            # The expected growth (mean + var/2) stays where it was.
+            mean[i] += cov[i, i] * (1.0 - f * f) / 2.0
             cov[i, :] *= f
             cov[:, i] *= f
             sd = sd_pct / 100
@@ -469,7 +474,7 @@ def world(h: History, keys: tuple[str, ...], g: FloatArray, splice: int, last: i
     )  # fmt: skip
     stocks = {s: extended(stock_key(s), b) for s, b in h.stocks.items()}
     return Realization(
-        stocks, extended(INDEX, h.index), cpi, anchor=splice * SECONDS_PER_DAY,
+        stocks, extended(INDEX, h.index), cpi, anchor=(splice + 1) * SECONDS_PER_DAY - 1,
         drawn=(splice + 1) * SECONDS_PER_DAY,
     )  # fmt: skip
 
@@ -523,28 +528,32 @@ def run(
 class Proceeds:
     """Money the plans hand over before a day, in time order: each lot's net on its sale bar
     (``sold``), the lots still held sold on the last bar before the day (``end``), and the
-    ESPP's refunds (``refund``), shekels."""
+    ESPP's refunds (``refund``; the contributions of an offering still running are refunded on
+    the last bar), shekels."""
 
     time: IntArray
     amount: FloatArray
     kind: tuple[str, ...]
 
 
-def proceeds(r: Realization, terms: Terms, end: int) -> Proceeds:
-    """The plans' proceeds on ``r`` before the time ``end`` (ES5, the Market plan's deposits):
+def proceeds(stocks: Mapping[str, Bars], terms: Terms, end: int) -> Proceeds:
+    """The plans' proceeds on ``stocks`` before the time ``end`` (ES5, the Market plan's deposits):
     every lot acquired before it sold by its plan's rule, or on the last bar before it, all of
     them taxed together a year at a time (``tax_lots``)."""
     parts: list[Split] = []
     sold: list[bool] = []
     refunds: list[tuple[int, float]] = []
     for p in terms.plans:
-        b = r.stocks[p.symbol].upto(end - 1)
+        b = stocks[p.symbol].upto(end - 1)
         if len(b.time) == 0:
             continue
         if isinstance(p.plan, EsppPlan):
             e = espp_lots(b.time, b.close, b.rate, p.plan, terms.salary, dollars=b.dollar)
             lots = e.lots
             refunds += [(int(b.time[o.bar]), o.refunded) for o in e.offerings if o.refunded > 0]
+            left = put_aside(p.plan, terms.salary, len(e.offerings) + e.skipped, end)
+            if left > 0:
+                refunds.append((int(b.time[-1]), left))
         else:
             lots = rsu_lots(b.time, b.close, p.plan).lots
         if len(lots) == 0:

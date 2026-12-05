@@ -135,6 +135,7 @@ export function PlannerEquityWorlds() {
         />
         <PlannerField
           label="Years from the plans’ start"
+          kind="count"
           value={w.years}
           min={1}
           max={YEARS_MAX}
@@ -170,6 +171,7 @@ export function PlannerEquityWorlds() {
             />
             <PlannerField
               label="Worlds"
+              kind="count"
               value={w.runs}
               min={RUNS_MIN}
               max={RUNS_MAX}
@@ -180,6 +182,7 @@ export function PlannerEquityWorlds() {
             />
             <PlannerField
               label="Seed"
+              kind="count"
               value={w.seed}
               max={Number.MAX_SAFE_INTEGER}
               onChange={(seed) => {
@@ -189,6 +192,7 @@ export function PlannerEquityWorlds() {
             {w.method === 'bootstrap' ? (
               <PlannerField
                 label="Block length (months)"
+                kind="count"
                 value={w.blockMonths}
                 min={1}
                 max={BLOCK_MAX}
