@@ -64,6 +64,18 @@ export function price(value: number, decimals = 2): string {
   });
 }
 
+/** A fraction as the app's `format(x, 'fraction', { signed })` writes it (UX4): 2 decimals,
+ *  halfExpand, the true minus, '%' with no space. */
+export function percentText(fraction: number, signed = true): string {
+  const body = new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+    roundingMode: 'halfExpand',
+    signDisplay: signed ? 'exceptZero' : 'negative',
+  }).format(fraction * 100);
+  return `${body.replace('-', '\u2212')}%`;
+}
+
 /** A 'YYYY-MM-DD' day as the app shows it: DD/MM/YYYY (ADR 0079). */
 export function shown(day: string): string {
   return day.split('-').reverse().join('/');

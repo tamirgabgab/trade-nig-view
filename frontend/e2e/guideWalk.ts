@@ -283,7 +283,7 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
 
   // The other views, tab by tab, then the Planner's runs.
   const views = page.getByRole('navigation', { name: 'Views' });
-  for (const view of ['Markets', 'Research', 'Agents', 'Planner']) {
+  for (const view of ['Markets', 'Sectors', 'Agents', 'Planner']) {
     await views.getByRole('button', { name: view }).click();
     const region = page.getByRole('region', { name: view, exact: true });
     await region.waitFor();
@@ -316,7 +316,9 @@ async function walkAgents(page: Page, collect: Collect): Promise<void> {
     const button = (where: Locator, label: string) =>
       where.getByRole('button', { name: label, exact: true });
 
-    // A board with its tickets, then a past day's.
+    // A board with its tickets, then a past day's (the tab walk above left Reviews open: UX5
+    // keeps a page's tab).
+    await view.getByRole('tab', { name: 'Recommendations' }).click();
     await view
       .getByRole('radiogroup', { name: 'Profile' })
       .getByRole('radio', { name: 'Long-term' })

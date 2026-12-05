@@ -106,8 +106,8 @@ test('the planner', async ({ page }) => {
 });
 
 test('the research pages', async ({ page }) => {
-  await page.getByRole('button', { name: 'Research', exact: true }).click();
-  const research = page.getByRole('region', { name: 'Research' });
+  await page.getByRole('button', { name: 'Sectors', exact: true }).click();
+  const research = page.getByRole('region', { name: 'Sectors', exact: true });
   const table = research.getByRole('table', { name: 'Returns by sector' });
   await table.getByRole('button', { name: /Information Technology/ }).click();
   await expect(table.getByRole('row', { name: /AAPL/ })).toBeVisible();

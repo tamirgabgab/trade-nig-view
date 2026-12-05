@@ -65,7 +65,7 @@ test('AG1b-AG4: a board of order tickets, a paper agent, a live account and a po
   // A past day: within the model's data, so marked in-sample when it has a ticket.
   await view.getByLabel('As of', { exact: true }).fill('30/06/2005');
   await view.getByLabel('As of', { exact: true }).press('Enter');
-  await expect(view).toContainText('as of 2005-06-30', { timeout: 60_000 });
+  await expect(view).toContainText('as of 30/06/2005', { timeout: 60_000 });
   if (edge && (await view.getByRole('article').count()) > 0) {
     await expect(view.getByRole('article')).toContainText('In-sample');
     // A past day's ticket has no filter line: the filter's model learnt from later trades.

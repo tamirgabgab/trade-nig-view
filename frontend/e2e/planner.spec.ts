@@ -24,7 +24,7 @@ test('planner: deposits into AAPL give a row per deposit, the totals and the dat
   await planner.getByRole('button', { name: 'Run', exact: true }).click();
   const deposits = planner.getByRole('table', { name: 'Deposits' });
   await expect(deposits.getByRole('row')).toHaveCount(121);
-  await expect(deposits.getByRole('row').nth(1)).toContainText('02/01/2015₪10,000AAPL');
+  await expect(deposits.getByRole('row').nth(1)).toContainText('02/01/2015₪10,000.00AAPL');
   await expect(planner.getByText('Deposited').locator('..')).toContainText('₪188,500');
   await expect(planner.getByText('The earliest day a plan with this mix can start')).toContainText(
     shown(first),
@@ -86,7 +86,7 @@ test('planner: an apartment with one fixed track, a saved purchase-tax table and
   // ₪600,000 at a fixed 4% over 20 years: ₪3,636 a month, as a bank calculator shows it.
   await home.getByLabel('Price ₪').fill('1000000');
   await home.getByLabel('Equity ₪').fill('400000');
-  await expect(home.getByText('The loan: ₪600,000 (60.00% of the price)')).toBeVisible();
+  await expect(home.getByText('The loan: ₪600,000.00 (60.00% of the price)')).toBeVisible();
   await home.getByRole('button', { name: 'Remove track 3' }).click();
   await home.getByRole('button', { name: 'Remove track 2' }).click();
   await home.getByLabel('Track 1 years').fill('20');
@@ -94,7 +94,7 @@ test('planner: an apartment with one fixed track, a saved purchase-tax table and
   await home.getByRole('button', { name: 'Run', exact: true }).click();
   const cards = home.locator('dl');
   const card = (label: string) => cards.getByText(label, { exact: true }).locator('..');
-  await expect(card('First payment')).toContainText('₪3,636');
+  await expect(card('First payment')).toContainText('₪3,635.88');
   await expect(card('Loan')).toContainText('₪600,000');
   // A single home under the first bracket pays no purchase tax.
   await expect(card('Purchase tax')).toContainText('₪0');
@@ -187,12 +187,16 @@ test('planner: the apartment against the same money in the market, for one plan 
     name: 'Net worth along the plan: Apartment and Market',
   });
   await expect(worth.locator('polyline')).toHaveCount(2);
-  // A forced sale at the default 10 % off; at 0 % it is the sale itself, and the line is gone.
+  // A forced sale at the default 10% off; at 0% it is the sale itself, and the line is gone.
   const liquidity = compare.getByRole('table', { name: 'Liquidity' });
-  await expect(liquidity.getByRole('row').filter({ hasText: 'forced sale at −10%' })).toBeVisible();
+  await expect(
+    liquidity.getByRole('row').filter({ hasText: 'forced sale at −10.00%' }),
+  ).toBeVisible();
   await compare.getByLabel('Forced sale discount %').fill('0');
   await compare.getByRole('button', { name: 'Compare', exact: true }).click();
-  await expect(liquidity.getByRole('row').filter({ hasText: 'forced sale at −0%' })).toBeVisible();
+  await expect(
+    liquidity.getByRole('row').filter({ hasText: 'forced sale at 0.00%' }),
+  ).toBeVisible();
   await expect(lead.locator('polyline')).toHaveCount(2);
   await compare.getByLabel('Forced sale discount %').fill('10');
 
@@ -202,7 +206,7 @@ test('planner: the apartment against the same money in the market, for one plan 
     compare.getByRole('heading', { name: /^History: 176 starts, 15\/01\/2002 to/ }),
   ).toBeVisible();
   await expect(card('Windows')).toContainText('176');
-  await expect(card('Independent terms, about')).toContainText('2.5');
+  await expect(card('Independent terms, about')).toContainText(/2\.\d\d$/);
   await expect(card('P(apartment > market)')).toContainText('%');
   await expect(
     compare.getByText('Earlier starts cannot run: AAPL has no data before'),
@@ -239,7 +243,7 @@ test('planner: a rate and inflation scenario in every tab, and Compare with and 
   await planner.getByLabel('Ticker 1').fill('aapl');
   await planner.getByLabel('Convert dollar assets by the USD/ILS rate').uncheck();
   const market = planner.getByRole('tabpanel', { name: 'Market' });
-  // The first step starts from today's values: the E2E rate is 0.25 %, its CPI 0.2 % a month.
+  // The first step starts from today's values: the E2E rate is 0.25%, its CPI 0.2% a month.
   await market.getByLabel('Use a rate and inflation scenario').check();
   await expect(market.getByLabel('Step 1 rate %')).toHaveValue('0.25');
   await expect(market.getByLabel('Step 1 inflation %')).toHaveValue('2.4');
@@ -319,7 +323,7 @@ test('planner: a simulation of the comparison, its distribution and the handles 
     compare.locator('dl').getByText(label, { exact: true }).locator('..');
   await expect(card('P(apartment > market)')).toContainText('%');
   await expect(card('History resampled')).toContainText('295 months');
-  await expect(card('Independent terms in it, about')).toContainText('2.5');
+  await expect(card('Independent terms in it, about')).toContainText(/2\.\d\d$/);
   const risk = compare.getByRole('table', { name: 'Risk' });
   const row = (label: string) => risk.getByRole('row').filter({ hasText: label });
   // The apartment has a loan and a payment; the market side has an account.
@@ -333,7 +337,7 @@ test('planner: a simulation of the comparison, its distribution and the handles 
   // The same money split between the two, from all in the market to all in the apartment.
   const split = compare.getByRole('table', { name: 'Split' });
   await expect(split.getByRole('row')).toHaveCount(6);
-  await expect(split.getByRole('row').nth(3)).toContainText('50%');
+  await expect(split.getByRole('row').nth(3)).toContainText('50.00%');
 
   // The handles: sliders that move with the keyboard and by dragging; the share follows.
   const a = compare.getByRole('slider', { name: 'Lower bound a' });
@@ -625,7 +629,9 @@ test('planner: a withdrawal plan over every start of history, and over simulated
   await expect(
     withdraw.getByRole('img', { name: /^The share of the starts still paying/ }),
   ).toBeVisible();
-  await expect(withdraw.getByText(/hold only about 2\.5 separate terms of 10 years/)).toBeVisible();
+  await expect(
+    withdraw.getByText(/hold only about 2\.48 separate terms of 10 years/),
+  ).toBeVisible();
 
   // The studies' section folds; the page that explains it opens in the learn drawer.
   await withdraw.locator('summary', { hasText: 'History and simulated worlds' }).click();

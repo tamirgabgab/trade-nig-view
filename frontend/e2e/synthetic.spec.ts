@@ -234,7 +234,7 @@ test('a parametric symbol: its statistics previewed, then charted with volume', 
     }),
   ).toBeVisible();
   await expect(preview.getByRole('row', { name: /Excess kurtosis/ })).toContainText('∞');
-  await expect(preview.getByRole('row', { name: /Mean a year/ })).toContainText('7.0 %');
+  await expect(preview.getByRole('row', { name: /Mean a year/ })).toContainText('7.00%');
   await dialog.getByRole('button', { name: 'Create symbol' }).click();
   await expect(dialog).toBeHidden();
 

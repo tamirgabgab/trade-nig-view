@@ -157,8 +157,8 @@ test('learn drawer: KaTeX page and the measured filter view of SMA 9', async ({ 
   const table = drawer.getByRole('table');
   // A 9-tap boxcar: lag (n - 1) / 2 = 4, NRF 1 / n, unit DC gain.
   await expect(table.getByRole('row', { name: /^Lag \(bars\)/ })).toContainText('4.00');
-  await expect(table.getByRole('row', { name: /Noise/ })).toContainText('0.111');
-  await expect(table.getByRole('row', { name: /DC gain/ })).toContainText('1.000');
+  await expect(table.getByRole('row', { name: /Noise/ })).toContainText('0.11');
+  await expect(table.getByRole('row', { name: /DC gain/ })).toContainText('1.00');
   await expect(drawer.getByRole('figure', { name: /Magnitude/ })).toBeVisible();
 
   await page.keyboard.press('Escape');
@@ -242,7 +242,7 @@ test('learn index: the MACD page draws its measured band-pass response', async (
   const table = figure.getByRole('table');
   // A difference of EMAs: no DC gain, so no lag.
   await expect(table.getByRole('row', { name: /^Lag \(bars\)/ })).toContainText('—');
-  await expect(table.getByRole('row', { name: /DC gain/ })).toContainText('0.000');
+  await expect(table.getByRole('row', { name: /DC gain/ })).toContainText('0.00');
   await expect(figure.getByRole('figure', { name: /Magnitude/ })).toBeVisible();
 });
 

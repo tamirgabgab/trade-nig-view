@@ -195,8 +195,8 @@ test('markets and research', async ({ page }) => {
   await history.getByRole('img', { name: /^Real rate: / }).waitFor();
   await history.screenshot(shot('markets-israel-over-time'));
 
-  await views.getByRole('button', { name: 'Research' }).click();
-  const research = page.getByRole('region', { name: 'Research', exact: true });
+  await views.getByRole('button', { name: 'Sectors' }).click();
+  const research = page.getByRole('region', { name: 'Sectors', exact: true });
   await research.getByRole('tab', { name: 'Rotation' }).click();
   await research.getByRole('table', { name: 'Rotation by symbol' }).waitFor({ timeout: 30_000 });
   await page.mouse.move(0, 0);

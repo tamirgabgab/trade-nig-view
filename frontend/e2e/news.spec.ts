@@ -34,7 +34,7 @@ test('E9: the News tab opens on the event study, then the headlines by bar; mark
     'target',
     '_blank',
   );
-  const burst = list.getByRole('region', { name: 'Thu 15 Oct 2026' });
+  const burst = list.getByRole('region', { name: '15/10/2026' });
   await expect(burst).toContainText('Unusual');
   await expect(burst.getByRole('link')).toHaveCount(9);
   await page.screenshot({ path: 'test-results/news.png' });

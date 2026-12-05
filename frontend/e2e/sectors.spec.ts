@@ -1,17 +1,17 @@
 import { expect, test } from '@playwright/test';
 
-import { dailyRows, freshStart } from './fixtures.ts';
+import { dailyRows, freshStart, percentText } from './fixtures.ts';
 
 // The e2e universe has two sectors (XLK over AAPL, NVDA and MSFT; XLF over JPM), a Tel Aviv
 // group (TA35 and TEVA.TA, on Tel Aviv's days) and SPY as the market (E2, ADR 0067).
 
-/** "+12.3%" as the heatmap writes a fraction. */
-const percent = (x: number) => `${x > 0 ? '+' : ''}${(x * 100).toFixed(1)}%`;
+/** "+12.34%" as the heatmap writes a fraction. */
+const percent = (x: number) => percentText(x);
 
-test('the Research view shows returns by sector and a relative strength line', async ({ page }) => {
+test('the Sectors view shows returns by sector and a relative strength line', async ({ page }) => {
   await freshStart(page);
-  await page.getByRole('button', { name: 'Research', exact: true }).click();
-  const research = page.getByRole('region', { name: 'Research' });
+  await page.getByRole('button', { name: 'Sectors', exact: true }).click();
+  const research = page.getByRole('region', { name: 'Sectors', exact: true });
   const table = research.getByRole('table', { name: 'Returns by sector' });
 
   // One row per sector, read from its ETF; the week's return is from the close 7 days before.
@@ -81,8 +81,8 @@ test('the sector map: one tile per member, coloured by its return, charts a tile
   page,
 }) => {
   await freshStart(page);
-  await page.getByRole('button', { name: 'Research', exact: true }).click();
-  const research = page.getByRole('region', { name: 'Research' });
+  await page.getByRole('button', { name: 'Sectors', exact: true }).click();
+  const research = page.getByRole('region', { name: 'Sectors', exact: true });
   await research.getByRole('tab', { name: 'Map' }).click();
   const map = research.getByRole('group', { name: /^The sectors' members by their/ });
   await expect(map).toHaveAccessibleName("The sectors' members by their 1M total return");
@@ -100,8 +100,8 @@ test('the sector map: one tile per member, coloured by its return, charts a tile
 
 test('correlation, rotation and breadth of the sectors', async ({ page }) => {
   await freshStart(page);
-  await page.getByRole('button', { name: 'Research', exact: true }).click();
-  const research = page.getByRole('region', { name: 'Research' });
+  await page.getByRole('button', { name: 'Sectors', exact: true }).click();
+  const research = page.getByRole('region', { name: 'Sectors', exact: true });
 
   // Correlation: the market and the two sector ETFs, 1 on the diagonal, a number in each cell.
   await research.getByRole('tab', { name: 'Correlation' }).click();

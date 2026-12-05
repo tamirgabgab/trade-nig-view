@@ -1,13 +1,13 @@
 import { expect, test, type Locator } from '@playwright/test';
 
-import { dailyRows, freshStart } from './fixtures.ts';
+import { dailyRows, freshStart, percentText } from './fixtures.ts';
 
 // The market overview (G5, ADR 0084) on the e2e universe: SPX (with SPY) and TA35 as the index
 // tiles; XLK over AAPL, NVDA and MSFT, XLF over JPM (the US), Tel Aviv 35 over TEVA.TA. Every
 // series ends on 2026-11-20. Offline nothing is live: the day is the last bar's.
 
 const US = ['AAPL', 'NVDA', 'MSFT', 'JPM'];
-const percent = (x: number, digits = 1) => `${x > 0 ? '+' : ''}${(x * 100).toFixed(digits)}%`;
+const percent = (x: number) => percentText(x);
 
 function dayChange(file: string): number {
   const rows = dailyRows(file);
@@ -53,12 +53,12 @@ test('the market overview: index tiles, the map and the movers by the day or a p
   // The tiles: the coin first (E5), then the universe's indexes, the US one with its ETF.
   const tiles = markets.getByRole('list', { name: 'Indexes' });
   await expect(tiles.getByRole('listitem')).toHaveCount(3);
-  const spx = percent(dayChange('_GSPC.csv'), 2);
+  const spx = percent(dayChange('_GSPC.csv'));
   await expect(tiles.getByRole('button', { name: /^SPX / })).toHaveAccessibleName(
     new RegExp(`^SPX 20/11/2026 [\\d,.]+ \\${spx}: `),
   );
   await expect(tiles.getByRole('button', { name: /^SPY / })).toContainText(
-    percent(dayChange('SPY.csv'), 2),
+    percent(dayChange('SPY.csv')),
   );
 
   // The map and the movers start on the day.
@@ -102,18 +102,18 @@ test('the market overview: index tiles, the map and the movers by the day or a p
   // The Bank of Israel's rate is of its last decision, against the rate before it.
   const israel = markets.getByRole('region', { name: 'Israel', exact: true });
   await expect(israel).toContainText('0.25% since 01/01/2015');
-  await expect(israel).toContainText('-3.75 pt from 4.00% (01/01/2005)');
+  await expect(israel).toContainText('\u22123.75 pt from 4.00% (01/01/2005)');
 
   // Israel over time (M2): the real rate is the rate deflated by the inflation of the last CPI known,
-  // August's (the E2E CPI ends there), known from 16 September; the CPI grows 0.2 % a month, so
+  // August's (the E2E CPI ends there), known from 16 September; the CPI grows 0.2% a month, so
   // 100 (1.0025 / 1.002^12 - 1).
   const history = markets.getByRole('region', { name: 'Israel over time' });
   await expect(
     history.getByRole('img', {
-      name: 'Real rate: -2.13% on 16/09/2026',
+      name: 'Real rate: \u22122.13% on 16/09/2026',
     }),
   ).toBeVisible();
-  // Since 1994 the rate starts at 10 %: the pointer at the left edge reads it.
+  // Since 1994 the rate starts at 10%: the pointer at the left edge reads it.
   await Promise.all([
     page.waitForResponse((r) => r.url().endsWith('/api/markets/macro/history')),
     history.getByRole('combobox', { name: 'Range' }).selectOption('Since 1994'),
@@ -122,9 +122,9 @@ test('the market overview: index tiles, the map and the movers by the day or a p
   await rate.hover({ position: { x: 2, y: 40 } });
   await expect(history).toContainText('10.00% (27/01/1994)');
 
-  // A sector's title opens Research.
+  // A sector's title opens Sectors.
   await markets.getByRole('button', { name: 'Financials', exact: true }).click();
-  await expect(page.getByRole('region', { name: 'Research' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Sectors', exact: true })).toBeVisible();
 });
 
 test('a news row opens its stock with the News tab; a mover charts its stock', async ({ page }) => {

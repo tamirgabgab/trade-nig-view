@@ -51,8 +51,8 @@ test('Markets and Sectors show at most 2 decimals', async ({ page }) => {
   await view(page, /^Markets$/);
   await expect(page.getByRole('region', { name: 'Markets' })).toBeVisible();
   await expect.poll(() => overlong(page)).toEqual([]);
-  await view(page, /^(Sectors|Research)$/);
-  await expect(page.getByRole('region', { name: /Sectors|Research/ })).toBeVisible();
+  await view(page, /^Sectors$/);
+  await expect(page.getByRole('region', { name: 'Sectors', exact: true })).toBeVisible();
   await expect.poll(() => overlong(page)).toEqual([]);
 });
 

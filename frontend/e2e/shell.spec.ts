@@ -36,8 +36,8 @@ test('the view switch leads to every view and back; the chart keeps its controls
   );
   await expect(bar.getByRole('button', { name: 'Indicators' })).toBeVisible();
 
-  await views.getByRole('button', { name: 'Research' }).click();
-  await expect(page.getByRole('region', { name: 'Research' })).toBeVisible();
+  await views.getByRole('button', { name: 'Sectors' }).click();
+  await expect(page.getByRole('region', { name: 'Sectors', exact: true })).toBeVisible();
   await expect(bar.getByRole('button', { name: 'Indicators' })).toHaveCount(0);
   await expect(bar.getByRole('button', { name: 'Settings' })).toBeVisible();
 
