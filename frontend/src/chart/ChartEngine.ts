@@ -34,7 +34,7 @@ import type { Bar } from '../api/bars.ts';
 import type { OutputInfo } from '../api/indicators.ts';
 import { format as formatNumber } from '../components/formatNumber.ts';
 import { BandFill } from './bandFill.ts';
-import type { ChartType, ScaleMode } from './chartTypes.ts';
+import { drawsLine, type ChartType, type LineSource, type ScaleMode } from './chartTypes.ts';
 import { rafLatest, type RafLatest } from './rafLatest.ts';
 import {
   chartTimes,
@@ -298,6 +298,7 @@ export class ChartEngine {
   private readonly pointerListeners = new Set<PointerListener>();
   private readonly clickListeners = new Set<(at: ChartPointer) => void>();
   private chartType: ChartType = 'candles';
+  private lineSource: LineSource = 'close';
   private bars: readonly Bar[] = [];
   /** Bar open times in UTC epoch seconds (drawing anchors map onto them). */
   private barTimes: number[] = [];
@@ -809,6 +810,21 @@ export class ChartEngine {
     if (type === this.chartType) return;
     this.chartType = type;
     this.recreateMain();
+    this.renderCompare();
+  }
+
+  /** The bar field a Line or Area chart and the compared symbols draw. */
+  setLineSource(source: LineSource): void {
+    if (source === this.lineSource) return;
+    this.lineSource = source;
+    if (!drawsLine(this.chartType)) return;
+    this.renderMain();
+    this.renderCompare();
+  }
+
+  /** The field the main line and the compare lines draw: the close beside candles or bars. */
+  private get field(): LineSource {
+    return drawsLine(this.chartType) ? this.lineSource : 'close';
   }
 
   /** Repaint with another theme (light/dark), keeping data and viewport. */
@@ -892,7 +908,7 @@ export class ChartEngine {
         this.compareSeries.set(symbol, series);
       }
       series.applyOptions({ color, crosshairMarkerBorderColor: this.theme.background });
-      series.setData(withTime(compareLine(this.times, bars, this.timeZone)));
+      series.setData(withTime(compareLine(this.times, bars, this.timeZone, this.field)));
     });
   }
 
@@ -1293,7 +1309,7 @@ export class ChartEngine {
     switch (this.chartType) {
       case 'line':
       case 'area':
-        return withTime(toLine(bars, times));
+        return withTime(toLine(bars, times, this.field));
       case 'hollow':
         return withTime(this.faded(toHollowCandles(bars, times, up, down), from));
       case 'candles':

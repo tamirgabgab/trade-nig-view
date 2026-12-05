@@ -150,6 +150,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   const symbol = useChartSetting(slot, 'symbol');
   const interval = useChartSetting(slot, 'interval');
   const chartType = useChartSetting(slot, 'chartType');
+  const lineSource = useChartSetting(slot, 'lineSource');
   const scaleMode = useChartSetting(slot, 'scaleMode');
   const autoScale = useChartSetting(slot, 'autoScale');
   const adjusted = useChartSetting(slot, 'adjusted');
@@ -1305,6 +1306,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
         display={display}
         timeZone={timeZone}
         chartType={chartType}
+        lineSource={lineSource}
         scaleMode={scaleMode}
         autoScale={autoScale}
         focus={focus}

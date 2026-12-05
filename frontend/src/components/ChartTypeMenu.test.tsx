@@ -26,12 +26,34 @@ describe('ChartTypeMenu', () => {
       'Line',
       'Area',
       'Heikin Ashi',
+      'Source: Open',
+      'Source: High',
+      'Source: Low',
+      'Source: Close',
     ]);
     expect(screen.getByRole('menuitemradio', { name: 'Candles' })).toHaveAttribute(
       'aria-checked',
       'true',
     );
     expect(screen.getByRole('menuitemradio', { name: 'Candles' })).toHaveFocus();
+  });
+
+  it('lists the line sources; one picked on candles turns the chart into a line', async () => {
+    const user = userEvent.setup();
+    render(<ChartTypeMenu />);
+    await user.click(screen.getByRole('button', { name: /Chart type/ }));
+    expect(screen.getByRole('menuitemradio', { name: 'Source: Close' })).toHaveAttribute(
+      'aria-checked',
+      'false', // candles draw every field
+    );
+    await user.click(screen.getByRole('menuitemradio', { name: 'Source: High' }));
+    expect(useChartStore.getState()).toMatchObject({ chartType: 'line', lineSource: 'high' });
+
+    await user.click(screen.getByRole('button', { name: 'Chart type: Line' }));
+    expect(screen.getByRole('menuitemradio', { name: 'Source: High' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
   });
 
   it('picks a type with the mouse and closes', async () => {
@@ -53,7 +75,7 @@ describe('ChartTypeMenu', () => {
     await user.keyboard('{ArrowDown}');
     expect(screen.getByRole('menuitemradio', { name: 'Candles' })).toHaveFocus();
     await user.keyboard('{ArrowUp}');
-    expect(screen.getByRole('menuitemradio', { name: 'Heikin Ashi' })).toHaveFocus();
+    expect(screen.getByRole('menuitemradio', { name: 'Source: Close' })).toHaveFocus();
     await user.keyboard('{Home}{ArrowDown}{ArrowDown}');
     expect(screen.getByRole('menuitemradio', { name: 'Bars' })).toHaveFocus();
     await user.keyboard('{Enter}');
@@ -62,7 +84,7 @@ describe('ChartTypeMenu', () => {
     await user.keyboard('{Enter}');
     expect(screen.getByRole('menu')).toBeInTheDocument();
     await user.keyboard('{End}');
-    expect(screen.getByRole('menuitemradio', { name: 'Heikin Ashi' })).toHaveFocus();
+    expect(screen.getByRole('menuitemradio', { name: 'Source: Close' })).toHaveFocus();
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     expect(useChartStore.getState().chartType).toBe('bars');

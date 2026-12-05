@@ -491,6 +491,23 @@ describe('ChartEngine', () => {
     expect(lwc.state.removed).toHaveLength(3); // same type again: no-op
   });
 
+  it('draws the line source on a Line chart and its compares, the close beside candles', () => {
+    const { engine: chart } = engine();
+    chart.setBars(BARS, { decimals: 2, hasVolume: true, resetView: true });
+    chart.setCompare([{ symbol: 'MSFT', bars: BARS }]);
+    const lastData = () =>
+      lwc.state.series
+        .filter((s) => s.kind === 'Line')
+        .map((s) => (s.setData.mock.calls.at(-1)?.[0] as { value: number }[])[0]?.value);
+
+    chart.setLineSource('high'); // candles: nothing to redraw, the compare stays on the close
+    expect(lastData()).toEqual([BARS[0]?.close]);
+    chart.setChartType('line'); // the main line and the compare take the high
+    expect(lastData()).toEqual([BARS[0]?.high, BARS[0]?.high]);
+    chart.setLineSource('low');
+    expect(lastData()).toEqual([BARS[0]?.low, BARS[0]?.low]);
+  });
+
   it('colours hollow candles by close-to-close change', () => {
     const { engine: chart } = engine();
     chart.setChartType('hollow');

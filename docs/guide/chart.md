@@ -77,6 +77,10 @@ desktop window of 850 px and wider; a phone is not supported.
 - **Chart type** menu: **Candles**, **Hollow candles**, **Bars**, **Line** (the close), **Area** (the close, filled)
   and **Heikin Ashi** (bars averaged by the backend, so their open and close are not the traded prices; the live
   price does not move the last Heikin Ashi bar).
+- **Source: Open**, **Source: High**, **Source: Low**, **Source: Close** (the same menu, under a line): the field of
+  each bar a Line or Area chart draws, and the compared symbols with it ("the highs of AAPL and MSFT": Line, Source:
+  High, and Compare MSFT). Picked on candles or bars, the chart turns into a Line. Saved with the chart and the
+  layout. For a field as a line over the candles, add the **Price** indicator (Source: any field or an average).
 
 ### Indicators and market structure
 

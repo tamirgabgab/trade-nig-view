@@ -7821,6 +7821,13 @@ export interface components {
              */
             chart_type: "candles" | "hollow" | "bars" | "line" | "area" | "heikin_ashi";
             /**
+             * Line Source
+             * @description The bar field a Line or Area chart and its compares draw
+             * @default close
+             * @enum {string}
+             */
+            line_source: "open" | "high" | "low" | "close";
+            /**
              * Scale Mode
              * @enum {string}
              */

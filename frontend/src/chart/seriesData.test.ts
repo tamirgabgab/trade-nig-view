@@ -157,6 +157,10 @@ describe('toLine', () => {
       { time: '2026-11-20', value: 10.5 },
     ]);
   });
+
+  it('plots another field of the bar', () => {
+    expect(toLine(BARS, DATES, 'high').map((p) => p.value)).toEqual(BARS.map((b) => b.high));
+  });
 });
 
 describe('prependedCount', () => {
@@ -249,6 +253,9 @@ describe('compareLine', () => {
     expect(compareLine(['2024-01-02', '2024-01-03', '2024-01-04'], other, 'UTC')).toEqual([
       { time: '2024-01-02', value: 6 },
       { time: '2024-01-04', value: 8 },
+    ]);
+    expect(compareLine(['2024-01-02'], other, 'UTC', 'low')).toEqual([
+      { time: '2024-01-02', value: 1 },
     ]);
   });
 });

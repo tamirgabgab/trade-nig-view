@@ -22,7 +22,7 @@ import type {
   SetBarsOptions,
   VisibleRangeListener,
 } from '../chart/ChartEngine.ts';
-import type { ChartType } from '../chart/chartTypes.ts';
+import type { ChartType, LineSource } from '../chart/chartTypes.ts';
 import type { LogicalRange } from '../chart/seriesData.ts';
 
 export const engines: FakeChartEngine[] = [];
@@ -57,6 +57,11 @@ export class FakeChartEngine {
 
   setChartType(type: ChartType): void {
     this.chartTypes.push(type);
+  }
+
+  lineSource: LineSource = 'close';
+  setLineSource(source: LineSource): void {
+    this.lineSource = source;
   }
 
   setScale(options: ScaleOptions): void {

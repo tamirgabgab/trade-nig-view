@@ -58,6 +58,8 @@ DocumentName = Annotated[
 
 ChartType = Literal["candles", "hollow", "bars", "line", "area", "heikin_ashi"]
 ScaleMode = Literal["normal", "log", "percent"]
+#: The bar field a Line or Area chart (and its compared symbols) draws.
+LineSource = Literal["open", "high", "low", "close"]
 
 
 class LayoutStyle(BaseModel):
@@ -175,6 +177,9 @@ class LayoutChart(BaseModel):
     symbol: str
     interval: Interval
     chart_type: ChartType
+    line_source: LineSource = Field(
+        default="close", description="The bar field a Line or Area chart and its compares draw"
+    )
     scale_mode: ScaleMode
     auto_scale: bool = True
     adjusted: bool = True

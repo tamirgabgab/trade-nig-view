@@ -10,6 +10,7 @@ const DEFAULTS = {
   symbol: DEFAULT_SYMBOL,
   interval: DEFAULT_INTERVAL,
   chartType: 'candles',
+  lineSource: 'close',
   scaleMode: 'normal',
   autoScale: true,
   adjusted: true,
@@ -25,6 +26,7 @@ describe('sanitizePersisted', () => {
       symbol: '^GSPC',
       interval: '1W',
       chartType: 'heikin_ashi',
+      lineSource: 'low',
       scaleMode: 'log',
       autoScale: false,
       adjusted: false,
@@ -52,7 +54,13 @@ describe('sanitizePersisted', () => {
   it('falls back to defaults for missing or malformed values', () => {
     expect(sanitizePersisted(undefined)).toEqual(DEFAULTS);
     expect(
-      sanitizePersisted({ symbol: '', interval: '7m', chartType: 'renko', scaleMode: 'ln' }),
+      sanitizePersisted({
+        symbol: '',
+        interval: '7m',
+        chartType: 'renko',
+        lineSource: 'hl2',
+        scaleMode: 'ln',
+      }),
     ).toEqual(DEFAULTS);
     expect(sanitizePersisted({ symbol: 'X'.repeat(21), interval: 3 })).toEqual(DEFAULTS);
   });
@@ -68,6 +76,7 @@ describe('useChartStore', () => {
     store.setSymbol('NVDA');
     store.setInterval('1M');
     store.setChartType('line');
+    store.setLineSource('open');
     store.toggleScaleMode('percent');
 
     expect(useChartStore.getState()).toMatchObject({ symbol: 'NVDA', interval: '1M' });
@@ -81,6 +90,7 @@ describe('useChartStore', () => {
       symbol: 'NVDA',
       interval: '1M',
       chartType: 'line',
+      lineSource: 'open',
       scaleMode: 'percent',
     });
   });

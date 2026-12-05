@@ -185,13 +185,13 @@ export function activateChart(slot: number): void {
 }
 
 /** Show another grid. A chart shown for the first time copies the active chart's symbol,
- *  interval and chart type, without indicators; hidden charts are kept as they are. */
+ *  interval, chart type and line source, without indicators; hidden charts are kept as they are. */
 export function setGrid(grid: Grid): void {
   const state = useWorkspaceStore.getState();
   if (grid === state.grid || replaying()) return;
-  const { symbol, interval, chartType } = useChartStore.getState();
+  const { symbol, interval, chartType, lineSource } = useChartStore.getState();
   const fresh = (): ChartSlot => ({
-    chart: sanitizeChart({ symbol, interval, chartType }),
+    chart: sanitizeChart({ symbol, interval, chartType, lineSource }),
     instances: [],
   });
   const shown = GRID_CHARTS[grid];

@@ -7,7 +7,7 @@ import {
   type IndicatorLine,
   type PaneLayoutListener,
 } from '../chart/ChartEngine.ts';
-import type { ChartType, ScaleMode } from '../chart/chartTypes.ts';
+import type { ChartType, LineSource, ScaleMode } from '../chart/chartTypes.ts';
 import type { LogicalRange } from '../chart/seriesData.ts';
 import { readChartTheme } from '../chart/theme.ts';
 import styles from './ChartArea.module.css';
@@ -29,6 +29,8 @@ interface ChartViewProps {
   /** Identifies the data set (symbol + interval + settings). A new key resets the view. */
   viewKey: string;
   chartType: ChartType;
+  /** The bar field a Line or Area chart and its compares draw (the close by default). */
+  lineSource?: LineSource;
   scaleMode: ScaleMode;
   autoScale: boolean;
   focus: FocusRequest | null;
@@ -66,6 +68,7 @@ export const ChartView = memo(function ChartView({
   regularHours = null,
   viewKey,
   chartType,
+  lineSource = 'close',
   scaleMode,
   autoScale,
   focus,
@@ -114,6 +117,9 @@ export const ChartView = memo(function ChartView({
   useEffect(() => {
     engineRef.current?.setChartType(chartType);
   }, [chartType]);
+  useEffect(() => {
+    engineRef.current?.setLineSource(lineSource);
+  }, [lineSource]);
 
   // Chart settings (a no-op when unchanged), before the bars' first paint.
   useEffect(() => {
