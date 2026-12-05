@@ -207,6 +207,7 @@ export function usePaletteCommands(): Command[] {
         ['forecast', 'forecast', 'open tab prediction next bars fan validation'],
         ['volatility', 'volatility', 'open tab cone hv har squeeze'],
         ['tradeplan', 'trade plan', 'open tab stop target position size'],
+        ['equity', 'equity compare', 'open tab espp rsu employee stock regular buyer 102'],
         ['risk', 'risk', 'open tab var es value at risk'],
         ['regime', 'regime', 'open tab trend mean reversion hurst variance ratio'],
         ['news', 'news', 'open tab headlines event study unusual'],

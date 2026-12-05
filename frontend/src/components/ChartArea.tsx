@@ -26,14 +26,16 @@ import { isSynthetic, PLACEHOLDER_PREFIX } from '../api/synthetic.ts';
 import { SIGNAL_KINDS } from '../api/strategies.ts';
 import { transformFor } from '../chart/chartTypes.ts';
 import { useGaps } from '../api/analysis.ts';
-import type {
-  ChartEngine,
-  ChartPointer,
-  CompareBars,
-  IndicatorLine,
-  PaneLayout,
+import {
+  EQUITY_GROUP,
+  type ChartEngine,
+  type ChartPointer,
+  type CompareBars,
+  type IndicatorLine,
+  type PaneLayout,
 } from '../chart/ChartEngine.ts';
 import type { ForecastView } from '../chart/forecastLayer.ts';
+import type { EquityMarks } from '../chart/equityLayer.ts';
 import type { GapZone } from '../chart/gapLayer.ts';
 import { paneDecimals, type LogicalRange } from '../chart/seriesData.ts';
 import type { NewsMark, SignalMark } from '../chart/signalMarkers.ts';
@@ -91,6 +93,8 @@ import { EquityBadge } from './EquityBadge.tsx';
 import { HaltBadge } from './HaltBadge.tsx';
 import { MarketStatus } from './MarketStatus.tsx';
 import { SpreadLegend } from './SpreadLegend.tsx';
+import { EquityLegend } from './EquityLegend.tsx';
+import { useEquityCompareChart } from './useEquityCompareChart.ts';
 import { SyntheticBadge } from './SyntheticBadge.tsx';
 import { legendValues } from './legendValues.ts';
 import { presentLines } from './presentLines.ts';
@@ -210,6 +214,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   const newsMarksRef = useRef<readonly NewsMark[]>([]);
   const barsRef = useRef<readonly Bar[]>([]);
   const tradeBoxesRef = useRef<readonly TradeBox[]>([]);
+  const equityMarksRef = useRef<EquityMarks | null>(null);
   // The forecast candle under the pointer (its tooltip); a click on the fan opens the Forecast tab.
   const [forecastHover, setForecastHover] = useState<{
     h: number;
@@ -237,6 +242,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
       engine?.setSignals(signalMarksRef.current);
       engine?.setNews(newsMarksRef.current);
       engine?.setTrades(tradeBoxesRef.current);
+      engine?.setEquity(equityMarksRef.current);
       unsubscribeForecast.current();
       if (engine === null) return;
       const offPointer = engine.onPointer((at) => {
@@ -935,11 +941,17 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     () => (spreadOn ? bars.map((bar) => spread.byTime.get(barSeconds(bar.time))) : []),
     [spreadOn, bars, spread.byTime],
   );
+  // The Equity compare panel (ES3a): its marks over the bars and its gain pane.
+  const equity = useEquityCompareChart(slot, active, bars, engineRef);
+  useEffect(() => {
+    equityMarksRef.current = equity.marks;
+  });
   const lines = useMemo(
     (): readonly IndicatorLine[] =>
       spreadOn
         ? [
             ...shownLines,
+            ...equity.lines,
             {
               key: 'spread:cents',
               group: 'spread',
@@ -956,8 +968,10 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
               levelFill: null,
             },
           ]
-        : shownLines,
-    [spreadOn, shownLines, spreadBars],
+        : equity.lines.length > 0
+          ? [...shownLines, ...equity.lines]
+          : shownLines,
+    [spreadOn, shownLines, spreadBars, equity.lines],
   );
   // Oscillators get their own pane and a legend at its top; the rest are listed over the price.
   const priceViews = indicators.views.filter((view) => view.spec?.overlay !== false);
@@ -1216,6 +1230,15 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
             </div>
           );
         })}
+        {equity.settings !== null && paneLayout[EQUITY_GROUP] !== undefined && (
+          <div className={styles.paneLegend} style={{ top: paneLayout[EQUITY_GROUP] }}>
+            <EquityLegend
+              lines={equity.lines}
+              settings={equity.settings}
+              index={hoverIndex ?? bars.length - 1}
+            />
+          </div>
+        )}
         {spreadOn && paneLayout['spread'] !== undefined && (
           <div className={styles.paneLegend} style={{ top: paneLayout['spread'] }}>
             <SpreadLegend

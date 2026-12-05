@@ -34,6 +34,7 @@ export type SidebarTab =
   | 'forecast'
   | 'volatility'
   | 'tradeplan'
+  | 'equity'
   | 'risk'
   | 'regime'
   | 'news'
@@ -114,6 +115,10 @@ export interface UiState {
   snapshot: { seq: number; mode: SnapshotMode } | null;
   requestSnapshot: (mode: SnapshotMode) => void;
   dismissToast: () => void;
+  /** The Equity compare panel's "Pick on chart": the next click on a bar sets its purchase day
+   *  (Esc cancels; drawing waits meanwhile). */
+  equityPick: boolean;
+  setEquityPick: (on: boolean) => void;
 }
 
 /** A modal dialog is open or a page covers the chart: the chart's hotkeys stay quiet. */
@@ -218,5 +223,9 @@ export const useUiStore = create<UiState>()((set) => ({
   },
   dismissToast: () => {
     set({ toast: null });
+  },
+  equityPick: false,
+  setEquityPick: (on) => {
+    set({ equityPick: on });
   },
 }));

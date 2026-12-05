@@ -32,6 +32,7 @@ import {
 
 import type { Bar } from '../api/bars.ts';
 import type { OutputInfo } from '../api/indicators.ts';
+import { format as formatNumber } from '../components/formatNumber.ts';
 import { BandFill } from './bandFill.ts';
 import type { ChartType, ScaleMode } from './chartTypes.ts';
 import { rafLatest, type RafLatest } from './rafLatest.ts';
@@ -66,6 +67,7 @@ import { DrawingLayer } from './drawingLayer.ts';
 import { ForecastLayer, type ForecastView } from './forecastLayer.ts';
 import { BackgroundLayer, backgroundRuns, outsideRuns } from './backgroundLayer.ts';
 import { GapLayer, type GapZone } from './gapLayer.ts';
+import { EquityLayer, type EquityMarks } from './equityLayer.ts';
 import { ReplayLayer } from './replayLayer.ts';
 import { readChartTheme, withAlpha, type ChartTheme } from './theme.ts';
 import { newsSources, signalSources, type NewsMark, type SignalMark } from './signalMarkers.ts';
@@ -74,6 +76,22 @@ import { barSeconds } from './visibleRange.ts';
 import { DISPLAY_TIME_ZONE } from './timeZone.ts';
 
 /** Price pane margins: the main series keeps the top, leaving room for volume below. */
+/** An output's `style.line_style` (the registry's), as the library's line style. */
+const LINE_STYLES: Record<string, LineStyle> = {
+  dashed: LineStyle.Dashed,
+  dotted: LineStyle.Dotted,
+};
+
+/** A `format: 'fraction'` line's axis: 0.15 reads 15.00%. */
+const FRACTION_FORMAT = {
+  type: 'custom' as const,
+  minMove: 0.0001,
+  formatter: (value: number) => formatNumber(value, 'fraction'),
+};
+
+/** The lines of the Equity compare gain pane (ES3a) share this group. */
+export const EQUITY_GROUP = 'equity';
+
 const MAIN_MARGINS = { top: 0.08, bottom: 0.22 };
 /** Volume uses the bottom 20% of the price pane, on its own hidden scale. */
 const VOLUME_MARGINS = { top: 0.8, bottom: 0 };
@@ -331,6 +349,19 @@ export class ChartEngine {
           : { 50: this.theme.band50, 80: this.theme.band80, 95: this.theme.band95 }[band],
     }),
   );
+  private readonly equityLayer = new EquityLayer(
+    (index) => this.chart.timeScale().logicalToCoordinate(index as Logical),
+    (price) => this.priceToY(price),
+    () => ({ text: this.theme.text, accent: this.theme.line }),
+  );
+  /** The Equity compare dates in its gain pane, on the pane's first line (`EQUITY_GROUP`). */
+  private readonly equityPaneLayer = new EquityLayer(
+    (index) => this.chart.timeScale().logicalToCoordinate(index as Logical),
+    () => null,
+    () => ({ text: this.theme.text, accent: this.theme.line }),
+    false,
+  );
+  private equityHost: ISeriesApi<SeriesType> | null = null;
   private readonly replayLayer = new ReplayLayer(
     (index) => this.chart.timeScale().logicalToCoordinate(index as Logical),
     () => ({ background: this.theme.background, accent: this.theme.line }),
@@ -403,6 +434,7 @@ export class ChartEngine {
     this.main.attachPrimitive(this.tradeLayer);
     this.main.attachPrimitive(this.drawingLayer);
     this.main.attachPrimitive(this.forecastLayer);
+    this.main.attachPrimitive(this.equityLayer);
     this.main.attachPrimitive(this.replayLayer);
 
     this.hover = rafLatest((index) => {
@@ -530,24 +562,29 @@ export class ChartEngine {
       const format =
         volumeScale || line.style.format === 'volume'
           ? { type: 'volume' as const }
-          : {
-              type: 'price' as const,
-              ...priceFormat(
-                line.ownPane
-                  ? paneDecimals(levels.get(line.group) ?? [], this.decimals)
-                  : this.decimals,
-              ),
-            };
+          : line.style.format === 'fraction'
+            ? FRACTION_FORMAT
+            : {
+                type: 'price' as const,
+                ...priceFormat(
+                  line.ownPane
+                    ? paneDecimals(levels.get(line.group) ?? [], this.decimals)
+                    : this.decimals,
+                ),
+              };
       entry.series.applyOptions({
         color: line.color,
-        // A volume-scale line has nothing to follow on a symbol without volume (forex, indices).
-        visible: line.visible && (this.hasVolume || !volumeScale),
+        // A volume-scale line has nothing to follow on a symbol without volume (forex, indices);
+        // a `display` output is not drawn (a fill's edge, a legend-only value).
+        visible:
+          line.visible && (this.hasVolume || !volumeScale) && line.style.display === undefined,
         priceFormat: format,
         ...(line.plot === 'histogram'
           ? {}
           : {
               lineWidth: toLineWidth(line.lineWidth),
               lineType: line.style.line_type === 'step' ? LineType.WithSteps : LineType.Simple,
+              lineStyle: LINE_STYLES[line.style.line_style ?? ''] ?? LineStyle.Solid,
             }),
       });
       if (
@@ -585,6 +622,19 @@ export class ChartEngine {
       }
       const other = keep.get(`${line.group}:${target}`);
       entry.fill.set(line.values, other?.values ?? [], line.style.fill ?? line.color, line.visible);
+    }
+    const host = lines.find((line) => line.group === EQUITY_GROUP);
+    const series = host === undefined ? null : (this.lines.get(host.key)?.series ?? null);
+    if (series !== this.equityHost) {
+      // A removed series drops its primitives with it.
+      if (
+        this.equityHost !== null &&
+        [...this.lines.values()].some((e) => e.series === this.equityHost)
+      ) {
+        this.equityHost.detachPrimitive(this.equityPaneLayer);
+      }
+      series?.attachPrimitive(this.equityPaneLayer);
+      this.equityHost = series;
     }
     this.schedulePaneLayout();
   }
@@ -908,6 +958,7 @@ export class ChartEngine {
     this.main.attachPrimitive(this.tradeLayer);
     this.main.attachPrimitive(this.drawingLayer);
     this.main.attachPrimitive(this.forecastLayer);
+    this.main.attachPrimitive(this.equityLayer);
     this.main.attachPrimitive(this.replayLayer);
     this.renderMain();
     this.renderMarkers();
@@ -988,6 +1039,12 @@ export class ChartEngine {
   /** Replay start picking: mark this bar and shade the bars after it (null: none). */
   setReplayPick(index: number | null): void {
     this.replayLayer.set(index);
+  }
+
+  /** The Equity compare panel's marks (bar indexes of the current bars; null: none). */
+  setEquity(marks: EquityMarks | null): void {
+    this.equityLayer.set(marks);
+    this.equityPaneLayer.set(marks);
   }
 
   /** Show the forecast past its origin bar (null: none); the right margin makes room for it. */

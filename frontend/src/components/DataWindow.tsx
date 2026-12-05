@@ -2,7 +2,7 @@ import { useChartDataStore } from '../store/chartDataStore.ts';
 import styles from './DataWindow.module.css';
 import { formatBarTime } from './formatClock.ts';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
-import { formatChange, formatPrice, formatVolume, withUnit } from './formatNumber.ts';
+import { format, formatChange, formatPrice, formatVolume, withUnit } from './formatNumber.ts';
 import { legendValues } from './legendValues.ts';
 
 /** Every value of the bar under the crosshair (the last bar when it is off the chart). */
@@ -52,7 +52,8 @@ export function DataWindow() {
               // Markers: a dot (pivots) shows its price on the bar it is drawn on; arrows (crosses)
               // hold direction codes, not prices, and are left out as in the legend.
               const dot = output.plot === 'markers' && output.style.shape !== undefined;
-              if (output.plot === 'markers' && !dot) return null;
+              if ((output.plot === 'markers' && !dot) || output.style.display === 'none')
+                return null;
               const value = output.values[index + (dot ? output.displayShift : 0)];
               const volume =
                 output.style.format === 'volume' || output.style.price_scale === 'volume';
@@ -64,7 +65,9 @@ export function DataWindow() {
                       ? '—'
                       : volume
                         ? formatVolume(value)
-                        : price(value)}
+                        : output.style.format === 'fraction'
+                          ? format(value, 'fraction')
+                          : price(value)}
                   </dd>
                 </div>
               );

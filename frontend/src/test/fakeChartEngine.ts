@@ -1,3 +1,4 @@
+import type { EquityMarks } from '../chart/equityLayer.ts';
 import type { ForecastView } from '../chart/forecastLayer.ts';
 import type { GapZone } from '../chart/gapLayer.ts';
 import type { NewsMark, SignalMark } from '../chart/signalMarkers.ts';
@@ -208,6 +209,12 @@ export class FakeChartEngine {
 
   setTrades(boxes: readonly TradeBox[]): void {
     this.trades = boxes;
+  }
+
+  equity: EquityMarks | null = null;
+
+  setEquity(marks: EquityMarks | null): void {
+    this.equity = marks;
   }
 
   news: readonly NewsMark[] = [];

@@ -1,5 +1,6 @@
 import {
   Activity,
+  ArrowLeftRight,
   Bell,
   BookOpen,
   CalendarRange,
@@ -22,6 +23,7 @@ import { useUiStore, type SidebarTab } from '../store/uiStore.ts';
 import { AlertsPanel } from './AlertsPanel.tsx';
 import { DataQualityPanel } from './DataQualityPanel.tsx';
 import { DataWindow } from './DataWindow.tsx';
+import { EquityComparePanel } from './EquityComparePanel.tsx';
 import { GapsPanel } from './GapsPanel.tsx';
 import { ObjectTree } from './ObjectTree.tsx';
 
@@ -128,6 +130,13 @@ const TABS: {
     guide: 'guide-indicators-and-analysis#trade-plan',
   },
   {
+    tab: 'equity',
+    title: 'Equity compare',
+    icon: ArrowLeftRight,
+    group: 'Analysis',
+    guide: 'guide-indicators-and-analysis#equity-compare',
+  },
+  {
     tab: 'news',
     title: 'News',
     icon: Newspaper,
@@ -220,6 +229,7 @@ export function RightSidebar({ className }: RightSidebarProps) {
             {panel.shown === 'forecast' && <ForecastPanel />}
             {panel.shown === 'volatility' && <VolatilityPanel />}
             {panel.shown === 'tradeplan' && <TradePlanPanel />}
+            {panel.shown === 'equity' && <EquityComparePanel />}
             {panel.shown === 'risk' && <RiskPanel />}
             {panel.shown === 'regime' && <RegimePanel />}
             {panel.shown === 'news' && <NewsPanel />}
