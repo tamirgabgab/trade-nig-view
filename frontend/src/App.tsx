@@ -39,7 +39,7 @@ import { useLivePrices } from './components/useLivePrices.ts';
 import { startRouter } from './routes.ts';
 import { useEquitySweepStore } from './store/equitySweepStore.ts';
 import { recordHistory } from './store/historyStore.ts';
-import { PANEL_WIDTHS, usePanelWidthStore } from './store/panelWidthStore.ts';
+import { PANEL_WIDTHS, usePanelWidthStore, useSidePanelWidth } from './store/panelWidthStore.ts';
 import { startLayoutSync } from './store/layoutSync.ts';
 import { useSettingsStore } from './store/settingsStore.ts';
 import { usePracticeStore } from './store/practiceStore.ts';
@@ -93,7 +93,7 @@ export function App() {
   // A learn page on the chart of a wide window takes a column at the right edge (F8): the chart
   // narrows instead of being covered, price scale included. Elsewhere it lies over the page.
   const learnWidth = usePanelWidthStore((s) => s.learn);
-  const sidePanel = usePanelWidthStore((s) => s.sidebar);
+  const sidePanel = useSidePanelWidth();
   const docked = useUiStore((s) => s.watchlist.docked);
   // Through the drawer's exit too (the same presence as ChartArea's), so it never jumps over the chart.
   const learnOnChart = usePresence(useUiStore((s) => (s.view === 'chart' ? s.learnFor : null)));

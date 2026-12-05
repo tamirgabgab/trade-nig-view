@@ -39,7 +39,7 @@ import { StatisticsPanel } from './StatisticsPanel.tsx';
 import { SymbolCard } from './SymbolCard.tsx';
 import { NewsPanel } from './NewsPanel.tsx';
 import { RegimePanel } from './RegimePanel.tsx';
-import { usePanelWidthStore } from '../store/panelWidthStore.ts';
+import { useSidePanelWidth } from '../store/panelWidthStore.ts';
 import { ResizeHandle } from './ResizeHandle.tsx';
 import { RiskPanel } from './RiskPanel.tsx';
 import { TradePlanPanel } from './TradePlanPanel.tsx';
@@ -163,8 +163,8 @@ const TABS: {
 
 /**
  * The side panel (Watchlist, Data window or Gaps) plus the narrow widget bar on the far right. On
- * a wide window the panel is a column (its button collapses it); below 1100 px it floats over the
- * chart, opened from a button and closed with that button, Esc or a click outside.
+ * a wide window the panel is a column (its button collapses it, 280 px at most under 1100 px);
+ * below 1024 px it floats over the chart, opened from a button and closed with that button, Esc or a click outside.
  */
 export function RightSidebar({ className }: RightSidebarProps) {
   const narrow = useMediaQuery(NARROW_QUERY);
@@ -180,7 +180,7 @@ export function RightSidebar({ className }: RightSidebarProps) {
   // One Tab stop; ↑/↓ move along the rail (UX9).
   const railRef = useRef<HTMLDivElement>(null);
   useRovingToolbar(railRef);
-  const panelWidth = usePanelWidthStore((s) => s.sidebar);
+  const panelWidth = useSidePanelWidth();
 
   // Floating: Esc or a click outside the sidebar closes it.
   useEffect(() => {

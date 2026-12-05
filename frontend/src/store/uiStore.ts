@@ -107,7 +107,7 @@ export interface UiState {
   setEmphasis: (uid: string | null) => void;
   /** Forget panels, hover focus and emphasis of removed indicators (one uid, or all). */
   forgetIndicator: (uid?: string) => void;
-  /** The right panel: open (docked on a wide window, floating below 1100 px, closed by default)
+  /** The right panel: open (docked on a wide window, floating below 1024 px, closed by default)
    *  and its tab. */
   watchlist: { docked: boolean; floating: boolean };
   sidebarTab: SidebarTab;
