@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-// UX10 (ADR 0111): text sizes come from the type roles in tokens.css, so Settings › Text size
+// UX10 (ADR 0112): text sizes come from the type roles in tokens.css, so Settings › Text size
 // scales them all and nothing is smaller than the caption; the weights are 400, 500 and 600.
 // Read from disk: the tests run with CSS left empty (vite.config.ts), tokens.css aside.
 const SRC = join(import.meta.dirname, '..');
