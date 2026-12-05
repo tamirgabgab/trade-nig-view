@@ -745,7 +745,8 @@ test('planner: the charts draw their text at its own size in the narrow column a
   await compare.getByRole('button', { name: 'Compare', exact: true }).click();
   const lead = compare.getByRole('img', { name: 'End value by exit month: Apartment and Market' });
   await expect(lead).toBeVisible();
-  // One SVG unit is one pixel: a 12 px label is 12 px, not shrunk with the chart (about 8 before).
+  // One SVG unit is one pixel: an axis label (the caption role, 11 px, UX10) is 11 px, not shrunk
+  // with the chart (about 8 before).
   const size = await lead
     .locator('text')
     .first()
@@ -754,7 +755,7 @@ test('planner: the charts draw their text at its own size in the narrow column a
       const scale = svg ? svg.getBoundingClientRect().width / svg.viewBox.baseVal.width : 0;
       return parseFloat(getComputedStyle(el).fontSize) * scale;
     });
-  expect(size).toBeGreaterThanOrEqual(11.5);
+  expect(size).toBeGreaterThanOrEqual(10.5);
 });
 
 test('planner: the employer’s stock is marked in the watchlist, and the salary’s tax is shown (ES2)', async ({
