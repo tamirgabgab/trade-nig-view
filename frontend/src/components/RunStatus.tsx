@@ -10,7 +10,6 @@ import { useUiStore, type SidebarTab } from '../store/uiStore.ts';
 import { format } from './formatNumber.ts';
 import styles from './RunStatus.module.css';
 
-/** Watch a run read from the backend: tracked while `active`, ended (with `done`) once not. */
 /** The chart's side panel shows `tab`: the run's screen is in view. */
 function onSidebar(tab: SidebarTab): boolean {
   const ui = useUiStore.getState();
@@ -18,6 +17,7 @@ function onSidebar(tab: SidebarTab): boolean {
   return ui.view === 'chart' && open && ui.sidebarTab === tab;
 }
 
+/** Watch a run read from the backend: tracked while `active`, ended (with `done`) once not. */
 function useTracked(run: Run, active: boolean, done: string | null) {
   const was = useRef(false);
   // After every render: its data changes only with the query's.

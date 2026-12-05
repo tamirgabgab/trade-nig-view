@@ -49,7 +49,7 @@ export interface FormatOptions {
   /** A price's digits: its symbol's tick (`SymbolInfo.decimals`, 0–8). */
   decimals?: number;
   /** A money kind's sign before the number: '₪' or '$' (or a code); none by default. */
-  currency?: string;
+  currency?: string | undefined;
   /** A crypto quantity: up to 4 significant digits instead of 2 decimals. */
   crypto?: boolean;
 }
