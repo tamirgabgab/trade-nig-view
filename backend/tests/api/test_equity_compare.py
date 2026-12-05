@@ -44,7 +44,7 @@ def test_the_endpoint_is_the_indicator_and_the_pure_function(e2e_client: TestCli
     assert out["espp_breakeven"]["net_after"] == pytest.approx(want.espp_breakeven.net_after)
     assert out["vest_time"] == date_to_ts(date(2025, 3, 1))  # t0 is 1 Mar 2024 (a Friday)
     assert out["verified"] is False
-    assert out["effective_discount"] >= 0.15 - 1e-12
+    assert 1 - out["e0"] / out["r0"] >= 0.15 - 1e-12
 
 
 def test_the_lookback_window_marks(e2e_client: TestClient) -> None:

@@ -32,7 +32,7 @@ export const UNIT_LABELS: Record<EquityCompare['unit'], string> = {
 type BuyerResult = EquityCompareResult['espp'];
 type Series = (number | null)[];
 
-export function sourceValue(bar: Bar, source: EquitySource): number {
+function sourceValue(bar: Bar, source: EquitySource): number {
   if (source === 'open') return bar.open;
   if (source === 'hl2') return (bar.high + bar.low) / 2;
   if (source === 'oc2') return (bar.open + bar.close) / 2;
@@ -40,7 +40,7 @@ export function sourceValue(bar: Bar, source: EquitySource): number {
 }
 
 /** A buyer's values in the panel's unit (money, %, annual %), gross or net. */
-export function unitValues(b: BuyerResult, s: EquityCompare): Series {
+function unitValues(b: BuyerResult, s: EquityCompare): Series {
   if (s.unit === 'money') return s.net ? b.net : b.gross;
   if (s.unit === 'percent') return s.net ? b.net_pct : b.gross_pct;
   return s.net ? b.annual_net : b.annual_gross;

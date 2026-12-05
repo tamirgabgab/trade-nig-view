@@ -80,10 +80,14 @@ def espp_price(
     return price, effective
 
 
+def _day_numbers(frame: BarFrame) -> IntArray:
+    """Each bar's day: ``frame.session`` for intraday bars, else the UTC date."""
+    return frame.time // SECONDS_PER_DAY if frame.session is None else frame.session
+
+
 def daily_values(frame: BarFrame, source: str) -> tuple[IntArray, FloatArray]:
-    """Each day's number and its ``source`` value, from the bars of ``frame`` grouped by day
-    (``frame.session`` for intraday bars, else the UTC date)."""
-    days = frame.time // SECONDS_PER_DAY if frame.session is None else frame.session
+    """Each day's number and its ``source`` value, from the bars of ``frame`` grouped by day."""
+    days = _day_numbers(frame)
     if len(days) == 0:
         return days, core.as_float(frame.close)
     first = np.concatenate(([True], days[1:] != days[:-1]))
@@ -116,21 +120,14 @@ def rsu_reference(bar_days: IntArray, days: IntArray, values: FloatArray) -> Flo
 
 
 def _compute(frame: BarFrame, params: Params, daily: BarFrame | None) -> dict[str, FloatArray]:
+    source = espp_source(frame, str(params["source"]))
     price, effective = espp_price(
-        frame.time,
-        espp_source(frame, str(params["source"])),
-        float(params["discount"]) / 100.0,
-        int(params["lookback_months"]),
+        frame.time, source, float(params["discount"]) / 100.0, int(params["lookback_months"])
     )
-    out = {
-        "price": price,
-        "effective": effective,
-        "source": espp_source(frame, str(params["source"])),
-    }
+    out = {"price": price, "effective": effective, "source": source}
     if params["rsu_line"]:
-        bar_days = frame.time // SECONDS_PER_DAY if frame.session is None else frame.session
         days, values = daily_values(frame if daily is None else daily, str(params["rsu_source"]))
-        out["rsu"] = rsu_reference(bar_days, days, values)
+        out["rsu"] = rsu_reference(_day_numbers(frame), days, values)
     else:
         out["rsu"] = core.nan_like(price)
     return out

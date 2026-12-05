@@ -84,7 +84,6 @@ class EquityCompareResponse(BaseModel):
     e0: float
     w: float = Field(description="The ESPP's work-income part, S(t0) - E0")
     a: float | None = Field(description="The RSU's grant value; null without 30 earlier days")
-    effective_discount: float
     lookback_start: int = Field(description="t0 less the lookback's months")
     min_time: int = Field(description="The bar whose source set E0 (t0 or the lookback's)")
     capital_time: int = Field(description="The ESPP's 24 months' date")
@@ -126,7 +125,6 @@ def _response(r: Comparison, lookback_start: int, min_time: int) -> EquityCompar
         e0=r.e0,
         w=r.w,
         a=r.a,
-        effective_discount=1 - r.e0 / r.r0,
         lookback_start=lookback_start,
         min_time=min_time,
         capital_time=r.capital_time,

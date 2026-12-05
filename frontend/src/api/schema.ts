@@ -5185,8 +5185,6 @@ export interface components {
              * @description The RSU's grant value; null without 30 earlier days
              */
             a: number | null;
-            /** Effective Discount */
-            effective_discount: number;
             /**
              * Lookback Start
              * @description t0 less the lookback's months

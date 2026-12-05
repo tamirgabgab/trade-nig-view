@@ -13303,10 +13303,6 @@
             "title": "A",
             "description": "The RSU's grant value; null without 30 earlier days"
           },
-          "effective_discount": {
-            "type": "number",
-            "title": "Effective Discount"
-          },
           "lookback_start": {
             "type": "integer",
             "title": "Lookback Start",
@@ -13383,7 +13379,6 @@
           "e0",
           "w",
           "a",
-          "effective_discount",
           "lookback_start",
           "min_time",
           "capital_time",

@@ -423,7 +423,10 @@ function EquityCard({
       </div>
       <p className={styles.summary}>
         Tax track: {after ? 'after' : 'before'} the 24 months ({after ? 'from' : 'until'}{' '}
-        {day(result.capital_time)})
+        {day(result.capital_time)}
+        {result.rsu_capital_time !== result.capital_time &&
+          `; the RSU's ${t >= result.rsu_capital_time ? 'from' : 'until'} ${day(result.rsu_capital_time)}`}
+        )
         {result.vest_time !== null &&
           ` · RSU ${t >= result.vest_time ? 'vested' : 'unvested'} (vests ${day(result.vest_time)})`}
         .

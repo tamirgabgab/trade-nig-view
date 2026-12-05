@@ -35,7 +35,6 @@ const RESULT: EquityCompareResult = {
   e0: 85,
   w: 15,
   a: 90,
-  effective_discount: 0.15,
   lookback_start: T0 - 183 * DAY,
   min_time: T0,
   capital_time: T0 + 731 * DAY,
