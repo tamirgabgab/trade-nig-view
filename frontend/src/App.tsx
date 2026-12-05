@@ -19,6 +19,7 @@ import { BottomBar } from './components/BottomBar.tsx';
 import { ChartWorkspace } from './components/ChartWorkspace.tsx';
 import { CommandPalette } from './components/CommandPalette.tsx';
 import { DrawingToolbar } from './components/DrawingToolbar.tsx';
+import { EquitySweepPanel } from './components/EquitySweepPanel.tsx';
 import { IndicatorsDialog } from './components/IndicatorsDialog.tsx';
 import { LayoutDialogs } from './components/LayoutDialogs.tsx';
 import { LazyBoundary } from './components/LazyBoundary.tsx';
@@ -34,6 +35,7 @@ import { useAppHotkeys } from './components/useAppHotkeys.ts';
 import { NARROW_QUERY, useMediaQuery } from './components/useMediaQuery.ts';
 import { usePresence } from './components/usePresence.ts';
 import { useLivePrices } from './components/useLivePrices.ts';
+import { useEquitySweepStore } from './store/equitySweepStore.ts';
 import { recordHistory } from './store/historyStore.ts';
 import { PANEL_WIDTHS, usePanelWidthStore } from './store/panelWidthStore.ts';
 import { startLayoutSync } from './store/layoutSync.ts';
@@ -69,7 +71,7 @@ const PAGES: [View, string, PageComponent][] = [
 ];
 
 /** Application shell: five regions laid out like a desktop charting terminal, and the backtest
- * results under the chart when they are open (B2). */
+ * results (B2) or the Equity compare sweep's (ES3c) under the chart when they are open. */
 export function App() {
   const theme = useThemeStore((s) => s.theme);
   const accent = useSettingsStore((s) => s.accent);
@@ -84,6 +86,8 @@ export function App() {
   );
   const practice = usePracticeStore((s) => s.session !== null || s.shown !== null);
   const results = open && (asked || practice);
+  // The Equity compare sweep's results (ES3c) take the same row when the backtest's are closed.
+  const equitySweep = useEquitySweepStore((s) => s.open && s.result !== null) && !results;
   // A learn page on the chart of a wide window takes a column at the right edge (F8): the chart
   // narrows instead of being covered, price scale included. Elsewhere it lies over the page.
   const learnWidth = usePanelWidthStore((s) => s.learn);
@@ -115,7 +119,11 @@ export function App() {
   useEffect(() => startLayoutSync(), []);
   return (
     <div
-      className={[styles.shell, results && styles.withResults, learnColumn && styles.withLearn]
+      className={[
+        styles.shell,
+        (results || equitySweep) && styles.withResults,
+        learnColumn && styles.withLearn,
+      ]
         .filter(Boolean)
         .join(' ')}
       // The drawer reads the same width (it is fixed over this column).
@@ -135,6 +143,7 @@ export function App() {
       <ChartWorkspace className={styles.chart} />
       <div className={styles.contents} inert={view !== 'chart'}>
         <BacktestPanel className={styles.results} />
+        {equitySweep && <EquitySweepPanel className={styles.results} />}
         <RightSidebar className={styles.right} />
         <BottomBar className={styles.bottom} />
       </div>
