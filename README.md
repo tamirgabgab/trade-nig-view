@@ -246,6 +246,10 @@ user's machine.
   shows in the top bar and says when it is done. The Planner in cards (UX7): an error leads to its input on any tab
   or option, Reset inputs and Load scenario can be undone, Compare sums up options A and B with the inputs that
   differ and takes a saved scenario's option as B.
+- The Strategy tab in five sections (UX8, ADR 0110): Build, Backtest, Evaluate, Leaderboard and Ideas under an
+  anchor menu that stays in view, each folding; a backtest's numbers once, in the results panel; a reload keeps the
+  sidebar's tab, the strategy with its unsaved changes (marked, with Discard) and the last backtest's results; the
+  profile's facts and the leaderboard's method behind "i" and "?".
 - Yahoo (default), Tiingo fallback, Alpaca SIP bars back to 2016, bars to the second from SIP trades, the
   bid-ask spread from SIP quotes and live prices from the IEX stream (market data only), a SQLite cache, a Data
   quality tab with the spread by time of day and Alpaca's dividends and splits checked against Yahoo's (a legend
