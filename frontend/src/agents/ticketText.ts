@@ -43,11 +43,12 @@ export const money = (value: number) => format(value, 'money', { currency: '$' }
 export const shekels = (value: number, sign = false) =>
   format(value, 'money', { currency: '₪', signed: sign });
 
-/** Whole units for a stock (no fraction), else a quantity (UX4: 47.2895 → "47.29 units"). */
+/** Whole units for a stock (no fraction), else a crypto's quantity to 4 significant digits (UX4:
+ *  0.012345 → "0.01235 units"). */
 export function unitsText(units: number): string {
   return Number.isInteger(units)
     ? `${format(units, 'count')} shares`
-    : `${format(units, 'quantity')} units`;
+    : `${format(units, 'quantity', { crypto: true })} units`;
 }
 
 /** A ticket's action as a badge's tone (UX3): buy up, sell short and close down. */

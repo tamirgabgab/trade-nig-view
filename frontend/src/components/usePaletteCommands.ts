@@ -328,9 +328,19 @@ export function usePaletteCommands(): Command[] {
       },
     });
   }
+  // Ctrl+K works on every view (UX5): a command on the chart goes to the chart first.
+  const onChart = (c: Command) =>
+    ['On the chart', 'Chart', 'Symbols', 'Add indicator'].includes(c.group) ||
+    c.id.startsWith('sidebar-');
   // Before anything is typed (UX5): the views, the learn index and the chart's actions.
   return commands.map((c) => ({
     ...c,
+    run: onChart(c)
+      ? () => {
+          ui().setView('chart');
+          c.run();
+        }
+      : c.run,
     featured:
       c.group === 'View' ||
       c.id === 'learn-index' ||

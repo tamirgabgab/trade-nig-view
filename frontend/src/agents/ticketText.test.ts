@@ -87,13 +87,14 @@ describe('ticketText', () => {
     expect(keyLine(t)).toBe('Sell short 105 AAPL from a stop at 195.00 (or lower)');
   });
 
-  it('a market entry fills at the next open; a fractional size keeps its decimals', () => {
+  it('a market entry fills at the next open; a fractional (crypto) size keeps 4 digits', () => {
     const t: Ticket = {
       ...LIMIT_BUY,
+      symbol: 'BTC-USD',
       order: { ...ORDER, kind: 'market', price: null, time_in_force: null },
-      size: { capital: 20_000, units: 0.5, value: 100, risk: null },
+      size: { capital: 20_000, units: 0.012345, value: 100, risk: null },
     };
-    expect(keyLine(t)).toBe('Buy 0.50 AAPL at the next open');
+    expect(keyLine(t)).toBe('Buy 0.01235 BTC-USD at the next open');
     expect(summaryLine(t)).toBe('Stop 180.00 · target 220.00');
   });
 
@@ -173,6 +174,7 @@ describe('the Why filled from the card (AG7)', () => {
     expect(factText('stop', 220)).toBe('220.00');
     expect(factText('capital', 20_000)).toBe('$20,000.00');
     expect(factText('units', 40)).toBe('40 shares');
+    expect(factText('units', 0.012345)).toBe('0.01235 units'); // a crypto's: 4 significant digits
     expect(factText('p_up', 57.3)).toBe('57.30%');
     expect(factText('expected_value', 0.31)).toBe('+0.31%');
     expect(factText('deflated_sharpe', 0.814)).toBe('0.81');

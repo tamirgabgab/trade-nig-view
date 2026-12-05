@@ -105,10 +105,3 @@
     min-width: 72px;
   }
 }
-
-/* Below 1000 px the chart's theme button leaves too (Settings and the palette switch the theme). */
-@media (max-width: 999px) {
-  .bar .ampleOnly {
-    display: none;
-  }
-}

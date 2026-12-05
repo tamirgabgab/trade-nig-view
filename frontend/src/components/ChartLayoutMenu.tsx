@@ -41,6 +41,8 @@ export function ChartLayoutMenu() {
           label="Chart grid"
           attrs={menu.attrs}
           anchor={wrapperRef}
+          // At the bar's right end: opens to the left, inside the window.
+          style={{ right: 0, left: 'auto' }}
           initialActive={GRIDS.indexOf(grid)}
           onClose={close}
           items={[

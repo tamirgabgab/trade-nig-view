@@ -50,3 +50,16 @@
     max-width: 160px;
   }
 }
+
+/* Narrow windows: the layout's name shortens (its menu shows it whole). */
+@media (max-width: 1119px) {
+  .button {
+    max-width: 72px;
+  }
+}
+
+@media (max-width: 999px) {
+  .button {
+    max-width: 60px;
+  }
+}

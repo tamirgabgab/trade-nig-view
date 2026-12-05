@@ -307,3 +307,11 @@ export function prependedCount(previous: readonly Bar[], next: readonly Bar[]): 
     ? added
     : 0;
 }
+
+/**
+ * An own pane's digits (UX4): a bounded oscillator (a level off zero: RSI 30/70, Stochastic 20/80)
+ * shows 2; one in the price's units (no level, or only 0: MACD, ATR) its symbol's tick, at least 2.
+ */
+export function paneDecimals(levels: readonly number[], decimals: number): number {
+  return levels.some((level) => level !== 0) ? 2 : Math.max(2, decimals);
+}

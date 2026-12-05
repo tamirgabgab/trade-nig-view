@@ -43,6 +43,7 @@ import {
   hasIntradayTimes,
   initialRange,
   prependedCount,
+  paneDecimals,
   priceFormat,
   toCandles,
   toHistogram,
@@ -77,7 +78,7 @@ const MAIN_MARGINS = { top: 0.08, bottom: 0.22 };
 /** Volume uses the bottom 20% of the price pane, on its own hidden scale. */
 const VOLUME_MARGINS = { top: 0.8, bottom: 0 };
 const VOLUME_ALPHA = 0.35;
-/** Quiet volume (the default): the bottom 15 %, fainter, so price stays the hero. */
+/** Quiet volume (the default): the bottom 15%, fainter, so price stays the hero. */
 const QUIET_MAIN_MARGINS = { top: 0.08, bottom: 0.17 };
 const QUIET_VOLUME_MARGINS = { top: 0.85, bottom: 0 };
 const QUIET_VOLUME_ALPHA = 0.2;
@@ -519,14 +520,24 @@ export class ChartEngine {
     const panes = new Set(this.chart.panes().map((pane) => pane.getHTMLElement()));
     for (const element of left) if (!panes.has(element)) this.paneObserver?.unobserve(element);
 
+    // A pane's levels are on its first line: its other lines take the same digits.
+    const levels = new Map(
+      lines.filter((l) => l.levels.length > 0).map((l) => [l.group, l.levels]),
+    );
     for (const line of lines) {
       const entry = this.lines.get(line.key) ?? this.addLine(line);
       const volumeScale = line.style.price_scale === 'volume';
       const format =
         volumeScale || line.style.format === 'volume'
           ? { type: 'volume' as const }
-          : // An oscillator's pane is off the price scale: 2 digits whatever the tick (UX4).
-            { type: 'price' as const, ...priceFormat(line.ownPane ? 2 : this.decimals) };
+          : {
+              type: 'price' as const,
+              ...priceFormat(
+                line.ownPane
+                  ? paneDecimals(levels.get(line.group) ?? [], this.decimals)
+                  : this.decimals,
+              ),
+            };
       entry.series.applyOptions({
         color: line.color,
         // A volume-scale line has nothing to follow on a symbol without volume (forex, indices).

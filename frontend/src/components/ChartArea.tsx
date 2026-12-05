@@ -35,7 +35,7 @@ import type {
 } from '../chart/ChartEngine.ts';
 import type { ForecastView } from '../chart/forecastLayer.ts';
 import type { GapZone } from '../chart/gapLayer.ts';
-import type { LogicalRange } from '../chart/seriesData.ts';
+import { paneDecimals, type LogicalRange } from '../chart/seriesData.ts';
 import type { NewsMark, SignalMark } from '../chart/signalMarkers.ts';
 import { barSpan, barStarts, closedBy, intervalSeconds } from '../chart/syncTime.ts';
 import { zoneOffsetSeconds } from '../chart/timeZone.ts';
@@ -261,7 +261,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
           return;
         }
         const found = forecastAt(at);
-        // Inside the 95 % band of a forecast bar.
+        // Inside the 95% band of a forecast bar.
         if (found !== null && at.price >= found.bar.bands[0] && at.price <= found.bar.bands[5]) {
           useUiStore.getState().openSidebar('forecast');
           return;
@@ -1208,8 +1208,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
                 views={[view]}
                 hoverIndex={hoverIndex}
                 barCount={bars.length}
-                // Off the price scale: 2 digits whatever the symbol's tick (UX4).
-                decimals={2}
+                decimals={paneDecimals(view.spec?.levels ?? [], decimals)}
                 label={`${view.label} pane`}
               />
             </div>

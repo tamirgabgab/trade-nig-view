@@ -81,6 +81,9 @@ describe('CommandPalette', () => {
     useUiStore.getState().setView('chart');
     await runFromPalette(user, 'go to planner');
     expect(useUiStore.getState().view).toBe('planner');
+    // A chart command from another view goes to the chart first.
+    await runFromPalette(user, 'add ema');
+    expect(useUiStore.getState().view).toBe('chart');
   });
 
   it('says when nothing matches and closes with Esc', async () => {

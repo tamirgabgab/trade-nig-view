@@ -7,6 +7,7 @@ import {
   hasIntradayTimes,
   initialRange,
   INITIAL_VISIBLE_BARS,
+  paneDecimals,
   prependedCount,
   priceFormat,
   RIGHT_OFFSET_BARS,
@@ -126,6 +127,14 @@ describe('priceFormat', () => {
   it('clamps nonsense values', () => {
     expect(priceFormat(-3).precision).toBe(0);
     expect(priceFormat(20).precision).toBe(8);
+  });
+});
+
+describe('paneDecimals', () => {
+  it('shows 2 on a bounded oscillator and the price digits on a price-unit pane', () => {
+    expect(paneDecimals([30, 70], 4)).toBe(2); // RSI
+    expect(paneDecimals([0], 4)).toBe(4); // MACD of a 4-digit symbol
+    expect(paneDecimals([], 0)).toBe(2); // ATR of a whole-number tick
   });
 });
 
