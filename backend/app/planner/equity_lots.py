@@ -456,10 +456,8 @@ def curve(
     salary: Salary, paid_time: IntArray, paid: FloatArray, index_close: FloatArray,
     index_rate: FloatArray, *, insurance: bool = True,
 ) -> Curve:  # fmt: skip
-    """``settle`` on the bars up to each month's last bar, the later sales not yet made."""
-    if len(time) == 0:
-        empty = np.zeros(0)
-        return Curve(np.zeros(0, dtype=np.int64), empty, empty, empty)
+    """``settle`` on the bars up to each month's last bar (``time`` not empty), the later sales
+    not yet made."""
     first = int(min(time[lots.bar].min(), paid_time.min()) if len(lots) else time[0])
     month = time.astype("datetime64[s]").astype("datetime64[M]")
     ends = np.flatnonzero(np.append(month[1:] != month[:-1], True))
