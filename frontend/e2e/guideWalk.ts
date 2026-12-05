@@ -124,12 +124,10 @@ export async function measure(
   await page.mouse.move(0, 0);
 }
 
-/** The top toolbar's Undo: a drawing undone, unlike one removed, leaves no Undo toast behind. */
+/** Ctrl+Z (the bar's Undo leaves it below 1440 px, UX5): a drawing undone, unlike one removed,
+ *  leaves no Undo toast behind. */
 export async function undo(page: Page): Promise<void> {
-  await page
-    .getByRole('toolbar', { name: 'App toolbar' })
-    .getByRole('button', { name: 'Undo', exact: true })
-    .click();
+  await page.keyboard.press('Control+z');
 }
 
 /** The ids of the ideas and practice sessions stored now, to remove the walk's own after it. */
@@ -333,7 +331,7 @@ async function walkAgents(page: Page, collect: Collect): Promise<void> {
     await collect('Agents: a board');
     await view.getByLabel('As of', { exact: true }).fill('30/06/2005');
     await view.getByLabel('As of', { exact: true }).press('Enter');
-    await view.getByText('as of 2005-06-30').waitFor({ timeout: 60_000 });
+    await view.getByText('as of 30/06/2005').waitFor({ timeout: 60_000 });
     await collect('Agents: a past day');
     await button(view, 'Last closed bar').click();
 

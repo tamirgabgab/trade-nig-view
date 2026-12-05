@@ -18,7 +18,7 @@
     "^Add to [^›]+ › ": "guide-chart#the-watchlist",
     "^Watchlist and details › Watchlist › Watchlist: [^›]+$": "guide-chart#the-watchlist",
     "^Watchlist and details › Watchlist › Watchlists › (?!Create a new list…|Rename this list…|Delete this list…|Add a section…)[^›]+$": "guide-chart#the-watchlist",
-    "^Watchlist and details › Watchlist › Day's change heatmap › \\S+ (?:[+-]\\d[\\d.,]*%|—)$": "guide-chart#the-watchlist",
+    "^Watchlist and details › Watchlist › Day's change heatmap › \\S+ (?:[+−-]\\d[\\d.,]*%|—)$": "guide-chart#the-watchlist",
     "^Watchlist and details › Watchlist › Symbol details › [^›]+$": "guide-chart#the-watchlist",
     "^Watchlist and details › Object tree › Indicators › (?:Hide|Remove|Settings of) [^›]+$": "guide-chart#object-tree",
     "^Chart › (?:Edit settings: |Hide |Learn: |Remove )[^›]+$": "guide-chart#the-chart-area",

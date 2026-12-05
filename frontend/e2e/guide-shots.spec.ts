@@ -49,7 +49,7 @@ test('the chart', async ({ page }) => {
     .getByRole('complementary', { name: 'Watchlist and details' })
     .screenshot(shot('sidebar'));
 
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('chart-settings'));
   await page.keyboard.press('Escape');
 
@@ -331,7 +331,7 @@ test('agents', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await view.getByLabel('As of', { exact: true }).fill('30/06/2005');
     await view.getByLabel('As of', { exact: true }).press('Enter');
-    await view.getByText('as of 2005-06-30').waitFor({ timeout: 60_000 });
+    await view.getByText('as of 30/06/2005').waitFor({ timeout: 60_000 });
     const tickets = view.getByRole('list', { name: 'Recommendations' }).getByRole('button');
     const acting = tickets.filter({ hasNotText: /Hold EV/ });
     await ((await acting.count()) > 0 ? acting : tickets).first().click();

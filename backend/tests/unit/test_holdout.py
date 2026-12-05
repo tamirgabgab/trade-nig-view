@@ -27,7 +27,7 @@ def test_the_split_moves_on_to_a_new_day() -> None:
 
 
 def test_each_side_needs_two_bars() -> None:
-    with pytest.raises(TooFewBarsError, match="too few to hold out the last 30 %"):
+    with pytest.raises(TooFewBarsError, match="too few to hold out the last 30%"):
         split(np.arange(3), 0)
     with pytest.raises(TooFewBarsError):
         split(np.array([1, 1, 1, 1, 1, 2]), 0)  # the split would leave one bar out
