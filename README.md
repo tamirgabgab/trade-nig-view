@@ -205,6 +205,8 @@ user's machine.
   worlds of the stock, the index, the dollar and the CPI (block bootstrap or a model), keeping every lot against
   selling each into the index, with P10 to P90 bands of the wealth and of the concentration in the employer's
   stock, real or nominal; and the lots' money added to the Market plan as deposits, on to Withdraw.
+- Learn pages for the employee's equity (ES6): ESPP, RSU, Section 102 and Income tax, each with its formulas and a
+  worked example, linked from the Equity tab's cards (the tax rules not yet verified against the law).
 - Synthetic `SYN:` symbols: scenarios, the CBS dwelling index, parametric draws (Student-t, jumps, GARCH) and
   shuffled copies of real symbols.
 

@@ -325,196 +325,127 @@
 161. ‏[UX3] ‏Agents: התגים Buy ו-Sell (מסגרת ירוקה או אדומה), ותגי Synthetic ו-Halted, באותו עיצוב בכל מקום. ה-KPI של חשבון ושל agent מופיעים בקופסאות אחידות.
 162. ‏[UX3] ‏Settings → Theme: לעבור בין Light ל-Dark. הכפתורים, הרצועות, התגים וההודעות קריאים בשתי הערכות.
 
-**‏Phase ES, ‏ES0 (כללי המס של הטבות העובדים)**
-163. ‏[ES0] אין שינוי במסכים: הכללים נמצאים רק ב-backend. לבדוק שהבדיקות עוברות:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/planner/test_equity_rules.py -q
-   ```
-   צפוי: ‏5 passed.
-164. ‏[ES0] לקרוא את `backend/app/planner/equity_rules.py`: יש 15 כללים, כולם `verified=False`. לכל כלל יש לפחות מקור אחד, ובכללים שהמקורות חלוקים בהם יש `choice` עם ההחלטה שלך והתאריך.
-165. ‏[ES0] לקרוא את `docs/indicators/section-102.md`, ‏`espp.md` ו-`rsu.md`: שלדים שמסומנים "Not verified". הם עוד לא מופיעים ב-Learn, וזה מכוון: הם יירשמו כשייכתבו במלואם (ES3a או ES6).
-
 **‏UX4 ו-UX5: מספרים, תאריכים וצבע; דפים ומעטפת**
-166. ‏[UX4] להפעיל (או האייקון):
+163. ‏[UX4] להפעיל (או האייקון):
      ```powershell
      cd $HOME\chartlab
      .\scripts\dev.ps1 -Open
      ```
-167. ‏[UX4] על הגרף, ברשימת המעקב, ב-Markets, ב-Sectors, ב-Planner וב-Agents: אף מספר לא מוצג עם יותר מ-2 ספרות אחרי הנקודה. אחוז תמיד עם 2 ספרות ובלי רווח לפני ה-% (למשל ‎+0.77%‎), שינוי תמיד עם סימן, ומינוס כ-"−" (‏U+2212). חריגים: מחיר לפי ה-tick של הסימול (גם על הציר), ‏p, ‏Brier, ‏R² ו-QLIKE ושער ה-₪/$ עם 3 ספרות, וכמות קריפטו עד 4 ספרות משמעותיות.
-168. ‏[UX4] תאריכים בכל מקום כ-DD/MM/YYYY. יום בשבוע מופיע רק ב-Data window, כשה-crosshair על הגרף.
-169. ‏[UX4] ‏Strategy → Backtest → Run backtest: ‏Net profit, ‏Net annual return ו-Total return בצבע ירוק או אדום, לפי הסימן, גם ברצועת ה-KPI וגם בטבלת Performance. ערך אפס בצבע הטקסט הרגיל. ‏Agents → Accounts (בחשבון קיים): ‏Since start ו-Today צבועים, וכך גם עמודת הרווח בטבלת הפוזיציות והעסקאות. ‏Paper agents: ‏Since start, ‏Buy-and-hold ועמודת התשואה של הפוזיציות.
-170. ‏[UX4] ‏Sectors → Correlation: תאים חיוביים בכחול ושליליים בכתום, לא בירוק ובאדום. המקרא אומר "−1 (orange) … +1 (blue)".
-171. ‏[UX4] ב-1280×800, ‏Day's change מתחת לרשימת המעקב: האריחים קטנים, נכנסים במלואם מעל כרטיס הסימול, והצבע שלהם עדין (עד 40%). עמודת Chg% ברשימת המעקב לא נחתכת.
-172. ‏[UX4] להוסיף RSI ו-SMA: המספרים במקרא בצבע הטקסט, וצבע הקו מופיע על פס קטן לידם. ב-pane של RSI הערכים והציר עם 2 ספרות, גם על סימול עם tick עדין יותר.
-173. ‏[UX5] כל תצוגה חוץ מהגרף נפתחת בכותרת: שם התצוגה (Markets, ‏Sectors, ‏Planner, ‏Agents), הטאבים שלה ו-`?` בקצה. ב-View switch רואים את השמות בכל רוחב, ו-Research נקרא עכשיו **Sectors**.
-174. ‏[UX5] ‏Agents → Accounts, ואחר כך לעבור ל-Planner ולחזור: הטאב Accounts והפרופיל שנבחר נשארים. אותו דבר ב-Sectors (הטאב) וב-Planner (תוצאות של Run). נתונים ישנים נטענים מחדש כשחוזרים.
-175. ‏[UX5] בכל תצוגה: ‏Ctrl+K פותח את ה-palette (סמל זכוכית מגדלת, לא ⌘). ‏palette ריק מציג קודם את התצוגות. ‏`?` פותח את קיצורי המקלדת. ‏Alt+Shift+1 עד 5 עוברים ל-Chart, ‏Markets, ‏Sectors, ‏Planner ו-Agents.
-176. ‏[UX5] בסרגל העליון יש נקודה ירוקה של ה-API בכל תצוגה (ה-tooltip אומר API או API offline data). כשה-backend לא עונה, הנקודה אדומה ולצידה "API down". הכפתור עם גלגל השיניים נקרא **Settings**.
-177. ‏[UX5] ‏Settings → Appearance: לכל נושא יש תצוגה מקדימה קטנה (רקע, ‏Aa ונרות), ושם הנושא בשורה אחת (גם "Amber terminal").
-178. ‏[UX5] ב-1280: הסרגל העליון של הגרף לא נחתך. ‏Indicators ו-Replay מוצגים כאייקון בלבד, ו-Undo, ‏Redo וכפתור הנושא יוצאים מהסרגל. ‏Ctrl+Z, ‏Ctrl+Y, ‏Settings וה-palette עדיין עושים את מה שהם עשו. מ-1440 ומעלה הם חוזרים.
-179. ‏[UX5] במסך רחב (1920): בטאב Returns של Sectors, הטבלה מגיעה עד 1600 פיקסלים. מטריצת המתאם גדולה יותר. אריחי המדדים ב-Markets וכרטיסי החשבונות ב-Agents ממלאים את השורה. גרפי Israel over time מציגים 4 עד 6 רמות עם קווי רשת, והתוויות בצד ולא על הקו.
-180. ‏[UX5] מ-Planner: ‏Ctrl+K, להקליד "add ema" ו-Enter. האפליקציה עוברת לגרף ומוסיפה את ה-EMA. בגרף: ‏Chart grid → Two charts side by side, ולהקטין את החלון ל-960: אין גלילה אופקית, ותפריט ה-Chart grid נפתח שמאלה בתוך החלון.
+164. ‏[UX4] על הגרף, ברשימת המעקב, ב-Markets, ב-Sectors, ב-Planner וב-Agents: אף מספר לא מוצג עם יותר מ-2 ספרות אחרי הנקודה. אחוז תמיד עם 2 ספרות ובלי רווח לפני ה-% (למשל ‎+0.77%‎), שינוי תמיד עם סימן, ומינוס כ-"−" (‏U+2212). חריגים: מחיר לפי ה-tick של הסימול (גם על הציר), ‏p, ‏Brier, ‏R² ו-QLIKE ושער ה-₪/$ עם 3 ספרות, וכמות קריפטו עד 4 ספרות משמעותיות.
+165. ‏[UX4] תאריכים בכל מקום כ-DD/MM/YYYY. יום בשבוע מופיע רק ב-Data window, כשה-crosshair על הגרף.
+166. ‏[UX4] ‏Strategy → Backtest → Run backtest: ‏Net profit, ‏Net annual return ו-Total return בצבע ירוק או אדום, לפי הסימן, גם ברצועת ה-KPI וגם בטבלת Performance. ערך אפס בצבע הטקסט הרגיל. ‏Agents → Accounts (בחשבון קיים): ‏Since start ו-Today צבועים, וכך גם עמודת הרווח בטבלת הפוזיציות והעסקאות. ‏Paper agents: ‏Since start, ‏Buy-and-hold ועמודת התשואה של הפוזיציות.
+167. ‏[UX4] ‏Sectors → Correlation: תאים חיוביים בכחול ושליליים בכתום, לא בירוק ובאדום. המקרא אומר "−1 (orange) … +1 (blue)".
+168. ‏[UX4] ב-1280×800, ‏Day's change מתחת לרשימת המעקב: האריחים קטנים, נכנסים במלואם מעל כרטיס הסימול, והצבע שלהם עדין (עד 40%). עמודת Chg% ברשימת המעקב לא נחתכת.
+169. ‏[UX4] להוסיף RSI ו-SMA: המספרים במקרא בצבע הטקסט, וצבע הקו מופיע על פס קטן לידם. ב-pane של RSI הערכים והציר עם 2 ספרות, גם על סימול עם tick עדין יותר.
+170. ‏[UX5] כל תצוגה חוץ מהגרף נפתחת בכותרת: שם התצוגה (Markets, ‏Sectors, ‏Planner, ‏Agents), הטאבים שלה ו-`?` בקצה. ב-View switch רואים את השמות בכל רוחב, ו-Research נקרא עכשיו **Sectors**.
+171. ‏[UX5] ‏Agents → Accounts, ואחר כך לעבור ל-Planner ולחזור: הטאב Accounts והפרופיל שנבחר נשארים. אותו דבר ב-Sectors (הטאב) וב-Planner (תוצאות של Run). נתונים ישנים נטענים מחדש כשחוזרים.
+172. ‏[UX5] בכל תצוגה: ‏Ctrl+K פותח את ה-palette (סמל זכוכית מגדלת, לא ⌘). ‏palette ריק מציג קודם את התצוגות. ‏`?` פותח את קיצורי המקלדת. ‏Alt+Shift+1 עד 5 עוברים ל-Chart, ‏Markets, ‏Sectors, ‏Planner ו-Agents.
+173. ‏[UX5] בסרגל העליון יש נקודה ירוקה של ה-API בכל תצוגה (ה-tooltip אומר API או API offline data). כשה-backend לא עונה, הנקודה אדומה ולצידה "API down". הכפתור עם גלגל השיניים נקרא **Settings**.
+174. ‏[UX5] ‏Settings → Appearance: לכל נושא יש תצוגה מקדימה קטנה (רקע, ‏Aa ונרות), ושם הנושא בשורה אחת (גם "Amber terminal").
+175. ‏[UX5] ב-1280: הסרגל העליון של הגרף לא נחתך. ‏Indicators ו-Replay מוצגים כאייקון בלבד, ו-Undo, ‏Redo וכפתור הנושא יוצאים מהסרגל. ‏Ctrl+Z, ‏Ctrl+Y, ‏Settings וה-palette עדיין עושים את מה שהם עשו. מ-1440 ומעלה הם חוזרים.
+176. ‏[UX5] במסך רחב (1920): בטאב Returns של Sectors, הטבלה מגיעה עד 1600 פיקסלים. מטריצת המתאם גדולה יותר. אריחי המדדים ב-Markets וכרטיסי החשבונות ב-Agents ממלאים את השורה. גרפי Israel over time מציגים 4 עד 6 רמות עם קווי רשת, והתוויות בצד ולא על הקו.
+177. ‏[UX5] מ-Planner: ‏Ctrl+K, להקליד "add ema" ו-Enter. האפליקציה עוברת לגרף ומוסיפה את ה-EMA. בגרף: ‏Chart grid → Two charts side by side, ולהקטין את החלון ל-960: אין גלילה אופקית, ותפריט ה-Chart grid נפתח שמאלה בתוך החלון.
 
-**‏Phase ES, ‏ES1 (מנוע מס הכנסה)**
-181. ‏[ES1] אין שינוי במסכים: המנוע נמצא רק ב-backend. לבדוק שהבדיקות עוברות:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/planner/test_income_tax.py -q
-   ```
-   צפוי: ‏24 passed.
-182. ‏[ES1] לבדוק דוגמה אחת ביד:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -c "from app.planner.income_tax import *; print(year_tax(300000, tax_year(2026)))"
-   ```
-   צפוי: ‏`income=50778.0` (מדרגות 57,312 פחות 2.25 נקודות זיכוי של 242 ₪ לחודש), ו-`insurance` של כ-29,207.56.
-183. ‏[ES1] לקרוא את `docs/indicators/income-tax.md`: דף מלא שמסומן "Not verified", עם הנוסחאות, טבלת השנים 2022–2026 והמקורות. הוא עוד לא מופיע ב-Learn, וזה מכוון: ES3a או ES6 ירשמו אותו.
-
-**‏Phase ES, ‏ES2 (המניה של המעסיק וטאב Equity)**
-184. ‏[ES2] להפעיל את האפליקציה ולפתוח Planner → Equity:
-   ```powershell
-   cd $HOME\chartlab
-   .\scripts\dev.ps1 -Open
-   ```
-   יש שלושה חלקים: The employer’s stock, ‏Salary ו-The year’s tax. כשאין משכורת כתוב "Type the gross salary to see the year’s tax."
-185. ‏[ES2] ב-ESPP stock להקליד `aapl` ו-Enter: השדה מציג AAPL (האיות של האפליקציה) ומופיע Clear ESPP stock. להקליד `XYZQ` ב-RSU stock ו-Enter: הודעה "XYZQ is not a symbol the app has.", ושום דבר לא נשמר.
-186. ‏[ES2] ב-Salary: ‏25000 ב-Gross salary, ‏Tax year 2026. אחרי רגע: "income tax ₪50,778.00", ביטוח לאומי ובריאות, נטו, והשיעור השולי **43.17%** "on ₪1,000.00 more in one month". מופיעה ההודעה "Not verified" (הטבלאות לא נבדקו, ‏ES7).
-187. ‏[ES2] לבחור Tax year 2029: נוספת השורה על המדד המונח של 2% (ביטוח לאומי מ-2027, מדרגות המס מ-2028). עם Salary growth של 5%: המשכורת השנתית גדלה פי 1.05 לכל שנה מהשנה הנוכחית.
-188. ‏[ES2] ברשימת המעקב, בתפריט של שורת AAPL (קליק ימני): ‏Set as the RSU stock. בשורה מופיע התג "ESPP·RSU". גם בכרטיס הסימול ובמקרא של הגרף של AAPL. ‏Clear the ESPP stock מהתפריט: התג הופך ל-"RSU".
-189. ‏[ES2] לרענן את הדף (F5): המניות, המשכורת, הצמיחה והנקודות נשארים (נשמרים בדפדפן עד Phase DEF).
 **‏UX6 ו-UX7: מילים וזרימות; ה-Planner**
-190. ‏[UX6] להפעיל (או האייקון):
+178. ‏[UX6] להפעיל (או האייקון):
      ```powershell
      cd $HOME\chartlab
      .\scripts\dev.ps1 -Open
      ```
-191. ‏[UX6] המילים החדשות: ב-Strategy, בבוחר האסטרטגיות יש שתי קבוצות, **Models** (מה שנשמר מה-leaderboard) ו-**My strategies**. ב-Agents הטאב נקרא **Recommendations**, וכרטיס ההון שבו נקרא **Capital split**. בחשבון וב-agent, הטאב של הרשומה נקרא **Track record**. ב-backtest על ה-watchlist, התיק נקרא **All symbols together**. ב-Planner → Market → Inflation, הבחירה נקראת **Use a rate path** (תרחיש שמור נשאר "scenario").
-192. ‏[UX6] ‏Strategy → Leaderboard: להריץ על פרופיל אחד, ובזמן הריצה לעבור ל-Planner. בסרגל העליון מופיע chip בשם Leaderboard, עם אחוזים (ב-tooltip: הזמן שנותר). לחיצה עליו מחזירה למסך של הריצה. כשהריצה נגמרת בזמן שאתה במסך אחר, מופיעה הודעה "… done" עם **Show**.
-193. ‏[UX6] ב-leaderboard: הפירוט של שורה נפתח בשורה שמתחתיה (בהתחלה, של השורה הראשונה). ‏**Save as v…** מציג "Saved as “…”" ושלושה כפתורים:
+179. ‏[UX6] המילים החדשות: ב-Strategy, בבוחר האסטרטגיות יש שתי קבוצות, **Models** (מה שנשמר מה-leaderboard) ו-**My strategies**. ב-Agents הטאב נקרא **Recommendations**, וכרטיס ההון שבו נקרא **Capital split**. בחשבון וב-agent, הטאב של הרשומה נקרא **Track record**. ב-backtest על ה-watchlist, התיק נקרא **All symbols together**. ב-Planner → Market → Inflation, הבחירה נקראת **Use a rate path** (תרחיש שמור נשאר "scenario").
+180. ‏[UX6] ‏Strategy → Leaderboard: להריץ על פרופיל אחד, ובזמן הריצה לעבור ל-Planner. בסרגל העליון מופיע chip בשם Leaderboard, עם אחוזים (ב-tooltip: הזמן שנותר). לחיצה עליו מחזירה למסך של הריצה. כשהריצה נגמרת בזמן שאתה במסך אחר, מופיעה הודעה "… done" עם **Show**.
+181. ‏[UX6] ב-leaderboard: הפירוט של שורה נפתח בשורה שמתחתיה (בהתחלה, של השורה הראשונה). ‏**Save as v…** מציג "Saved as “…”" ושלושה כפתורים:
      - **See its recommendations** פותח את Agents → Recommendations על הפרופיל של המודל.
      - **Start an account** פותח את Accounts עם הטופס. הכפתור מושבת כשהמודל לא מנצח buy-and-hold, או כשלפרופיל כבר יש חשבון חי. הסיבה כתובה מתחת לכפתור וגם ב-tooltip.
      - **Open in the tab** פותח את המודל בטאב.
-194. ‏[UX6] לבחור ב-Agents פרופיל שאין לו מודל, לעבור לתצוגה אחרת ולחזור: ‏Agents נפתח על הפרופיל של המודל החדש ביותר. במסך ריק, הכפתור עושה את הפעולה עצמה (למשל Start an account פותח את הטופס).
-195. ‏[UX6] ‏Agents → Accounts → Start an account (וגם New paper agent ופירוט של המלצה): ‏Esc סוגר את הפאנל, והפוקוס חוזר לכפתור שפתח אותו. ‏Esc בתצוגה אחרת לא סוגר פאנל מוסתר.
-196. ‏[UX6] ‏Markets: ללחוץ על קישור של סקטור. ‏Sectors → Returns נפתח כשהשורה של הסקטור פתוחה, גלולה אליה ועם פוקוס.
-197. ‏[UX6] ‏Planner → Compare → Simulate, ומיד לעבור לגרף: הריצה ממשיכה (chip בסרגל העליון), ובסופה מופיעה ההודעה "Compare done" עם Show. אותו דבר ב-Withdraw.
-198. ‏[UX7] ‏Planner: כל חלק הוא כרטיס עם כותרת, בלי מסגרות של fieldset. ב-Apartment → Mortgage, כל מסלול מתחיל בכותרת "Track 1" עם X להסרה, וקו מעליו.
-199. ‏[UX7] ‏Planner → Apartment: לרשום Equity גדול מה-Price וללחוץ Run. השגיאה מופיעה ליד התוצאות עם **Go to the field**, שמעביר לשדה Equity, גולל אליו ונותן לו פוקוס. ‏Compare עם אפשרות B נפרדת שבה ה-Equity שגוי: הכפתור נקרא **Go to the field (option B)**, והוא עובר ל-Apartment ולאפשרות B.
-200. ‏[UX7] ‏Planner → Market → Reset inputs: מופיעה הודעה "Inputs reset" עם **Undo**, ו-Undo מחזיר את מה שהיה. אותו דבר ב-Apartment, וב-Load scenario ("Loaded “…”" עם Undo, שמחזיר את שני הטאבים ומריץ את התוצאות שוב).
-201. ‏[UX7] ‏Planner → Compare: מתחת לבחירה יש שורה לכל אפשרות, עם מה שהיא מכילה. כשלאפשרות B יש טפסים משלה: "N inputs differ", ובפתיחה טבלה Input, ‏Option A, ‏Option B. בתרחישים השמורים: לבחור תרחיש, ב-"Its option to load as B" לבחור Option A או Option B, וללחוץ **Load as option B**. אפשרות A נשארת כמו שהיא.
-202. ‏[UX7] ההערות ב-Planner (Compare, ‏Apartment, ‏Rate path, ‏Withdraw, ‏Simulation) קצרות, משפט או שניים, והפרטים נמצאים במדריך ובדפי הלימוד.
-
-**‏Phase ES, ‏ES3a (האינדיקטור `espp_price` ופאנל Equity compare)**
-203. ‏[ES3a] גרף AAPL ב-1D. בדיאלוג האינדיקטורים, תחת Structure, להוסיף ESPP Price: קו מקווקו מתחת למחיר, ורצועה צבועה עד המחיר. ב-legend מופיע גם ה-effective discount באחוזים (למשל 15.00%). ב-1h: הקו מתחיל רק אחרי שישה חודשים של נרות (לפני כן `NaN`).
-204. ‏[ES3a] בהגדרות האינדיקטור להדליק RSU line: נוסף קו מנוקד של ממוצע 30 הימים שלפני כל יום. בלי RSU line, גרף תוך-יומי לא טוען נרות יומיים.
-205. ‏[ES3a] בסרגל הצד, בקבוצת Analysis, הכפתור Equity compare (חץ דו-כיווני). כתוב "Pick the purchase day on the chart". ללחוץ Pick on chart: ‏"Esc cancels"; ‏Esc מחזיר את הכפתור, וכלי הציור לא מגיבים בזמן הבחירה.
-206. ‏[ES3a] שוב Pick on chart, וקליק על נר באמצע הגרף. על הגרף: קווים אנכיים Buy ו-Capital track, חלון ה-lookback מוצלל, טבעת סביב הנר של המינימום, ורמות העלות וה-break-even. מתחת לגרף נפתח pane עם legend "Equity compare · Net %" ושלושה קווים: Regular (כחול), ‏ESPP (סגול, עם הצללה עד Regular) ו-RSU (ירוק).
-207. ‏[ES3a] בפאנל, הטבלה The three buyers: בשורת Cost, העלות של ESPP היא לכל היותר 85% מזו של Regular (הנחה של 15%). מתחת לטבלה: מסלול המס ("Tax track: before/after the 24 months"), שורת "ESPP ahead by … pp" וה-break-even, והודעה "Not verified".
-208. ‏[ES3a] להזיז את העכבר על הגרף: הכרטיס וה-legend של ה-pane עוקבים אחרי הנר שמתחת לעכבר. על נר לפני יום הקנייה, הכרטיס מציג את יום הקנייה ולא קופץ לנר האחרון.
-209. ‏[ES3a] ב-Unit לבחור `$` וב-"Gross or net" לבחור Gross: ה-legend הופך ל-"Equity compare · Gross $" והקווים מתעדכנים. ‏Annual %: התשואה השנתית מ-30 ימי החזקה.
-210. ‏[ES3a] להדליק RSU vests ו-Vests after months ‏12: קו Vest על הגרף, וחלק ה-RSU שלפני ה-vest מקווקו ב-pane. להדליק Same amount עם Amount ‏10000: הטבלה עוברת מכמות של מניה אחת לאותו סכום לכל קונה.
-211. ‏[ES3a] עם משכורת בטאב Equity של ה-Planner (צעד 186): ‏From my salary כותב את השיעור השולי (43.17%) ל-Marginal tax %, והשדה נשאר ניתן לעריכה.
-212. ‏[ES3a] ‏Add to chart: נוסף ESPP Price עם ההנחה, ה-lookback וה-source של הפאנל, ועם RSU line.
-213. ‏[ES3a] ‏Bar Replay מיום אחרי הקנייה: הכרטיס מציג את הנר האחרון של ה-replay, לא נרות עתידיים.
-214. ‏[ES3a] לרענן (F5): יום הקנייה ושדות הפאנל נשארים (נשמרים עם ה-layout של הגרף). ‏Clear מוחק את הסימונים ואת ה-pane.
-215. ‏[ES3a] ‏Learn pages → Guide → Indicators and analysis: הסעיף Equity compare עם הצילום, ושורת ESPP Price תחת Structure.
+182. ‏[UX6] לבחור ב-Agents פרופיל שאין לו מודל, לעבור לתצוגה אחרת ולחזור: ‏Agents נפתח על הפרופיל של המודל החדש ביותר. במסך ריק, הכפתור עושה את הפעולה עצמה (למשל Start an account פותח את הטופס).
+183. ‏[UX6] ‏Agents → Accounts → Start an account (וגם New paper agent ופירוט של המלצה): ‏Esc סוגר את הפאנל, והפוקוס חוזר לכפתור שפתח אותו. ‏Esc בתצוגה אחרת לא סוגר פאנל מוסתר.
+184. ‏[UX6] ‏Markets: ללחוץ על קישור של סקטור. ‏Sectors → Returns נפתח כשהשורה של הסקטור פתוחה, גלולה אליה ועם פוקוס.
+185. ‏[UX6] ‏Planner → Compare → Simulate, ומיד לעבור לגרף: הריצה ממשיכה (chip בסרגל העליון), ובסופה מופיעה ההודעה "Compare done" עם Show. אותו דבר ב-Withdraw.
+186. ‏[UX7] ‏Planner: כל חלק הוא כרטיס עם כותרת, בלי מסגרות של fieldset. ב-Apartment → Mortgage, כל מסלול מתחיל בכותרת "Track 1" עם X להסרה, וקו מעליו.
+187. ‏[UX7] ‏Planner → Apartment: לרשום Equity גדול מה-Price וללחוץ Run. השגיאה מופיעה ליד התוצאות עם **Go to the field**, שמעביר לשדה Equity, גולל אליו ונותן לו פוקוס. ‏Compare עם אפשרות B נפרדת שבה ה-Equity שגוי: הכפתור נקרא **Go to the field (option B)**, והוא עובר ל-Apartment ולאפשרות B.
+188. ‏[UX7] ‏Planner → Market → Reset inputs: מופיעה הודעה "Inputs reset" עם **Undo**, ו-Undo מחזיר את מה שהיה. אותו דבר ב-Apartment, וב-Load scenario ("Loaded “…”" עם Undo, שמחזיר את שני הטאבים ומריץ את התוצאות שוב).
+189. ‏[UX7] ‏Planner → Compare: מתחת לבחירה יש שורה לכל אפשרות, עם מה שהיא מכילה. כשלאפשרות B יש טפסים משלה: "N inputs differ", ובפתיחה טבלה Input, ‏Option A, ‏Option B. בתרחישים השמורים: לבחור תרחיש, ב-"Its option to load as B" לבחור Option A או Option B, וללחוץ **Load as option B**. אפשרות A נשארת כמו שהיא.
+190. ‏[UX7] ההערות ב-Planner (Compare, ‏Apartment, ‏Rate path, ‏Withdraw, ‏Simulation) קצרות, משפט או שניים, והפרטים נמצאים במדריך ובדפי הלימוד.
 
 **‏UX8: הטאב Strategy בחלקים**
-216. ‏[UX8] להפעיל (או האייקון):
+191. ‏[UX8] להפעיל (או האייקון):
      ```powershell
      cd $HOME\chartlab
      .\scripts\dev.ps1 -Open
      ```
-217. ‏[UX8] לפתוח את הטאב Strategy בסרגל הצד. למעלה יש תפריט עוגנים שנשאר דבוק בזמן הגלילה: ‏Build · ‏Backtest · ‏Evaluate · ‏Leaderboard · ‏Ideas. בהתחלה רק Build ו-Backtest פתוחים. לחיצה על עוגן פותחת את החלק, גוללת אליו ונותנת פוקוס לכותרת שלו, והעוגן של החלק שנמצא במסך מסומן. לחיצה על כותרת של חלק מקפלת אותו ופותחת אותו.
-218. ‏[UX8] ‏Build: שורה אחת עם תיאור הפרופיל. העובדות (Decides on, ‏Context, ‏Trade cap, ‏Overnight) והקישור לדף הלימוד נמצאים מאחורי ה-"i" שליד בוחר הפרופיל. ‏Esc סוגר את החלון הקטן, והפוקוס חוזר ל-"i". גם קליק מחוץ לחלון סוגר אותו.
-219. ‏[UX8] לבחור אסטרטגיה שמורה או דוגמה, ‏Edit rules, ולשנות כלל: ליד הבוחר מופיע התג **Unsaved changes**. להחזיר את הכלל למה שהיה: התג נעלם. ‏Save strategy: התג נעלם.
-220. ‏[UX8] ‏Backtest → Run backtest: בטאב מופיעה רק השורה "Done: its numbers are in the results under the chart", עם Open the results ו-Show trades. המספרים מופיעים פעם אחת, בפאנל התוצאות שמתחת לגרף. ההערות (hindsight, החלטות, עלויות, מכרזים, עצירות) נמצאות בטאב Performance שלו.
-221. ‏[UX8] לשנות כלל בלי לשמור, להשאיר את פאנל התוצאות על Performance, ולרענן (F5). הסרגל נפתח שוב על Strategy, עם האסטרטגיה והשינוי שלא נשמר (התג Unsaved changes), ה-Capital והעלויות. ה-backtest האחרון מחושב שוב, ופאנל התוצאות פתוח על Performance. מופיעה ההודעה **Draft restored** עם **Discard**, ו-Discard מחזיר את הגרסה השמורה.
-222. ‏[UX8] ‏Leaderboard: ה-"?" שליד הכותרת מסביר איך הדירוג עובד (walk-forward, ‏Deflated Sharpe, ‏holdout), עם הקישור "Why so strict". מתחת לטבלה כבר אין פסקה ארוכה.
-223. ‏[UX8] ‏Ideas: הערה קצרה עם הקישור **How ideas are tested** לפרק Strategies במדריך. הבחירה נקראת **Number of ideas**. כש-Claude כבוי: שורה אחת "Claude is off" מתחת לעוגנים, בלי חזרות בתוך החלקים, ו-"No ideas yet." ב-Ideas. ‏"Paper research only" מופיע פעם אחת, בתחתית הטאב.
-224. ‏[UX8] ‏Learn pages → Guide → Strategies: הסעיף The Strategy tab מתאר את חמשת החלקים, את העוגנים ואת מה שנשמר ברענון. הצילומים עודכנו.
-
-**‏Phase ES, ‏ES3c (טאב Sweep של Equity compare)**
-225. ‏[ES3c] גרף AAPL ב-1D, הכפתור Equity compare בסרגל הצד. למעלה שתי לשוניות: **Compare** ו-**Sweep**. לעבור ל-Sweep: ‏Metric ‏"ESPP − regular, net %", ‏Sweep ‏"Purchase day" עם From ו-To ריקים (5 השנים האחרונות), ‏Step ‏5 ב-Trading days, ‏And ‏"Nothing else", ‏Sell ‏"After months" עם Held months ‏24.
-226. ‏[ES3c] ‏Run sweep: בסרגל העליון מופיע הצ'יפ "Equity sweep" עם אחוזים, ובפאנל "Running the sweep" עם Cancel. בסוף נפתח מתחת לגרף פאנל **Equity sweep results** (במקום פאנל הבקטסט, אם היה פתוח): ‏Median, ‏mean, ‏P10, ‏P90, ‏"above 0", ומספר המקרים עם "N skipped: no sale bar yet…" (רכישות מהשנתיים האחרונות שעוד אין להן מכירה).
-227. ‏[ES3c] השורה "The purchases overlap: about K of them…": בערך 5 שנים חלקי 24 חודשים, ועוד 1. הכפתורים Best ו-Worst מציגים את המקרה הטוב ביותר ואת הגרוע ביותר.
-228. ‏[ES3c] היסטוגרמה משמאל: עמודות כתומות מתחת ל-0 וכחולות מעליו, וקו מקווקו ב-0. לחיצה על עמודה פותחת טבלה "The bin's cases", מהגבוה לנמוך. מימין: קו של המדד לפי יום הקנייה. ריחוף על הקו מראה מקרה בשורה שמתחת. אפשר גם Tab אל הגרף ואז חיצים.
-229. ‏[ES3c] לחיצה על מקרה (בקו, בטבלה או ב-Best): הפאנל עובר ל-Compare עם יום הקנייה של המקרה, והגרף קופץ ליום המכירה עם קו **Sale**. בלי ריחוף, הכרטיס מציג את יום המכירה, וה-Net % של ESPP פחות Regular שלו שווה לערך של המקרה. כותרת התוצאות **לא** אומרת "changed since this run".
-230. ‏[ES3c] לשנות את Discount % ל-10: כותרת התוצאות אומרת "the settings changed since this run", ובטאב Sweep כתוב "run the sweep again". ‏× סוגר את התוצאות, ו-Show results בטאב פותח אותן שוב.
-231. ‏[ES3c] שני פרמטרים: ‏And ‏"Holding (months)" (1 עד 48), ‏Step ‏20 ל-Purchase day, ‏Run sweep: ‏heatmap, יום הקנייה לרוחב והחזקה לגובה, כחול מעל 0, כתום מתחת, ומקרים שלא חושבו ריקים. ‏Tab אל ה-heatmap, חיצים מזיזים את המסגרת, ו-Enter מציג את המקרה על הגרף. אם יותר מ-20,000 מקרים, מופיעה הודעה שמבקשת step גדול יותר.
-232. ‏[ES3c] ‏Metric ‏"Who comes out ahead": שתי עמודות, Regular (כחול) ו-ESPP (סגול), והשורה "The ESPP buyer comes out ahead in X% of the cases". ‏Vesting (months) זמין רק במדדים של RSU (למשל "Net % of the grant (RSU)").
-233. ‏[ES3c] עם שתי מניות שונות ב-Planner › Equity (צעד 186): מופיע הבוחר **Stock**, וה-sweep רץ על המניה שנבחרה. לחיצה על מקרה מעבירה את הגרף אליה. לרענן (F5): שדות ה-Sweep נשמרים עם ה-layout.
-234. ‏[ES3c] ‏Learn pages → Guide → Indicators and analysis: הסעיף Equity compare עם החלק "The Sweep tab" והצילום שלו.
+192. ‏[UX8] לפתוח את הטאב Strategy בסרגל הצד. למעלה יש תפריט עוגנים שנשאר דבוק בזמן הגלילה: ‏Build · ‏Backtest · ‏Evaluate · ‏Leaderboard · ‏Ideas. בהתחלה רק Build ו-Backtest פתוחים. לחיצה על עוגן פותחת את החלק, גוללת אליו ונותנת פוקוס לכותרת שלו, והעוגן של החלק שנמצא במסך מסומן. לחיצה על כותרת של חלק מקפלת אותו ופותחת אותו.
+193. ‏[UX8] ‏Build: שורה אחת עם תיאור הפרופיל. העובדות (Decides on, ‏Context, ‏Trade cap, ‏Overnight) והקישור לדף הלימוד נמצאים מאחורי ה-"i" שליד בוחר הפרופיל. ‏Esc סוגר את החלון הקטן, והפוקוס חוזר ל-"i". גם קליק מחוץ לחלון סוגר אותו.
+194. ‏[UX8] לבחור אסטרטגיה שמורה או דוגמה, ‏Edit rules, ולשנות כלל: ליד הבוחר מופיע התג **Unsaved changes**. להחזיר את הכלל למה שהיה: התג נעלם. ‏Save strategy: התג נעלם.
+195. ‏[UX8] ‏Backtest → Run backtest: בטאב מופיעה רק השורה "Done: its numbers are in the results under the chart", עם Open the results ו-Show trades. המספרים מופיעים פעם אחת, בפאנל התוצאות שמתחת לגרף. ההערות (hindsight, החלטות, עלויות, מכרזים, עצירות) נמצאות בטאב Performance שלו.
+196. ‏[UX8] לשנות כלל בלי לשמור, להשאיר את פאנל התוצאות על Performance, ולרענן (F5). הסרגל נפתח שוב על Strategy, עם האסטרטגיה והשינוי שלא נשמר (התג Unsaved changes), ה-Capital והעלויות. ה-backtest האחרון מחושב שוב, ופאנל התוצאות פתוח על Performance. מופיעה ההודעה **Draft restored** עם **Discard**, ו-Discard מחזיר את הגרסה השמורה.
+197. ‏[UX8] ‏Leaderboard: ה-"?" שליד הכותרת מסביר איך הדירוג עובד (walk-forward, ‏Deflated Sharpe, ‏holdout), עם הקישור "Why so strict". מתחת לטבלה כבר אין פסקה ארוכה.
+198. ‏[UX8] ‏Ideas: הערה קצרה עם הקישור **How ideas are tested** לפרק Strategies במדריך. הבחירה נקראת **Number of ideas**. כש-Claude כבוי: שורה אחת "Claude is off" מתחת לעוגנים, בלי חזרות בתוך החלקים, ו-"No ideas yet." ב-Ideas. ‏"Paper research only" מופיע פעם אחת, בתחתית הטאב.
+199. ‏[UX8] ‏Learn pages → Guide → Strategies: הסעיף The Strategy tab מתאר את חמשת החלקים, את העוגנים ואת מה שנשמר ברענון. הצילומים עודכנו.
 
 **‏UX9 ו-UX10: כתובות, Back והמקלדת; טקסט, טבלאות וגרפים**
-235. ‏[UX9] להפעיל (או האייקון):
+200. ‏[UX9] להפעיל (או האייקון):
      ```powershell
      cd $HOME\chartlab
      .\scripts\dev.ps1 -Open
      ```
-236. ‏[UX9] לעבור בין התצוגות והטאבים: שורת הכתובת משתנה, למשל `#/chart`, ‏`#/sectors/relative-strength`, ‏`#/planner/withdraw`. ב-Agents › Accounts הפרופיל נכנס לכתובת (`#/agents/accounts/swing`), ובחירת פרופיל אחר מחליפה אותה בלי להוסיף צעד ל-Back.
-237. ‏[UX9] לרענן (F5) על `#/planner/apartment`: הדף נפתח שוב על Apartment. להדביק בלשונית חדשה `http://localhost:5173/#/agents/reviews/day`: נפתח Agents › Reviews עם הפרופיל day, ולא קופץ לפרופיל של המודל החדש. גם `#/research/map` עובד ונהיה `#/sectors/map`.
-238. ‏[UX9] ‏Back (או Alt+←) חוזר צעד אחד: לטאב הקודם, ואחר כך לתצוגה הקודמת. ‏Forward מחזיר.
-239. ‏[UX9] לפתוח Settings (או Ctrl+K, או Start account ב-Agents › Accounts) וללחוץ Back: החלון נסגר, והדף לא זז. לפתוח שוב ולסגור עם Esc: עוד Back אחד חוזר לדף הקודם, בלי צעד ריק. ב-Ctrl+K → Go to Planner, ואז Settings ו-Back: ‏Settings נסגר בלחיצה אחת.
-240. ‏[UX9] לשוניות: ‏Tab מגיע ללשונית הנבחרת בלבד, ‏←/→ עוברים ביניהן (מהסוף חוזרים להתחלה), ‏Home/End לראשונה ולאחרונה. ככה בכל מקום: ‏Sectors, ‏Planner, ‏Agents, ‏Settings, פרטי חשבון וסוכן, דף הלימוד ופאנל התוצאות.
-241. ‏[UX9] לטעון את הדף וללחוץ Tab: מופיע הקישור **Skip to content**, ואחריו (על הגרף) **Skip to the side panel**. ‏Enter על הראשון שם את הפוקוס בגרף (בדף אחר: על הכותרת), ועל השני בפאנל הצד הפתוח, או ברצועת הכפתורים אם הפאנל סגור.
-242. ‏[UX9] סרגל הציור ורצועת הסרגל הימני: ‏Tab נכנס פעם אחת לכל אחד מהם ויוצא בלחיצה הבאה. ‏↑/↓ עוברים בין הכלים, ‏Home/End לראשון ולאחרון. ‏→ על Trend line פותח את התפריט של הקבוצה, ועל Cross cursor לא פותח כלום. ‏? מציג את המקשים האלה (Tabs, ‏Toolbars, ‏Alt+←).
-243. ‏[UX10] ‏Settings → Appearance → Text size: כל הטקסט באפליקציה גדל וקטן ביחד, כולל כותרות הדפים (20px), המספרים הגדולים בכרטיסים (24px) ותוויות הצירים (11px). כבר אין טקסט מודגש מאוד (700).
-244. ‏[UX10] לגלול טבלה ארוכה (Trades בפאנל התוצאות, ‏Data quality, טבלאות ה-Planner, ‏Agents › Accounts › Journal): שורת הכותרת נשארת למעלה עם הרקע של המשטח.
-245. ‏[UX10] ‏Agents › Paper agents, סוכן עם עקומת הון: ה-drawdown ברצועה משלו בתחתית (בערך רבע מהגובה), עם 0%, האמצע והעמוק ביותר. למטה 2 עד 6 תאריכים בפורמט DD/MM/YYYY, וכל יום מופיע פעם אחת.
-246. ‏[UX10] בטבלאות הפוזיציות, היומן והתיק של הסוכנים: בתא רק המספר (100, ‏0.25), והיחידה בכותרת (Units, ‏Amount ($), ‏Beyond (units)).
-247. ‏[UX10] ‏Indicators → אינדיקטור: בזמן שהתצוגה המקדימה נטענת מופיע שלד של עמודות. ‏Data quality: הכותרות בשורה אחת. ‏Sectors › Relative strength: המשפט מתחת לגרף בלי המספרים (הם רק בקריאה למעלה). כפתור הגריד 1x1 נראה כמלבן, לא כתיבת סימון.
-248. ‏[UX9] ‏Learn pages → Guide: ‏Getting started (Skip links, ‏Links) ו-Chart (‏Views: הכתובת, הרענון ו-Back; המקלדת של סרגל הציור). הצילומים עודכנו.
-
-**‏Phase ES, ‏ES3 (‏ESPP על ההיסטוריה בטאב Equity)**
-249. ‏[ES3] ‏Planner → Equity. ‏ESPP stock ‏AAPL, ‏Gross salary a month ‏40000. מתחת לכרטיסים הקיימים יש שני כרטיסים חדשים: **ESPP plan** ו-**ESPP results**. ברירות המחדל: ‏First offering ב-January לפני חמש שנים, ‏Contribution ‏15%, ‏Discount ‏15%, ‏Offering months ‏6, ‏$25,000 limit מסומן, ‏Carried to the next offering, ‏Section 102, ‏24 months from The purchase, ‏Sell each lot ‏At the end of the 24 months, ‏Compared index ‏SPY, ו-National Insurance מסומן.
-250. ‏[ES3] התוצאות מופיעות לבד, בלי כפתור Run (רגע אחרי שמפסיקים להקליד). כרטיסי הסיכום: ‏Contributed, ‏Refunded, ‏Net, ‏Gain, ‏Tax, ‏Tax of the gain, ‏Unsold, after tax (אם יש מנות שעוד לא נמכרו) ו-The same in SPY. מתחתם ההערה Not verified ושורת Dividends are not modelled.
-251. ‏[ES3] הטבלה **Sale rules compared**: ארבעה כללים זה לצד זה, וזה שנבחר מסומן ‏(chosen); השורה של "After 3 years" מראה את מספר השנים של Years held. הגרף: ‏ESPP מול SPY בכל סוף חודש, כאילו הכול נמכר אז.
-252. ‏[ES3] הטבלה **Lots**: שורה לכל רכישה, כל שישה חודשים מתחילת ההצעה הראשונה. ‏Price paid הוא 85% מהנמוך מבין סגירת תחילת ההצעה וסגירת יום הקנייה (אפשר לבדוק מול הגרף). מנה שעוד לא עברו לה 24 חודשים מסומנת **Unsold**. ‏24 months end הוא שנתיים אחרי יום הקנייה.
-253. ‏[ES3] הטבלה **Years**: שורה לכל שנה מההפקדה הראשונה ועד השנה של הנר האחרון (הצעה שעוד פתוחה לא נכללת), ובשנה מלאה 12 הפקדות, ובה הכסף שנכנס ויצא, הכנסת העבודה, רווחי ההון, המס לפי סוג ו-Cash flow.
-254. ‏[ES3] ‏Sell each lot ‏On the purchase day: אין יותר Unsold, וכל ה-gain הוא הכנסת עבודה (Capital gain ₪ אפס). ‏After a number of years מפעיל את Years held. ‏Tax track ‏Section 3(i): ‏24 months from נהיה מושבת.
-255. ‏[ES3] ‏Gross salary ‏400000 (גבוה מאוד): ה-Refunded גדל, כי מגבלת ה-$25,000 בשנה חותכת. לבטל את $25,000 a year limit: יש יותר מניות. להחזיר ל-40000.
-256. ‏[ES3] ‏ESPP stock ‏TEVA.TA (מניה בשקלים): המחירים בטבלה ב-₪, ומופיעה השורה שמגבלת ה-$25,000 לא חלה בשקלים.
-257. ‏[ES3] ‏Download CSV: ESPP lots ו-Download CSV: ESPP years שומרים את שתי הטבלאות, עם תאריכים בפורמט ISO. לרענן (F5): כל ההגדרות של ESPP plan נשמרות (בדפדפן, עם המניה והמשכורת).
-258. ‏[ES3] ‏Learn pages → Guide → Planner: הסעיף Equity עם החלק "The ESPP plan" והצילום שלו.
-
-**‏Phase ES, ‏ES4 (‏RSU ושתי התוכניות יחד בטאב Equity)**
-259. ‏[ES4] ‏Planner → Equity. ‏RSU stock ‏AAPL, ‏Gross salary a month ‏40000. מתחת למשכורת יש כרטיס **Both plans**, ובו Compared index (‏SPY) ו-National Insurance and health on the work income. שני אלה עברו מכרטיס ESPP plan של צעד 249. מתחתיו שלוש לשוניות: **ESPP**, ‏**RSU** ו-**Together**.
-260. ‏[ES4] הלשונית RSU: הכרטיס **RSU plan**. ברירות המחדל: ‏First grant ב-January לפני חמש שנים, ‏Grant ‏10,000, ‏Grant in ‏A value in the stock’s currency, ‏Grants, a year apart ‏5, ‏Vesting years ‏4, ‏Cliff months ‏12, ‏Vests ‏Every quarter, ‏Sell each lot ‏At the end of the 24 months.
-261. ‏[ES4] הכרטיס **RSU results**: בטבלה **RSU lots** שורה לכל הבשלה, לפי סדר התאריכים. ההבשלה הראשונה של כל מענק היא ה-cliff, שנה אחרי המענק, ובה ארבעה רבעונים יחד. אחריה הבשלה כל שלושה חודשים. העמודות Vested ו-Granted במקום Bought; ‏Price paid ו-Paid ₪ לא מופיעים, וגם Contributed ו-Refunded בטבלת Years (‏RSU לא עולה כסף). ‏24 months end הוא שנתיים אחרי המענק, לא אחרי ההבשלה. כרטיס **Unvested shares** מופיע כשחלק מהמניות עוד לא הבשילו.
-262. ‏[ES4] ‏Vests ‏Every year: פחות שורות, הבשלה אחת בשנה לכל מענק. ‏Grant in ‏Shares עם Grant ‏100: בכל מענק 100 מניות, ובכל הבשלה רבעונית 6.25 מהן. בשדה Grants להקליד 2.5 ולצאת מהשדה: ההודעה "Enter a whole number." והתוצאות לא משתנות.
-263. ‏[ES4] ‏Sell each lot ‏On the vest day: אין Unsold, וכל השווי הוא הכנסת עבודה. ‏Sale rules compared: ארבעה כללים, וזה שנבחר מסומן ‏(chosen).
-264. ‏[ES4] ‏ESPP stock ‏TEVA.TA, ובלשונית ESPP לבחור First offering year כמו של ה-RSU. הלשונית **Together**: בטבלה **Together lots** מנות של שתי המניות: העמודה Plan אומרת ESPP או RSU, והמחירים במטבע של כל מניה ($ ל-AAPL, ‏₪ ל-TEVA.TA). כרטיס **Tax, each plan alone** קטן מ-Tax: שתי התוכניות יחד באותה שנה מעלות את מדרגת המס. אם כל תוכנית בוחרת כלל מכירה אחר, אף שורה ב-Sale rules compared לא מסומנת ‏(chosen).
-265. ‏[ES4] ‏Download CSV בכל לשונית: ‏RSU lots ו-RSU years, ‏Together lots ו-Together years. לרענן (F5): ההגדרות של RSU plan נשמרות. הלשונית הנבחרת חוזרת ל-ESPP, וזה מכוון.
-266. ‏[ES4] ‏Learn pages → Guide → Planner: החלקים "The plans", ‏"The RSU plan" (עם צילום) ו-"Both plans together".
+201. ‏[UX9] לעבור בין התצוגות והטאבים: שורת הכתובת משתנה, למשל `#/chart`, ‏`#/sectors/relative-strength`, ‏`#/planner/withdraw`. ב-Agents › Accounts הפרופיל נכנס לכתובת (`#/agents/accounts/swing`), ובחירת פרופיל אחר מחליפה אותה בלי להוסיף צעד ל-Back.
+202. ‏[UX9] לרענן (F5) על `#/planner/apartment`: הדף נפתח שוב על Apartment. להדביק בלשונית חדשה `http://localhost:5173/#/agents/reviews/day`: נפתח Agents › Reviews עם הפרופיל day, ולא קופץ לפרופיל של המודל החדש. גם `#/research/map` עובד ונהיה `#/sectors/map`.
+203. ‏[UX9] ‏Back (או Alt+←) חוזר צעד אחד: לטאב הקודם, ואחר כך לתצוגה הקודמת. ‏Forward מחזיר.
+204. ‏[UX9] לפתוח Settings (או Ctrl+K, או Start account ב-Agents › Accounts) וללחוץ Back: החלון נסגר, והדף לא זז. לפתוח שוב ולסגור עם Esc: עוד Back אחד חוזר לדף הקודם, בלי צעד ריק. ב-Ctrl+K → Go to Planner, ואז Settings ו-Back: ‏Settings נסגר בלחיצה אחת.
+205. ‏[UX9] לשוניות: ‏Tab מגיע ללשונית הנבחרת בלבד, ‏←/→ עוברים ביניהן (מהסוף חוזרים להתחלה), ‏Home/End לראשונה ולאחרונה. ככה בכל מקום: ‏Sectors, ‏Planner, ‏Agents, ‏Settings, פרטי חשבון וסוכן, דף הלימוד ופאנל התוצאות.
+206. ‏[UX9] לטעון את הדף וללחוץ Tab: מופיע הקישור **Skip to content**, ואחריו (על הגרף) **Skip to the side panel**. ‏Enter על הראשון שם את הפוקוס בגרף (בדף אחר: על הכותרת), ועל השני בפאנל הצד הפתוח, או ברצועת הכפתורים אם הפאנל סגור.
+207. ‏[UX9] סרגל הציור ורצועת הסרגל הימני: ‏Tab נכנס פעם אחת לכל אחד מהם ויוצא בלחיצה הבאה. ‏↑/↓ עוברים בין הכלים, ‏Home/End לראשון ולאחרון. ‏→ על Trend line פותח את התפריט של הקבוצה, ועל Cross cursor לא פותח כלום. ‏? מציג את המקשים האלה (Tabs, ‏Toolbars, ‏Alt+←).
+208. ‏[UX10] ‏Settings → Appearance → Text size: כל הטקסט באפליקציה גדל וקטן ביחד, כולל כותרות הדפים (20px), המספרים הגדולים בכרטיסים (24px) ותוויות הצירים (11px). כבר אין טקסט מודגש מאוד (700).
+209. ‏[UX10] לגלול טבלה ארוכה (Trades בפאנל התוצאות, ‏Data quality, טבלאות ה-Planner, ‏Agents › Accounts › Journal): שורת הכותרת נשארת למעלה עם הרקע של המשטח.
+210. ‏[UX10] ‏Agents › Paper agents, סוכן עם עקומת הון: ה-drawdown ברצועה משלו בתחתית (בערך רבע מהגובה), עם 0%, האמצע והעמוק ביותר. למטה 2 עד 6 תאריכים בפורמט DD/MM/YYYY, וכל יום מופיע פעם אחת.
+211. ‏[UX10] בטבלאות הפוזיציות, היומן והתיק של הסוכנים: בתא רק המספר (100, ‏0.25), והיחידה בכותרת (Units, ‏Amount ($), ‏Beyond (units)).
+212. ‏[UX10] ‏Indicators → אינדיקטור: בזמן שהתצוגה המקדימה נטענת מופיע שלד של עמודות. ‏Data quality: הכותרות בשורה אחת. ‏Sectors › Relative strength: המשפט מתחת לגרף בלי המספרים (הם רק בקריאה למעלה). כפתור הגריד 1x1 נראה כמלבן, לא כתיבת סימון.
+213. ‏[UX9] ‏Learn pages → Guide: ‏Getting started (Skip links, ‏Links) ו-Chart (‏Views: הכתובת, הרענון ו-Back; המקלדת של סרגל הציור). הצילומים עודכנו.
 
 **‏Phase UX, ‏UX11 (מסכים קטנים וגריד הגרפים)**
-267. ‏[UX11] להפעיל, לפתוח את AAPL ב-1D, ולהגדיל את החלון למסך מלא (1440 פיקסלים ומעלה):
+214. ‏[UX11] להפעיל, לפתוח את AAPL ב-1D, ולהגדיל את החלון למסך מלא (1440 פיקסלים ומעלה):
      ```powershell
      cd $HOME\chartlab
      .\scripts\dev.ps1 -Open
      ```
      בסרגל העליון אין כפתור **More** (⋯), וכל הכפתורים במקומם.
-268. ‏[UX11] לצמצם את החלון לרוחב של כ-1280 פיקסלים: בקצה הימני של הסרגל מופיע **More** (⋯). בתוכו Undo ו-Redo (מעומעמים כשאין מה לבטל), החלפת ה-theme, ‏Copy image ו-Download PNG (המצלמה יצאה מהסרגל). התפריט נפתח שמאלה ולא יוצא מהמסך. ‏Esc סוגר אותו, והפוקוס חוזר לכפתור.
-269. ‏[UX11] לצמצם לכ-1100 פיקסלים: ב-More נוספו Create alert ‏(Alt+A), ‏Show keyboard shortcuts ו-Enter fullscreen. לצמצם לכ-900 פיקסלים: בראש More נוספו Compare with another symbol ו-Bar replay, ובסופו Save layout, ‏Rename…, ‏Make a copy… ו-Open layout…. הסרגל לא גולש בשום רוחב בין 850 ל-1440, ו-Settings תמיד נשאר בסרגל. כשהתפריט פתוח ומשנים את רוחב החלון, הוא נסגר.
-270. ‏[UX11] ברוחב של 1024 עד 1099 פיקסלים: ה-watchlist מעוגן לצד הגרף ולא צף מעליו, ברוחב 280 לכל היותר. לגרור את הקצה שלו: הוא זז מיד, בלי קפיצה. מתחת ל-1024 הוא צף מעל הגרף, כמו קודם.
-271. ‏[UX11] להחזיר את החלון לרוחב מלא. גרף בודד: ה-legend המלא (שם, ‏O H L C, ‏Vol), וה-watermark במקומו, גם כשפאנל התוצאות של backtest פתוח והגרף נמוך (ההחלטה שלך: גרף בודד נשאר רחב וקריא).
-272. ‏[UX11] סמל הגריד → 2x2: בכל גרף שורה אחת, "AAPL · 1D", הנקודה של מצב השוק, ‏C והשינוי. השם המלא בטולטיפ על הסמל. אין watermark (רק "Synthetic" נשאר אם יש). לרחף על גרף: השורה מראה O H L C של הנר שמתחת לסמן, גם בגרפים המסונכרנים.
-273. ‏[UX11] להוסיף לגרף אחד בגריד SMA ו-EMA ולהשוות ל-MSFT: במקום הקווים מופיע כפתור "2 indicators, 1 compared ▸". לחיצה פותחת אותם (לגרף הזה בלבד), ולחיצה נוספת מקפלת. ה-RSI ב-pane משלו נשאר כמו שהוא.
-274. ‏[UX11] לגרור את הקו שבין העמודות בגריד: עמודה אחת מתרחבת (מ-25% עד 75%). אותו דבר עם הקו שבין השורות. דאבל-קליק מחזיר לחצי-חצי. ‏Tab לקו וחיצים מזיזים אותו ב-2.5%. לרענן (F5): הרוחב שנגרר נשמר.
-275. ‏[UX11] ‏Learn pages → Guide → Chart: הסעיף "The top toolbar" (מה נכנס ל-More בכל רוחב, והטלפון לא נתמך) והסעיף "Several charts" (גרירת הקווים וה-legend של גרף קטן).
+215. ‏[UX11] לצמצם את החלון לרוחב של כ-1280 פיקסלים: בקצה הימני של הסרגל מופיע **More** (⋯). בתוכו Undo ו-Redo (מעומעמים כשאין מה לבטל), החלפת ה-theme, ‏Copy image ו-Download PNG (המצלמה יצאה מהסרגל). התפריט נפתח שמאלה ולא יוצא מהמסך. ‏Esc סוגר אותו, והפוקוס חוזר לכפתור.
+216. ‏[UX11] לצמצם לכ-1100 פיקסלים: ב-More נוספו Create alert ‏(Alt+A), ‏Show keyboard shortcuts ו-Enter fullscreen. לצמצם לכ-900 פיקסלים: בראש More נוספו Compare with another symbol ו-Bar replay, ובסופו Save layout, ‏Rename…, ‏Make a copy… ו-Open layout…. הסרגל לא גולש בשום רוחב בין 850 ל-1440, ו-Settings תמיד נשאר בסרגל. כשהתפריט פתוח ומשנים את רוחב החלון, הוא נסגר.
+217. ‏[UX11] ברוחב של 1024 עד 1099 פיקסלים: ה-watchlist מעוגן לצד הגרף ולא צף מעליו, ברוחב 280 לכל היותר. לגרור את הקצה שלו: הוא זז מיד, בלי קפיצה. מתחת ל-1024 הוא צף מעל הגרף, כמו קודם.
+218. ‏[UX11] להחזיר את החלון לרוחב מלא. גרף בודד: ה-legend המלא (שם, ‏O H L C, ‏Vol), וה-watermark במקומו, גם כשפאנל התוצאות של backtest פתוח והגרף נמוך (ההחלטה שלך: גרף בודד נשאר רחב וקריא).
+219. ‏[UX11] סמל הגריד → 2x2: בכל גרף שורה אחת, "AAPL · 1D", הנקודה של מצב השוק, ‏C והשינוי. השם המלא בטולטיפ על הסמל. אין watermark (רק "Synthetic" נשאר אם יש). לרחף על גרף: השורה מראה O H L C של הנר שמתחת לסמן, גם בגרפים המסונכרנים.
+220. ‏[UX11] להוסיף לגרף אחד בגריד SMA ו-EMA ולהשוות ל-MSFT: במקום הקווים מופיע כפתור "2 indicators, 1 compared ▸". לחיצה פותחת אותם (לגרף הזה בלבד), ולחיצה נוספת מקפלת. ה-RSI ב-pane משלו נשאר כמו שהוא.
+221. ‏[UX11] לגרור את הקו שבין העמודות בגריד: עמודה אחת מתרחבת (מ-25% עד 75%). אותו דבר עם הקו שבין השורות. דאבל-קליק מחזיר לחצי-חצי. ‏Tab לקו וחיצים מזיזים אותו ב-2.5%. לרענן (F5): הרוחב שנגרר נשמר.
+222. ‏[UX11] ‏Learn pages → Guide → Chart: הסעיף "The top toolbar" (מה נכנס ל-More בכל רוחב, והטלפון לא נתמך) והסעיף "Several charts" (גרירת הקווים וה-legend של גרף קטן).
 
-**‏Phase ES, ‏ES5 (עולמות, החזקה מול פיזור, והכסף אל Market plan ו-Withdraw)**
-276. ‏[ES5] ‏Planner → Equity. ‏ESPP stock ‏AAPL, ‏RSU stock ‏AAPL, ‏Gross salary a month ‏40000. בלשוניות Plan יש לשונית חמישית, **Worlds**, ובה הכרטיס **Hold or diversify**. ברירות המחדל: ‏Simulated worlds, ‏Years from the plans’ start ‏10, ‏Block bootstrap, ‏Worlds ‏1,000, ‏Seed ‏1, ‏Block length ‏12.
-277. ‏[ES5] ‏Run the worlds: פס התקדמות עם Cancel, ואחריו הכותרת "Simulation: 1,000 worlds, block bootstrap". יש ארבעה כרטיסים: ‏Diversify ended above hold, החציון של כל דרך עם P10 ו-P90, וטווח ההיסטוריה. מתחתם ארבעה גרפים עם רצועות P10–P90 ו-P25–P75: העושר והריכוז של כל דרך, ובגרפי הריכוז קו מקווקו ב-10%. אחריהם ההיסטוגרמה והטבלה End values. כל מספר עם 2 ספרות אחרי הנקודה לכל היותר.
-278. ‏[ES5] ‏Values ‏Nominal: המספרים גדלים (ריאלי הוא בשקלים של היום). להריץ שוב עם אותו Seed: אותן תוצאות. ‏Worlds ‏2000: ‏1,000 העולמות הראשונים נשארים כמו שהיו.
-279. ‏[ES5] ‏Drawn months ‏A model: מופיעה הטבלה **The model** (‏AAPL, ‏INDEX, ‏FX, ‏CPI), ובה ממוצע, תנודתיות ומתאמים. כשמורידים את הסימון "The stock: the index’s mean, its own volatility" אפשר להקליד Stock mean ו-Stock volatility. כשמקלידים 10.5 ב-Worlds מופיעה ההודעה "Enter a whole number."
-280. ‏[ES5] ‏Worlds from ‏Every start of history, ‏Years ‏3: הכותרת "Every start of history: N starts", וכרטיס ההיסטוריה מראה את ההתחלה הראשונה והאחרונה. אחרי ששדה משתנה מופיעה האזהרה "The fields changed since this run". לרענן (F5): התוצאה האחרונה וההגדרות נשמרות.
-281. ‏[ES5] ‏Other savings ₪ today ‏500000: הריכוז יורד בשתי הדרכים. ‏From the Market plan ממלא את השדה במה שתוכנית ה-Market משאירה היום.
-282. ‏[ES5] ‏Planner → Market. בכרטיס הסכומים יש תיבת סימון "Add the Equity tab’s sales as deposits". כשמסמנים אותה ומריצים, מופיעה טבלה **Deposits from the Equity tab** עם תאריך, מקור (‏A lot sold by its rule, ‏A lot still held, sold before the end, ‏An ESPP refund) וסכום, וה-Deposited וה-Net value גדלים.
-283. ‏[ES5] ‏Planner → Withdraw מתוכנית ה-Market כשהתיבה מסומנת: ההון בתחילת המשיכות גדול יותר מאשר בלי הסימון. אותו דבר ב-Two phases.
-284. ‏[ES5] ‏Learn pages → Guide → Planner: החלק "Worlds" עם צילום, והשורה של התיבה בחלק של Market.
+**‏Phase ES, ‏ES0 עד ES6 (הטבות מניות לעובדים): מסלול אחד של עובד אחד, מההתחלה ועד הסוף**
+223. ‏[ES0, ES1, ES6] הבדיקות של הכללים, של מנוע המס ושל דפי הלימוד:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/planner/test_equity_rules.py tests/unit/planner/test_income_tax.py tests/unit/test_learn_pages.py -q
+   ```
+   צפוי: הכול passed. ב-`backend/app/planner/equity_rules.py` יש 15 כללים, כולם `verified=False`. בכללים שהמקורות חלוקים בהם יש `choice` עם ההחלטה שלך והתאריך.
+224. ‏[ES2] להפעיל את האפליקציה ולפתוח Planner → Equity:
+   ```powershell
+   cd $HOME\chartlab
+   .\scripts\dev.ps1 -Open
+   ```
+   ב-ESPP stock להקליד `aapl` ו-Enter: מופיע AAPL ו-Clear ESPP stock. ב-RSU stock להקליד `XYZQ` ו-Enter: ההודעה "XYZQ is not a symbol the app has.", ושום דבר לא נשמר.
+225. ‏[ES1, ES2, ES6] ב-Salary להקליד ‏25000 ב-Gross salary, ו-Tax year ‏2026: אחרי רגע מופיעים "income tax ₪50,778.00", ביטוח לאומי ובריאות, נטו, והשיעור השולי **43.17%**, עם ההודעה "Not verified". עם Tax year ‏2029 נוספת השורה על מדד מונח של 2%. מתחת לכרטיס יש הקישור "Explained, with the formulas, in Income tax", והוא פותח את הדף במגירה.
+226. ‏[ES2] ברשימת המעקב, בתפריט של שורת AAPL (קליק ימני): ‏Set as the RSU stock. התג "ESPP·RSU" מופיע בשורה, בכרטיס הסימול ובמקרא של הגרף. אחרי רענון (F5) המניות והמשכורת נשארות.
+227. ‏[ES3a] גרף AAPL ב-1D. בדיאלוג האינדיקטורים, תחת Structure, להוסיף ESPP Price: קו מקווקו מתחת למחיר, ורצועה צבועה עד המחיר. ב-legend מופיע ה-effective discount, למשל 15.00%. בהגדרות האינדיקטור להדליק RSU line: נוסף קו מנוקד של ממוצע 30 הימים.
+228. ‏[ES3a] בסרגל הצד, בקבוצת Analysis, ללחוץ Equity compare, אחר כך Pick on chart, ואז קליק על נר באמצע הגרף. על הגרף מופיעים Buy ו-Capital track, חלון ה-lookback, העלות וה-break-even. מתחת לגרף נפתח pane עם שלושה קווים: ‏Regular, ‏ESPP ו-RSU. בטבלה The three buyers, העלות של ESPP היא לכל היותר 85% מזו של Regular. ‏From my salary כותב 43.17% ל-Marginal tax %.
+229. ‏[ES3c] בלשונית Sweep של הפאנל ללחוץ Run sweep: מופיעים הצ'יפ "Equity sweep" וההתקדמות עם Cancel, ובסוף הפאנל **Equity sweep results** עם היסטוגרמה וקו. לחיצה על מקרה מעבירה ל-Compare עם יום הקנייה שלו וקו **Sale** על הגרף.
+230. ‏[ES3, ES6] ‏Planner → Equity, ‏Gross salary ‏40000, הלשונית ESPP. התוצאות מופיעות לבד: כרטיסי הסיכום, ‏**Sale rules compared** עם (chosen), ‏**Lots** (‏Price paid הוא 85% מהנמוך מבין שתי הסגירות; מנה שעוד לא עברו לה 24 חודשים מסומנת Unsold) ו-**Years**. ‏Sell each lot ‏On the purchase day: אין יותר Unsold. ‏Gross salary ‏400000: ה-Refunded גדל בגלל מגבלת ה-$25,000; להחזיר ל-40000. מתחת לכרטיס ESPP plan יש הקישור "ESPP".
+231. ‏[ES4, ES6] הלשונית RSU: ‏**RSU plan** עם ברירות המחדל (‏Grant ‏10,000, ‏5 מענקים, ‏4 שנים, ‏cliff של 12 חודשים, כל רבעון). בטבלה **RSU lots** ההבשלה הראשונה של כל מענק היא ה-cliff, עם ארבעה רבעונים יחד, ו-24 months end הוא שנתיים אחרי המענק. מתחת לכרטיס יש הקישור "RSU".
+232. ‏[ES4, ES6] הלשונית **Together**: בטבלה Together lots יש עמודה Plan (‏ESPP או RSU), והכרטיס Tax, each plan alone קטן מ-Tax. בכרטיס Both plans יש הקישור "Section 102".
+233. ‏[ES5] הלשונית **Worlds**, ‏Worlds ‏200, ‏Run the worlds: פס התקדמות עם Cancel, ואחריו "Simulation: 200 worlds, block bootstrap", ארבעה כרטיסים וארבעה גרפים עם רצועות. בגרפי הריכוז יש קו מקווקו ב-10%, ואחריהם ההיסטוגרמה ו-End values. ‏Values ‏Nominal מגדיל את המספרים. ריצה שנייה עם אותו Seed נותנת אותן תוצאות.
+234. ‏[ES5] ‏Worlds from ‏Every start of history, ‏Years ‏3: הכותרת "Every start of history: N starts". ‏Other savings ₪ today ‏500000: הריכוז יורד. מתחת לכרטיס יש הקישור "Simulated worlds".
+235. ‏[ES5] ‏Planner → Market: ‏Ticker 1 ‏aapl, לסמן "Add the Equity tab’s sales as deposits" ולהריץ. מופיעה הטבלה **Deposits from the Equity tab** (כמו הצילום במדריך), וה-Deposited וה-Net value גדלים. ב-Withdraw מתוכנית ה-Market ההון בהתחלה גדול יותר מאשר בלי הסימון.
+236. ‏[ES6] ‏Learn pages (‏Ctrl+K): באינדקס יש ESPP, ‏RSU, ‏Section 102 ו-Income tax. בכל אחד מהם יש באנר "Not verified" וסעיף Worked example. ב-ESPP: ‏58 מניות ב-$85, ומכירה מהירה שמשאירה ₪22,711.91. ב-RSU: ‏200 מניות, מנה של 50 ב-cliff, וההפרש של ₪720 בין מכירה ב-vest לבין מכירה אחרי 24 חודשים. ב-Section 102: טבלת הפיצול לעבודה ולהון. הקישורים בין הדפים עובדים.
+237. ‏[ES6] ‏Learn pages → Guide → Planner: בפתיחה של הסעיף Equity יש הרשימה "What each part answers", עם קישורים לארבעת הדפים. בסעיף Market יש הצילום של Deposits from the Equity tab.
+238. ‏[ES0–ES6] בכל מסכי ה-Equity, כל מספר מוצג עם 2 ספרות אחרי הנקודה לכל היותר, ו-Not verified מופיע ליד כל מספר מס.
 
 ## כללים קבועים
 הכללים עצמם (שפה, ‏Git ומיזוג `origin/main` לפני push, ה-pipeline אחרי מימוש, סוף סבב ובדיקת ה-CI, ‏Smart App Control, נתונים, ‏Alpaca) נמצאים ב-`CLAUDE.md`, ולא חוזרים כאן (‏V8-8). כאן רק מה שאין שם:
