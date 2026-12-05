@@ -78,8 +78,8 @@ From `backend/app/planner/equity_rules.py` (each `verified=False`):
 **The plan.** A gross salary of ₪30,000 a month in 2026, 10% put aside, offerings of 6 months, a 15% discount with
 the lookback, a dollar stock, and the dollar at ₪3.60 every day (to keep the numbers round).
 
-**One offering.** Six months of ₪3,000 put aside are ₪18,000, $D = 18{,}000 / 3.6 = \$5{,}000$. The share closed at
-\$100 when the offering started and at \$130 on the purchase day: $E = 0.85 \times 100 = \$85$, an effective discount
+**One offering.** Six months of ₪3,000 put aside are ₪18,000, $D = 18{,}000 / 3.6 = 5{,}000$ dollars. The share closed at
+\$100 when the offering started and at \$130 on the purchase day: $E = 0.85 \times 100 = 85$ dollars, an effective discount
 of $1 - 85/130 = 34.6\%$. The plan buys $n = \lfloor 5{,}000 / 85 \rfloor = 58$ shares for \$4,930 (₪17,748) and
 carries \$70 (₪252) to the next offering; the limit allows $25{,}000 / 100 = 250$ shares, so it does not bind.
 

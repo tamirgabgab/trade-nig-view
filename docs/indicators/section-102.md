@@ -80,8 +80,8 @@ from an official source (the page [Tax by year](learn:tax-years)) name it.
 
 ## Worked example
 
-**An ESPP lot** bought for $E = \$85$ when the share closed at $W_0 = \$130$ (the page [ESPP](learn:espp)), and **an
-RSU lot** with $E = 0$ and the grant's value $W_0 = \$200$ (the page [RSU](learn:rsu)), each sold at a few prices,
+**An ESPP lot** bought for \$85 ($E = 85$) when the share closed at \$130 ($W_0 = 130$) (the page [ESPP](learn:espp)), and **an
+RSU lot** with $E = 0$ and the grant's value \$200 ($W_0 = 200$) (the page [RSU](learn:rsu)), each sold at a few prices,
 in dollars a share:
 
 | The lot | The sale | $S$ | Work income $w$ | Capital $k$ |
