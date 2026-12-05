@@ -244,7 +244,7 @@ test('planner: a rate and inflation scenario in every tab, and Compare with and 
   await planner.getByLabel('Convert dollar assets by the USD/ILS rate').uncheck();
   const market = planner.getByRole('tabpanel', { name: 'Market' });
   // The first step starts from today's values: the E2E rate is 0.25%, its CPI 0.2% a month.
-  await market.getByLabel('Use a rate and inflation scenario').check();
+  await market.getByLabel('Use a rate path').check();
   await expect(market.getByLabel('Step 1 rate %')).toHaveValue('0.25');
   await expect(market.getByLabel('Step 1 inflation %')).toHaveValue('2.4');
   await market.getByRole('button', { name: 'Add a step' }).click();
@@ -262,7 +262,7 @@ test('planner: a rate and inflation scenario in every tab, and Compare with and 
   const compare = planner.getByRole('tabpanel', { name: 'Compare' });
   await compare.getByRole('button', { name: 'Compare', exact: true }).click();
   const effect = compare.getByRole('region', {
-    name: 'With and without the rate and inflation scenario',
+    name: 'With and without the rate path',
   });
   const table = effect.getByRole('table', { name: 'With and without the scenario' });
   await expect(table.getByRole('row')).toHaveCount(5);
@@ -280,7 +280,7 @@ test('planner: a rate and inflation scenario in every tab, and Compare with and 
 
   // A period of history moved to the plan's start: 2008 to 2018, its rates as they were.
   await planner.getByRole('tab', { name: 'Market' }).click();
-  await market.getByRole('combobox', { name: 'Scenario' }).selectOption('period');
+  await market.getByRole('combobox', { name: 'Path' }).selectOption('period');
   await market.getByLabel('Period from').fill('2008-01');
   await planner.getByRole('tab', { name: 'Compare' }).click();
   await compare.getByRole('button', { name: 'Compare', exact: true }).click();

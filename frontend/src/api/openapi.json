@@ -29015,6 +29015,12 @@
           "profile": {
             "type": "string",
             "title": "Profile"
+          },
+          "model": {
+            "type": "boolean",
+            "title": "Model",
+            "description": "Saved from a leaderboard (a model), not written by hand",
+            "default": false
           }
         },
         "type": "object",

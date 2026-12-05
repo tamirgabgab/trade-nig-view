@@ -461,7 +461,7 @@ test('B5: the strategy over the watchlist, its portfolio and the screener', asyn
   await expect(symbols).toContainText('AAPL');
   await page.screenshot({ path: 'test-results/strategy-watchlist.png' });
 
-  await panel.getByRole('tab', { name: 'Portfolio' }).click();
+  await panel.getByRole('tab', { name: 'All symbols together' }).click();
   await expect(panel.getByRole('img')).toHaveAccessibleName(/strategy ended at/);
   await panel.getByRole('radio', { name: 'Risk parity' }).click();
   await expect(panel).toContainText('volatility a year (by its HAR forecast');

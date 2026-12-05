@@ -32,7 +32,7 @@ export function BoardPortfolio({ board }: { board: Board }) {
   if (p === undefined || p.allocations.length === 0) return null;
   return (
     <section className={styles.costs} aria-labelledby="board-portfolio">
-      <h3 id="board-portfolio">Portfolio</h3>
+      <h3 id="board-portfolio">Capital split</h3>
       <SegmentedControl
         label="Weights"
         options={WEIGHTINGS.map(([value, label]) => ({ value, label }))}

@@ -79,16 +79,16 @@ export function PlannerRateScenario() {
             turnOn(event.target.checked);
           }}
         />
-        Use a rate and inflation scenario
+        Use a rate path
       </label>
       {scenario.on && (
         <>
           <div className={styles.grid}>
             <label className={styles.wide}>
-              Scenario
+              Path
               <select
                 className={panel.control}
-                aria-label="Scenario"
+                aria-label="Path"
                 value={scenario.kind}
                 onChange={(event) => {
                   set({ kind: event.target.value === 'period' ? 'period' : 'steps' });

@@ -45,6 +45,8 @@ export interface PythonFile {
 export interface SavedStrategy {
   name: string;
   profile: string;
+  /** Saved from a leaderboard (a model, UX6), not written by hand. */
+  model: boolean;
 }
 
 export interface StrategyCatalog {
@@ -107,7 +109,7 @@ export function parseCatalog(body: unknown): StrategyCatalog {
   return {
     saved: records(f('saved')).map((item) => {
       const g = fieldsOf<Schemas['StrategySummary']>(item);
-      return { name: String(g('name')), profile: String(g('profile')) };
+      return { name: String(g('name')), profile: String(g('profile')), model: g('model') === true };
     }),
     examples: records(f('examples')).map((item) => ({
       name: String(item['name']),

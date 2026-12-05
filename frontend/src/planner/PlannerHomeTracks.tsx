@@ -230,7 +230,7 @@ export function PlannerHomeTracks() {
         Israel rate’s change since the last one. A shock moves the assumed rate once, to test the
         payments.
         {fromScenario &&
-          ' The rate and inflation scenario (the Market tab’s Inflation) sets the rate now, and moves the fixed and variable quotes by its rate on the purchase day less today’s.'}
+          ' The rate path (the Market tab’s Inflation) sets the rate now, and moves the fixed and variable quotes by its rate on the purchase day less today’s.'}
       </p>
       <PlannerLearn page="mortgage-tracks">Mortgage tracks</PlannerLearn>
     </fieldset>

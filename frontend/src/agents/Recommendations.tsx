@@ -44,7 +44,7 @@ function Empty({ board, label }: { board: Board; label: string }) {
         }}
       >
         No saved model for the {label} profile. Run its leaderboard in the Strategy tab and save the
-        top row: its board then shows here.
+        top row: its recommendations then show here.
       </EmptyState>
     );
   }
@@ -226,7 +226,7 @@ export function Recommendations() {
         )}
         {board === undefined && !query.isError && (
           <p className={research.note} role="status">
-            Reading the {label} board…
+            Reading the {label} recommendations…
           </p>
         )}
         {board !== undefined && (

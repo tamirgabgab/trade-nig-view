@@ -41,7 +41,7 @@ const EVALUATION_TABS: [Evaluation, string][] = [
   ['walk', 'Walk-forward'],
   ['luck', 'Luck'],
   ['symbols', 'Symbols'],
-  ['portfolio', 'Portfolio'],
+  ['portfolio', 'All symbols together'],
   ['sectors', 'Sectors'],
   ['screener', 'Screener'],
 ];

@@ -34,7 +34,7 @@ export function PlannerScenarioEffect({
   return (
     <section aria-labelledby="planner-scenario-effect">
       <h2 id="planner-scenario-effect" className={styles.heading}>
-        With and without the rate and inflation scenario
+        With and without the rate path
       </h2>
       <PlannerTable
         label="With and without the scenario"

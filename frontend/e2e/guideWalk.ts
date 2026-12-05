@@ -379,10 +379,10 @@ async function walkAgents(page: Page, collect: Collect): Promise<void> {
     for (const tab of await account.getByRole('tab').all()) {
       await tab.click();
       // The evaluation (AG5) reads its run first: its Compare with once it is in.
-      if ((await tab.textContent())?.startsWith('Evaluation'))
+      if ((await tab.textContent())?.startsWith('Track record'))
         await account
           .getByLabel('Compare with')
-          .or(account.getByText('Its evaluation starts with its first run.'))
+          .or(account.getByText('Its track record starts with its first run.'))
           .waitFor({ timeout: 60_000 });
       await collect(`an account: ${(await tab.textContent()) ?? ''}`);
     }
@@ -462,7 +462,7 @@ async function walkStrategy(page: Page, collect: Collect): Promise<void> {
     await run(evaluate, 'Luck & skill', redrawn, 'luck');
     const watchlist = tab.getByRole('region', { name: 'Watchlist' });
     await run(watchlist, 'Run on watchlist', panel.getByRole('table', { name: 'Symbols' }), 'run');
-    for (const name of ['Portfolio', 'Sectors']) {
+    for (const name of ['All symbols together', 'Sectors']) {
       await panel.getByRole('tab', { name }).click();
       await collect(`watchlist: ${name}`);
     }

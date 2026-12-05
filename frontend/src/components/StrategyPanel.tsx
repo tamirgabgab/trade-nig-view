@@ -266,14 +266,22 @@ export function StrategyPanel() {
             <optgroup label="New">
               <option value="new:rules">New rules strategy</option>
             </optgroup>
-            {saved.length > 0 && (
-              <optgroup label="Saved">
-                {saved.map((s) => (
-                  <option key={s.name} value={`saved:${s.name}`}>
-                    {s.name}
-                  </option>
-                ))}
-              </optgroup>
+            {(
+              [
+                ['Models', saved.filter((s) => s.model)],
+                ['My strategies', saved.filter((s) => !s.model)],
+              ] as const
+            ).map(
+              ([group, items]) =>
+                items.length > 0 && (
+                  <optgroup key={group} label={group}>
+                    {items.map((s) => (
+                      <option key={s.name} value={`saved:${s.name}`}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                ),
             )}
             {examples.length > 0 && (
               <optgroup label="Examples">

@@ -39,7 +39,7 @@ const TABS = [
   ['orders', 'Orders waiting'],
   ['journal', 'Journal'],
   ['reconciliation', 'Reconciliation'],
-  ['evaluation', 'Evaluation'],
+  ['evaluation', 'Track record'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 

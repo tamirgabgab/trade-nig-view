@@ -44,7 +44,7 @@ export const useEvaluation = (id: string, compare: string | null = null, enabled
 /** The tab's label: below the band said in it (no notification: the service's toast is). */
 export function useEvaluationLabel(id: string, enabled = true): string {
   const below = useEvaluation(id, null, enabled).data?.band.state === 'below';
-  return below ? 'Evaluation (below the band)' : 'Evaluation';
+  return below ? 'Track record (below the band)' : 'Track record';
 }
 
 export const useBoardCalibration = (profile: ProfileId, model: string | null) =>

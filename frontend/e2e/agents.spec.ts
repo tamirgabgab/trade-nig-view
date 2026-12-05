@@ -44,7 +44,7 @@ test('AG1b-AG4: a board of order tickets, a paper agent, a live account and a po
     await expect(ticket).toContainText('Forward record');
     // Its Why (AG7): Claude is off on the E2E data, and the ticket says how to turn it on.
     await expect(ticket.getByRole('heading', { name: 'Why' })).toBeVisible();
-    await expect(ticket).toContainText('Claude is off, so it cannot explain a ticket');
+    await expect(ticket).toContainText('Claude is off, so it cannot explain a recommendation');
     // The meta-label filter (AG6): its card under the board, then its line on the ticket.
     const filter = view.getByRole('region', { name: 'Meta-label filter' });
     await expect(filter.getByRole('table', { name: 'Refits' })).toBeVisible({ timeout: 120_000 });
@@ -154,11 +154,11 @@ test('AG1b-AG4: a board of order tickets, a paper agent, a live account and a po
       timeout: 60_000,
     });
     // AG5: its evaluation against its models' band, each figure with what it needs.
-    await account.getByRole('tab', { name: /^Evaluation/ }).click();
+    await account.getByRole('tab', { name: /^Track record/ }).click();
     await expect(
       account
         .getByLabel('Compare with')
-        .or(account.getByText('Its evaluation starts with its first run.')),
+        .or(account.getByText('Its track record starts with its first run.')),
     ).toBeVisible({ timeout: 60_000 });
     if ((await account.getByLabel('Compare with').count()) > 0) {
       await expect(account).toContainText('Not enough yet');

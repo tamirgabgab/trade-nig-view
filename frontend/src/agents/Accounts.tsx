@@ -59,8 +59,8 @@ export function Accounts() {
         setUpdating(false);
         setStatus(
           step.accounts + step.boards === 0
-            ? 'Nothing new has closed: every account and board is up to date.'
-            : `Ran ${String(step.accounts)} account(s) and made ${String(step.boards)} board(s) again.`,
+            ? 'Nothing new has closed: every account and its recommendations are up to date.'
+            : `Ran ${String(step.accounts)} account(s) and read ${String(step.boards)} profile(s)' recommendations again.`,
         );
       },
       (e: unknown) => {

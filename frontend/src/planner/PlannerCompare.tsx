@@ -141,7 +141,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
   const effectOf = (request: ScenarioRequest, one: ScenarioResult) =>
     scenarioEffect(request, one).catch((cause: unknown) => {
       const reason = cause instanceof Error ? cause.message : 'the request failed';
-      setError(`Without the rate and inflation scenario: ${reason}`);
+      setError(`Without the rate path: ${reason}`);
       return null;
     });
   const compare = () => {
