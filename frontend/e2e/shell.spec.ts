@@ -39,7 +39,7 @@ test('the view switch leads to every view and back; the chart keeps its controls
   await views.getByRole('button', { name: 'Research' }).click();
   await expect(page.getByRole('region', { name: 'Research' })).toBeVisible();
   await expect(bar.getByRole('button', { name: 'Indicators' })).toHaveCount(0);
-  await expect(bar.getByRole('button', { name: 'Open chart settings' })).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Settings' })).toBeVisible();
 
   await views.getByRole('button', { name: 'Planner' }).click();
   await expect(page.getByRole('region', { name: 'Planner' })).toBeVisible();
@@ -93,7 +93,7 @@ test('a learn page narrows the chart on a wide window and lies over it on a narr
 });
 
 test('Settings › Data backs app.db up now and lists the backup (M0)', async ({ page }) => {
-  await page.getByRole('button', { name: 'Open chart settings' }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
   const dialog = page.getByRole('dialog', { name: 'Settings' });
   await dialog.getByRole('tab', { name: 'Data' }).click();
   await expect(dialog.getByText(/^0 backups in/)).toBeVisible();

@@ -1,4 +1,4 @@
-import { Command as CommandIcon } from 'lucide-react';
+import { Search } from 'lucide-react';
 
 import { filterCommands, type Command } from './commands.ts';
 import styles from './IndicatorsDialog.module.css';
@@ -26,7 +26,7 @@ export function CommandPaletteSearch({
   return (
     <SearchDialog
       title="Command palette"
-      icon={<CommandIcon size={16} />}
+      icon={<Search size={16} />}
       inputLabel="Search commands"
       listLabel="Commands"
       placeholder="Symbol, indicator or action, e.g. NVDA, rsi, light"

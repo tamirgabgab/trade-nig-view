@@ -7,6 +7,8 @@ export interface Command {
   hint?: string | undefined;
   /** Extra words the search matches (full names, synonyms). */
   keywords?: string;
+  /** Listed before anything is typed (UX5). */
+  featured?: boolean;
   run: () => void;
 }
 
@@ -20,7 +22,15 @@ export const MAX_RESULTS = 60;
  */
 export function filterCommands(commands: readonly Command[], query: string): Command[] {
   const q = query.trim().toLowerCase();
-  if (q === '') return commands.slice(0, MAX_RESULTS);
+  // Nothing typed (UX5): the views and the learn index first, then the chart's actions; the long
+  // lists (intervals, symbols, indicators, learn pages) wait for a word.
+  if (q === '') {
+    const featured = commands.filter((c) => c.featured === true);
+    return [
+      ...featured.filter((c) => c.group === 'View'),
+      ...featured.filter((c) => c.group !== 'View'),
+    ];
+  }
   const words = q.split(/\s+/);
   const ranked: { command: Command; rank: number; order: number }[] = [];
   commands.forEach((command, order) => {

@@ -48,7 +48,8 @@ div.dialog {
 
 .swatches {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  /* Two a row in the dialog: a theme's preview and its name on one line (UX5). */
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: var(--space-2);
 }
 
@@ -80,10 +81,13 @@ div.dialog {
 }
 
 .preview {
-  display: inline-grid;
-  place-items: center;
-  width: 26px;
-  height: 20px;
+  display: inline-flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 2px;
+  width: 52px;
+  height: 28px;
+  padding: 3px 4px;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
   /* data-theme on the swatch: that preset's tokens. */
@@ -91,6 +95,27 @@ div.dialog {
   color: var(--color-text);
   font-size: var(--font-size-sm);
   font-weight: 600;
+}
+
+.candle {
+  width: 4px;
+  height: 14px;
+  border-radius: 1px;
+  background: var(--color-up);
+}
+
+.candle:first-of-type {
+  margin-left: auto;
+}
+
+.candle[data-dir='down'] {
+  height: 9px;
+  margin-bottom: 3px;
+  background: var(--color-down);
+}
+
+.themeName {
+  white-space: nowrap;
 }
 
 .dot {

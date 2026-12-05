@@ -49,7 +49,7 @@ test('the chart', async ({ page }) => {
     .getByRole('complementary', { name: 'Watchlist and details' })
     .screenshot(shot('sidebar'));
 
-  await page.getByRole('button', { name: 'Open chart settings' }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('chart-settings'));
   await page.keyboard.press('Escape');
 

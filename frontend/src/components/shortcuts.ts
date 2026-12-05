@@ -11,13 +11,22 @@ interface Shortcut {
  */
 export const SHORTCUT_SECTIONS: { title: string; shortcuts: Shortcut[] }[] = [
   {
-    title: 'Chart',
+    title: 'Every view',
     shortcuts: [
       { keys: ['Ctrl+K'], action: 'Open the command palette (symbols, indicators, actions)' },
+      { keys: ['?'], action: 'Show keyboard shortcuts' },
+      {
+        keys: ['Alt+Shift+1–5'],
+        action: 'Go to Chart, Markets, Sectors, Planner or Agents',
+      },
+    ],
+  },
+  {
+    title: 'Chart',
+    shortcuts: [
       { keys: ['A–Z'], action: 'Search a symbol (start typing a ticker)' },
       { keys: ['/'], action: 'Add an indicator' },
       { keys: ['F'], action: 'Star the highlighted indicator (in the indicators list)' },
-      { keys: ['?'], action: 'Show keyboard shortcuts' },
       { keys: ['Alt+S'], action: 'Copy the chart image' },
       { keys: ['Ctrl+S'], action: 'Save the layout' },
       { keys: ['Alt+R'], action: 'Reset the chart view' },

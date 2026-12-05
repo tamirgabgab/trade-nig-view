@@ -76,7 +76,7 @@ export function SectorTreemap({
                 <button
                   type="button"
                   className={`${styles.mapName} ${styles.inline}`}
-                  title="Open Research"
+                  title="Open Sectors"
                   onClick={() => {
                     onSector(group.name);
                   }}
@@ -98,7 +98,7 @@ export function SectorTreemap({
               const text =
                 value === null
                   ? `${row.display}, ${row.name}: ${day ? 'not priced on its market’s day' : `its history does not reach back ${period}`}`
-                  : `${row.display}, ${row.name}: ${signedPercent(value, 2)} ${day ? 'on the day' : `over ${period}`}`;
+                  : `${row.display}, ${row.name}: ${signedPercent(value)} ${day ? 'on the day' : `over ${period}`}`;
               // The name starts with what the tile shows (WCAG 2.5.3); the title has the rest.
               const name =
                 value === null

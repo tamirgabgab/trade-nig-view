@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import { useUiStore } from '../store/uiStore.ts';
+import { useUiStore, VIEW_ORDER } from '../store/uiStore.ts';
 import { opensIndicators } from './indicatorSearch.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { TOOL_SHORTCUTS } from './drawingTools.ts';
@@ -46,12 +46,31 @@ export function useAppHotkeys(): void {
   useGlobalHotkey(opensIndicators, () => {
     ui().openModal('indicators');
   });
-  useGlobalHotkey(opensShortcuts, () => {
-    ui().openModal('shortcuts');
-  });
-  useGlobalHotkey(opensPalette, () => {
-    ui().openModal('palette');
-  });
+  // On every view (UX5): `?`, the palette and Alt+Shift+1–5 to a view.
+  useGlobalHotkey(
+    opensShortcuts,
+    () => {
+      ui().openModal('shortcuts');
+    },
+    true,
+  );
+  useGlobalHotkey(
+    opensPalette,
+    () => {
+      ui().openModal('palette');
+    },
+    true,
+  );
+  for (const [i, view] of VIEW_ORDER.entries()) {
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- a constant list: same order every render
+    useGlobalHotkey(
+      altKey(`Digit${String(i + 1)}`, true),
+      () => {
+        ui().setView(view);
+      },
+      true,
+    );
+  }
   useGlobalHotkey(altKey('KeyA'), () => {
     ui().openModal('alert');
   });

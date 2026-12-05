@@ -53,9 +53,9 @@ export function MarketMap({
             </select>
           </label>
           <div className={research.legend} aria-hidden="true">
-            <span>{signedPercent(-full, 0)}</span>
+            <span>{signedPercent(-full)}</span>
             <span className={research.scale} />
-            <span>{signedPercent(full, 0)}</span>
+            <span>{signedPercent(full)}</span>
           </div>
         </div>
       </div>
@@ -84,8 +84,8 @@ export function MarketMap({
           ? "change on its market's last session (the price; live in market hours where streamed)"
           : `${period} total return`}
         : the up or down colour, deeper for a larger move (full at{' '}
-        {signedPercent(full, 0).replace('+', '±')}); a plain tile has no value. A sector&apos;s
-        title shows its ETF or index and opens Research.
+        {signedPercent(full).replace('+', '±')}); a plain tile has no value. A sector&apos;s title
+        shows its ETF or index and opens Sectors.
       </p>
       {!day && <Survivorship />}
     </section>

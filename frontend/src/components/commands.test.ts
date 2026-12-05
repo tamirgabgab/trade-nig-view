@@ -32,8 +32,23 @@ describe('filterCommands', () => {
     ]);
   });
 
-  it('shows everything (capped) for an empty query', () => {
+  it('caps a broad query', () => {
     const many = Array.from({ length: MAX_RESULTS + 5 }, (_, i) => command(`c${String(i)}`));
-    expect(filterCommands(many, '  ')).toHaveLength(MAX_RESULTS);
+    expect(filterCommands(many, 'c')).toHaveLength(MAX_RESULTS);
+  });
+});
+
+describe('the palette before anything is typed (UX5)', () => {
+  it('lists the featured commands, the views first, and none of the long lists', () => {
+    const commands = [
+      command('Interval: 1 second', { group: 'Chart' }),
+      command('Turn on log scale', { group: 'Chart', featured: true }),
+      command('Go to markets', { group: 'View', featured: true }),
+      command('Apple Inc.', { group: 'Symbols' }),
+    ];
+    expect(filterCommands(commands, '').map((c) => c.label)).toEqual([
+      'Go to markets',
+      'Turn on log scale',
+    ]);
   });
 });

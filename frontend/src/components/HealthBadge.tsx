@@ -1,7 +1,8 @@
 import { useHealth } from '../api/health.ts';
 import styles from './BottomBar.module.css';
 
-/** Backend connection indicator (green = API reachable, red = down). */
+/** Backend connection indicator (green = API reachable, red = down), in the top bar on every view
+ *  (UX5): a dot with its tooltip, and its words only when the backend is down. */
 export function HealthBadge() {
   const { data, isError, isPending } = useHealth();
 
@@ -27,7 +28,7 @@ export function HealthBadge() {
       data-state={state}
     >
       <span className={styles.dot} aria-hidden="true" />
-      <span className={styles.badgeText}>{text}</span>
+      {state === 'down' && <span className={styles.badgeText}>{text}</span>}
     </span>
   );
 }

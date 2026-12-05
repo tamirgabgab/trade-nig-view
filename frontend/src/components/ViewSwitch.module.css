@@ -21,14 +21,17 @@
   font-size: var(--font-size-md);
 }
 
-/* Below 1560px the views are square 28px icons; the tooltip names them. */
-@media (max-width: 1559px) {
+/* The names, not icons (UX5: five bare icons did not say where they lead); smaller below 1440 px. */
+.item svg {
+  display: none;
+}
+
+@media (max-width: 1439px) {
   .switch .item {
-    min-width: 28px;
-    padding: 0;
+    padding: 0 6px;
   }
 
   .word {
-    display: none;
+    font-size: var(--font-size-sm);
   }
 }

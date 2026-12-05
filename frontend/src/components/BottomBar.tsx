@@ -7,7 +7,6 @@ import { TRADINGVIEW_URL } from './attribution.ts';
 import styles from './BottomBar.module.css';
 import { Clock } from './Clock.tsx';
 import { GoToDate } from './GoToDate.tsx';
-import { HealthBadge } from './HealthBadge.tsx';
 import { LiveBadge } from './LiveBadge.tsx';
 import { SlidingPill } from './SlidingPill.tsx';
 
@@ -147,7 +146,6 @@ export function BottomBar({ className }: BottomBarProps) {
       </button>
       <span className={styles.separator} aria-hidden="true" />
       <LiveBadge />
-      <HealthBadge />
       {/* The chart library's attribution, in place of a logo on every chart (ADR 0101). */}
       <a className={styles.credit} href={TRADINGVIEW_URL} target="_blank" rel="noreferrer">
         Charts by TradingView

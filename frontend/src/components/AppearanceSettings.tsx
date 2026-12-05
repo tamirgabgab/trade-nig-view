@@ -54,10 +54,14 @@ export function AppearanceSettings() {
                   setTheme(t);
                 }}
               />
+              {/* A small chart in that theme (UX5): its background, text and candles. */}
               <span className={styles.preview} data-theme={t} aria-hidden="true">
                 Aa
+                <span className={styles.candle} data-dir="up" />
+                <span className={styles.candle} data-dir="down" />
+                <span className={styles.candle} data-dir="up" />
               </span>
-              {THEME_NAMES[t]}
+              <span className={styles.themeName}>{THEME_NAMES[t]}</span>
             </label>
           ))}
         </div>

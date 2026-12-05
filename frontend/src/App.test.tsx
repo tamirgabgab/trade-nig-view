@@ -215,7 +215,7 @@ describe('App shell', () => {
       volume: true,
     });
     renderWithQuery(<App />);
-    await user.click(screen.getByRole('button', { name: 'Open chart settings' }));
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
     const dialog = screen.getByRole('dialog', { name: 'Settings' });
 
     await user.selectOptions(within(dialog).getByLabelText('Time zone'), 'UTC');

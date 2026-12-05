@@ -249,7 +249,15 @@ export function usePaletteCommands(): Command[] {
         ui().openLearn(`${PAGE_PREFIX}${page.slug}`);
       },
     })),
-    // The palette opens on the chart only, so it leads away from it; the view switch leads back.
+    {
+      id: 'go-chart',
+      group: 'View',
+      label: 'Go to chart',
+      keywords: 'candles symbol indicators drawings page',
+      run: () => {
+        ui().setView('chart');
+      },
+    },
     {
       id: 'go-markets',
       group: 'View',
@@ -262,7 +270,7 @@ export function usePaletteCommands(): Command[] {
     {
       id: 'go-research',
       group: 'View',
-      label: 'Go to research',
+      label: 'Go to sectors',
       keywords: 'sectors rotation correlation breadth relative strength page',
       run: () => {
         ui().setView('research');
@@ -320,5 +328,12 @@ export function usePaletteCommands(): Command[] {
       },
     });
   }
-  return commands;
+  // Before anything is typed (UX5): the views, the learn index and the chart's actions.
+  return commands.map((c) => ({
+    ...c,
+    featured:
+      c.group === 'View' ||
+      c.id === 'learn-index' ||
+      (c.group === 'Chart' && !c.id.startsWith('interval-')),
+  }));
 }

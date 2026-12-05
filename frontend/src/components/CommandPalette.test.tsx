@@ -71,12 +71,12 @@ describe('CommandPalette', () => {
     expect(screen.getByText('Removed EMA 9')).toBeInTheDocument();
   });
 
-  it('goes to the research and planner views', async () => {
+  it('goes to the sectors and planner views', async () => {
     const user = userEvent.setup();
     renderWithQuery(<App />);
     await screen.findByText('Apple Inc. · 1D · NASDAQ');
 
-    await runFromPalette(user, 'go to research');
+    await runFromPalette(user, 'go to sectors');
     expect(useUiStore.getState().view).toBe('research');
     useUiStore.getState().setView('chart');
     await runFromPalette(user, 'go to planner');

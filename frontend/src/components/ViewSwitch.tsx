@@ -23,8 +23,8 @@ const VIEWS: { view: View; label: string; tooltip: string; icon: ReactNode }[] =
   },
   {
     view: 'research',
-    label: 'Research',
-    tooltip: 'Go to research: sectors',
+    label: 'Sectors',
+    tooltip: 'Go to the sectors: returns, map, strength, correlation, rotation, breadth',
     icon: <Microscope size={ICON_SIZE} />,
   },
   {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { GuideButton } from '../components/GuideButton.tsx';
+import { PageHeader } from '../components/PageHeader.tsx';
 import settings from '../components/SettingsDialog.module.css';
 import planner from '../planner/Planner.module.css';
 import research from '../research/Research.module.css';
@@ -33,26 +33,29 @@ export function AgentsPage({ className }: { className: string | undefined }) {
   const [tab, setTab] = useState<Tab>('recommendations');
   return (
     <section className={[planner.shell, className].join(' ')} aria-label="Agents">
-      <div className={planner.head}>
-        <div className={settings.tabs} role="tablist" aria-label="Agent pages">
-          {TABS.map(([id, name]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              id={`agents-tab-${id}`}
-              aria-selected={tab === id}
-              className={settings.tab}
-              onClick={() => {
-                setTab(id);
-              }}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
-        <GuideButton section={GUIDE[tab]} />
-      </div>
+      <PageHeader
+        title="Agents"
+        tabs={
+          <div className={settings.tabs} role="tablist" aria-label="Agent pages">
+            {TABS.map(([id, name]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                id={`agents-tab-${id}`}
+                aria-selected={tab === id}
+                className={settings.tab}
+                onClick={() => {
+                  setTab(id);
+                }}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+        }
+        guide={GUIDE[tab]}
+      />
       <div role="tabpanel" aria-labelledby={`agents-tab-${tab}`} className={research.panel}>
         {tab === 'recommendations' && <Recommendations />}
         {tab === 'accounts' && <Accounts />}

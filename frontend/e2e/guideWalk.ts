@@ -227,7 +227,7 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
   await collect('indicator legend');
   await visit('indicator settings', click('Edit settings: RSI 14'));
   // The settings dialog, tab by tab.
-  await button('Open chart settings').click();
+  await button('Settings').click();
   for (const tab of await page.getByRole('dialog').getByRole('tab').all()) {
     await tab.click();
     await collect(`settings: ${(await tab.textContent()) ?? ''}`);

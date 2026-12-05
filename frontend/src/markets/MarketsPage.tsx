@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { errorText } from '../api/client.ts';
 import { useMarketsOverview } from '../api/markets.ts';
-import { GuideButton } from '../components/GuideButton.tsx';
+import { PageHeader } from '../components/PageHeader.tsx';
 import planner from '../planner/Planner.module.css';
 import research from '../research/Research.module.css';
 import { useChartStore } from '../store/chartStore.ts';
@@ -36,9 +36,7 @@ export function MarketsPage({ className }: { className: string | undefined }) {
   };
   return (
     <section className={[planner.shell, className].join(' ')} aria-label="Markets">
-      <div className={planner.head}>
-        <GuideButton section="guide-markets#opening-markets" />
-      </div>
+      <PageHeader title="Markets" guide="guide-markets#opening-markets" />
       <div className={styles.page}>
         {query.isError && (
           <p className={research.error} role="alert">

@@ -13,9 +13,9 @@
   color: var(--color-accent-text);
 }
 
-/* Narrower windows keep the mark only; narrow ones (as the sidebar's 1100px) not even that: the
-   bar's width goes to the controls. */
-@media (max-width: 1279px) {
+/* Narrower windows (below 1500 px since the views are named, UX5) keep the mark only; narrow ones
+   (as the sidebar's 1100px) not even that: the bar's width goes to the controls. */
+@media (max-width: 1499px) {
   .name {
     display: none;
   }

@@ -63,6 +63,19 @@
   gap: 2px;
 }
 
+/* Below 1440 px (UX5: the views' names and the API dot take room) the chart's Indicators and Replay
+   buttons fold to their icons (the tooltip names them); Undo, Redo and the chart's theme button
+   leave the bar (Ctrl+Z, Ctrl+Y, Settings and the palette keep them). */
+@media (max-width: 1439px) {
+  .bar .foldText > span:not([data-testid='tooltip']) {
+    display: none;
+  }
+
+  .bar .spaciousOnly {
+    display: none;
+  }
+}
+
 /* Below 1280px the symbol button gives its spare width to the toolbar's buttons. */
 @media (max-width: 1279px) {
   .symbolButton {

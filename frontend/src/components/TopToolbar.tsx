@@ -28,6 +28,7 @@ import { IntervalSwitcher } from './IntervalSwitcher.tsx';
 import { MinuteIntervalMenu } from './MinuteIntervalMenu.tsx';
 import { LayoutMenu } from './LayoutMenu.tsx';
 import { useFullscreen } from './useFullscreen.ts';
+import { HealthBadge } from './HealthBadge.tsx';
 import { SnapshotMenu } from './SnapshotMenu.tsx';
 import { StructureMenu } from './StructureMenu.tsx';
 import styles from './Toolbar.module.css';
@@ -93,6 +94,7 @@ export function TopToolbar({ className }: TopToolbarProps) {
           <IconButton
             label="Indicators"
             tooltip="Add indicator"
+            className={styles.foldText}
             text="Indicators"
             shortcut="/"
             icon={<ChartSpline size={ICON_SIZE} />}
@@ -118,6 +120,7 @@ export function TopToolbar({ className }: TopToolbarProps) {
           <IconButton
             label="Replay"
             tooltip={replaying ? 'Exit bar replay' : 'Bar replay'}
+            className={styles.foldText}
             text="Replay"
             icon={<Rewind size={ICON_SIZE} />}
             pressed={replaying}
@@ -128,6 +131,7 @@ export function TopToolbar({ className }: TopToolbarProps) {
           />
           <span className={styles.separator} aria-hidden="true" />
           <IconButton
+            className={styles.spaciousOnly}
             label="Undo"
             shortcut="Ctrl+Z"
             icon={<Undo2 size={ICON_SIZE} />}
@@ -135,6 +139,7 @@ export function TopToolbar({ className }: TopToolbarProps) {
             onClick={undo}
           />
           <IconButton
+            className={styles.spaciousOnly}
             label="Redo"
             shortcut="Ctrl+Y"
             icon={<Redo2 size={ICON_SIZE} />}
@@ -144,10 +149,12 @@ export function TopToolbar({ className }: TopToolbarProps) {
         </>
       )}
       <span className={styles.spacer} />
+      {/* On every view (UX5): the backend's state is not the chart's. */}
+      <HealthBadge />
       {chart && <ChartLayoutMenu />}
       {chart && <LayoutMenu />}
       <IconButton
-        className={chart ? styles.ampleOnly : ''}
+        className={chart ? styles.spaciousOnly : ''}
         label={isLightTheme(theme) ? 'Switch to dark theme' : 'Switch to light theme'}
         tooltipSide="bottom-end"
         icon={isLightTheme(theme) ? <Moon size={ICON_SIZE} /> : <Sun size={ICON_SIZE} />}
@@ -165,7 +172,8 @@ export function TopToolbar({ className }: TopToolbarProps) {
         }}
       />
       <IconButton
-        label="Open chart settings"
+        label="Settings"
+        tooltip="Open the settings of the app"
         tooltipSide="bottom-end"
         icon={<Settings size={ICON_SIZE} />}
         aria-haspopup="dialog"

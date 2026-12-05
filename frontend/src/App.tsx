@@ -1,4 +1,13 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, type CSSProperties } from 'react';
+import {
+  Activity,
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 
 import styles from './App.module.css';
 import { useAccountNotes } from './api/accounts.ts';
@@ -32,7 +41,7 @@ import { useSettingsStore } from './store/settingsStore.ts';
 import { usePracticeStore } from './store/practiceStore.ts';
 import { useStrategyStore } from './store/strategyStore.ts';
 import { useThemeStore } from './store/themeStore.ts';
-import { useUiStore } from './store/uiStore.ts';
+import { useUiStore, type View } from './store/uiStore.ts';
 import { startWorkspaceSync } from './store/workspaceStore.ts';
 
 // The planner and the research pages load with their first visit, not with the chart.
@@ -49,6 +58,16 @@ const AgentsPage = lazy(() =>
   import('./agents/AgentsPage.tsx').then((m) => ({ default: m.AgentsPage })),
 );
 
+type PageComponent = (props: { className: string | undefined }) => ReactNode;
+
+/** The views over the chart, each with what its loading line names. */
+const PAGES: [View, string, PageComponent][] = [
+  ['markets', 'markets', MarketsPage],
+  ['research', 'sectors', ResearchPage],
+  ['planner', 'planner', PlannerPage],
+  ['agents', 'agents', AgentsPage],
+];
+
 /** Application shell: five regions laid out like a desktop charting terminal, and the backtest
  * results under the chart when they are open (B2). */
 export function App() {
@@ -56,6 +75,9 @@ export function App() {
   const accent = useSettingsStore((s) => s.accent);
   const textScale = useSettingsStore((s) => s.textScale);
   const view = useUiStore((s) => s.view);
+  // The pages visited so far: each stays mounted from its first visit (UX5).
+  const [visited, setVisited] = useState<ReadonlySet<View>>(() => new Set([view]));
+  if (!visited.has(view)) setVisited(new Set([...visited, view]));
   const open = useStrategyStore((s) => s.resultsOpen);
   const asked = useStrategyStore((s) =>
     [s.run, s.sweep, s.walk, s.luck, s.watchlistRun, s.screen].some((x) => x !== null),
@@ -116,58 +138,25 @@ export function App() {
         <RightSidebar className={styles.right} />
         <BottomBar className={styles.bottom} />
       </div>
-      {/* Over the chart, which stays mounted (its state and data survive the visit). */}
-      {view === 'planner' && (
-        <LazyBoundary className={`${styles.planner} ${styles.loading}`}>
-          <Suspense
-            fallback={
-              <p className={`${styles.planner} ${styles.loading}`} role="status" data-late="">
-                Loading the planner…
-              </p>
-            }
-          >
-            <PlannerPage className={styles.planner} />
-          </Suspense>
-        </LazyBoundary>
-      )}
-      {view === 'markets' && (
-        <LazyBoundary className={`${styles.planner} ${styles.loading}`}>
-          <Suspense
-            fallback={
-              <p className={`${styles.planner} ${styles.loading}`} role="status" data-late="">
-                Loading the markets…
-              </p>
-            }
-          >
-            <MarketsPage className={styles.planner} />
-          </Suspense>
-        </LazyBoundary>
-      )}
-      {view === 'research' && (
-        <LazyBoundary className={`${styles.planner} ${styles.loading}`}>
-          <Suspense
-            fallback={
-              <p className={`${styles.planner} ${styles.loading}`} role="status" data-late="">
-                Loading the research pages…
-              </p>
-            }
-          >
-            <ResearchPage className={styles.planner} />
-          </Suspense>
-        </LazyBoundary>
-      )}
-      {view === 'agents' && (
-        <LazyBoundary className={`${styles.planner} ${styles.loading}`}>
-          <Suspense
-            fallback={
-              <p className={`${styles.planner} ${styles.loading}`} role="status" data-late="">
-                Loading the agents…
-              </p>
-            }
-          >
-            <AgentsPage className={styles.planner} />
-          </Suspense>
-        </LazyBoundary>
+      {/* Over the chart, which stays mounted (its state and data survive the visit). A page stays
+          mounted too once visited (UX5): hidden, it keeps its tab, profile and results, and its
+          effects (polling) stop until it is shown again. */}
+      {PAGES.map(([id, what, Page]) =>
+        visited.has(id) ? (
+          <Activity key={id} mode={view === id ? 'visible' : 'hidden'}>
+            <LazyBoundary className={`${styles.planner} ${styles.loading}`}>
+              <Suspense
+                fallback={
+                  <p className={`${styles.planner} ${styles.loading}`} role="status" data-late="">
+                    Loading the {what}…
+                  </p>
+                }
+              >
+                <Page className={styles.planner} />
+              </Suspense>
+            </LazyBoundary>
+          </Activity>
+        ) : null,
       )}
       {/* Over every view: a note (an account's fill, a saved layout) shows wherever one is. */}
       <Toast />

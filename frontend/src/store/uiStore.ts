@@ -21,6 +21,9 @@ export const PAGE_PREFIX = 'page:';
 /** What the right side panel shows. */
 export type View = 'chart' | 'markets' | 'planner' | 'research' | 'agents';
 
+/** The views in the switch's order: Alt+Shift+1–5 go to them (UX5). */
+export const VIEW_ORDER: readonly View[] = ['chart', 'markets', 'research', 'planner', 'agents'];
+
 export type SidebarTab =
   | 'watchlist'
   | 'alerts'

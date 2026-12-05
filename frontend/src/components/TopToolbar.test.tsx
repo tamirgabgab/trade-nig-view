@@ -30,7 +30,7 @@ const CHART_ONLY = [
 const EVERY_VIEW = [
   'Switch to light theme',
   'Show keyboard shortcuts',
-  'Open chart settings',
+  'Settings',
   /^(Enter|Exit) fullscreen$/,
 ];
 
@@ -42,13 +42,13 @@ describe('TopToolbar', () => {
     const button = (name: string) => within(views).getByRole('button', { name });
     expect(button('Chart')).toHaveAttribute('aria-current', 'page');
 
-    await user.click(button('Research'));
+    await user.click(button('Sectors'));
     expect(useUiStore.getState().view).toBe('research');
-    expect(button('Research')).toHaveAttribute('aria-current', 'page');
+    expect(button('Sectors')).toHaveAttribute('aria-current', 'page');
     expect(button('Chart')).not.toHaveAttribute('aria-current');
 
     // The current view again stays where it is (no toggle back, as the old Research button did).
-    await user.click(button('Research'));
+    await user.click(button('Sectors'));
     expect(useUiStore.getState().view).toBe('research');
 
     await user.click(button('Markets'));
@@ -67,7 +67,7 @@ describe('TopToolbar', () => {
     for (const name of [...CHART_ONLY, ...EVERY_VIEW]) {
       expect(within(bar).getByRole('button', { name })).toBeInTheDocument();
     }
-    for (const view of ['Research', 'Planner']) {
+    for (const view of ['Sectors', 'Planner']) {
       await user.click(within(bar).getByRole('button', { name: view }));
       for (const name of CHART_ONLY) {
         expect(within(bar).queryByRole('button', { name })).not.toBeInTheDocument();

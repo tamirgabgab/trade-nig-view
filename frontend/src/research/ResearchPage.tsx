@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import type { Basis } from '../api/sectors.ts';
-import { GuideButton } from '../components/GuideButton.tsx';
+import { PageHeader } from '../components/PageHeader.tsx';
 import settings from '../components/SettingsDialog.module.css';
 import planner from '../planner/Planner.module.css';
 import { useChartStore } from '../store/chartStore.ts';
@@ -58,27 +58,30 @@ export function ResearchPage({ className }: { className: string | undefined }) {
     useUiStore.getState().setView('chart');
   };
   return (
-    <section className={[planner.shell, className].join(' ')} aria-label="Research">
-      <div className={planner.head}>
-        <div className={settings.tabs} role="tablist" aria-label="Sector research">
-          {TABS.map(([id, name]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              id={`research-tab-${id}`}
-              aria-selected={tab === id}
-              className={settings.tab}
-              onClick={() => {
-                setTab(id);
-              }}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
-        <GuideButton section={GUIDE[tab]} />
-      </div>
+    <section className={[planner.shell, className].join(' ')} aria-label="Sectors">
+      <PageHeader
+        title="Sectors"
+        tabs={
+          <div className={settings.tabs} role="tablist" aria-label="Sector research">
+            {TABS.map(([id, name]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                id={`research-tab-${id}`}
+                aria-selected={tab === id}
+                className={settings.tab}
+                onClick={() => {
+                  setTab(id);
+                }}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+        }
+        guide={GUIDE[tab]}
+      />
       {/* Breadth reads closes whatever the basis: no switch there. */}
       {tab !== 'breadth' && (
         <div className={styles.bar}>
