@@ -72,7 +72,12 @@ test('equity sweep', async ({ page }) => {
 test('the chart', async ({ page }) => {
   await chartWithIndicators(page);
   await page.screenshot(shot('overview'));
+  // The whole bar (UX13): at 1440 px nothing has moved to More yet.
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await page.waitForTimeout(500);
   await page.getByRole('toolbar', { name: 'App toolbar' }).screenshot(shot('top-toolbar'));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.waitForTimeout(500);
   await page.getByRole('toolbar', { name: 'Drawing tools' }).screenshot(shot('drawing-toolbar'));
   await page
     .getByRole('contentinfo', { name: 'Chart range and scale' })
