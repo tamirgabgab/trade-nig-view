@@ -431,13 +431,13 @@
 **‏Phase ES, ‏ES3 (‏ESPP על ההיסטוריה בטאב Equity)**
 235. ‏[ES3] ‏Planner → Equity. ‏ESPP stock ‏AAPL, ‏Gross salary a month ‏40000. מתחת לכרטיסים הקיימים יש שני כרטיסים חדשים: **ESPP plan** ו-**ESPP results**. ברירות המחדל: ‏First offering ב-January לפני חמש שנים, ‏Contribution ‏15%, ‏Discount ‏15%, ‏Offering months ‏6, ‏$25,000 limit מסומן, ‏Carried to the next offering, ‏Section 102, ‏24 months from The purchase, ‏Sell each lot ‏At the end of the 24 months, ‏Compared index ‏SPY, ו-National Insurance מסומן.
 236. ‏[ES3] התוצאות מופיעות לבד, בלי כפתור Run (רגע אחרי שמפסיקים להקליד). כרטיסי הסיכום: ‏Contributed, ‏Refunded, ‏Net, ‏Gain, ‏Tax, ‏Tax of the gain, ‏Unsold, after tax (אם יש מגרשים שעוד לא נמכרו) ו-The same in SPY. מתחתם ההערה Not verified ושורת Dividends are not modelled.
-237. ‏[ES3] הטבלה **Sale rules compared**: ארבעה כללים זה לצד זה, וזה שנבחר מסומן ‏(chosen). הגרף: ‏ESPP מול SPY בכל סוף חודש, כאילו הכול נמכר אז.
-238. ‏[ES3] הטבלה **ESPP lots**: שורה לכל רכישה, כל שישה חודשים מתחילת ההצעה הראשונה. ‏Price paid הוא 85% מהנמוך מבין סגירת תחילת ההצעה וסגירת יום הקנייה (אפשר לבדוק מול הגרף). מגרש שעוד לא עברו לו 24 חודשים מסומן **Unsold**. ‏24 months end הוא שנתיים אחרי יום הקנייה.
-239. ‏[ES3] הטבלה **ESPP years**: שורה לכל שנה מההפקדה הראשונה ועד היום, ובה הכסף שנכנס ויצא, הכנסת העבודה, רווחי ההון, המס לפי סוג ו-Cash flow.
+237. ‏[ES3] הטבלה **Sale rules compared**: ארבעה כללים זה לצד זה, וזה שנבחר מסומן ‏(chosen); השורה של "After 3 years" מראה את מספר השנים של Years held. הגרף: ‏ESPP מול SPY בכל סוף חודש, כאילו הכול נמכר אז.
+238. ‏[ES3] הטבלה **Lots**: שורה לכל רכישה, כל שישה חודשים מתחילת ההצעה הראשונה. ‏Price paid הוא 85% מהנמוך מבין סגירת תחילת ההצעה וסגירת יום הקנייה (אפשר לבדוק מול הגרף). מגרש שעוד לא עברו לו 24 חודשים מסומן **Unsold**. ‏24 months end הוא שנתיים אחרי יום הקנייה.
+239. ‏[ES3] הטבלה **Years**: שורה לכל שנה מההפקדה הראשונה ועד השנה של הנר האחרון (הצעה שעוד פתוחה לא נכללת), ובשנה מלאה 12 הפקדות, ובה הכסף שנכנס ויצא, הכנסת העבודה, רווחי ההון, המס לפי סוג ו-Cash flow.
 240. ‏[ES3] ‏Sell each lot ‏On the purchase day: אין יותר Unsold, וכל ה-gain הוא הכנסת עבודה (Capital gain ₪ אפס). ‏After a number of years מפעיל את Years held. ‏Tax track ‏Section 3(i): ‏24 months from נהיה מושבת.
 241. ‏[ES3] ‏Gross salary ‏400000 (גבוה מאוד): ה-Refunded גדל, כי מגבלת ה-$25,000 בשנה חותכת. לבטל את $25,000 a year limit: יש יותר מניות. להחזיר ל-40000.
 242. ‏[ES3] ‏ESPP stock ‏TEVA.TA (מניה בשקלים): המחירים בטבלה ב-₪, ומופיעה השורה שמגבלת ה-$25,000 לא חלה בשקלים.
-243. ‏[ES3] לרענן (F5): כל ההגדרות של ESPP plan נשמרות (בדפדפן, עם המניה והמשכורת).
+243. ‏[ES3] ‏Download CSV: ESPP lots ו-Download CSV: ESPP years שומרים את שתי הטבלאות, עם תאריכים בפורמט ISO. לרענן (F5): כל ההגדרות של ESPP plan נשמרות (בדפדפן, עם המניה והמשכורת).
 244. ‏[ES3] ‏Learn pages → Guide → Planner: הסעיף Equity עם החלק "The ESPP plan" והצילום שלו.
 
 ## כללים קבועים

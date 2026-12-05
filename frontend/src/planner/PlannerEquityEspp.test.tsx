@@ -141,6 +141,7 @@ describe('PlannerEquityEspp', () => {
     });
     expect(within(rules).getByText('At the end of the 24 months (chosen)')).toBeVisible();
     expect(within(rules).getAllByText('30.00%')).toHaveLength(4);
+    expect(within(rules).getByText('After 3 years')).toBeVisible();
     expect(screen.getByText('₪75,600.00', { selector: 'dd' })).toBeVisible();
     expect(screen.getByText('Unsold, after tax')).toBeVisible();
     expect(screen.getByText(/Not verified/)).toBeVisible();

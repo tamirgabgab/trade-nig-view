@@ -16,7 +16,8 @@ BODY: dict[str, Any] = {"salary": 40_000, "year": 2026, "growth_pct": 3}
 
 
 def post(client: TestClient, status: int = 200, **espp: Any) -> dict[str, Any]:
-    extra = {k: espp.pop(k) for k in ("salary", "insurance", "index_symbol") if k in espp}
+    top = ("salary", "insurance", "index_symbol", "growth_pct")
+    extra = {k: espp.pop(k) for k in top if k in espp}
     plan = {"symbol": "AAPL", "start": "2021-01-01", **espp}
     response = client.post("/api/planner/equity-plan", json={**BODY, **extra, "espp": plan})
     assert response.status_code == status, response.text
@@ -112,7 +113,7 @@ def test_switches(e2e_client: TestClient) -> None:
 @pytest.mark.parametrize(
     "bad",
     [{"contribution": 60}, {"discount": -1}, {"lookback_months": 0}, {"hold_years": 0},
-     {"leftover": "keep"}, {"track": "103"}, {"sale": "never"}],
+     {"leftover": "keep"}, {"track": "103"}, {"sale": "never"}, {"start": "1989-12-31"}],
 )  # fmt: skip
 def test_bad_fields_are_422(e2e_client: TestClient, bad: dict[str, Any]) -> None:
     post(e2e_client, status=422, **bad)
@@ -123,4 +124,22 @@ def test_a_symbol_with_no_bars_is_an_error(e2e_client: TestClient) -> None:
         "/api/planner/equity-plan",
         json={**BODY, "espp": {"symbol": "ZZZZ", "start": "2021-01-01"}},
     )
-    assert response.status_code >= 400
+    assert response.status_code == 404, response.text
+    assert response.json()["title"] == "Not Found"
+
+
+def test_each_month_is_in_its_own_year(e2e_client: TestClient) -> None:
+    out = post(e2e_client, growth_pct=0)
+    years = {y["year"]: y for y in out["years"]}
+    # 15% of 40,000 a month: twelve months in a full year, December's included.
+    assert years[2022]["contributed"] == pytest.approx(12 * 0.15 * 40_000, rel=1e-12)
+    assert years[2021]["contributed"] == pytest.approx(12 * 0.15 * 40_000, rel=1e-12)
+
+
+def test_the_bars_before_the_dollar_rate_are_left_out(e2e_client: TestClient) -> None:
+    # The Bank of Israel's rate in the e2e data starts on 2 January 2015: the offerings from
+    # January 2010 to January 2015 (11, the last one's first day a bar before it) are left out.
+    out = post(e2e_client, start="2010-01-01")
+    assert out["skipped"] == 11
+    assert any("shekel rate: left out" in w for w in out["warnings"])
+    assert min(lot["bought"] for lot in out["lots"]) >= date_to_ts(date(2015, 1, 1))

@@ -46,4 +46,7 @@ one shared lot engine, ES3 its ESPP source and ES4 its RSU source, taxed a year 
 - ES4 adds `rsu_lots` and the Together view; the ESPP's golden vectors do not move.
 - Choices made here, not asked: a non-trading purchase day takes the last bar before it; a 3(i) lot's "24 months"
   is its purchase day; the 30-day-average option for the work part is not built; contributions are 0–50%.
+- An offering still open on the last bar has not bought: its months are not in the plan (ES5's future adds them).
+- The rate is the Bank of Israel's official series (`usd_ils_boi`), Yahoo's only when it is missing, unlike
+  `planner.data.usd_ils`, which prefers Yahoo's market rate where it has one.
 - Dividends are not modelled.

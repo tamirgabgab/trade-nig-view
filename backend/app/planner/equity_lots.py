@@ -425,8 +425,10 @@ def index_net(
     """The same shekels as each lot's (``lots.spent``) in the index on its acquisition bar, sold
     on ``bar`` (``index_close``/``index_rate`` aligned to ``time``): each one's proceeds and net
     after 25% on its gain in the index's currency at the sale day's rate (a loss offset)."""
+    cost = index_close[lots.bar] * index_rate[lots.bar]
     buy = index_close[lots.bar]
-    units = np.where(buy > 0, lots.spent / (buy * index_rate[lots.bar]), 0.0)
+    # No index bar (or rate) on the purchase day: nothing bought (np.where would still divide).
+    units = np.divide(lots.spent, cost, out=np.zeros(len(lots)), where=cost > 0)
     sell = index_close[bar]
     proceeds = units * sell * index_rate[bar]
     tax = CAPITAL_RATE * units * (sell - buy) * index_rate[bar]

@@ -53,7 +53,9 @@ class EquityPlanError(ChartLabError):
 
 class EsppPlanIn(BaseModel):
     symbol: Annotated[str, Field(min_length=1, max_length=20)]
-    start: dt.date = Field(description="The first offering's start")
+    start: dt.date = Field(
+        ge=dt.date(1990, 1, 1), le=dt.date(2100, 1, 1), description="The first offering's start"
+    )
     contribution: float = Field(default=15.0, ge=0, le=50, description="% of the gross salary")
     discount: float = Field(default=15.0, ge=0, le=50, description="%")
     lookback_months: int = Field(default=6, ge=1, le=27, description="The offering's length")
@@ -161,7 +163,9 @@ class EquityPlanResponse(BaseModel):
     summary: EquitySummaryOut
     rules: list[EquityRuleOut]
     curve: EquityCurveOut
-    skipped: int = Field(description="Offerings that started before the stock's first bar")
+    skipped: int = Field(
+        description="Offerings that started before the stock's first bar with a shekel rate"
+    )
     warnings: list[str]
     verified: bool
 
@@ -181,6 +185,22 @@ def _rate(time: IntArray, currency: str, fx: FxSeries | None) -> FloatArray:
     if fx is None:
         raise EquityPlanError(f"No shekel rate for {currency}")
     return fx.on(time // SECONDS_PER_DAY)
+
+
+def _boi_rate(
+    service: BarService, macro: MacroService, universe: Universe, warnings: list[str]
+) -> FxSeries | None:
+    """The Bank of Israel's official dollar (the user's answer), Yahoo's when it is missing."""
+    try:
+        boi = macro.get("usd_ils_boi").data
+        return FxSeries(boi.days, boi.values, None)
+    except DataUnavailableError as exc:
+        warnings.append(f"Bank of Israel USD/ILS unavailable, Yahoo's rate is used: {exc.detail}")
+    try:
+        return usd_ils(service, macro, universe)
+    except DataUnavailableError as exc:
+        warnings.append(str(exc.detail))
+        return None
 
 
 def _load(symbol: str, service: BarService, universe: Universe, fx: FxSeries | None) -> _Bars:
@@ -217,7 +237,8 @@ def _year_rows(
     """Every year from the first contribution to the last bar: the money in and out, and the
     tax (each sold lot in its sale year, a 3(i) discount in its purchase year)."""
     by_year = {r.year: r for r in s.years}
-    sale_year, put_year = years(b.time[s.bar]), years(paid_time)
+    # A month's contribution is dated its last day's end (the next month's first second).
+    sale_year, put_year = years(b.time[s.bar]), years(paid_time - 1)
     refund_year = years(b.time[refund_bars])
     last_year = int(years(b.time[-1:])[0])
     first = min([*put_year.tolist(), *by_year, last_year])
@@ -277,12 +298,7 @@ def equity_plan(
     """The ESPP's lots, years, summary, every sale rule side by side, and the value curve."""
     e = body.espp
     warnings = ["Dividends are not modelled: the prices are split-adjusted only"]
-    try:
-        fx = usd_ils(service, macro, universe)
-        warnings.extend(fx.warnings)
-    except DataUnavailableError as exc:
-        fx = None
-        warnings.append(str(exc.detail))
+    fx = _boi_rate(service, macro, universe, warnings)
     b = _load(e.symbol, service, universe, fx)
     index_close, index_rate = _on(b.time, _load(body.index_symbol, service, universe, fx))
     salary = Salary(body.salary, body.growth_pct / 100, body.year, body.points)
@@ -297,7 +313,10 @@ def equity_plan(
     r = espp_lots(b.time, b.close, b.rate, plan, salary, dollars=dollars)
     lots = r.lots
     if r.skipped:
-        warnings.append(f"{r.skipped} offerings started before {e.symbol}'s first bar")
+        warnings.append(
+            f"{r.skipped} offerings started before {e.symbol}'s first bar with a price and a "
+            "shekel rate: left out"
+        )
     refunds = np.array([o.refunded for o in r.offerings])
     refund_bars = np.array([o.bar for o in r.offerings], dtype=np.int64)
     refunded, put, spent = float(refunds.sum()), float(r.paid.sum()), float(lots.spent.sum())

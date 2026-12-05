@@ -329,7 +329,9 @@ runs by itself once the ESPP stock and the salary are set, a moment after the ty
   **Contribution of the salary** (%, of each month's gross salary, that year's grown by **Growth a year**),
   **Discount** (%) and **Offering months** (offerings run back to back). The purchase price is the discount off the
   lower of the offering's first and last closes (each the last bar on or before the date); the shekels are turned
-  into the stock's currency at the purchase day's Bank of Israel rate.
+  into the stock's currency at the purchase day's Bank of Israel rate. An offering still open on the last bar has
+  not bought yet: its months are left out, and the bars before the rate's first day (January 2015 in the test
+  data) too.
 - **$25,000 a year limit:** a US plan's (section 423): the shares bought in a calendar year are worth at most
   $25,000 at the offering's first price; the excess is refunded. Not applied to a shekel stock.
 - **Short of a whole share:** **Carried to the next offering** (the last offering's carry is refunded), **Bought as a

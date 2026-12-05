@@ -13,7 +13,6 @@ import { percent, shekels } from './plannerFormat.ts';
 /** A bar's time (UTC seconds) as 'YYYY-MM-DD'. */
 const iso = (time: number) => new Date(time * 1000).toISOString().slice(0, 10);
 const day = (time: number) => formatDay(iso(time));
-const saleName = (sale: EquitySale) => SALE_NAMES.find(([s]) => s === sale)?.[1] ?? sale;
 
 const LOT_FIELDS = [
   'bought',
@@ -56,7 +55,19 @@ const YEAR_FIELDS = [
 ] as const satisfies readonly (keyof EquityYear)[];
 
 /** The plan's result: the summary, every sale rule side by side, the value, the lots, the years. */
-export function PlannerEquityEsppResults({ plan, sale }: { plan: EquityPlan; sale: EquitySale }) {
+export function PlannerEquityEsppResults({
+  plan,
+  sale,
+  holdYears,
+}: {
+  plan: EquityPlan;
+  sale: EquitySale;
+  holdYears: number;
+}) {
+  const saleName = (rule: EquitySale) =>
+    rule === 'hold'
+      ? `After ${format(holdYears, 'count')} years`
+      : (SALE_NAMES.find(([s]) => s === rule)?.[1] ?? rule);
   const s = plan.summary;
   const stock = (value: number) =>
     format(value, 'money', { currency: s.currency === 'ILS' ? '₪' : '$' });
