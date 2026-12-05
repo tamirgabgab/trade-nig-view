@@ -3,7 +3,7 @@ tables, and properties."""
 
 from __future__ import annotations
 
-from dataclasses import MISSING, fields
+from dataclasses import MISSING, fields, replace
 
 import pytest
 from hypothesis import given
@@ -35,6 +35,15 @@ MONTHLY: dict[int, tuple[tuple[int, ...], int]] = {
     2026: ((7_010, 10_060, 19_000, 25_100, 46_690), 60_130),
 }
 RATES = (0.10, 0.14, 0.20, 0.31, 0.35, 0.47)
+#: The rest of each year, copied apart too: the credit point, the capital surtax, and National
+#: Insurance and health's reduced-rate ceiling, maximum income (monthly) and two rates.
+OTHER: dict[int, tuple[float, float, float, float, float, float]] = {
+    2022: (223, 0.0, 6_331, 45_075, 0.035, 0.12),
+    2023: (235, 0.0, 7_122, 47_465, 0.035, 0.12),
+    2024: (242, 0.0, 7_522, 49_030, 0.035, 0.12),
+    2025: (242, 0.02, 7_522, 50_695, 0.0427, 0.1217),
+    2026: (242, 0.02, 7_703, 51_910, 0.0427, 0.1217),
+}
 
 
 def golden(
@@ -48,8 +57,10 @@ def golden(
     by_month: bool = True,
 ) -> Tax:
     """A scalar model built from ``MONTHLY`` x 12, independent of the engine's tables."""
-    t = YEARS[year]
     bounds, monthly_threshold = MONTHLY[year]
+    credit_point, capital_surtax, reduced_up_to, ceiling_month, reduced_rate, full_rate = OTHER[
+        year
+    ]
     work = salary + one_time
     brackets = 0.0
     lower = 0.0
@@ -58,7 +69,7 @@ def golden(
         if work > lower:
             brackets += rate * (min(work, upper) - lower)
         lower = upper
-    income = max(brackets - 12.0 * points * t.credit_point, 0.0)
+    income = max(brackets - 12.0 * points * credit_point, 0.0)
     threshold = 12.0 * monthly_threshold
     above = max(work + capital - threshold, 0.0)
     if capital_on_top:
@@ -68,11 +79,11 @@ def golden(
 
     def nii(wage: float, months: float) -> float:
         total = 0.0
-        reduced, ceiling = t.reduced_up_to * months, t.ceiling * months
+        reduced, ceiling = reduced_up_to * months, ceiling_month * months
         if wage > 0.0:
-            total += t.reduced_rate * (wage if wage < reduced else reduced)
+            total += reduced_rate * (wage if wage < reduced else reduced)
         if wage > reduced:
-            total += t.full_rate * ((wage if wage < ceiling else ceiling) - reduced)
+            total += full_rate * ((wage if wage < ceiling else ceiling) - reduced)
         return total
 
     if by_month:
@@ -84,7 +95,7 @@ def golden(
     return Tax(
         income,
         0.25 * capital,
-        0.03 * above + t.capital_surtax_rate * capital_above,
+        0.03 * above + capital_surtax * capital_above,
         insurance,
     )
 
@@ -95,14 +106,14 @@ def close(a: Tax, b: Tax) -> None:
         (b.income, b.capital, b.surtax, b.insurance),
         strict=True,
     ):
-        assert x == pytest.approx(y, rel=RTOL, abs=1e-6)
+        assert x == pytest.approx(y, rel=RTOL, abs=ATOL)
 
 
 # --- the tables ------------------------------------------------------------------------------
 
 
 def test_the_annual_tables_are_twelve_times_the_booklets_monthly_ones() -> None:
-    assert set(YEARS) == set(MONTHLY)
+    assert set(YEARS) == set(MONTHLY) == set(OTHER)
     for year, (bounds, threshold) in MONTHLY.items():
         t = YEARS[year]
         assert t.year == year
@@ -209,7 +220,19 @@ def test_added_tax_of_a_one_time_amount() -> None:
 
 
 def test_years_before_2022_take_the_2022_table() -> None:
-    assert tax_year(2019) is YEARS[2022]
+    t = tax_year(2019)
+    assert t.year == 2019
+    assert replace(t, year=2022) == YEARS[2022]
+
+
+def test_negative_amounts_are_refused() -> None:
+    t = YEARS[2026]
+    with pytest.raises(ValueError, match=">= 0"):
+        year_tax(-1.0, t)
+    with pytest.raises(ValueError, match=">= 0"):
+        year_tax(100_000.0, t, one_time=-1.0)
+    with pytest.raises(ValueError, match=">= 0"):
+        year_tax(100_000.0, t, capital=-1.0)
 
 
 def test_2027_keeps_2026s_tax_amounts_but_indexes_insurance() -> None:
@@ -288,7 +311,8 @@ def test_every_part_is_non_negative_and_rises_with_income(
 def test_marginal_rates_are_bounded(salary: float, extra: float, capital: float, year: int) -> None:
     t = YEARS[year]
     work = added_tax(salary, t, one_time=extra, base_capital=capital)
-    top = t.brackets[-1].rate + t.surtax_rate + t.full_rate
+    # A shekel of work also lifts a shekel of capital above the threshold (the top slice).
+    top = t.brackets[-1].rate + t.surtax_rate + t.capital_surtax_rate + t.full_rate
     assert -1e-9 <= work.total / extra <= top + 1e-9
     cap = added_tax(salary, t, capital=extra, base_capital=capital)
     rate = cap.total / extra

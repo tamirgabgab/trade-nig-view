@@ -245,7 +245,7 @@ def assumed_index(year: int) -> float:
 def tax_year(year: int, index: Callable[[int], float] = assumed_index) -> TaxYear:
     """The table of ``year`` (the module docstring's rule for the years)."""
     if year < FIRST_YEAR:
-        return YEARS[FIRST_YEAR]
+        return replace(YEARS[FIRST_YEAR], year=year)
     if year in YEARS:
         return YEARS[year]
     base = YEARS[INSURANCE_KNOWN]
@@ -295,7 +295,9 @@ def year_tax(
     by_month: bool = True,
 ) -> Tax:
     """The year's tax on a taxable ``salary``, a ``one_time`` work-income amount paid in one
-    month, and ``capital`` income (all annual, >= 0)."""
+    month, and ``capital`` income (all annual, >= 0; a loss is set off before, M4's)."""
+    if min(salary, one_time, capital) < 0.0:
+        raise ValueError("salary, one_time and capital must be >= 0")
     work = salary + one_time
     above = max(work + capital - t.surtax_threshold, 0.0)
     capital_above = (

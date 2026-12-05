@@ -92,7 +92,8 @@ all of it capital (the top slice): a surtax of $5\% \times 78{,}440 = 3{,}922$, 
 ## How to read it
 
 The marginal rate of a sale's work part is the bracket it lands in, plus 3% above $H$, plus National Insurance and
-health below the month's ceiling. Above the ceiling, a large one-time amount pays no more National Insurance; below
+health below the month's ceiling. With capital income in the year, from 2025, a shekel of work above $H$ also lifts a
+shekel of capital above it (the top slice): 2% more while there is capital below $H$ to lift. Above the ceiling, a large one-time amount pays no more National Insurance; below
 the brackets' top, the credit points are already used by the salary.
 
 ## Where it comes from
