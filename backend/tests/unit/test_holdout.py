@@ -55,18 +55,20 @@ def test_the_warnings_from_the_numbers() -> None:
     assert warnings(_metrics(0.10), _metrics(0.08), _metrics(0.05)) == []
     assert warnings(_metrics(0.10), _metrics(0.04, trades=3), _metrics(0.05)) == [
         "Only 3 trades out of sample: too few to judge it.",
-        "Out of sample it earned less than half its in-sample annual return (4.0% against 10.0%).",
-        "Out of sample it trailed buy-and-hold (4.0% against 5.0% a year).",
+        "Out of sample it earned less than half its in-sample annual return "
+        "(4.00% against 10.00%).",
+        "Out of sample it trailed buy-and-hold (4.00% against 5.00% a year).",
     ]
     ruin = warnings(_metrics(0.10), _metrics(None, total=-1.0), _metrics(0.05))
     assert ruin[0] == (
-        "Out of sample it earned less than half its in-sample annual return (a ruin against 10.0%)."
+        "Out of sample it earned less than half its in-sample annual return "
+        "(a ruin against 10.00%)."
     )
     assert warnings(_metrics(-0.02), _metrics(-0.03), _metrics(-0.05)) == []  # nothing to halve
     huge = _metrics(None, total=1e300)  # a CAGR too large for a float: no ruin
     assert warnings(_metrics(0.10), huge, _metrics(0.05)) == []
     assert warnings(_metrics(0.10), _metrics(0.08), huge) == [
-        "Out of sample it trailed buy-and-hold (8.0% against beyond any number a year)."
+        "Out of sample it trailed buy-and-hold (8.00% against beyond any number a year)."
     ]
 
 

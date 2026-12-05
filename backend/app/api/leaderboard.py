@@ -62,6 +62,7 @@ from app.backtest.strategy import RulesStrategy
 from app.data.bar_service import BarService
 from app.data.spread_profile import SpreadProfiles
 from app.data.universe import Universe
+from app.display import fmt
 from app.errors import ChartLabError, RevisionConflictError
 from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
 
@@ -1041,7 +1042,8 @@ def save_model(
     numbers = ", ".join(f"{a} {v:g}" for a, v in zip(row.axes, row.values or [], strict=False))
     text = (
         f"{row.name} ({numbers}). Out of sample: median Deflated Sharpe "
-        f"{'n/a' if row.median_dsr is None else f'{row.median_dsr:.2f}'}, beat buy-and-hold on "
+        f"{'n/a' if row.median_dsr is None else fmt(row.median_dsr, 'ratio')}, beat "
+        "buy-and-hold on "
         f"{row.beat} of {row.scored} symbols; holdout from {held.first}: beat it on {held.beat} of "
         f"{len(held.symbols)}. Data to {document['until']}."
         + ("" if good else " It does not beat buy-and-hold after costs.")

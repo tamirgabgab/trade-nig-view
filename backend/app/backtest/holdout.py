@@ -14,6 +14,7 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 
+from app.display import fmt
 from app.models.bars import IntArray
 
 from .engine import Trade
@@ -74,4 +75,4 @@ def pct(v: float) -> str:
     """A fraction as a percent (B4's warnings too); an infinite annual return in words."""
     if math.isinf(v):
         return "a ruin" if v < 0 else "beyond any number"
-    return f"{v:.1%}"
+    return fmt(v, "fraction")

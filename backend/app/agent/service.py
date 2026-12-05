@@ -44,6 +44,7 @@ from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.runs import TooFewBarsError
 from app.data.providers.base import ProviderError
 from app.data.trading_calendar import nyse_hours
+from app.display import fmt
 from app.errors import ChartLabError
 from app.models.bars import Interval
 from app.storage.documents import SCHEMA_VERSION, DocumentStore
@@ -96,8 +97,12 @@ def describe(row: JournalRow) -> str:
         long = row.side == 1
         verb = ("bought" if long else "sold short") if row.action == "entry" else None
         verb = verb or ("sold" if long else "bought back")
-        units = f"{row.units:g} " if row.units else ""
-        return f"{verb} {units}{symbol} at {row.price:.2f}{reason}"
+        units = (
+            f"{fmt(row.units, 'count' if row.units == int(row.units) else 'number')} "
+            if row.units
+            else ""
+        )
+        return f"{verb} {units}{symbol} at {fmt(row.price, 'price')}{reason}"
     side = {1: "buy", -1: "sell short", 0: "close"}.get(row.side or 0, "")
     what = {
         "open": side,
@@ -107,7 +112,9 @@ def describe(row: JournalRow) -> str:
         "expire": "the order expired on",
     }.get(row.action or "", row.action or "")
     order = (row.detail or {}).get("order")
-    priced = f" by a {order} at {row.price:.2f}" if order and row.price is not None else ""
+    priced = (
+        f" by a {order} at {fmt(row.price, 'price')}" if order and row.price is not None else ""
+    )
     when = " at the next open" if row.action in ("open", "close", "reverse") and not priced else ""
     return f"{what} {symbol}{priced}{when}{reason}"
 
@@ -449,12 +456,15 @@ def _stop_note(agent_id: str, name: str, profile: ProfileId, row: JournalRow) ->
     if row.kind == "kill":
         down = float(cast(float, detail.get("drawdown_pct", 0.0)))
         body = (
-            f"Down {-down:.1f}% from its peak: it sells everything at the next open and stops "
-            "for good. Reset starts a new account."
+            f"Down {fmt(-down, 'percent')} from its peak: it sells everything at the next open and "
+            "stops for good. Reset starts a new account."
         )
         return _note("account", f"{name}: kill switch", body, profile, agent_id)
     change = float(cast(float, detail.get("change_pct", 0.0)))
-    body = f"Down {-change:.1f}% since the last session's close: no new entry until the next."
+    body = (
+        f"Down {fmt(-change, 'percent')} since the last session's close: no new entry until "
+        "the next."
+    )
     return _note("account", f"{name}: daily loss stop", body, profile, agent_id)
 
 

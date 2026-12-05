@@ -22,6 +22,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.display import fmt
+
 from .prompt import rules
 from .translate import DraftRules
 from .why import PLACEHOLDER, Fact
@@ -88,12 +90,10 @@ def shown(key: str, value: Fact) -> str:
     if isinstance(value, str):
         return value
     if key.endswith("_pct"):
-        return f"{value:+.1f} %" if "return" in key or "net" in key else f"{value:.1f} %"
+        return fmt(value, "percent", signed="return" in key or "net" in key)
     if key.endswith("_bps"):
-        return f"{value:.1f} bps"
-    if value == int(value):
-        return str(int(value))
-    return f"{value:.2f}"
+        return fmt(value, "bps")
+    return fmt(value, "count" if value == int(value) else "number")
 
 
 def render(text: str, facts: Mapping[str, Fact]) -> str:

@@ -40,6 +40,7 @@ from app.api.withdraw import (
 )
 from app.data.bar_service import BarService
 from app.data.universe import Universe
+from app.display import fmt
 from app.macro.service import MacroService
 from app.models.bars import FloatArray, IntArray
 from app.planner import risk
@@ -364,17 +365,20 @@ def _pooled[R: ManyRequest](
     share = min(max(held.cost_share, 0.0), 1.0)
     changed = {"plan": None, "capital": value, "cost_share_pct": 100 * share}
     notes = [
-        f"Every start and world uses what the plan accumulated ({value:,.0f}) as one capital at "
-        f"its overall cost share ({100 * share:.0f} %), not lot by lot"
+        "Every start and world uses what the plan accumulated "
+        f"({fmt(value, 'money', currency='₪')}) as one capital at its overall cost share "
+        f"({fmt(share, 'fraction')}), not lot by lot"
     ]
     if held.carried > 0:
         notes.append(
-            f"The plan carries a loss of {held.carried:,.0f} from its years of tax: one pooled "
+            f"The plan carries a loss of {fmt(held.carried, 'money', currency='₪')} from its "
+            "years of tax: one pooled "
             "capital does not carry it into the starts and the worlds"
         )
     if share != held.cost_share:
         notes.append(
-            f"The plan's cost is {100 * held.cost_share:.0f} % of its value: one pooled capital "
+            f"The plan's cost is {fmt(held.cost_share, 'fraction')} of its value: one pooled "
+            "capital "
             "cannot carry a loss, so the starts and the worlds tax every gain from the first day"
         )
     return body.model_copy(update={**changed, "market": market}), notes, held.ran.first

@@ -53,6 +53,7 @@ from app.api.withdraw_study import (
 )
 from app.data.bar_service import BarService
 from app.data.universe import Universe
+from app.display import fmt
 from app.macro.service import MacroService
 from app.models.bars import FloatArray, IntArray
 from app.planner.data import Macro, MacroMemo, cpi_path
@@ -506,7 +507,7 @@ def _drawn(
             history_lasts = float(np.count_nonzero(lasting & alone) / np.count_nonzero(alone))
             note += (
                 f" Over the {int(np.count_nonzero(alone))} starts of history alone, the money "
-                f"lasts in {100 * history_lasts:.0f} %."
+                f"lasts in {fmt(history_lasts, 'fraction')}."
             )
     elif ran.readings[0] == "spliced":
         note = (
@@ -590,7 +591,8 @@ def _finish(
     if seconds > SLOW:
         what = "worlds" if shifts is None else "starts"
         warnings.append(
-            f"This run took {seconds:.0f} s: {count} {what} x {len(retired.runs)} alternatives x "
+            f"This run took {fmt(seconds, 'count')} s: {count} {what} x {len(retired.runs)} "
+            "alternatives x "
             "both phases"
         )
     entered = retired.runs[0]

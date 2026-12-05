@@ -158,7 +158,7 @@ def test_starts_past_the_data_draw_their_later_months(client: TestClient) -> Non
         "history_count": len(alone),
         "note": f"{past} of {len(runs)} starts run past 10/2026; their later months are drawn "
         f"from {SPAN} by block bootstrap. Over the "
-        f"{len(alone)} starts of history alone, the money lasts in {100 * lasts:.0f} %.",
+        f"{len(alone)} starts of history alone, the money lasts in {100 * lasts:.2f}%.",
     }
 
 

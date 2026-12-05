@@ -294,8 +294,8 @@ def test_the_warnings_from_the_numbers() -> None:
     plain = sweep_warnings(9, 0.99, 9, 0.2, 1.0, 0.9)
     assert plain == ["All 9 points ran on the same bars, none held out: run a walk-forward."]
     worst = sweep_warnings(9, 0.4, 30, 0.8, 1.0, 0.3)
-    assert "Deflated Sharpe is 40.0% after 30 trials" in worst[1]
-    assert worst[2].startswith("PBO 80.0%")
+    assert "Deflated Sharpe is 40.00% after 30 trials" in worst[1]
+    assert worst[2].startswith("PBO 80.00%")
     assert "a peak, not a plateau" in worst[3]
     assert walk_warnings(_m(cagr=0.1), _m(cagr=0.05), 0.8, 0.97, 10, 10) == []
     text = walk_warnings(_m(cagr=0.01), _m(cagr=0.05), 0.2, 0.5, 10, 2)

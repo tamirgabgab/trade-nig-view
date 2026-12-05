@@ -76,6 +76,7 @@ from app.data.providers.alpaca import AlpacaProvider, serves
 from app.data.providers.base import ProviderError
 from app.data.seconds import Trades, flags
 from app.data.sessions import daily_factor_per_session
+from app.display import fmt
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval
 from app.models.symbols import SymbolInfo
 
@@ -435,7 +436,11 @@ def reason_of(what: What, j: JournalRow | None, f: JournalRow | None, ev: Eviden
     if what == "late":
         assert j is not None  # noqa: S101 - a late pair has both
         minutes = (datetime.fromisoformat(j.wall).timestamp() - next_open(j.known_at or 0)) / 60
-        return "late", row.bar_time, f"Written {minutes:.0f} min after the open it was for"
+        return (
+            "late",
+            row.bar_time,
+            f"Written {fmt(minutes, 'count')} min after the open it was for",
+        )
     sleeve = ev.sleeves.get((row.strategy or "", row.symbol or "", row.interval or ""))
     t = row.bar_time or 0
     run = ev.deciding(j, f)
@@ -491,7 +496,11 @@ def _corporate(
         and abs(f.price / j.price / k - 1) > FACTOR
     ):
         return None
-    return "corporate_action", time, f"The bar was rescaled by {k:.6f} since the run read it"
+    return (
+        "corporate_action",
+        time,
+        f"The bar was rescaled by {fmt(k, 'ratio')} since the run read it",
+    )
 
 
 def _halt(sleeve: SleeveRun | None, t: int) -> Found | None:
@@ -536,8 +545,9 @@ def _revised(sleeve: SleeveRun | None, window: dict[int, SeenBar]) -> Found | No
             return (
                 "revised",
                 time,
-                f"Read provisional: close {b.close:.4f}, volume {b.volume:,.0f}; final: close "
-                f"{final[3]:.4f}, volume {final[4]:,.0f}",
+                f"Read provisional: close {fmt(b.close, 'price')}, "
+                f"volume {fmt(b.volume, 'count')}; final: close "
+                f"{fmt(final[3], 'price')}, volume {fmt(final[4], 'count')}",
             )
     return None
 

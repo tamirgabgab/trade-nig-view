@@ -139,7 +139,7 @@ def test_scenarios_that_cannot_run_say_why(client: TestClient) -> None:
     assert any("times of day" in note for note in notes)
     apart = {**MARKET, "deposits": [{"date": "2012-01-20", "amount": 50_000}]}
     notes = post(client, "run", y={"market": apart})["warnings"]
-    assert any("50,000 more than the larger plan alone" in note for note in notes)
+    assert any("50,000.00 more than the larger plan alone" in note for note in notes)
 
 
 def test_what_a_run_leaves_out_is_said(client: TestClient) -> None:

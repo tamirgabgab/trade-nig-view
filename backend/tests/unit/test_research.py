@@ -283,16 +283,16 @@ def test_the_summary_says_the_numbers_in_the_past_tense() -> None:
         summary="",
     )
     text = rs.summary(result, 0.05)
-    assert "net annual return 4.2% (50.0% in all) against 7.2% for buy-and-hold" in text
+    assert "net annual return 4.20% (50.00% in all) against 7.20% for buy-and-hold" in text
     assert "made money in 1 of 2 calendar years and beat buy-and-hold in 1" in text
-    assert "stayed profitable up to 0.2% a fill" in text
+    assert "stayed profitable up to 0.20% a fill" in text
     assert "3 variations were tried" in text
-    assert "2 did better than this one; their median total return was 60.0%" in text
+    assert "2 did better than this one; their median total return was 60.00%" in text
     assert "beat buy-and-hold on 1 of 1 other symbols (1 skipped: see the table)" in text
-    assert "By the regime when entering: trend 1 trade, 2.0% a trade." in text
-    assert "terciles of the bars traded) when entering: high 2 trades, -1.0% a trade." in text
+    assert "By the regime when entering: trend 1 trade, 2.00% a trade." in text
+    assert "terciles of the bars traded) when entering: high 2 trades, \u22121.00% a trade." in text
     assert "the Evaluate section tests the rules walk-forward" in text
-    assert "beat 90% of 10 shuffled copies of AAPL" in text
+    assert "beat 90.00% of 10 shuffled copies of AAPL" in text
     assert "will" not in text.split()  # no promise
     assert "net of 0.05% a fill and the run's other costs:" in rs.summary(result, 0.05, others=True)
     lost = result.model_copy(update={"break_even_cost_pct": 0.0})

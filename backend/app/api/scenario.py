@@ -28,6 +28,7 @@ from app.api.planner import (
 )
 from app.data.bar_service import BarService
 from app.data.universe import Universe
+from app.display import fmt
 from app.errors import DataUnavailableError
 from app.macro.service import MacroService
 from app.planner import explain, study
@@ -467,7 +468,8 @@ def _run(
     if gap > GAP_SHARE * spent:
         warnings.append(
             "The options spend on different dates: each is topped up to the larger spending of "
-            f"every date, so both put in {gap:,.0f} more than the larger plan alone"
+            f"every date, so both put in {fmt(gap, 'money', currency='₪')} more than the larger "
+            "plan alone"
         )
     if mixes_differ(spec):
         warnings.append(

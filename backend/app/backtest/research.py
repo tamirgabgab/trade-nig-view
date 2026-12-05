@@ -36,6 +36,7 @@ from pydantic import BaseModel, Field
 
 from app.analysis.conditions import Condition
 from app.analysis.regime import LABELS, Label
+from app.display import fmt
 from app.indicators.catalog import get_spec
 from app.indicators.registry import ParamSpec, ParamValue, resolve_params, resolve_values
 from app.models.bars import FloatArray, IntArray
@@ -473,7 +474,7 @@ def _steps_text() -> str:
 
 
 def _pct(x: float | None) -> str:
-    return "n/a" if x is None else f"{x * 100:.1f}%"
+    return "n/a" if x is None else fmt(x, "fraction")
 
 
 def summary(r: ResearchResult, cost_pct: float, others: bool = False) -> str:
@@ -496,7 +497,8 @@ def summary(r: ResearchResult, cost_pct: float, others: bool = False) -> str:
         )
     top = r.costs[-1].cost_pct if r.costs else cost_pct
     if r.break_even_cost_pct is None:
-        out.append(f"It stayed profitable up to {top:g}% a fill, the highest cost tried.")
+        highest = fmt(top, "percent")
+        out.append(f"It stayed profitable up to {highest} a fill, the highest cost tried.")
     elif r.break_even_cost_pct == 0:  # the sweep moves only the commission (V1a-10)
         out.append(
             "It was not profitable even without commission (the other costs kept)."
@@ -504,7 +506,7 @@ def summary(r: ResearchResult, cost_pct: float, others: bool = False) -> str:
             else "It was not profitable even without costs."
         )
     else:
-        out.append(f"Its profit was gone at about {r.break_even_cost_pct:.3f}% a fill.")
+        out.append(f"Its profit was gone at about {fmt(r.break_even_cost_pct, 'percent')} a fill.")
     if r.variations:
         returns = [v.total_return for v in r.variations]
         better = sum(x > s.total_return for x in returns)
@@ -541,7 +543,8 @@ def summary(r: ResearchResult, cost_pct: float, others: bool = False) -> str:
             out.append(f"By {by} when entering: " + "; ".join(parts) + ".")
     if r.luck is not None:
         out.append(
-            f"Its total return beat {r.luck.better_than * 100:.0f}% of {r.luck.copies} shuffled "
+            f"Its total return beat {fmt(r.luck.better_than, 'fraction')} of {r.luck.copies} "
+            "shuffled "
             f"copies of {r.symbol} (the days it traded in another order, {r.luck.block_days}-day "
             "blocks)."
         )
