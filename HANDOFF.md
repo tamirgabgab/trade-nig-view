@@ -461,6 +461,7 @@
   - ‏backend: האזורים שהשתנו (‏indicators, ‏planner, ‏api, ‏golden, ‏property) עוברים (‏1279 בדיקות); ‏ruff ו-pyright נקיים אחרי המיזוג; הסוויטה המלאה (ה-registry משותף) רצה ב-CI;
   - ‏E2E: ‏`equity-compare.spec.ts`, ‏`guide-coverage.spec.ts` וצעד ה-guideWalk עוברים.
 - **מיזוג:** ‏`origin/main` (‏UX6 ו-UX7) מוזג לפני ה-push. הקונפליקט ב-`uiStore.ts` נפתר (שני הצדדים נשמרו). ‏UX6/UX7 לקחו את ADR 0108 ואת צעדי הדמו 190 עד 202, ולכן ה-ADR של ES3a הוא **0109** (הנושא של הקומיט `5a285e8` עדיין אומר 0108), וצעדי הדמו שלו הם 203 עד 215. ‏AG7, הסשן הישן ביותר, עבר ל-`docs/history/handoff-log.md`.
+- **‏CI:** הריצה הראשונה של ה-E2E על ubuntu נכשלה בשני מקומות. ‏`indicators.spec.ts` ציפה ל-42 אינדיקטורים, ועכשיו יש 43. ב-`a11y.spec.ts` הכפתורים של הפאנל היו `<button>` רגיל עם ניגודיות חלשה, ועכשיו הם הרכיב `Button` של UX3. הצילום `equity-compare.png` צולם מחדש.
 - **הבא:** ‏ES3b (אותה השוואה על עד 50 טיקרים).
 
 ### 2026-12-05 — ‏UX6 (מילים וזרימות) ו-UX7 (ה-Planner), ‏ADR 0108

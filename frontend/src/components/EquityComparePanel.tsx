@@ -15,6 +15,7 @@ import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useEquityStore, yearSalary } from '../store/equityStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { Button } from './Button.tsx';
 import { DateField } from './DateField.tsx';
 import { EmptyState } from './EmptyState.tsx';
 import { format } from './formatNumber.ts';
@@ -53,34 +54,36 @@ export function EquityComparePanel() {
       {picking ? (
         <p className={styles.summary} role="status">
           Click a bar to set the purchase day (Esc cancels).{' '}
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => {
               setPicking(false);
             }}
           >
             Cancel
-          </button>
+          </Button>
         </p>
       ) : (
-        <button
-          type="button"
+        <Button
+          size="sm"
           onClick={() => {
             setPicking(true);
           }}
         >
           <Crosshair size={14} aria-hidden="true" /> Pick on chart
-        </button>
+        </Button>
       )}{' '}
       {!picking && time !== null && (
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={() => {
             set(null);
           }}
         >
           Clear
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -204,8 +207,8 @@ export function EquityComparePanel() {
         {source('rsu_source', 'RSU source')}
         {pct('capital_rate', 'Capital tax %', 'Capital tax')}
         {pct('marginal_rate', 'Marginal tax %', 'Marginal tax')}
-        <button
-          type="button"
+        <Button
+          size="sm"
           disabled={salary <= 0}
           title={salary <= 0 ? 'Set a salary in Planner › Equity first' : undefined}
           onClick={() => {
@@ -213,7 +216,7 @@ export function EquityComparePanel() {
           }}
         >
           From my salary
-        </button>
+        </Button>
         {salaryError !== null && (
           <p className={styles.note} role="alert">
             {salaryError}
@@ -302,8 +305,8 @@ export function EquityComparePanel() {
         {check('show_regular', 'Regular line')}
         {check('show_espp', 'ESPP line')}
         {check('show_rsu', 'RSU line')}
-        <button
-          type="button"
+        <Button
+          size="sm"
           disabled={spec === undefined}
           onClick={() => {
             if (spec === undefined) return;
@@ -317,7 +320,7 @@ export function EquityComparePanel() {
           }}
         >
           Add to chart
-        </button>
+        </Button>
       </div>
       <EquityCard
         result={compare.data ?? null}
