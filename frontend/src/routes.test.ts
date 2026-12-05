@@ -86,12 +86,12 @@ describe('the router (UX9)', () => {
   it('shows the place Back goes to, and makes an unknown address its own', async () => {
     window.history.replaceState(null, '', '#/chart');
     stop = startRouter();
-    await popTo('#/planner/withdraw', { key: 1, depth: 0 });
+    await popTo('#/planner/withdraw', { key: 1, open: [] });
     expect(useUiStore.getState()).toMatchObject({
       view: 'planner',
       pageTabs: { planner: 'withdraw' },
     });
-    await popTo('#/planner/nowhere', { key: 2, depth: 0 });
+    await popTo('#/planner/nowhere', { key: 2, open: [] });
     expect(window.location.hash).toBe('#/planner/withdraw');
   });
 
@@ -101,9 +101,13 @@ describe('the router (UX9)', () => {
     const close = vi.fn();
     const push = vi.spyOn(window.history, 'pushState');
     openOverlay(close);
-    expect(push).toHaveBeenCalledWith(expect.objectContaining({ depth: 1 }), '', '#/chart');
+    expect(push).toHaveBeenCalledWith(
+      expect.objectContaining({ open: [expect.any(Number)] }),
+      '',
+      '#/chart',
+    );
     // Back to the place under it: the overlay closes, the view stays.
-    await popTo('#/chart', { key: 0, depth: 0 });
+    await popTo('#/chart', { key: 0, open: [] });
     expect(close).toHaveBeenCalledTimes(1);
     expect(useUiStore.getState().view).toBe('chart');
 
@@ -116,5 +120,39 @@ describe('the router (UX9)', () => {
     expect(window.location.hash).toBe('#/chart');
     window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
     expect(window.location.hash).toBe('#/markets');
+  });
+
+  it('closes on one Back an overlay over a place pushed while another was still closing', async () => {
+    window.history.replaceState(null, '', '#/chart');
+    stop = startRouter();
+    // The palette moves to the planner, then closes (its overlay goes with its exit).
+    const palette = vi.fn();
+    const releasePalette = openOverlay(palette);
+    useUiStore.getState().setView('planner');
+    const placed: unknown = window.history.state;
+    vi.spyOn(window.history, 'back').mockImplementation(() => undefined);
+    releasePalette();
+    const settings = vi.fn();
+    openOverlay(settings);
+    await popTo('#/planner/market', placed);
+    expect(settings).toHaveBeenCalledTimes(1);
+    expect(palette).not.toHaveBeenCalled();
+  });
+
+  it('keeps a profile picked under an overlay when Back closes it', async () => {
+    window.history.replaceState(null, '', '#/agents/accounts/position');
+    stop = startRouter();
+    const under: unknown = window.history.state;
+    openOverlay(vi.fn());
+    useProfileStore.getState().setProfile('swing');
+    await popTo('#/agents/accounts/position', under);
+    expect(useProfileStore.getState().profile).toBe('swing');
+    expect(window.location.hash).toBe('#/agents/accounts/swing');
+  });
+
+  it('starts a reload on a fresh place, not on the overlay it left', () => {
+    window.history.replaceState({ key: 1, open: [1] }, '', '#/chart');
+    stop = startRouter();
+    expect(window.history.state).toMatchObject({ open: [] });
   });
 });

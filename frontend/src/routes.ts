@@ -3,12 +3,14 @@ import { useProfileStore } from './store/profileStore.ts';
 import { useUiStore, VIEW_ORDER, type View } from './store/uiStore.ts';
 
 /**
- * Hash routes (UX9, ADR 0111): `#/<view>[/<tab>[/<profile>]]`, e.g. `#/agents/accounts/long_term`.
+ * Hash routes (UX9, ADR 0112): `#/<view>[/<tab>[/<profile>]]`, e.g. `#/agents/accounts/long_term`.
  * The address names the view, its page's tab and, in Agents' profile tabs, the shared profile;
  * the chart's symbol and side panel are not in it (the layout and `uiStore` keep them). A view or
  * a tab pushes a history entry, a profile replaces it. On load the address wins over the kept
  * state. A modal dialog or an Agents side panel adds an entry of its own (`useBackCloses`), so
- * the first Back closes it and stays in place.
+ * the first Back closes it and stays in place. Each entry lists the overlays open at it: Back
+ * closes those its entry does not list (an overlay still closing when a view was pushed, the
+ * palette's, does not make the next one need two Backs).
  */
 
 /** Each page's tabs: the id the code uses, and the name on screen (its slug in the address). */
@@ -105,8 +107,8 @@ function current(): Route {
 
 interface Entry {
   key: number;
-  /** Overlays open under this entry (0: a place). */
-  depth: number;
+  /** The overlays open at this entry (none: a place). */
+  open: number[];
 }
 interface Overlay {
   key: number;
@@ -115,11 +117,14 @@ interface Overlay {
   pushed: boolean;
 }
 
-let seq = 0;
+/** Unique across reloads: an entry left by an earlier load never takes a new overlay's key. */
+let seq = Date.now();
 /** The open overlays, the newest last. */
 const overlays: Overlay[] = [];
 /** A Back of ours is on its way: history writes wait for its popstate. */
 let backing = false;
+/** Our Back's popstate came after the fallback had let the writes go: it is still ours. */
+let late = false;
 let waiting: (() => void)[] = [];
 let backTimer: number | undefined;
 /** Applying an address to the stores: their change is not written back. */
@@ -130,10 +135,11 @@ let linkedProfile = false;
 
 const entry = (): Entry | null => {
   const state: unknown = window.history.state;
-  return typeof state === 'object' && state !== null && 'key' in state && 'depth' in state
+  return typeof state === 'object' && state !== null && 'key' in state && 'open' in state
     ? (state as Entry)
     : null;
 };
+const openKeys = () => overlays.map((o) => o.key);
 
 function later(write: () => void) {
   if (backing) waiting.push(write);
@@ -144,7 +150,10 @@ function back() {
   backing = true;
   window.history.back();
   // A browser that never answers (a test's DOM) does not hold the writes forever.
-  backTimer = window.setTimeout(settle, 500);
+  backTimer = window.setTimeout(() => {
+    late = true;
+    settle();
+  }, 2000);
 }
 
 function settle() {
@@ -166,7 +175,7 @@ function write() {
     if (was !== null && now !== null && was.view === now.view && was.tab === now.tab) {
       window.history.replaceState(window.history.state, '', next);
     } else {
-      window.history.pushState({ key: ++seq, depth: overlays.length } satisfies Entry, '', next);
+      window.history.pushState({ key: ++seq, open: openKeys() } satisfies Entry, '', next);
     }
   });
 }
@@ -190,14 +199,28 @@ function apply(hash: string) {
   if (own !== window.location.hash) window.history.replaceState(window.history.state, '', own);
 }
 
+/** The address of the entry Back landed on follows the stores (a profile picked meanwhile). */
+function own() {
+  const next = formatRoute(current());
+  if (next !== window.location.hash) window.history.replaceState(window.history.state, '', next);
+}
+
 function onPop() {
-  if (backing) {
+  if (backing || late) {
+    late = false;
     settle();
+    later(own);
     return;
   }
-  // Back past an overlay's entry closes it (the newest first), and nothing else moves.
-  const depth = entry()?.depth ?? 0;
-  while (overlays.length > depth) overlays.pop()?.close();
+  // Back past an overlay's entry closes it (the newest first) and stays in place.
+  const open = entry()?.open ?? [];
+  const closing = overlays.filter((o) => !open.includes(o.key)).reverse();
+  if (closing.length > 0) {
+    for (const o of closing) overlays.splice(overlays.indexOf(o), 1);
+    for (const o of closing) o.close();
+    own();
+    return;
+  }
   apply(window.location.hash);
 }
 
@@ -211,9 +234,8 @@ export function takeLinkedProfile(): boolean {
 /** Start following the address (once, from the shell); returns the stop. */
 export function startRouter(): () => void {
   started = true;
-  if (entry() === null) {
-    window.history.replaceState({ key: ++seq, depth: 0 } satisfies Entry, '', window.location.hash);
-  }
+  // A reload over an overlay's entry: no overlay is open now.
+  window.history.replaceState({ key: ++seq, open: [] } satisfies Entry, '', window.location.hash);
   if (window.location.hash === '') {
     window.history.replaceState(window.history.state, '', formatRoute(current()));
   } else {
@@ -227,6 +249,8 @@ export function startRouter(): () => void {
     overlays.length = 0;
     waiting = [];
     backing = false;
+    late = false;
+    window.clearTimeout(backTimer);
     stopUi();
     stopProfile();
     window.removeEventListener('popstate', onPop);
@@ -245,7 +269,7 @@ export function openOverlay(close: () => void): () => void {
   later(() => {
     if (!overlays.includes(overlay)) return;
     overlay.pushed = true;
-    const state: Entry = { key: overlay.key, depth: overlays.indexOf(overlay) + 1 };
+    const state: Entry = { key: overlay.key, open: openKeys() };
     window.history.pushState(state, '', window.location.hash);
   });
   return () => {
