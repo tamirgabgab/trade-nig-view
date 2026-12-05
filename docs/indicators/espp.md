@@ -1,6 +1,6 @@
 # ESPP
 
-> **Not verified.** Written in full in ES6 (ADR 0117); every rule it explains is from secondary sources only and is
+> **Not verified.** Written in full in ES6 (ADR 0118); every rule it explains is from secondary sources only and is
 > `verified=False` until ES7 checks it against the primary sources. A model to start from, not tax advice.
 
 ## What it answers

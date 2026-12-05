@@ -108,7 +108,7 @@ PLANNER_PAGES: set[str] = {
     "backtest-vs-live",
     "risk-limits",
     "meta-labeling",
-    # Phase ES, the employee's equity (ES1 and ES6, ADRs 0106 and 0117).
+    # Phase ES, the employee's equity (ES1 and ES6, ADRs 0106 and 0118).
     "income-tax",
     "espp",
     "rsu",

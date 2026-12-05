@@ -75,7 +75,7 @@ CONCEPT_PAGES: dict[str, str] = {
     "retirement": "Retirement in two phases",
     # The real rate and what was known when (M2's charts, M7).
     "real-rate": "The real rate, and what was known when",
-    # The employee's equity (Phase ES: ES1, ADR 0106; ES6, ADR 0117).
+    # The employee's equity (Phase ES: ES1, ADR 0106; ES6, ADR 0118).
     "income-tax": "Income tax",
     "espp": "ESPP",
     "rsu": "RSU",

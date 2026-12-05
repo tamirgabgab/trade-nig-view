@@ -1,6 +1,6 @@
 # Section 102
 
-> **Not verified.** Written in full in ES6 (ADR 0117). Every rule here is from secondary sources only (tax
+> **Not verified.** Written in full in ES6 (ADR 0118). Every rule here is from secondary sources only (tax
 > advisers' and lawyers' guides, calculators and the press), found in a search on 2026-12-04 whose pages could not be
 > opened, and is `verified=False` until ES7 checks it against the Income Tax Ordinance, the Tax Authority's circulars
 > and rulings and the National Insurance rulings. A model to start from, not tax advice.

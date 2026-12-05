@@ -448,11 +448,11 @@
 238. ‏[ES0–ES6] בכל מסכי ה-Equity, כל מספר מוצג עם 2 ספרות אחרי הנקודה לכל היותר, ו-Not verified מופיע ליד כל מספר מס.
 
 **מקור הקו ואינדיקטור Price (בקשה מתוך UX11, ‏ADR 0117)**
-285. ‏[SRC] ‏AAPL ב-1D, נרות. תפריט **Chart type**: מתחת לסוגי הגרף, אחרי קו מפריד, יש ארבעה פריטים, ‏Source: Open, ‏High, ‏Low ו-Close, ואף אחד מהם לא מסומן (נרות מציגים את כל השדות). ללחוץ על **Source: High**: הגרף עובר ל-Line, והקו עובר דרך ה-high של כל נר.
-286. ‏[SRC] ‏Compare (סמל ה-+) → MSFT: גם הקו של MSFT עובר דרך ה-highs שלו. בשורת ה-MSFT מתחת ל-legend, המספר הוא ה-high של הנר שמתחת לסמן, לא ה-close. ‏Chart type → **Area**: אותו מקור, עם מילוי. ‏Chart type → **Candles**: קו ה-MSFT חוזר ל-close.
-287. ‏[SRC] לבחור Line עם Source: Low, ולרענן (F5): הגרף נשאר Line של ה-lows. לשמור layout (Ctrl+S), לעבור ל-Candles, ולפתוח שוב את ה-layout: חוזר Line של ה-lows. בגריד 1x2, לכל גרף מקור משלו.
-288. ‏[SRC] ‏Indicators → לחפש **Price** (בקבוצה Structure): להוסיף אותו פעמיים, פעם עם Source = High ופעם עם Source = Low. שני קווים מעל הנרות, ה-high וה-low של כל נר, מהנר הראשון ובלי warm-up. בהגדרות שלו יש גם hl2, ‏hlc3, ‏ohlc4 ו-hlcc4.
-289. ‏[SRC] ‏Learn pages → **Price**: הנוסחה, הטבלה, ההגדרות, ‏How to read it ו-Exercise. במדריך: ‏Guide → Chart, הסעיף "Chart type" עם פריטי ה-Source, ו-Guide → Indicators and analysis, ‏Price ברשימת Structure.
+239. ‏[SRC] ‏AAPL ב-1D, נרות. תפריט **Chart type**: מתחת לסוגי הגרף, אחרי קו מפריד, יש ארבעה פריטים, ‏Source: Open, ‏High, ‏Low ו-Close, ואף אחד מהם לא מסומן (נרות מציגים את כל השדות). ללחוץ על **Source: High**: הגרף עובר ל-Line, והקו עובר דרך ה-high של כל נר.
+240. ‏[SRC] ‏Compare (סמל ה-+) → MSFT: גם הקו של MSFT עובר דרך ה-highs שלו. בשורת ה-MSFT מתחת ל-legend, המספר הוא ה-high של הנר שמתחת לסמן, לא ה-close. ‏Chart type → **Area**: אותו מקור, עם מילוי. ‏Chart type → **Candles**: קו ה-MSFT חוזר ל-close.
+241. ‏[SRC] לבחור Line עם Source: Low, ולרענן (F5): הגרף נשאר Line של ה-lows. לשמור layout (Ctrl+S), לעבור ל-Candles, ולפתוח שוב את ה-layout: חוזר Line של ה-lows. בגריד 1x2, לכל גרף מקור משלו.
+242. ‏[SRC] ‏Indicators → לחפש **Price** (בקבוצה Structure): להוסיף אותו פעמיים, פעם עם Source = High ופעם עם Source = Low. שני קווים מעל הנרות, ה-high וה-low של כל נר, מהנר הראשון ובלי warm-up. בהגדרות שלו יש גם hl2, ‏hlc3, ‏ohlc4 ו-hlcc4.
+243. ‏[SRC] ‏Learn pages → **Price**: הנוסחה, הטבלה, ההגדרות, ‏How to read it ו-Exercise. במדריך: ‏Guide → Chart, הסעיף "Chart type" עם פריטי ה-Source, ו-Guide → Indicators and analysis, ‏Price ברשימת Structure.
 
 ## כללים קבועים
 הכללים עצמם (שפה, ‏Git ומיזוג `origin/main` לפני push, ה-pipeline אחרי מימוש, סוף סבב ובדיקת ה-CI, ‏Smart App Control, נתונים, ‏Alpaca) נמצאים ב-`CLAUDE.md`, ולא חוזרים כאן (‏V8-8). כאן רק מה שאין שם:
