@@ -263,11 +263,12 @@ test('planner: a rate and inflation scenario in every tab, and Compare with and 
   await compare.getByRole('button', { name: 'Compare', exact: true }).click();
   const effect = compare.getByRole('region', {
     name: 'With and without the rate path',
+    exact: true,
   });
-  const table = effect.getByRole('table', { name: 'With and without the rate path' });
+  const table = effect.getByRole('table', { name: 'Results with and without the rate path' });
   await expect(table.getByRole('row')).toHaveCount(5);
   await expect(
-    effect.getByText(/^Without the scenario: assumed inflation of 2.5% a year/),
+    effect.getByText(/^Without the rate path: assumed inflation of 2.5% a year/),
   ).toBeVisible();
   await expect(
     effect.getByRole('img', {

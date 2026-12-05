@@ -242,6 +242,7 @@ test('planner', async ({ page }) => {
   await planner.getByRole('button', { name: 'Compare', exact: true }).click();
   const effect = planner.getByRole('region', {
     name: 'With and without the rate path',
+    exact: true,
   });
   await effect
     .getByRole('img', { name: /^CPI, 100 on the first day/ })

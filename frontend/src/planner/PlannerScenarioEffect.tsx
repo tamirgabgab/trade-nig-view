@@ -37,16 +37,16 @@ export function PlannerScenarioEffect({
         With and without the rate path
       </h2>
       <PlannerTable
-        label="With and without the rate path"
+        label="Results with and without the rate path"
         columns={[
           ['Result', (row: Row) => row[0]],
-          ['With the scenario', (row: Row) => shekels(row[1])],
-          ['Without the scenario', (row: Row) => shekels(row[2])],
+          ['With the rate path', (row: Row) => shekels(row[1])],
+          ['Without it', (row: Row) => shekels(row[2])],
         ]}
         rows={rows}
       />
       <p className={styles.note}>
-        Without the scenario: {without}, and each apartment’s own Bank of Israel rate. Real values
+        Without the rate path: {without}, and each apartment’s own Bank of Israel rate. Real values
         are in shekels of the first day, each by its own index.
       </p>
       <PlannerRatesChart points={effect.path} series="rate" />

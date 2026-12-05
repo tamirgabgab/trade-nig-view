@@ -534,13 +534,15 @@ describe('PlannerCompare with a rate path', () => {
       expect(compare).toBeEnabled();
     });
     await user.click(compare);
-    const table = await screen.findByRole('table', { name: 'With and without the rate path' });
+    const table = await screen.findByRole('table', {
+      name: 'Results with and without the rate path',
+    });
     expect(sent).toEqual([{ steps: [{ month: 0, rate_pct: 4.5, inflation_pct: 2.5 }] }, null]);
     expect(within(table).getByText('Apartment minus market').closest('tr')).toHaveTextContent(
       'Apartment minus market−₪400,000.00−₪150,000.00',
     );
     expect(
-      screen.getByText(/^Without the scenario: assumed inflation of 2.5% a year/),
+      screen.getByText(/^Without the rate path: assumed inflation of 2.5% a year/),
     ).toBeVisible();
     expect(
       screen.getByRole('img', {
@@ -576,6 +578,8 @@ describe('PlannerCompare with a rate path', () => {
       'Without the rate path: The historical CPI is used from 1994 on',
     );
     expect(screen.getByRole('heading', { name: 'Breakeven rates' })).toBeVisible();
-    expect(screen.queryByRole('table', { name: 'With and without the rate path' })).toBeNull();
+    expect(
+      screen.queryByRole('table', { name: 'Results with and without the rate path' }),
+    ).toBeNull();
   });
 });
