@@ -172,6 +172,7 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
               summary={result.summary}
               end={result.path.at(-1)?.date}
               rate={result.usd_ils_last}
+              fxSource={result.fx_source}
             />
             <PlannerLearn page="xirr">Yearly return (XIRR)</PlannerLearn>
             {result.warnings.map((warning) => (

@@ -19,7 +19,13 @@ import styles from './SettingsDialog.module.css';
 
 const NAMES: Record<ProviderId, string> = { yahoo: 'Yahoo', alpaca: 'Alpaca', tiingo: 'Tiingo' };
 const QUOTES = QUOTE_SECONDS.map(String);
-const QUOTE_NAMES = Object.fromEntries(QUOTES.map((q) => [q, `${q} seconds`]));
+const QUOTE_NAMES = Object.fromEntries(
+  QUOTE_SECONDS.map((q) => [String(q), `${format(q, 'count')} seconds`]),
+);
+/** `.env`'s value in a field's unit: whole, at least the field's least. */
+const whole = (value: number, least: number) => Math.max(least, Math.round(value));
+/** A number of minutes or hours as `.env` gives it (it may hold a part of one). */
+const amount = (value: number) => format(value, Number.isInteger(value) ? 'count' : 'number');
 const FX_NAMES: Record<MarketData['fx_source'], string> = {
   boi: 'Bank of Israel (Yahoo after its last day)',
   yahoo: 'Yahoo (Bank of Israel before Yahoo’s first day)',
@@ -184,7 +190,7 @@ export function MarketDataSettings() {
           text="Other bars cached"
           unit="min"
           kind="count"
-          value={md.bars_cache_min ?? Math.round(s.defaults.refresh_s / 60)}
+          value={md.bars_cache_min ?? whole(s.defaults.refresh_s / 60, RANGES.bars_cache_min[0])}
           min={RANGES.bars_cache_min[0]}
           max={RANGES.bars_cache_min[1]}
           step={1}
@@ -199,7 +205,7 @@ export function MarketDataSettings() {
               set({ bars_cache_min: null });
             }}
           >
-            Use .env’s ({format(s.defaults.refresh_s / 60, 'number')} min)
+            Use .env’s ({amount(s.defaults.refresh_s / 60)} min)
           </Button>
         )}
         <NumberField
@@ -207,7 +213,7 @@ export function MarketDataSettings() {
           text="Bank of Israel series kept"
           unit="h"
           kind="count"
-          value={md.macro_hours ?? Math.round(s.defaults.macro_s / 3600)}
+          value={md.macro_hours ?? whole(s.defaults.macro_s / 3600, RANGES.macro_hours[0])}
           min={RANGES.macro_hours[0]}
           max={RANGES.macro_hours[1]}
           step={1}
@@ -222,7 +228,7 @@ export function MarketDataSettings() {
               set({ macro_hours: null });
             }}
           >
-            Use .env’s ({format(s.defaults.macro_s / 3600, 'number')} h)
+            Use .env’s ({amount(s.defaults.macro_s / 3600)} h)
           </Button>
         )}
         <NumberField
@@ -276,7 +282,8 @@ export function MarketDataSettings() {
             : `USD/ILS ${format(rate.rate, 'fx')} on ${formatDay(rate.day)} (${SOURCE_NAMES[rate.source]})`}
         </p>
         <p className={styles.hint}>
-          New plans and runs use it and record it; a saved plan keeps its own. Paper accounts and
+          A plan never edited follows it; a plan takes it on its first edit and keeps it (one saved
+          before keeps the source it had: Reset the plan to follow this). Paper accounts and
           Evaluation keep the Bank of Israel’s official rate.
         </p>
       </fieldset>

@@ -32,7 +32,25 @@ export const BACKUPS = {
   warning: null,
 };
 
+/** Settings › Market data and Storage's facts (DEF5): Alpaca's key set, Tiingo's not; never a
+ *  key, only whether it is there. */
+export const SETTINGS_STATUS = {
+  providers: [
+    { id: 'yahoo', key: 'none', command: null, active: true },
+    { id: 'alpaca', key: 'set', command: '.\\scripts\\alpaca-keys.ps1', active: false },
+    { id: 'tiingo', key: 'not set', command: 'Add TIINGO_API_KEY to .env', active: false },
+  ],
+  started_providers: ['yahoo'],
+  offline: false,
+  offline_forced: false,
+  defaults: { providers: ['yahoo'], refresh_s: 300, macro_s: 21_600, backup_dir: null },
+  sizes: { app_db: 2_500_000, bars_db: 480_000_000, backups: 12_000_000 },
+  usd_ils: { day: '2026-12-04', rate: 3.712, source: 'boi' },
+  can_undo_clear: false,
+};
+
 const DEFAULTS: Record<string, () => Route> = {
+  '/api/settings/status': () => ({ body: SETTINGS_STATUS }),
   '/api/watchlists': () => ({ body: defaultWatchlists() }),
   '/api/planner/scenarios': () => ({ body: { scenarios: [] } }),
   // Claude is off unless a test turns it on (the backend has no key).

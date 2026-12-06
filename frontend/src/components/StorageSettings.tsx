@@ -74,7 +74,18 @@ export function StorageSettings() {
     bars.clear().then(
       (done) => {
         showToast(`Cleared ${format(done.bars, 'count')} bars.`, () => {
-          void bars.undo();
+          bars.undo().then(
+            (back) => {
+              showToast(
+                back.bars > 0
+                  ? `Put ${format(back.bars, 'count')} bars back.`
+                  : 'Nothing to put back: ChartLab started again since the clear.',
+              );
+            },
+            (error: unknown) => {
+              setClearError(error instanceof Error ? error.message : String(error));
+            },
+          );
         });
       },
       (error: unknown) => {

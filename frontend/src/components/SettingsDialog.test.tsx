@@ -51,6 +51,21 @@ describe('SettingsDialog (DEF0)', () => {
     expect(screen.getByText('No setting matches “qwerty”.')).toBeInTheDocument();
   });
 
+  it('Market data and Storage: search finds them, Reset section puts them back (DEF5)', async () => {
+    stubApi({});
+    renderWithQuery(<SettingsDialog />);
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search settings' }), 'dollar');
+    await userEvent.click(screen.getByRole('button', { name: 'Dollar rate source · Market data' }));
+    fireEvent.change(await screen.findByLabelText('Dollar rate source'), {
+      target: { value: 'yahoo' },
+    });
+    expect(useSettingsStore.getState().marketData.fx_source).toBe('yahoo');
+    fireEvent.click(screen.getByRole('button', { name: 'Reset section' }));
+    expect(useSettingsStore.getState().marketData.fx_source).toBe('boi');
+    fireEvent.click(screen.getByRole('tab', { name: 'Storage' }));
+    expect(await screen.findByRole('button', { name: 'Clear the bars cache' })).toBeVisible();
+  });
+
   it('Reset section and Reset all put the app’s defaults back, with Undo; my defaults stay', () => {
     useThemeStore.getState().setTheme('paper');
     useSettingsStore.getState().set({ volume: false });

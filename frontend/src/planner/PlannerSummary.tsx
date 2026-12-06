@@ -2,7 +2,7 @@ import type { MarketSummary } from '../api/planner.ts';
 import { formatDay } from '../components/calendar.ts';
 import type { PlannerCard } from './PlannerCards.tsx';
 import { PlannerHeadline } from './PlannerHeadline.tsx';
-import { cardShekels, percent, shekels } from './plannerFormat.ts';
+import { cardShekels, fxSourceNote, percent, shekels } from './plannerFormat.ts';
 
 /** The totals of a run: what went in, what it is worth, and what is left after fees and tax.
  * `end` is the day it was sold (from the run, not the form). */
@@ -10,18 +10,21 @@ export function PlannerSummary({
   summary,
   end,
   rate,
+  fxSource,
 }: {
   summary: MarketSummary;
   end?: string | undefined;
   /** The run's last ₪ per $: the cards' totals in the home currency (DEF5). */
   rate?: number | null | undefined;
+  /** Where the run's dollar rate came from (DEF5). */
+  fxSource?: 'boi' | 'yahoo' | 'official' | null | undefined;
 }) {
   const card = (value: number) => cardShekels(value, rate);
   const fees = summary.deposit_fees + summary.commissions + summary.account_fees;
-  const lead: PlannerCard = [
-    end === undefined ? 'Net value' : `Net value on ${formatDay(end)}`,
-    card(summary.net_value),
-  ];
+  const label = end === undefined ? 'Net value' : `Net value on ${formatDay(end)}`;
+  const note = fxSourceNote(fxSource);
+  const lead: PlannerCard =
+    note === undefined ? [label, card(summary.net_value)] : [label, card(summary.net_value), note];
   const beside: PlannerCard[] = [
     ['Net gain', card(summary.net_gain)],
     ['Yearly return, net', percent(summary.xirr_net), 'XIRR after tax'],

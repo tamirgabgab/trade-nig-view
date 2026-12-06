@@ -251,6 +251,17 @@ async function save(keepalive = false): Promise<void> {
       synced = saved.settings;
       return;
     } catch (error) {
+      const folder = local.storage.backup_dir;
+      if (
+        error instanceof ApiError &&
+        error.status === 422 &&
+        folder !== synced.storage.backup_dir
+      ) {
+        // A second backup folder the disk refuses (an Undo after it was unplugged): the saved one
+        // stays, so it never holds up the other settings (DEF5).
+        keepSavedFolder(synced.storage.backup_dir);
+        continue;
+      }
       if (!(error instanceof ApiError && error.status === 409)) throw error;
       const latest = await fetchSettings();
       revision = latest.revision;
@@ -353,6 +364,16 @@ export function importSettings(file: unknown): Promise<void> {
   return run;
 }
 
+function keepSavedFolder(dir: string | null): void {
+  const store = useSettingsStore.getState();
+  applying = true;
+  try {
+    store.set({ storage: { ...store.storage, backup_dir: dir } });
+  } finally {
+    applying = false;
+  }
+}
+
 /**
  * Settings › Storage's second backup folder (DEF5, ADR 0129): the backend checks it against the
  * disk, so it is saved at once and alone, on top of the server's document. A refused folder (the
@@ -371,13 +392,7 @@ export function saveBackupDir(dir: string | null): Promise<void> {
         const saved = await saveSettings(revision, doc);
         revision = saved.revision;
         synced = saved.settings;
-        const store = useSettingsStore.getState();
-        applying = true;
-        try {
-          store.set({ storage: { ...store.storage, backup_dir: dir } });
-        } finally {
-          applying = false;
-        }
+        keepSavedFolder(dir);
         return;
       } catch (error) {
         if (!(error instanceof ApiError && error.status === 409)) throw error;

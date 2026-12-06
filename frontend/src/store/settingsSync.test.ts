@@ -265,6 +265,20 @@ describe('settings sync (DEF0)', () => {
     expect(server.settings.storage.backup_dir).toBe('E:\\backups');
   });
 
+  it('a refused folder in an ordinary save goes back to the saved one; the rest saves', async () => {
+    const server = backend(1);
+    stop = startSettingsSync();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const store = useSettingsStore.getState();
+    store.set({ storage: { ...store.storage, backup_dir: 'Z:\\unplugged' } });
+    useThemeStore.getState().setTheme('paper');
+    await waitFor(() => {
+      expect(server.settings.appearance.theme).toBe('paper');
+    });
+    expect(useSettingsStore.getState().storage.backup_dir).toBeNull();
+    expect(server.settings.storage.backup_dir).toBeNull();
+  });
+
   it('imports a file saved before DEF2, its time zone moved from chart to dates', async () => {
     const server = backend(1);
     const old = appDefaults() as unknown as Record<string, Record<string, unknown>>;

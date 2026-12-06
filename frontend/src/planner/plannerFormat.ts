@@ -9,6 +9,20 @@ export const shekels = (value: number | null | undefined) =>
 export const cardShekels = (value: number | null | undefined, rate: number | null | undefined) =>
   format(value, 'money', { currency: '₪', rate, brackets: true });
 
+/** Where a run's dollar rate came from (DEF5), for a card's note; none when it used no dollar. */
+export function fxSourceNote(
+  source: 'boi' | 'yahoo' | 'official' | null | undefined,
+): string | undefined {
+  if (source == null) return undefined;
+  const name =
+    source === 'official'
+      ? 'the Bank of Israel’s official rate'
+      : source === 'boi'
+        ? 'the Bank of Israel (Yahoo after its last day)'
+        : 'Yahoo (the Bank of Israel before its first day)';
+  return `Dollar rate: ${name}`;
+}
+
 /** A fraction as a percentage (`0.0712` → `7.12%`); a dash for null. */
 export const percent = (value: number | null | undefined) => format(value, 'fraction');
 
