@@ -26,7 +26,7 @@ def test_never_saved_reads_every_default(client: TestClient) -> None:
     # Today's values, so nothing moves on the first day.
     assert body["settings"]["appearance"]["theme"] == "dark"
     assert body["settings"]["dates"]["time_zone"] == "Asia/Jerusalem"
-    assert body["settings"]["my_defaults"] == {"risk": None, "setup_history": None}
+    assert body["settings"]["my_defaults"] == {"risk": None, "setup_history": None, "exits": None}
 
 
 def test_round_trip_with_revisions(client: TestClient) -> None:
