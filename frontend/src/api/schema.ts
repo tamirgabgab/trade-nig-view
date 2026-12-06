@@ -3026,7 +3026,7 @@ export interface paths {
         /**
          * Delete Settings
          * @description Forget the saved document: the app reads every default again, as a new install (the E2E's
-         *     clean start). Never saved: nothing to do.
+         *     clean start). Never saved, or deleted meanwhile: nothing to do.
          */
         delete: operations["delete_settings_api_settings_delete"];
         options?: never;

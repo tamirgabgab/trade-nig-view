@@ -8411,7 +8411,7 @@
           "settings"
         ],
         "summary": "Delete Settings",
-        "description": "Forget the saved document: the app reads every default again, as a new install (the E2E's\nclean start). Never saved: nothing to do.",
+        "description": "Forget the saved document: the app reads every default again, as a new install (the E2E's\nclean start). Never saved, or deleted meanwhile: nothing to do.",
         "operationId": "delete_settings_api_settings_delete",
         "parameters": [
           {
