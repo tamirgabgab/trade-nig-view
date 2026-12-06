@@ -118,9 +118,6 @@ class LiveSettings:
         """The bytes a request may need before it is refused."""
         return self.get().storage.memory_gb * GB
 
-    def history_bars(self) -> int:
-        return self.get().storage.history_bars
-
 
 def live_settings(env: Settings) -> LiveSettings:
     """A process's own reader of ``app.db``'s settings (the scripts' side)."""
