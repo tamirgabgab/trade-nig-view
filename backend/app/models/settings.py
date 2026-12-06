@@ -14,6 +14,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validat
 
 from app.models.bars import Interval
 from app.models.drawings import HexColor
+from app.models.layouts import MAX_INDICATORS, ChartType, LayoutIndicator, LineSource, ScaleMode
 
 #: The settings document's schema (``DocumentStore`` migration steps go with it: v2, DEF2, moved
 #: the time zone from ``chart`` to ``dates``; v3, DEF3, made the watchlist heatmap a strength).
@@ -148,8 +149,52 @@ class General(BaseModel):
     notify: Notify = Field(default_factory=Notify)
 
 
+class DefaultChart(BaseModel):
+    """ "Save as default chart" (DEF4, ADR 0124): what a new chart opens with.
+
+    The indicators keep their full values (as a saved layout does); the frontend drops quietly an
+    indicator or a param the registry no longer has, or a value out of its limits.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    interval: Interval
+    chart_type: ChartType
+    line_source: LineSource = "close"
+    scale_mode: ScaleMode
+    indicators: list[LayoutIndicator] = Field(
+        default_factory=list[LayoutIndicator], max_length=MAX_INDICATORS
+    )
+
+    @model_validator(mode="after")
+    def _unique_uids(self) -> DefaultChart:
+        uids = [i.uid for i in self.indicators]
+        if len(set(uids)) != len(uids):
+            raise ValueError("indicator uids must be unique")
+        return self
+
+
+class GridSplit(BaseModel):
+    """The chart grid's default split, in ‰ of the grid (a line dragged keeps its place)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    columns: int = Field(default=500, ge=250, le=750)
+    rows: int = Field(default=500, ge=250, le=750)
+
+
+class SmallChart(BaseModel):
+    """Under either size a chart of a grid is small: a one-line legend and no watermark."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    width: int = Field(default=600, ge=400, le=1000)
+    height: int = Field(default=420, ge=300, le=800)
+
+
 class ChartPrefs(BaseModel):
-    """What every chart shows: candle colours (None = the theme's), price line and volume."""
+    """What every chart shows (candle colours None = the theme's), at once on every chart; and
+    what a new chart opens with (DEF4, ADR 0124): ETH, ADJ and the default chart."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -158,6 +203,27 @@ class ChartPrefs(BaseModel):
     last_price_line: bool = True
     volume: bool = True
     quiet_volume: bool = True
+    #: The grid's lines: both (today), horizontal or vertical only, or none.
+    grid: Literal["both", "horizontal", "vertical", "off"] = "both"
+    #: Free (today), or the horizontal line held to the close or to the nearest of O H L C.
+    crosshair: Literal["free", "close", "ohlc"] = "free"
+    #: The legend's values: O H L C and the change (today), OHLC only, the change only.
+    legend: Literal["both", "ohlc", "change"] = "both"
+    #: Bars a chart shows when it opens (or its symbol or interval changes).
+    bars_at_open: int = Field(default=150, ge=50, le=1000)
+    #: Empty bars right of the last one (a forecast still widens it).
+    right_margin: int = Field(default=5, ge=0, le=50)
+    #: A dashed line before each day's first bar, intraday.
+    session_breaks: bool = False
+    #: The time to the last bar's close under its price label, while the bar is open.
+    countdown: bool = False
+    #: A new chart's ETH and ADJ (a chart open keeps its own).
+    extended: bool = False
+    adjusted: bool = True
+    split: GridSplit = Field(default_factory=GridSplit)
+    #: None: a chart of a grid is never small.
+    small_chart: SmallChart | None = Field(default_factory=SmallChart)
+    default_chart: DefaultChart | None = None
 
 
 #: Digits after the point of a decimal kind: the user's rule caps them at 2 (ADR 0105).

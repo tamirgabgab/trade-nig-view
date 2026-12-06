@@ -4568,7 +4568,8 @@ export interface components {
         };
         /**
          * ChartPrefs
-         * @description What every chart shows: candle colours (None = the theme's), price line and volume.
+         * @description What every chart shows (candle colours None = the theme's), at once on every chart; and
+         *     what a new chart opens with (DEF4, ADR 0124): ETH, ADJ and the default chart.
          */
         ChartPrefs: {
             /** Up Color */
@@ -4590,6 +4591,57 @@ export interface components {
              * @default true
              */
             quiet_volume: boolean;
+            /**
+             * Grid
+             * @default both
+             * @enum {string}
+             */
+            grid: "both" | "horizontal" | "vertical" | "off";
+            /**
+             * Crosshair
+             * @default free
+             * @enum {string}
+             */
+            crosshair: "free" | "close" | "ohlc";
+            /**
+             * Legend
+             * @default both
+             * @enum {string}
+             */
+            legend: "both" | "ohlc" | "change";
+            /**
+             * Bars At Open
+             * @default 150
+             */
+            bars_at_open: number;
+            /**
+             * Right Margin
+             * @default 5
+             */
+            right_margin: number;
+            /**
+             * Session Breaks
+             * @default false
+             */
+            session_breaks: boolean;
+            /**
+             * Countdown
+             * @default false
+             */
+            countdown: boolean;
+            /**
+             * Extended
+             * @default false
+             */
+            extended: boolean;
+            /**
+             * Adjusted
+             * @default true
+             */
+            adjusted: boolean;
+            split?: components["schemas"]["GridSplit"];
+            small_chart?: components["schemas"]["SmallChart"] | null;
+            default_chart?: components["schemas"]["DefaultChart"] | null;
         };
         /**
          * ClaudeChoice
@@ -5006,6 +5058,34 @@ export interface components {
             costs: number;
             /** Total */
             total: number;
+        };
+        /**
+         * DefaultChart
+         * @description "Save as default chart" (DEF4, ADR 0124): what a new chart opens with.
+         *
+         *     The indicators keep their full values (as a saved layout does); the frontend drops quietly an
+         *     indicator or a param the registry no longer has, or a value out of its limits.
+         */
+        DefaultChart: {
+            interval: components["schemas"]["Interval"];
+            /**
+             * Chart Type
+             * @enum {string}
+             */
+            chart_type: "candles" | "hollow" | "bars" | "line" | "area" | "heikin_ashi";
+            /**
+             * Line Source
+             * @default close
+             * @enum {string}
+             */
+            line_source: "open" | "high" | "low" | "close";
+            /**
+             * Scale Mode
+             * @enum {string}
+             */
+            scale_mode: "normal" | "log" | "percent";
+            /** Indicators */
+            indicators?: components["schemas"]["LayoutIndicator"][];
         };
         /** DepositIn */
         DepositIn: {
@@ -7188,6 +7268,22 @@ export interface components {
          * @enum {string}
          */
         Granularity: "coarse" | "medium" | "fine";
+        /**
+         * GridSplit
+         * @description The chart grid's default split, in ‰ of the grid (a line dragged keeps its place).
+         */
+        GridSplit: {
+            /**
+             * Columns
+             * @default 500
+             */
+            columns: number;
+            /**
+             * Rows
+             * @default 500
+             */
+            rows: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -13968,6 +14064,22 @@ export interface components {
              * @default 0
              */
             auction_fills: number;
+        };
+        /**
+         * SmallChart
+         * @description Under either size a chart of a grid is small: a one-line legend and no watermark.
+         */
+        SmallChart: {
+            /**
+             * Width
+             * @default 600
+             */
+            width: number;
+            /**
+             * Height
+             * @default 420
+             */
+            height: number;
         };
         /**
          * Sounds

@@ -12018,12 +12018,100 @@
             "type": "boolean",
             "title": "Quiet Volume",
             "default": true
+          },
+          "grid": {
+            "type": "string",
+            "enum": [
+              "both",
+              "horizontal",
+              "vertical",
+              "off"
+            ],
+            "title": "Grid",
+            "default": "both"
+          },
+          "crosshair": {
+            "type": "string",
+            "enum": [
+              "free",
+              "close",
+              "ohlc"
+            ],
+            "title": "Crosshair",
+            "default": "free"
+          },
+          "legend": {
+            "type": "string",
+            "enum": [
+              "both",
+              "ohlc",
+              "change"
+            ],
+            "title": "Legend",
+            "default": "both"
+          },
+          "bars_at_open": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 50.0,
+            "title": "Bars At Open",
+            "default": 150
+          },
+          "right_margin": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Right Margin",
+            "default": 5
+          },
+          "session_breaks": {
+            "type": "boolean",
+            "title": "Session Breaks",
+            "default": false
+          },
+          "countdown": {
+            "type": "boolean",
+            "title": "Countdown",
+            "default": false
+          },
+          "extended": {
+            "type": "boolean",
+            "title": "Extended",
+            "default": false
+          },
+          "adjusted": {
+            "type": "boolean",
+            "title": "Adjusted",
+            "default": true
+          },
+          "split": {
+            "$ref": "#/components/schemas/GridSplit"
+          },
+          "small_chart": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SmallChart"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "default_chart": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DefaultChart"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "ChartPrefs",
-        "description": "What every chart shows: candle colours (None = the theme's), price line and volume."
+        "description": "What every chart shows (candle colours None = the theme's), at once on every chart; and\nwhat a new chart opens with (DEF4, ADR 0124): ETH, ADJ and the default chart."
       },
       "ClaudeChoice": {
         "properties": {
@@ -12906,6 +12994,62 @@
         ],
         "title": "DecompositionOut",
         "description": "The apartment's yearly return and what each source adds to it (they add up)."
+      },
+      "DefaultChart": {
+        "properties": {
+          "interval": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "chart_type": {
+            "type": "string",
+            "enum": [
+              "candles",
+              "hollow",
+              "bars",
+              "line",
+              "area",
+              "heikin_ashi"
+            ],
+            "title": "Chart Type"
+          },
+          "line_source": {
+            "type": "string",
+            "enum": [
+              "open",
+              "high",
+              "low",
+              "close"
+            ],
+            "title": "Line Source",
+            "default": "close"
+          },
+          "scale_mode": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "log",
+              "percent"
+            ],
+            "title": "Scale Mode"
+          },
+          "indicators": {
+            "items": {
+              "$ref": "#/components/schemas/LayoutIndicator"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Indicators"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "interval",
+          "chart_type",
+          "scale_mode"
+        ],
+        "title": "DefaultChart",
+        "description": "\"Save as default chart\" (DEF4, ADR 0124): what a new chart opens with.\n\nThe indicators keep their full values (as a saved layout does); the frontend drops quietly an\nindicator or a param the registry no longer has, or a value out of its limits."
       },
       "DepositIn": {
         "properties": {
@@ -17473,6 +17617,28 @@
           "fine"
         ],
         "title": "Granularity"
+      },
+      "GridSplit": {
+        "properties": {
+          "columns": {
+            "type": "integer",
+            "maximum": 750.0,
+            "minimum": 250.0,
+            "title": "Columns",
+            "default": 500
+          },
+          "rows": {
+            "type": "integer",
+            "maximum": 750.0,
+            "minimum": 250.0,
+            "title": "Rows",
+            "default": 500
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "GridSplit",
+        "description": "The chart grid's default split, in ‰ of the grid (a line dragged keeps its place)."
       },
       "HTTPValidationError": {
         "properties": {
@@ -32520,6 +32686,28 @@
           "assumed"
         ],
         "title": "SlippageRow"
+      },
+      "SmallChart": {
+        "properties": {
+          "width": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 400.0,
+            "title": "Width",
+            "default": 600
+          },
+          "height": {
+            "type": "integer",
+            "maximum": 800.0,
+            "minimum": 300.0,
+            "title": "Height",
+            "default": 420
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SmallChart",
+        "description": "Under either size a chart of a grid is small: a one-line legend and no watermark."
       },
       "Sounds": {
         "properties": {

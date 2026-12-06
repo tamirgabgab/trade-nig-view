@@ -212,3 +212,75 @@ def test_the_backend_text_follows_the_saved_currency(client: TestClient) -> None
     settings["currency"]["place"] = "after"
     assert put(client, got["revision"] + 1, settings).status_code == 200
     assert fmt(-1234, "money", currency="\u20aa") == "\u22121,234.00 ILS"
+
+
+def test_a_v3_document_without_the_chart_defaults_reads_today(client: TestClient) -> None:
+    """DEF4 adds fields with today's values, no migration: a document saved before reads them."""
+    saved = put(client, 0, {"chart": {"up_color": "#112233", "volume": False}})
+    assert saved.status_code == 200
+    chart = client.get("/api/settings").json()["settings"]["chart"]
+    assert chart["up_color"] == "#112233"
+    assert chart["volume"] is False
+    assert chart["grid"] == "both"
+    assert chart["crosshair"] == "free"
+    assert chart["legend"] == "both"
+    assert chart["bars_at_open"] == 150
+    assert chart["right_margin"] == 5
+    assert chart["session_breaks"] is False
+    assert chart["countdown"] is False
+    assert (chart["extended"], chart["adjusted"]) == (False, True)
+    assert chart["split"] == {"columns": 500, "rows": 500}
+    assert chart["small_chart"] == {"width": 600, "height": 420}
+    assert chart["default_chart"] is None
+
+
+DEFAULT_CHART = {
+    "interval": "1h",
+    "chart_type": "line",
+    "line_source": "high",
+    "scale_mode": "log",
+    "indicators": [
+        {
+            "uid": "rsi-3",
+            "id": "rsi",
+            "params": {"length": 9, "bb": True, "ma_type": "wma"},
+            "styles": {"rsi": {"color": "#ff0000", "line_width": 3}},
+            "visible": False,
+        }
+    ],
+}
+
+
+def test_the_default_chart_round_trips(client: TestClient) -> None:
+    settings = AppSettings().model_dump(mode="json")
+    settings["chart"] |= {
+        "default_chart": DEFAULT_CHART,
+        "grid": "horizontal",
+        "crosshair": "ohlc",
+        "small_chart": None,
+        "split": {"columns": 600, "rows": 300},
+    }
+    assert put(client, 0, settings).status_code == 200
+    chart = client.get("/api/settings").json()["settings"]["chart"]
+    assert chart["small_chart"] is None
+    assert chart["split"] == {"columns": 600, "rows": 300}
+    saved = chart["default_chart"]
+    assert saved["indicators"][0]["params"] == {"length": 9, "bb": True, "ma_type": "wma"}
+    assert saved["indicators"][0]["visible"] is False
+    assert {k: saved[k] for k in DEFAULT_CHART if k != "indicators"} == {
+        k: v for k, v in DEFAULT_CHART.items() if k != "indicators"
+    }
+
+
+def test_bad_chart_defaults_are_refused(client: TestClient) -> None:
+    two = [DEFAULT_CHART["indicators"][0]] * 2
+    for chart in (
+        {"right_margin": 51},
+        {"bars_at_open": 49},
+        {"grid": "dots"},
+        {"split": {"columns": 800}},
+        {"small_chart": {"width": 300}},
+        {"default_chart": {**DEFAULT_CHART, "indicators": two}},
+        {"default_chart": {**DEFAULT_CHART, "interval": "7m"}},
+    ):
+        assert put(client, 0, {"chart": chart}).status_code == 422, chart
