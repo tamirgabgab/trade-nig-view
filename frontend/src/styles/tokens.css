@@ -281,3 +281,15 @@
     --duration-exit: 0ms;
   }
 }
+
+/* A gain or a loss (DEF1, ADR 0120): the up/down text colours, or the text colour when
+   Settings › Numbers › "Color gains and losses" is off (App sets data-gains on the root). */
+:root {
+  --color-gain-text: var(--color-up-text);
+  --color-loss-text: var(--color-down-text);
+}
+
+:root[data-gains='off'] {
+  --color-gain-text: var(--color-text);
+  --color-loss-text: var(--color-text);
+}

@@ -107,11 +107,11 @@
 }
 
 .up {
-  color: var(--color-up-text);
+  color: var(--color-gain-text);
 }
 
 .down {
-  color: var(--color-down-text);
+  color: var(--color-loss-text);
 }
 
 .flat {

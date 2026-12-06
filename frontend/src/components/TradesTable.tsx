@@ -1,7 +1,7 @@
 import type { BacktestTrade } from '../api/backtest.ts';
 import f from './ForecastPanel.module.css';
 import { formatBarTime } from './formatClock.ts';
-import { format, formatFraction, formatPrice } from './formatNumber.ts';
+import { format, formatFraction, formatPrice, inColor } from './formatNumber.ts';
 import styles from './BacktestPanel.module.css';
 
 /** The net profit after each trade. */
@@ -75,8 +75,9 @@ export function TradesTable({
             <td>{formatPrice(t.exit_price, 2)}</td>
             <td>{t.reason}</td>
             <td>{t.bars}</td>
-            <td>{format(t.pnl, 'money', { signed: true })}</td>
-            <td>{formatFraction(t.ret)}</td>
+            {/* Coloured by the row (a win or a loss): "red only" drops their minus. */}
+            <td>{inColor(format(t.pnl, 'money', { signed: true }))}</td>
+            <td>{inColor(formatFraction(t.ret))}</td>
             <td>{format(totals[i] ?? 0, 'money', { signed: true })}</td>
             <td>{formatFraction(t.mfe)}</td>
             <td>{formatFraction(t.mae)}</td>

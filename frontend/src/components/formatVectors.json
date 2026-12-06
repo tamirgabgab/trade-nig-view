@@ -1,757 +1,757 @@
 [
- {
-  "settings": {},
-  "value": 2.345,
-  "kind": "number",
-  "opts": {},
-  "text": "2.35"
- },
- {
-  "settings": {},
-  "value": -2.345,
-  "kind": "number",
-  "opts": {},
-  "text": "−2.35"
- },
- {
-  "settings": {},
-  "value": 1234567.891,
-  "kind": "number",
-  "opts": {},
-  "text": "1,234,567.89"
- },
- {
-  "settings": {},
-  "value": 0,
-  "kind": "number",
-  "opts": {},
-  "text": "0.00"
- },
- {
-  "settings": {},
-  "value": 1.005,
-  "kind": "number",
-  "opts": {},
-  "text": "1.01"
- },
- {
-  "settings": {},
-  "value": -0.001,
-  "kind": "percent",
-  "opts": {},
-  "text": "0.00%"
- },
- {
-  "settings": {},
-  "value": 0.125,
-  "kind": "percent",
-  "opts": {},
-  "text": "0.13%"
- },
- {
-  "settings": {},
-  "value": 0.019,
-  "kind": "fraction",
-  "opts": {
-   "signed": true
-  },
-  "text": "+1.90%"
- },
- {
-  "settings": {},
-  "value": -340000,
-  "kind": "money",
-  "opts": {
-   "currency": "₪",
-   "signed": true
-  },
-  "text": "−₪340,000.00"
- },
- {
-  "settings": {},
-  "value": 1e+30,
-  "kind": "money",
-  "opts": {
-   "currency": "$"
-  },
-  "text": "$1,000,000,000,000,000,000,000,000,000,000.00"
- },
- {
-  "settings": {},
-  "value": 0.0812,
-  "kind": "price",
-  "opts": {
-   "decimals": 4
-  },
-  "text": "0.0812"
- },
- {
-  "settings": {},
-  "value": 12.5,
-  "kind": "price",
-  "opts": {},
-  "text": "12.50"
- },
- {
-  "settings": {},
-  "value": 12.5,
-  "kind": "bps",
-  "opts": {},
-  "text": "12.50 bps"
- },
- {
-  "settings": {},
-  "value": 0.0042,
-  "kind": "stat",
-  "opts": {},
-  "text": "0.004"
- },
- {
-  "settings": {},
-  "value": 3.7124,
-  "kind": "fx",
-  "opts": {},
-  "text": "3.712"
- },
- {
-  "settings": {},
-  "value": 47.2895,
-  "kind": "quantity",
-  "opts": {},
-  "text": "47.29"
- },
- {
-  "settings": {},
-  "value": 0.012345,
-  "kind": "quantity",
-  "opts": {
-   "crypto": true
-  },
-  "text": "0.01235"
- },
- {
-  "settings": {},
-  "value": 12345.6,
-  "kind": "quantity",
-  "opts": {
-   "crypto": true
-  },
-  "text": "12,350"
- },
- {
-  "settings": {},
-  "value": 1234567,
-  "kind": "count",
-  "opts": {},
-  "text": "1,234,567"
- },
- {
-  "settings": {},
-  "value": 45230000,
-  "kind": "volume",
-  "opts": {},
-  "text": "45.23M"
- },
- {
-  "settings": {},
-  "value": -45230000,
-  "kind": "volume",
-  "opts": {},
-  "text": "−45.23M"
- },
- {
-  "settings": {},
-  "value": 950,
-  "kind": "volume",
-  "opts": {},
-  "text": "950"
- },
- {
-  "settings": {},
-  "value": 999999,
-  "kind": "volume",
-  "opts": {},
-  "text": "1M"
- },
- {
-  "settings": {},
-  "value": 999.995,
-  "kind": "volume",
-  "opts": {},
-  "text": "1K"
- },
- {
-  "settings": {},
-  "value": 1000000000000000.0,
-  "kind": "volume",
-  "opts": {},
-  "text": "1000T"
- },
- {
-  "settings": {},
-  "value": 1.5e+18,
-  "kind": "volume",
-  "opts": {},
-  "text": "1,500,000T"
- },
- {
-  "settings": {
-   "rounding": "halfEven"
-  },
-  "value": 2.345,
-  "kind": "number",
-  "opts": {},
-  "text": "2.34"
- },
- {
-  "settings": {
-   "rounding": "halfEven"
-  },
-  "value": 2.355,
-  "kind": "number",
-  "opts": {},
-  "text": "2.36"
- },
- {
-  "settings": {
-   "rounding": "halfEven"
-  },
-  "value": -2.345,
-  "kind": "number",
-  "opts": {},
-  "text": "−2.34"
- },
- {
-  "settings": {
-   "rounding": "halfEven"
-  },
-  "value": 0.125,
-  "kind": "percent",
-  "opts": {},
-  "text": "0.12%"
- },
- {
-  "settings": {
-   "rounding": "halfEven"
-  },
-  "value": 2.3451,
-  "kind": "number",
-  "opts": {},
-  "text": "2.35"
- },
- {
-  "settings": {
-   "rounding": "halfEven",
-   "compact": "1M"
-  },
-  "value": 2345000,
-  "kind": "count",
-  "opts": {},
-  "text": "2.34M"
- },
- {
-  "settings": {
-   "rounding": "ceil"
-  },
-  "value": 2.341,
-  "kind": "number",
-  "opts": {},
-  "text": "2.35"
- },
- {
-  "settings": {
-   "rounding": "ceil"
-  },
-  "value": -2.349,
-  "kind": "number",
-  "opts": {},
-  "text": "−2.34"
- },
- {
-  "settings": {
-   "rounding": "ceil"
-  },
-  "value": -0.001,
-  "kind": "number",
-  "opts": {},
-  "text": "0.00"
- },
- {
-  "settings": {
-   "rounding": "floor"
-  },
-  "value": 2.349,
-  "kind": "number",
-  "opts": {},
-  "text": "2.34"
- },
- {
-  "settings": {
-   "rounding": "floor"
-  },
-  "value": -2.341,
-  "kind": "number",
-  "opts": {},
-  "text": "−2.35"
- },
- {
-  "settings": {
-   "rounding": "floor"
-  },
-  "value": 0.001,
-  "kind": "number",
-  "opts": {
-   "signed": true
-  },
-  "text": "0.00"
- },
- {
-  "settings": {
-   "rounding": "trunc"
-  },
-  "value": 2.349,
-  "kind": "number",
-  "opts": {},
-  "text": "2.34"
- },
- {
-  "settings": {
-   "rounding": "trunc"
-  },
-  "value": -2.349,
-  "kind": "number",
-  "opts": {},
-  "text": "−2.34"
- },
- {
-  "settings": {
-   "rounding": "trunc"
-  },
-  "value": 999999,
-  "kind": "volume",
-  "opts": {},
-  "text": "999.99K"
- },
- {
-  "settings": {
-   "rounding": "trunc"
-  },
-  "value": 0.0123456,
-  "kind": "quantity",
-  "opts": {
-   "crypto": true
-  },
-  "text": "0.01234"
- },
- {
-  "settings": {
-   "grouping": "space"
-  },
-  "value": 1234567.891,
-  "kind": "number",
-  "opts": {},
-  "text": "1 234 567.89"
- },
- {
-  "settings": {
-   "grouping": "space"
-  },
-  "value": 12345.6,
-  "kind": "quantity",
-  "opts": {
-   "crypto": true
-  },
-  "text": "12 350"
- },
- {
-  "settings": {
-   "grouping": "none"
-  },
-  "value": -1234567.891,
-  "kind": "money",
-  "opts": {
-   "currency": "₪"
-  },
-  "text": "−₪1234567.89"
- },
- {
-  "settings": {
-   "grouping": "none"
-  },
-  "value": 1.5e+18,
-  "kind": "volume",
-  "opts": {},
-  "text": "1500000T"
- },
- {
-  "settings": {
-   "negative": "parens"
-  },
-  "value": -1234,
-  "kind": "money",
-  "opts": {
-   "currency": "₪"
-  },
-  "text": "(₪1,234.00)"
- },
- {
-  "settings": {
-   "negative": "parens"
-  },
-  "value": -1.9,
-  "kind": "percent",
-  "opts": {
-   "signed": true
-  },
-  "text": "(1.90%)"
- },
- {
-  "settings": {
-   "negative": "parens"
-  },
-  "value": 1.9,
-  "kind": "percent",
-  "opts": {
-   "signed": true
-  },
-  "text": "+1.90%"
- },
- {
-  "settings": {
-   "negative": "parens"
-  },
-  "value": -0.001,
-  "kind": "number",
-  "opts": {},
-  "text": "0.00"
- },
- {
-  "settings": {
-   "negative": "red"
-  },
-  "value": -1.9,
-  "kind": "percent",
-  "opts": {},
-  "text": "−1.90%"
- },
- {
-  "settings": {
-   "plus": false
-  },
-  "value": 0.77,
-  "kind": "percent",
-  "opts": {
-   "signed": true
-  },
-  "text": "0.77%"
- },
- {
-  "settings": {
-   "plus": false
-  },
-  "value": -0.77,
-  "kind": "percent",
-  "opts": {
-   "signed": true
-  },
-  "text": "−0.77%"
- },
- {
-  "settings": {
-   "compact": "1M"
-  },
-  "value": 1234567,
-  "kind": "money",
-  "opts": {
-   "currency": "$"
-  },
-  "text": "$1.23M"
- },
- {
-  "settings": {
-   "compact": "1M"
-  },
-  "value": 999999,
-  "kind": "count",
-  "opts": {},
-  "text": "999,999"
- },
- {
-  "settings": {
-   "compact": "1M"
-  },
-  "value": -2500000,
-  "kind": "count",
-  "opts": {},
-  "text": "−2.5M"
- },
- {
-  "settings": {
-   "compact": "1M"
-  },
-  "value": 1234567,
-  "kind": "quantity",
-  "opts": {
-   "crypto": true
-  },
-  "text": "1,235,000"
- },
- {
-  "settings": {
-   "compact": "1M"
-  },
-  "value": 1234567,
-  "kind": "percent",
-  "opts": {},
-  "text": "1,234,567.00%"
- },
- {
-  "settings": {
-   "compact": "1M"
-  },
-  "value": 1234567,
-  "kind": "number",
-  "opts": {
-   "signed": true
-  },
-  "text": "+1.23M"
- },
- {
-  "settings": {
-   "compact": "10K"
-  },
-  "value": 12345,
-  "kind": "number",
-  "opts": {},
-  "text": "12.35K"
- },
- {
-  "settings": {
-   "compact": "10K"
-  },
-  "value": 9999.5,
-  "kind": "number",
-  "opts": {},
-  "text": "9,999.50"
- },
- {
-  "settings": {
-   "compact": "1B"
-  },
-  "value": 2500000000.0,
-  "kind": "money",
-  "opts": {
-   "currency": "₪"
-  },
-  "text": "₪2.5B"
- },
- {
-  "settings": {
-   "zero": "bare"
-  },
-  "value": 0,
-  "kind": "money",
-  "opts": {
-   "currency": "₪"
-  },
-  "text": "₪0"
- },
- {
-  "settings": {
-   "zero": "bare"
-  },
-  "value": 0,
-  "kind": "fraction",
-  "opts": {},
-  "text": "0%"
- },
- {
-  "settings": {
-   "zero": "bare"
-  },
-  "value": 0.001,
-  "kind": "number",
-  "opts": {},
-  "text": "0.00"
- },
- {
-  "settings": {
-   "zero": "bare"
-  },
-  "value": 0,
-  "kind": "volume",
-  "opts": {},
-  "text": "0"
- },
- {
-  "settings": {
-   "zero": "bare"
-  },
-  "value": 0,
-  "kind": "bps",
-  "opts": {},
-  "text": "0 bps"
- },
- {
-  "settings": {
-   "digits": {
-    "percent": 0,
-    "money": 1,
-    "ratio": 2,
-    "number": 2,
-    "bps": 2,
-    "quantity": 0,
-    "stat": 4,
-    "fx": 1
-   }
-  },
-  "value": 1.9,
-  "kind": "percent",
-  "opts": {},
-  "text": "2%"
- },
- {
-  "settings": {
-   "digits": {
-    "percent": 0,
-    "money": 1,
-    "ratio": 2,
-    "number": 2,
-    "bps": 2,
-    "quantity": 0,
-    "stat": 4,
-    "fx": 1
-   }
-  },
-  "value": 0.019,
-  "kind": "fraction",
-  "opts": {},
-  "text": "2%"
- },
- {
-  "settings": {
-   "digits": {
-    "percent": 0,
-    "money": 1,
-    "ratio": 2,
-    "number": 2,
-    "bps": 2,
-    "quantity": 0,
-    "stat": 4,
-    "fx": 1
-   }
-  },
-  "value": 12.25,
-  "kind": "money",
-  "opts": {
-   "currency": "$"
-  },
-  "text": "$12.3"
- },
- {
-  "settings": {
-   "digits": {
-    "percent": 0,
-    "money": 1,
-    "ratio": 2,
-    "number": 2,
-    "bps": 2,
-    "quantity": 0,
-    "stat": 4,
-    "fx": 1
-   }
-  },
-  "value": 0.00421,
-  "kind": "stat",
-  "opts": {},
-  "text": "0.0042"
- },
- {
-  "settings": {
-   "digits": {
-    "percent": 0,
-    "money": 1,
-    "ratio": 2,
-    "number": 2,
-    "bps": 2,
-    "quantity": 0,
-    "stat": 4,
-    "fx": 1
-   }
-  },
-  "value": 3.7124,
-  "kind": "fx",
-  "opts": {},
-  "text": "3.7"
- },
- {
-  "settings": {
-   "digits": {
-    "percent": 0,
-    "money": 1,
-    "ratio": 2,
-    "number": 2,
-    "bps": 2,
-    "quantity": 0,
-    "stat": 4,
-    "fx": 1
-   }
-  },
-  "value": 47.5,
-  "kind": "quantity",
-  "opts": {},
-  "text": "48"
- },
- {
-  "settings": {
-   "digits": {
-    "percent": 0,
-    "money": 1,
-    "ratio": 2,
-    "number": 2,
-    "bps": 2,
-    "quantity": 0,
-    "stat": 4,
-    "fx": 1
-   }
-  },
-  "value": 1234.5,
-  "kind": "count",
-  "opts": {},
-  "text": "1,235"
- },
- {
-  "settings": {
-   "price": "fixed",
-   "price_digits": 3
-  },
-  "value": 1.308094,
-  "kind": "price",
-  "opts": {
-   "decimals": 5
-  },
-  "text": "1.308"
- },
- {
-  "settings": {
-   "price": "fixed",
-   "price_digits": 3
-  },
-  "value": 12,
-  "kind": "price",
-  "opts": {},
-  "text": "12.000"
- },
- {
-  "settings": {
-   "price": "fixed",
-   "price_digits": 0
-  },
-  "value": 6910.39,
-  "kind": "price",
-  "opts": {
-   "decimals": 2
-  },
-  "text": "6,910"
- }
+  {
+    "settings": {},
+    "value": 2.345,
+    "kind": "number",
+    "opts": {},
+    "text": "2.35"
+  },
+  {
+    "settings": {},
+    "value": -2.345,
+    "kind": "number",
+    "opts": {},
+    "text": "−2.35"
+  },
+  {
+    "settings": {},
+    "value": 1234567.891,
+    "kind": "number",
+    "opts": {},
+    "text": "1,234,567.89"
+  },
+  {
+    "settings": {},
+    "value": 0,
+    "kind": "number",
+    "opts": {},
+    "text": "0.00"
+  },
+  {
+    "settings": {},
+    "value": 1.005,
+    "kind": "number",
+    "opts": {},
+    "text": "1.01"
+  },
+  {
+    "settings": {},
+    "value": -0.001,
+    "kind": "percent",
+    "opts": {},
+    "text": "0.00%"
+  },
+  {
+    "settings": {},
+    "value": 0.125,
+    "kind": "percent",
+    "opts": {},
+    "text": "0.13%"
+  },
+  {
+    "settings": {},
+    "value": 0.019,
+    "kind": "fraction",
+    "opts": {
+      "signed": true
+    },
+    "text": "+1.90%"
+  },
+  {
+    "settings": {},
+    "value": -340000,
+    "kind": "money",
+    "opts": {
+      "currency": "₪",
+      "signed": true
+    },
+    "text": "−₪340,000.00"
+  },
+  {
+    "settings": {},
+    "value": 1e30,
+    "kind": "money",
+    "opts": {
+      "currency": "$"
+    },
+    "text": "$1,000,000,000,000,000,000,000,000,000,000.00"
+  },
+  {
+    "settings": {},
+    "value": 0.0812,
+    "kind": "price",
+    "opts": {
+      "decimals": 4
+    },
+    "text": "0.0812"
+  },
+  {
+    "settings": {},
+    "value": 12.5,
+    "kind": "price",
+    "opts": {},
+    "text": "12.50"
+  },
+  {
+    "settings": {},
+    "value": 12.5,
+    "kind": "bps",
+    "opts": {},
+    "text": "12.50 bps"
+  },
+  {
+    "settings": {},
+    "value": 0.0042,
+    "kind": "stat",
+    "opts": {},
+    "text": "0.004"
+  },
+  {
+    "settings": {},
+    "value": 3.7124,
+    "kind": "fx",
+    "opts": {},
+    "text": "3.712"
+  },
+  {
+    "settings": {},
+    "value": 47.2895,
+    "kind": "quantity",
+    "opts": {},
+    "text": "47.29"
+  },
+  {
+    "settings": {},
+    "value": 0.012345,
+    "kind": "quantity",
+    "opts": {
+      "crypto": true
+    },
+    "text": "0.01235"
+  },
+  {
+    "settings": {},
+    "value": 12345.6,
+    "kind": "quantity",
+    "opts": {
+      "crypto": true
+    },
+    "text": "12,350"
+  },
+  {
+    "settings": {},
+    "value": 1234567,
+    "kind": "count",
+    "opts": {},
+    "text": "1,234,567"
+  },
+  {
+    "settings": {},
+    "value": 45230000,
+    "kind": "volume",
+    "opts": {},
+    "text": "45.23M"
+  },
+  {
+    "settings": {},
+    "value": -45230000,
+    "kind": "volume",
+    "opts": {},
+    "text": "−45.23M"
+  },
+  {
+    "settings": {},
+    "value": 950,
+    "kind": "volume",
+    "opts": {},
+    "text": "950"
+  },
+  {
+    "settings": {},
+    "value": 999999,
+    "kind": "volume",
+    "opts": {},
+    "text": "1M"
+  },
+  {
+    "settings": {},
+    "value": 999.995,
+    "kind": "volume",
+    "opts": {},
+    "text": "1K"
+  },
+  {
+    "settings": {},
+    "value": 1000000000000000.0,
+    "kind": "volume",
+    "opts": {},
+    "text": "1000T"
+  },
+  {
+    "settings": {},
+    "value": 1.5e18,
+    "kind": "volume",
+    "opts": {},
+    "text": "1,500,000T"
+  },
+  {
+    "settings": {
+      "rounding": "halfEven"
+    },
+    "value": 2.345,
+    "kind": "number",
+    "opts": {},
+    "text": "2.34"
+  },
+  {
+    "settings": {
+      "rounding": "halfEven"
+    },
+    "value": 2.355,
+    "kind": "number",
+    "opts": {},
+    "text": "2.36"
+  },
+  {
+    "settings": {
+      "rounding": "halfEven"
+    },
+    "value": -2.345,
+    "kind": "number",
+    "opts": {},
+    "text": "−2.34"
+  },
+  {
+    "settings": {
+      "rounding": "halfEven"
+    },
+    "value": 0.125,
+    "kind": "percent",
+    "opts": {},
+    "text": "0.12%"
+  },
+  {
+    "settings": {
+      "rounding": "halfEven"
+    },
+    "value": 2.3451,
+    "kind": "number",
+    "opts": {},
+    "text": "2.35"
+  },
+  {
+    "settings": {
+      "rounding": "halfEven",
+      "compact": "1M"
+    },
+    "value": 2345000,
+    "kind": "count",
+    "opts": {},
+    "text": "2.34M"
+  },
+  {
+    "settings": {
+      "rounding": "ceil"
+    },
+    "value": 2.341,
+    "kind": "number",
+    "opts": {},
+    "text": "2.35"
+  },
+  {
+    "settings": {
+      "rounding": "ceil"
+    },
+    "value": -2.349,
+    "kind": "number",
+    "opts": {},
+    "text": "−2.34"
+  },
+  {
+    "settings": {
+      "rounding": "ceil"
+    },
+    "value": -0.001,
+    "kind": "number",
+    "opts": {},
+    "text": "0.00"
+  },
+  {
+    "settings": {
+      "rounding": "floor"
+    },
+    "value": 2.349,
+    "kind": "number",
+    "opts": {},
+    "text": "2.34"
+  },
+  {
+    "settings": {
+      "rounding": "floor"
+    },
+    "value": -2.341,
+    "kind": "number",
+    "opts": {},
+    "text": "−2.35"
+  },
+  {
+    "settings": {
+      "rounding": "floor"
+    },
+    "value": 0.001,
+    "kind": "number",
+    "opts": {
+      "signed": true
+    },
+    "text": "0.00"
+  },
+  {
+    "settings": {
+      "rounding": "trunc"
+    },
+    "value": 2.349,
+    "kind": "number",
+    "opts": {},
+    "text": "2.34"
+  },
+  {
+    "settings": {
+      "rounding": "trunc"
+    },
+    "value": -2.349,
+    "kind": "number",
+    "opts": {},
+    "text": "−2.34"
+  },
+  {
+    "settings": {
+      "rounding": "trunc"
+    },
+    "value": 999999,
+    "kind": "volume",
+    "opts": {},
+    "text": "999.99K"
+  },
+  {
+    "settings": {
+      "rounding": "trunc"
+    },
+    "value": 0.0123456,
+    "kind": "quantity",
+    "opts": {
+      "crypto": true
+    },
+    "text": "0.01234"
+  },
+  {
+    "settings": {
+      "grouping": "space"
+    },
+    "value": 1234567.891,
+    "kind": "number",
+    "opts": {},
+    "text": "1 234 567.89"
+  },
+  {
+    "settings": {
+      "grouping": "space"
+    },
+    "value": 12345.6,
+    "kind": "quantity",
+    "opts": {
+      "crypto": true
+    },
+    "text": "12 350"
+  },
+  {
+    "settings": {
+      "grouping": "none"
+    },
+    "value": -1234567.891,
+    "kind": "money",
+    "opts": {
+      "currency": "₪"
+    },
+    "text": "−₪1234567.89"
+  },
+  {
+    "settings": {
+      "grouping": "none"
+    },
+    "value": 1.5e18,
+    "kind": "volume",
+    "opts": {},
+    "text": "1500000T"
+  },
+  {
+    "settings": {
+      "negative": "parens"
+    },
+    "value": -1234,
+    "kind": "money",
+    "opts": {
+      "currency": "₪"
+    },
+    "text": "(₪1,234.00)"
+  },
+  {
+    "settings": {
+      "negative": "parens"
+    },
+    "value": -1.9,
+    "kind": "percent",
+    "opts": {
+      "signed": true
+    },
+    "text": "(1.90%)"
+  },
+  {
+    "settings": {
+      "negative": "parens"
+    },
+    "value": 1.9,
+    "kind": "percent",
+    "opts": {
+      "signed": true
+    },
+    "text": "+1.90%"
+  },
+  {
+    "settings": {
+      "negative": "parens"
+    },
+    "value": -0.001,
+    "kind": "number",
+    "opts": {},
+    "text": "0.00"
+  },
+  {
+    "settings": {
+      "negative": "red"
+    },
+    "value": -1.9,
+    "kind": "percent",
+    "opts": {},
+    "text": "−1.90%"
+  },
+  {
+    "settings": {
+      "plus": false
+    },
+    "value": 0.77,
+    "kind": "percent",
+    "opts": {
+      "signed": true
+    },
+    "text": "0.77%"
+  },
+  {
+    "settings": {
+      "plus": false
+    },
+    "value": -0.77,
+    "kind": "percent",
+    "opts": {
+      "signed": true
+    },
+    "text": "−0.77%"
+  },
+  {
+    "settings": {
+      "compact": "1M"
+    },
+    "value": 1234567,
+    "kind": "money",
+    "opts": {
+      "currency": "$"
+    },
+    "text": "$1.23M"
+  },
+  {
+    "settings": {
+      "compact": "1M"
+    },
+    "value": 999999,
+    "kind": "count",
+    "opts": {},
+    "text": "999,999"
+  },
+  {
+    "settings": {
+      "compact": "1M"
+    },
+    "value": -2500000,
+    "kind": "count",
+    "opts": {},
+    "text": "−2.5M"
+  },
+  {
+    "settings": {
+      "compact": "1M"
+    },
+    "value": 1234567,
+    "kind": "quantity",
+    "opts": {
+      "crypto": true
+    },
+    "text": "1,235,000"
+  },
+  {
+    "settings": {
+      "compact": "1M"
+    },
+    "value": 1234567,
+    "kind": "percent",
+    "opts": {},
+    "text": "1,234,567.00%"
+  },
+  {
+    "settings": {
+      "compact": "1M"
+    },
+    "value": 1234567,
+    "kind": "number",
+    "opts": {
+      "signed": true
+    },
+    "text": "+1.23M"
+  },
+  {
+    "settings": {
+      "compact": "10K"
+    },
+    "value": 12345,
+    "kind": "number",
+    "opts": {},
+    "text": "12.35K"
+  },
+  {
+    "settings": {
+      "compact": "10K"
+    },
+    "value": 9999.5,
+    "kind": "number",
+    "opts": {},
+    "text": "9,999.50"
+  },
+  {
+    "settings": {
+      "compact": "1B"
+    },
+    "value": 2500000000.0,
+    "kind": "money",
+    "opts": {
+      "currency": "₪"
+    },
+    "text": "₪2.5B"
+  },
+  {
+    "settings": {
+      "zero": "bare"
+    },
+    "value": 0,
+    "kind": "money",
+    "opts": {
+      "currency": "₪"
+    },
+    "text": "₪0"
+  },
+  {
+    "settings": {
+      "zero": "bare"
+    },
+    "value": 0,
+    "kind": "fraction",
+    "opts": {},
+    "text": "0%"
+  },
+  {
+    "settings": {
+      "zero": "bare"
+    },
+    "value": 0.001,
+    "kind": "number",
+    "opts": {},
+    "text": "0.00"
+  },
+  {
+    "settings": {
+      "zero": "bare"
+    },
+    "value": 0,
+    "kind": "volume",
+    "opts": {},
+    "text": "0"
+  },
+  {
+    "settings": {
+      "zero": "bare"
+    },
+    "value": 0,
+    "kind": "bps",
+    "opts": {},
+    "text": "0 bps"
+  },
+  {
+    "settings": {
+      "digits": {
+        "percent": 0,
+        "money": 1,
+        "ratio": 2,
+        "number": 2,
+        "bps": 2,
+        "quantity": 0,
+        "stat": 4,
+        "fx": 1
+      }
+    },
+    "value": 1.9,
+    "kind": "percent",
+    "opts": {},
+    "text": "2%"
+  },
+  {
+    "settings": {
+      "digits": {
+        "percent": 0,
+        "money": 1,
+        "ratio": 2,
+        "number": 2,
+        "bps": 2,
+        "quantity": 0,
+        "stat": 4,
+        "fx": 1
+      }
+    },
+    "value": 0.019,
+    "kind": "fraction",
+    "opts": {},
+    "text": "2%"
+  },
+  {
+    "settings": {
+      "digits": {
+        "percent": 0,
+        "money": 1,
+        "ratio": 2,
+        "number": 2,
+        "bps": 2,
+        "quantity": 0,
+        "stat": 4,
+        "fx": 1
+      }
+    },
+    "value": 12.25,
+    "kind": "money",
+    "opts": {
+      "currency": "$"
+    },
+    "text": "$12.3"
+  },
+  {
+    "settings": {
+      "digits": {
+        "percent": 0,
+        "money": 1,
+        "ratio": 2,
+        "number": 2,
+        "bps": 2,
+        "quantity": 0,
+        "stat": 4,
+        "fx": 1
+      }
+    },
+    "value": 0.00421,
+    "kind": "stat",
+    "opts": {},
+    "text": "0.0042"
+  },
+  {
+    "settings": {
+      "digits": {
+        "percent": 0,
+        "money": 1,
+        "ratio": 2,
+        "number": 2,
+        "bps": 2,
+        "quantity": 0,
+        "stat": 4,
+        "fx": 1
+      }
+    },
+    "value": 3.7124,
+    "kind": "fx",
+    "opts": {},
+    "text": "3.7"
+  },
+  {
+    "settings": {
+      "digits": {
+        "percent": 0,
+        "money": 1,
+        "ratio": 2,
+        "number": 2,
+        "bps": 2,
+        "quantity": 0,
+        "stat": 4,
+        "fx": 1
+      }
+    },
+    "value": 47.5,
+    "kind": "quantity",
+    "opts": {},
+    "text": "48"
+  },
+  {
+    "settings": {
+      "digits": {
+        "percent": 0,
+        "money": 1,
+        "ratio": 2,
+        "number": 2,
+        "bps": 2,
+        "quantity": 0,
+        "stat": 4,
+        "fx": 1
+      }
+    },
+    "value": 1234.5,
+    "kind": "count",
+    "opts": {},
+    "text": "1,235"
+  },
+  {
+    "settings": {
+      "price": "fixed",
+      "price_digits": 3
+    },
+    "value": 1.308094,
+    "kind": "price",
+    "opts": {
+      "decimals": 5
+    },
+    "text": "1.308"
+  },
+  {
+    "settings": {
+      "price": "fixed",
+      "price_digits": 3
+    },
+    "value": 12,
+    "kind": "price",
+    "opts": {},
+    "text": "12.000"
+  },
+  {
+    "settings": {
+      "price": "fixed",
+      "price_digits": 0
+    },
+    "value": 6910.39,
+    "kind": "price",
+    "opts": {
+      "decimals": 2
+    },
+    "text": "6,910"
+  }
 ]

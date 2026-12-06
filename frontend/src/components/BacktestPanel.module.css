@@ -83,12 +83,12 @@
 
 .win td:nth-child(9),
 .win td:nth-child(10) {
-  color: var(--color-up-text);
+  color: var(--color-gain-text);
 }
 
 .loss td:nth-child(9),
 .loss td:nth-child(10) {
-  color: var(--color-down-text);
+  color: var(--color-loss-text);
 }
 
 .pick {

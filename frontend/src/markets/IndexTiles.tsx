@@ -1,6 +1,6 @@
 import type { IndexTile, MarketQuote } from '../api/markets.ts';
 import { formatDay } from '../components/calendar.ts';
-import { direction, format } from '../components/formatNumber.ts';
+import { direction, format, inColor } from '../components/formatNumber.ts';
 import { Sparkline } from '../components/Sparkline.tsx';
 import { signedPercent } from '../research/format.ts';
 import styles from './Markets.module.css';
@@ -45,7 +45,9 @@ export function IndexTiles({
                 <strong>{tile.display}</strong> <span>{when}</span>
               </span>{' '}
               <span className={styles.value}>{price(tile)}</span>{' '}
-              <span className={styles[direction(tile.change)]}>{signedPercent(tile.change)}</span>
+              <span className={styles[direction(tile.change)]}>
+                {inColor(signedPercent(tile.change))}
+              </span>
               {tile.live && ' live'}
               <Sparkline values={tile.spark} width={64} height={20} />
             </button>
@@ -61,7 +63,7 @@ export function IndexTiles({
               >
                 <strong>{proxy.display}</strong> <span>{price(proxy)}</span>{' '}
                 <span className={styles[direction(proxy.change)]}>
-                  {signedPercent(proxy.change)}
+                  {inColor(signedPercent(proxy.change))}
                 </span>
                 {proxy.live && ' live'}
               </button>

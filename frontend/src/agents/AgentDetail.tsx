@@ -33,7 +33,7 @@ import { SampleMarks } from './SampleMarks.tsx';
 import { barDay, money, ORDER_KINDS, price, signedPercent, unitsNumber } from './ticketText.ts';
 import { Button } from '../components/Button.tsx';
 import { Kpi } from '../components/Kpi.tsx';
-import { direction } from '../components/formatNumber.ts';
+import { direction, inColor } from '../components/formatNumber.ts';
 
 const TABS = [
   ['positions', 'Positions'],
@@ -259,8 +259,10 @@ export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () 
                             (p.side === 'long' ? 1 : -1) * (p.price - p.entry_price),
                           )}
                         >
-                          {signedPercent(
-                            100 * (p.side === 'long' ? 1 : -1) * (p.price / p.entry_price - 1),
+                          {inColor(
+                            signedPercent(
+                              100 * (p.side === 'long' ? 1 : -1) * (p.price / p.entry_price - 1),
+                            ),
                           )}
                         </td>
                       </tr>

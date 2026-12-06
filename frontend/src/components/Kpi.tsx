@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { direction } from './formatNumber.ts';
+import { direction, inColor } from './formatNumber.ts';
 import styles from './Kpi.module.css';
 
 /**
@@ -37,7 +37,9 @@ export function Kpi({
       title={title}
     >
       <dt className={styles.label}>{label}</dt>
-      <dd className={styles.value}>{value}</dd>
+      <dd className={styles.value}>
+        {tone !== undefined && tone !== null && typeof value === 'string' ? inColor(value) : value}
+      </dd>
       {sub !== undefined && <dd className={styles.sub}>{sub}</dd>}
     </div>
   );

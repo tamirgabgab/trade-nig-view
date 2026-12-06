@@ -35,9 +35,9 @@
 
 /* A gain or a loss (UX4): the colour says its direction; the sign in the text says it too. */
 .kpi[data-dir='up'] .value {
-  color: var(--color-up-text);
+  color: var(--color-gain-text);
 }
 
 .kpi[data-dir='down'] .value {
-  color: var(--color-down-text);
+  color: var(--color-loss-text);
 }

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useSymbols, useShownQuotes } from '../api/market.ts';
 import { isSynthetic } from '../api/synthetic.ts';
 import { useChartStore } from '../store/chartStore.ts';
-import { direction, formatChange, formatPrice } from './formatNumber.ts';
+import { direction, formatChange, formatPrice, inColor } from './formatNumber.ts';
 import { MarketStatus } from './MarketStatus.tsx';
 import { EquityBadge } from './EquityBadge.tsx';
 import { SyntheticBadge } from './SyntheticBadge.tsx';
@@ -50,7 +50,7 @@ export function SymbolCard() {
             <span className={styles.currency}>{info.currency}</span>
             {quote?.change != null && quote.changePct !== null && (
               <span className={tone}>
-                {formatChange(quote.change, quote.changePct, info.decimals)}
+                {inColor(formatChange(quote.change, quote.changePct, info.decimals))}
               </span>
             )}
           </div>

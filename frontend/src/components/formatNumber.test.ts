@@ -113,7 +113,7 @@ describe('format (UX4)', () => {
         // Halves often: a value cut to digits + 1 decimals ending in 5.
         const sharp = next() < 0.3;
         const digits = Math.floor(next() * 9);
-        const v = sharp ? Number(`${x.toFixed(digits)}5`) : x; // eslint-disable-line no-restricted-syntax -- builds a test input
+        const v = sharp ? Number(`${x.toFixed(digits)}5`) : x;
         const signed = next() < 0.5;
         expect(format(v, 'price', { decimals: digits, signed }), `${mode} ${String(v)}`).toBe(
           model(v, digits, signed, mode),
@@ -147,9 +147,10 @@ describe('format with Settings › Numbers (DEF1)', () => {
           colorGains: doc['color_gains'],
         }),
       );
-      expect(format(v.value, v.kind as FormatKind, v.opts as FormatOptions), JSON.stringify(v)).toBe(
-        v.text,
-      );
+      expect(
+        format(v.value, v.kind as FormatKind, v.opts as FormatOptions),
+        JSON.stringify(v),
+      ).toBe(v.text);
     }
   });
 

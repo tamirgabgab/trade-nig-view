@@ -1,7 +1,14 @@
 import type { ReactNode } from 'react';
 
 import type { Interval } from '../api/bars.ts';
-import { direction, formatChange, formatPrice, formatVolume, withUnit } from './formatNumber.ts';
+import {
+  direction,
+  formatChange,
+  formatPrice,
+  formatVolume,
+  inColor,
+  withUnit,
+} from './formatNumber.ts';
 import styles from './LegendOHLC.module.css';
 import type { LegendValues } from './legendValues.ts';
 import { usePriceFlash, type PriceFlash } from './usePriceFlash.ts';
@@ -105,7 +112,7 @@ export function LegendOHLC({
             <Field name="C" value={formatPrice(values.close, decimals)} tone={tone} flash={flash} />
             {values.change !== null && values.changePct !== null && (
               <span className={tone} data-field="change">
-                {formatChange(values.change, values.changePct, decimals)}
+                {inColor(formatChange(values.change, values.changePct, decimals))}
               </span>
             )}
           </>

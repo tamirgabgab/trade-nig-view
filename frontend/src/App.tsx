@@ -79,6 +79,9 @@ export function App() {
   const theme = useThemeStore((s) => s.theme);
   const accent = useSettingsStore((s) => s.accent);
   const textScale = useSettingsStore((s) => s.textScale);
+  // Settings › Numbers (DEF1): a change re-renders the app from here, so every number is
+  // written again at once (`format` reads them); the chart reads its own (ChartArea).
+  const colorGains = useSettingsStore((s) => s.numbers).colorGains;
   const view = useUiStore((s) => s.view);
   // The pages visited so far: each stays mounted from its first visit (UX5).
   const [visited, setVisited] = useState<ReadonlySet<View>>(() => new Set([view]));
@@ -111,7 +114,8 @@ export function App() {
     root.dataset['theme'] = theme;
     root.dataset['accent'] = accent;
     root.style.setProperty('--text-scale', String(textScale));
-  }, [theme, accent, textScale]);
+    root.dataset['gains'] = colorGains ? 'on' : 'off';
+  }, [theme, accent, textScale, colorGains]);
   useAppHotkeys();
   useAlertFirings();
   useAccountNotes();

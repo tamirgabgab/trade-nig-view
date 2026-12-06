@@ -22,7 +22,7 @@ import { useWatchlistEditor } from './useWatchlistEditor.ts';
 import { moveSymbol, removeSection, removeSymbol } from './watchlistEdit.ts';
 import { WatchlistHeader } from './WatchlistHeader.tsx';
 import { WatchlistHeatmap } from './WatchlistHeatmap.tsx';
-import { direction, format, formatPrice, formatSigned } from './formatNumber.ts';
+import { direction, format, formatPrice, formatSigned, inColor } from './formatNumber.ts';
 import styles from './RightSidebar.module.css';
 import { Sparkline } from './Sparkline.tsx';
 import { usePriceFlash } from './usePriceFlash.ts';
@@ -71,7 +71,7 @@ function QuoteCells({ info, quote }: { info: SymbolInfo; quote: Quote | undefine
         </span>
       </td>
       <td className={tone}>
-        {quote.change === null ? DASH : formatSigned(quote.change, info.decimals)}
+        {quote.change === null ? DASH : inColor(formatSigned(quote.change, info.decimals))}
       </td>
       <td className={tone}>
         {quote.changePct === null ? DASH : format(quote.changePct, 'percent', { signed: true })}

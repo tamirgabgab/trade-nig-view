@@ -100,7 +100,7 @@ import { legendValues } from './legendValues.ts';
 import { presentLines } from './presentLines.ts';
 import { NARROW_QUERY } from './useMediaQuery.ts';
 import { useSmallChart } from './useSmallChart.ts';
-import { format, plural } from './formatNumber.ts';
+import { format, plural, priceDigits } from './formatNumber.ts';
 import { usePresence } from './usePresence.ts';
 import {
   joinChartSync,
@@ -460,7 +460,10 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     [upColor, downColor, lastPriceLine, showVolume, quietVolume, textScale, watermark, info],
   );
   const selected = symbols?.find((s) => s.symbol === symbol);
-  const decimals = info?.decimals ?? DEFAULT_DECIMALS;
+  // A price's digits: the symbol's tick, or Settings › Numbers' fixed digits (DEF1); the chart is
+  // memoised, so it reads the number settings itself to write its legends again on a change.
+  useSettingsStore((s) => s.numbers);
+  const decimals = priceDigits(info?.decimals ?? DEFAULT_DECIMALS);
   const hasVolume = info?.hasVolume ?? true;
   const name = selected?.display ?? symbol;
 
@@ -870,7 +873,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
             symbol,
             display: other?.display ?? symbol,
             bars: compareData[index]?.bars ?? [],
-            decimals: other?.decimals ?? DEFAULT_DECIMALS,
+            decimals: priceDigits(other?.decimals ?? DEFAULT_DECIMALS),
             synthetic: isSynthetic(other),
             note: index < 0 ? 'no minute bars' : null,
           },

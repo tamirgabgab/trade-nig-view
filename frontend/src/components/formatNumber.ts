@@ -169,7 +169,8 @@ function options(kind: FormatKind, value: number, opts: FormatOptions): Intl.Num
     ...(n.grouping === 'none' ? { useGrouping: false } : {}),
   };
   const crypto = kind === 'quantity' && opts.crypto === true;
-  const compactKind = kind === 'money' || kind === 'number' || kind === 'quantity' || kind === 'count';
+  const compactKind =
+    kind === 'money' || kind === 'number' || kind === 'quantity' || kind === 'count';
   if (kind === 'volume' || (compactKind && !crypto && Math.abs(value) >= COMPACT_FROM[n.compact])) {
     return { ...base, notation: 'compact', maximumFractionDigits: 2 };
   }
@@ -211,9 +212,7 @@ export function format(
  * with "Red only" and the colours on, its minus is dropped, the colour says it.
  */
 export function inColor(text: string): string {
-  return numbers.negative === 'red' && numbers.colorGains && text.startsWith(MINUS)
-    ? text.slice(1)
-    : text;
+  return numbers.negative === 'red' && numbers.colorGains ? text.replaceAll(MINUS, '') : text;
 }
 
 /** A price with its symbol's digits, e.g. (6910.39, 2) -> "6,910.39". */

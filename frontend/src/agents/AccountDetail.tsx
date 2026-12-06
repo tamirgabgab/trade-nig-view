@@ -10,7 +10,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { EquityChart } from '../components/EquityChart.tsx';
 import { formatDay } from '../components/calendar.ts';
 import { formatBarTime } from '../components/formatClock.ts';
-import { direction, format } from '../components/formatNumber.ts';
+import { direction, format, inColor } from '../components/formatNumber.ts';
 import { tabPanel } from '../components/tabPanel.ts';
 import { Tabs } from '../components/Tabs.tsx';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
@@ -265,7 +265,7 @@ export function AccountDetail({
                     <td>{when(p.entry_time)}</td>
                     <td>{price(p.entry_price)}</td>
                     <td>{p.mark != null ? `${price(p.mark)} (provisional)` : price(p.price)}</td>
-                    <td data-dir={direction(p.profit)}>{shekels(p.profit, true)}</td>
+                    <td data-dir={direction(p.profit)}>{inColor(shekels(p.profit, true))}</td>
                   </tr>
                 ))}
               </tbody>
@@ -337,7 +337,7 @@ export function AccountDetail({
                       <td>
                         {when(t.exit_time)} at {price(t.exit_price)}
                       </td>
-                      <td data-dir={direction(t.ret)}>{signedPercent(100 * t.ret)}</td>
+                      <td data-dir={direction(t.ret)}>{inColor(signedPercent(100 * t.ret))}</td>
                       <td>{t.reason}</td>
                     </tr>
                   ))}

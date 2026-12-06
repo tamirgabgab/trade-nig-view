@@ -173,11 +173,11 @@ kbd {
 
 /* A gain or a loss in a table cell (UX4): `data-dir={direction(x)}` colours it; its sign says it too. */
 td[data-dir='up'] {
-  color: var(--color-up-text);
+  color: var(--color-gain-text);
 }
 
 td[data-dir='down'] {
-  color: var(--color-down-text);
+  color: var(--color-loss-text);
 }
 
 /* Sticky column headers (UX10): a table in a scrolling region keeps its header in view. The

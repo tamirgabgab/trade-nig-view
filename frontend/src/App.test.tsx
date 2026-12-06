@@ -56,6 +56,26 @@ describe('App shell', () => {
     expect(document.documentElement.dataset['theme']).toBe('dark');
   });
 
+  it('writes every number again at once when Settings › Numbers changes (DEF1)', async () => {
+    renderWithQuery(<App />);
+    const legend = await screen.findByLabelText('Price legend');
+    await waitFor(() => {
+      expect(legend.textContent).toMatch(/\d\.\d{2}(?!\d)/);
+    });
+    expect(document.documentElement.dataset['gains']).toBe('on');
+    const { numbers } = useSettingsStore.getState();
+    act(() => {
+      useSettingsStore.getState().set({
+        numbers: { ...numbers, price: 'fixed', priceDigits: 4, colorGains: false },
+      });
+    });
+    expect(legend.textContent).toMatch(/\d\.\d{4}(?!\d)/);
+    expect(document.documentElement.dataset['gains']).toBe('off');
+    act(() => {
+      useSettingsStore.getState().set({ numbers });
+    });
+  });
+
   it('renders the five layout regions', () => {
     renderWithQuery(<App />);
 
