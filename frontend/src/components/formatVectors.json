@@ -841,5 +841,182 @@
       "currency": "€"
     },
     "text": "€12.00"
+  },
+  {
+    "settings": {},
+    "value": 1234.5,
+    "kind": "money",
+    "opts": {
+      "currency": "€"
+    },
+    "text": "€1,234.50"
+  },
+  {
+    "settings": {},
+    "currency": {
+      "euro": "EUR"
+    },
+    "value": -1234.5,
+    "kind": "money",
+    "opts": {
+      "currency": "EUR"
+    },
+    "text": "−EUR 1,234.50"
+  },
+  {
+    "settings": {},
+    "currency": {
+      "place": "after"
+    },
+    "value": 1234.5,
+    "kind": "money",
+    "opts": {
+      "currency": "£"
+    },
+    "text": "1,234.50 £"
+  },
+  {
+    "settings": {},
+    "currency": {
+      "pound": "GBP"
+    },
+    "value": 1234.5,
+    "kind": "money",
+    "opts": {
+      "currency": "£"
+    },
+    "text": "GBP 1,234.50"
+  },
+  {
+    "settings": {},
+    "value": 1234.5,
+    "kind": "money",
+    "opts": {
+      "currency": "GBp"
+    },
+    "text": "1,234.50p"
+  },
+  {
+    "settings": {},
+    "currency": {
+      "place": "after"
+    },
+    "value": -0.5,
+    "kind": "money",
+    "opts": {
+      "currency": "GBp",
+      "signed": true
+    },
+    "text": "−0.50p"
+  },
+  {
+    "settings": {},
+    "value": 12345,
+    "kind": "money",
+    "opts": {
+      "currency": "₪",
+      "rate": 3.7125
+    },
+    "text": "₪12,345.00"
+  },
+  {
+    "settings": {},
+    "currency": {
+      "brackets": true
+    },
+    "value": 12345,
+    "kind": "money",
+    "opts": {
+      "currency": "₪",
+      "rate": 3.7125,
+      "brackets": true
+    },
+    "text": "₪12,345.00 ($3,325.25)"
+  },
+  {
+    "settings": {},
+    "currency": {
+      "home": "USD"
+    },
+    "value": 12345,
+    "kind": "money",
+    "opts": {
+      "currency": "₪",
+      "rate": 3.7125
+    },
+    "text": "$3,325.25"
+  },
+  {
+    "settings": {},
+    "currency": {
+      "home": "USD",
+      "brackets": true
+    },
+    "value": 12345,
+    "kind": "money",
+    "opts": {
+      "currency": "₪",
+      "rate": 3.7125,
+      "brackets": true
+    },
+    "text": "$3,325.25 (₪12,345.00)"
+  },
+  {
+    "settings": {},
+    "currency": {
+      "brackets": true
+    },
+    "value": 12345,
+    "kind": "money",
+    "opts": {
+      "currency": "₪",
+      "rate": 3.7125
+    },
+    "text": "₪12,345.00"
+  },
+  {
+    "settings": {},
+    "currency": {
+      "home": "USD",
+      "brackets": true,
+      "place": "after",
+      "dollar": "USD"
+    },
+    "value": -12345,
+    "kind": "money",
+    "opts": {
+      "currency": "₪",
+      "rate": 3.7125,
+      "brackets": true,
+      "signed": true
+    },
+    "text": "−3,325.25 USD (−12,345.00 ₪)"
+  },
+  {
+    "settings": {},
+    "currency": {
+      "home": "USD"
+    },
+    "value": 12345,
+    "kind": "money",
+    "opts": {
+      "currency": "₪",
+      "rate": null
+    },
+    "text": "₪12,345.00"
+  },
+  {
+    "settings": {},
+    "currency": {
+      "home": "USD",
+      "brackets": true
+    },
+    "value": 12345,
+    "kind": "money",
+    "opts": {
+      "currency": "$",
+      "rate": 3.7
+    },
+    "text": "$12,345.00"
   }
 ]

@@ -16,6 +16,9 @@ vectors (``frontend/src/components/formatVectors.json``).
   Settings > Currency says (DEF2: "ILS 1,234.00", "1,234.00 ₪").
 - ``quantity`` with ``crypto`` keeps 4 significant digits: 0.012345 -> "0.01235".
 - ``volume`` is compact (45.23M); money, numbers, quantities and counts too from the set size.
+- The euro and the pound as Settings > Currency writes them; ``GBp`` (a London price) in pence,
+  "1,234.50p". A shekel total with its day's ``rate`` (the caller's: no rate is looked up) is
+  written in the home currency, and with ``brackets`` the other one after it (DEF5, ADR 0128).
 """
 
 from __future__ import annotations
@@ -74,6 +77,9 @@ _current = {"settings": AppSettings()}
 #: The signs a caller passes for the shekel and the dollar, written as Settings > Currency says.
 _SHEKEL = ("\u20aa", "ILS", "NIS")
 _DOLLAR = ("$", "USD")
+_EURO = ("\u20ac", "EUR")
+_POUND = ("\u00a3", "GBP")
+PENCE = "GBp"
 
 
 def use_settings(settings: AppSettings) -> None:
@@ -83,8 +89,11 @@ def use_settings(settings: AppSettings) -> None:
 
 def _money(body: str, currency: str) -> str:
     """``body`` with its currency sign, in the set sign and place (a code is spaced: ILS 1.00)."""
+    if currency == PENCE:
+        return f"{body}p"
     c = _current["settings"].currency
-    sign = c.shekel if currency in _SHEKEL else c.dollar if currency in _DOLLAR else currency
+    signs = ((_SHEKEL, c.shekel), (_DOLLAR, c.dollar), (_EURO, c.euro), (_POUND, c.pound))
+    sign = next((set_ for given, set_ in signs if currency in given), currency)
     if sign == "":
         return body
     if c.place == "after":
@@ -119,14 +128,23 @@ def fmt(
     currency: str = "",
     decimals: int | None = None,
     crypto: bool = False,
+    rate: float | None = None,
+    brackets: bool = False,
 ) -> str:
     """``value`` as the screen shows it; "—" when it is missing or not finite.
 
     ``fraction`` is a fraction shown as a percent (0.019 -> "1.90%"); ``decimals`` sets a price's
-    digits (its symbol's tick); ``crypto`` gives a quantity 4 significant digits.
+    digits (its symbol's tick); ``crypto`` gives a quantity 4 significant digits; ``rate`` is a
+    shekel total's day's ₪ per $, and ``brackets`` a KPI card's total (module docstring).
     """
     if value is None or not math.isfinite(value):
         return "—"
+    if kind == "money" and currency in _SHEKEL and rate is not None and rate > 0:
+        shekels = fmt(value, kind, signed=signed, currency=currency)
+        dollars = fmt(value / rate, kind, signed=signed, currency="$")
+        c = _current["settings"].currency
+        main, other = (dollars, shekels) if c.home == "USD" else (shekels, dollars)
+        return f"{main} ({other})" if brackets and c.brackets else main
     n = _current["settings"].numbers
     mode = _MODES[n.rounding]
     shown = value * 100 if kind == "fraction" else value

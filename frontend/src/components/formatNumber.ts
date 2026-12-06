@@ -132,17 +132,37 @@ export function setNumberSettings(next: NumberSettings): void {
   cache.clear();
 }
 
-/** Settings › Currency (DEF2, ADR 0121): how the shekel and the dollar are written, and where. */
+/** Settings › Currency (DEF2, ADR 0121; DEF5, ADR 0128): how each currency is written, where,
+ *  and the currency of the totals kept in shekels. */
 export const SHEKELS = ['₪', 'ILS', 'NIS'] as const;
 export const DOLLARS = ['$', 'USD'] as const;
+export const EUROS = ['€', 'EUR'] as const;
+export const POUNDS = ['£', 'GBP'] as const;
 export const PLACES = ['before', 'after'] as const;
+export const HOMES = ['ILS', 'USD'] as const;
+/** A London price in pence (Yahoo's GBp): written "1,234.50p", whatever the settings. */
+export const PENCE = 'GBp';
 export interface CurrencySettings {
   shekel: (typeof SHEKELS)[number];
   dollar: (typeof DOLLARS)[number];
   /** Before the number (₪1,234.00, today's) or after it with a space (1,234.00 ₪). */
   place: (typeof PLACES)[number];
+  euro: (typeof EUROS)[number];
+  pound: (typeof POUNDS)[number];
+  /** A total kept in shekels is shown in dollars at its day's rate with USD (display only). */
+  home: (typeof HOMES)[number];
+  /** The other currency in brackets after a KPI card's total: ₪12,345.00 ($3,326.15). */
+  brackets: boolean;
 }
-export const CURRENCY_DEFAULTS: CurrencySettings = { shekel: '₪', dollar: '$', place: 'before' };
+export const CURRENCY_DEFAULTS: CurrencySettings = {
+  shekel: '₪',
+  dollar: '$',
+  place: 'before',
+  euro: '€',
+  pound: '£',
+  home: 'ILS',
+  brackets: false,
+};
 
 /** Only well-formed currency settings survive (from storage or the server); else the default. */
 export function sanitizeCurrency(raw: unknown): CurrencySettings {
@@ -151,6 +171,10 @@ export function sanitizeCurrency(raw: unknown): CurrencySettings {
     shekel: oneOf(SHEKELS, r['shekel'], CURRENCY_DEFAULTS.shekel),
     dollar: oneOf(DOLLARS, r['dollar'], CURRENCY_DEFAULTS.dollar),
     place: oneOf(PLACES, r['place'], CURRENCY_DEFAULTS.place),
+    euro: oneOf(EUROS, r['euro'], CURRENCY_DEFAULTS.euro),
+    pound: oneOf(POUNDS, r['pound'], CURRENCY_DEFAULTS.pound),
+    home: oneOf(HOMES, r['home'], CURRENCY_DEFAULTS.home),
+    brackets: r['brackets'] === true,
   };
 }
 
@@ -159,18 +183,26 @@ export function setCurrencySettings(next: CurrencySettings): void {
   currency = next;
 }
 
-/** A shekel's or dollar's sign as Settings › Currency writes it (a field's unit too); any other
- *  unit as it is. */
+/** A currency's sign as Settings › Currency writes it (a field's unit too); any other unit as
+ *  it is. */
 export function moneySign(given: string): string {
-  return (SHEKELS as readonly string[]).includes(given)
-    ? currency.shekel
-    : (DOLLARS as readonly string[]).includes(given)
-      ? currency.dollar
-      : given;
+  const signs: [readonly string[], string][] = [
+    [SHEKELS, currency.shekel],
+    [DOLLARS, currency.dollar],
+    [EUROS, currency.euro],
+    [POUNDS, currency.pound],
+  ];
+  return signs.find(([all]) => all.includes(given))?.[1] ?? given;
+}
+
+/** Whether `given` is a shekel sign (a total Settings › Currency may show in dollars). */
+function isShekel(given: string | undefined): boolean {
+  return (SHEKELS as readonly string[]).includes(given ?? '');
 }
 
 /** `body` with its currency sign, in the set sign and place (a code is spaced: ILS 1.00). */
 function money(body: string, given: string): string {
+  if (given === PENCE) return `${body}p`;
   const sign = moneySign(given);
   if (sign === '') return body;
   if (currency.place === 'after') return `${body} ${sign}`;
@@ -186,6 +218,11 @@ export interface FormatOptions {
   currency?: string | undefined;
   /** A crypto quantity: up to 4 significant digits instead of 2 decimals. */
   crypto?: boolean;
+  /** A shekel total's day's rate, ₪ per $ (the caller's; `format` looks none up): the total is
+   *  shown in the home currency, and with `brackets` the other one after it. */
+  rate?: number | null | undefined;
+  /** A KPI card's total: the other currency in brackets when Settings › Currency says so. */
+  brackets?: boolean;
 }
 
 const MINUS = '−';
@@ -252,6 +289,13 @@ export function format(
   opts: FormatOptions = {},
 ): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
+  const { rate, brackets, ...plain } = opts;
+  if (kind === 'money' && isShekel(opts.currency) && rate != null && rate > 0) {
+    const shekels = format(value, kind, plain);
+    const dollars = format(value / rate, kind, { ...plain, currency: '$' });
+    const [main, other] = currency.home === 'USD' ? [dollars, shekels] : [shekels, dollars];
+    return brackets === true && currency.brackets ? `${main} (${other})` : main;
+  }
   const shown = kind === 'fraction' ? value * 100 : value;
   const text =
     value === 0 && numbers.zero === 'bare' ? '0' : formatter(kind, value, opts).format(shown);
