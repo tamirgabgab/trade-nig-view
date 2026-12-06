@@ -9,6 +9,7 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { EmptyState } from './EmptyState.tsx';
+import { AlertMyPlan } from './AlertMyPlan.tsx';
 import { ChancesTable } from './ChancesTable.tsx';
 import { ExitRulesForm } from './ExitRulesForm.tsx';
 import { flatByOf } from './exitRulesView.ts';
@@ -167,6 +168,15 @@ export function TradePlanPanel() {
           </>
         )}
       </p>
+      <div className={styles.section}>
+        <AlertMyPlan
+          symbol={symbol}
+          entry={entry}
+          target={target}
+          stop={stop}
+          decimals={decimals}
+        />
+      </div>
       {result.isError ? (
         <p className={styles.empty} role="alert">
           No plan: {result.error.message}

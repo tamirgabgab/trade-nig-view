@@ -40,6 +40,8 @@ export interface PythonFile {
   description: string;
   params: PythonParam[];
   error: string | null;
+  /** One of ChartLab's daily rules (DT6, ADR 0127): read only. */
+  builtin: boolean;
 }
 
 export interface SavedStrategy {
@@ -129,6 +131,7 @@ export function parseCatalog(body: unknown): StrategyCatalog {
         module: String(g('module')),
         description: String(g('description')),
         error: typeof error === 'string' ? error : null,
+        builtin: g('builtin') === true,
         params: records(g('params')).map((p) => {
           const h = fieldsOf<Schemas['PythonParam']>(p);
           const value = h('default');

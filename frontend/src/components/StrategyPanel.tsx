@@ -316,15 +316,23 @@ export function StrategyPanel() {
                   ))}
                 </optgroup>
               )}
-              {files.length > 0 && (
-                <optgroup label="Python files">
-                  {files.map((p) => (
-                    <option key={p.module} value={`python:${p.module}`}>
-                      {p.module}.py
-                    </option>
-                  ))}
-                </optgroup>
-              )}
+              {[true, false].map((builtin) => {
+                const group = files.filter((p) => p.builtin === builtin);
+                return (
+                  group.length > 0 && (
+                    <optgroup
+                      key={String(builtin)}
+                      label={builtin ? 'Built-in daily rules (read only)' : 'Python files'}
+                    >
+                      {group.map((p) => (
+                        <option key={p.module} value={`python:${p.module}`}>
+                          {p.module}.py
+                        </option>
+                      ))}
+                    </optgroup>
+                  )
+                );
+              })}
             </select>
           </label>
           {current !== null && unsaved(current) && (

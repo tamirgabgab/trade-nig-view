@@ -40,6 +40,7 @@ export const VIEW_ORDER: readonly View[] = ['chart', 'markets', 'research', 'pla
 export const SIDEBAR_TABS = [
   'watchlist',
   'alerts',
+  'scan',
   'objects',
   'data',
   'gaps',

@@ -11,6 +11,7 @@ import {
   List,
   ListTree,
   Newspaper,
+  Radar,
   ShieldAlert,
   Waves,
   Sigma,
@@ -26,6 +27,7 @@ import { DataWindow } from './DataWindow.tsx';
 import { EquityComparePanel } from './EquityComparePanel.tsx';
 import { GapsPanel } from './GapsPanel.tsx';
 import { ObjectTree } from './ObjectTree.tsx';
+import { ScanPanel } from './ScanPanel.tsx';
 
 import { GuideButton } from './GuideButton.tsx';
 import { IconButton } from './IconButton.tsx';
@@ -88,6 +90,7 @@ const TABS: {
     guide: 'guide-chart#object-tree',
   },
   { tab: 'alerts', title: 'Alerts', icon: Bell, group: 'Market', guide: 'guide-chart#alerts' },
+  { tab: 'scan', title: 'Scan', icon: Radar, group: 'Market', guide: 'guide-chart#scan' },
   {
     tab: 'stats',
     title: 'Statistics',
@@ -228,6 +231,7 @@ export function RightSidebar({ className }: RightSidebarProps) {
             {panel.shown === 'watchlist' && <Watchlist />}
             {panel.shown === 'objects' && <ObjectTree />}
             {panel.shown === 'alerts' && <AlertsPanel />}
+            {panel.shown === 'scan' && <ScanPanel />}
             {panel.shown === 'data' && <DataWindow />}
             {panel.shown === 'gaps' && <GapsPanel />}
             {panel.shown === 'stats' && <StatisticsPanel />}

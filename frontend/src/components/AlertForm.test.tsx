@@ -1,0 +1,93 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { PRICE_ALERT } from '../test/alertsBody.ts';
+import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
+import { useChartStore } from '../store/chartStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
+import { AlertForm } from './AlertForm.tsx';
+
+const sent: unknown[] = [];
+
+beforeEach(() => {
+  sent.length = 0;
+  useUiStore.setState(useUiStore.getInitialState());
+  useChartStore.setState({ ...useChartStore.getInitialState(), symbol: 'AAPL' });
+  useSettingsStore.setState(useSettingsStore.getInitialState());
+  stubApi({
+    '/api/alerts': (_url, init) => {
+      sent.push(JSON.parse(init?.body as string));
+      const note = 'Its time had passed today: from the next trading day';
+      return jsonResponse({ ...PRICE_ALERT, note }, 201);
+    },
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('AlertForm (DT7 kinds)', () => {
+  it('a time of day: Before the close follows the time, the date is optional', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<AlertForm attrs={undefined} />);
+    await user.selectOptions(screen.getByLabelText('Watch'), 'time');
+    const box = screen.getByRole('checkbox', { name: /Before the close/ });
+    expect(box).toBeChecked(); // 15:55 is after 15:00
+    const at = screen.getByLabelText('At (exchange clock)');
+    await user.clear(at);
+    await user.type(at, '10:00');
+    expect(box).not.toBeChecked();
+    await user.selectOptions(screen.getByLabelText('Trigger'), 'every');
+    expect(screen.queryByRole('option', { name: /Re-arm/ })).toBeNull(); // price alerts only
+    await user.type(screen.getByLabelText(/Only on/), '2026-11-20');
+    await user.click(screen.getByRole('button', { name: 'Create alert' }));
+    expect(sent).toEqual([
+      expect.objectContaining({
+        title: 'AAPL at 10:00',
+        trigger: 'every',
+        date: '2026-11-20',
+        rule: { kind: 'time', at: '10:00', before_close: false },
+      }),
+    ]);
+    expect(useUiStore.getState().toast?.message).toBe(
+      'Created alert: AAPL at 10:00. Its time had passed today: from the next trading day',
+    );
+  });
+
+  it('a % move, the bell and a re-arming price alert start from the settings', async () => {
+    useSettingsStore.setState({ alerts: { rearm_pct: 0.5, move_pct: 2, flat_by_lead_min: 5,
+      bell_after_min: 10 } }); // prettier-ignore
+    const user = userEvent.setup();
+    // Each Create closes the dialog (its button stays busy): a fresh one each time.
+    const fresh = () => renderWithQuery(<AlertForm attrs={undefined} />).unmount;
+    let unmount = fresh();
+    await user.selectOptions(screen.getByLabelText('Watch'), 'move');
+    expect(screen.getByLabelText('Move %')).toHaveValue(2);
+    await user.selectOptions(screen.getByLabelText('Direction'), 'down');
+    await user.click(screen.getByRole('button', { name: 'Create alert' }));
+    unmount();
+    unmount = fresh();
+    await user.selectOptions(screen.getByLabelText('Watch'), 'bell');
+    expect(screen.getByLabelText('Minutes after the open')).toHaveValue(10);
+    await user.click(screen.getByRole('button', { name: 'Create alert' }));
+    unmount();
+    fresh();
+    await user.type(screen.getByLabelText('Level'), '200');
+    await user.selectOptions(screen.getByLabelText('Trigger'), 'rearm');
+    await user.click(screen.getByRole('button', { name: 'Create alert' }));
+    expect(sent).toEqual([
+      expect.objectContaining({ rule: { kind: 'move', pct: 2, direction: 'down' } }),
+      expect.objectContaining({
+        title: 'AAPL opening bell +10 min',
+        rule: { kind: 'bell', after_min: 10 },
+      }),
+      expect.objectContaining({
+        trigger: 'rearm',
+        rearm_pct: 0.5,
+        rule: { kind: 'price', direction: 'crossing', level: 200 },
+      }),
+    ]);
+  });
+});
