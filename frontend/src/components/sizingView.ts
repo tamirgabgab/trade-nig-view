@@ -114,7 +114,7 @@ export function sanitizeSizing(v: unknown): SizingKnobs {
 }
 
 /** The ladder's knobs, which must stay in order (moderate asks no more than strong). */
-export const LADDER_KEYS = [
+const LADDER_KEYS = [
   'moderate_n',
   'strong_n',
   'moderate_width',
