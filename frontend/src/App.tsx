@@ -36,6 +36,7 @@ import { TopToolbar } from './components/TopToolbar.tsx';
 import { useAppHotkeys } from './components/useAppHotkeys.ts';
 import { useMediaQuery } from './components/useMediaQuery.ts';
 import { useReducedMotion } from './components/useReducedMotion.ts';
+import { useDefaultChartCheck } from './components/useDefaultChartCheck.ts';
 import { useSessionStart } from './components/useSessionStart.ts';
 import { startAtStartPlace } from './store/startPlace.ts';
 import { usePresence } from './components/usePresence.ts';
@@ -155,6 +156,7 @@ export function App() {
   useAccountNotes();
   useBackupWarning();
   useSessionStart();
+  useDefaultChartCheck();
   useLivePrices();
   // Undo/redo records every chart change from here on.
   useEffect(() => recordHistory(), []);

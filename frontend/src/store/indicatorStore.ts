@@ -19,6 +19,9 @@ export interface IndicatorInstance {
 }
 
 export const MAX_INSTANCES = 20;
+
+/** Counter of an indicator uid (`rsi-7` → 7): uids stay unique across the charts. */
+export const uidSeq = (uid: string): number => Number(/-(\d+)$/.exec(uid)?.[1] ?? 0);
 export const LINE_WIDTHS = [1, 2, 3, 4] as const;
 
 export interface IndicatorState {

@@ -21,6 +21,7 @@ import {
   type NumberSettings,
 } from '../components/formatNumber.ts';
 import { GENERAL_DEFAULTS, sanitizeGeneral, type GeneralSettings } from './generalSettings.ts';
+import { CHART_DEFAULTS, sanitizeChartDefaults, type ChartDefaults } from './chartDefaults.ts';
 import { KNOB_DEFAULTS, sanitizeKnobs } from '../components/setupHistoryView.ts';
 import type { SetupKnobs } from '../api/setupHistory.ts';
 
@@ -122,6 +123,8 @@ interface Persisted extends InterfaceLook {
   general: GeneralSettings;
   /** Settings › Day trading (DT1): the setup history's knobs. */
   setupHistory: SetupKnobs;
+  /** Settings › Chart (DEF4): the look of every chart and what a new chart opens with. */
+  chart: ChartDefaults;
 }
 
 export interface SettingsState extends Persisted {
@@ -157,6 +160,7 @@ const DEFAULTS: Persisted = {
   correlation: 'blue_orange',
   tone: 'normal',
   setupHistory: KNOB_DEFAULTS,
+  chart: CHART_DEFAULTS,
 };
 
 const inRange = (v: unknown, lo: number, hi: number) =>
@@ -204,6 +208,7 @@ export function sanitizePersisted(persisted: unknown): Persisted {
     correlation: oneOf(CORRELATIONS, r['correlation'], DEFAULTS.correlation),
     tone: oneOf(TONES, r['tone'], DEFAULTS.tone),
     setupHistory: sanitizeKnobs(r['setupHistory']),
+    chart: sanitizeChartDefaults(r['chart']),
   };
 }
 

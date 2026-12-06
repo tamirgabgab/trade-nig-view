@@ -45,6 +45,8 @@ import {
   fadeFrom,
   hasIntradayTimes,
   initialRange,
+  INITIAL_VISIBLE_BARS,
+  RIGHT_OFFSET_BARS,
   prependedCount,
   paneDecimals,
   priceFormat,
@@ -76,6 +78,10 @@ import { newsSources, signalSources, type NewsMark, type SignalMark } from './si
 import { TradeLayer, tradeSources, type TradeBox } from './tradeLayer.ts';
 import { barSeconds } from './visibleRange.ts';
 import { DISPLAY_TIME_ZONE } from './timeZone.ts';
+import { dayStarts, SessionBreakLayer } from './sessionBreaks.ts';
+import { barCloseAt, CountdownLayer, formatCountdown, type CountdownLabel } from './countdown.ts';
+import type { Interval } from '../api/bars.ts';
+import type { SymbolInfo } from '../api/market.ts';
 
 /** An output's `style.line_style` (the registry's), as the library's line style. */
 const LINE_STYLES: Record<string, LineStyle> = {
@@ -199,9 +205,23 @@ export interface ChartDisplay {
   watermark: string | null;
   /** A synthetic symbol: "Synthetic" is written on the chart whatever `watermark` says. */
   synthetic: boolean;
+  /** Settings › Chart (DEF4): the grid's lines and the crosshair's horizontal line. */
+  grid: 'both' | 'horizontal' | 'vertical' | 'off';
+  crosshair: 'free' | 'close' | 'ohlc';
+  /** Empty bars right of the last one, and the bars shown when a chart opens. */
+  rightMargin: number;
+  barsAtOpen: number;
+  /** A dashed line before each day's first bar, the day in this zone; null: none. */
+  sessionBreaks: string | null;
+  /** The countdown to the last bar's close on this interval, by the symbol's hours; null: none. */
+  countdown: Interval | null;
+  market: Pick<
+    SymbolInfo,
+    'timezone' | 'sessionStart' | 'type' | 'cashHours' | 'fridayHours'
+  > | null;
 }
 
-const DEFAULT_DISPLAY: ChartDisplay = {
+export const DEFAULT_DISPLAY: ChartDisplay = {
   upColor: null,
   downColor: null,
   lastPriceLine: true,
@@ -210,7 +230,22 @@ const DEFAULT_DISPLAY: ChartDisplay = {
   fontSize: 12,
   watermark: null,
   synthetic: false,
+  grid: 'both',
+  crosshair: 'free',
+  rightMargin: RIGHT_OFFSET_BARS,
+  barsAtOpen: INITIAL_VISIBLE_BARS,
+  sessionBreaks: null,
+  countdown: null,
+  market: null,
 };
+
+const CROSSHAIR_MODES = {
+  free: CrosshairMode.Normal,
+  close: CrosshairMode.Magnet,
+  ohlc: CrosshairMode.MagnetOHLC,
+} as const;
+/** The countdown's label sits this many font sizes under the last price's. */
+const COUNTDOWN_GAP = 1.5;
 const WATERMARK_ALPHA = 0.06;
 const WATERMARK_SIZE = 96;
 /** Smaller but stronger than the symbol's watermark: a synthetic series must not pass for a
@@ -282,9 +317,6 @@ export interface ChartPointer {
 export type PointerListener = (at: ChartPointer | null) => void;
 export type VisibleRangeListener = (range: LogicalRange | null) => void;
 
-/** Empty bars right of the last one (more while a forecast shows). */
-const RIGHT_OFFSET = 5;
-
 /** A time-of-day tick by Settings › Dates & time's clock; the year, month and day ticks stay the
  *  chart's own short labels (DEF2). */
 function tickLabel(time: Time, type: TickMarkType): string | null {
@@ -330,6 +362,14 @@ export class ChartEngine {
   private readonly backgroundLayer = new BackgroundLayer((index) =>
     logicalToX(index, (i) => this.chart.timeScale().logicalToCoordinate(i as Logical)),
   );
+  /** Session breaks (DEF4): a dashed line before each day's first bar. */
+  private readonly breakLayer = new SessionBreakLayer(
+    (index) => logicalToX(index, (i) => this.chart.timeScale().logicalToCoordinate(i as Logical)),
+    () => this.theme.grid,
+  );
+  /** The countdown to the last bar's close (DEF4), on the price axis. */
+  private readonly countdownLayer = new CountdownLayer(() => this.countdownLabel());
+  private countdownTimer: ReturnType<typeof setInterval> | null = null;
   /** The extended hours' shading (bars outside the regular sessions), apart from indicators'. */
   private readonly sessionLayer = new BackgroundLayer((index) =>
     logicalToX(index, (i) => this.chart.timeScale().logicalToCoordinate(i as Logical)),
@@ -345,6 +385,8 @@ export class ChartEngine {
     () => ({ up: this.theme.up, down: this.theme.down }),
   );
   private tradeBoxes: readonly TradeBox[] = [];
+  /** Bars a forecast draws past the last one (the right margin makes room for them). */
+  private forecastAhead = 0;
   private readonly forecastLayer = new ForecastLayer(
     (index) => this.chart.timeScale().logicalToCoordinate(index as Logical),
     (price) => this.priceToY(price),
@@ -429,7 +471,7 @@ export class ChartEngine {
       rightPriceScale: { ...colors.rightPriceScale, scaleMargins: QUIET_MAIN_MARGINS },
       timeScale: {
         ...colors.timeScale,
-        rightOffset: RIGHT_OFFSET,
+        rightOffset: RIGHT_OFFSET_BARS,
         secondsVisible: false,
         tickMarkFormatter: tickLabel,
       },
@@ -444,6 +486,8 @@ export class ChartEngine {
     this.chart.priceScale(VOLUME_SCALE_ID).applyOptions({ scaleMargins: QUIET_VOLUME_MARGINS });
     this.main = this.createMainSeries(this.chartType);
     this.main.attachPrimitive(this.sessionLayer);
+    this.main.attachPrimitive(this.breakLayer);
+    this.main.attachPrimitive(this.countdownLayer);
     this.main.attachPrimitive(this.backgroundLayer);
     this.main.attachPrimitive(this.gapLayer);
     this.main.attachPrimitive(this.tradeLayer);
@@ -493,6 +537,7 @@ export class ChartEngine {
     this.provisionalIndex = provisional === -1 ? bars.length : provisional;
     this.regularHours = regularHours;
     this.renderSessions();
+    this.renderBreaks();
     this.decimals = decimals;
     this.hasVolume = hasVolume;
     this.times = chartTimes(bars, timeZone);
@@ -520,7 +565,7 @@ export class ChartEngine {
         .timeScale()
         .setVisibleLogicalRange({ from: before.from + shift, to: before.to + shift });
     } else if (resetView && bars.length > 0) {
-      this.chart.timeScale().setVisibleLogicalRange(initialRange(bars.length));
+      this.chart.timeScale().setVisibleLogicalRange(this.openingRange());
     }
   }
 
@@ -896,7 +941,15 @@ export class ChartEngine {
     this.chart.applyOptions({
       layout: { fontSize: display.fontSize },
       rightPriceScale: { scaleMargins: display.quietVolume ? QUIET_MAIN_MARGINS : MAIN_MARGINS },
+      grid: {
+        vertLines: { visible: display.grid === 'both' || display.grid === 'vertical' },
+        horzLines: { visible: display.grid === 'both' || display.grid === 'horizontal' },
+      },
+      crosshair: { mode: CROSSHAIR_MODES[display.crosshair] },
     });
+    this.applyRightOffset();
+    this.renderBreaks();
+    this.renderCountdown();
     this.chart
       .priceScale(VOLUME_SCALE_ID)
       .applyOptions({ scaleMargins: display.quietVolume ? QUIET_VOLUME_MARGINS : VOLUME_MARGINS });
@@ -993,6 +1046,8 @@ export class ChartEngine {
     this.chart.removeSeries(this.main);
     this.main = this.createMainSeries(this.chartType);
     this.main.attachPrimitive(this.sessionLayer);
+    this.main.attachPrimitive(this.breakLayer);
+    this.main.attachPrimitive(this.countdownLayer);
     this.main.attachPrimitive(this.backgroundLayer);
     this.main.attachPrimitive(this.gapLayer);
     this.main.attachPrimitive(this.tradeLayer);
@@ -1036,7 +1091,7 @@ export class ChartEngine {
   /** Back to the opening view: the latest bars and an auto-fitted price axis. */
   resetView(): void {
     if (this.bars.length > 0) {
-      this.chart.timeScale().setVisibleLogicalRange(initialRange(this.bars.length));
+      this.chart.timeScale().setVisibleLogicalRange(this.openingRange());
     }
     this.chart.priceScale('right').applyOptions({ autoScale: true });
     this.checkAutoScale();
@@ -1093,14 +1148,63 @@ export class ChartEngine {
     // Room for the bars drawn past the last one (a forecast made in the past needs none).
     const last = view?.bars.at(-1)?.index ?? 0;
     const ahead = Math.max(0, last - (this.bars.length - 1));
-    const offset = Math.max(RIGHT_OFFSET, ahead + 3);
-    // Only a change: applying the option scrolls to the latest bar, so a view scrolled back into
-    // the history is put back afterwards (a restored view would be lost otherwise).
+    this.forecastAhead = ahead;
+    this.applyRightOffset();
+  }
+
+  /** The right margin: Settings' bars, or room for a forecast past the last bar. Only a change:
+   *  applying the option scrolls to the latest bar, so a view scrolled back into the history is
+   *  put back afterwards (a restored view would be lost otherwise). */
+  private applyRightOffset(): void {
+    const margin = this.display.rightMargin;
+    const offset = this.forecastAhead > 0 ? Math.max(margin, this.forecastAhead + 3) : margin;
     const ts = this.chart.timeScale();
     if (offset === ts.options().rightOffset) return;
     const before = ts.getVisibleLogicalRange();
     ts.applyOptions({ rightOffset: offset });
     if (before !== null && before.to < this.bars.length - 1) ts.setVisibleLogicalRange(before);
+  }
+
+  private openingRange(): LogicalRange {
+    return initialRange(this.bars.length, this.display.barsAtOpen, this.display.rightMargin);
+  }
+
+  private renderBreaks(): void {
+    const zone = this.display.sessionBreaks;
+    this.breakLayer.set(zone === null ? [] : dayStarts(this.barTimes, zone));
+  }
+
+  /** The countdown's label now, or null (off, a closed market, the bar over, no bars). */
+  private countdownLabel(): CountdownLabel | null {
+    const { countdown, market, fontSize } = this.display;
+    const last = this.bars.at(-1);
+    const start = this.barTimes.at(-1);
+    if (countdown === null || market === null || last === undefined || start === undefined) {
+      return null;
+    }
+    const now = Date.now() / 1000;
+    const end = barCloseAt(start, countdown, market, now);
+    const y = this.priceToY(last.close);
+    if (end === null || y === null) return null;
+    return {
+      y: y + Math.round(fontSize * COUNTDOWN_GAP),
+      text: formatCountdown(end - now),
+      color: last.close >= last.open ? this.theme.up : this.theme.down,
+    };
+  }
+
+  /** Tick each second while a countdown is asked for. */
+  private renderCountdown(): void {
+    const on = this.display.countdown !== null && this.display.market !== null;
+    if (on && this.countdownTimer === null) {
+      this.countdownTimer = setInterval(() => {
+        this.countdownLayer.update();
+      }, 1000);
+    } else if (!on && this.countdownTimer !== null) {
+      clearInterval(this.countdownTimer);
+      this.countdownTimer = null;
+    }
+    this.countdownLayer.update();
   }
 
   /** Draw a backtest's trades (bar indexes of the current bars, B2); [] removes them. */
@@ -1260,6 +1364,7 @@ export class ChartEngine {
 
   dispose(): void {
     this.hover.cancel();
+    if (this.countdownTimer !== null) clearInterval(this.countdownTimer);
     cancelAnimationFrame(this.layoutFrame);
     this.paneObserver?.disconnect();
     this.paneListeners.clear();

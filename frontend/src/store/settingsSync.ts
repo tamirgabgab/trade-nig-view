@@ -1,5 +1,6 @@
 import { ApiError } from '../api/client.ts';
 import { fetchSettings, saveSettings, type AppSettings } from '../api/settings.ts';
+import { chartDefaultsDoc, chartDefaultsOf } from './chartDefaults.ts';
 import { sanitizeMyDefaults, useMyDefaults, type MyDefaults } from './myDefaultsStore.ts';
 import { sanitizePersisted, useSettingsStore, type SettingsState } from './settingsStore.ts';
 import { sanitizePersisted as sanitizeTheme, useThemeStore, type Theme } from './themeStore.ts';
@@ -65,6 +66,7 @@ export function documentOf(s: Prefs, theme: Theme, mine: MyDefaults): AppSetting
       last_price_line: s.lastPriceLine,
       volume: s.volume,
       quiet_volume: s.quietVolume,
+      ...chartDefaultsDoc(s.chart),
     },
     numbers: { ...numbers, price_digits: priceDigits, color_gains: colorGains },
     dates: {
@@ -140,6 +142,7 @@ export function setDocument(doc: AppSettings): void {
       dates: { ...doc.dates, weekStart: doc.dates.week_start },
       currency: doc.currency,
       setupHistory: doc.day_trading.setup_history,
+      chart: chartDefaultsOf(c),
     }),
   );
   useThemeStore.setState(sanitizeTheme({ theme: a.theme }));
@@ -151,9 +154,11 @@ type Flat = Map<string, string>;
 /** Every leaf of `doc` by its path ("appearance.theme"), its value as JSON. */
 function flatten(doc: unknown, at = '', out: Flat = new Map()): Flat {
   if (typeof doc === 'object' && doc !== null && !Array.isArray(doc)) {
-    // A section's object; an entry of my defaults is one leaf (saved and forgotten whole).
-    if (at.startsWith('my_defaults.')) out.set(at, JSON.stringify(doc));
-    else for (const [k, v] of Object.entries(doc)) flatten(v, at === '' ? k : `${at}.${k}`, out);
+    // A section's object; an entry of my defaults and the default chart are one leaf each (saved
+    // and forgotten whole: two windows' halves never mix).
+    if (at.startsWith('my_defaults.') || at === 'chart.default_chart') {
+      out.set(at, JSON.stringify(doc));
+    } else for (const [k, v] of Object.entries(doc)) flatten(v, at === '' ? k : `${at}.${k}`, out);
   } else out.set(at, JSON.stringify(doc ?? null));
   return out;
 }

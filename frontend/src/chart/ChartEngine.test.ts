@@ -1,5 +1,5 @@
 import type { Bar } from '../api/bars.ts';
-import { ChartEngine, type IndicatorLine } from './ChartEngine.ts';
+import { ChartEngine, DEFAULT_DISPLAY, type IndicatorLine } from './ChartEngine.ts';
 import { FALLBACK_THEME } from './theme.ts';
 
 interface FakeSeries {
@@ -31,6 +31,7 @@ const lwc = vi.hoisted(() => {
   const state = {
     chartOptions: undefined as unknown,
     appliedOptions: [] as unknown[],
+    rightOffset: 5,
     series: [] as FakeSeries[],
     panes: [] as FakePane[],
     crosshair: undefined as
@@ -131,6 +132,10 @@ const lwc = vi.hoisted(() => {
       setVisibleLogicalRange: state.setVisibleLogicalRange,
       scrollToRealTime: state.scrollToRealTime,
       getVisibleLogicalRange: () => state.visible,
+      options: () => ({ rightOffset: state.rightOffset }),
+      applyOptions: (options: { rightOffset?: number }) => {
+        state.rightOffset = options.rightOffset ?? state.rightOffset;
+      },
       subscribeVisibleLogicalRangeChange: (handler: typeof state.rangeHandler) => {
         state.rangeHandler = handler;
       },
@@ -200,7 +205,7 @@ vi.mock('lightweight-charts', () => ({
   LineType: { Simple: 0, WithSteps: 1 },
   PriceScaleMode: { Normal: 0, Logarithmic: 1, Percentage: 2 },
   ColorType: { Solid: 'solid' },
-  CrosshairMode: { Normal: 0 },
+  CrosshairMode: { Normal: 0, Magnet: 1, Hidden: 2, MagnetOHLC: 3 },
 }));
 
 const BARS: Bar[] = Array.from({ length: 200 }, (_, i) => ({
@@ -237,6 +242,7 @@ beforeEach(() => {
   lwc.state.priceScaleOptions.clear();
   lwc.state.removed = [];
   lwc.state.visible = null;
+  lwc.state.rightOffset = 5;
   lwc.state.rangeHandler = undefined;
   lwc.state.appliedOptions = [];
   lwc.state.watermarks = [];
@@ -436,6 +442,34 @@ describe('ChartEngine', () => {
     expect(lwc.state.setVisibleLogicalRange).not.toHaveBeenCalled();
   });
 
+  it('applies Settings › Chart: grid, crosshair, right margin and the bars at opening (DEF4)', () => {
+    const { engine: chart } = engine();
+    chart.setDisplay({
+      ...DEFAULT_DISPLAY,
+      grid: 'horizontal',
+      crosshair: 'ohlc',
+      rightMargin: 12,
+      barsAtOpen: 50,
+    });
+    expect(lwc.state.appliedOptions).toContainEqual(
+      expect.objectContaining({
+        grid: { vertLines: { visible: false }, horzLines: { visible: true } },
+        crosshair: { mode: 3 },
+      }),
+    );
+    expect(lwc.state.rightOffset).toBe(12);
+    const bars = Array.from({ length: 200 }, (_, i) => ({
+      time: 1_000 + i * 60,
+      open: 1,
+      high: 2,
+      low: 0.5,
+      close: 1.5,
+      volume: 10,
+    }));
+    chart.setBars(bars, { decimals: 2, hasVolume: true, resetView: true });
+    expect(lwc.state.setVisibleLogicalRange).toHaveBeenLastCalledWith({ from: 150, to: 211 });
+  });
+
   it('hides volume for symbols without it', () => {
     const { engine: chart, volume } = engine();
     chart.setBars(BARS, { decimals: 2, hasVolume: false, resetView: true });
@@ -556,15 +590,7 @@ describe('ChartEngine', () => {
 
   it('writes the symbol watermark faintly on the price pane, updates it and removes it', () => {
     const { engine: chart } = engine();
-    const display = {
-      upColor: null,
-      downColor: null,
-      lastPriceLine: true,
-      volume: true,
-      quietVolume: true,
-      fontSize: 12,
-      synthetic: false,
-    };
+    const display = DEFAULT_DISPLAY;
     chart.setDisplay({ ...display, watermark: 'AAPL · 1D' });
     const mark = lwc.state.watermarks[0];
     expect(mark?.options).toMatchObject({
@@ -581,15 +607,7 @@ describe('ChartEngine', () => {
 
   it('writes "Synthetic" on a synthetic symbol, with or without the symbol watermark', () => {
     const { engine: chart } = engine();
-    const display = {
-      upColor: null,
-      downColor: null,
-      lastPriceLine: true,
-      volume: true,
-      quietVolume: true,
-      fontSize: 12,
-      synthetic: true,
-    };
+    const display = { ...DEFAULT_DISPLAY, synthetic: true };
     chart.setDisplay({ ...display, watermark: 'SYN:WALK · 1D' });
     const mark = lwc.state.watermarks[0];
     expect(mark?.options).toMatchObject({

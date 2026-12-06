@@ -5,8 +5,10 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useLayoutStore } from '../store/layoutStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { newChart } from '../store/chartDefaults.ts';
 import {
   chartAt,
+  loadChart,
   setGrid,
   shownCharts,
   updateChart,
@@ -16,7 +18,7 @@ import {
 /**
  * Settings › General's start-up chart (DEF3, ADR 0123), once the stored layout is read: with
  * "Restore the last session" off, one chart on the start-up symbol and interval (indicators and
- * drawings stay); on, a shown chart's symbol that no longer exists gives way to the start-up
+ * drawings stay; with a default chart saved, DEF4, its type, scale and indicators); on, a shown chart's symbol that no longer exists gives way to the start-up
  * symbol, with a toast.
  */
 export function useSessionStart(): void {
@@ -26,10 +28,17 @@ export function useSessionStart(): void {
   useEffect(() => {
     if (done.current || !read || symbols === undefined) return;
     done.current = true;
-    const { restoreSession, startSymbol, startInterval } = useSettingsStore.getState().general;
+    const settings = useSettingsStore.getState();
+    const { restoreSession, startSymbol, startInterval } = settings.general;
     const chart = useChartStore.getState();
     if (!restoreSession) {
       setGrid('1x1');
+      // The default chart (DEF4), when one is saved, on the start-up symbol and interval.
+      if (settings.chart.defaultChart !== null) {
+        const taken = useWorkspaceStore.getState().charts.flatMap((c) => c?.instances ?? []);
+        const fresh = newChart(settings.chart, chart, false, taken);
+        loadChart({ ...fresh, chart: { ...fresh.chart, symbol: startSymbol } });
+      }
       chart.setSymbol(startSymbol);
       chart.setInterval(startInterval);
       return;

@@ -10,10 +10,13 @@ import {
 import { switchHistory, withoutRecording } from './historyStore.ts';
 import {
   sanitizePersisted as sanitizeIndicators,
+  uidSeq,
   useIndicatorStore,
   type IndicatorInstance,
 } from './indicatorStore.ts';
+import { newChart } from './chartDefaults.ts';
 import { useReplayStore } from './replayStore.ts';
+import { useSettingsStore } from './settingsStore.ts';
 import { useUiStore } from './uiStore.ts';
 
 /**
@@ -110,9 +113,6 @@ export const useWorkspaceStore = create<WorkspaceState>()(
 /** How many charts the grid shows. */
 export const shownCharts = (state: Pick<WorkspaceState, 'grid'>): number => GRID_CHARTS[state.grid];
 
-/** Counter of an indicator uid (`rsi-7` → 7): uids stay unique across the charts. */
-export const uidSeq = (uid: string): number => Number(/-(\d+)$/.exec(uid)?.[1] ?? 0);
-
 /** The chart at `slot` as it is now (the active one from the chart and indicator stores). */
 export function chartAt(slot: number): ChartSlot | null {
   const { active, charts } = useWorkspaceStore.getState();
@@ -184,21 +184,24 @@ export function activateChart(slot: number): void {
   switchHistory(state.active, slot);
 }
 
-/** Show another grid. A chart shown for the first time copies the active chart's symbol,
- *  interval, chart type and line source, without indicators; hidden charts are kept as they are. */
+/** Show another grid. A chart shown for the first time opens as a new chart (Settings › Chart,
+ *  DEF4): the active chart's symbol, the rest from the default chart (without one, the active
+ *  chart's interval, type and source, no indicators); hidden charts are kept as they are. */
 export function setGrid(grid: Grid): void {
   const state = useWorkspaceStore.getState();
   if (grid === state.grid || replaying()) return;
-  const { symbol, interval, chartType, lineSource } = useChartStore.getState();
-  const fresh = (): ChartSlot => ({
-    chart: sanitizeChart({ symbol, interval, chartType, lineSource }),
-    instances: [],
-  });
+  const active = useChartStore.getState();
+  const defaults = useSettingsStore.getState().chart;
   const shown = GRID_CHARTS[grid];
-  useWorkspaceStore.setState({
-    grid,
-    charts: state.charts.map((chart, i) => chart ?? (i < shown ? fresh() : null)),
-  });
+  const charts = [...state.charts];
+  for (let i = 0; i < shown; i++) {
+    if (charts[i] !== null) continue;
+    const taken = charts
+      .flatMap((c) => c?.instances ?? [])
+      .concat(useIndicatorStore.getState().instances);
+    charts[i] = newChart(defaults, active, state.sync.interval, taken);
+  }
+  useWorkspaceStore.setState({ grid, charts });
   if (state.active >= shown) activateChart(0);
 }
 

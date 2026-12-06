@@ -337,6 +337,8 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   const pnl = useSettingsStore((s) => s.pnl);
   const font = useSettingsStore((s) => s.font);
   const showWatermark = useSettingsStore((s) => s.watermark);
+  // Settings › Chart (DEF4): on every chart at once.
+  const look = useSettingsStore((s) => s.chart);
   const legendFocus = useUiStore((s) => s.legendFocus);
   const emphasis = useUiStore((s) => s.emphasis);
   const setEmphasis = useUiStore((s) => s.setEmphasis);
@@ -449,6 +451,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   const [linesOpen, setLinesOpen] = useState(false);
   const watermark =
     showWatermark && !small ? `${info?.display ?? shownSymbol} · ${shownInterval}` : null;
+  const intraday = /[smh]$/.test(shownInterval);
   const display = useMemo(
     () => ({
       upColor,
@@ -460,6 +463,20 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
       watermark,
       // Marked on the chart whatever the watermark setting: an invented series is no market.
       synthetic: isSynthetic(info),
+      grid: look.grid,
+      crosshair: look.crosshair,
+      rightMargin: look.rightMargin,
+      barsAtOpen: look.barsAtOpen,
+      // The day by the exchange's clock (crypto's by UTC), intraday only.
+      sessionBreaks:
+        look.sessionBreaks && intraday && info !== undefined
+          ? info.type === 'crypto'
+            ? 'UTC'
+            : info.timezone
+          : null,
+      // Not in a replay: the last bar shown is in the past there.
+      countdown: look.countdown && !replayOn ? shownInterval : null,
+      market: info ?? null,
     }),
     [
       upColor,
@@ -471,6 +488,10 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
       chartText,
       watermark,
       info,
+      look,
+      intraday,
+      replayOn,
+      shownInterval,
     ],
   );
   const selected = symbols?.find((s) => s.symbol === symbol);
