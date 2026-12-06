@@ -6,9 +6,11 @@ import { errorText } from '../api/client.ts';
 import { useSymbols } from '../api/market.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import confirm from './ConfirmDialog.module.css';
 import panel from './IndicatorSettingsPanel.module.css';
+import { format } from './formatNumber.ts';
 import { ModalShell } from './ModalShell.tsx';
 import { NumberInput } from './NumberInput.tsx';
 import styles from './SyntheticSymbolDialog.module.css';
@@ -32,6 +34,18 @@ const OPS: { id: Op; label: string }[] = [
 ];
 const PRICE = 'price';
 const VALUE = 'value';
+/** The clock's and the plan's kinds (DT7): Watch's options after the indicators. */
+const CLOCK = [
+  { id: 'time', label: 'Time of day' },
+  { id: 'bell', label: 'Opening bell' },
+  { id: 'move', label: "% move from yesterday's close" },
+  { id: 'orb', label: 'ORB trigger' },
+] as const;
+type ClockKind = (typeof CLOCK)[number]['id'];
+type Trigger = NonNullable<AlertBody['trigger']>;
+type MoveWay = 'up' | 'down' | 'either';
+/** Before the close starts ticked for a time after 15:00 (an early close keeps its distance). */
+const lateInDay = (at: string) => at > '15:00';
 const NO_VIEWS: readonly IndicatorView[] = [];
 
 /** An indicator output on the chart: `key` is `uid:output`. */
@@ -52,7 +66,9 @@ const rounded = (x: number | null | undefined, decimals: number) =>
  * Create an alert (G8) on the chart's symbol: its price crossing a level (checked on every price),
  * or one of its indicators against a value, the close or another indicator (checked at each bar's
  * close on the chart's interval and series). Prefilled with the last close and the indicator's last
- * value. Bars under a minute are the chart's only: there, price alerts only.
+ * value. Bars under a minute are the chart's only: there, price alerts only. DT7 (ADR 0127): a time
+ * of day, the opening bell, a % move from yesterday's close and the ORB trigger, a date, and re-arm
+ * (a price alert that rings again once the price is back across the level).
  */
 export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
   const closeModal = useUiStore((s) => s.closeModal);
@@ -89,11 +105,24 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
   const [op, setOp] = useState<Op>('crosses_above');
   const [target, setTarget] = useState(VALUE);
   const [value, setValue] = useState('');
-  const [trigger, setTrigger] = useState<'once' | 'every'>('once');
+  const [trigger, setTrigger] = useState<Trigger>('once');
+  const knobs = useSettingsStore((s) => s.alerts);
+  const scan = useSettingsStore((s) => s.scan);
+  const windowEnd = useSettingsStore((s) => s.check.window_end);
+  const [at, setAt] = useState('15:55');
+  const [beforeClose, setBeforeClose] = useState(true);
+  const [after, setAfter] = useState(String(knobs.bell_after_min));
+  const [pct, setPct] = useState(String(knobs.move_pct));
+  const [way, setWay] = useState<MoveWay>('either');
+  const [orbSide, setOrbSide] = useState<'long' | 'short'>(
+    scan.side === 'short' ? 'short' : 'long',
+  );
+  const [date, setDate] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const firstRef = useRef<HTMLSelectElement>(null);
   const line = lines.find((l) => l.key === source);
+  const clock = CLOCK.find((c) => c.id === source)?.id;
   const number = line === undefined ? level : value;
 
   const onClose = () => {
@@ -107,7 +136,45 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
         ? 'Enter a price above 0.'
         : null;
 
+  const dated = date === '' ? {} : { date };
+  const clockBody = (kind: ClockKind): AlertBody => {
+    const base = { symbol, trigger: kind === 'orb' ? 'once' : trigger, active: true, ...dated };
+    switch (kind) {
+      case 'time':
+        return {
+          ...base,
+          title: `${display} at ${at}${beforeClose ? ' (before the close)' : ''}`,
+          rule: { kind, at, before_close: beforeClose },
+        };
+      case 'bell':
+        return {
+          ...base,
+          title: `${display} opening bell${after === '0' ? '' : ` +${after} min`}`,
+          rule: { kind, after_min: Number(after) },
+        };
+      case 'move':
+        return {
+          ...base,
+          title: `${display} ${way === 'either' ? '±' : way === 'up' ? '+' : '−'}${pct}% from yesterday's close`,
+          rule: { kind, pct: Number(pct), direction: way },
+        };
+      case 'orb':
+        return {
+          ...base,
+          title: `${display} ORB ${orbSide} trigger (${format(scan.minutes, 'count')} min)`,
+          rule: {
+            kind,
+            side: orbSide,
+            minutes: scan.minutes,
+            volume_x: scan.volume_x ?? null,
+            window_end: windowEnd,
+          },
+        };
+    }
+  };
+
   const body = (): AlertBody => {
+    if (clock !== undefined) return clockBody(clock);
     if (line === undefined) {
       const label = DIRECTIONS.find((d) => d.id === direction)?.label ?? '';
       return {
@@ -115,6 +182,8 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
         title: `${display} ${label.toLowerCase()} ${level}`,
         trigger,
         active: true,
+        ...dated,
+        ...(trigger === 'rearm' && { rearm_pct: knobs.rearm_pct }),
         rule: { kind: 'price', direction, level: Number(level) },
       };
     }
@@ -138,8 +207,9 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
     return {
       symbol,
       title: `${display} ${interval}: ${line.label} ${opLabel} ${rightLabel}`,
-      trigger,
+      trigger: trigger === 'rearm' ? 'once' : trigger,
       active: true,
+      ...dated,
       rule: {
         kind: 'indicator',
         interval,
@@ -155,8 +225,15 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
 
   const submit = async () => {
     const needsNumber =
-      line === undefined || (target !== PRICE && !lines.some((l) => l.key === target));
-    const problem = needsNumber ? invalid(number) : null;
+      clock === undefined &&
+      (line === undefined || (target !== PRICE && !lines.some((l) => l.key === target)));
+    const problem = needsNumber
+      ? invalid(number)
+      : clock === 'move' && !(Number(pct) > 0 && Number(pct) <= 100)
+        ? 'Enter a move between 0 and 100%.'
+        : clock === 'bell' && !(Number.isInteger(Number(after)) && Number(after) >= 0)
+          ? 'Enter whole minutes after the open.'
+          : null;
     if (problem !== null) {
       setError(problem);
       return;
@@ -164,9 +241,9 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
     setBusy(true);
     const alert = body();
     try {
-      await create(alert);
+      const made = await create(alert);
       onClose();
-      showToast(`Created alert: ${alert.title}`);
+      showToast(`Created alert: ${alert.title}${made.note === null ? '' : `. ${made.note}`}`);
     } catch (e) {
       setError(errorText(e));
       setBusy(false);
@@ -230,9 +307,78 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
                 {l.label}
               </option>
             ))}
+            {CLOCK.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.label}
+              </option>
+            ))}
           </select>
         </div>
-        {line === undefined ? (
+        {clock === 'time' ? (
+          <>
+            <div className={styles.field}>
+              <label htmlFor="alert-at">At (exchange clock)</label>
+              <input
+                id="alert-at"
+                type="time"
+                className={panel.control}
+                value={at}
+                required
+                onChange={(event) => {
+                  setAt(event.target.value);
+                  setBeforeClose(lateInDay(event.target.value));
+                }}
+              />
+            </div>
+            <label className={panel.check}>
+              <input
+                type="checkbox"
+                checked={beforeClose}
+                onChange={(event) => {
+                  setBeforeClose(event.target.checked);
+                }}
+              />
+              Before the close (an early close keeps the distance)
+            </label>
+          </>
+        ) : clock === 'bell' ? (
+          numberField('alert-after', 'Minutes after the open', after, setAfter)
+        ) : clock === 'move' ? (
+          <>
+            <div className={styles.field}>
+              <label htmlFor="alert-way">Direction</label>
+              <select
+                id="alert-way"
+                className={panel.control}
+                value={way}
+                onChange={(event) => {
+                  const v = event.target.value;
+                  setWay(v === 'up' || v === 'down' ? v : 'either');
+                }}
+              >
+                <option value="either">Either way</option>
+                <option value="up">Up</option>
+                <option value="down">Down</option>
+              </select>
+            </div>
+            {numberField('alert-pct', 'Move %', pct, setPct)}
+          </>
+        ) : clock === 'orb' ? (
+          <div className={styles.field}>
+            <label htmlFor="alert-orb-side">Side</label>
+            <select
+              id="alert-orb-side"
+              className={panel.control}
+              value={orbSide}
+              onChange={(event) => {
+                setOrbSide(event.target.value === 'short' ? 'short' : 'long');
+              }}
+            >
+              <option value="long">Long: a close above the range</option>
+              <option value="short">Short: a close below the range</option>
+            </select>
+          </div>
+        ) : line === undefined ? (
           <>
             <div className={styles.field}>
               <label htmlFor="alert-direction">Condition</label>
@@ -299,24 +445,50 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
             {target === VALUE && numberField('alert-value', 'Value', value, setValue)}
           </>
         )}
-        <div className={styles.field}>
-          <label htmlFor="alert-trigger">Trigger</label>
-          <select
-            id="alert-trigger"
-            className={panel.control}
-            value={trigger}
-            onChange={(event) => {
-              setTrigger(event.target.value === 'every' ? 'every' : 'once');
-            }}
-          >
-            <option value="once">Only once</option>
-            <option value="every">Every time</option>
-          </select>
-        </div>
+        {clock !== 'orb' && (
+          <div className={styles.field}>
+            <label htmlFor="alert-trigger">Trigger</label>
+            <select
+              id="alert-trigger"
+              className={panel.control}
+              value={trigger}
+              onChange={(event) => {
+                const v = event.target.value;
+                setTrigger(v === 'every' || v === 'rearm' ? v : 'once');
+              }}
+            >
+              <option value="once">Only once</option>
+              <option value="every">{clock === undefined ? 'Every time' : 'Every day'}</option>
+              {source === PRICE && <option value="rearm">Re-arm when the price is back</option>}
+            </select>
+          </div>
+        )}
+        {clock !== 'orb' && (
+          <div className={styles.field}>
+            <label htmlFor="alert-date">Only on (exchange date, optional)</label>
+            <input
+              id="alert-date"
+              type="date"
+              className={panel.control}
+              value={date}
+              onChange={(event) => {
+                setDate(event.target.value);
+              }}
+            />
+          </div>
+        )}
         <p className={styles.hint}>
-          {line === undefined
-            ? `Checked on every price while ChartLab runs${trigger === 'every' ? ', at most once a minute' : ''}.${seconds && views.length > 0 ? ' Indicator alerts need a chart of 1m or longer.' : ''}`
-            : `Checked when each ${interval} bar closes, while ChartLab runs; closed bars are checked when it starts again.`}
+          {clock === 'time'
+            ? 'Rings on trading days at this time on the exchange’s clock (UTC for a coin). Without Before the close, a time after an early close rings at the close.'
+            : clock === 'bell'
+              ? 'Rings at the NYSE session’s open, plus these minutes. US stocks and ETFs.'
+              : clock === 'move'
+                ? 'Rings once a day when the price is this far from the last daily close before today.'
+                : clock === 'orb'
+                  ? `Today only, once: rings when a 5m bar closes beyond the first ${format(scan.minutes, 'count')} minutes’ range inside the entry window (to ${windowEnd}). Matched a rule, not advice.`
+                  : line === undefined
+                    ? `Checked on every price while ChartLab runs${trigger === 'every' ? ', at most once a minute' : trigger === 'rearm' ? `, again once the price is back ${format(knobs.rearm_pct, 'percent')} across the level` : ''}.${seconds && views.length > 0 ? ' Indicator alerts need a chart of 1m or longer.' : ''}`
+                    : `Checked when each ${interval} bar closes, while ChartLab runs; closed bars are checked when it starts again.`}
         </p>
         {error !== null && (
           <p id="alert-error" className={styles.error} role="alert">

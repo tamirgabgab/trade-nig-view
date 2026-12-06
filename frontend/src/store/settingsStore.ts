@@ -40,6 +40,14 @@ import {
   type CheckKnobs,
   type SizingKnobs,
 } from '../components/sizingView.ts';
+import {
+  ALERT_DEFAULTS,
+  SCAN_DEFAULTS,
+  sanitizeAlertKnobs,
+  sanitizeScan,
+  type AlertKnobs,
+  type ScanKnobs,
+} from '../components/scanView.ts';
 
 /** 'exchange' = the charted symbol's own exchange time zone. */
 export const TIME_ZONES = [
@@ -149,6 +157,10 @@ interface Persisted extends InterfaceLook {
   sizing: SizingKnobs;
   /** Settings › Day trading (DT5): the pre-trade check's day limits and entry window. */
   check: CheckKnobs;
+  /** Settings › Day trading (DT6): the ORB scan's range, volume, side, ranking and symbols. */
+  scan: ScanKnobs;
+  /** Settings › Day trading (DT7): what a new alert of the plan and the clock starts with. */
+  alerts: AlertKnobs;
 }
 
 export interface SettingsState extends Persisted {
@@ -189,6 +201,8 @@ const DEFAULTS: Persisted = {
   exits: EXIT_KNOB_DEFAULTS,
   sizing: SIZING_DEFAULTS,
   check: CHECK_DEFAULTS,
+  scan: SCAN_DEFAULTS,
+  alerts: ALERT_DEFAULTS,
 };
 
 const inRange = (v: unknown, lo: number, hi: number) =>
@@ -241,6 +255,8 @@ export function sanitizePersisted(persisted: unknown): Persisted {
     exits: sanitizeExitKnobs(r['exits']),
     sizing: sanitizeSizing(r['sizing']),
     check: sanitizeCheck(r['check']),
+    scan: sanitizeScan(r['scan']),
+    alerts: sanitizeAlertKnobs(r['alerts']),
   };
 }
 

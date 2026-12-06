@@ -20,6 +20,11 @@ import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 import { Button } from './Button.tsx';
 
 const ICON = 15;
+const HOW: Record<Alert['trigger'], string> = {
+  once: 'only once',
+  every: 'every time',
+  rearm: 're-arms',
+};
 
 type Permission = NotificationPermission | 'unsupported';
 
@@ -28,7 +33,9 @@ const permissionNow = (): Permission =>
 
 /**
  * The Alerts tab (G8, ADR 0082): each alert with its state (a click on it shows its symbol),
- * pause or resume and delete (Undo in the toast), then the log of firings, newest first.
+ * pause or resume and delete (Undo in the toast), then the log of firings, newest first. DT7 (ADR
+ * 0127): an alert's date, Expired (with Delete expired), the re-arm state, why it is silent today,
+ * a late ring, and the symbols whose price is polled past the stream's 30.
  */
 export function AlertsPanel() {
   const zone = useDisplayTimeZone();
@@ -47,12 +54,21 @@ export function AlertsPanel() {
     openModal('alert');
   };
   const status = (a: Alert) => {
-    const state = a.active ? 'Active' : a.fired > 0 && a.trigger === 'once' ? 'Fired' : 'Paused';
-    const how = a.trigger === 'once' ? 'only once' : 'every time';
+    const state = a.expired
+      ? 'Expired'
+      : a.active
+        ? a.disarmed
+          ? 'Waiting for the price back'
+          : 'Active'
+        : a.fired > 0 && a.trigger === 'once'
+          ? 'Fired'
+          : 'Paused';
     const fired = a.fired > 0 ? ` · fired ${plural(a.fired, 'time')}` : '';
-    return `${state} · ${how}${fired}`;
+    const day = a.date === null ? '' : ` · on ${a.date}`;
+    return `${state} · ${HOW[a.trigger]}${day}${fired}`;
   };
   const data = alerts.data;
+  const expired = data?.alerts.filter((a) => a.expired).length ?? 0;
 
   return (
     <div className={panel.panel}>
@@ -117,12 +133,14 @@ export function AlertsPanel() {
                       </>
                     )}
                   </span>
+                  {a.note !== null && a.active && <span className={styles.meta}>{a.note}</span>}
                 </button>
                 <button
                   type="button"
                   className={tree.action}
                   aria-label={`${a.active ? 'Pause' : 'Resume'} ${a.title}`}
                   title={a.active ? 'Pause' : 'Resume'}
+                  disabled={a.expired}
                   onClick={() => {
                     actions.setActive(a.id, !a.active).catch(failed);
                   }}
@@ -158,6 +176,28 @@ export function AlertsPanel() {
             ))}
           </ul>
         )}
+        {expired > 0 && (
+          <button
+            type="button"
+            className={styles.link}
+            onClick={() => {
+              actions
+                .removeExpired()
+                .then(() => {
+                  showToast(`Deleted ${plural(expired, 'expired alert')}`);
+                })
+                .catch(failed);
+            }}
+          >
+            Delete expired ({format(expired, 'count')})
+          </button>
+        )}
+        {data !== undefined && data.polled.length > 0 && (
+          <p className={panel.note}>
+            Over the stream’s 30 symbols, these prices are read every 15 s: {data.polled.join(', ')}
+            .
+          </p>
+        )}
       </section>
       {data !== undefined && (
         <section className={tree.tree} aria-labelledby="alerts-log">
@@ -186,10 +226,17 @@ export function AlertsPanel() {
                   <span className={styles.text}>
                     <span>{f.title}</span>
                     <span className={styles.meta}>
-                      <EventTime time={Math.round(f.time)} /> ·{' '}
-                      {format(f.price, 'price', {
-                        decimals: symbols?.find((s) => s.symbol === f.symbol)?.decimals ?? 2,
-                      })}
+                      <EventTime time={Math.round(f.time)} />
+                      {f.price !== null &&
+                        ` · ${format(f.price, 'price', {
+                          decimals: symbols?.find((s) => s.symbol === f.symbol)?.decimals ?? 2,
+                        })}`}
+                      {f.late && f.due !== null && (
+                        <>
+                          {' · late, due '}
+                          <EventTime time={Math.round(f.due)} />
+                        </>
+                      )}
                       {f.bar !== null && ` · bar ${formatBarTime(f.bar, zone)}`}
                       {f.earlier > 0 && ` · and ${plural(f.earlier, 'earlier bar')}`}
                     </span>
@@ -202,7 +249,8 @@ export function AlertsPanel() {
       )}
       <p className={`${panel.note} ${panel.section}`}>
         Checked on this computer while ChartLab runs: price alerts on every price, indicator alerts
-        when a bar closes. Not investment advice.
+        when a bar closes, times on the exchange’s clock. A time missed while ChartLab was closed
+        rings late, the same day only. Not investment advice.
       </p>
       {clearing && data !== undefined && (
         <ConfirmDialog

@@ -30,11 +30,27 @@ describe('parseAlerts', () => {
     expect(got.log[0]).toMatchObject({ seq: 1, alertId: 'a0', bar: '2026-11-20', earlier: 2 });
   });
 
+  it('reads the DT7 fields: a date, expired, re-arm, a note, a late time with no price', () => {
+    const dated = { ...PRICE_ALERT, trigger: 'rearm', rearm_pct: 0.5, date: '2026-11-20',
+      expired: true, disarmed: true, note: 'Already above the level' }; // prettier-ignore
+    const time = { ...FIRING, price: null, due: 1_763_650_800, late: true };
+    const got = parseAlerts({ ...alertsBody(1, [time], [dated]), polled: ['AAPL', 7] });
+    expect(got.alerts[0]).toMatchObject({
+      date: '2026-11-20',
+      expired: true,
+      disarmed: true,
+      note: 'Already above the level',
+    });
+    expect(got.alerts[0]?.body).toMatchObject({ date: '2026-11-20', rearm_pct: 0.5 });
+    expect(got.log[0]).toMatchObject({ price: null, due: 1_763_650_800, late: true });
+    expect(got.polled).toEqual(['AAPL']);
+  });
+
   it.each([
     ['no seq', { alerts: [], log: [] }],
     ['an unknown trigger', alertsBody(0, [], [{ ...PRICE_ALERT, trigger: 'twice' }])],
     ['a rule of no kind', alertsBody(0, [], [{ ...PRICE_ALERT, rule: { level: 1 } }])],
-    ['a firing without a price', alertsBody(1, [{ ...FIRING, price: null }])],
+    ['a firing of a price not a number', alertsBody(1, [{ ...FIRING, price: '1' }])],
   ])('rejects %s', (_, body) => {
     expect(() => parseAlerts(body)).toThrow('Unexpected /api/alerts response');
   });

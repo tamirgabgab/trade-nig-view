@@ -9,6 +9,8 @@ import { apiDelete, apiGet, apiPost, apiPut, fieldsOf, isRecord, type Schemas } 
  * Alerts (G8, ADR 0082), `/api/alerts`: a price crossing a level, or a condition on the chart's
  * indicators at a bar's close, checked on the server while the app runs. The page polls the list;
  * each new firing (`seq`) shows a toast, and a browser notification while the page is hidden.
+ * DT7 (ADR 0127): a time of day, the opening bell, a % move, the ORB trigger, re-arm, a date, and
+ * Alert my plan (a plan's three alerts in one call).
  */
 
 export type AlertBody = Schemas['AlertIn'];
@@ -23,6 +25,14 @@ export interface Alert {
   fired: number;
   /** UTC epoch seconds of the last firing. */
   firedAt: number | null;
+  /** Watched on this exchange date only (YYYY-MM-DD). */
+  date: string | null;
+  /** Dated: its day has passed (paused, deleted 7 days later). */
+  expired: boolean;
+  /** Re-arm: fired, waiting for the price back across the level. */
+  disarmed: boolean;
+  /** Why it is silent today, if it is. */
+  note: string | null;
   /** What created it, paused or not: an undone delete posts it again. */
   body: AlertBody;
 }
@@ -34,12 +44,16 @@ export interface Firing {
   title: string;
   /** UTC epoch seconds. */
   time: number;
-  /** The price that crossed, or the bar's close. */
-  price: number;
+  /** The price that crossed, or the bar's close (null: a time). */
+  price: number | null;
   /** Indicator alerts: the bar, as /api/bars gives times. */
   bar: string | number | null;
   /** Indicator alerts: bars before it that met the condition too, unchecked (the app was closed). */
   earlier: number;
+  /** A time or the bell: the instant it was due (UTC s). */
+  due: number | null;
+  /** It rang after the app was closed at its time. */
+  late: boolean;
 }
 
 export interface Alerts {
@@ -48,11 +62,15 @@ export interface Alerts {
   log: Firing[];
   /** The newest firing's seq (0: none yet). */
   seq: number;
+  /** The alerts' symbols past the stream's 30: their price is read every 15 s. */
+  polled: string[];
 }
 
-const TRIGGERS = ['once', 'every'] as const;
+const TRIGGERS = ['once', 'every', 'rearm'] as const;
+const KINDS = ['price', 'indicator', 'time', 'bell', 'move', 'orb'] as const;
+const text = (x: unknown) => (typeof x === 'string' ? x : null);
 
-function parseAlert(item: unknown): Alert | null {
+export function parseAlert(item: unknown): Alert | null {
   if (!isRecord(item)) return null;
   const f = fieldsOf<Schemas['Alert']>(item);
   const [id, symbol, title, trigger, rule, active, fired, firedAt] = [
@@ -65,7 +83,7 @@ function parseAlert(item: unknown): Alert | null {
     f('fired'),
     f('fired_at'),
   ];
-  const kind = isRecord(rule) ? rule['kind'] : null;
+  const kind = KINDS.find((k) => isRecord(rule) && k === rule['kind']);
   const how = TRIGGERS.find((t) => t === trigger);
   if (
     typeof id !== 'string' ||
@@ -73,16 +91,40 @@ function parseAlert(item: unknown): Alert | null {
     typeof title !== 'string' ||
     how === undefined ||
     !isRecord(rule) ||
-    (kind !== 'price' && kind !== 'indicator') ||
+    kind === undefined ||
     typeof active !== 'boolean' ||
     typeof fired !== 'number'
   ) {
     return null;
   }
+  const date = text(f('date'));
+  const rearm = f('rearm_pct');
   // The rule only goes back to the server (an undone delete), which validates it again.
-  const body = { symbol, title, trigger: how, active, rule: rule as AlertBody['rule'] };
+  const body: AlertBody = {
+    symbol,
+    title,
+    trigger: how,
+    active,
+    rule: rule as AlertBody['rule'],
+    ...(date !== null && { date }),
+    ...(how === 'rearm' && typeof rearm === 'number' && { rearm_pct: rearm }),
+  };
   const at = typeof firedAt === 'number' ? firedAt : null;
-  return { id, symbol, title, kind, trigger: how, active, fired, firedAt: at, body };
+  return {
+    id,
+    symbol,
+    title,
+    kind,
+    trigger: how,
+    active,
+    fired,
+    firedAt: at,
+    date,
+    expired: f('expired') === true,
+    disarmed: f('disarmed') === true,
+    note: text(f('note')),
+    body,
+  };
 }
 
 function parseFiring(item: unknown): Firing | null {
@@ -104,24 +146,37 @@ function parseFiring(item: unknown): Firing | null {
     typeof symbol !== 'string' ||
     typeof title !== 'string' ||
     typeof time !== 'number' ||
-    typeof price !== 'number' ||
+    (typeof price !== 'number' && price !== null && price !== undefined) ||
     typeof earlier !== 'number'
   ) {
     return null;
   }
   const at = typeof bar === 'string' || typeof bar === 'number' ? bar : null;
-  return { seq, alertId, symbol, title, time, price, bar: at, earlier };
+  const due = f('due');
+  return {
+    seq,
+    alertId,
+    symbol,
+    title,
+    time,
+    price: price ?? null,
+    bar: at,
+    earlier,
+    due: typeof due === 'number' ? due : null,
+    late: f('late') === true,
+  };
 }
 
 export function parseAlerts(body: unknown): Alerts {
   if (isRecord(body)) {
     const f = fieldsOf<Schemas['Alerts']>(body);
-    const [list, log, seq] = [f('alerts'), f('log'), f('seq')];
+    const [list, log, seq, polled] = [f('alerts'), f('log'), f('seq'), f('polled')];
     if (Array.isArray(list) && Array.isArray(log) && typeof seq === 'number') {
       const alerts = list.map(parseAlert);
       const firings = log.map(parseFiring);
       if (alerts.every((a) => a !== null) && firings.every((x) => x !== null)) {
-        return { alerts, log: firings, seq };
+        const slow = Array.isArray(polled) ? polled.filter((p) => typeof p === 'string') : [];
+        return { alerts, log: firings, seq, polled: slow };
       }
     }
   }
@@ -140,6 +195,32 @@ export function useAlerts() {
   });
 }
 
+export type PlanBody = Schemas['PlanAlertsIn'];
+
+export interface Planned {
+  /** The exchange date the three are watched on. */
+  day: string;
+  /** What is already true (silent today). */
+  notes: string[];
+}
+
+function parsePlanned(body: unknown): Planned {
+  if (isRecord(body)) {
+    const f = fieldsOf<Schemas['PlanAlerts']>(body);
+    const [day, notes] = [f('day'), f('notes')];
+    if (typeof day === 'string' && Array.isArray(notes)) {
+      return { day, notes: notes.filter((n) => typeof n === 'string') };
+    }
+  }
+  throw new Error('Unexpected /api/alerts/plan response');
+}
+
+function created(body: unknown): Alert {
+  const alert = parseAlert(body);
+  if (alert === null) throw new Error('Unexpected /api/alerts response');
+  return alert;
+}
+
 /** Create, pause or resume, delete, clear the log; the list reloads after each. */
 export function useAlertActions() {
   const client = useQueryClient();
@@ -147,8 +228,10 @@ export function useAlertActions() {
     request.finally(() => void client.invalidateQueries({ queryKey: ALERTS_KEY }));
   const path = (id: string) => `/alerts/${encodeURIComponent(id)}`;
   return {
-    // The list reloads with the answer in it: the response itself is not read.
-    create: (body: AlertBody) => after(apiPost('/alerts', body, () => undefined)),
+    /** The alert as armed: its note says why it is silent today, if it is. */
+    create: (body: AlertBody) => after(apiPost('/alerts', body, created)),
+    plan: (body: PlanBody) => after(apiPost('/alerts/plan', body, parsePlanned)),
+    removeExpired: () => after(apiDelete('/alerts/expired')),
     setActive: (id: string, active: boolean) =>
       after(apiPut(path(id), { active }, () => undefined)),
     remove: (id: string) => after(apiDelete(path(id))),

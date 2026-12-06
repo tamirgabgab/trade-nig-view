@@ -7,6 +7,7 @@ import panel from './IndicatorSettingsPanel.module.css';
 import { NumberField } from './NumberField.tsx';
 import styles from './SettingsDialog.module.css';
 import { CheckSettingsFields } from './CheckSettingsFields.tsx';
+import { ScanAlertSettingsFields } from './ScanAlertSettingsFields.tsx';
 import { SizingSettingsFields } from './SizingSettingsFields.tsx';
 import type { CheckKnobs, SizingKnobs } from './sizingView.ts';
 
@@ -14,7 +15,7 @@ import type { CheckKnobs, SizingKnobs } from './sizingView.ts';
  * Settings › Day trading (DT1, ADR 0122): the knobs of the Trade plan's History tab. What a setup
  * is and what it costs belong to the tab (and its Save as my default); how the history is read
  * belongs here. The session clock (DT2) and the exit rules' checks (DT3, ADR 0124) follow, then
- * sizing (DT4) and the pre-trade check (DT5, ADR 0126).
+ * sizing (DT4), the pre-trade check (DT5, ADR 0126), the scan (DT6) and the alerts (DT7, ADR 0127).
  */
 export function DayTradingSettings() {
   const knobs = useSettingsStore((s) => s.setupHistory);
@@ -38,6 +39,8 @@ export function DayTradingSettings() {
   const editCheck = (change: Partial<CheckKnobs>) => {
     set({ check: { ...check, ...change } });
   };
+  const scan = useSettingsStore((s) => s.scan);
+  const alerts = useSettingsStore((s) => s.alerts);
   const [typed, setTyped] = useState<string | null>(null);
   const time = typed ?? clock.flat_by_time;
   const bad = !HHMM.test(time);
@@ -249,6 +252,16 @@ export function DayTradingSettings() {
       </fieldset>
       <SizingSettingsFields sizing={sizing} edit={editSizing} />
       <CheckSettingsFields check={check} edit={editCheck} />
+      <ScanAlertSettingsFields
+        scan={scan}
+        alerts={alerts}
+        editScan={(change) => {
+          set({ scan: { ...scan, ...change } });
+        }}
+        editAlerts={(change) => {
+          set({ alerts: { ...alerts, ...change } });
+        }}
+      />
     </>
   );
 }
