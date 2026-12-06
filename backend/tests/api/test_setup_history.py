@@ -74,11 +74,19 @@ def test_each_new_configuration_widens_the_interval(e2e_client: TestClient) -> N
     assert other_symbol["trials"] == 1  # counted per symbol
 
 
+def test_a_field_the_setup_does_not_use_is_not_a_new_configuration(e2e_client: TestClient) -> None:
+    _, close = bars("daily", -300)
+    run(e2e_client)
+    again = run(e2e_client, setup={"kind": "level", "level": close, "minutes": 5})
+    assert again["trials"] == 1
+
+
 def test_a_python_strategys_entries(api: TestClient) -> None:
     setup = {"kind": "strategy", "strategy": {"source": "python", "name": "breakout_weekly_trend"}}
     body = run(api, setup=setup)
     assert body["all"]["n"] > 10
-    assert body["baseline"]["n"] > 1000
+    level = run(api)["baseline"]  # the same bars as any other setup
+    assert (body["baseline"]["n"], body["baseline"]["mean_net"]) == (level["n"], level["mean_net"])
 
 
 def test_an_opening_range_breakout_on_hourly_bars(e2e_client: TestClient) -> None:

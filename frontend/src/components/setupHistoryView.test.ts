@@ -15,6 +15,7 @@ describe('sanitizeKnobs', () => {
       confidence: 0.999999,
     });
     expect(sanitizeKnobs({ confidence: 0.79 })).toEqual(KNOB_DEFAULTS);
+    expect(sanitizeKnobs({ min_cell: 2.5, recent_days_daily: 400.5 })).toEqual(KNOB_DEFAULTS);
   });
 
   it('refuses a near grade at or past the far one', () => {

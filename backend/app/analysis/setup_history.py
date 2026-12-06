@@ -531,17 +531,17 @@ def history(
     base_all = summarise(base, z, math.nan)
     base_new = summarise(base.take(base_recent), z, math.nan)
 
-    def cell_of(p: Played) -> tuple[FloatArray, Bools]:
-        return regime[p.bar], vol_rank[p.bar] >= HIGH_VOL
+    def cell(p: Played, label: int, high: bool) -> Bools:
+        """The firings in a cell; a regime or a percentile still warming up is in none."""
+        rank = vol_rank[p.bar]
+        return (regime[p.bar] == label) & ((rank >= HIGH_VOL) if high else (rank < HIGH_VOL))
 
     cells: list[Cell] = []
-    fr, fv = cell_of(firings)
-    br, bv = cell_of(base)
     for label in (1, 0, -1):
         for high in (False, True):
-            m = (fr == label) & (fv == high)
+            m = cell(firings, label, high)
             n = int(m.sum())
-            ref = summarise(base.take((br == label) & (bv == high)), z, math.nan).mean_net
+            ref = summarise(base.take(cell(base, label, high)), z, math.nan).mean_net
             cells.append(
                 Cell(label, high, n, summarise(firings.take(m), z, ref) if n >= min_cell else None)
             )

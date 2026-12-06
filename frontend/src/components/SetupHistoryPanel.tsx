@@ -9,6 +9,7 @@ import {
   type SetupHistory,
   type SetupHistoryRequest,
 } from '../api/setupHistory.ts';
+import { isIntraday } from '../api/bars.ts';
 import { useStrategyCatalog } from '../api/strategies.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
@@ -107,6 +108,9 @@ export function SetupHistoryPanel() {
   const edit = (change: Partial<SetupDefaults>) => {
     setForm((f) => ({ ...f, ...change }));
   };
+  // An opening range needs sessions: on daily and longer bars the level stands in for it.
+  const intraday = isIntraday(interval);
+  const kind = form.setup === 'orb' && !intraday ? 'level' : form.setup;
   const strategies = [
     ...(catalog?.saved ?? []).map((s) => [`saved:${s.name}`, s.name] as const),
     ...(catalog?.python ?? []).map((p) => [`python:${p.module}`, `${p.module}.py`] as const),
@@ -124,11 +128,11 @@ export function SetupHistoryPanel() {
     h,
     cursor,
     setup: {
-      kind: form.setup,
+      kind,
       minutes: form.minutes,
-      level: form.setup === 'level' ? (level ?? entry.price) : null,
+      level: kind === 'level' ? (level ?? entry.price) : null,
       strategy:
-        form.setup === 'strategy' && name !== undefined && name !== ''
+        kind === 'strategy' && name !== undefined && name !== ''
           ? { source: source === 'python' ? 'python' : 'saved', name }
           : null,
     },
@@ -151,20 +155,20 @@ export function SetupHistoryPanel() {
           <select
             id="setup-history-kind"
             className={panel.control}
-            value={form.setup}
+            value={kind}
             onChange={(event) => {
-              const kind = SETUPS.find(([k]) => k === event.target.value)?.[0];
-              if (kind !== undefined) edit({ setup: kind });
+              const setup = SETUPS.find(([k]) => k === event.target.value)?.[0];
+              if (setup !== undefined) edit({ setup });
             }}
           >
             {SETUPS.map(([k, label]) => (
-              <option key={k} value={k}>
-                {label}
+              <option key={k} value={k} disabled={k === 'orb' && !intraday}>
+                {k === 'orb' && !intraday ? `${label} (intraday bars)` : label}
               </option>
             ))}
           </select>
         </div>
-        {form.setup === 'orb' && (
+        {kind === 'orb' && (
           <NumberField
             label="Opening range (minutes)"
             text="Range"
@@ -179,7 +183,7 @@ export function SetupHistoryPanel() {
             }}
           />
         )}
-        {form.setup === 'level' && (
+        {kind === 'level' && (
           <NumberField
             label="Level"
             kind="price"
@@ -190,7 +194,7 @@ export function SetupHistoryPanel() {
             onCommit={setLevel}
           />
         )}
-        {form.setup === 'strategy' && (
+        {kind === 'strategy' && (
           <div className={panel.field}>
             <label htmlFor="setup-history-strategy" className={panel.label}>
               Strategy
@@ -258,7 +262,7 @@ export function SetupHistoryPanel() {
         <MyDefaultButtons form="setup_history" values={form} />
         <Button
           variant="primary"
-          disabled={run.isPending || (form.setup === 'strategy' && strategies.length === 0)}
+          disabled={run.isPending || (kind === 'strategy' && strategies.length === 0)}
           onClick={() => {
             run.mutate(request);
           }}

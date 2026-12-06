@@ -16,24 +16,25 @@ export const KNOB_DEFAULTS: SetupKnobs = {
   neither_warn: 0.4,
 };
 
-/** [field, least, most] of each knob (the backend's bounds). */
-export const KNOB_BOUNDS: readonly (readonly [keyof SetupKnobs, number, number])[] = [
-  ['recent_days_intraday', 5, 3650],
-  ['recent_days_daily', 30, 7300],
-  ['confidence', 0.8, 0.999999],
-  ['near_points', 0, 50],
-  ['far_points', 0, 100],
-  ['min_cell', 1, 1000],
-  ['neither_warn', 0, 1],
+/** [field, least, most, whole] of each knob (the backend's bounds; whole: an integer). */
+const KNOB_BOUNDS: readonly (readonly [keyof SetupKnobs, number, number, boolean])[] = [
+  ['recent_days_intraday', 5, 3650, true],
+  ['recent_days_daily', 30, 7300, true],
+  ['confidence', 0.8, 0.999999, false],
+  ['near_points', 0, 50, false],
+  ['far_points', 0, 100, false],
+  ['min_cell', 1, 1000, true],
+  ['neither_warn', 0, 1, false],
 ];
 
 /** Only well-formed knobs survive (storage, the server, a file); the rest are the defaults. */
 export function sanitizeKnobs(v: unknown): SetupKnobs {
   const r = isRecord(v) ? v : {};
   const out = { ...KNOB_DEFAULTS };
-  for (const [key, lo, hi] of KNOB_BOUNDS) {
+  for (const [key, lo, hi, whole] of KNOB_BOUNDS) {
     const x = r[key];
-    if (typeof x === 'number' && x >= lo && x <= hi) out[key] = x;
+    if (typeof x === 'number' && x >= lo && x <= hi && (!whole || Number.isInteger(x)))
+      out[key] = x;
   }
   return out.near_points < out.far_points ? out : KNOB_DEFAULTS;
 }

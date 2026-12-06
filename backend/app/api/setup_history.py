@@ -218,30 +218,47 @@ def _strategy(ref: SetupStrategy, interval: Interval, saved: DocumentStore) -> S
     return PythonStrategy(profile=profile.id, module=ref.name)
 
 
+def _configuration(body: SetupHistoryRequest, side: sh.Side) -> dict[str, Any]:
+    """What a Run tries: the setup's own fields, the exits as distances from the entry (in % to
+    0.01, so the same drawing run again counts once) and the horizon."""
+    setup = body.setup
+    own = {
+        "orb": {"minutes": setup.minutes},
+        "level": {"level": setup.level},
+        "strategy": {} if setup.strategy is None else setup.strategy.model_dump(),
+    }[setup.kind]
+    return {
+        "kind": setup.kind,
+        **own,
+        "side": side,
+        "target": round(100 * abs(math.log(body.target / body.entry)), 2),
+        "stop": round(100 * abs(math.log(body.stop / body.entry)), 2),
+        "h": body.h,
+        "interval": body.interval.value,
+    }
+
+
 def _bars(
     body: SetupHistoryRequest, service: BarService, saved: DocumentStore, files: PythonStrategies
 ) -> tuple[BarFrame, SymbolInfo, sh.Bools | None]:
-    """The bars (and a strategy's entries on them) up to the replay cursor."""
-    ref = body.setup.strategy
-    if body.setup.kind == "strategy" and ref is not None:
-        strategy = _strategy(ref, body.interval, saved)
-        until = None if body.cursor is None else datetime.fromtimestamp(body.cursor, UTC).date()
-        result, source = source_of(
-            body.symbol, PROFILES[strategy.profile], body.interval, until, service
-        )
-        signals = signals_of(strategy, source, files)
-        fired = signals.long_entry if body.target > body.entry else signals.short_entry
-    else:
-        result = service.get_bars(
-            body.symbol, body.interval, adjusted=body.adjusted, limit=1_000_000_000
-        )
-        fired = None
+    """The bars up to the replay cursor, and a strategy's entries on them: the strategy runs on
+    its own decision bars (as the Strategy tab), its entries are marked on these by time, so every
+    setup is played on the same bars against the same random bar."""
+    result = service.get_bars(
+        body.symbol, body.interval, adjusted=body.adjusted, limit=1_000_000_000
+    )
     frame = result.frame
     if body.cursor is not None:
-        keep = frame.time <= body.cursor
-        frame = frame.take(keep)
-        fired = None if fired is None else fired[keep]
-    return frame, result.symbol, fired
+        frame = frame.take(frame.time <= body.cursor)
+    ref = body.setup.strategy
+    if body.setup.kind != "strategy" or ref is None:
+        return frame, result.symbol, None
+    strategy = _strategy(ref, body.interval, saved)
+    until = None if body.cursor is None else datetime.fromtimestamp(body.cursor, UTC).date()
+    own, source = source_of(body.symbol, PROFILES[strategy.profile], body.interval, until, service)
+    signals = signals_of(strategy, source, files)
+    entries = signals.long_entry if body.target > body.entry else signals.short_entry
+    return frame, result.symbol, np.isin(frame.time, own.frame.time[entries])
 
 
 @router.post("/setup-history", response_model=SetupHistoryResponse)
@@ -286,18 +303,7 @@ def post_setup_history(
         _, opens, ends = hours_of(info)
         closes = sh.session_closes(past, opens, ends)
     costs, spread, note = _costs(body, profiles, info, past)
-    m = count_trial(
-        trials,
-        info.symbol,
-        {
-            "setup": setup.model_dump(),
-            "side": side,
-            "target": round(kt, 2),
-            "stop": round(ks, 2),
-            "h": body.h,
-            "interval": body.interval.value,
-        },
-    )
+    m = count_trial(trials, info.symbol, _configuration(body, side))
     cfg = body.settings
     days = cfg.recent_days_intraday if body.interval.is_intraday else cfg.recent_days_daily
     recent_from = int(past.time[-1]) - days * 86_400

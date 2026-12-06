@@ -96,11 +96,17 @@ it('runs only on Run and shows the net verdict beside gross', async () => {
 
 it('saves the setup and costs as my default, and follows a reset', async () => {
   renderWithQuery(<SetupHistoryPanel />);
-  fireEvent.change(screen.getByLabelText('Setup'), { target: { value: 'level' } });
+  fireEvent.change(screen.getByLabelText('Setup'), { target: { value: 'strategy' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save as my default' }));
-  expect(useMyDefaults.getState().setup_history).toMatchObject({ setup: 'level', cost_pct: 0.05 });
+  expect(useMyDefaults.getState().setup_history).toMatchObject({
+    setup: 'strategy',
+    cost_pct: 0.05,
+  });
   fireEvent.click(screen.getByRole('button', { name: 'Reset to app default' }));
   await waitFor(() => {
-    expect(screen.getByLabelText('Setup')).toHaveValue('orb');
+    expect(useMyDefaults.getState().setup_history).toBeNull();
   });
+  // The app's default is the opening range, which daily bars stand in for with the level.
+  expect(screen.getByLabelText('Setup')).toHaveValue('level');
+  expect(screen.getByRole('option', { name: /Opening-range breakout/ })).toBeDisabled();
 });

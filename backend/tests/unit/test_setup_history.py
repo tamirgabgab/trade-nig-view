@@ -179,3 +179,22 @@ def test_no_entry_in_the_last_15_minutes_or_into_the_next_session() -> None:
     ok = sh.eligible(frame, np.full(24, SIGMA), closes)
     # Bar t enters at bar t + 1's open, (t + 1) * 5 minutes in; the close is at 60.
     assert np.flatnonzero(ok).tolist() == [*range(8), *range(12, 20)]
+
+
+def test_a_firing_still_warming_up_is_in_no_cell() -> None:
+    rows = [(100, 100.5, 99.5, 100.0 + 0.1 * (i % 3)) for i in range(30)]
+    frame = frame_of(rows)
+    n = len(rows)
+    regime = np.array([np.nan] * 5 + [1.0] * 10 + [0.0] * 15)
+    rank = np.array([10.0] * 10 + [np.nan] * 5 + [60.0] * 15)
+    out = sh.history(
+        frame, np.full(n, SIGMA), np.ones(n, dtype=np.bool_), 0.3, 0.3, 1, "long", sh.Costs(),
+        sh.sidak_z(0.95, 1), 0, regime, rank, 1, None,
+    )  # fmt: skip
+    counts = {(c.regime, c.high_vol): c.n for c in out.cells}
+    kept = out.firings.bar
+    assert counts[(1, False)] == int(((kept >= 5) & (kept < 10)).sum())  # 10-14: no percentile
+    assert counts[(0, True)] == int((kept >= 15).sum())
+    assert sum(counts.values()) == int((kept >= 5).sum()) - int(((kept >= 10) & (kept < 15)).sum())
+    assert counts[(1, False)] > 0
+    assert counts[(0, True)] > 0
