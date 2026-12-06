@@ -17,7 +17,7 @@ from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import SecretStr
+from pydantic import SecretStr, ValidationError
 
 from app import __version__, display
 from app.agent.journal import Journal
@@ -119,6 +119,7 @@ from app.macro.fixtures import MacroFixtureSource
 from app.macro.service import MacroCache, MacroService
 from app.models.bars import BarFrame
 from app.models.layouts import layout_v1_to_v2
+from app.models.settings import Numbers
 from app.models.synthetic import is_synthetic
 from app.storage.backup import BackupService
 from app.storage.documents import DocumentStore
@@ -448,7 +449,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.settings_store = DocumentStore(
         app_db, "settings", settings_api.SettingsNotFoundError
     )  # DEF0
-    display.use_numbers(settings_api.read_settings(app.state.settings_store).settings.numbers)
+    try:  # a document this version cannot read (a newer one's) must not stop the app (DEF1)
+        saved = settings_api.read_settings(app.state.settings_store).settings.numbers
+    except ValidationError:
+        logger.warning("The saved settings could not be read; numbers use the defaults")
+        saved = Numbers()
+    display.use_numbers(saved)
     seeds = DocumentStore(app_db, "seeds", ChartLabError)  # what was saved once (E0)
     watchlists.seed_sectors(app.state.watchlists, seeds, universe)
     seeds.close()

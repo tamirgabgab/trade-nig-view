@@ -2,7 +2,6 @@
 
 import json
 import math
-from collections.abc import Iterator
 from decimal import ROUND_CEILING, ROUND_DOWN, ROUND_FLOOR, ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal
 from pathlib import Path
 
@@ -65,12 +64,6 @@ VECTORS = json.loads(
         Path(__file__).parents[3] / "frontend" / "src" / "components" / "formatVectors.json"
     ).read_text(encoding="utf-8")
 )
-
-
-@pytest.fixture(autouse=True)
-def _default_numbers() -> Iterator[None]:
-    yield
-    display.use_numbers(Numbers())
 
 
 @pytest.mark.parametrize(

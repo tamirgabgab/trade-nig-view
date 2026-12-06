@@ -13,8 +13,10 @@ from hypothesis import settings as hypothesis_settings
 from pydantic import Field
 from pydantic_settings import NoDecode, SettingsConfigDict
 
+from app import display
 from app.config import Settings
 from app.main import create_app
+from app.models.settings import Numbers
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
@@ -37,6 +39,14 @@ def _is_loopback(address: object) -> bool:
         return bool(host) and str(host[0]) in _LOOPBACK_HOSTS
     # AF_UNIX paths and other non-IP addresses are local by definition.
     return isinstance(address, (str, bytes))
+
+
+@pytest.fixture(autouse=True)
+def _default_numbers() -> Iterator[None]:
+    """Each test starts and ends with the default Settings > Numbers (module state, DEF1)."""
+    display.use_numbers(Numbers())
+    yield
+    display.use_numbers(Numbers())
 
 
 @pytest.fixture(autouse=True)

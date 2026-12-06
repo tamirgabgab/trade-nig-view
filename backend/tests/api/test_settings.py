@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 from fastapi.testclient import TestClient
 
+from app import display
+from app.config import Settings
 from app.display import fmt
-from app.models.settings import AppSettings
+from app.main import create_app
+from app.models.settings import AppSettings, Numbers
+from app.storage.documents import DocumentStore
 
 
 def put(client: TestClient, revision: int, settings: dict[str, Any]) -> Any:
@@ -93,3 +97,22 @@ def test_the_backend_text_follows_the_saved_numbers(client: TestClient) -> None:
     assert fmt(-1.9, "percent") == "(1.90%)"
     client.delete("/api/settings", params={"revision": saved.json()["revision"]})
     assert fmt(-1.9, "percent") == "\u22121.90%"
+
+
+def test_a_restart_reads_the_saved_numbers_and_survives_an_unreadable_document(
+    settings: Settings,
+) -> None:
+    """DEF1: the backend's text follows the saved numbers from the start; a document this version
+    cannot read (a newer version's field) leaves the defaults and the app still starts."""
+    with TestClient(create_app(settings)) as client:
+        doc = AppSettings().model_dump(mode="json")
+        doc["numbers"]["negative"] = "parens"
+        assert put(client, 0, doc).status_code == 200
+    display.use_numbers(Numbers())
+    with TestClient(create_app(settings)) as client:
+        assert fmt(-1.9, "percent") == "(1.90%)"
+        store = cast("DocumentStore", client.app.state.settings_store)  # type: ignore[attr-defined]
+        store.put("app", 1, {**doc, "numbers": {**doc["numbers"], "from_the_future": 1}})
+    with TestClient(create_app(settings)) as client:
+        assert client.get("/api/health").status_code == 200
+        assert fmt(-1.9, "percent") == "\u22121.90%"

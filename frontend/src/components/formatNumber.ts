@@ -128,6 +128,7 @@ let numbers: NumberSettings = NUMBER_DEFAULTS;
 
 export function setNumberSettings(next: NumberSettings): void {
   numbers = next;
+  cache.clear();
 }
 
 export interface FormatOptions {
@@ -144,13 +145,15 @@ export interface FormatOptions {
 const MINUS = '−';
 /** A narrow no-break space: a thousands separator that never breaks a number in two. */
 const THIN = ' ';
+/** The formatters of the current settings, by what else shapes one (cleared on a change). */
 const cache = new Map<string, Intl.NumberFormat>();
 
-function formatter(options: Intl.NumberFormatOptions): Intl.NumberFormat {
-  const key = JSON.stringify(options);
+function formatter(kind: FormatKind, value: number, opts: FormatOptions): Intl.NumberFormat {
+  const compact = isCompact(kind, value, opts);
+  const key = `${kind}|${String(opts.decimals)}|${String(opts.signed)}|${String(opts.crypto)}|${String(compact)}`;
   let f = cache.get(key);
   if (f === undefined) {
-    f = new Intl.NumberFormat('en-US', options);
+    f = new Intl.NumberFormat('en-US', options(kind, compact, opts));
     cache.set(key, f);
   }
   return f;
@@ -161,20 +164,32 @@ export function priceDigits(decimals: number): number {
   return numbers.price === 'fixed' ? numbers.priceDigits : decimals;
 }
 
-function options(kind: FormatKind, value: number, opts: FormatOptions): Intl.NumberFormatOptions {
+/** Volume always; money, numbers, quantities and counts from the set size (not crypto). */
+function isCompact(kind: FormatKind, value: number, opts: FormatOptions): boolean {
+  const compactKind =
+    kind === 'money' || kind === 'number' || kind === 'quantity' || kind === 'count';
+  const crypto = kind === 'quantity' && opts.crypto === true;
+  return (
+    kind === 'volume' ||
+    (compactKind && !crypto && Math.abs(value) >= COMPACT_FROM[numbers.compact])
+  );
+}
+
+function options(
+  kind: FormatKind,
+  compact: boolean,
+  opts: FormatOptions,
+): Intl.NumberFormatOptions {
   const n = numbers;
   const base: Intl.NumberFormatOptions = {
     roundingMode: n.rounding,
     signDisplay: opts.signed === true && n.plus ? 'exceptZero' : 'negative',
     ...(n.grouping === 'none' ? { useGrouping: false } : {}),
   };
-  const crypto = kind === 'quantity' && opts.crypto === true;
-  const compactKind =
-    kind === 'money' || kind === 'number' || kind === 'quantity' || kind === 'count';
-  if (kind === 'volume' || (compactKind && !crypto && Math.abs(value) >= COMPACT_FROM[n.compact])) {
+  if (compact || kind === 'volume') {
     return { ...base, notation: 'compact', maximumFractionDigits: 2 };
   }
-  if (crypto) return { ...base, maximumSignificantDigits: 4 };
+  if (kind === 'quantity' && opts.crypto === true) return { ...base, maximumSignificantDigits: 4 };
   const digits =
     kind === 'price'
       ? priceDigits(opts.decimals ?? 2)
@@ -193,9 +208,7 @@ export function format(
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
   const shown = kind === 'fraction' ? value * 100 : value;
   const text =
-    value === 0 && numbers.zero === 'bare'
-      ? '0'
-      : formatter(options(kind, value, opts)).format(shown);
+    value === 0 && numbers.zero === 'bare' ? '0' : formatter(kind, value, opts).format(shown);
   const negative = text.startsWith('-');
   const plus = text.startsWith('+');
   const digits = negative || plus ? text.slice(1) : text;

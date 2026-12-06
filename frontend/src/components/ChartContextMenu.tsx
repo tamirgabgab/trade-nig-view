@@ -81,10 +81,13 @@ export function ChartContextMenu({
   }
   if (at.price !== null) {
     const text = formatPrice(at.price, decimals);
+    // The clipboard gets a plain number (no separator or brackets), at the digits shown.
+    // eslint-disable-next-line no-restricted-syntax -- a copied number, not display (ADR 0105)
+    const copied = at.price.toFixed(decimals);
     items.push({
       label: `Copy price ${text}`,
       onSelect: () => {
-        navigator.clipboard.writeText(text.replace(/,/g, '')).then(
+        navigator.clipboard.writeText(copied).then(
           () => {
             showToast(`Copied ${text}`);
           },
