@@ -17,9 +17,9 @@ import {
   snapDay,
   weekdays,
 } from './calendar.ts';
+import { MONTHS } from './dateSettings.ts';
 import styles from './DatePicker.module.css';
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const POPUP_WIDTH = 248;
 const MARGIN = 8;
 

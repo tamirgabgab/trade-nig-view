@@ -94,7 +94,8 @@ function whole(v: unknown, high: number, fallback: number): number {
   return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= high ? v : fallback;
 }
 
-function oneOf<T extends string>(all: readonly T[], v: unknown, fallback: T): T {
+/** `v` if it is one of `all`, else `fallback` (a sanitizer's check). */
+export function oneOf<T extends string>(all: readonly T[], v: unknown, fallback: T): T {
   return all.find((a) => a === v) ?? fallback;
 }
 

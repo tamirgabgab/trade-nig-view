@@ -5,6 +5,8 @@
  * set by the settings store at start and on each change, as `format` reads Settings › Numbers.
  */
 
+import { oneOf } from './formatNumber.ts';
+
 export const DATE_FORMATS = ['dmy', 'iso', 'mdy', 'named'] as const;
 export const CLOCKS = ['24h', '12h'] as const;
 export const WEEK_STARTS = ['sunday', 'monday'] as const;
@@ -31,10 +33,6 @@ export const DATE_DEFAULTS: DateSettings = {
   relative: false,
 };
 
-function oneOf<T extends string>(all: readonly T[], v: unknown, fallback: T): T {
-  return all.find((a) => a === v) ?? fallback;
-}
-
 /** Only well-formed date settings survive (from storage or the server); else the default. */
 export function sanitizeDates(raw: unknown): DateSettings {
   const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
@@ -59,20 +57,8 @@ export function dateSettings(): DateSettings {
   return current;
 }
 
-export const MONTHS = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
+// prettier-ignore
+export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** A time of day as the clock setting writes it: 16:30 or 4:30 PM (with `:SS` when `secs`). */
 export function formatHms(hours: number, minutes: number, secs: number | null): string {

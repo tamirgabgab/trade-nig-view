@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import { formatDay } from './calendar.ts';
+import { MONTHS } from './dateSettings.ts';
 import { calendarYears, dayReturns, MS_PER_DAY } from './dayReturns.ts';
 import styles from './DayCalendar.module.css';
 import { shade } from './equityCurve.ts';
@@ -10,7 +11,6 @@ const CELL = 11;
 const STEP = CELL + 2;
 const LEFT = 30;
 const TOP = 16;
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 /** A day this big colours its square fully. */
 const FULL = 0.03;
