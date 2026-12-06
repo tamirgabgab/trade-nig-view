@@ -201,14 +201,15 @@ def qlike(realised: FloatArray, forecast: FloatArray) -> float:
     return float(np.mean(ratio - np.log(ratio) - 1))
 
 
-def wilson(hits: float, n: int) -> tuple[float, float]:
-    """95% Wilson interval of a proportion ``hits / n`` (hits may be fractional)."""
+def wilson(hits: float, n: int, z: float = Z95) -> tuple[float, float]:
+    """Wilson interval of a proportion ``hits / n`` (hits may be fractional); 95% by default,
+    else at the two-sided confidence of ``z``."""
     if n == 0:
         return (math.nan, math.nan)
     p = hits / n
-    z2 = Z95 * Z95
+    z2 = z * z
     centre = (p + z2 / (2 * n)) / (1 + z2 / n)
-    half = Z95 * math.sqrt(p * (1 - p) / n + z2 / (4 * n * n)) / (1 + z2 / n)
+    half = z * math.sqrt(p * (1 - p) / n + z2 / (4 * n * n)) / (1 + z2 / n)
     return (max(0.0, centre - half), min(1.0, centre + half))
 
 
