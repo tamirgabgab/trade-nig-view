@@ -291,3 +291,42 @@ div.dialog {
   color: var(--color-text-strong);
   font-weight: 500;
 }
+
+/* Numbers (DEF1): the digits of each kind in a grid, and the preview table. */
+.digits {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-2);
+}
+
+.digit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.numbers {
+  width: 100%;
+  margin-top: var(--space-3);
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.numbers caption {
+  text-align: left;
+}
+
+.numbers th,
+.numbers td {
+  padding: 2px var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.numbers th[scope='row'],
+.numbers thead th:first-child {
+  text-align: left;
+  font-weight: 400;
+}

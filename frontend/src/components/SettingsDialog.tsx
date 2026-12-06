@@ -17,6 +17,7 @@ import { downloadBlob } from './downloadBlob.ts';
 import panel from './IndicatorSettingsPanel.module.css';
 import { ModalShell } from './ModalShell.tsx';
 import { MyDefaultsSettings } from './MyDefaultsSettings.tsx';
+import { NumbersSettings } from './NumbersSettings.tsx';
 import styles from './SettingsDialog.module.css';
 import { tabPanel } from './tabPanel.ts';
 import { Tabs } from './Tabs.tsx';
@@ -25,6 +26,7 @@ import { usePresence } from './usePresence.ts';
 const SECTIONS = [
   ['appearance', 'Appearance'],
   ['chart', 'Chart'],
+  ['numbers', 'Numbers'],
   ['my-defaults', 'My defaults'],
   ['storage', 'Storage'],
   ['about', 'About'],
@@ -47,6 +49,16 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Last price line', 'chart'],
   ['Volume', 'chart'],
   ['Quiet volume', 'chart'],
+  ['Digits after the point', 'numbers'],
+  ['Prices', 'numbers'],
+  ['Rounding', 'numbers'],
+  ['Thousands separator', 'numbers'],
+  ['Negative numbers', 'numbers'],
+  ['Large numbers', 'numbers'],
+  ['Zero', 'numbers'],
+  ['Plus sign on gains', 'numbers'],
+  ['Color gains and losses', 'numbers'],
+  ['Number preview', 'numbers'],
   ['Risk tab defaults', 'my-defaults'],
   ['Backups', 'storage'],
   ['Back up now', 'storage'],
@@ -54,7 +66,7 @@ const INDEX: readonly (readonly [string, Section])[] = [
 ];
 
 /** The sections Reset section and Reset all put back (my defaults keep their own Delete). */
-const RESETTABLE = ['appearance', 'chart'] as const;
+const RESETTABLE = ['appearance', 'chart', 'numbers'] as const;
 
 function download(settings: AppSettings) {
   const file = { app: 'ChartLab settings', schema_version: 1, settings };
@@ -79,6 +91,7 @@ export function SettingsDialog() {
   const { shown, attrs, key } = usePresence(open ? true : null);
   if (shown === null) return null;
 
+  const resettable = RESETTABLE.find((s) => s === section);
   const found = INDEX.filter(([name]) => name.toLowerCase().includes(query.trim().toLowerCase()));
   const names = Object.fromEntries(SECTIONS);
   const reset = (parts: readonly (typeof RESETTABLE)[number][], message: string) => {
@@ -155,6 +168,8 @@ export function SettingsDialog() {
             <AppearanceSettings />
           ) : section === 'chart' ? (
             <ChartSettings />
+          ) : section === 'numbers' ? (
+            <NumbersSettings />
           ) : section === 'my-defaults' ? (
             <MyDefaultsSettings />
           ) : section === 'storage' ? (
@@ -162,11 +177,11 @@ export function SettingsDialog() {
           ) : (
             <AboutSettings />
           )}
-          {query.trim() === '' && (section === 'appearance' || section === 'chart') && (
+          {query.trim() === '' && resettable !== undefined && (
             <Button
               className={styles.resetSection}
               onClick={() => {
-                reset([section], `${names[section] ?? ''} is back to the app’s defaults.`);
+                reset([resettable], `${names[section] ?? ''} is back to the app’s defaults.`);
               }}
             >
               Reset section
