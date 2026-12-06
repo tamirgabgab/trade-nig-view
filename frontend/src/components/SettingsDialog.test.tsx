@@ -6,7 +6,7 @@ import { appDefaults, resetSettingsSync } from '../store/settingsSync.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useThemeStore } from '../store/themeStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
-import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
+import { jsonResponse, renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
 import { SettingsDialog } from './SettingsDialog.tsx';
 
 const RISK = { position: 5000, side: 'short', level: 0.95 } as const;
@@ -106,6 +106,19 @@ describe('SettingsDialog (DEF0)', () => {
       sounds: { alert: true, run: false, board: false },
       notify: { alerts: true, runs: true },
     });
+  });
+
+  it('the start-up symbol takes a display name in any case and shows it back (DEF3)', async () => {
+    stubApi({ '/api/symbols': { body: SYMBOLS } });
+    renderWithQuery(<SettingsDialog />);
+    const field = screen.getByLabelText('Start-up symbol');
+    await waitFor(() => {
+      expect(screen.getByRole('option', { name: /Apple/, hidden: true })).toBeInTheDocument();
+    });
+    fireEvent.change(field, { target: { value: 'spx' } });
+    expect(useSettingsStore.getState().general.startSymbol).toBe('^GSPC');
+    fireEvent.blur(field);
+    expect(field).toHaveValue('SPX');
   });
 
   it('My defaults lists what was saved, edits it and deletes it with Undo', () => {

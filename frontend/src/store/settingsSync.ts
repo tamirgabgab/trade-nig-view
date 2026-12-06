@@ -187,6 +187,8 @@ let revision: number | null = null;
 let synced: AppSettings | null = null;
 /** True while the server's document is put in the stores: that is not a change to save. */
 let applying = false;
+/** Whether the change being made comes from app.db (not the user): startPlace applies only it. */
+export const fromServerNow = (): boolean => applying;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let queue: Promise<void> = Promise.resolve();
 

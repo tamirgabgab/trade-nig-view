@@ -7,7 +7,7 @@ import { GENERAL_DEFAULTS } from '../store/generalSettings.ts';
 import { useLayoutStore } from '../store/layoutStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
-import { setGrid, useWorkspaceStore } from '../store/workspaceStore.ts';
+import { chartAt, setGrid, updateChart, useWorkspaceStore } from '../store/workspaceStore.ts';
 import { stubApi, SYMBOLS } from '../test/render.tsx';
 import { useSessionStart } from './useSessionStart.ts';
 
@@ -62,7 +62,21 @@ describe('useSessionStart (DEF3)', () => {
       expect(useChartStore.getState().symbol).toBe(first?.symbol);
     });
     expect(useUiStore.getState().toast?.message).toBe(
-      `GONE is no longer available: showing ${first?.symbol ?? ''}`,
+      `GONE is no longer available: showing ${first?.display ?? ''}`,
     );
+  });
+
+  it('Restore on: every shown chart is checked, the hidden ones too', async () => {
+    useSettingsStore.setState({
+      general: { ...GENERAL_DEFAULTS, startSymbol: first?.symbol ?? '' },
+    });
+    setGrid('2x1');
+    updateChart(1, { symbol: 'GONE' });
+    renderHook(useSessionStart, { wrapper });
+    await waitFor(() => {
+      expect(chartAt(1)?.chart.symbol).toBe(first?.symbol);
+    });
+    expect(useChartStore.getState().symbol).toBe('AAPL');
+    expect(useUiStore.getState().toast?.message).toMatch(/^GONE is no longer available/);
   });
 });

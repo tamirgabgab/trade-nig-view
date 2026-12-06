@@ -25,6 +25,7 @@ import { THEME_NAMES, THEMES, useThemeStore } from '../store/themeStore.ts';
 import panel from './IndicatorSettingsPanel.module.css';
 import styles from './SettingsDialog.module.css';
 import { Button } from './Button.tsx';
+import { format } from './formatNumber.ts';
 import { SettingChoice } from './SettingChoice.tsx';
 
 const BACKDROP_NAMES: Record<Backdrop, string> = {
@@ -79,7 +80,10 @@ const CHART_TEXTS = [
   ),
 ];
 const CHART_TEXT_NAMES = Object.fromEntries(
-  CHART_TEXTS.map((t) => [t, t === 'follow' ? 'Follow text size' : `${t} px`]),
+  CHART_TEXTS.map((t) => [
+    t,
+    t === 'follow' ? 'Follow text size' : `${format(Number(t), 'count')} px`,
+  ]),
 );
 
 /**
@@ -112,7 +116,12 @@ export function AppearanceSettings() {
                 }}
               />
               {/* A small chart in that theme (UX5): its background, text and candles. */}
-              <span className={styles.preview} data-theme={t} aria-hidden="true">
+              <span
+                className={styles.preview}
+                data-theme={t}
+                data-pnl={settings.pnl}
+                aria-hidden="true"
+              >
                 Aa
                 <span className={styles.candle} data-dir="up" />
                 <span className={styles.candle} data-dir="down" />
@@ -158,7 +167,7 @@ export function AppearanceSettings() {
         >
           {TEXT_SCALES.map((t) => (
             <option key={t} value={t}>
-              {Math.round(t * 100)}%
+              {format(Math.round(t * 100), 'count')}%
             </option>
           ))}
         </select>

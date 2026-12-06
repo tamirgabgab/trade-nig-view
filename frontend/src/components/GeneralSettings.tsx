@@ -15,6 +15,7 @@ import { playSound, type SoundEvent } from '../store/notify.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { VIEW_ORDER } from '../store/uiStore.ts';
 import { Button } from './Button.tsx';
+import { format } from './formatNumber.ts';
 import panel from './IndicatorSettingsPanel.module.css';
 import { SettingChoice } from './SettingChoice.tsx';
 import styles from './SettingsDialog.module.css';
@@ -40,7 +41,7 @@ const CONFIRM_NAMES: Record<General['confirm'], string> = {
 };
 const TOASTS = [...TOAST_SECONDS.map(String), 'closed'];
 const TOAST_NAMES = Object.fromEntries(
-  TOASTS.map((t) => [t, t === 'closed' ? 'Until closed' : `${t} seconds`]),
+  TOASTS.map((t) => [t, t === 'closed' ? 'Until closed' : `${format(Number(t), 'count')} seconds`]),
 );
 const SOUND_NAMES: Record<SoundEvent, string> = {
   alert: 'Alert fired',
@@ -68,9 +69,13 @@ export function GeneralSettings() {
     setAll({ general: { ...general, ...patch } });
   };
   const symbols = useSymbols().data ?? [];
-  const [typed, setTyped] = useState(general.startSymbol);
-  const known = (text: string) =>
-    symbols.find((s) => s.symbol === text.trim().toUpperCase() || s.display === text.trim());
+  const shown = () =>
+    symbols.find((s) => s.symbol === general.startSymbol)?.display ?? general.startSymbol;
+  const [typed, setTyped] = useState(shown);
+  const known = (text: string) => {
+    const t = text.trim().toUpperCase();
+    return symbols.find((s) => s.symbol === t || s.display.toUpperCase() === t);
+  };
   const matches = searchSymbols(symbols, typed)
     .flatMap((g) => g.symbols)
     .slice(0, 20);
@@ -143,12 +148,12 @@ export function GeneralSettings() {
             if (info !== undefined) set({ startSymbol: info.symbol });
           }}
           onBlur={() => {
-            setTyped(general.startSymbol);
+            setTyped(shown());
           }}
         />
         <datalist id="general-symbols">
           {matches.map((s) => (
-            <option key={s.symbol} value={s.symbol}>
+            <option key={s.symbol} value={s.display}>
               {s.name}
             </option>
           ))}
@@ -217,7 +222,7 @@ export function GeneralSettings() {
               sound({ volume: Number(event.target.value) });
             }}
           />
-          <span>{general.sounds.volume}%</span>
+          <span>{format(general.sounds.volume, 'count')}%</span>
         </label>
         <Button
           size="sm"

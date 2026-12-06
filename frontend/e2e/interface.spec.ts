@@ -79,7 +79,7 @@ test('at 375 px, Comfortable and 140% text, Settings still fits: nothing sticks 
     look.evaluate((dialog) =>
       [...dialog.querySelectorAll('select, input, button, label, p')]
         .filter((el) => el.getBoundingClientRect().right > window.innerWidth + 1)
-        .map((el) => el.textContent ?? el.tagName),
+        .map((el) => `${el.tagName} ${el.textContent}`),
     );
   for (const name of ['Appearance', 'General']) {
     await look.getByRole('tab', { name }).click();
