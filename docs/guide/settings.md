@@ -169,8 +169,11 @@ How the shekel and the dollar are written, on the screen and in the notes the ba
 
 ## Day trading
 
-How the Trade plan's [History tab](learn:guide-indicators-and-analysis#setup-history) reads a setup's past. What
-the setup is and what it costs are set on the tab itself.
+How the Trade plan's [History tab](learn:guide-indicators-and-analysis#setup-history) reads a setup's past, and
+the [Plan tab](learn:guide-indicators-and-analysis#trade-plan)'s session clock and exit rules. What the setup is and
+what it costs are set on the tab itself.
+
+**Setup history:**
 
 - **Interval confidence:** the Wilson interval of the hit rate, 80 % to 99.9999 % (95 % at first). It is widened
   further by the number of configurations tried on the symbol (Šidák).
@@ -180,6 +183,21 @@ the setup is and what it costs are set on the tab itself.
   rate and the break-even is graded.
 - **Firings a cell needs** (20): a regime and volatility cell with fewer shows only its count.
 - **Warn when neither exceeds** (40 %): the share of firings that hit neither level above which the tab warns.
+
+**Session clock** (the Plan tab's Same time of day):
+
+- **Same time of day, ± bars** (2): the past paths start within this many bars of the entry's place in its session.
+- **Flat by:** **The close (early closes too)** at first, or **My time**, with **My flat-by time** as HH:MM on the
+  exchange's clock (New York; UTC for coins), the earlier of it and an early close. The History tab then closes its
+  firings at that time too, and no firing enters in the bar that ends after it; with the close it counts as before.
+
+**Exit rules** (the Plan tab's):
+
+- **Target with a stop rule (R)** (2): the target a stop rule offers.
+- **Stop beyond the winners' MAE, percentile** (90) and **Target at the firings' MFE, percentile** (50): what
+  From history reads in the History tab's last Run.
+- **Stop at least × the spread** (3): a stop closer to the entry than this many spreads at that time of day is
+  refused.
 
 ## My defaults
 
@@ -191,6 +209,8 @@ them, checked against the same limits. This section lists what you saved, to rea
 - **Risk tab** ([Risk](learn:guide-indicators-and-analysis#risk)): **Position**, **Side** and **Confidence**.
 - **Setup history** ([the History tab](learn:guide-indicators-and-analysis#setup-history)): **Setup**,
   **Opening range (minutes)**, **Commission %**, **Slippage (bps)** and **Spread**.
+- **Exit rules** ([the Plan tab](learn:guide-indicators-and-analysis#trade-plan)): **Stop rule**, **Stop distance %**
+  and **K × ATR(14)**.
 
 Later rounds add the other forms, the indicators and the drawing tools.
 

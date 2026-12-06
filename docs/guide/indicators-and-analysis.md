@@ -368,6 +368,25 @@ the target before the stop within the holding time, and what that was worth on a
 - **Account** and **Risk %**: the size that risks that share of the account to the stop, in shares. Saved on the
   drawing; they do not change the chances.
 - **Volatility by:** as in the Risk tab.
+- **Same time of day** (intraday bars only): instead of every past stretch, only the stretches that started within
+  ± k bars of the entry's place in its session (± 2 at first, [Day trading](learn:guide-settings#day-trading)), each
+  closed at its session's **flat-by**: the exchange's close, an early close included, or a time of your own. The
+  holding time is the earlier of the box's width and the flat-by. The table then sets **All history** beside the
+  recent window (the Day trading recent window, 60 days at first) and adds **Still open at flat-by** (closed there,
+  wherever the price was) and the **price at flat-by** of those paths (5 %, median, 95 %); the heat map follows. The
+  calibration stays the plain plan's. With too few past paths at that time of day it says so: widen ± k.
+- **Exit rules:** **Stop rule** sets the stop from **Opening range: mid** or **low (long) / high (short)** (intraday
+  only; the range's minutes are the History tab's), **% from the entry** (**Stop distance %**, 1 % at first),
+  **K × ATR(14)** (2 at first) or **From history (MAE/MFE)**: the stop beyond the winners' MAE and the target at the
+  firings' MFE, at the percentiles of Day trading (90 and 50 at first), read from the History tab's last **Run**
+  of this drawing (in-sample; move the entry and it asks for a new Run). The other rules offer a target as
+  **Target (R)** (2 at first). The stop is rounded away from the entry to the symbol's tick, the target to the
+  nearest tick. **Apply to the drawing** moves the drawing's target and stop once; it is off while a check refuses
+  the plan, each refusal with its fix: a stop or a target on the wrong side, a target the last close already passed,
+  a stop inside the spread at that time of day (closer than 3 spreads at first; "not checked" without a spread
+  table or on daily bars), an entry at or after flat-by, an opening range still forming. **Manual** keeps the
+  drawing as it is, and **Save as my default** keeps the rule and its numbers. A plan, not a guarantee: a gap opens
+  past the stop and fills beyond it.
 - **How it is computed:** every past stretch of the same number of bars, rescaled from the volatility at its start
   to today's, is replayed against your levels: did it fill, which level did it touch first, and where did it end.
   No random draws: the same history always gives the same answer. A bar that touched both levels is split by the
@@ -390,6 +409,7 @@ What it does not tell you:
 - The drift is the history's: a symbol that rose for years makes long plans look good.
 - No commissions or slippage, apart from the gaps; an intraday plan's stretches run across nights.
 - The size is computed to the stop price; a gap can lose more.
+- Same time of day reads fewer, overlapping paths: the recent window more so.
 - More in [Trade plan](learn:trade-plan) and [Position sizing](learn:position-sizing).
 
 ### Setup history

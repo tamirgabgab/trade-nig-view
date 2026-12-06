@@ -114,6 +114,88 @@ first); otherwise it may have come before the fill and is not counted. This lean
     for every plan).
 - **What happened:** for a plan drawn in the past, its real outcome (in a replay, only up to the cursor).
 
+## Same time of day and flat-by
+
+A day trade opened at 10:30 lives in a different market from one opened at 15:30: the open's swings, the lunch lull
+and the close's rush each have their own volatility, and the trade is flat by the close. **Same time of day**
+(intraday bars only) reads only the paths that started where this one starts, and ends each at its own session's
+flat-by.
+
+**The bar's place.** Session $d$ opens at $O_d$ and closes at $C_d$ (the exchange calendar, early closes included);
+with bars $\Delta$ apart, a bar opening at $t$ is the session's bar number
+
+$$
+q_t = \operatorname{round}\!\left(\frac{t - O_d}{\Delta}\right).
+$$
+
+**The paths.** Every bar $s$ of an earlier session with $|q_s - q_{t_0}| \le k$ starts one path (the entry's bar is
+$t_0$; $k = 2$ at first). The path runs to the earlier of $h$ bars and its session's last bar that ends by the
+flat-by $F_d$: the close $C_d$, or the earlier of $C_d$ and a time of your own on the exchange's clock. A bar ends at
+$\min(t + \Delta, C_d)$. The entry's own horizon is counted the same way from the calendar, never from the bars after
+it, so nothing looks ahead. A path still open at flat-by is closed there, wherever the price was.
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $q_t$ | the bar's number from its session's open | bars, 0 to 77 on 5m bars |
+| $k$ | how far from the entry's place a path may start | bars, 0 to 20 |
+| $F_d$ | session $d$'s flat-by | UTC seconds |
+
+**What it adds.** All history beside the recent window (60 days at first), **Still open at flat-by** (given the
+fill) and the price at flat-by of those paths: its 5 %, median and 95 %, from the same paths. The heat map reads the
+same paths; the calibration stays the plain plan's. At least 100 paths are needed: widen $k$ when the tab says there
+are too few.
+
+**Worked example.** 5-minute bars, the entry at 10:30 New York: the session opened at 09:30, so $q_{t_0} = 12$. With
+$k = 2$ every earlier session gives the bars at 10:20 to 10:40, five paths; 41 sessions in 60 days give 205. With
+flat-by at 15:55, the entry's bar ends at 10:35 and the last bar inside ends at 15:55 (it opens at 15:50): 64 bars
+are left, so a box 80 bars wide is held for 64. On the day after Thanksgiving the market closes at 13:00 and the same
+entry has 28 bars left; a 15:55 of your own is later than that close, so the close comes first.
+
+## Exit rules
+
+The **Exit rules** part of the Plan tab sets the stop by a rule and the target as a multiple of R, then **Apply to
+the drawing** moves the drawing's points once. With $s = +1$ long and $-1$ short, the entry $E$ and the symbol's tick
+$\delta = 10^{-\text{decimals}}$:
+
+| Rule | Stop before rounding |
+|---|---|
+| Opening range: mid | $(H + L) / 2$, the range's high and low at the entry (the [Opening Range](learn:opening-range) indicator) |
+| Opening range: low / high | $L$ long, $H$ short |
+| % from the entry | $E\,(1 - s\,p/100)$ |
+| K × ATR(14) | $E - s\,K\,\text{ATR}_{14}$, the [ATR](learn:atr) at the entry's bar |
+| From history (MAE/MFE) | $E - s\,\text{MAE}_{p}\,R_0$, the target $E + s\,\text{MFE}_{q}\,R_0$ |
+
+The stop is rounded **away** from the entry, $\lfloor S/\delta \rfloor \delta$ long and $\lceil S/\delta \rceil
+\delta$ short, so rounding never tightens it; the target $E + s\,R\,|E - S|$ goes to the nearest tick. **From
+history** reads the History tab's last Run of this drawing: the winners' MAE at its percentile (90 at first) and
+every firing's MFE at its percentile (50), both in units of that Run's risk $R_0$. They are in-sample: they come from
+the same firings the History verdict reads, so they flatter the history they were cut to.
+
+**Refusals.** A plan is not applied while any holds, each with its fix: the stop or the target on the wrong side of
+the entry; the target already passed by the last close; the entry's bar ending after flat-by; an opening range still
+forming at the entry (or on daily bars); no ATR yet; and the **spread floor**:
+
+$$
+\frac{|E - S|}{E} < m \cdot \text{spread}(t_0),
+$$
+
+the full quoted spread measured at that time of day (the symbol's spread table), $m = 3$ at first: a stop inside a
+few spreads is taken out by the quotes alone. Without a spread table, or on daily bars, it says "not checked".
+
+**Worked example.** Long at 100.00, tick 0.01, at 10:00 with a quoted spread of 0.04 %; the floor is
+$100 \times (1 - 3 \times 0.0004) = 99.88$, and a stop above it is refused.
+
+| Rule | Read | Stop | Target (2R; From history: the MFE) | Verdict |
+|---|---|---|---|---|
+| % from the entry, 1 % | — | 99.00 | 102.00 | applied |
+| K × ATR(14), K = 2 | ATR 0.43 | 99.14 | 101.72 | applied |
+| Opening range: mid, 15 min | 99.55 to 100.40 | 99.97 (99.975 rounded down) | 100.06 | refused: inside the spread |
+| Opening range: low | 99.55 to 100.40 | 99.55 | 100.90 | applied |
+| From history, a Run with the stop at 99.00 | MAE p90 0.62R, MFE p50 1.35R | 99.38 | 101.35 | applied |
+
+A plan, not a guarantee: a gap opens past the stop and fills beyond it, and a rule's stop is not a prediction of
+where the price turns.
+
 ## Is it right? The checks
 
 On a [random walk](glossary:random-walk) without drift (Brownian bars, the second half mirroring the first, so the
@@ -142,6 +224,8 @@ its history, and the paths carry the drift of their time. On `shock` the gap bar
 - **Volatility scaling.** Today's volatility is estimated, and a regime that never happened in the history cannot be
   rescaled into one.
 - **Slippage and costs** are not included, apart from the gaps.
+- **Same time of day** reads fewer paths, and the recent window fewer still: a few weeks of one time slot are a
+  handful of independent days.
 - **Intraday bars:** the paths run across nights and weekends as the bars do; on 1h charts a plan of 20 bars spans
   about three sessions.
 
