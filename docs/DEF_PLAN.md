@@ -457,7 +457,7 @@ Each entry is:
 | DEF1 | **Numbers.** Extends UX4's formatter module (ADR 0105; the `toFixed` calls and local helpers already moved to it):<ul><li>`DIGITS` and the rounding mode as Settings values (within the 2-decimal rule).</li><li>The other number settings of section 2.</li><li>The live preview.</li><li>The property test extended to every rounding mode.</li></ul> | 2 | M | Opus 5.5, high |
 | DEF2 | **Dates, time and currency:**<ul><li>The date format, the 12/24 h clock, the first day of the week (DatePicker, calendars).</li><li>Seconds and relative times.</li><li>The currency sign and its place, and the home currency.</li></ul> | 3, 4 | M | Sonnet 5.5, high |
 | DEF3 | **The interface:**<ul><li>The start-up view and symbol.</li><li>Restore the session.</li><li>Toast duration.</li><li>Sounds.</li><li>Notifications by kind.</li><li>Reversible confirmations.</li><li>Density tokens.</li><li>App-level reduced motion.</li><li>The P&L colour pairs.</li><li>The focus ring.</li></ul> | 1, 5 | M | Sonnet 5.5, high |
-| DEF4 | **Chart defaults:** type, scale, grid, crosshair, margins, the bars at opening, legend values, session breaks, countdown, ETH and adjusted. A new chart only. | 6 | M | Sonnet 5.5, high |
+| DEF4 | **Chart defaults:** type, scale, grid, crosshair, margins, the bars at opening, legend values, session breaks, countdown, ETH and adjusted, for a new chart only; and the default chart (Save as default chart: its indicators, type, scale and interval). | 6 | M | Sonnet 5.5, high |
 | DEF5 | **Data, storage and memory:**<ul><li>Provider order.</li><li>The refresh times, the backend reading them at once in place of `lru_cache`.</li><li>Backfill depth.</li><li>Offline.</li><li>The sizes and "Clear the bars cache".</li><li>The backup time, tiers and second folder.</li><li>The memory and bars limits.</li></ul> | 7, 8 | L | Opus 5.5, high |
 | DEF6 | **Calculations and backtest defaults.** Each run records them, and an ADR for each default that can move a number:<ul><li>Annualisation.</li><li>The risk-free rate.</li><li>VaR levels.</li><li>σ in metrics.</li><li>Monte Carlo draws and seed.</li><li>Holdout.</li><li>Minimum trades.</li><li>One default capital and costs, slippage, spread, auction fills, sizing.</li></ul> | 9, 10 | L | Opus 5.5, high |
 | DEF7 | **Agents and Claude:**<ul><li>The account capital and the kill switch for each profile.</li><li>Recommendations and target volatility.</li><li>The task hours.</li><li>The model and effort for each Claude task.</li><li>Max tokens.</li><li>A monthly budget with a usage meter.</li><li>The internal models' minimums.</li></ul> | 11, 12 | M–L | Opus 5.5, high |
@@ -473,7 +473,8 @@ Each entry is:
 - DEF2 to DEF5, DEF8, DEF10 and DEF11 may run in any order. DEF4 brings the default chart, which uses DEF11's
   indicator defaults if DEF11 is in (otherwise the chart's own values).
 - Each round adds "Save as my default" to the forms of its sections (DEF6: Backtest and Trade plan; DEF8: the
-  Planner; DEF10: Equity; and so on). DEF10 before DEF9, which closes the phase.
+  Planner; DEF10: Equity; and so on).
+- DEF9 closes the phase: it runs last, after DEF10 and DEF11.
 - Phase DT may start once DEF0 is in (the user's decision, 2026-12-06): each DT round puts its settings in
   section 18. Rounds that change the same code (for example DEF6 and DT4 on sizing and costs) do not run at the same
   time.
