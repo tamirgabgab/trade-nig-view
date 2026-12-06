@@ -14,7 +14,7 @@ const VALUES: LegendValues = {
   changePct: 0.77,
 };
 
-const legend = (compact: 'close' | 'bar' | null) =>
+const legend = (compact: 'close' | 'bar' | null, show: 'both' | 'ohlc' | 'change' = 'both') =>
   render(
     <LegendOHLC
       title={compact === null ? 'Apple Inc.' : 'AAPL'}
@@ -26,6 +26,7 @@ const legend = (compact: 'close' | 'bar' | null) =>
       hasVolume
       about="Information Technology"
       compact={compact}
+      show={show}
     />,
   );
 
@@ -52,5 +53,15 @@ describe('LegendOHLC', () => {
     expect(shown).toHaveTextContent('O23.49H23.62L23.32C23.56');
     expect(shown).not.toHaveTextContent('NASDAQ');
     expect(shown).not.toHaveTextContent('Vol');
+  });
+
+  it('Legend values (DEF4): OHLC only, or the change only', () => {
+    legend(null, 'ohlc');
+    const shown = screen.getByLabelText('Price legend');
+    expect(shown).toHaveTextContent('O23.49H23.62L23.32C23.56');
+    expect(shown).not.toHaveTextContent('+0.18');
+    legend('close', 'change');
+    const line = screen.getAllByLabelText('Price legend')[1];
+    expect(line).toHaveTextContent(/^AAPL · 1D\+0\.18 \(\+0\.77%\)$/);
   });
 });

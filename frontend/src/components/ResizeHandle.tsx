@@ -19,7 +19,7 @@ export function ResizeHandle({
   edge = 'left',
   shown,
 }: {
-  panel: Panel;
+  panel: Exclude<Panel, 'columns' | 'rows'>;
   label: string;
   edge?: 'left' | 'top';
   /** The width on screen when the layout caps the stored one (the side panel, UX11). */

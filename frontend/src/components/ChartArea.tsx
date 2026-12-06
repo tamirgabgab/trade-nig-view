@@ -1176,6 +1176,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
       )}
       <LegendOHLC
         compact={small ? (hoverIndex === null ? 'close' : 'bar') : null}
+        show={look.legend}
         name={info?.name}
         title={small ? (info?.display ?? shownSymbol) : (info?.name ?? shownSymbol)}
         about={info ? symbolLine(info) : null}

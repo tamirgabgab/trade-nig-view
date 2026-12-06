@@ -2,7 +2,7 @@ import { lazy, Suspense, type CSSProperties } from 'react';
 
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
-import { usePanelWidthStore } from '../store/panelWidthStore.ts';
+import { useGridSplit } from '../store/panelWidthStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { activateChart, GRID_CHARTS, useWorkspaceStore } from '../store/workspaceStore.ts';
 import { ChartArea } from './ChartArea.tsx';
@@ -32,8 +32,8 @@ interface ChartWorkspaceProps {
 /** The chart region (G9, ADR 0085): one to four charts in a grid, the active one framed. */
 export function ChartWorkspace({ className }: ChartWorkspaceProps) {
   const grid = useWorkspaceStore((s) => s.grid);
-  const columns = usePanelWidthStore((s) => s.columns);
-  const rows = usePanelWidthStore((s) => s.rows);
+  const columns = useGridSplit('columns');
+  const rows = useGridSplit('rows');
   // The active chart's: its drawings are the ones edited, its indicators the ones learnt.
   const symbol = useChartStore((s) => s.symbol);
   const views = useChartDataStore((s) => s.data?.views ?? NO_VIEWS);

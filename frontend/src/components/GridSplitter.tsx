@@ -1,6 +1,6 @@
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
 
-import { PANEL_WIDTHS, usePanelWidthStore } from '../store/panelWidthStore.ts';
+import { PANEL_WIDTHS, useGridSplit, usePanelWidthStore } from '../store/panelWidthStore.ts';
 import styles from './GridSplitter.module.css';
 
 /** ←/→ (↑/↓) move the line by 2.5% of the grid. */
@@ -8,14 +8,14 @@ const STEP = 25;
 
 /**
  * The line between the grid's charts (UX11): drag it to give one column (`columns`) or row
- * (`rows`) more room, 25% to 75% of the grid; the arrow keys move it, a double click halves the
- * grid again. Remembered between visits (in ‰ of the grid).
+ * (`rows`) more room, 25% to 75% of the grid; the arrow keys move it, a double click puts it
+ * back at Settings › Chart's split (half the grid by default). Remembered between visits (in ‰ of the grid).
  */
 export function GridSplitter({ split }: { split: 'columns' | 'rows' }) {
-  const value = usePanelWidthStore((s) => s[split]);
+  const value = useGridSplit(split);
   const setWidth = usePanelWidthStore((s) => s.setWidth);
   const dragging = useRef(false);
-  const { min, max, initial } = PANEL_WIDTHS[split];
+  const { min, max } = PANEL_WIDTHS[split];
   const across = split === 'columns';
 
   const follow = (event: PointerEvent<HTMLDivElement>) => {
@@ -54,7 +54,8 @@ export function GridSplitter({ split }: { split: 'columns' | 'rows' }) {
         dragging.current = false;
       }}
       onDoubleClick={() => {
-        setWidth(split, initial);
+        // Back to Settings › Chart's split (DEF4), which a line not dragged follows.
+        setWidth(split, null);
       }}
       onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
         const keys: Record<string, number> = across

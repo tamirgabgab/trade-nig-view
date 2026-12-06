@@ -41,6 +41,8 @@ interface LegendOHLCProps {
    * the chart) the bar's O H L C too; no exchange, about line, volume or hints.
    */
   compact?: 'close' | 'bar' | null;
+  /** Settings › Chart › Legend values (DEF4): O H L C and the change, OHLC only, the change only. */
+  show?: 'both' | 'ohlc' | 'change';
   /** The symbol's full name: the compact title's tooltip. */
   name?: string | undefined;
 }
@@ -87,6 +89,7 @@ export function LegendOHLC({
   badge,
   compact = null,
   name,
+  show = 'both',
 }: LegendOHLCProps) {
   const flash = usePriceFlash(values?.close ?? null, flashKey);
   const tone = styles[direction(values?.change ?? null)] ?? '';
@@ -102,15 +105,22 @@ export function LegendOHLC({
         {badge}
         {values && (
           <>
-            {compact !== 'close' && (
+            {compact !== 'close' && show !== 'change' && (
               <>
                 <Field name="O" value={formatPrice(values.open, decimals)} tone={tone} />
                 <Field name="H" value={formatPrice(values.high, decimals)} tone={tone} />
                 <Field name="L" value={formatPrice(values.low, decimals)} tone={tone} />
               </>
             )}
-            <Field name="C" value={formatPrice(values.close, decimals)} tone={tone} flash={flash} />
-            {values.change !== null && values.changePct !== null && (
+            {show !== 'change' && (
+              <Field
+                name="C"
+                value={formatPrice(values.close, decimals)}
+                tone={tone}
+                flash={flash}
+              />
+            )}
+            {show !== 'ohlc' && values.change !== null && values.changePct !== null && (
               <span className={tone} data-field="change">
                 {inColor(formatChange(values.change, values.changePct, decimals))}
               </span>

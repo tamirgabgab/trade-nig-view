@@ -1,10 +1,12 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import { usePanelWidthStore } from '../store/panelWidthStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { GridSplitter } from './GridSplitter.tsx';
 
 beforeEach(() => {
   usePanelWidthStore.setState({ columns: 500, rows: 500 });
+  useSettingsStore.setState(useSettingsStore.getInitialState());
   // jsdom has no pointer capture.
   HTMLElement.prototype.setPointerCapture = vi.fn();
 });
@@ -38,7 +40,7 @@ describe('GridSplitter', () => {
     expect(usePanelWidthStore.getState().columns).toBe(750); // no drag
   });
 
-  it('moves the rows by ↑/↓ and halves the grid again on a double click', () => {
+  it('moves the rows by ↑/↓ and goes back to Settings’ split on a double click (DEF4)', () => {
     inGrid('rows');
     const line = screen.getByRole('separator', { name: 'Resize the chart rows' });
     fireEvent.keyDown(line, { key: 'ArrowDown' });
@@ -46,6 +48,12 @@ describe('GridSplitter', () => {
     fireEvent.keyDown(line, { key: 'ArrowLeft' }); // across, not along: ignored
     expect(usePanelWidthStore.getState().rows).toBe(525);
     fireEvent.doubleClick(line);
-    expect(usePanelWidthStore.getState().rows).toBe(500);
+    expect(usePanelWidthStore.getState().rows).toBeNull();
+    expect(line).toHaveAttribute('aria-valuenow', '50');
+    const chart = useSettingsStore.getState().chart;
+    act(() => {
+      useSettingsStore.getState().set({ chart: { ...chart, split: { columns: 500, rows: 300 } } });
+    });
+    expect(line).toHaveAttribute('aria-valuenow', '30');
   });
 });

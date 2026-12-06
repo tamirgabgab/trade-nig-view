@@ -7,4 +7,10 @@ describe('isSmallChart', () => {
     expect(isSmallChart(1200, 419)).toBe(true);
     expect(isSmallChart(600, 420)).toBe(false);
   });
+
+  it('follows Settings › Chart’s threshold, or never (DEF4)', () => {
+    expect(isSmallChart(700, 500, { width: 800, height: 300 })).toBe(true);
+    expect(isSmallChart(900, 350, { width: 800, height: 300 })).toBe(false);
+    expect(isSmallChart(100, 100, null)).toBe(false);
+  });
 });

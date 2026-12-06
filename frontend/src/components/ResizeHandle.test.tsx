@@ -71,15 +71,21 @@ describe('panel widths from storage', () => {
       sidebar: PANEL_WIDTHS.sidebar.max,
       learn: PANEL_WIDTHS.learn.initial,
       results: PANEL_WIDTHS.results.initial,
-      columns: 500,
-      rows: 500,
+      columns: null,
+      rows: null,
     });
     expect(sanitizePersisted(null)).toEqual({
       sidebar: 320,
       learn: 580,
       results: 300,
-      columns: 500,
-      rows: 500,
+      columns: null,
+      rows: null,
     });
+  });
+
+  it('a grid line stored by version 1 at 500 (never dragged) follows Settings (DEF4)', () => {
+    const migrate = usePanelWidthStore.persist.getOptions().migrate;
+    expect(migrate?.({ columns: 500, rows: 620 }, 1)).toMatchObject({ columns: null, rows: 620 });
+    expect(migrate?.({ columns: 500 }, 2)).toMatchObject({ columns: 500 });
   });
 });
