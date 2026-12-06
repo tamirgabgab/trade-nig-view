@@ -576,3 +576,27 @@ all of Phase DEF (DEF0 to DEF9). DEF1's move to the one formatter therefore cove
 | 14 | A month alone | Follows the date format: `MM/YYYY`, `YYYY-MM` or `Nov 2026` |
 | 15 | The chart's time axis | The crosshair follows the date format and the clock; the axis keeps its short labels (year, month name, day), only its hours follow 12/24 h |
 | 16 | The relative range | Up to 7 days ("just now", "3 min ago", "5 h ago", "2 days ago"), then the full date; absolute by default, and Reviews keeps its "N days ago" as today |
+
+### Answers (2026-12-06, before DEF3)
+| # | Question | Answer |
+|---|---|---|
+| 1 | The view at start-up | Chart, Markets, Sectors, Planner, Agents, or **Last view** (the one open at closing); Chart by default (today). An address or a link always wins |
+| 2 | The tab each page opens on | One for Sectors, Planner and Agents: one of its tabs or **Last tab**; the first tab by default (today). "Agents opens on the newest model's profile": a switch, on (today) |
+| 3 | Restore the last session | On by default (today: symbol, interval, grid, indicators, drawings, side panel). Off: one chart on the start-up symbol and interval; indicators and drawings are not deleted (the default chart is DEF4). Replay is never restored. A symbol that no longer exists falls back to the start-up symbol with a one-line toast |
+| 4 | The start-up symbol and interval | A symbol field with the app's search (known symbols only) and an interval select; AAPL and 1D by default (today) |
+| 5 | Confirming reversible actions | Three levels: Never (straight to Undo), **Bulk only** (default, today: Remove all drawings / indicators), Always (a single removal, Reset section/all, the Planner's Reset and Load ask first; Undo stays). Permanent deletes always ask; the Backfill dialogs are consent to a download, not part of it |
+| 6 | Toast duration | 3, 5, 8, 10 or 15 s, or Until closed (with a × button); 5 s by default (today). A toast with Undo or Show never shorter than 5 s |
+| 7 | Sounds (on, off by default, decided 2026-12-04) | Web Audio, no files; a different sound for each event (two rising tones an alert, two falling tones a long run's end, one short tone new recommendations); a Volume (0-100 %) and Test sound |
+| 8 | The events with a sound | Alert fired, Long run finished, New recommendations; each its own switch, all off by default. Paper account events have none |
+| 9 | Browser notifications | A switch per kind: Alerts (on), Paper accounts (on), New recommendations (on), Long runs finished (off, new); only while the tab is hidden, as today. Allow asks for the permission; when it was denied, a line says how to allow it in the site's settings, and the switches stay saved |
+| 10 | Density | Compact (today) or Comfortable: controls 32 px in place of 28, rows of tables, the watchlist and menus 4 px taller, through new tokens. Text stays Text size's. The same at 375 px (the page scrolls, never sideways) |
+| 11 | Motion | Follow the system (default, today), Reduced (no animation, no animated backgrounds), Full (an explicit choice: animates even when the OS asks for less) |
+| 12 | The P&L colour pairs | Green up / red down (today), Reverse (red up, green down), Blue/orange; together on the candles, tables, KPIs, the watchlist and its heatmap, Markets, the legend and the Market pulse. Errors and Danger stay red. Candle colours set in Chart › Candle colors win on the chart. With Blue/orange, correlation moves to Purple/teal by itself |
+| 13 | The focus ring | Thin (today: 2 px, 1 px away) or Bold (3 px, 2 px away), both in the accent text colour, 3:1 on every surface of every theme |
+| 14 | The text font | System (today), Segoe UI, Calibri, Arial, Verdana, Tahoma; each put in front of today's stack, so a missing font falls back to it. The chart's font follows the text font |
+| 15 | The numbers' font | Same as the text (today), Monospace (today's `--font-mono`), Consolas, Cascadia Mono; wherever numbers are set `tabular-nums` (tables, KPIs, the watchlist, the legend, the Data window, number fields). The chart's axis keeps the chart's font |
+| 16 | Text size and the chart's text | 90, 100 (today), 110, 125, 140 %. Chart text: Follow text size (default, today: 12 px × the size) or a fixed 10-16 px |
+| 17 | Section 5's extras | All three in: the correlation pair, the gain/loss text tone, the watchlist heatmap's strength |
+| 18 | The correlation pair | Blue/orange (default, today) or Purple/teal |
+| 19 | The gain/loss text tone | Normal (today) or Bold (weight 600, the same colour: the contrast does not drop) |
+| 20 | Heatmap strength (from 17) | Subtle, Normal (today, 10-40 %) or Strong (20-60 %), its contrast checked |
