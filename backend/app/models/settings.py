@@ -9,7 +9,7 @@ a stored document missing them reads with their defaults.
 from __future__ import annotations
 
 import datetime as dt
-from typing import Annotated, Literal, cast
+from typing import Annotated, Literal, cast, get_args
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
@@ -631,6 +631,25 @@ class AlertSettings(BaseModel):
     bell_after_min: int = Field(default=0, ge=0, le=120)
 
 
+NewsTag = Literal[
+    "earnings", "analyst", "legal", "deal", "capital", "people", "risk", "halt", "regulatory",
+    "macro",
+]  # fmt: skip
+
+
+class NewsSettings(BaseModel):
+    """News before the trade (DT8, ADR 0128): what the News tab marks and shows."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    #: MOVING when the day's move from yesterday's close is at least this, either way (%).
+    moving_pct: float = Field(default=3.0, gt=0, le=100)
+    #: The tags shown beside a headline (display only: the counts and the study never change).
+    tags: list[NewsTag] = Field(default_factory=lambda: list(get_args(NewsTag)), max_length=10)
+    #: New since you looked, and the earnings headlines beside the date: the last this many days.
+    days_back: int = Field(default=7, ge=1, le=90)
+
+
 class DayTrading(BaseModel):
     """Section 18, Day trading (``docs/DEF_PLAN.md``): each DT round adds its own part."""
 
@@ -643,6 +662,7 @@ class DayTrading(BaseModel):
     check: CheckSettings = Field(default_factory=CheckSettings)
     scan: ScanSettings = Field(default_factory=ScanSettings)
     alerts: AlertSettings = Field(default_factory=AlertSettings)
+    news: NewsSettings = Field(default_factory=NewsSettings)
 
 
 class AppSettings(BaseModel):

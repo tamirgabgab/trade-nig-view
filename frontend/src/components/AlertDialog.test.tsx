@@ -133,7 +133,7 @@ describe('AlertDialog', () => {
     });
   });
 
-  it('offers price alerts only on bars under a minute', () => {
+  it('offers no indicator alerts on bars under a minute', () => {
     useChartStore.setState({ interval: '5s' });
     renderWithQuery(<AlertDialog />);
     const watch = screen.getByRole('combobox', { name: 'Watch' });
@@ -141,7 +141,14 @@ describe('AlertDialog', () => {
       within(watch)
         .getAllByRole('option')
         .map((o) => o.textContent),
-    ).toEqual(['Price']);
+    ).toEqual([
+      'Price',
+      // DT7's kinds run on the exchange's clock and the server's bars, never the chart's
+      'Time of day',
+      'Opening bell',
+      "% move from yesterday's close",
+      'ORB trigger',
+    ]);
     expect(screen.getByText(/Indicator alerts need a chart of 1m or longer/)).toBeVisible();
   });
 

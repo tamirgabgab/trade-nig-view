@@ -71,6 +71,7 @@ from app.backtest.market import last_closed
 from app.backtest.signals import IndicatorSource, rule_outputs
 from app.backtest.strategy import StrategyIndicator, check_operand
 from app.data.bar_service import BarService, BarsResult
+from app.data.day_move import previous_close, unadjusted_daily
 from app.data.live import Live, live_priced
 from app.data.trading_calendar import TIMEZONES, calendar_for, nyse_hours, utc_days
 from app.display import fmt
@@ -699,14 +700,13 @@ class AlertService:
         return new, self._firing(alert, now, price)
 
     def _reference(self, info: SymbolInfo, day: str) -> float:
-        """The last daily close (unadjusted) dated before ``day``."""
+        """Yesterday's close of ``day`` (``day_move.previous_close``), cached a day."""
         key = (info.symbol, day)
         if key not in self._references:
-            frame = self._bars.get_bars(info.symbol, Interval.D1, adjusted=False, limit=10).frame
-            before = [i for i, d in enumerate(ts_to_iso_dates(frame.time)) if d < day]
-            if not before:
+            found = previous_close(unadjusted_daily(self._bars, info.symbol), day)
+            if found is None:
                 raise ValueError(f"No daily close of {info.symbol} before {day}")
-            self._references[key] = float(frame.close[before[-1]])
+            self._references[key] = found
         return self._references[key]
 
     def _orb_step(self, alert: Alert, rule: OrbRule, now: float) -> tuple[Alert, Fired | None]:

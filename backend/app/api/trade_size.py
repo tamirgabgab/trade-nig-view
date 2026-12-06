@@ -28,12 +28,12 @@ from app.analysis import position_size as ps
 from app.analysis import pre_trade as pt
 from app.api.accounts import Book, account_book
 from app.api.agents import AgentNotFoundError, Desk, clock, get_desk
-from app.api.deps import LARGEST, get_bar_service, get_live_feed
+from app.api.deps import LARGEST, get_bar_service, get_earnings, get_live_feed
 from app.backtest.sizing import var99
+from app.data import earnings as er
 from app.data.bar_service import BarService, LiveMinutes
-from app.data.live import live_priced
+from app.data.day_move import FreshPrice, fresh_price
 from app.errors import ChartLabError
-from app.models.bars import Interval
 from app.models.layouts import DocumentName
 from app.models.settings import CheckSettings, SizingSettings
 from app.models.symbols import SymbolInfo
@@ -42,8 +42,6 @@ from app.storage.documents import DocumentStore
 router = APIRouter(tags=["trade-plan"])
 
 Side = Literal["long", "short"]
-#: Intervals a fresh price falls back to when no live minute is in (the newest bar's close).
-FALLBACK = (Interval.MIN1, Interval.MIN5, Interval.H1, Interval.D1)
 #: Today's entries kept: older ones are dropped as the list is read.
 KEEP_DAYS = 7
 
@@ -97,13 +95,9 @@ class SizeRequest(BaseModel):
     model: bool = Field(default=False, description="A model's ticket: no Kelly or ladder row")
     sizing: SizingSettings = Field(default_factory=SizingSettings)
     check: CheckSettings = Field(default_factory=CheckSettings)
-
-
-class FreshPrice(BaseModel):
-    price: float | None
-    age_s: float | None = Field(description="Seconds since it traded (an upper bound)")
-    source: Literal["live", "bar"] | None = Field(description="IEX's live minute, or a bar")
-    fresh: bool = Field(description="Under the maximum age")
+    trade: er.TradeSpan | None = Field(
+        default=None, description="The drawing's span, for the earnings warning (DT8); null: none"
+    )
 
 
 class LimitRow(BaseModel):
@@ -181,29 +175,6 @@ class SizeResponse(BaseModel):
 
 def _side(entry: float, target: float) -> int:
     return 1 if target > entry else -1
-
-
-def fresh_price(
-    service: BarService, live: LiveMinutes | None, info: SymbolInfo, now: float, max_min: float
-) -> FreshPrice:
-    """IEX's newest live minute, else the newest bar's close of the cached series; its age is
-    from its bar's open, an upper bound on how long ago it traded."""
-    found: tuple[float, float, Literal["live", "bar"]] | None = None
-    if live is not None and live_priced(info):
-        minutes = live.minutes(info.symbol)
-        if minutes:
-            found = minutes[-1].close, now - minutes[-1].time, "live"
-    for base in FALLBACK if found is None else ():  # the newest bar of any cached series
-        cached = service.cached(info, base, tail=1)
-        if cached is not None and len(cached.frame):
-            age = now - float(cached.frame.time[-1])
-            if found is None or age < found[1]:
-                found = float(cached.frame.close[-1]), age, "bar"
-    if found is None:
-        return FreshPrice(price=None, age_s=None, source=None, fresh=False)
-    price, age, source = found
-    age = max(age, 0.0)
-    return FreshPrice(price=price, age_s=age, source=source, fresh=age <= max_min * 60)
 
 
 def _account(
@@ -311,6 +282,7 @@ def post_size(
     live: Annotated[LiveMinutes | None, Depends(get_live_feed)],
     desk: Annotated[Desk, Depends(get_desk)],
     store: Annotated[DocumentStore, Depends(get_day_entries)],
+    earnings: Annotated[DocumentStore, Depends(get_earnings)],
     now_: Annotated[datetime, Depends(clock)],
 ) -> SizeResponse:
     """The drawing's size at a fresh price and its pre-trade check (module docstring)."""
@@ -384,8 +356,29 @@ def post_size(
         refused=sized.refused,
         account=acct,
         counted=counted,
-        check=_verdict(verdict),
+        check=_with_earnings(_verdict(verdict), earnings, info, body.trade),
     )
+
+
+EARNINGS_FIX = {
+    "inside": "Exit before the report, or size for a gap past the stop",
+    "unknown": "Enter the next report's date in the News tab",
+}
+
+
+def _with_earnings(
+    v: VerdictOut, store: DocumentStore, info: SymbolInfo, span: er.TradeSpan | None
+) -> VerdictOut:
+    """The check with DT8's earnings warning: a reason that never blocks (inside or unknown)."""
+    if span is None:
+        return v
+    found = er.check(store, info, span)
+    if found.status not in EARNINGS_FIX:
+        return v
+    reason = ReasonOut(
+        code="earnings", block=False, text=found.text, fix=EARNINGS_FIX[found.status]
+    )
+    return v.model_copy(update={"reasons": [*v.reasons, reason]})
 
 
 class ListRow(BaseModel):

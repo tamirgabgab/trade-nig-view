@@ -31,17 +31,18 @@ level and a bar's condition, not a time of day, the open, a move from yesterday 
   breaker). Each answer states the survivorship bias of today's universe. Wording: "matched a rule", never "a buy".
 - **The Scan tab** (the rail's Market group): the open watchlist or the universe, a side (Long by default, Short,
   Both), Scan now and a refresh at each 5m bar's close while the window is open; Alert me sets an ORB alert.
-- **New alert kinds** (`app/data/alerts.py`): a time of day on trading days (`before_close` keeps the distance to
-  an early close; without it a time after the early close rings at the close), the opening bell (NYSE), a % move
-  from the last unadjusted daily close before today (up, down or either, once a day), the ORB trigger (today's
-  closed 5m bars, dated to today, once), and a `rearm` trigger for a price alert (after it fires it waits until the
+- **New alert kinds** (`app/data/alerts.py`): a time of day on trading days (`before_close` keeps a time after an
+  early close at its distance to the close; without it such a time rings at the close), the opening bell (NYSE), a % move
+  from the last unadjusted daily close before today (up, down or either, once a day), the ORB trigger (the day's
+  closed 5m bars, dated to the session not closed yet, once), and a `rearm` trigger for a price alert (after it fires it waits until the
   price is back across the level by `rearm_pct` %). A coin's time is on the UTC clock; the bell and the ORB are
   refused on it (422 `alert_rule_unavailable`), as is a time on a calendar not modelled.
 - **History never fires.** Every alert stores `armed_at`; a time rings only if it was armed before its instant, late
   (`late`, with `due`) when the app was closed at it, on the same trading day only. A condition already true at
   creation (a time past, a move made, a price beyond, an ORB already triggered) is silent that day, with a `note`.
 - **A date** (`date`, the exchange's): watched that day only; before it a price alert follows the price without
-  firing; after it the alert is paused and `expired`, and deleted 7 days later (`DELETE /api/alerts/expired` at once).
+  firing; after it the alert is paused and `expired` (a resumed one too), and deleted 7 days later
+  (`DELETE /api/alerts/expired` at once); a date more than 7 days past is refused.
 - **Alert my plan** (`POST /api/alerts/plan`): the drawing's stop and target (directions from its side) and flat-by
   less a lead (5 minutes, from `session_clock.hours`), dated to the entry's trading day or today's or the next when
   it has passed; one call, under one lock, refused whole over the 100 alerts with how many to delete.

@@ -64,6 +64,8 @@ CONCEPT_PAGES: dict[str, str] = {
     "daily-oversold-bounce": "Oversold bounce",
     "orb-scan": "The ORB scan",
     "plan-alerts": "Alerts of the plan and the clock",
+    # News before the trade (DT8, ADR 0128).
+    "news-before-the-trade": "News before the trade",
     # The planner (Phase H, ADR 0025).
     "xirr": "Yearly return (XIRR)",
     "mortgage-tracks": "Mortgage tracks",

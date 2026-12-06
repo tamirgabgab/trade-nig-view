@@ -66,7 +66,7 @@ const rounded = (x: number | null | undefined, decimals: number) =>
  * Create an alert (G8) on the chart's symbol: its price crossing a level (checked on every price),
  * or one of its indicators against a value, the close or another indicator (checked at each bar's
  * close on the chart's interval and series). Prefilled with the last close and the indicator's last
- * value. Bars under a minute are the chart's only: there, price alerts only. DT7 (ADR 0127): a time
+ * value. Bars under a minute are the chart's only: there, no indicator alerts. DT7 (ADR 0127): a time
  * of day, the opening bell, a % move from yesterday's close and the ORB trigger, a date, and re-arm
  * (a price alert that rings again once the price is back across the level).
  */

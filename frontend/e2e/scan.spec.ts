@@ -41,7 +41,9 @@ test('DT7: a time-of-day alert from the dialog, dated, shows its day in the Aler
     .getByRole('toolbar', { name: 'Sidebar widgets' })
     .getByRole('button', { name: 'Show alerts' })
     .click();
-  await expect(page.getByRole('region', { name: 'Your alerts' })).toContainText(
-    'Active · only once · on 2030-01-02',
-  );
+  const list = page.getByRole('region', { name: 'Your alerts' });
+  await expect(list).toContainText('Active · only once · on 2030-01-02');
+  // The e2e backend is shared: the alert goes, as alerts.spec.ts's does.
+  await list.getByRole('button', { name: 'Delete AAPL at 10:00' }).click();
+  await expect(list.getByRole('button', { name: 'Create alert' })).toBeVisible();
 });
