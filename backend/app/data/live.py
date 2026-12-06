@@ -234,6 +234,11 @@ class LiveFeed:
 
     # ------------------------------------------------------------------ shared state
 
+    def polled(self) -> list[str]:
+        """The watched symbols past the stream's cap (read from the snapshots instead)."""
+        with self._lock:
+            return self._split()[1]
+
     def _split(self) -> tuple[list[str], list[str]]:
         """(streamed, polled): the ordered union of what the subscribers watch, cut at the cap.
         Call with the lock held."""
@@ -441,6 +446,9 @@ class LiveFeeds:
 
     def minutes(self, symbol: str) -> list[Minute]:
         return (self._coins if self._is_coin(symbol) else self._stocks).minutes(symbol)
+
+    def polled(self) -> list[str]:
+        return self._stocks.polled() + self._coins.polled()
 
     def stop(self, timeout: float = 5.0) -> None:
         self._stocks.stop(timeout)

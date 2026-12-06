@@ -40,8 +40,6 @@ SURVIVORSHIP = (
     "Today's listed symbols only: stocks delisted or bankrupt since are missing from the "
     "universe, so a setup looks better on it than it was."
 )
-#: 5m bars a day (a regular session); the request reads this many days more than the ranking.
-BARS_A_DAY = 78
 
 Symbols = Annotated[list[Annotated[str, Field(min_length=1, max_length=20)]], Field(max_length=200)]
 
@@ -168,7 +166,7 @@ def scan_orb(
     )
 
 
-def _rows(  # noqa: PLR0913 - one symbol's rows: the scan's every input
+def _rows(
     service: BarService,
     info: SymbolInfo,
     s: ScanSettings,
@@ -192,7 +190,7 @@ def _rows(  # noqa: PLR0913 - one symbol's rows: the scan's every input
                 left.append(LeftOut(symbol=info.symbol, reason="under the liquidity minimum"))
                 return []
         frame = service.get_bars(
-            info.symbol, Interval.MIN5, adjusted=False, limit=BARS_A_DAY * (s.rank_days + 2)
+            info.symbol, Interval.MIN5, adjusted=False, limit=orb.BARS_A_DAY * (s.rank_days + 2)
         ).frame
     except ChartLabError as e:  # a partial scan: the row says why
         return [empty(side, e.detail) for side in sides]

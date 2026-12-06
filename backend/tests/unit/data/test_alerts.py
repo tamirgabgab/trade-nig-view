@@ -65,6 +65,7 @@ class Bars:
     daily: BarFrame = field(default_factory=lambda: bars(WEEK, [10.0, 10.0, 10.0]))
     asked: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
     broken: bool = False
+    five: BarFrame | None = None  # the 5m bars (an ORB alert)
 
     def resolve(self, symbol: str) -> SymbolInfo:
         if symbol.upper() != INFO.symbol:
@@ -77,6 +78,8 @@ class Bars:
         if interval is Interval.MIN1:
             closes = [] if self.price is None else [self.price]
             return Result(bars([date(2026, 11, 18)][: len(closes)], closes))
+        if interval is Interval.MIN5 and self.five is not None:
+            return Result(self.five)
         if self.broken:
             raise IndexError("a bug")
         self.asked.append(kwargs)
@@ -103,6 +106,9 @@ class Live:
 
     def since(self, seq: int, symbols: Collection[str]) -> tuple[int, list[Tick], None]:
         return 0, [] if self.tick is None else [self.tick], None
+
+    def polled(self) -> list[str]:
+        return []
 
 
 class Clock:

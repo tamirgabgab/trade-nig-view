@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from fastapi.testclient import TestClient
 
@@ -81,3 +83,32 @@ def test_problems(client: TestClient) -> None:
     unavailable = client.post("/api/alerts", json={**PRICE, "rule": never})
     assert unavailable.status_code == 422
     assert unavailable.json()["code"] == "interval_unavailable"
+
+
+def test_dt7_rules_check_the_symbols_clock(client: TestClient) -> None:
+    # AAA trades on the fixtures' own exchange: no NYSE clock for a time, a bell or an ORB.
+    for rule in ({"kind": "time", "at": "10:00"}, {"kind": "bell"}, {"kind": "orb"}):
+        refused = client.post("/api/alerts", json={**PRICE, "rule": rule})
+        assert refused.status_code == 422, rule
+        assert refused.json()["code"] == "alert_rule_unavailable"
+    move = client.post("/api/alerts", json={**PRICE, "rule": {"kind": "move", "pct": 3}})
+    assert move.status_code == 201
+    plan = {"symbol": "AAA", "side": "long", "stop": 1, "target": 2, "entry_time": 0}
+    assert client.post("/api/alerts/plan", json=plan).json()["code"] == "alert_rule_unavailable"
+
+
+def test_alert_my_plan_and_delete_expired(e2e_client: TestClient) -> None:
+    plan = {"symbol": "AAPL", "side": "long", "stop": 1, "target": 2, "entry_time": 0}
+    made = e2e_client.post("/api/alerts/plan", json=plan)
+    assert made.status_code == 201, made.text
+    body = made.json()
+    assert len(body["alerts"]) == 3
+    assert {a["date"] for a in body["alerts"]} == {body["day"]}  # today's or the next session
+    yesterday = datetime.now(ZoneInfo("America/New_York")).date() - timedelta(days=1)
+    dated = {**PRICE, "symbol": "AAPL", "date": yesterday.isoformat()}
+    gone = e2e_client.post("/api/alerts", json=dated).json()
+    assert gone["expired"]
+    assert e2e_client.delete("/api/alerts/expired").json() == {"deleted": 1}
+    listed = e2e_client.get("/api/alerts").json()
+    assert len(listed["alerts"]) == 3
+    assert listed["polled"] == []

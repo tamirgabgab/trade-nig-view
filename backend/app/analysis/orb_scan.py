@@ -48,6 +48,7 @@ Side = Literal["long", "short"]
 State = Literal["not_open", "forming", "waiting", "triggered", "expired", "no_data"]
 Bools = np.ndarray[tuple[int], np.dtype[np.bool_]]
 STEP = 300  # 5m bars
+BARS_A_DAY = 78  # 5m bars in a regular session
 
 
 def _sessions(session: IntArray) -> list[tuple[int, int]]:

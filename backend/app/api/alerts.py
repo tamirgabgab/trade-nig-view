@@ -1,6 +1,7 @@
 """``/api/alerts`` - price and indicator alerts (G8, ADR 0082), checked on the server while the app
 runs (``app.data.alerts``): list them with the log of their firings, create one, pause or resume
-it, delete it, clear the log. The page polls the list and shows each new firing (``seq``).
+it, delete it, clear the log. The page polls the list and shows each new firing (``seq``). DT7
+(ADR 0127): a plan's three alerts in one call, and deleting the expired dated alerts.
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ from fastapi import APIRouter, Depends, Path, Response
 from pydantic import BaseModel, ConfigDict
 
 from app.api.deps import get_alerts
-from app.data.alerts import Alert, AlertIn, Alerts, AlertService
+from app.data.alerts import Alert, AlertIn, Alerts, AlertService, PlanAlerts, PlanAlertsIn
 
 router = APIRouter(tags=["alerts"])
 
@@ -43,6 +44,29 @@ def list_alerts(service: Annotated[AlertService, Depends(get_alerts)]) -> Alerts
 def create_alert(body: AlertIn, service: Annotated[AlertService, Depends(get_alerts)]) -> Alert:
     """A new alert, armed from the price and the bar of now: history never fires it."""
     return service.create(body)
+
+
+@router.post(
+    "/alerts/plan",
+    response_model=PlanAlerts,
+    status_code=HTTPStatus.CREATED,
+    responses={422: {"description": "Over the 100 alerts, or no sessions (problem+json)"}},
+)
+def alert_my_plan(
+    body: PlanAlertsIn, service: Annotated[AlertService, Depends(get_alerts)]
+) -> PlanAlerts:
+    """A plan's stop, target and flat-by time as three alerts dated to its day: all or none."""
+    return service.create_plan(body)
+
+
+class Deleted(BaseModel):
+    deleted: int
+
+
+@router.delete("/alerts/expired", response_model=Deleted)
+def delete_expired_alerts(service: Annotated[AlertService, Depends(get_alerts)]) -> Deleted:
+    """Delete every dated alert whose day has passed."""
+    return Deleted(deleted=service.delete_expired())
 
 
 @router.delete("/alerts/log", status_code=HTTPStatus.NO_CONTENT, response_class=Response)
