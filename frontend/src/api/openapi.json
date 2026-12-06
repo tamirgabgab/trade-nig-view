@@ -16716,18 +16716,6 @@
             ],
             "title": "Atr",
             "description": "ATR(14) at the entry (the ATR rule)"
-          },
-          "flat_time": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Flat Time",
-            "description": "The entry session's flat-by (UTC s; intraday)"
           }
         },
         "type": "object",
@@ -16738,8 +16726,7 @@
           "spread",
           "range_high",
           "range_low",
-          "atr",
-          "flat_time"
+          "atr"
         ],
         "title": "ExitsResponse"
       },

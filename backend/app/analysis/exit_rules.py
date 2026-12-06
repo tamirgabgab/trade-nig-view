@@ -27,7 +27,7 @@ forming, or asked on daily bars; no ATR yet.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Literal
 
 from app.analysis import session_clock as sc
@@ -87,7 +87,6 @@ class Exits:
     range_high: float | None = None
     range_low: float | None = None
     atr: float | None = None
-    notes: tuple[str, ...] = field(default_factory=tuple)
 
 
 def tick_round(price: float, decimals: int, mode: Literal["down", "up", "nearest"]) -> float:

@@ -44,7 +44,6 @@ class ExitsResponse(BaseModel):
     range_high: float | None = Field(description="The opening range read (range rules)")
     range_low: float | None
     atr: float | None = Field(description="ATR(14) at the entry (the ATR rule)")
-    flat_time: int | None = Field(description="The entry session's flat-by (UTC s; intraday)")
 
 
 def _spread(
@@ -124,5 +123,4 @@ def get_trade_plan_exits(
         range_high=out.range_high,
         range_low=out.range_low,
         atr=out.atr,
-        flat_time=flat,
     )

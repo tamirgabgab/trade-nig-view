@@ -6724,11 +6724,6 @@ export interface components {
              * @description ATR(14) at the entry (the ATR rule)
              */
             atr: number | null;
-            /**
-             * Flat Time
-             * @description The entry session's flat-by (UTC s; intraday)
-             */
-            flat_time: number | null;
         };
         /** ExplainRequest */
         ExplainRequest: {

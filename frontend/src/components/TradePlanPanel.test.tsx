@@ -84,7 +84,6 @@ const EXITS = {
   range_high: null,
   range_low: null,
   atr: null,
-  flat_time: T0 + 7200,
 };
 
 const json = (body: unknown) =>
