@@ -4893,3 +4893,35 @@
   - ‏`tests/unit/planner`, ‏`test_learn_pages` ו-`tests/api/test_learn.py`: ‏826 עברו;
   - ‏ruff, ‏format ו-pyright נקיים על כל ה-backend.
 - **הבא:** ‏ES2 (המניה של המעסיק וטאב Equity ב-Planner) או ES3a (‏`espp_price` ו-Equity compare, עם "From my salary" דרך `added_tax`).
+
+### 2026-12-05 — ‏Phase ES: ‏ES2, המניה של המעסיק וטאב Equity (‏ADR 0107)
+- **המסגרת:** הסבב התחיל בזמן שה-CI של ES1 רץ ברקע (לבקשת המשתמש). לפני המימוש נשאלו שמונה שאלות, והתשובות נרשמו ב-`docs/ES_PLAN.md` ("Answers (2026-12-05, before ES2)"):
+  - store נפרד ב-localStorage (`chartlab.equity`) עד Phase DEF;
+  - שדות: משכורת ברוטו לחודש, צמיחה בשנה ונקודות זיכוי;
+  - שורת מס קצרה עם השיעור השולי על 1,000 ₪ נוספים בחודש אחד;
+  - הבחירה בטאב וגם בתפריט של שורה ברשימת המעקב;
+  - תג אחד "ESPP·RSU" כשזו אותה מניה, בשורה, בכרטיס הסימול ובמקרא של הגרף;
+  - בורר שנה, וברירת המחדל היא השנה הנוכחית.
+- **מה נבנה:**
+  - ‏`POST /api/planner/income-tax` (`backend/app/api/income_tax.py`) דרך `year_tax` ו-`added_tax` של ES1: מס הכנסה, מס יסף, ביטוח לאומי ובריאות, נטו, השיעור השולי, `assumed` ו-`verified`. שנה מ-2022 בלבד.
+  - ‏`frontend/src/store/equityStore.ts` (‏`readEquity` שומר רק ערכים בגבולות השדות, ‏`equityLabel`, ‏`yearSalary`).
+  - הטאב `PlannerEquity` עם `PlannerEquityStock` (סימול שהאפליקציה מכירה בלבד, ב-Enter או ביציאה מהשדה), ו-`EquityBadge` ב-Watchlist, ‏SymbolCard ו-ChartArea.
+  - הפריטים Set as / Clear the ESPP ו-RSU stock בתפריט השורה.
+  - המדריך (`docs/guide/planner.md` §Equity, ‏`controls.json`, צילום חדש `planner-equity.png`), ‏README, ‏ROADMAP ו-ADR 0107.
+- **ניקוי:**
+  - ‏ponytail הסיר את `table_year` מהתשובה ואת `partialize` מה-store.
+  - ‏code-review ‏high מצא שמונה ממצאים (אחד חשוב), וכולם תוקנו:
+    1. ערך שמור או משכורת גבוהה יכלו לעבור את הגבולות של ה-backend ולקבל 422. עכשיו ה-backend מקבל עד `1e12`, ו-`readEquity` שומר רק ערכים בגבולות השדות.
+    2. ההודעה "Not verified" הוצגה תמיד. עכשיו רק כש-`verified` שקרי.
+    3. "1,000 ₪" נכתב ביד. עכשיו דרך `format`.
+    4. ההסבר על המדד היה שגוי. עכשיו: ביטוח לאומי מ-2027 ומדרגות המס מ-2028 (גם במדריך).
+    5. שנה לפני 2022 חושבה בשקט עם טבלת 2022. עכשיו ה-endpoint דורש שנה מ-2022.
+    6. בקשה בכל הקשה. עכשיו `useDebounced` של 300ms.
+    7. כש-`/api/symbols` נכשל, סימול שלא נבדק נשמר. עכשיו הוא נדחה עם הודעה.
+    8. התפריט של רשימת המעקב קרא את ה-store בלי להירשם. עכשיו דרך selectors.
+  - ‏simplify לא רץ: הקוד קטן, בלי כפילות או מורכבות להסיר.
+- **בדיקות:**
+  - ‏vitest על components, ‏planner, ‏store ו-api: ‏1078 עברו; ‏typecheck, ‏lint ו-format נקיים;
+  - ‏backend: ‏541 עברו (`tests/api/test_planner_income_tax.py`, ‏`tests/unit/planner`, ‏`test_guide`); ‏ruff ו-pyright נקיים;
+  - ‏E2E: הבדיקה של ES2 ב-`planner.spec.ts` ו-`guide-coverage.spec.ts` עוברות.
+- **הבא:** ‏ES3a (‏`espp_price` ו-Equity compare).

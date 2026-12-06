@@ -136,30 +136,32 @@ export function ChartSettings() {
           edit({ legend });
         }}
       />
-      <NumberField
-        label="Bars at opening"
-        kind="count"
-        value={chart.barsAtOpen}
-        min={BARS_AT_OPEN[0]}
-        max={BARS_AT_OPEN[1]}
-        step={10}
-        inline
-        onCommit={(v) => {
-          edit({ barsAtOpen: Math.round(v) });
-        }}
-      />
-      <NumberField
-        label="Right margin (bars)"
-        kind="count"
-        value={chart.rightMargin}
-        min={RIGHT_MARGIN[0]}
-        max={RIGHT_MARGIN[1]}
-        step={1}
-        inline
-        onCommit={(v) => {
-          edit({ rightMargin: Math.round(v) });
-        }}
-      />
+      <div className={styles.fields}>
+        <NumberField
+          label="Bars at opening"
+          kind="count"
+          value={chart.barsAtOpen}
+          min={BARS_AT_OPEN[0]}
+          max={BARS_AT_OPEN[1]}
+          step={10}
+          inline
+          onCommit={(v) => {
+            edit({ barsAtOpen: Math.round(v) });
+          }}
+        />
+        <NumberField
+          label="Right margin (bars)"
+          kind="count"
+          value={chart.rightMargin}
+          min={RIGHT_MARGIN[0]}
+          max={RIGHT_MARGIN[1]}
+          step={1}
+          inline
+          onCommit={(v) => {
+            edit({ rightMargin: Math.round(v) });
+          }}
+        />
+      </div>
       <label className={panel.check}>
         <input
           type="checkbox"
@@ -182,34 +184,36 @@ export function ChartSettings() {
       </label>
       <fieldset className={styles.group}>
         <legend className={panel.label}>Grid of charts</legend>
-        <NumberField
-          label="Split, columns %"
-          text="Split, columns"
-          unit="%"
-          kind="count"
-          value={chart.split.columns / 10}
-          min={SPLIT[0] / 10}
-          max={SPLIT[1] / 10}
-          step={1}
-          inline
-          onCommit={(v) => {
-            edit({ split: { ...chart.split, columns: Math.round(v * 10) } });
-          }}
-        />
-        <NumberField
-          label="Split, rows %"
-          text="Split, rows"
-          unit="%"
-          kind="count"
-          value={chart.split.rows / 10}
-          min={SPLIT[0] / 10}
-          max={SPLIT[1] / 10}
-          step={1}
-          inline
-          onCommit={(v) => {
-            edit({ split: { ...chart.split, rows: Math.round(v * 10) } });
-          }}
-        />
+        <div className={styles.fields}>
+          <NumberField
+            label="Split, columns %"
+            text="Split, columns"
+            unit="%"
+            kind="count"
+            value={chart.split.columns / 10}
+            min={SPLIT[0] / 10}
+            max={SPLIT[1] / 10}
+            step={1}
+            inline
+            onCommit={(v) => {
+              edit({ split: { ...chart.split, columns: Math.round(v * 10) } });
+            }}
+          />
+          <NumberField
+            label="Split, rows %"
+            text="Split, rows"
+            unit="%"
+            kind="count"
+            value={chart.split.rows / 10}
+            min={SPLIT[0] / 10}
+            max={SPLIT[1] / 10}
+            step={1}
+            inline
+            onCommit={(v) => {
+              edit({ split: { ...chart.split, rows: Math.round(v * 10) } });
+            }}
+          />
+        </div>
         <label className={panel.check}>
           <input
             type="checkbox"
@@ -221,7 +225,7 @@ export function ChartSettings() {
           Small chart (a one-line legend, no watermark)
         </label>
         {small !== null && (
-          <>
+          <div className={styles.fields}>
             <NumberField
               label="Small chart under width (px)"
               kind="count"
@@ -246,7 +250,7 @@ export function ChartSettings() {
                 edit({ smallChart: { ...small, height: Math.round(v) } });
               }}
             />
-          </>
+          </div>
         )}
       </fieldset>
       <fieldset className={styles.group}>
