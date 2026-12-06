@@ -131,6 +131,10 @@ user's machine.
   the Scan tab's opening-range states today (closes first, then highs and lows), most traded first, with the
   survivorship bias stated; alerts on a time of day (early closes too), the opening bell, a % move from yesterday,
   the ORB trigger and re-arm, dated alerts, and Alert my plan (stop, target and flat-by in one click).
+- **News before the trade** (ADR 0128; paper only): each headline's keyword tags (no sentiment, the rules on a
+  Learn page), New since you last looked (kept in `app.db`), its day's move from yesterday's close with a MOVING
+  mark, and a stock's next earnings date, entered by hand, with a warning in the Trade plan and the pre-trade check
+  when a planned trade holds it ("unknown" with no date).
 - VaR and ES by four methods with their backtests (Kupiec, Christoffersen, Acerbi-Szekely); market-regime tests
   (variance ratio, Hurst by DFA, multifractal spectrum).
 - Each of these tabs opens on a verdict card: the answer in words, one key number with its interval or test, and

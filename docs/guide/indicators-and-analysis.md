@@ -392,6 +392,9 @@ the target before the stop within the holding time, and what that was worth on a
   entry at or after flat-by (checked on the NYSE's hours and a coin's days), an opening range still forming.
   **Manual** keeps the drawing as it is, and **Save as my default** keeps the rule and its numbers. A plan, not a
   guarantee: a gap opens past the stop and fills beyond it.
+- **Earnings:** whether the symbol's next report, as entered in the [News tab](learn:guide-indicators-and-analysis#news), falls between the entry and
+  the end of the plan (its last bar, or flat-by with **Same time of day**): **Earnings** when it does, **Unknown**
+  with no date entered; a warning, never a block. Nothing for an ETF, a coin, a future or an index.
 - **How it is computed:** every past stretch of the same number of bars, rescaled from the volatility at its start
   to today's, is replayed against your levels: did it fill, which level did it touch first, and where did it end.
   No random draws: the same history always gives the same answer. A bar that touched both levels is split by the
@@ -474,7 +477,8 @@ entry. Paper only: ChartLab sends no order anywhere.
     with where it came from and how old it is;
   - **Pre-trade check:** **PASS** or **BLOCK**, then every reason (**Blocks** or **Warning**) with its **Fix**:
     the stop's side, the max loss, reward to risk, today's risk and trades, the entry window, a second entry on the
-    same symbol and side, a stale price, Kelly, the evidence ladder, correlated positions. The other side of a
+    same symbol and side, a stale price, Kelly, the evidence ladder, correlated positions, and earnings inside the
+    trade (a warning only; unknown with no date). The other side of a
     position a paper account holds is an exit, only warned. Beside it, today's risk at the stops and what
     correlates with it;
   - **Add to today's entries** (a ticket that passed only), then **Add it** or **Cancel**: add it once you took it,
@@ -575,8 +579,13 @@ What it is for: whether this symbol's days with unusually many headlines were fo
 other days, and the headlines themselves. US stocks and ETFs only, from Alpaca's news feed (Benzinga), with Alpaca
 keys.
 
-- No controls at first. A click on a bar while the tab is open (or under a news mark on the chart) lists that
-  bar's headlines; **Show the latest** goes back to the newest.
+- A click on a bar while the tab is open (or under a news mark on the chart) lists that bar's headlines; **Show
+  the latest** goes back to the newest.
+- **Next earnings** (a stock only): the date of its next report and **When** (**Time unknown**, **Before the
+  open**, **After the close**), entered by hand (ChartLab has no source for it); **Save date**, and **Clear date**
+  once one is saved. The Trade plan warns when a plan holds it. Under it, the earnings headlines of the last days.
+- **Mark all seen (N new):** clears the **New** marks: the headlines that came since the tab last opened on this
+  symbol (within the last 7 days). The time is kept in ChartLab's database, so it survives a restart.
 - **Unusual:** a day with at least 3 headlines and at least 3 times the median of the 60 days before.
 - **What it shows:**
   - the verdict: the average size of the move, net of SPY's, on the day after an unusual news day against on
@@ -584,7 +593,9 @@ keys.
   - **Around N unusual news days**: from 5 days before to 10 after, the average size and direction of the move net
     of SPY;
   - **Latest headlines** (or the picked bar's): the count against the usual, an **Unusual** tag, and each headline
-    with its source and time.
+    with its source and time, its day's move from yesterday's close (unadjusted; with its age while the market is
+    open), **MOVING** at 3 % or more either way, and its keyword tags (earnings, analyst, legal, deal, capital,
+    people, risk, halt, regulatory, macro; which ones in Settings › Day trading › News).
 - The study is always on daily, dividend-adjusted bars, whatever the chart shows.
 - **How to use it:** turn on **News marks** in the chart's legend, click a marked bar to read why it was busy, and
   use the study to see whether such days usually moved this symbol more.
@@ -593,4 +604,5 @@ What it does not tell you:
 - It counts headlines; it does not read them: no direction, no sentiment.
 - Few events make wide intervals, and the interval ignores the uncertainty of the other days.
 - One source, which covers large companies more.
-- More in [News](learn:news).
+- A tag is a keyword rule, not a reading: a headline is information, not a recommendation.
+- More in [News](learn:news) and [News before the trade](learn:news-before-the-trade).

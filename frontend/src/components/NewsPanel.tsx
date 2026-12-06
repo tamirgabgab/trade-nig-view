@@ -79,9 +79,16 @@ export function NewsPanel() {
   const knobs = useSettingsStore((s) => s.news);
   const nowS = useNow(null).getTime() / 1000;
   // New since you looked: the time seen before is read once as the tab opens on the symbol (not
-  // in a replay, nor on a picked bar), then the newest headline shown is stored as seen.
+  // in a replay, nor on a picked bar; from a fetch, not the cache of the last look), then the
+  // newest headline shown is stored as seen.
   const [look, setLook] = useState<Look | null>(null);
-  if (origin === null && picked === null && data?.symbol === symbol && look?.symbol !== symbol) {
+  if (
+    origin === null &&
+    picked === null &&
+    news.isFetchedAfterMount &&
+    data?.symbol === symbol &&
+    look?.symbol !== symbol
+  ) {
     setLook({ symbol, seen: data.seen, newest: newestOf(data.bars) });
   }
   const { mutate: markSeen } = useMarkSeen();

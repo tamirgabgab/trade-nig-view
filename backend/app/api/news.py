@@ -213,8 +213,7 @@ def _moves(
     """The move of each day the listed headlines belong to (``day_move``). In a replay ``now``
     is the cursor's close and the open day's price is the close of the last regular bar up to
     the cursor (``replay``: the interval and the cursor's open)."""
-    times = sorted({h.time for b in bars for h in b.headlines}, reverse=True)
-    sessions = sorted({k for t in times if (k := dm.session_of(t)) is not None}, reverse=True)
+    sessions = {k for b in bars for h in b.headlines if (k := dm.session_of(h.time)) is not None}
     if not sessions:
         return []
     try:
@@ -235,7 +234,7 @@ def _moves(
         if len(last):
             price = float(last.close[-1]), now - float(last.time[-1])
     out: list[NewsMoveOut] = []
-    for k in sessions:
+    for k in sorted(sessions, reverse=True):
         m = dm.day_move(daily, k, now, price)
         out.append(NewsMoveOut(day=m.day, move=m.move, state=m.state, age_s=m.age_s))
     return out
@@ -298,21 +297,22 @@ def get_news(
     with np.errstate(invalid="ignore"):
         picked = np.flatnonzero(frame.time == at) if at is not None else np.flatnonzero(n >= 1)
     picked = picked[picked >= 1][::-1][:limit]
-    if len(picked):
-        found = news.headlines(info.symbol, int(close[picked[-1] - 1]) + 1, int(close[picked[0]]))
-        where = bar_of(close, np.asarray([h.time for h in found], dtype=np.int64)).tolist()
-        ratio: FloatArray = indicator.ratio(n, rule[0])
-        for i in map(int, picked):
-            mine = [h for h, b in zip(found, where, strict=True) if b == i]
-            out.bars.append(
-                NewsBarOut(
-                    time=times[i],
-                    count=int(n[i]) if math.isfinite(n[i]) else None,
-                    ratio=_num(float(ratio[i])),
-                    unusual=bool(hit[i]),
-                    headlines=_headlines(mine),
-                )
+    if not len(picked):
+        return out
+    found = news.headlines(info.symbol, int(close[picked[-1] - 1]) + 1, int(close[picked[0]]))
+    where = bar_of(close, np.asarray([h.time for h in found], dtype=np.int64)).tolist()
+    ratio: FloatArray = indicator.ratio(n, rule[0])
+    for i in map(int, picked):
+        mine = [h for h, b in zip(found, where, strict=True) if b == i]
+        out.bars.append(
+            NewsBarOut(
+                time=times[i],
+                count=int(n[i]) if math.isfinite(n[i]) else None,
+                ratio=_num(float(ratio[i])),
+                unusual=bool(hit[i]),
+                headlines=_headlines(mine),
             )
+        )
     replay = None if origin is None else (interval, origin)
     at_cursor = now_.timestamp() if origin is None else float(close[-1])
     out.moves = _moves(service, live, info.symbol, out.bars, at_cursor, replay)
