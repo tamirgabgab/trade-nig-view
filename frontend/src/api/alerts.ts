@@ -13,7 +13,8 @@ import { apiDelete, apiGet, apiPost, apiPut, fieldsOf, isRecord, type Schemas } 
  * Alert my plan (a plan's three alerts in one call).
  */
 
-export type AlertBody = Schemas['AlertIn'];
+/** An alert to create: the server's defaults may be left out (re-arm's distance, for one). */
+export type AlertBody = Omit<Schemas['AlertIn'], 'rearm_pct'> & { rearm_pct?: number };
 
 export interface Alert {
   id: string;
