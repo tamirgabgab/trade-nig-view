@@ -35,9 +35,9 @@ from pydantic import BaseModel, Field
 from app.api import trials as tr
 from app.api.backtest import WholeHistoryRequest, engine_settings, require_forecast
 from app.api.deps import (
-    MEMORY,
     get_bar_service,
     get_ideas,
+    get_memory,
     get_python_strategies,
     get_spread_profiles,
     get_trials,
@@ -282,6 +282,7 @@ def sweep(
     files: Annotated[PythonStrategies, Depends(get_python_strategies)],
     trials: Annotated[DocumentStore, Depends(get_trials)],
     ideas: Annotated[DocumentStore, Depends(get_ideas)],
+    memory: Annotated[float, Depends(get_memory)],
 ) -> SweepResponse:
     """Every point of the grid on the run's bars (module docstring); seconds."""
     ev = evaluate(body, service, files)
@@ -292,10 +293,10 @@ def sweep(
     axes = _axes(body.axes, _numbers(body.strategy, files), MAX_SWEEP)
     count = math.prod(len(a.values) for a in axes)
     need = count * len(frame) * 70  # the points' runs and returns (tracemalloc, V4-7)
-    if need > MEMORY:
+    if need > memory:
         raise EvaluationError(
             f"{count} points on {len(frame):,} bars need about {need / 1e9:.2g} GB of memory, "
-            f"{MEMORY / 1e9:g} GB at most: fewer points or a shorter history"
+            f"{memory / 1e9:g} GB at most: fewer points or a shorter history"
         )
     points = _points(body.strategy, axes, ev, files)
     runs: list[Traded | None] = []

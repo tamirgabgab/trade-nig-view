@@ -27,7 +27,7 @@ import numpy.typing as npt
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from app.api.deps import MEMORY, get_bar_service, get_macro_service, get_universe
+from app.api.deps import get_bar_service, get_macro_service, get_memory, get_universe
 from app.api.jobs import JobOut, Jobs, Tick, get_planner_jobs, job_out, no_tick
 from app.api.planner import (
     InvalidPlanError,
@@ -437,16 +437,18 @@ def _simulate(
     macro: Macro,
     universe: Universe,
     tick: Tick = no_tick,
+    *,
+    memory: float,
 ) -> WithdrawManyResponse:
     started = time.perf_counter()
     setup = _setup(body, service, macro, universe)
     # The withdrawals' arrays of every alternative (the bars of one world at a time).
     alternatives = 1 + len(setup.terms.vehicles)
     need = body.runs * (body.months + 1) * (400 + 50 * len(setup.mix)) * alternatives
-    if need > MEMORY:
+    if need > memory:
         raise PlanError(
             f"{body.runs:,} worlds of {body.months} months need about {need / 1e9:.2g} GB of "
-            f"memory, {MEMORY / 1e9:g} GB at most: fewer worlds or years"
+            f"memory, {memory / 1e9:g} GB at most: fewer worlds or years"
         )
     ran, _, reasons = _run(setup, [0] * body.runs, history=False, tick=tick)
     if reasons:
@@ -656,8 +658,12 @@ def _finish(
     return report
 
 
+#: A run of both phases: history (``_study``) or simulated worlds (``_simulate``).
+Run = Callable[[RetireRequest, BarService, Macro, Universe, Tick], WithdrawManyResponse]
+
+
 def _checked(
-    run: Callable[[RetireRequest, BarService, Macro, Universe, Tick], WithdrawManyResponse],
+    run: Run,
     body: RetireRequest,
     service: BarService,
     macro: MacroService,
@@ -668,6 +674,17 @@ def _checked(
         return run(body, service, MacroMemo(macro), universe, tick)
     except PlanError as exc:
         raise InvalidPlanError(str(exc)) from exc
+
+
+def _simulating(memory: float) -> Run:
+    """``_simulate`` under Settings' memory limit."""
+
+    def run(
+        body: RetireRequest, service: BarService, macro: Macro, universe: Universe, tick: Tick
+    ) -> WithdrawManyResponse:
+        return _simulate(body, service, macro, universe, tick, memory=memory)
+
+    return run
 
 
 @router.post("/planner/withdraw/retire/study", response_model=WithdrawManyResponse)
@@ -687,9 +704,10 @@ def retire_simulate(
     service: Annotated[BarService, Depends(get_bar_service)],
     macro: Annotated[MacroService, Depends(get_macro_service)],
     universe: Annotated[Universe, Depends(get_universe)],
+    memory: Annotated[float, Depends(get_memory)],
 ) -> WithdrawManyResponse:
     """Both phases of a plan on simulated worlds."""
-    return _checked(_simulate, body, service, macro, universe)
+    return _checked(_simulating(memory), body, service, macro, universe)
 
 
 @router.post("/planner/withdraw/retire/{kind}/job", response_model=JobOut)
@@ -700,9 +718,10 @@ def retire_job(
     macro: Annotated[MacroService, Depends(get_macro_service)],
     universe: Annotated[Universe, Depends(get_universe)],
     jobs: Annotated[Jobs, Depends(get_planner_jobs)],
+    memory: Annotated[float, Depends(get_memory)],
 ) -> JobOut:
     """Run history or Simulate with both phases in the background (``/planner/jobs``)."""
-    run = _study if kind == "study" else _simulate
+    run = _study if kind == "study" else _simulating(memory)
     return job_out(
         jobs.start("withdraw", lambda tick: _checked(run, body, service, macro, universe, tick))
     )

@@ -3205,7 +3205,8 @@ export interface paths {
         get: operations["get_settings_api_settings_get"];
         /**
          * Put Settings
-         * @description Save the whole document on top of ``revision`` (0 the first time); a stale one is a 409.
+         * @description Save the whole document on top of ``revision`` (0 the first time); a stale one is a 409, a
+         *     second backup folder that cannot take the backups a 422.
          */
         put: operations["put_settings_api_settings_put"];
         post?: never;
@@ -3215,6 +3216,67 @@ export interface paths {
          *     clean start). Never saved, or deleted meanwhile: nothing to do.
          */
         delete: operations["delete_settings_api_settings_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Settings Status
+         * @description What Settings shows beside the fields; read-only, and never a key.
+         */
+        get: operations["settings_status_api_settings_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bars-cache/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clear Bars Cache
+         * @description Move every series that can be downloaded again aside (Yahoo's intraday bars older than
+         *     Yahoo serves stay); strategies, accounts, settings and every other table are untouched.
+         */
+        post: operations["clear_bars_cache_api_bars_cache_clear_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bars-cache/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo Clear Bars Cache
+         * @description Put the last clear's bars back (nothing after a restart: ``bars`` is 0).
+         */
+        post: operations["undo_clear_bars_cache_api_bars_cache_undo_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3238,6 +3300,11 @@ export interface components {
              * @default true
              */
             use_fx: boolean;
+            /**
+             * Fx Source
+             * @description The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move
+             */
+            fx_source?: ("boi" | "yahoo") | null;
             /**
              * @default {
              *       "deposit_pct": 0,
@@ -3775,6 +3842,8 @@ export interface components {
             numbers?: components["schemas"]["Numbers"];
             dates?: components["schemas"]["Dates"];
             currency?: components["schemas"]["Currency"];
+            market_data?: components["schemas"]["MarketData"];
+            storage?: components["schemas"]["Storage"];
             day_trading?: components["schemas"]["DayTrading"];
             my_defaults?: components["schemas"]["MyDefaults"];
         };
@@ -4026,6 +4095,27 @@ export interface components {
             /** Step */
             step: number;
         };
+        /**
+         * BackfillFrom
+         * @description The year each intraday series is backfilled back to.
+         */
+        BackfillFrom: {
+            /**
+             * H1
+             * @default 2016
+             */
+            h1: number;
+            /**
+             * M5
+             * @default 2016
+             */
+            m5: number;
+            /**
+             * M1
+             * @default 2016
+             */
+            m1: number;
+        };
         /** BackfillRow */
         BackfillRow: {
             /** Symbol */
@@ -4139,6 +4229,11 @@ export interface components {
              */
             until?: string | null;
             /**
+             * History Limit
+             * @description The newest decision bars a run sees (Settings > Storage, DEF5); null: 250,000, a run saved before
+             */
+            history_limit?: number | null;
+            /**
              * Start
              * @description First bar traded (inclusive)
              */
@@ -4165,6 +4260,11 @@ export interface components {
              * @description Where the bars came from: 'alpaca' (SIP), 'yahoo', ...
              */
             source: string;
+            /**
+             * History Limit
+             * @description The newest decision bars the run saw (DEF5)
+             */
+            history_limit: number;
             /** Max Trades */
             max_trades: number;
             /** Reversal Window */
@@ -4929,6 +5029,16 @@ export interface components {
              */
             effort: "low" | "medium" | "high";
         };
+        /** ClearOut */
+        ClearOut: {
+            /**
+             * Bars
+             * @description The bars moved aside (or back, after an undo)
+             */
+            bars: number;
+            /** Can Undo */
+            can_undo: boolean;
+        };
         /** Coefficient */
         Coefficient: {
             /** Feature */
@@ -5226,6 +5336,29 @@ export interface components {
              * @enum {string}
              */
             place: "before" | "after";
+            /**
+             * Euro
+             * @default €
+             * @enum {string}
+             */
+            euro: "€" | "EUR";
+            /**
+             * Pound
+             * @default £
+             * @enum {string}
+             */
+            pound: "£" | "GBP";
+            /**
+             * Home
+             * @default ILS
+             * @enum {string}
+             */
+            home: "ILS" | "USD";
+            /**
+             * Brackets
+             * @default false
+             */
+            brackets: boolean;
         };
         /** CurrentJob */
         CurrentJob: {
@@ -5453,6 +5586,20 @@ export interface components {
             scale_mode: "normal" | "log" | "percent";
             /** Indicators */
             indicators?: components["schemas"]["LayoutIndicator"][];
+        };
+        /**
+         * DefaultsOut
+         * @description ``.env``'s values: what a field the document leaves empty means.
+         */
+        DefaultsOut: {
+            /** Providers */
+            providers: string[];
+            /** Refresh S */
+            refresh_s: number;
+            /** Macro S */
+            macro_s: number;
+            /** Backup Dir */
+            backup_dir: string | null;
         };
         /** Deleted */
         Deleted: {
@@ -6455,6 +6602,11 @@ export interface components {
              * @default SPY
              */
             index_symbol: string;
+            /**
+             * Fx Source
+             * @description The dollar rate's source (DEF5); null: before DEF5 (the Bank of Israel's, Yahoo's only when it is missing), so a saved plan does not move
+             */
+            fx_source?: ("boi" | "yahoo") | null;
         };
         /** EquityPlanResponse */
         EquityPlanResponse: {
@@ -6487,6 +6639,11 @@ export interface components {
             warnings: string[];
             /** Verified */
             verified: boolean;
+            /**
+             * Fx Source
+             * @description The dollar rate's source this run used (DEF5)
+             */
+            fx_source?: ("boi" | "yahoo" | "official") | null;
         };
         /** EquityRuleOut */
         EquityRuleOut: {
@@ -6759,6 +6916,11 @@ export interface components {
              */
             index_symbol: string;
             /**
+             * Fx Source
+             * @description The dollar rate's source (DEF5); null: before DEF5 (the Bank of Israel's, Yahoo's only when it is missing), so a saved plan does not move
+             */
+            fx_source?: ("boi" | "yahoo") | null;
+            /**
              * Mode
              * @description Every start of history, or simulated worlds
              * @default simulate
@@ -6858,6 +7020,8 @@ export interface components {
             warnings: string[];
             /** Verified */
             verified: boolean;
+            /** Fx Source */
+            fx_source?: ("boi" | "yahoo" | "official") | null;
         };
         /** EquityYearOut */
         EquityYearOut: {
@@ -9880,6 +10044,47 @@ export interface components {
             /** Above200 */
             above200: number | null;
         };
+        /**
+         * MarketData
+         * @description Where the bars come from and how fresh they are kept (DEF5, ADR 0128). ``None``: the
+         *     value of ``.env`` (as before DEF5). The providers and Offline apply after a restart.
+         */
+        MarketData: {
+            /** Providers */
+            providers?: ("yahoo" | "alpaca" | "tiingo")[] | null;
+            /**
+             * Offline
+             * @default false
+             */
+            offline: boolean;
+            /**
+             * Quotes S
+             * @default 60
+             * @enum {integer}
+             */
+            quotes_s: 3 | 5 | 10 | 15 | 30 | 60;
+            /**
+             * Minute Cache S
+             * @default 60
+             */
+            minute_cache_s: number;
+            /** Bars Cache Min */
+            bars_cache_min?: number | null;
+            /** Macro Hours */
+            macro_hours?: number | null;
+            /**
+             * News Min
+             * @default 5
+             */
+            news_min: number;
+            backfill_from?: components["schemas"]["BackfillFrom"];
+            /**
+             * Fx Source
+             * @default boi
+             * @enum {string}
+             */
+            fx_source: "boi" | "yahoo";
+        };
         /** MarketGroup */
         MarketGroup: {
             /** Name */
@@ -9918,6 +10123,11 @@ export interface components {
              * @default true
              */
             use_fx: boolean;
+            /**
+             * Fx Source
+             * @description The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move
+             */
+            fx_source?: ("boi" | "yahoo") | null;
             /** Deposits */
             deposits?: components["schemas"]["DepositIn"][];
             /** Recurring */
@@ -10002,6 +10212,11 @@ export interface components {
              * @default true
              */
             use_fx: boolean;
+            /**
+             * Fx Source
+             * @description The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move
+             */
+            fx_source?: ("boi" | "yahoo") | null;
             /** Deposits */
             deposits?: components["schemas"]["DepositIn"][];
             /** Recurring */
@@ -10074,6 +10289,11 @@ export interface components {
              * @description USD/ILS: Yahoo's rate from this day, the Bank of Israel's before; null when only the Bank of Israel's rate (or none) is used
              */
             fx_market_from: string | null;
+            /**
+             * Fx Source
+             * @description The dollar rate's source this run used (DEF5); null: no rate was used
+             */
+            fx_source?: ("boi" | "yahoo" | "official") | null;
             summary: components["schemas"]["Summary"];
             /** Deposits */
             deposits: components["schemas"]["DepositOut"][];
@@ -11977,6 +12197,23 @@ export interface components {
              */
             goal: string;
         };
+        /** ProviderOut */
+        ProviderOut: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "yahoo" | "alpaca" | "tiingo";
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "set" | "not set" | "none";
+            /** Command */
+            command: string | null;
+            /** Active */
+            active: boolean;
+        };
         /**
          * ProviderStatus
          * @description One market-data provider in the active chain (in priority order).
@@ -12159,6 +12396,21 @@ export interface components {
          * @enum {string}
          */
         RateKind: "fixed" | "prime" | "variable";
+        /** RateOut */
+        RateOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Rate */
+            rate: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "boi" | "yahoo";
+        };
         /**
          * RateScenarioIn
          * @description A path of the Bank of Israel rate and the CPI (ADR 0093): levels from a month on, or a
@@ -12636,6 +12888,11 @@ export interface components {
              * @description Replay cursor (inclusive)
              */
             until?: string | null;
+            /**
+             * History Limit
+             * @description The newest decision bars a run sees (Settings > Storage, DEF5); null: 250,000, a run saved before
+             */
+            history_limit?: number | null;
             /**
              * Start
              * @description First bar traded (inclusive)
@@ -14891,6 +15148,11 @@ export interface components {
              * @description Replay cursor (inclusive)
              */
             until?: string | null;
+            /**
+             * History Limit
+             * @description The newest decision bars a run sees (Settings > Storage, DEF5); null: 250,000, a run saved before
+             */
+            history_limit?: number | null;
         };
         /** SignalsResponse */
         SignalsResponse: {
@@ -15117,6 +15379,18 @@ export interface components {
             /** Counted */
             counted: components["schemas"]["Counted"][];
             check: components["schemas"]["VerdictOut"];
+        };
+        /**
+         * SizesOut
+         * @description Bytes on disk.
+         */
+        SizesOut: {
+            /** App Db */
+            app_db: number;
+            /** Bars Db */
+            bars_db: number;
+            /** Backups */
+            backups: number;
         };
         /**
          * Sizing
@@ -15643,6 +15917,22 @@ export interface components {
             /** P90 */
             p90: number;
         };
+        /** StatusOut */
+        StatusOut: {
+            /** Providers */
+            providers: components["schemas"]["ProviderOut"][];
+            /** Restart */
+            restart: boolean;
+            /** Offline */
+            offline: boolean;
+            /** Offline Forced */
+            offline_forced: boolean;
+            defaults: components["schemas"]["DefaultsOut"];
+            sizes: components["schemas"]["SizesOut"];
+            usd_ils: components["schemas"]["RateOut"] | null;
+            /** Can Undo Clear */
+            can_undo_clear: boolean;
+        };
         /** StepOut */
         StepOut: {
             /**
@@ -15703,6 +15993,52 @@ export interface components {
              * @description The last bar's volume over the mean of the 20 bars before it; a bar still forming counts its volume so far
              */
             volume_ratio: number | null;
+        };
+        /**
+         * Storage
+         * @description Backups and limits (DEF5, ADR 0128); at once.
+         */
+        Storage: {
+            /** Backup Hour */
+            backup_hour?: number | null;
+            /**
+             * Keep Daily
+             * @default 7
+             */
+            keep_daily: number;
+            /**
+             * Keep Weekly
+             * @default 4
+             */
+            keep_weekly: number;
+            /**
+             * Keep Monthly
+             * @default 12
+             */
+            keep_monthly: number;
+            /**
+             * Bars Every
+             * @default weekly
+             * @enum {string}
+             */
+            bars_every: "daily" | "weekly" | "monthly" | "never";
+            /**
+             * Bars Keep
+             * @default 2
+             */
+            bars_keep: number;
+            /** Backup Dir */
+            backup_dir?: string | null;
+            /**
+             * Memory Gb
+             * @default 2
+             */
+            memory_gb: number;
+            /**
+             * History Bars
+             * @default 250000
+             */
+            history_bars: number;
         };
         /** StoredBoard */
         StoredBoard: {
@@ -16060,6 +16396,11 @@ export interface components {
              * @description Replay cursor (inclusive)
              */
             until?: string | null;
+            /**
+             * History Limit
+             * @description The newest decision bars a run sees (Settings > Storage, DEF5); null: 250,000, a run saved before
+             */
+            history_limit?: number | null;
             /**
              * Start
              * @description First bar traded (inclusive)
@@ -17839,6 +18180,11 @@ export interface components {
              */
             until?: string | null;
             /**
+             * History Limit
+             * @description The newest decision bars a run sees (Settings > Storage, DEF5); null: 250,000, a run saved before
+             */
+            history_limit?: number | null;
+            /**
              * Start
              * @description First bar traded (inclusive)
              */
@@ -18050,6 +18396,11 @@ export interface components {
              * @description Replay cursor (inclusive)
              */
             until?: string | null;
+            /**
+             * History Limit
+             * @description The newest decision bars a run sees (Settings > Storage, DEF5); null: 250,000, a run saved before
+             */
+            history_limit?: number | null;
             /**
              * Start
              * @description First bar traded (inclusive)
@@ -24647,14 +24998,12 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation Error */
+            /** @description The second backup folder cannot be used */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
+                content?: never;
             };
         };
     };
@@ -24691,6 +25040,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    settings_status_api_settings_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusOut"];
+                };
+            };
+        };
+    };
+    clear_bars_cache_api_bars_cache_clear_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClearOut"];
+                };
+            };
+        };
+    };
+    undo_clear_bars_cache_api_bars_cache_undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClearOut"];
                 };
             };
         };

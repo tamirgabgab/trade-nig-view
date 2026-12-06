@@ -422,6 +422,22 @@ class BarService:
         a symbol listed after 2016 is covered from 2016 and has its first bar later."""
         return self._cache.depths()
 
+    def clear_cache(self) -> int:
+        """Settings > Storage's *Clear the bars cache* (DEF5): every series that can be
+        downloaded again, kept aside for :meth:`undo_clear`; the bars moved."""
+        now = int(self._clock())
+        keep: dict[str, int] = {}
+        for base, days in INTRADAY_MAX_DAYS.items():
+            keep[series_key(base)] = keep[series_key(base, True)] = now - days * SECONDS_PER_DAY
+        return self._cache.clear(keep)
+
+    def undo_clear(self) -> int:
+        """Put the last clear's bars back (none after a restart); the bars back."""
+        return self._cache.undo_clear()
+
+    def can_undo_clear(self) -> bool:
+        return self._cache.can_undo()
+
     def has_intraday(self, info: SymbolInfo, base: Interval) -> bool:
         """Whether ``base`` bars of ``info`` can be read: a provider serves them, or (a cache-only
         service has no providers) the cache holds them. Told apart from a provider that failed,

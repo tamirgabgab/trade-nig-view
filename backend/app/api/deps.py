@@ -29,8 +29,6 @@ from app.storage.synthetic import SyntheticSymbols
 #: The largest number a request may carry: far above what a screen sends (1e12), far below an
 #: overflow (ADR 0056).
 LARGEST = 1e15
-#: The most memory one request may take, in bytes (the user's choice, ADR 0056).
-MEMORY = 2e9
 
 if TYPE_CHECKING:
     import anthropic
@@ -40,6 +38,7 @@ if TYPE_CHECKING:
     from app.agent.record import Records
     from app.agent.service import AgentService
     from app.api.leaderboard import Jobs
+    from app.settings_live import LiveSettings
 
 
 def get_universe(request: Request) -> Universe:
@@ -135,6 +134,11 @@ def get_claude(request: Request) -> anthropic.Anthropic:
 def get_secrets(request: Request) -> tuple[str, ...]:
     """Every key in ``.env`` (``Settings``' secrets): what a request to Claude must never carry."""
     return cast("tuple[str, ...]", request.app.state.secrets)
+
+
+def get_memory(request: Request) -> float:
+    """The most memory one request may take, in bytes (Settings > Storage, DEF5; ADR 0056)."""
+    return cast("LiveSettings", request.app.state.live).memory()
 
 
 def get_research(request: Request) -> DocumentStore:

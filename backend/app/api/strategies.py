@@ -28,6 +28,7 @@ from app.errors import ChartLabError
 from app.indicators.registry import ParamValue
 from app.models.bars import SECONDS_PER_DAY, IntArray, Interval, ts_to_iso_dates
 from app.models.layouts import DocumentName
+from app.models.settings import HISTORY_BARS, HISTORY_BARS_RANGE
 from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
 
 router = APIRouter(tags=["strategies"])
@@ -36,7 +37,7 @@ router = APIRouter(tags=["strategies"])
 #: would start (warm-up). 250,000 bars hold a century of days and Alpaca's 5m bars since 2016 (about
 #: 19,700 a year, so to mid-2028; then the newest 250,000); the cap bounds a leaderboard's memory
 #: (V1a-1, ADR 0053).
-HISTORY_LIMIT = 250_000
+HISTORY_LIMIT = HISTORY_BARS
 _STRATEGY: TypeAdapter[RulesStrategy | PythonStrategy] = TypeAdapter(Strategy)
 _CONFLICT: dict[int | str, dict[str, Any]] = {
     409: {"description": "Saved meanwhile elsewhere: reload (problem+json)"}
@@ -188,6 +189,13 @@ class SignalsRequest(BaseModel):
         default=None, description="A decision interval of the profile; null = its default"
     )
     until: date | None = Field(default=None, description="Replay cursor (inclusive)")
+    history_limit: int | None = Field(
+        default=None,
+        ge=HISTORY_BARS_RANGE[0],
+        le=HISTORY_BARS_RANGE[1],
+        description="The newest decision bars a run sees (Settings > Storage, DEF5); null: "
+        "250,000, a run saved before",
+    )
 
 
 Times = list[str] | list[int]
@@ -389,9 +397,10 @@ def source_of(
     interval: Interval | None,
     until: date | None,
     service: BarService,
+    limit: int = HISTORY_LIMIT,
 ) -> tuple[BarsResult, IndicatorSource]:
-    """``profile``'s decision bars of ``symbol`` (``interval``, null: the profile's first) up to
-    ``until``, and the indicator source on them."""
+    """``profile``'s newest ``limit`` decision bars of ``symbol`` (``interval``, null: the
+    profile's first) up to ``until``, and the indicator source on them."""
     interval = interval or profile.decision_intervals[0]
     if interval not in profile.decision_intervals:
         allowed = ", ".join(profile.decision_intervals)
@@ -403,7 +412,7 @@ def source_of(
     context = profile.context_for(interval)
 
     def bars(iv: Interval) -> BarsResult:
-        return service.get_bars(symbol, iv, until=until, limit=HISTORY_LIMIT)
+        return service.get_bars(symbol, iv, until=until, limit=limit)
 
     result = bars(interval)
     return result, IndicatorSource(
@@ -424,7 +433,8 @@ def row_days(ev: Evaluated, until: date | None, service: BarService) -> IntArray
 def evaluate(body: SignalsRequest, service: BarService, files: PythonStrategies) -> Evaluated:
     """The signals of ``body.strategy`` on ``body.symbol`` (shared with ``/backtest``)."""
     profile = PROFILES[body.strategy.profile]
-    bars, source = source_of(body.symbol, profile, body.interval, body.until, service)
+    limit = body.history_limit or HISTORY_LIMIT
+    bars, source = source_of(body.symbol, profile, body.interval, body.until, service, limit)
     signals = signals_of(body.strategy, source, files)
     return Evaluated(bars, source.interval, profile, signals, source)
 

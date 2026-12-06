@@ -9033,7 +9033,7 @@
           "settings"
         ],
         "summary": "Put Settings",
-        "description": "Save the whole document on top of ``revision`` (0 the first time); a stale one is a 409.",
+        "description": "Save the whole document on top of ``revision`` (0 the first time); a stale one is a 409, a\nsecond backup folder that cannot take the backups a 422.",
         "operationId": "put_settings_api_settings_put",
         "requestBody": {
           "required": true,
@@ -9060,14 +9060,7 @@
             "description": "Saved meanwhile in another window: read it again (problem+json)"
           },
           "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
+            "description": "The second backup folder cannot be used"
           }
         }
       },
@@ -9111,6 +9104,72 @@
           }
         }
       }
+    },
+    "/api/settings/status": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Settings Status",
+        "description": "What Settings shows beside the fields; read-only, and never a key.",
+        "operationId": "settings_status_api_settings_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bars-cache/clear": {
+      "post": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Clear Bars Cache",
+        "description": "Move every series that can be downloaded again aside (Yahoo's intraday bars older than\nYahoo serves stay); strategies, accounts, settings and every other table are untouched.",
+        "operationId": "clear_bars_cache_api_bars_cache_clear_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bars-cache/undo": {
+      "post": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Undo Clear Bars Cache",
+        "description": "Put the last clear's bars back (nothing after a restart: ``bars`` is 0).",
+        "operationId": "undo_clear_bars_cache_api_bars_cache_undo_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearOut"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -9130,6 +9189,22 @@
             "title": "Use Fx",
             "description": "Convert dollar assets by the USD/ILS rate",
             "default": true
+          },
+          "fx_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "boi",
+                  "yahoo"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Source",
+            "description": "The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move"
           },
           "fees": {
             "$ref": "#/components/schemas/FeesIn",
@@ -10323,6 +10398,12 @@
           "currency": {
             "$ref": "#/components/schemas/Currency"
           },
+          "market_data": {
+            "$ref": "#/components/schemas/MarketData"
+          },
+          "storage": {
+            "$ref": "#/components/schemas/Storage"
+          },
           "day_trading": {
             "$ref": "#/components/schemas/DayTrading"
           },
@@ -10857,6 +10938,35 @@
         ],
         "title": "Axis"
       },
+      "BackfillFrom": {
+        "properties": {
+          "h1": {
+            "type": "integer",
+            "maximum": 2100.0,
+            "minimum": 2016.0,
+            "title": "H1",
+            "default": 2016
+          },
+          "m5": {
+            "type": "integer",
+            "maximum": 2100.0,
+            "minimum": 2016.0,
+            "title": "M5",
+            "default": 2016
+          },
+          "m1": {
+            "type": "integer",
+            "maximum": 2100.0,
+            "minimum": 2016.0,
+            "title": "M1",
+            "default": 2016
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "BackfillFrom",
+        "description": "The year each intraday series is backfilled back to."
+      },
       "BackfillRow": {
         "properties": {
           "symbol": {
@@ -11138,6 +11248,20 @@
             "title": "Until",
             "description": "Replay cursor (inclusive)"
           },
+          "history_limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 50000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History Limit",
+            "description": "The newest decision bars a run sees (Settings > Storage, DEF5); null: 250,000, a run saved before"
+          },
           "start": {
             "anyOf": [
               {
@@ -11196,6 +11320,11 @@
             "type": "string",
             "title": "Source",
             "description": "Where the bars came from: 'alpaca' (SIP), 'yahoo', ..."
+          },
+          "history_limit": {
+            "type": "integer",
+            "title": "History Limit",
+            "description": "The newest decision bars the run saw (DEF5)"
           },
           "max_trades": {
             "type": "integer",
@@ -11333,6 +11462,7 @@
           "interval",
           "bars",
           "source",
+          "history_limit",
           "max_trades",
           "reversal_window",
           "strategy",
@@ -12980,6 +13110,25 @@
         "title": "ClaudeChoice",
         "description": "The model and the effort chosen in the tab."
       },
+      "ClearOut": {
+        "properties": {
+          "bars": {
+            "type": "integer",
+            "title": "Bars",
+            "description": "The bars moved aside (or back, after an undo)"
+          },
+          "can_undo": {
+            "type": "boolean",
+            "title": "Can Undo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bars",
+          "can_undo"
+        ],
+        "title": "ClearOut"
+      },
       "Coefficient": {
         "properties": {
           "feature": {
@@ -13679,6 +13828,38 @@
             ],
             "title": "Place",
             "default": "before"
+          },
+          "euro": {
+            "type": "string",
+            "enum": [
+              "€",
+              "EUR"
+            ],
+            "title": "Euro",
+            "default": "€"
+          },
+          "pound": {
+            "type": "string",
+            "enum": [
+              "£",
+              "GBP"
+            ],
+            "title": "Pound",
+            "default": "£"
+          },
+          "home": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Home",
+            "default": "ILS"
+          },
+          "brackets": {
+            "type": "boolean",
+            "title": "Brackets",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -14132,6 +14313,45 @@
         ],
         "title": "DefaultChart",
         "description": "\"Save as default chart\" (DEF4, ADR 0125): what a new chart opens with.\n\nThe indicators keep their full values (as a saved layout does); the frontend drops quietly an\nindicator or a param the registry no longer has, or a value out of its limits."
+      },
+      "DefaultsOut": {
+        "properties": {
+          "providers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Providers"
+          },
+          "refresh_s": {
+            "type": "number",
+            "title": "Refresh S"
+          },
+          "macro_s": {
+            "type": "number",
+            "title": "Macro S"
+          },
+          "backup_dir": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backup Dir"
+          }
+        },
+        "type": "object",
+        "required": [
+          "providers",
+          "refresh_s",
+          "macro_s",
+          "backup_dir"
+        ],
+        "title": "DefaultsOut",
+        "description": "``.env``'s values: what a field the document leaves empty means."
       },
       "Deleted": {
         "properties": {
@@ -16113,6 +16333,22 @@
             "minLength": 1,
             "title": "Index Symbol",
             "default": "SPY"
+          },
+          "fx_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "boi",
+                  "yahoo"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Source",
+            "description": "The dollar rate's source (DEF5); null: before DEF5 (the Bank of Israel's, Yahoo's only when it is missing), so a saved plan does not move"
           }
         },
         "type": "object",
@@ -16187,6 +16423,23 @@
           "verified": {
             "type": "boolean",
             "title": "Verified"
+          },
+          "fx_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "boi",
+                  "yahoo",
+                  "official"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Source",
+            "description": "The dollar rate's source this run used (DEF5)"
           }
         },
         "type": "object",
@@ -16787,6 +17040,22 @@
             "title": "Index Symbol",
             "default": "SPY"
           },
+          "fx_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "boi",
+                  "yahoo"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Source",
+            "description": "The dollar rate's source (DEF5); null: before DEF5 (the Bank of Israel's, Yahoo's only when it is missing), so a saved plan does not move"
+          },
           "mode": {
             "type": "string",
             "enum": [
@@ -16997,6 +17266,22 @@
           "verified": {
             "type": "boolean",
             "title": "Verified"
+          },
+          "fx_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "boi",
+                  "yahoo",
+                  "official"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Source"
           }
         },
         "type": "object",
@@ -23667,6 +23952,105 @@
         ],
         "title": "MarketBreadth"
       },
+      "MarketData": {
+        "properties": {
+          "providers": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "yahoo",
+                    "alpaca",
+                    "tiingo"
+                  ]
+                },
+                "type": "array",
+                "maxItems": 3,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Providers"
+          },
+          "offline": {
+            "type": "boolean",
+            "title": "Offline",
+            "default": false
+          },
+          "quotes_s": {
+            "type": "integer",
+            "enum": [
+              3,
+              5,
+              10,
+              15,
+              30,
+              60
+            ],
+            "title": "Quotes S",
+            "default": 60
+          },
+          "minute_cache_s": {
+            "type": "integer",
+            "maximum": 300.0,
+            "minimum": 10.0,
+            "title": "Minute Cache S",
+            "default": 60
+          },
+          "bars_cache_min": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 60.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bars Cache Min"
+          },
+          "macro_hours": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 24.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Macro Hours"
+          },
+          "news_min": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "News Min",
+            "default": 5
+          },
+          "backfill_from": {
+            "$ref": "#/components/schemas/BackfillFrom"
+          },
+          "fx_source": {
+            "type": "string",
+            "enum": [
+              "boi",
+              "yahoo"
+            ],
+            "title": "Fx Source",
+            "default": "boi"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "MarketData",
+        "description": "Where the bars come from and how fresh they are kept (DEF5, ADR 0128). ``None``: the\nvalue of ``.env`` (as before DEF5). The providers and Offline apply after a restart."
+      },
       "MarketGroup": {
         "properties": {
           "name": {
@@ -23745,6 +24129,22 @@
             "title": "Use Fx",
             "description": "Convert dollar assets by the USD/ILS rate",
             "default": true
+          },
+          "fx_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "boi",
+                  "yahoo"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Source",
+            "description": "The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move"
           },
           "deposits": {
             "items": {
@@ -23915,6 +24315,22 @@
             "description": "Convert dollar assets by the USD/ILS rate",
             "default": true
           },
+          "fx_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "boi",
+                  "yahoo"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Source",
+            "description": "The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move"
+          },
           "deposits": {
             "items": {
               "$ref": "#/components/schemas/DepositIn"
@@ -24036,6 +24452,23 @@
             ],
             "title": "Fx Market From",
             "description": "USD/ILS: Yahoo's rate from this day, the Bank of Israel's before; null when only the Bank of Israel's rate (or none) is used"
+          },
+          "fx_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "boi",
+                  "yahoo",
+                  "official"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Source",
+            "description": "The dollar rate's source this run used (DEF5); null: no rate was used"
           },
           "summary": {
             "$ref": "#/components/schemas/Summary"
@@ -28301,6 +28734,51 @@
         "type": "object",
         "title": "ProposeRequest"
       },
+      "ProviderOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "yahoo",
+              "alpaca",
+              "tiingo"
+            ],
+            "title": "Id"
+          },
+          "key": {
+            "type": "string",
+            "enum": [
+              "set",
+              "not set",
+              "none"
+            ],
+            "title": "Key"
+          },
+          "command": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Command"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "key",
+          "command",
+          "active"
+        ],
+        "title": "ProviderOut"
+      },
       "ProviderStatus": {
         "properties": {
           "id": {
@@ -28773,6 +29251,34 @@
           "variable"
         ],
         "title": "RateKind"
+      },
+      "RateOut": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "rate": {
+            "type": "number",
+            "title": "Rate"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "boi",
+              "yahoo"
+            ],
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "rate",
+          "source"
+        ],
+        "title": "RateOut"
       },
       "RateScenarioIn": {
         "properties": {
@@ -29852,6 +30358,20 @@
             ],
             "title": "Until",
             "description": "Replay cursor (inclusive)"
+          },
+          "history_limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 50000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History Limit",
+            "description": "The newest decision bars a run sees (Settings > Storage, DEF5); null: 250,000, a run saved before"
           },
           "start": {
             "anyOf": [
@@ -34737,6 +35257,20 @@
             ],
             "title": "Until",
             "description": "Replay cursor (inclusive)"
+          },
+          "history_limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 50000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History Limit",
+            "description": "The newest decision bars a run sees (Settings > Storage, DEF5); null: 250,000, a run saved before"
           }
         },
         "type": "object",
@@ -35331,6 +35865,30 @@
           "check"
         ],
         "title": "SizeResponse"
+      },
+      "SizesOut": {
+        "properties": {
+          "app_db": {
+            "type": "integer",
+            "title": "App Db"
+          },
+          "bars_db": {
+            "type": "integer",
+            "title": "Bars Db"
+          },
+          "backups": {
+            "type": "integer",
+            "title": "Backups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "app_db",
+          "bars_db",
+          "backups"
+        ],
+        "title": "SizesOut",
+        "description": "Bytes on disk."
       },
       "Sizing": {
         "properties": {
@@ -36334,6 +36892,61 @@
         ],
         "title": "StatsOut"
       },
+      "StatusOut": {
+        "properties": {
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderOut"
+            },
+            "type": "array",
+            "title": "Providers"
+          },
+          "restart": {
+            "type": "boolean",
+            "title": "Restart"
+          },
+          "offline": {
+            "type": "boolean",
+            "title": "Offline"
+          },
+          "offline_forced": {
+            "type": "boolean",
+            "title": "Offline Forced"
+          },
+          "defaults": {
+            "$ref": "#/components/schemas/DefaultsOut"
+          },
+          "sizes": {
+            "$ref": "#/components/schemas/SizesOut"
+          },
+          "usd_ils": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "can_undo_clear": {
+            "type": "boolean",
+            "title": "Can Undo Clear"
+          }
+        },
+        "type": "object",
+        "required": [
+          "providers",
+          "restart",
+          "offline",
+          "offline_forced",
+          "defaults",
+          "sizes",
+          "usd_ils",
+          "can_undo_clear"
+        ],
+        "title": "StatusOut"
+      },
       "StepOut": {
         "properties": {
           "accounts": {
@@ -36479,6 +37092,93 @@
           "volume_ratio"
         ],
         "title": "StockRow"
+      },
+      "Storage": {
+        "properties": {
+          "backup_hour": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 23.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backup Hour"
+          },
+          "keep_daily": {
+            "type": "integer",
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Keep Daily",
+            "default": 7
+          },
+          "keep_weekly": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 0.0,
+            "title": "Keep Weekly",
+            "default": 4
+          },
+          "keep_monthly": {
+            "type": "integer",
+            "maximum": 36.0,
+            "minimum": 0.0,
+            "title": "Keep Monthly",
+            "default": 12
+          },
+          "bars_every": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "weekly",
+              "monthly",
+              "never"
+            ],
+            "title": "Bars Every",
+            "default": "weekly"
+          },
+          "bars_keep": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Bars Keep",
+            "default": 2
+          },
+          "backup_dir": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1024,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backup Dir"
+          },
+          "memory_gb": {
+            "type": "number",
+            "maximum": 16.0,
+            "minimum": 0.5,
+            "title": "Memory Gb",
+            "default": 2
+          },
+          "history_bars": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 50000.0,
+            "title": "History Bars",
+            "default": 250000
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Storage",
+        "description": "Backups and limits (DEF5, ADR 0128); at once."
       },
       "StoredBoard": {
         "properties": {
@@ -37365,6 +38065,20 @@
             ],
             "title": "Until",
             "description": "Replay cursor (inclusive)"
+          },
+          "history_limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 50000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History Limit",
+            "description": "The newest decision bars a run sees (Settings > Storage, DEF5); null: 250,000, a run saved before"
           },
           "start": {
             "anyOf": [
@@ -41490,6 +42204,20 @@
             "title": "Until",
             "description": "Replay cursor (inclusive)"
           },
+          "history_limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 50000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History Limit",
+            "description": "The newest decision bars a run sees (Settings > Storage, DEF5); null: 250,000, a run saved before"
+          },
           "start": {
             "anyOf": [
               {
@@ -42038,6 +42766,20 @@
             ],
             "title": "Until",
             "description": "Replay cursor (inclusive)"
+          },
+          "history_limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 50000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History Limit",
+            "description": "The newest decision bars a run sees (Settings > Storage, DEF5); null: 250,000, a run saved before"
           },
           "start": {
             "anyOf": [

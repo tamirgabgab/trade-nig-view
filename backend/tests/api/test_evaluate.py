@@ -15,7 +15,7 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api import evaluate
+from app.api.deps import get_memory
 from app.api.evaluate import sweep_warnings, walk_warnings, windows
 from app.backtest import evaluation as stats
 from app.backtest.market import YEAR_SECONDS
@@ -118,7 +118,8 @@ def test_a_sweep_beyond_the_memory_limit_is_refused(
     api: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # 400 points on 250,000 5m bars took about 7 GB (V4-7): about 70 bytes a point and bar.
-    monkeypatch.setattr(evaluate, "MEMORY", 1e6)  # 3 points on AAPL's 6,500 days: 1.4 MB
+    monkeypatch.setitem(api.app.dependency_overrides, get_memory, lambda: 1e6)  # type: ignore[attr-defined]
+    # 3 points on AAPL's 6,500 days: 1.4 MB
     axes = [{"path": LENGTH, "min": 10, "max": 20, "step": 5}]
     response = api.post(
         "/api/evaluate/sweep", json={"symbol": "AAPL", "strategy": SMA_CROSS, "axes": axes}

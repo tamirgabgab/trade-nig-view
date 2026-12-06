@@ -172,3 +172,34 @@ def test_a_store_survives_another_writer_after_each_read(
     coverage = cache.coverage("AAA", "1m")
     assert coverage is not None
     assert (coverage.start_ts, coverage.end_ts) == (0, 120)
+
+
+def test_clear_keeps_only_what_cannot_be_downloaded_again_and_undo_restores(
+    tmp_path: Path,
+) -> None:
+    """DEF5: Yahoo's 1h bars older than Yahoo serves stay; the rest goes aside for an undo."""
+    cache = BarCache(tmp_path / "bars.db")
+    old, recent = date_to_ts(DAYS[0]), date_to_ts(DAYS[-1])
+
+    def put(symbol: str, interval: str, source: str) -> None:
+        frame = bars(DAYS, [1.0, 2.0, 3.0])
+        cache.store(symbol, interval, frame, covered_start_ts=old, covered_end_ts=recent,
+                    fetched_at=1.0, source=source)  # fmt: skip
+
+    put("AAA", "1D", "yahoo")
+    put("AAA", "1h", "yahoo")  # older than the window below: Yahoo no longer has it
+    put("BBB", "1h", "alpaca")  # Alpaca keeps 1h since 2016
+    put("CCC", "5m", "yahoo")  # inside its window
+    keep = {"1h": recent, "5m": old}
+    assert cache.clear(keep) == 9
+    assert cache.can_undo()
+    assert [s for s in ("AAA", "BBB", "CCC") if cache.coverage(s, "1h") or cache.coverage(s, "1D")
+            or cache.coverage(s, "5m")] == ["AAA"]  # fmt: skip
+    assert cache.coverage("AAA", "1D") is None
+    assert len(cache.read("AAA", "1h")) == 3
+    put("AAA", "1D", "yahoo")  # fetched again meanwhile
+    assert cache.undo_clear() == 6  # the other two series; AAA 1D's own three were back
+    assert not cache.can_undo()
+    assert len(cache.read("CCC", "5m")) == 3
+    assert cache.coverage("BBB", "1h") is not None
+    assert cache.undo_clear() == 0

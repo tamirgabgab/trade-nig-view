@@ -310,6 +310,10 @@ class Currency(BaseModel):
     brackets: bool = False
 
 
+#: A strategy run's newest bars (``app.api.strategies``): the default and the range Settings allows.
+HISTORY_BARS = 250_000
+HISTORY_BARS_RANGE = (50_000, 1_000_000)
+
 ProviderId = Literal["yahoo", "alpaca", "tiingo"]
 #: The first year Alpaca serves intraday bars (the backfill's floor).
 BACKFILL_FIRST_YEAR = 2016
@@ -382,7 +386,9 @@ class Storage(BaseModel):
     #: The memory a request may need before it is refused.
     memory_gb: float = Field(default=2, ge=0.5, le=16)
     #: The newest bars a new strategy run reads (recorded in its result).
-    history_bars: int = Field(default=250_000, ge=50_000, le=1_000_000)
+    history_bars: int = Field(
+        default=HISTORY_BARS, ge=HISTORY_BARS_RANGE[0], le=HISTORY_BARS_RANGE[1]
+    )
 
 
 def settings_v1_to_v2(document: dict[str, object]) -> dict[str, object]:

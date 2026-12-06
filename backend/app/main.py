@@ -36,6 +36,7 @@ from app.api import (
     backtest,
     backups,
     bars,
+    data_settings,
     drawings,
     equity_compare,
     equity_plan,
@@ -614,6 +615,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         withdraw_study.router,
         withdraw_retire.router,
         settings_api.router,
+        data_settings.router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     return app

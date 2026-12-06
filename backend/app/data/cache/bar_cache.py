@@ -10,6 +10,11 @@ Tables::
 ``coverage`` records the inclusive date range that has been requested from a provider, even if
 the provider returned no bars for part of it (weekends, before an IPO), so we never re-request it.
 The cache is disposable: deleting the file is always safe.
+
+Settings > Storage's *Clear the bars cache* (DEF5, ADR 0128) moves every series that can be
+downloaded again into ``cleared_bars`` and ``cleared_coverage`` (the same columns), so it can be
+undone until the next clear or start: a series of Yahoo's intraday bars older than Yahoo still
+serves (``keep``) stays, since nothing could bring it back.
 """
 
 from __future__ import annotations
@@ -43,6 +48,18 @@ CREATE TABLE IF NOT EXISTS coverage (
 """
 
 
+#: The side tables of the last clear (they go at the next start).
+_DROP_CLEARED = ("DROP TABLE IF EXISTS cleared_bars", "DROP TABLE IF EXISTS cleared_coverage")
+_CLEAR = (
+    "CREATE TABLE cleared_bars AS SELECT * FROM bars"
+    " WHERE (symbol, interval) NOT IN (SELECT symbol, interval FROM kept)",
+    "CREATE TABLE cleared_coverage AS SELECT * FROM coverage"
+    " WHERE (symbol, interval) NOT IN (SELECT symbol, interval FROM kept)",
+    "DELETE FROM bars WHERE (symbol, interval) NOT IN (SELECT symbol, interval FROM kept)",
+    "DELETE FROM coverage WHERE (symbol, interval) NOT IN (SELECT symbol, interval FROM kept)",
+)
+
+
 @dataclass(frozen=True, slots=True)
 class Coverage:
     start_ts: int
@@ -59,6 +76,8 @@ class BarCache:
         path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as conn:
             conn.executescript(_SCHEMA)
+            for drop in _DROP_CLEARED:  # the last run's clear can no longer be undone
+                conn.execute(drop)
             conn.execute(
                 "INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', ?)",
                 (str(SCHEMA_VERSION),),
@@ -202,3 +221,51 @@ class BarCache:
                 " fetched_at = excluded.fetched_at, source = excluded.source",
                 (symbol, interval, covered_start_ts, covered_end_ts, fetched_at, source),
             )
+
+    def clear(self, keep: dict[str, int]) -> int:
+        """Move every series but the ones ``keep`` protects to the side tables; the bars moved.
+
+        ``keep`` maps an interval to the oldest time Yahoo still serves it: a series of that
+        interval with a Yahoo bar before it stays. The last clear's side tables go first.
+        """
+        with self._connect() as conn:
+            for drop in _DROP_CLEARED:
+                conn.execute(drop)
+            conn.execute("CREATE TEMP TABLE kept (symbol TEXT, interval TEXT)")
+            conn.executemany(
+                "INSERT INTO kept SELECT DISTINCT symbol, interval FROM bars"
+                " WHERE interval = ? AND source = 'yahoo' AND ts < ?",
+                keep.items(),
+            )
+            for statement in _CLEAR:
+                conn.execute(statement)
+            return int(conn.execute("SELECT COUNT(*) FROM cleared_bars").fetchone()[0])
+
+    def undo_clear(self) -> int:
+        """Put the last clear's bars back (those fetched again meanwhile win); the bars back."""
+        with self._connect() as conn:
+            if not self._cleared(conn):
+                return 0
+            back = conn.execute("INSERT OR IGNORE INTO bars SELECT * FROM cleared_bars").rowcount
+            conn.execute(
+                "INSERT INTO coverage SELECT * FROM cleared_coverage WHERE 1"
+                " ON CONFLICT(symbol, interval) DO UPDATE SET"
+                " start_ts = MIN(start_ts, excluded.start_ts),"
+                " end_ts = MAX(end_ts, excluded.end_ts)"
+            )
+            for drop in _DROP_CLEARED:
+                conn.execute(drop)
+        return back
+
+    def can_undo(self) -> bool:
+        with self._connect() as conn:
+            return self._cleared(conn)
+
+    @staticmethod
+    def _cleared(conn: sqlite3.Connection) -> bool:
+        return (
+            conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'cleared_bars'"
+            ).fetchone()
+            is not None
+        )

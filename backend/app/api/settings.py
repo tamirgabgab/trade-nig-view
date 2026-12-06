@@ -6,11 +6,14 @@ from __future__ import annotations
 
 from contextlib import suppress
 from http import HTTPStatus
+from pathlib import Path
 from typing import Annotated, Any, cast
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 
 from app import display
+from app.config import Settings
+from app.config import get_settings as get_env
 from app.errors import ChartLabError
 from app.models.settings import SCHEMA_VERSION, AppSettings, SettingsDocument, SettingsUpdate
 from app.settings_live import NAME, read_settings
@@ -30,6 +33,33 @@ class SettingsNotFoundError(ChartLabError):
     code = "settings_not_found"
 
 
+class BackupFolderError(ChartLabError):
+    """Settings > Storage's second folder cannot take the backups (DEF5)."""
+
+    status = HTTPStatus.UNPROCESSABLE_ENTITY
+    code = "backup_folder"
+
+
+def check_backup_dir(chosen: str | None, data_dir: Path) -> None:
+    """A second folder must be absolute, exist, take a file, and lie outside the data folder
+    (a copy beside the first one would go with it)."""
+    if chosen is None:
+        return
+    folder = Path(chosen)
+    if not folder.is_absolute():
+        raise BackupFolderError(f"The second folder must be a full path: {chosen}")
+    if not folder.is_dir():
+        raise BackupFolderError(f"No such folder: {chosen}")
+    if folder.resolve().is_relative_to(data_dir.resolve()):
+        raise BackupFolderError("The second folder must be outside the data folder")
+    probe = folder / ".chartlab-write-test"
+    try:
+        probe.write_bytes(b"")
+        probe.unlink()
+    except OSError as exc:
+        raise BackupFolderError(f"The folder cannot be written to: {chosen}") from exc
+
+
 def get_settings_store(request: Request) -> DocumentStore:
     return cast("DocumentStore", request.app.state.settings_store)
 
@@ -40,11 +70,21 @@ def get_settings(store: Annotated[DocumentStore, Depends(get_settings_store)]) -
     return read_settings(store)
 
 
-@router.put("/settings", response_model=SettingsDocument, responses=_CONFLICT)
+@router.put(
+    "/settings",
+    response_model=SettingsDocument,
+    responses={**_CONFLICT, 422: {"description": "The second backup folder cannot be used"}},
+)
 def put_settings(
-    body: SettingsUpdate, store: Annotated[DocumentStore, Depends(get_settings_store)]
+    body: SettingsUpdate,
+    store: Annotated[DocumentStore, Depends(get_settings_store)],
+    env: Annotated[Settings, Depends(get_env)],
 ) -> SettingsDocument:
-    """Save the whole document on top of ``revision`` (0 the first time); a stale one is a 409."""
+    """Save the whole document on top of ``revision`` (0 the first time); a stale one is a 409, a
+    second backup folder that cannot take the backups a 422."""
+    chosen = body.settings.storage.backup_dir
+    if chosen != read_settings(store).settings.storage.backup_dir:  # a drive unplugged later
+        check_backup_dir(chosen, env.chartlab_data_dir)  # does not block every other change
     document: Document = {"schema_version": SCHEMA_VERSION, **body.settings.model_dump(mode="json")}
     revision, updated_at = store.put(NAME, body.revision, document)
     display.use_settings(body.settings)  # the backend's text follows at once (DEF1)

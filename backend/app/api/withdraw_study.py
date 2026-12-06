@@ -21,7 +21,7 @@ import numpy as np
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from app.api.deps import MEMORY, get_bar_service, get_macro_service, get_universe
+from app.api.deps import get_bar_service, get_macro_service, get_memory, get_universe
 from app.api.planner import InvalidPlanError, inflation_spec, official_rate_note
 from app.api.scenario import EARLIEST_START, month_shifts
 from app.api.withdraw import (
@@ -501,7 +501,11 @@ def model_of(body: WithdrawSimulateRequest, account: Account) -> MarketOut | Non
 
 
 def _simulate(
-    body: WithdrawSimulateRequest, service: BarService, macro: Macro, universe: Universe
+    body: WithdrawSimulateRequest,
+    service: BarService,
+    macro: Macro,
+    universe: Universe,
+    memory: float,
 ) -> WithdrawManyResponse:
     check(body)
     body, pooled, anchor = _pooled(body, service, macro, universe)
@@ -515,10 +519,10 @@ def _simulate(
     mix = account.mix or []
     # The worlds' arrays: about 400 bytes a world-month and 50 more an asset (tracemalloc, V4-2).
     need = body.runs * (body.months + 1) * (400 + 50 * max(len(mix), 1))
-    if need > MEMORY:
+    if need > memory:
         raise PlanError(
             f"{body.runs:,} worlds of {body.months} months on {max(len(mix), 1)} asset(s) need "
-            f"about {need / 1e9:.2g} GB of memory, {MEMORY / 1e9:g} GB at most: fewer worlds, "
+            f"about {need / 1e9:.2g} GB of memory, {memory / 1e9:g} GB at most: fewer worlds, "
             "years or assets"
         )
     model = model_of(body, account)
@@ -621,9 +625,10 @@ def withdraw_simulate(
     service: Annotated[BarService, Depends(get_bar_service)],
     macro: Annotated[MacroService, Depends(get_macro_service)],
     universe: Annotated[Universe, Depends(get_universe)],
+    memory: Annotated[float, Depends(get_memory)],
 ) -> WithdrawManyResponse:
     """A withdrawal plan on simulated worlds."""
     try:
-        return _simulate(body, service, MacroMemo(macro), universe)
+        return _simulate(body, service, MacroMemo(macro), universe, memory)
     except PlanError as exc:
         raise InvalidPlanError(str(exc)) from exc

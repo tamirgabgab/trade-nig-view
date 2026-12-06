@@ -375,3 +375,29 @@ def test_no_stale_warning_before_the_threads_first_look_and_it_survives_a_failed
 def test_summary_reads_a_path_with_a_hash_and_a_space(tmp_path: Path) -> None:
     path = _db(tmp_path / "a #b c" / "app.db", rows=1)
     assert bk.summary(path) == "1 strategies"
+
+
+def test_settings_policy_sets_the_hour_the_tiers_the_bars_and_the_folder(tmp_path: Path) -> None:
+    """DEF5 (ADR 0128): Settings > Storage, read before each pass."""
+    data, second = tmp_path / "data", tmp_path / "usb"
+    _db(data / "app.db")
+    _db(data / "bars.db")
+    policy = bk.Policy(hour=21, tiers=(2, 0, 0), bars_every=None, mirror=second)
+    nine, ten_pm = (datetime(2026, 12, 3, h, 0).astimezone() for h in (9, 22))
+    service = BackupService(data, None, clock=lambda: ten_pm, thread=False, policy=lambda: policy)
+    assert service.due(nine) == []  # before the hour; bars never
+    assert service.due(ten_pm) == ["app"]
+    for day in range(1, 5):
+        _touch(data / "backups", "app", ten_pm - timedelta(days=day))
+    service.run("app")
+    assert service.due(ten_pm) == []  # once a local day
+    assert list(second.glob("app-*.db"))  # the second folder from Settings
+    assert len([b for b in bk.backups(data / "backups") if b.kind == "app"]) == 2  # two days
+    assert service.mirror_dir == second
+
+
+def test_the_default_policy_is_the_backups_before_def5() -> None:
+    policy = bk.Policy()
+    assert (policy.hour, policy.tiers, policy.bars_every, policy.bars_keep) == (
+        None, bk.TIERS, bk.BARS_EVERY, bk.BARS_KEEP,
+    )  # fmt: skip
