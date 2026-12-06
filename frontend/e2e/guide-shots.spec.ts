@@ -88,6 +88,9 @@ test('the chart', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings'));
+  // Settings › Appearance with the interface's look (DEF3).
+  await page.getByRole('tab', { name: 'Appearance' }).click();
+  await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-appearance'));
   // Settings › Numbers with its preview (DEF1).
   await page.getByRole('tab', { name: 'Numbers' }).click();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-numbers'));
