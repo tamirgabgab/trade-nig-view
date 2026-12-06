@@ -1,0 +1,131 @@
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { useMyDefaults } from '../store/myDefaultsStore.ts';
+import { appDefaults, resetSettingsSync } from '../store/settingsSync.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
+import { useThemeStore } from '../store/themeStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
+import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
+import { SettingsDialog } from './SettingsDialog.tsx';
+
+const RISK = { position: 5000, side: 'short', level: 0.95 } as const;
+
+beforeEach(() => {
+  localStorage.clear();
+  resetSettingsSync();
+  useSettingsStore.setState(useSettingsStore.getInitialState());
+  useThemeStore.setState(useThemeStore.getInitialState());
+  useMyDefaults.setState(useMyDefaults.getInitialState());
+  useUiStore.setState({ modal: 'settings', toast: null });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('SettingsDialog (DEF0)', () => {
+  it('lists the sections down the side, ↓ moves between them', async () => {
+    renderWithQuery(<SettingsDialog />);
+    const list = screen.getByRole('tablist', { name: 'Settings sections' });
+    expect(list).toHaveAttribute('aria-orientation', 'vertical');
+    const appearance = screen.getByRole('tab', { name: 'Appearance' });
+    expect(appearance).toHaveAttribute('aria-selected', 'true');
+    appearance.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('tab', { name: 'Chart' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByLabelText('Time zone')).toBeInTheDocument();
+  });
+
+  it('search finds a setting and opens its section', async () => {
+    renderWithQuery(<SettingsDialog />);
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search settings' }), 'zone');
+    await userEvent.click(screen.getByRole('button', { name: 'Time zone · Chart' }));
+    expect(screen.getByRole('tab', { name: 'Chart' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('searchbox')).toHaveValue('');
+    await userEvent.type(screen.getByRole('searchbox'), 'qwerty');
+    expect(screen.getByText('No setting matches “qwerty”.')).toBeInTheDocument();
+  });
+
+  it('Reset section and Reset all put the app’s defaults back, with Undo; my defaults stay', () => {
+    useThemeStore.getState().setTheme('paper');
+    useSettingsStore.getState().set({ volume: false });
+    useMyDefaults.getState().save('risk', RISK);
+    renderWithQuery(<SettingsDialog />);
+    fireEvent.click(screen.getByRole('button', { name: 'Reset section' }));
+    expect(useThemeStore.getState().theme).toBe('dark');
+    expect(useSettingsStore.getState().volume).toBe(false); // Chart: another section
+    useUiStore.getState().toast?.action?.run();
+    expect(useThemeStore.getState().theme).toBe('paper');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset all' }));
+    expect(useThemeStore.getState().theme).toBe('dark');
+    expect(useSettingsStore.getState().volume).toBe(true);
+    expect(useMyDefaults.getState().risk).toEqual(RISK);
+  });
+
+  it('My defaults lists what was saved, edits it and deletes it with Undo', () => {
+    renderWithQuery(<SettingsDialog />);
+    fireEvent.click(screen.getByRole('tab', { name: 'My defaults' }));
+    expect(screen.getByText(/Nothing saved yet/)).toBeInTheDocument();
+    act(() => {
+      useMyDefaults.getState().save('risk', RISK);
+    });
+    fireEvent.change(screen.getByLabelText('Confidence'), { target: { value: '0.99' } });
+    expect(useMyDefaults.getState().risk).toEqual({ ...RISK, level: 0.99 });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete my default: Risk tab' }));
+    expect(useMyDefaults.getState().risk).toBeNull();
+    act(() => {
+      useUiStore.getState().toast?.action?.run();
+    });
+    expect(useMyDefaults.getState().risk).toEqual({ ...RISK, level: 0.99 });
+  });
+
+  it('exports the document as JSON', async () => {
+    let saved: Blob | null = null;
+    vi.stubGlobal('URL', {
+      ...URL,
+      createObjectURL: (blob: Blob) => {
+        saved = blob;
+        return 'blob:x';
+      },
+      revokeObjectURL: () => undefined,
+    });
+    useThemeStore.getState().setTheme('midnight');
+    renderWithQuery(<SettingsDialog />);
+    fireEvent.click(screen.getByRole('button', { name: 'Export…' }));
+    expect(saved).not.toBeNull();
+    const file = JSON.parse(await (saved as unknown as Blob).text()) as {
+      app: string;
+      settings: { appearance: { theme: string } };
+    };
+    expect(file.app).toBe('ChartLab settings');
+    expect(file.settings.appearance.theme).toBe('midnight');
+  });
+
+  it('imports a file, and says why one is refused', async () => {
+    stubApi({
+      '/api/settings': (_url, init) => {
+        const body =
+          init?.method === 'PUT'
+            ? (JSON.parse(init.body as string) as { settings: unknown })
+            : { settings: appDefaults() };
+        return jsonResponse({ revision: 1, settings: body.settings });
+      },
+    });
+    renderWithQuery(<SettingsDialog />);
+    const input = screen.getByLabelText('Import settings from a file');
+    const doc = appDefaults();
+    doc.appearance.theme = 'amber';
+    const good = new File([JSON.stringify({ settings: doc })], 's.json', {
+      type: 'application/json',
+    });
+    await userEvent.upload(input, good);
+    await waitFor(() => {
+      expect(useThemeStore.getState().theme).toBe('amber');
+    });
+    expect(useUiStore.getState().toast?.message).toBe('Settings imported.');
+    await userEvent.upload(input, new File(['nope'], 'bad.json', { type: 'application/json' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('not a settings file');
+  });
+});

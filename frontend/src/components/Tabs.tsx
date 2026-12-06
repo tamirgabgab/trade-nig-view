@@ -5,7 +5,8 @@ import styles from './Tabs.module.css';
 /**
  * A tab strip (UX9, WAI-ARIA tabs with automatic activation): one Tab stop, on the selected tab;
  * ←/→ select the previous or next tab (wrapping), Home/End the first and last. Each tab controls
- * the one panel `tabPanel(id, value)` describes (or, with `perTab`, each tab's own).
+ * the one panel `tabPanel(id, value)` describes (or, with `perTab`, each tab's own). A vertical
+ * list (Settings' sections) takes ↑/↓ instead of ←/→.
  */
 export function Tabs<T extends string>({
   id,
@@ -16,6 +17,7 @@ export function Tabs<T extends string>({
   perTab = false,
   className = styles.tabs,
   tabClassName = styles.tab,
+  vertical = false,
 }: {
   /** Prefix of the tabs' and the panel's ids. */
   id: string;
@@ -27,11 +29,13 @@ export function Tabs<T extends string>({
   perTab?: boolean;
   className?: string | undefined;
   tabClassName?: string | undefined;
+  vertical?: boolean;
 }) {
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const at = tabs.findIndex(([each]) => each === value);
     const n = tabs.length;
-    const to = { ArrowRight: (at + 1) % n, ArrowLeft: (at + n - 1) % n, Home: 0, End: n - 1 }[
+    const [next_, previous] = vertical ? ['ArrowDown', 'ArrowUp'] : ['ArrowRight', 'ArrowLeft'];
+    const to = { [next_]: (at + 1) % n, [previous]: (at + n - 1) % n, Home: 0, End: n - 1 }[
       event.key
     ];
     const next = to === undefined ? undefined : tabs[to];
@@ -41,7 +45,13 @@ export function Tabs<T extends string>({
     event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[to]?.focus();
   };
   return (
-    <div className={className} role="tablist" aria-label={label} onKeyDown={onKeyDown}>
+    <div
+      className={className}
+      role="tablist"
+      aria-label={label}
+      aria-orientation={vertical ? 'vertical' : undefined}
+      onKeyDown={onKeyDown}
+    >
       {tabs.map(([tab, name]) => (
         <button
           key={tab}

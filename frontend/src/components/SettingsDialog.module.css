@@ -1,5 +1,98 @@
+/* Full height (DEF0): the sections in a list beside the open one. */
 div.dialog {
-  width: min(460px, calc(100vw - 32px));
+  width: min(720px, calc(100vw - 32px));
+  height: 80vh;
+  max-height: 80vh;
+}
+
+.search {
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.search input {
+  width: 100%;
+}
+
+.layout {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 150px 1fr;
+  min-height: 0;
+}
+
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2);
+  border-right: 1px solid var(--color-border);
+}
+
+.section {
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.section:hover {
+  color: var(--color-text);
+}
+
+.section[aria-selected='true'] {
+  background: var(--color-accent-soft);
+  color: var(--color-text-strong);
+}
+
+.section:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+/* A phone: the sections in a row above. */
+@media (width < 600px) {
+  .layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  .sections {
+    flex-flow: row wrap;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+}
+
+.resetSection {
+  margin-top: var(--space-3);
+}
+
+.results {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.footer > [role='alert'] {
+  flex-basis: 100%;
+  margin: 0;
 }
 
 /* Appearance. */
@@ -126,6 +219,7 @@ div.dialog {
 }
 
 .body {
+  overflow-y: auto;
   padding: var(--space-3) var(--space-4) var(--space-4);
 }
 

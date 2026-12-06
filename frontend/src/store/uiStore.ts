@@ -138,9 +138,6 @@ export interface UiState {
   setPageTab: (view: View, tab: string) => void;
   /** Go to a page on a tab (UX6: a run's Show, an error's field). */
   openPage: (view: View, tab: string) => void;
-  /** The tab Settings opens on next (a backfill's Show: Data). */
-  settingsTab: { seq: number; tab: string } | null;
-  openSettingsOn: (tab: string) => void;
   /** The sector Sectors › Returns opens and scrolls to (UX6), consumed once shown. */
   sectorFocus: string | null;
   openSector: (sector: string) => void;
@@ -291,14 +288,6 @@ export const useUiStore = create<UiState>()(
       },
       openPage: (view, tab) => {
         set((s) => ({ pageTabs: { ...s.pageTabs, [view]: tab }, view, learnFor: null }));
-      },
-      settingsTab: null,
-      openSettingsOn: (tab) => {
-        set((s) => ({
-          goSeq: s.goSeq + 1,
-          settingsTab: { seq: s.goSeq + 1, tab },
-          modal: 'settings',
-        }));
       },
       sectorFocus: null,
       openSector: (sector) => {

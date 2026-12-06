@@ -1,162 +1,248 @@
 import { useState } from 'react';
 
-import { readChartTheme } from '../chart/theme.ts';
-import { TIME_ZONES, useSettingsStore, type TimeZoneSetting } from '../store/settingsStore.ts';
+import type { AppSettings } from '../api/settings.ts';
+import {
+  appDefaults,
+  currentDocument,
+  importSettings,
+  setDocument,
+} from '../store/settingsSync.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { AboutSettings } from './AboutSettings.tsx';
 import { AppearanceSettings } from './AppearanceSettings.tsx';
+import { Button } from './Button.tsx';
+import { ChartSettings } from './ChartSettings.tsx';
 import { DataSettings } from './DataSettings.tsx';
 import panel from './IndicatorSettingsPanel.module.css';
 import { ModalShell } from './ModalShell.tsx';
+import { MyDefaultsSettings } from './MyDefaultsSettings.tsx';
+import styles from './SettingsDialog.module.css';
 import { tabPanel } from './tabPanel.ts';
 import { Tabs } from './Tabs.tsx';
-import styles from './SettingsDialog.module.css';
 import { usePresence } from './usePresence.ts';
-import { Button } from './Button.tsx';
 
-const zoneLabel = (zone: TimeZoneSetting) =>
-  zone === 'exchange' ? 'Exchange (the symbol’s own)' : zone.replace('_', ' ');
-
-const TABS = [
-  ['chart', 'Chart'],
+const SECTIONS = [
   ['appearance', 'Appearance'],
-  ['data', 'Data'],
+  ['chart', 'Chart'],
+  ['mine', 'My defaults'],
+  ['storage', 'Storage'],
   ['about', 'About'],
 ] as const;
+type Section = (typeof SECTIONS)[number][0];
 
-/** Settings (the gear), live: Chart (time zone, candle colours, last-price line, volume),
- *  Appearance (theme, accent, text size, chart background), Data (the backups, M0) and About (the
- *  chart library's attribution, ADR 0101). */
+const ANCHORS: Record<Section, string> = {
+  appearance: 'appearance',
+  chart: 'chart',
+  mine: 'my-defaults',
+  storage: 'storage',
+  about: 'about',
+};
+
+/** What Search finds: each setting's name and its section (shortcut: a fixed list, kept by hand
+ *  with the sections; a later round may build it from the controls). */
+const INDEX: readonly (readonly [string, Section])[] = [
+  ['Theme', 'appearance'],
+  ['Accent', 'appearance'],
+  ['Text size', 'appearance'],
+  ['Chart background', 'appearance'],
+  ['Background image', 'appearance'],
+  ['Symbol watermark', 'appearance'],
+  ['Market pulse', 'appearance'],
+  ['Watchlist heatmap', 'appearance'],
+  ['Time zone', 'chart'],
+  ['Candle colors', 'chart'],
+  ['Last price line', 'chart'],
+  ['Volume', 'chart'],
+  ['Quiet volume', 'chart'],
+  ['Risk tab defaults', 'mine'],
+  ['Backups', 'storage'],
+  ['Back up now', 'storage'],
+  ['Chart library attribution', 'about'],
+];
+
+/** The sections Reset section and Reset all put back (my defaults keep their own Delete). */
+const RESETTABLE = ['appearance', 'chart'] as const;
+
+function download(settings: AppSettings) {
+  const file = { app: 'ChartLab settings', schema_version: 1, settings };
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }),
+  );
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'chartlab-settings.json';
+  // In the page for the click, and the URL kept until the browser has taken it (as CsvButton).
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 1000);
+}
+
+/**
+ * Settings (the gear, DEF0, ADR 0119): the sections in a list, a search over every setting,
+ * Reset section and Reset all (with Undo), and the settings exported to or imported from a JSON
+ * file. Every change applies at once and is saved to `app.db` (`settingsSync`).
+ */
 export function SettingsDialog() {
   const open = useUiStore((s) => s.modal === 'settings');
   const closeModal = useUiStore((s) => s.closeModal);
-  const settings = useSettingsStore();
-  const [tab, setTab] = useState<(typeof TABS)[number][0]>('chart');
-  // Opened on a tab (a backfill's Show, UX6).
-  const wanted = useUiStore((s) => s.settingsTab);
-  const [took, setTook] = useState(0);
-  if (wanted !== null && wanted.seq !== took) {
-    setTook(wanted.seq);
-    const id = TABS.find(([each]) => each === wanted.tab)?.[0];
-    if (id !== undefined) setTab(id);
-  }
+  const showToast = useUiStore((s) => s.showToast);
+  const [section, setSection] = useState<Section>('appearance');
+  const [query, setQuery] = useState('');
+  const [importError, setImportError] = useState<string | null>(null);
   const { shown, attrs, key } = usePresence(open ? true : null);
   if (shown === null) return null;
-  const theme = readChartTheme();
+
+  const found = INDEX.filter(([name]) => name.toLowerCase().includes(query.trim().toLowerCase()));
+  const names = Object.fromEntries(SECTIONS);
+  const reset = (parts: readonly (typeof RESETTABLE)[number][], message: string) => {
+    const before = currentDocument();
+    const defaults = appDefaults();
+    const next = { ...before };
+    for (const part of parts) Object.assign(next, { [part]: defaults[part] });
+    setDocument(next);
+    showToast(message, () => {
+      setDocument(before);
+    });
+  };
 
   return (
     <ModalShell
       key={key}
       title="Settings"
       attrs={attrs}
-      guide={
-        tab === 'data'
-          ? 'guide-data#backups'
-          : tab === 'about'
-            ? 'guide-chart#about'
-            : 'guide-chart#chart-settings'
-      }
+      guide={`guide-settings#${ANCHORS[section]}`}
       className={styles.dialog}
       onClose={() => {
         closeModal('settings');
       }}
     >
-      <Tabs id="settings" label="Settings sections" tabs={TABS} value={tab} onChange={setTab} />
-      <div className={styles.body} {...tabPanel('settings', tab)}>
-        {tab === 'appearance' ? (
-          <AppearanceSettings />
-        ) : tab === 'data' ? (
-          <DataSettings />
-        ) : tab === 'about' ? (
-          <AboutSettings />
-        ) : (
-          <>
-            <div className={`${panel.field} ${styles.wide}`}>
-              <label htmlFor="settings-zone" className={panel.label}>
-                Time zone
-              </label>
-              <select
-                id="settings-zone"
-                className={panel.control}
-                value={settings.timeZone}
-                onChange={(event) => {
-                  const zone = TIME_ZONES.find((z) => z === event.target.value);
-                  if (zone !== undefined) settings.set({ timeZone: zone });
-                }}
-              >
-                {TIME_ZONES.map((zone) => (
-                  <option key={zone} value={zone}>
-                    {zoneLabel(zone)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className={styles.colors}>
-              <span className={panel.label}>Candles</span>
-              <label className={styles.color}>
-                <input
-                  type="color"
-                  className={panel.color}
-                  value={(settings.upColor ?? theme.up).toLowerCase()}
-                  onChange={(event) => {
-                    settings.set({ upColor: event.target.value });
-                  }}
-                />
-                Up
-              </label>
-              <label className={styles.color}>
-                <input
-                  type="color"
-                  className={panel.color}
-                  value={(settings.downColor ?? theme.down).toLowerCase()}
-                  onChange={(event) => {
-                    settings.set({ downColor: event.target.value });
-                  }}
-                />
-                Down
-              </label>
+      <div className={styles.search}>
+        <input
+          type="search"
+          className={panel.control}
+          aria-label="Search settings"
+          placeholder="Search settings"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+          }}
+        />
+      </div>
+      <div className={styles.layout}>
+        <Tabs
+          id="settings"
+          label="Settings sections"
+          tabs={SECTIONS}
+          value={section}
+          onChange={(next) => {
+            setSection(next);
+            setQuery('');
+          }}
+          vertical
+          className={styles.sections}
+          tabClassName={styles.section}
+        />
+        {query.trim() === '' ? (
+          <div className={styles.body} {...tabPanel('settings', section)}>
+            {section === 'appearance' ? (
+              <AppearanceSettings />
+            ) : section === 'chart' ? (
+              <ChartSettings />
+            ) : section === 'mine' ? (
+              <MyDefaultsSettings />
+            ) : section === 'storage' ? (
+              <DataSettings />
+            ) : (
+              <AboutSettings />
+            )}
+            {(section === 'appearance' || section === 'chart') && (
               <Button
-                disabled={settings.upColor === null && settings.downColor === null}
+                className={styles.resetSection}
                 onClick={() => {
-                  settings.set({ upColor: null, downColor: null });
+                  reset([section], `${names[section] ?? ''} is back to the app’s defaults.`);
                 }}
               >
-                Reset colors
+                Reset section
               </Button>
-            </div>
-            <label className={panel.check}>
-              <input
-                type="checkbox"
-                checked={settings.lastPriceLine}
-                onChange={(event) => {
-                  settings.set({ lastPriceLine: event.target.checked });
-                }}
-              />
-              Last price line
-            </label>
-            <label className={panel.check}>
-              <input
-                type="checkbox"
-                checked={settings.volume}
-                onChange={(event) => {
-                  settings.set({ volume: event.target.checked });
-                }}
-              />
-              Volume
-            </label>
-            <label className={panel.check}>
-              <input
-                type="checkbox"
-                checked={settings.quietVolume}
-                disabled={!settings.volume}
-                onChange={(event) => {
-                  settings.set({ quietVolume: event.target.checked });
-                }}
-              />
-              Quiet volume (lower and fainter)
-            </label>
-          </>
+            )}
+          </div>
+        ) : (
+          <div className={styles.body} role="region" aria-label="Search results">
+            {found.length === 0 ? (
+              <p className={styles.hint}>No setting matches “{query.trim()}”.</p>
+            ) : (
+              <ul className={styles.results}>
+                {found.map(([name, at]) => (
+                  <li key={name}>
+                    <Button
+                      variant="ghost"
+                      onClick={() => {
+                        setSection(at);
+                        setQuery('');
+                      }}
+                    >
+                      {name} · {names[at]}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         )}
+      </div>
+      <div className={styles.footer}>
+        {importError !== null && (
+          <p className={panel.error} role="alert">
+            {importError}
+          </p>
+        )}
+        <Button
+          onClick={() => {
+            reset(RESETTABLE, 'Every setting is back to the app’s defaults.');
+          }}
+        >
+          Reset all
+        </Button>
+        <Button
+          onClick={() => {
+            download(currentDocument());
+          }}
+        >
+          Export…
+        </Button>
+        <label className={panel.secondary}>
+          Import…
+          <input
+            type="file"
+            accept="application/json,.json"
+            className="visually-hidden"
+            aria-label="Import settings from a file"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (file === undefined) return;
+              setImportError(null);
+              file
+                .text()
+                .then((text) => importSettings(JSON.parse(text) as unknown))
+                .then(
+                  () => {
+                    showToast('Settings imported.');
+                  },
+                  (error: unknown) => {
+                    setImportError(
+                      error instanceof SyntaxError
+                        ? 'That file is not a settings file (not JSON).'
+                        : `Could not import: ${error instanceof Error ? error.message : String(error)}`,
+                    );
+                  },
+                );
+            }}
+          />
+        </label>
       </div>
     </ModalShell>
   );
