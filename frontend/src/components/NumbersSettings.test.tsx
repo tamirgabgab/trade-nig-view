@@ -23,7 +23,7 @@ function open() {
 function row(name: string): string[] {
   const header = screen.getByRole('rowheader', { name });
   const cells = within(header.closest('tr') as HTMLElement).getAllByRole('cell');
-  return cells.map((c) => c.textContent ?? '');
+  return cells.map((c) => c.textContent);
 }
 
 describe('Settings › Numbers (DEF1)', () => {
