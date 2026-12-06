@@ -4699,3 +4699,56 @@
 - **‏CI אדום על `a74c6ad`, תוקן:** ‏`test_reviews` נכשל פעם אחת מתוך שתי ריצות. שתי ביקורות באותה שנייה מוינו לפי הסיומת האקראית של השם (‏AG7, מלפני הסבב). עכשיו הן ממוינות לפי `since` כשהזמן שווה, ויש טסט שנכשל בלי התיקון.
 - **בדיקות:** הסטטוס בסוף הסבב נמצא בסיכום ה-session ובריצת ה-CI.
 - **הבא:** ‏Phase M גמור. ‏UX2 בתור של Phase UX.
+
+### 2026-12-04 — ‏UX2 (יחידות, ולידציה ותוויות) ו-UX3 (רכיבים משותפים ופרופיל אחד), ‏ADR 0103
+- **המסגרת:** שני סבבים ב-session אחד, לבקשת המשתמש. לפני המימוש נשאלו ארבע שאלות, והתשובות נרשמו ב-`docs/UX_PLAN.md` ("Answers"):
+  - ‏Q4: התוויות מעל השדה;
+  - פרופיל אחד משותף לארבעת הבוררים, וטאב Strategy מזין אותו;
+  - רצועה היא radiogroup עם חיצים;
+  - ‏danger מלא רק בחלון אישור.
+- **‏UX2:**
+  - ל-`NumberField`, ל-`PlannerNumber` ול-`NumberInput` יש `unit` מפורש בתוך השדה:
+    - בכל שדות ה-Planner ושדות ה-bps;
+    - שדות הכסף של הגרף במטבע של הסימול (`useChartCurrency`): ‏Backtest Capital, ‏Risk Position, ‏Trade plan Account;
+    - ‏$ ב-Capital של Recommendations וב-New paper agent, ו-₪ ב-Amount.
+  - אין יותר קריאה של היחידה מהתווית.
+  - ולידציה אחת, כמו ב-DateField:
+    - ערך שנדחה נשאר כפי שהוקלד, עם `aria-invalid` והשגיאה מתחת לשדה (`aria-describedby`) עד שמתקנים;
+    - ‏Escape מחזיר את הערך הקודם.
+  - `min` כולל, ו-`above` הוא הגבול הלא-כולל. ה-`min={-1e-9}` הוסרו, והגבולות עצמם לא השתנו.
+  - תוויות מעל השדות (‏inline רק בשורת כלים).
+  - השדות של Agents בעיצוב השדה.
+  - ‏12 שדות `type="number"` גולמיים הפכו ל-`NumberInput` עם `kind`.
+  - ‏Time ו-Month הם `PatternField` (‏HH:MM ו-MM/YYYY, ‏24 שעות).
+- **‏UX3:**
+  - ב-`components/` נוספו `Button`, ‏`SegmentedControl`, ‏`Badge`, ‏`Kpi`, ‏`Notice`, ‏`ClaudeOff` ו-`EmptyState`. לכל אחד יש בדיקות יחידה ו-axe בשתי הערכות (`primitives.test.tsx`, `test/axe.ts`).
+  - כל המסכים עברו לרכיבים האלה:
+    - כפתור ראשי מלא אחד לכל מסך, ו-danger עם מסגרת;
+    - כל רצועת בחירה היא radiogroup (Movers, ‏Returns, ‏Range, ‏Weights, ‏Weighting, ‏Source, ‏Interval);
+    - תגים ו-KPI אחידים.
+  - פרופיל אחד משותף (`store/profileStore.ts`, ‏`chartlab.profile`): ‏`ProfilePicker` בסדר Day → Long-term בטאב Strategy, ב-Leaderboard, ב-Recommendations וב-Reviews.
+  - ‏Claude כבוי: `ClaudeOff` אחד לכל פאנל, עם קישור לסעיף המפתחות במדריך.
+  - מסכים ריקים ב-Agents עם כפתור שעושה את הפעולה:
+    - "Start an account" ו-"Start a portfolio";
+    - "Open the leaderboard";
+    - "Review the … profile".
+- **ניקוי:**
+  - ‏ponytail הוריד מ-`SegmentedControl` את `size`, `name` ו-`disabled`, את ה-tone ‏`accent` מ-`Badge`, ואת `tone` ו-`role` מ-`Notice`.
+  - ‏code-review ‏high על `f0c64f2..HEAD` מצא תשעה ממצאים, וכולם תוקנו:
+    1. פעולות מחוץ לטופס רצו על הערך הישן כשהשדה הראה ערך שנדחה. עכשיו `data-refused` ו-`heldBy`.
+    2. טקסט שנדחה נשאר כשהערך השתנה מבחוץ. עכשיו הוא מתאפס ב-NumberField, ב-PatternField, ב-DateField וב-PlannerNumber.
+    3. החיצים בבורר הפרופיל החליפו מיד ומחקו טיוטה. עכשיו `manual`.
+    4. ריקון של שדה אופציונלי לא ניקה את השגיאה.
+    5. ה-mask הוסיף "/" או ":" גם אחרי חודש או שעה לא תקינים.
+    6. בלי ערך נבחר, החיצים קפצו לא נכון.
+    7. JSDoc במקום הלא נכון.
+    8. `aria-describedby` דרס את זה של הקורא.
+    9. לשדה הערך ב-OperandPicker לא היה שם.
+  - ב-E2E תוקנו גם `aria-label` על div ריק ב-LeaderboardClaude ושני specs.
+  - ‏simplify לא רץ: אחרי ponytail נשארה רק תבנית האיפוס הקצרה (חמש שורות) בשלושה שדות, ו-PlannerNumber שונה ממנה. אין כפילות ששווה hook משותף.
+- **בדיקות:**
+  - ‏vitest של components, ‏planner ו-agents: 904 עברו;
+  - ‏eslint, ‏typecheck ו-prettier נקיים;
+  - ‏E2E של המסכים שהשתנו (‏a11y, ‏agents, ‏markets, ‏sectors, ‏guide-coverage, ‏number-fields, ‏strategy, ‏planner, ‏smoke);
+  - צילומי המדריך צולמו מחדש.
+- **הבא:** ‏UX4 (פורמט מספרים, תאריכים וצבעי P&L).

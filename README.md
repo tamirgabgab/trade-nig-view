@@ -36,10 +36,18 @@ user's machine.
   test walks the app, backtests, planner runs, paper agents and accounts included, and fails when a control has no
   line in the guide.
 
+**Settings and my defaults**
+- One Settings dialog on the gear: its sections in a list (Appearance, Chart, My defaults, Storage, About), a search
+  over every setting, Reset section and Reset all with Undo, and Export/Import of a JSON file. The settings live in
+  `app.db` (in the backup, kept through a cleared browser), with a copy in the browser so the theme never flashes;
+  two windows keep each other's changes.
+- **Save as my default** on a form (the Risk tab first) keeps its values as the ones it opens with; **Reset to app
+  default** forgets them. Settings › My defaults lists, edits and deletes them. The app's own defaults never change.
+
 **Your data, backed up**
 - The backend backs up `app.db` (strategies, layouts, agents, accounts and their journals) once a day and `bars.db`
   once a week, consistent while the app runs and checked before it counts; kept in tiers (7 days, 4 weeks, 12
-  months), with a second copy in a folder of your choice (e.g. OneDrive). Settings › Data shows them and backs up
+  months), with a second copy in a folder of your choice (e.g. OneDrive). Settings › Storage shows them and backs up
   now; `.\scripts\restore.ps1` puts one back and keeps the file it replaces.
 
 **Charting**

@@ -816,8 +816,8 @@ Asked for by the user on 2026-12-04 ([DEF_PLAN.md](DEF_PLAN.md)): one Settings p
 general setting: digits and rounding, dates and currency, the look, chart defaults, data and memory, calculation
 defaults, agents, Claude's models, the Planner. Display settings never move a number; calculation defaults apply to
 new runs only and are recorded in each run.
-- [ ] DEF0 — The frame: `AppSettings` in `app.db` with `/api/settings`, one store, sections, search, reset, export and
-  import; today's four tabs moved in
+- [x] DEF0 — The frame: `AppSettings` in `app.db` with `/api/settings`, one store, sections, search, reset, export and
+  import; today's four tabs moved in; My defaults and Save as my default on the Risk tab (ADR 0119)
 - [ ] DEF1 — Numbers: digits per kind and the rounding mode (`Intl` `roundingMode`), one `format(value, kind)`
 - [ ] DEF2 — Dates, time and currency: date format, 12/24 h, week start, currency sign and home currency
 - [ ] DEF3 — The interface: start-up view, toasts, sounds, notifications, confirmations, density, motion, P&L colours
