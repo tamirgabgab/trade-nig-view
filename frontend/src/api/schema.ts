@@ -13057,10 +13057,6 @@ export interface components {
             r_gross: number;
             /** R Net */
             r_net: number;
-            /** Mae */
-            mae: number;
-            /** Mfe */
-            mfe: number;
         };
         /**
          * SetupGroup
@@ -13293,8 +13289,6 @@ export interface components {
             spread: "charged" | "not_charged" | "off";
             /** Spread Note */
             spread_note: string | null;
-            /** @description The knobs this run used */
-            settings: components["schemas"]["SetupHistorySettings"];
         };
         /**
          * SetupHistorySettings

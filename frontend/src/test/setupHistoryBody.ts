@@ -1,5 +1,4 @@
 import type { SetupGroup, SetupHistory } from '../api/setupHistory.ts';
-import { KNOB_DEFAULTS } from '../components/setupHistoryView.ts';
 
 /** A setup group: 40 firings, 14 targets, 25 stops (1 both), 1 neither. */
 export function group(change: Partial<SetupGroup> = {}): SetupGroup {
@@ -57,8 +56,8 @@ export function setupHistoryBody(change: Partial<SetupHistory> = {}): SetupHisto
       { group: 'losers', mae: [1.0, 1.0, 1.0, 1.1], mfe: [0.1, 0.4, 0.8, 1.2] },
     ],
     firings: [
-      { time: '2025-06-02', outcome: 'target', r_gross: 1.93, r_net: 1.89, mae: 0.4, mfe: 1.93 },
-      { time: '2025-07-14', outcome: 'stop', r_gross: -1, r_net: -1.03, mae: 1, mfe: 0.6 },
+      { time: '2025-06-02', outcome: 'target', r_gross: 1.93, r_net: 1.89 },
+      { time: '2025-07-14', outcome: 'stop', r_gross: -1, r_net: -1.03 },
     ],
     skipped: 2,
     open: 0,
@@ -66,7 +65,6 @@ export function setupHistoryBody(change: Partial<SetupHistory> = {}): SetupHisto
     confidence: 0.983,
     spread: 'not_charged',
     spread_note: 'daily bars pay no spread (their fills are the auctions)',
-    settings: KNOB_DEFAULTS,
     ...change,
   };
 }

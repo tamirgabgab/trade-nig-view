@@ -30649,14 +30649,6 @@
           "r_net": {
             "type": "number",
             "title": "R Net"
-          },
-          "mae": {
-            "type": "number",
-            "title": "Mae"
-          },
-          "mfe": {
-            "type": "number",
-            "title": "Mfe"
           }
         },
         "type": "object",
@@ -30664,9 +30656,7 @@
           "time",
           "outcome",
           "r_gross",
-          "r_net",
-          "mae",
-          "mfe"
+          "r_net"
         ],
         "title": "SetupFiring"
       },
@@ -31170,10 +31160,6 @@
               }
             ],
             "title": "Spread Note"
-          },
-          "settings": {
-            "$ref": "#/components/schemas/SetupHistorySettings",
-            "description": "The knobs this run used"
           }
         },
         "type": "object",
@@ -31200,8 +31186,7 @@
           "trials",
           "confidence",
           "spread",
-          "spread_note",
-          "settings"
+          "spread_note"
         ],
         "title": "SetupHistoryResponse"
       },

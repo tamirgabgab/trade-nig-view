@@ -114,12 +114,8 @@ def orb_firings(frame: BarFrame, minutes: int, side: Side) -> Bools:
     beyond = (
         frame.close > rng["high"] if side == "long" else frame.close < rng["low"]
     )  # NaN compares False
-    seen: set[int] = set()
-    for i in np.flatnonzero(beyond).tolist():
-        s = int(frame.session[i])
-        if s not in seen:
-            seen.add(s)
-            out[i] = True
+    hits = np.flatnonzero(beyond)
+    out[hits[np.unique(frame.session[hits], return_index=True)[1]]] = True  # each session's first
     return out
 
 

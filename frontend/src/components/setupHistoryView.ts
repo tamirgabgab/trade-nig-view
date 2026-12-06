@@ -44,7 +44,6 @@ export const SETUPS = [
   ['level', 'Close crosses a level'],
   ['strategy', 'A strategy’s entries'],
 ] as const;
-export type SetupKind = (typeof SETUPS)[number][0];
 
 export const SPREADS = [
   ['paid', 'Paid (trades)'],

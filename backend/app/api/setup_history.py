@@ -132,8 +132,6 @@ class SetupFiring(BaseModel):
     outcome: Outcome
     r_gross: float
     r_net: float
-    mae: float
-    mfe: float
 
 
 class SetupHistoryResponse(BaseModel):
@@ -160,7 +158,6 @@ class SetupHistoryResponse(BaseModel):
     confidence: float = Field(description="The interval's confidence per test after Sidak")
     spread: Literal["charged", "not_charged", "off"]
     spread_note: str | None
-    settings: SetupHistorySettings = Field(description="The knobs this run used")
 
 
 def _num(x: float) -> float | None:
@@ -371,18 +368,8 @@ def post_setup_history(
                 outcome=outcome[int(code)],
                 r_gross=float(g),
                 r_net=float(n),
-                mae=float(a),
-                mfe=float(b),
             )
-            for t, code, g, n, a, b in zip(
-                times,
-                shown.code,
-                shown.r_gross,
-                shown.r_net,
-                shown.mae,
-                shown.mfe,
-                strict=True,
-            )
+            for t, code, g, n in zip(times, shown.code, shown.r_gross, shown.r_net, strict=True)
         ],
         skipped=result.skipped,
         open=result.open,
@@ -390,7 +377,6 @@ def post_setup_history(
         confidence=cfg.confidence ** (1 / m),
         spread=spread,
         spread_note=note,
-        settings=cfg,
     )
 
 

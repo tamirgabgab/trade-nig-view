@@ -51,7 +51,6 @@ def test_a_level_setup_against_every_bar(e2e_client: TestClient) -> None:
     assert [e["group"] for e in body["excursions"]] == ["all", "winners", "losers"]
     assert len(body["firings"]) == min(mine["n"], 20)
     assert body["spread"] == "not_charged"  # daily bars pay no spread
-    assert body["settings"]["confidence"] == 0.95
     assert body["trials"] == 1
 
 
