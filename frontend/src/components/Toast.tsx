@@ -1,18 +1,25 @@
+import { X } from 'lucide-react';
 import { useEffect } from 'react';
 
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import styles from './Toast.module.css';
 import { usePresence } from './usePresence.ts';
 
-/** A toast stays this long unless dismissed or undone. */
-const TOAST_MS = 5000;
+/** A toast with Undo or Show stays at least this long, whatever Settings › General says. */
+const ACTION_MS = 5000;
 
 /** Bottom-centre notice, with Undo when the action can be undone (removing an indicator), or
- * Show when a long run is done elsewhere (UX6). */
+ * Show when a long run is done elsewhere (UX6). It stays Settings › General's time (DEF3), or
+ * until closed with its × button. */
 export function Toast() {
   const toast = useUiStore((s) => s.toast);
   const dismiss = useUiStore((s) => s.dismissToast);
+  const seconds = useSettingsStore((s) => s.general.toastSeconds);
   const { shown, attrs } = usePresence(toast);
+  const ms = (t: typeof toast) =>
+    seconds === null ? null : Math.max(seconds * 1000, t?.action ? ACTION_MS : 0);
+  const stay = ms(toast);
 
   // In a hidden tab the toast waits: it counts as shown, and its time runs, once the tab is seen.
   useEffect(() => {
@@ -21,7 +28,7 @@ export function Toast() {
     const start = () => {
       if (document.hidden || timer !== undefined) return;
       toast.shown?.();
-      timer = window.setTimeout(dismiss, TOAST_MS);
+      if (stay !== null) timer = window.setTimeout(dismiss, stay);
     };
     start();
     document.addEventListener('visibilitychange', start);
@@ -29,7 +36,7 @@ export function Toast() {
       document.removeEventListener('visibilitychange', start);
       window.clearTimeout(timer);
     };
-  }, [toast, dismiss]);
+  }, [toast, dismiss, stay]);
 
   if (shown === null) return null;
   return (
@@ -47,11 +54,17 @@ export function Toast() {
           {shown.action.label}
         </button>
       )}
-      <span
-        className={styles.timer}
-        style={{ animationDuration: `${String(TOAST_MS)}ms` }}
-        aria-hidden="true"
-      />
+      {ms(shown) === null ? (
+        <button type="button" className={styles.close} aria-label="Close" onClick={dismiss}>
+          <X size={14} />
+        </button>
+      ) : (
+        <span
+          className={styles.timer}
+          style={{ animationDuration: `${String(ms(shown))}ms` }}
+          aria-hidden="true"
+        />
+      )}
     </div>
   );
 }

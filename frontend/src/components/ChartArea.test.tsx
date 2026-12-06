@@ -58,7 +58,7 @@ beforeEach(() => {
   requested.length = 0;
   localStorage.clear();
   useChartStore.setState(useChartStore.getInitialState());
-  useSettingsStore.setState({ heatmap: false }); // rows are found by their symbol's text
+  useSettingsStore.setState({ heatmap: 'off' }); // rows are found by their symbol's text
 });
 
 afterEach(() => {

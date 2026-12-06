@@ -202,7 +202,7 @@
 }
 
 .remove:focus-visible {
-  outline: 2px solid var(--color-focus);
+  outline: var(--focus-width) solid var(--color-focus);
 }
 
 .grid {
@@ -276,6 +276,7 @@
   color: var(--color-text-strong);
   font-size: var(--text-display);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
   font-weight: 600;
 }
 
@@ -300,6 +301,7 @@
   width: 100%;
   border-spacing: 0;
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 .table th,
@@ -332,7 +334,7 @@
 
 .bad,
 .error {
-  color: var(--color-down-text);
+  color: var(--color-error-text);
 }
 
 .error {
@@ -349,6 +351,7 @@
 .map {
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 .map th,
@@ -444,6 +447,7 @@
   fill: var(--color-text-muted);
   font-size: var(--text-caption);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 /* The name over a small chart (the rate and inflation scenario's path). */
@@ -658,8 +662,8 @@
 }
 
 .segments label:has(input:focus-visible) {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 1px;
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
 }
 
 /* The radio itself is unseen and covers its label, which shows its state. */
@@ -842,7 +846,7 @@
 }
 
 .fieldError {
-  color: var(--color-down-text);
+  color: var(--color-error-text);
   font-size: var(--text-small);
 }
 
@@ -869,6 +873,7 @@
   color: var(--color-text-strong);
   font-size: var(--text-title);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
   font-weight: 600;
 }
 
@@ -917,6 +922,7 @@
   margin: 0;
   color: var(--color-text-strong);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 /* A long run's progress, under the buttons that started it (M8). */
@@ -930,6 +936,7 @@
   color: var(--color-text-muted);
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 .progress progress {

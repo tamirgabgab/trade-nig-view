@@ -51,6 +51,24 @@
   background: var(--color-accent-soft);
 }
 
+.close {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--color-hover);
+  color: var(--color-text-strong);
+}
+
 /* Time left, as a draining line along the bottom edge. */
 .timer {
   position: absolute;
@@ -69,9 +87,7 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .toast,
-  .timer {
-    animation: none;
-  }
+:root[data-reduced] .toast,
+:root[data-reduced] .timer {
+  animation: none;
 }

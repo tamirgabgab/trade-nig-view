@@ -15,6 +15,7 @@
   color: var(--color-text-muted);
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -27,8 +28,8 @@
 }
 
 .svg:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: calc(var(--focus-offset) + 1px);
 }
 
 .grid {
@@ -53,6 +54,7 @@
   fill: var(--color-text-muted);
   font-size: var(--text-caption);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 .tick {

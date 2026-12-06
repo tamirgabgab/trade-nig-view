@@ -9549,6 +9549,9 @@
       },
       "AppSettings": {
         "properties": {
+          "general": {
+            "$ref": "#/components/schemas/General"
+          },
           "appearance": {
             "$ref": "#/components/schemas/Appearance"
           },
@@ -9633,9 +9636,15 @@
             "default": true
           },
           "heatmap": {
-            "type": "boolean",
+            "type": "string",
+            "enum": [
+              "off",
+              "subtle",
+              "normal",
+              "strong"
+            ],
             "title": "Heatmap",
-            "default": true
+            "default": "normal"
           },
           "image_dim": {
             "type": "number",
@@ -9650,12 +9659,105 @@
             "minimum": 0.0,
             "title": "Image Blur",
             "default": 0
+          },
+          "density": {
+            "type": "string",
+            "enum": [
+              "compact",
+              "comfortable"
+            ],
+            "title": "Density",
+            "default": "compact"
+          },
+          "motion": {
+            "type": "string",
+            "enum": [
+              "system",
+              "reduced",
+              "full"
+            ],
+            "title": "Motion",
+            "default": "system"
+          },
+          "pnl": {
+            "type": "string",
+            "enum": [
+              "green_red",
+              "reverse",
+              "blue_orange"
+            ],
+            "title": "Pnl",
+            "default": "green_red"
+          },
+          "focus": {
+            "type": "string",
+            "enum": [
+              "thin",
+              "bold"
+            ],
+            "title": "Focus",
+            "default": "thin"
+          },
+          "font": {
+            "type": "string",
+            "enum": [
+              "system",
+              "segoe",
+              "calibri",
+              "arial",
+              "verdana",
+              "tahoma"
+            ],
+            "title": "Font",
+            "default": "system"
+          },
+          "number_font": {
+            "type": "string",
+            "enum": [
+              "text",
+              "mono",
+              "consolas",
+              "cascadia"
+            ],
+            "title": "Number Font",
+            "default": "text"
+          },
+          "chart_text": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 16.0,
+                "minimum": 10.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chart Text"
+          },
+          "correlation": {
+            "type": "string",
+            "enum": [
+              "blue_orange",
+              "purple_teal"
+            ],
+            "title": "Correlation",
+            "default": "blue_orange"
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "bold"
+            ],
+            "title": "Tone",
+            "default": "normal"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "Appearance",
-        "description": "The look: theme, accent, text size and what is drawn behind the chart."
+        "description": "The look: theme, accent, text, density, motion, colours and the chart's backdrop."
       },
       "AssetDepth": {
         "properties": {
@@ -17283,6 +17385,86 @@
         ],
         "title": "GapsResponse"
       },
+      "General": {
+        "properties": {
+          "start_view": {
+            "type": "string",
+            "enum": [
+              "chart",
+              "markets",
+              "research",
+              "planner",
+              "agents",
+              "last"
+            ],
+            "title": "Start View",
+            "default": "chart"
+          },
+          "start_tabs": {
+            "$ref": "#/components/schemas/StartTabs"
+          },
+          "agents_newest": {
+            "type": "boolean",
+            "title": "Agents Newest",
+            "default": true
+          },
+          "restore_session": {
+            "type": "boolean",
+            "title": "Restore Session",
+            "default": true
+          },
+          "start_symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Start Symbol",
+            "default": "AAPL"
+          },
+          "start_interval": {
+            "$ref": "#/components/schemas/Interval",
+            "default": "1D"
+          },
+          "confirm": {
+            "type": "string",
+            "enum": [
+              "never",
+              "bulk",
+              "always"
+            ],
+            "title": "Confirm",
+            "default": "bulk"
+          },
+          "toast_seconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "enum": [
+                  3,
+                  5,
+                  8,
+                  10,
+                  15
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toast Seconds",
+            "default": 5
+          },
+          "sounds": {
+            "$ref": "#/components/schemas/Sounds"
+          },
+          "notify": {
+            "$ref": "#/components/schemas/Notify"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "General",
+        "description": "How the app starts and tells the user things (DEF3, ADR 0123)."
+      },
       "Granularity": {
         "type": "string",
         "enum": [
@@ -23052,6 +23234,34 @@
         },
         "type": "object",
         "title": "Notes"
+      },
+      "Notify": {
+        "properties": {
+          "alerts": {
+            "type": "boolean",
+            "title": "Alerts",
+            "default": true
+          },
+          "accounts": {
+            "type": "boolean",
+            "title": "Accounts",
+            "default": true
+          },
+          "board": {
+            "type": "boolean",
+            "title": "Board",
+            "default": true
+          },
+          "runs": {
+            "type": "boolean",
+            "title": "Runs",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Notify",
+        "description": "Browser notifications by kind, while the tab is hidden (the first three as before DEF3)."
       },
       "NumberOut": {
         "properties": {
@@ -32311,6 +32521,36 @@
         ],
         "title": "SlippageRow"
       },
+      "Sounds": {
+        "properties": {
+          "alert": {
+            "type": "boolean",
+            "title": "Alert",
+            "default": false
+          },
+          "run": {
+            "type": "boolean",
+            "title": "Run",
+            "default": false
+          },
+          "board": {
+            "type": "boolean",
+            "title": "Board",
+            "default": false
+          },
+          "volume": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Volume",
+            "default": 60
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Sounds",
+        "description": "A sound for an event (Web Audio, no files); all off by default."
+      },
       "Split": {
         "properties": {
           "first": {
@@ -32717,6 +32957,53 @@
           "year"
         ],
         "title": "SpreadYear"
+      },
+      "StartTabs": {
+        "properties": {
+          "research": {
+            "type": "string",
+            "enum": [
+              "returns",
+              "map",
+              "strength",
+              "correlation",
+              "rotation",
+              "breadth",
+              "last"
+            ],
+            "title": "Research",
+            "default": "returns"
+          },
+          "planner": {
+            "type": "string",
+            "enum": [
+              "market",
+              "home",
+              "compare",
+              "withdraw",
+              "equity",
+              "last"
+            ],
+            "title": "Planner",
+            "default": "market"
+          },
+          "agents": {
+            "type": "string",
+            "enum": [
+              "recommendations",
+              "accounts",
+              "paper",
+              "reviews",
+              "last"
+            ],
+            "title": "Agents",
+            "default": "recommendations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StartTabs",
+        "description": "The tab each page opens on (\"last\": the one open before)."
       },
       "StatsBlock": {
         "properties": {

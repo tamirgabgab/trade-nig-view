@@ -121,14 +121,84 @@ def test_a_restart_reads_the_saved_numbers_and_survives_an_unreadable_document(
 def test_a_saved_v1_document_moves_its_time_zone_to_dates(client: TestClient) -> None:
     """DEF2 (schema v2): the time zone moved from ``chart`` to ``dates``; a v1 document keeps it."""
     v1 = AppSettings().model_dump(mode="json")
-    del v1["dates"], v1["currency"]
+    del v1["dates"], v1["currency"], v1["general"]
     v1["chart"]["time_zone"] = "America/New_York"
+    v1["appearance"]["heatmap"] = False  # a v1/v2 document's heatmap was on/off
     store = cast("DocumentStore", client.app.state.settings_store)  # type: ignore[attr-defined]
     store.put("app", 0, {"schema_version": 1, **v1})
     got = client.get("/api/settings").json()["settings"]
     assert got["dates"]["time_zone"] == "America/New_York"
     assert "time_zone" not in got["chart"]
     assert got["currency"] == {"shekel": "₪", "dollar": "$", "place": "before"}
+    assert got["appearance"]["heatmap"] == "off"  # and v3 (DEF3) moved it on
+
+
+def test_a_saved_v2_document_reads_its_heatmap_as_a_strength(client: TestClient) -> None:
+    """DEF3 (schema v3): on is "normal", off is "off"; the new sections read their defaults."""
+    v2 = AppSettings().model_dump(mode="json")
+    del v2["general"]
+    v2["appearance"] = {"theme": "paper", "heatmap": True}
+    store = cast("DocumentStore", client.app.state.settings_store)  # type: ignore[attr-defined]
+    store.put("app", 0, {"schema_version": 2, **v2})
+    got = client.get("/api/settings").json()["settings"]
+    assert got["appearance"]["heatmap"] == "normal"
+    assert got["appearance"]["theme"] == "paper"
+    assert got["general"] == AppSettings().general.model_dump(mode="json")
+
+
+def test_the_interface_defaults_are_todays(client: TestClient) -> None:
+    """DEF3: every new field's default is the look and behaviour from before it."""
+    body = client.get("/api/settings").json()["settings"]
+    general = body["general"]
+    assert general["start_view"] == "chart"
+    assert general["start_tabs"] == {
+        "research": "returns",
+        "planner": "market",
+        "agents": "recommendations",
+    }
+    assert (general["start_symbol"], general["start_interval"]) == ("AAPL", "1D")
+    assert general["restore_session"]
+    assert general["agents_newest"]
+    assert (general["confirm"], general["toast_seconds"]) == ("bulk", 5)
+    assert not any(v for k, v in general["sounds"].items() if k != "volume")
+    assert general["notify"] == {"alerts": True, "accounts": True, "board": True, "runs": False}
+    a = body["appearance"]
+    assert (a["density"], a["motion"], a["pnl"], a["focus"]) == (
+        "compact",
+        "system",
+        "green_red",
+        "thin",
+    )
+    assert (a["font"], a["number_font"], a["chart_text"], a["text_scale"]) == (
+        "system",
+        "text",
+        None,
+        1,
+    )
+    assert (a["correlation"], a["tone"], a["heatmap"]) == ("blue_orange", "normal", "normal")
+
+
+def test_the_interface_fields_are_checked(client: TestClient) -> None:
+    """DEF3: a text size, a toast, a chart text or a volume outside their choices is a 422."""
+    got = client.get("/api/settings").json()
+    for section, field, bad in [
+        ("appearance", "text_scale", 1.5),
+        ("appearance", "chart_text", 9),
+        ("appearance", "pnl", "red_green"),
+        ("general", "toast_seconds", 4),
+        ("general", "start_interval", "3D"),
+        ("general", "start_symbol", ""),
+    ]:
+        settings = AppSettings().model_dump(mode="json")
+        settings[section][field] = bad
+        assert put(client, got["revision"], settings).status_code == 422, field
+    settings = AppSettings().model_dump(mode="json")
+    settings["general"]["sounds"]["volume"] = 101
+    assert put(client, got["revision"], settings).status_code == 422
+    settings = AppSettings().model_dump(mode="json")
+    settings["general"]["toast_seconds"] = None
+    settings["appearance"]["text_scale"] = 1.4
+    assert put(client, got["revision"], settings).status_code == 200
 
 
 def test_the_backend_text_follows_the_saved_currency(client: TestClient) -> None:

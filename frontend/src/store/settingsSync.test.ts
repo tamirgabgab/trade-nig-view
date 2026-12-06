@@ -37,7 +37,8 @@ function backend(revision: number, settings: AppSettings = appDefaults()): Serve
           return jsonResponse({ detail: 'theme: neon', status: 422, code: 'invalid' }, 422);
         }
         server.revision += 1;
-        server.settings = body.settings;
+        // As the backend's model: a missing section (an old file's) takes its defaults.
+        server.settings = { ...appDefaults(), ...body.settings };
       }
       return jsonResponse({ revision: server.revision, settings: server.settings });
     },
@@ -221,5 +222,43 @@ describe('settings sync (DEF0)', () => {
     expect(server.settings.chart).not.toHaveProperty('time_zone');
     expect(server.settings.dates.time_zone).toBe('America/New_York');
     expect(useSettingsStore.getState().timeZone).toBe('America/New_York');
+  });
+
+  it('maps General and the DEF3 look both ways; an old file’s on/off heatmap is read (DEF3)', async () => {
+    const doc = appDefaults();
+    const saved: AppSettings = {
+      ...doc,
+      general: {
+        ...doc.general,
+        start_view: 'markets',
+        start_tabs: { research: 'returns', planner: 'last', agents: 'recommendations' },
+        toast_seconds: null,
+        notify: { alerts: true, accounts: true, board: true, runs: true },
+      },
+      appearance: { ...doc.appearance, pnl: 'reverse', number_font: 'mono', chart_text: 14 },
+    };
+    const server = backend(1, saved);
+    stop = startSettingsSync();
+    await waitFor(() => {
+      expect(useSettingsStore.getState().pnl).toBe('reverse');
+    });
+    const s = useSettingsStore.getState();
+    expect(s.general).toMatchObject({ startView: 'markets', toastSeconds: null });
+    expect(s.general.startTabs.planner).toBe('last');
+    expect(s.general.notify.runs).toBe(true);
+    expect(s).toMatchObject({ numberFont: 'mono', chartText: 14 });
+    expect(currentDocument().general).toEqual(saved.general);
+    expect(currentDocument().appearance).toEqual(saved.appearance);
+
+    const old = appDefaults() as unknown as Record<string, Record<string, unknown>>;
+    const rest = { ...old };
+    delete rest['general'];
+    await importSettings({
+      app: 'ChartLab settings',
+      schema_version: 2,
+      settings: { ...rest, appearance: { ...old['appearance'], heatmap: false } },
+    });
+    expect(server.settings.appearance.heatmap).toBe('off');
+    expect(useSettingsStore.getState().heatmap).toBe('off');
   });
 });

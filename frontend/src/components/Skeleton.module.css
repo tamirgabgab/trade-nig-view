@@ -19,8 +19,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .row {
-    animation: none;
-  }
+:root[data-reduced] .row {
+  animation: none;
 }

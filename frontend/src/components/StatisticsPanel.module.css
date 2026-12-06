@@ -1,6 +1,7 @@
 .panel {
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 .settings {

@@ -12,11 +12,12 @@ from typing import Annotated, Literal, cast
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
+from app.models.bars import Interval
 from app.models.drawings import HexColor
 
 #: The settings document's schema (``DocumentStore`` migration steps go with it: v2, DEF2, moved
-#: the time zone from ``chart`` to ``dates``).
-SCHEMA_VERSION = 2
+#: the time zone from ``chart`` to ``dates``; v3, DEF3, made the watchlist heatmap a strength).
+SCHEMA_VERSION = 3
 
 Theme = Literal["dark", "light", "midnight", "graphite", "amber", "paper"]
 Accent = Literal["blue", "purple", "teal", "amber"]
@@ -34,7 +35,7 @@ def _one_of(*allowed: float) -> AfterValidator:
 
 
 #: Text size: a factor on every text token.
-TextScale = Annotated[float, _one_of(1, 1.1, 1.25)]
+TextScale = Annotated[float, _one_of(0.9, 1, 1.1, 1.25, 1.4)]
 #: A VaR confidence level the Risk card offers.
 RiskLevel = Annotated[float, _one_of(0.9, 0.95, 0.99)]
 Backdrop = Literal["solid", "gradient", "topo", "ghost", "image", "candles", "ticker", "aurora"]
@@ -53,7 +54,7 @@ TimeZone = Literal[
 
 
 class Appearance(BaseModel):
-    """The look: theme, accent, text size and what is drawn behind the chart."""
+    """The look: theme, accent, text, density, motion, colours and the chart's backdrop."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -63,9 +64,88 @@ class Appearance(BaseModel):
     backdrop: Backdrop = "solid"
     watermark: bool = True
     pulse: bool = True
-    heatmap: bool = True
+    #: The watchlist heatmap's tiles: off, or how strong their tint is (normal: 10-40 %).
+    heatmap: Literal["off", "subtle", "normal", "strong"] = "normal"
     image_dim: float = Field(default=0.85, ge=0.7, le=0.95)
     image_blur: float = Field(default=0, ge=0, le=12)
+    #: DEF3 (ADR 0123). Comfortable: 32 px controls and taller rows; the text is Text size's.
+    density: Literal["compact", "comfortable"] = "compact"
+    #: Follow the OS's reduced-motion, always reduce, or animate whatever the OS asks.
+    motion: Literal["system", "reduced", "full"] = "system"
+    #: The up/down colours everywhere: green/red, the reverse, or blue/orange.
+    pnl: Literal["green_red", "reverse", "blue_orange"] = "green_red"
+    focus: Literal["thin", "bold"] = "thin"
+    #: An installed font put in front of today's stack (a missing one falls back to it).
+    font: Literal["system", "segoe", "calibri", "arial", "verdana", "tahoma"] = "system"
+    #: The numbers' font where they are tabular: the text's, or a monospace one.
+    number_font: Literal["text", "mono", "consolas", "cascadia"] = "text"
+    #: The chart's own text in px, or None to follow Text size (12 px times it).
+    chart_text: int | None = Field(default=None, ge=10, le=16)
+    #: Correlation's pair (never the gain/loss colours).
+    correlation: Literal["blue_orange", "purple_teal"] = "blue_orange"
+    #: A gain or a loss as text: its colour, or its colour in weight 600.
+    tone: Literal["normal", "bold"] = "normal"
+
+
+PageTabResearch = Literal[
+    "returns", "map", "strength", "correlation", "rotation", "breadth", "last"
+]
+PageTabPlanner = Literal["market", "home", "compare", "withdraw", "equity", "last"]
+PageTabAgents = Literal["recommendations", "accounts", "paper", "reviews", "last"]
+
+
+class StartTabs(BaseModel):
+    """The tab each page opens on ("last": the one open before)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    research: PageTabResearch = "returns"
+    planner: PageTabPlanner = "market"
+    agents: PageTabAgents = "recommendations"
+
+
+class Sounds(BaseModel):
+    """A sound for an event (Web Audio, no files); all off by default."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    alert: bool = False
+    run: bool = False
+    board: bool = False
+    volume: int = Field(default=60, ge=0, le=100)
+
+
+class Notify(BaseModel):
+    """Browser notifications by kind, while the tab is hidden (the first three as before DEF3)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    alerts: bool = True
+    accounts: bool = True
+    board: bool = True
+    runs: bool = False
+
+
+class General(BaseModel):
+    """How the app starts and tells the user things (DEF3, ADR 0123)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    #: The view at start-up ("last": the one open at closing); an address always wins.
+    start_view: Literal["chart", "markets", "research", "planner", "agents", "last"] = "chart"
+    start_tabs: StartTabs = Field(default_factory=StartTabs)
+    #: Agents opens on the newest saved model's profile when the current one has none.
+    agents_newest: bool = True
+    #: Reopen the last charts (grid, indicators, side panel); off: one chart on the start-up symbol.
+    restore_session: bool = True
+    start_symbol: str = Field(default="AAPL", min_length=1, max_length=20)
+    start_interval: Interval = Interval.D1
+    #: Ask before a reversible action: never, the bulk removals (as before), or always.
+    confirm: Literal["never", "bulk", "always"] = "bulk"
+    #: How long a toast stays; None: until closed. One with Undo or Show stays 5 s at least.
+    toast_seconds: Literal[3, 5, 8, 10, 15] | None = 5
+    sounds: Sounds = Field(default_factory=Sounds)
+    notify: Notify = Field(default_factory=Notify)
 
 
 class ChartPrefs(BaseModel):
@@ -165,6 +245,18 @@ def settings_v1_to_v2(document: dict[str, object]) -> dict[str, object]:
     return {**document, "chart": rest, "dates": {"time_zone": chart["time_zone"]}}
 
 
+def settings_v2_to_v3(document: dict[str, object]) -> dict[str, object]:
+    """DEF3: the watchlist heatmap went from on/off to a strength (on is "normal")."""
+    appearance = document.get("appearance")
+    if not isinstance(appearance, dict):
+        return document
+    appearance = cast("dict[str, object]", appearance)
+    heatmap = appearance.get("heatmap")
+    if not isinstance(heatmap, bool):
+        return document
+    return {**document, "appearance": {**appearance, "heatmap": "normal" if heatmap else "off"}}
+
+
 class RiskDefaults(BaseModel):
     """The Risk card's fields as the user saved them ("Save as my default")."""
 
@@ -237,6 +329,7 @@ class AppSettings(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    general: General = Field(default_factory=General)
     appearance: Appearance = Field(default_factory=Appearance)
     chart: ChartPrefs = Field(default_factory=ChartPrefs)
     numbers: Numbers = Field(default_factory=Numbers)

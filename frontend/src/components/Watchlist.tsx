@@ -342,8 +342,9 @@ export function Watchlist() {
           ))}
         </tbody>
       </table>
-      {heatmap && (
+      {heatmap !== 'off' && (
         <WatchlistHeatmap
+          strength={heatmap}
           tiles={sections.flatMap((section) =>
             section.symbols.flatMap((symbol) => {
               const info = universe.get(symbol);

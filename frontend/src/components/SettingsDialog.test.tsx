@@ -6,7 +6,7 @@ import { appDefaults, resetSettingsSync } from '../store/settingsSync.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useThemeStore } from '../store/themeStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
-import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
+import { jsonResponse, renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
 import { SettingsDialog } from './SettingsDialog.tsx';
 
 const RISK = { position: 5000, side: 'short', level: 0.95 } as const;
@@ -29,10 +29,10 @@ describe('SettingsDialog (DEF0)', () => {
     renderWithQuery(<SettingsDialog />);
     const list = screen.getByRole('tablist', { name: 'Settings sections' });
     expect(list).toHaveAttribute('aria-orientation', 'vertical');
-    const appearance = screen.getByRole('tab', { name: 'Appearance' });
-    expect(appearance).toHaveAttribute('aria-selected', 'true');
-    appearance.focus();
-    await userEvent.keyboard('{ArrowDown}');
+    const general = screen.getByRole('tab', { name: 'General' });
+    expect(general).toHaveAttribute('aria-selected', 'true');
+    general.focus();
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
     expect(screen.getByRole('tab', { name: 'Chart' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('checkbox', { name: /Volume/ })).toBeInTheDocument();
   });
@@ -56,6 +56,7 @@ describe('SettingsDialog (DEF0)', () => {
     useSettingsStore.getState().set({ volume: false });
     useMyDefaults.getState().save('risk', RISK);
     renderWithQuery(<SettingsDialog />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Appearance' }));
     fireEvent.click(screen.getByRole('button', { name: 'Reset section' }));
     expect(useThemeStore.getState().theme).toBe('dark');
     expect(useSettingsStore.getState().volume).toBe(false); // Chart: another section
@@ -66,6 +67,58 @@ describe('SettingsDialog (DEF0)', () => {
     expect(useThemeStore.getState().theme).toBe('dark');
     expect(useSettingsStore.getState().volume).toBe(true);
     expect(useMyDefaults.getState().risk).toEqual(RISK);
+  });
+
+  it('under Ask before: Always, a reset asks first; Cancel keeps the settings (DEF3)', () => {
+    useThemeStore.getState().setTheme('paper');
+    const general = useSettingsStore.getState().general;
+    useSettingsStore.getState().set({ general: { ...general, confirm: 'always' } });
+    renderWithQuery(<SettingsDialog />);
+    fireEvent.click(screen.getByRole('button', { name: 'Reset all' }));
+    expect(useThemeStore.getState().theme).toBe('paper');
+    const ask = useUiStore.getState().ask;
+    expect(ask?.confirmLabel).toBe('Reset all');
+    act(() => {
+      ask?.run();
+    });
+    expect(useThemeStore.getState().theme).toBe('dark');
+    expect(useSettingsStore.getState().general.confirm).toBe('bulk');
+  });
+
+  it('General sets where the app opens, the start-up chart, messages, sounds and notifications', () => {
+    renderWithQuery(<SettingsDialog />);
+    const general = () => useSettingsStore.getState().general;
+    fireEvent.change(screen.getByLabelText('Start-up view'), { target: { value: 'planner' } });
+    fireEvent.change(screen.getByLabelText('Planner opens on'), { target: { value: 'last' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: /Restore the last session/ }));
+    fireEvent.change(screen.getByLabelText('Start-up interval'), { target: { value: '1h' } });
+    fireEvent.change(screen.getByLabelText('Ask before'), { target: { value: 'never' } });
+    fireEvent.change(screen.getByLabelText('Messages stay'), { target: { value: 'closed' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Alert fired' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Long runs finished' }));
+    expect(general()).toMatchObject({
+      startView: 'planner',
+      startTabs: { research: 'returns', planner: 'last', agents: 'recommendations' },
+      restoreSession: false,
+      startInterval: '1h',
+      confirm: 'never',
+      toastSeconds: null,
+      sounds: { alert: true, run: false, board: false },
+      notify: { alerts: true, runs: true },
+    });
+  });
+
+  it('the start-up symbol takes a display name in any case and shows it back (DEF3)', async () => {
+    stubApi({ '/api/symbols': { body: SYMBOLS } });
+    renderWithQuery(<SettingsDialog />);
+    const field = screen.getByLabelText('Start-up symbol');
+    await waitFor(() => {
+      expect(screen.getByRole('option', { name: /Apple/, hidden: true })).toBeInTheDocument();
+    });
+    fireEvent.change(field, { target: { value: 'spx' } });
+    expect(useSettingsStore.getState().general.startSymbol).toBe('^GSPC');
+    fireEvent.blur(field);
+    expect(field).toHaveValue('SPX');
   });
 
   it('My defaults lists what was saved, edits it and deletes it with Undo', () => {

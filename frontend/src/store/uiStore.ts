@@ -19,6 +19,15 @@ export interface Toast {
 
 export type SnapshotMode = 'copy' | 'download';
 
+/** A question before an action (Settings › General › Confirm: Always, DEF3). */
+export interface Ask {
+  title: string;
+  message: string;
+  /** Verb-first, e.g. "Remove RSI 14". */
+  confirmLabel: string;
+  run: () => void;
+}
+
 /** `openLearn(\`${PAGE_PREFIX}${slug}\`)` opens a learn page without its indicator on the chart. */
 export const PAGE_PREFIX = 'page:';
 
@@ -116,6 +125,9 @@ export interface UiState {
   /** Open the panel on `tab` (never closes it), floating or docked by the window's width. */
   openSidebar: (tab: SidebarTab) => void;
   closeFloatingWatchlist: () => void;
+  /** The question asked before an action, or null (`askFirst`). */
+  ask: Ask | null;
+  setAsk: (ask: Ask | null) => void;
   toast: Toast | null;
   showToast: (message: string, undo?: () => void, shown?: () => void) => void;
   /** Chart image asked for (toolbar, palette, context menu, Alt+S); `seq` makes each one new. */
@@ -135,6 +147,9 @@ export interface UiState {
   openAgents: (go: Omit<AgentsGo, 'seq'>) => void;
   /** Each page's tab (UX9: the pages read it, the address follows it; `usePageTab` reads it). */
   pageTabs: Partial<Record<View, string>>;
+  /** The view and tabs the last visit ended on (kept in this browser), for Settings › General's
+   *  "Last view" and "Last tab" (DEF3). */
+  last: { view: View; pageTabs: Partial<Record<View, string>> };
   setPageTab: (view: View, tab: string) => void;
   /** Go to a page on a tab (UX6: a run's Show, an error's field). */
   openPage: (view: View, tab: string) => void;
@@ -152,7 +167,7 @@ export interface AgentsGo {
 
 /** A modal dialog is open or a page covers the chart: the chart's hotkeys stay quiet. */
 export function selectModalOpen(s: UiState): boolean {
-  return s.modal !== null || s.view !== 'chart';
+  return s.modal !== null || s.ask !== null || s.view !== 'chart';
 }
 
 export const useUiStore = create<UiState>()(
@@ -244,6 +259,10 @@ export const useUiStore = create<UiState>()(
       closeFloatingWatchlist: () => {
         set(({ watchlist: w }) => ({ watchlist: { ...w, floating: false } }));
       },
+      ask: null,
+      setAsk: (ask) => {
+        set({ ask });
+      },
       toast: null,
       showToast: (message, undo, shown) => {
         set((s) => ({
@@ -283,6 +302,7 @@ export const useUiStore = create<UiState>()(
         }));
       },
       pageTabs: {},
+      last: { view: 'chart', pageTabs: {} },
       setPageTab: (view, tab) => {
         set((s) => (s.pageTabs[view] === tab ? s : { pageTabs: { ...s.pageTabs, [view]: tab } }));
       },
@@ -303,12 +323,24 @@ export const useUiStore = create<UiState>()(
       name: 'chartlab.ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ sidebarTab: s.sidebarTab, docked: s.watchlist.docked }),
+      partialize: (s) => ({
+        sidebarTab: s.sidebarTab,
+        docked: s.watchlist.docked,
+        view: s.view,
+        pageTabs: s.pageTabs,
+      }),
       merge: (persisted, current) => {
         const p = isRecord(persisted) ? persisted : {};
         const tab = SIDEBAR_TABS.find((t) => t === p['sidebarTab']) ?? current.sidebarTab;
         const docked = typeof p['docked'] === 'boolean' ? p['docked'] : current.watchlist.docked;
-        return { ...current, sidebarTab: tab, watchlist: { ...current.watchlist, docked } };
+        const tabs = isRecord(p['pageTabs']) ? p['pageTabs'] : {};
+        const last = {
+          view: VIEW_ORDER.find((v) => v === p['view']) ?? 'chart',
+          pageTabs: Object.fromEntries(
+            VIEW_ORDER.flatMap((v) => (typeof tabs[v] === 'string' ? [[v, tabs[v]]] : [])),
+          ),
+        };
+        return { ...current, sidebarTab: tab, watchlist: { ...current.watchlist, docked }, last };
       },
     },
   ),

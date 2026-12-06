@@ -15,5 +15,5 @@
 }
 
 .open .dot {
-  background: var(--color-up);
+  background: var(--color-success);
 }

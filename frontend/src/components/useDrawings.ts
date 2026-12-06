@@ -9,6 +9,7 @@ import type { Drawing } from '../drawings/types.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { selectModalOpen, useUiStore } from '../store/uiStore.ts';
+import { askFirst, removeAsk } from './askFirst.ts';
 import { NARROW_QUERY } from './useMediaQuery.ts';
 
 /** Saves wait this long after the last change (a drag is many changes). */
@@ -195,6 +196,9 @@ export function useDrawingManager(): (engine: ChartEngine | null) => void {
             },
             removed: (label, undo) => {
               useUiStore.getState().showToast(`Removed ${label}`, undo);
+            },
+            confirm: (label, run) => {
+              askFirst(removeAsk(label, run));
             },
             created: (drawing) => {
               const tab =

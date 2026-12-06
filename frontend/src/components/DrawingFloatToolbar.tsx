@@ -5,6 +5,7 @@ import { TOOL_LABELS } from '../drawings/manager.ts';
 import type { LineStyle } from '../drawings/types.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { askFirst, removeAsk } from './askFirst.ts';
 import { ActionMenu } from './ActionMenu.tsx';
 import styles from './DrawingFloatToolbar.module.css';
 import { IconButton } from './IconButton.tsx';
@@ -95,12 +96,16 @@ export function DrawingFloatToolbar() {
         icon={<Trash2 size={16} />}
         onClick={() => {
           openSettings(null);
-          const removed = remove(drawing.id);
-          if (removed !== null) {
-            showToast(`Removed ${label}`, () => {
-              restore(removed);
-            });
-          }
+          askFirst(
+            removeAsk(label, () => {
+              const removed = remove(drawing.id);
+              if (removed !== null) {
+                showToast(`Removed ${label}`, () => {
+                  restore(removed);
+                });
+              }
+            }),
+          );
         }}
       />
       {presence.shown !== null && (

@@ -5,7 +5,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
-  height: 32px;
+  height: calc(var(--size-control) + 4px);
   padding: 0 var(--space-3);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
@@ -20,7 +20,7 @@
 }
 
 .button[data-size='sm'] {
-  height: 28px;
+  height: var(--size-control);
   padding: 0 var(--space-2);
 }
 
@@ -46,8 +46,8 @@
 }
 
 .button[data-variant='danger'] {
-  border-color: var(--color-down);
-  color: var(--color-down-text);
+  border-color: var(--color-error);
+  color: var(--color-error-text);
 }
 
 .button[data-variant='danger'][data-filled] {
@@ -68,12 +68,10 @@
 }
 
 .button:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 1px;
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .button {
-    transition: none;
-  }
+:root[data-reduced] .button {
+  transition: none;
 }

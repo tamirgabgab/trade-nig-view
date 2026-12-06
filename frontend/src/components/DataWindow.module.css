@@ -2,6 +2,7 @@
   padding: 0 var(--space-3) var(--space-3);
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 .time {

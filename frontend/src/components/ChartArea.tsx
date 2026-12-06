@@ -331,7 +331,11 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   const showVolume = useSettingsStore((s) => s.volume);
   const quietVolume = useSettingsStore((s) => s.quietVolume);
   const textScale = useSettingsStore((s) => s.textScale);
+  const chartText = useSettingsStore((s) => s.chartText);
   const accent = useSettingsStore((s) => s.accent);
+  // The gain/loss pair and the font change the tokens the chart reads (DEF3).
+  const pnl = useSettingsStore((s) => s.pnl);
+  const font = useSettingsStore((s) => s.font);
   const showWatermark = useSettingsStore((s) => s.watermark);
   const legendFocus = useUiStore((s) => s.legendFocus);
   const emphasis = useUiStore((s) => s.emphasis);
@@ -452,12 +456,22 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
       lastPriceLine,
       volume: showVolume,
       quietVolume,
-      fontSize: Math.round(12 * textScale),
+      fontSize: chartText ?? Math.round(12 * textScale),
       watermark,
       // Marked on the chart whatever the watermark setting: an invented series is no market.
       synthetic: isSynthetic(info),
     }),
-    [upColor, downColor, lastPriceLine, showVolume, quietVolume, textScale, watermark, info],
+    [
+      upColor,
+      downColor,
+      lastPriceLine,
+      showVolume,
+      quietVolume,
+      textScale,
+      chartText,
+      watermark,
+      info,
+    ],
   );
   const selected = symbols?.find((s) => s.symbol === symbol);
   // A price's digits: the symbol's tick, or Settings › Numbers' fixed digits (DEF1); the chart is
@@ -1333,7 +1347,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
           const i = engineRef.current?.barIndexAtClientX(at.x) ?? -1;
           setMenuAt({ ...at, bar: bars[i] ?? null, index: i });
         }}
-        theme={`${theme}/${accent}`}
+        theme={`${theme}/${accent}/${pnl}/${font}`}
         backdrop={backdrop}
       />
       {forecastHover !== null && structure.forecast && forecast.data !== undefined && (

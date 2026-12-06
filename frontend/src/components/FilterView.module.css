@@ -26,11 +26,12 @@
 .length {
   width: 80px;
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 .error {
   margin: 0;
-  color: var(--color-down-text);
+  color: var(--color-error-text);
   font-size: var(--text-small);
 }
 
@@ -70,6 +71,7 @@
   border-collapse: collapse;
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 .caption {

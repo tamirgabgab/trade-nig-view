@@ -2,6 +2,7 @@
 .kpi {
   min-width: 0;
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 .label {

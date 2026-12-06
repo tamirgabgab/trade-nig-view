@@ -16,6 +16,7 @@
   font: inherit;
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
   cursor: pointer;
 }
 
@@ -36,8 +37,8 @@
 }
 
 .iconOpener:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 1px;
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
 }
 
 /* The bottom bar's opener sits at the left: its calendar opens from there. */
@@ -53,8 +54,8 @@
 .opener:focus-visible,
 .nav:focus-visible,
 .day:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 1px;
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
 }
 
 /* Opens upward: the replay bar sits at the bottom of the chart. */
@@ -79,10 +80,8 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .popup {
-    animation: none;
-  }
+:root[data-reduced] .popup {
+  animation: none;
 }
 
 .header {
@@ -142,6 +141,7 @@
   font: inherit;
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
   cursor: pointer;
 }
 

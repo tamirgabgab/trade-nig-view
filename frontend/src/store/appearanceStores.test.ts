@@ -17,7 +17,7 @@ describe('appearance settings from storage', () => {
       backdrop: 'topo',
       watermark: false,
       pulse: true,
-      heatmap: true,
+      heatmap: 'normal',
       quietVolume: true,
       imageDim: 0.9,
       imageBlur: 4,
@@ -29,13 +29,49 @@ describe('appearance settings from storage', () => {
         backdrop: 'video',
         imageDim: 0.2,
         imageBlur: 99,
+        heatmap: 'loud',
+        density: 'airy',
+        chartText: 30,
       }),
     ).toMatchObject({
+      heatmap: 'normal',
+      density: 'compact',
+      chartText: null,
       accent: 'blue',
       textScale: 1,
       backdrop: 'solid',
       imageDim: 0.85,
       imageBlur: 0,
+    });
+  });
+
+  it('reads an old on/off heatmap as Normal or Off, and keeps the DEF3 look (DEF3)', () => {
+    expect(sanitizeSettings({ heatmap: true }).heatmap).toBe('normal');
+    expect(sanitizeSettings({ heatmap: false }).heatmap).toBe('off');
+    expect(
+      sanitizeSettings({
+        heatmap: 'strong',
+        density: 'comfortable',
+        motion: 'full',
+        pnl: 'reverse',
+        focus: 'bold',
+        font: 'verdana',
+        numberFont: 'cascadia',
+        chartText: 14,
+        correlation: 'purple_teal',
+        tone: 'bold',
+      }),
+    ).toMatchObject({
+      heatmap: 'strong',
+      density: 'comfortable',
+      motion: 'full',
+      pnl: 'reverse',
+      focus: 'bold',
+      font: 'verdana',
+      numberFont: 'cascadia',
+      chartText: 14,
+      correlation: 'purple_teal',
+      tone: 'bold',
     });
   });
 

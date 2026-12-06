@@ -1,6 +1,7 @@
 .panel {
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 .settings {
@@ -53,8 +54,8 @@
 }
 
 .gap:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: -2px;
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: calc(-1 * var(--focus-width));
 }
 
 .date,
@@ -71,4 +72,10 @@
 .down {
   color: var(--color-loss-text);
   font-weight: 500;
+}
+
+/* Appearance › Gain and loss text = Bold (DEF3): weight 600, the same colour. */
+:root[data-tone='bold'] .up,
+:root[data-tone='bold'] .down {
+  font-weight: 600;
 }

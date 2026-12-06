@@ -11,11 +11,22 @@ export interface HeatTile {
 /** A move this large (3%) gets the strongest colour. */
 const FULL_MOVE = 3;
 
-/** A tile's colour: the up or down colour mixed into the surface by the size of the move, from 10%
- *  to at most 40% (UX4: a strong day tints the tile, it does not paint it; the text stays readable). */
-function tileColor(changePct: number | null): string {
+type Strength = 'subtle' | 'normal' | 'strong';
+
+/** The share of the up or down colour, from the smallest move to FULL_MOVE, by strength (DEF3):
+ *  Normal is today's 10-40%; Strong stays at most 60% so the text stays readable. */
+const SHARES: Record<Strength, [number, number]> = {
+  subtle: [5, 25],
+  normal: [10, 40],
+  strong: [20, 60],
+};
+
+/** A tile's colour: the up or down colour mixed into the surface by the size of the move (UX4: a
+ *  strong day tints the tile, it does not paint it). */
+function tileColor(changePct: number | null, strength: Strength = 'normal'): string {
   if (changePct === null || changePct === 0) return 'var(--color-surface-raised)';
-  const share = Math.round(10 + 30 * Math.min(Math.abs(changePct) / FULL_MOVE, 1));
+  const [low, high] = SHARES[strength];
+  const share = Math.round(low + (high - low) * Math.min(Math.abs(changePct) / FULL_MOVE, 1));
   const hue = changePct > 0 ? 'var(--color-up)' : 'var(--color-down)';
   return `color-mix(in srgb, ${hue} ${String(share)}%, var(--color-surface))`;
 }
@@ -24,10 +35,12 @@ function tileColor(changePct: number | null): string {
 export function WatchlistHeatmap({
   tiles,
   active,
+  strength,
   onPick,
 }: {
   tiles: readonly HeatTile[];
   active: string;
+  strength: Strength;
   onPick: (symbol: string) => void;
 }) {
   if (tiles.length === 0) return null;
@@ -40,7 +53,7 @@ export function WatchlistHeatmap({
             key={t.symbol}
             type="button"
             className={styles.tile}
-            style={{ background: tileColor(t.changePct) }}
+            style={{ background: tileColor(t.changePct, strength) }}
             aria-current={t.symbol === active ? 'true' : undefined}
             title={`Chart ${t.display}`}
             onClick={() => {

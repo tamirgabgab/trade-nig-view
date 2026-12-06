@@ -23,6 +23,7 @@ import {
   type Slot,
   type WithdrawSettings,
 } from '../store/plannerStore.ts';
+import { askFirst } from '../components/askFirst.ts';
 import { useUiStore } from '../store/uiStore.ts';
 
 /** 2 (K4): option B's apartment is sold on its own "Sold on"; version 1 sold it on A's. */
@@ -168,4 +169,16 @@ export function undoable(message: string, change: () => void): void {
   const restore = plannerSnapshot();
   change();
   useUiStore.getState().showToast(message, restore);
+}
+
+/** Reset the tab's inputs, asked first under Settings › General › Confirm: Always (DEF3). */
+export function resetInputs(reset: () => void): void {
+  askFirst({
+    title: 'Reset the inputs?',
+    message: 'The defaults come back; Undo in the next message puts yours back.',
+    confirmLabel: 'Reset inputs',
+    run: () => {
+      undoable('Inputs reset', reset);
+    },
+  });
 }

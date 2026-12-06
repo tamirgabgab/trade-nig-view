@@ -37,7 +37,7 @@ user's machine.
   line in the guide.
 
 **Settings and my defaults**
-- One Settings dialog on the gear: its sections in a list (Appearance, Chart, Numbers, Dates & time, Currency, Day trading, My defaults, Storage, About), a search
+- One Settings dialog on the gear: its sections in a list (General, Appearance, Chart, Numbers, Dates & time, Currency, Day trading, My defaults, Storage, About), a search
   over every setting, Reset section and Reset all with Undo, and Export/Import of a JSON file. The settings live in
   `app.db` (in the backup, kept through a cleared browser), with a copy in the browser so the theme never flashes;
   two windows keep each other's changes.
@@ -49,6 +49,12 @@ user's machine.
   (typed dates read the same way), a 24- or 12-hour clock, the week from Sunday or Monday, seconds on the clock or
   on events too, events as "3 min ago" up to a week, and the time zone; ₪, ILS or NIS and $ or USD, before or
   after the number. The chart's crosshair and the backend's notes follow.
+- **Settings › General and the interface** (ADR 0123): the start-up view and each page's tab (or the last ones),
+  restoring the last session or one chart on a start-up symbol and interval, asking before removals (never, bulk
+  only, always), how long messages stay, sounds for alerts, long runs and new recommendations, and browser
+  notifications by kind; density, motion, the gain/loss colours (green/red, reversed, blue/orange) everywhere at
+  once, a bold focus ring, the text and numbers fonts, five text sizes and the chart's own, the correlation pair,
+  bold gain/loss text and the heatmap's strength.
 - **Save as my default** on a form (the Risk tab first) keeps its values as the ones it opens with; **Reset to app
   default** forgets them. Settings › My defaults lists, edits and deletes them. The app's own defaults never change.
 

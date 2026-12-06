@@ -10,6 +10,7 @@
   color: var(--color-text);
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
   pointer-events: none;
 }
 

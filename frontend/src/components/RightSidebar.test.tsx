@@ -23,7 +23,7 @@ function stubWindow(narrow: boolean) {
 
 beforeEach(() => {
   useUiStore.setState(useUiStore.getInitialState());
-  useSettingsStore.setState({ heatmap: false }); // rows are found by their symbol's text
+  useSettingsStore.setState({ heatmap: 'off' }); // rows are found by their symbol's text
   useStructureStore.setState({ gaps: true, gapMinPct: 1, gapPartial: false });
   stubApi({ '/api/symbols': { body: SYMBOLS }, '/api/quotes': { body: QUOTES } });
 });

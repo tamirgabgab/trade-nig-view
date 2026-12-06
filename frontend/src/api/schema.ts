@@ -3543,6 +3543,7 @@ export interface components {
          * @description The whole settings document: display settings and the user's own defaults.
          */
         AppSettings: {
+            general?: components["schemas"]["General"];
             appearance?: components["schemas"]["Appearance"];
             chart?: components["schemas"]["ChartPrefs"];
             numbers?: components["schemas"]["Numbers"];
@@ -3553,7 +3554,7 @@ export interface components {
         };
         /**
          * Appearance
-         * @description The look: theme, accent, text size and what is drawn behind the chart.
+         * @description The look: theme, accent, text, density, motion, colours and the chart's backdrop.
          */
         Appearance: {
             /**
@@ -3591,9 +3592,10 @@ export interface components {
             pulse: boolean;
             /**
              * Heatmap
-             * @default true
+             * @default normal
+             * @enum {string}
              */
-            heatmap: boolean;
+            heatmap: "off" | "subtle" | "normal" | "strong";
             /**
              * Image Dim
              * @default 0.85
@@ -3604,6 +3606,56 @@ export interface components {
              * @default 0
              */
             image_blur: number;
+            /**
+             * Density
+             * @default compact
+             * @enum {string}
+             */
+            density: "compact" | "comfortable";
+            /**
+             * Motion
+             * @default system
+             * @enum {string}
+             */
+            motion: "system" | "reduced" | "full";
+            /**
+             * Pnl
+             * @default green_red
+             * @enum {string}
+             */
+            pnl: "green_red" | "reverse" | "blue_orange";
+            /**
+             * Focus
+             * @default thin
+             * @enum {string}
+             */
+            focus: "thin" | "bold";
+            /**
+             * Font
+             * @default system
+             * @enum {string}
+             */
+            font: "system" | "segoe" | "calibri" | "arial" | "verdana" | "tahoma";
+            /**
+             * Number Font
+             * @default text
+             * @enum {string}
+             */
+            number_font: "text" | "mono" | "consolas" | "cascadia";
+            /** Chart Text */
+            chart_text?: number | null;
+            /**
+             * Correlation
+             * @default blue_orange
+             * @enum {string}
+             */
+            correlation: "blue_orange" | "purple_teal";
+            /**
+             * Tone
+             * @default normal
+             * @enum {string}
+             */
+            tone: "normal" | "bold";
         };
         /** AssetDepth */
         AssetDepth: {
@@ -7089,6 +7141,49 @@ export interface components {
             gaps: components["schemas"]["GapInfo"][];
         };
         /**
+         * General
+         * @description How the app starts and tells the user things (DEF3, ADR 0123).
+         */
+        General: {
+            /**
+             * Start View
+             * @default chart
+             * @enum {string}
+             */
+            start_view: "chart" | "markets" | "research" | "planner" | "agents" | "last";
+            start_tabs?: components["schemas"]["StartTabs"];
+            /**
+             * Agents Newest
+             * @default true
+             */
+            agents_newest: boolean;
+            /**
+             * Restore Session
+             * @default true
+             */
+            restore_session: boolean;
+            /**
+             * Start Symbol
+             * @default AAPL
+             */
+            start_symbol: string;
+            /** @default 1D */
+            start_interval: components["schemas"]["Interval"];
+            /**
+             * Confirm
+             * @default bulk
+             * @enum {string}
+             */
+            confirm: "never" | "bulk" | "always";
+            /**
+             * Toast Seconds
+             * @default 5
+             */
+            toast_seconds: (3 | 5 | 8 | 10 | 15) | null;
+            sounds?: components["schemas"]["Sounds"];
+            notify?: components["schemas"]["Notify"];
+        };
+        /**
          * Granularity
          * @enum {string}
          */
@@ -9682,6 +9777,32 @@ export interface components {
             seq: number;
             /** Log */
             log?: components["schemas"]["Note"][];
+        };
+        /**
+         * Notify
+         * @description Browser notifications by kind, while the tab is hidden (the first three as before DEF3).
+         */
+        Notify: {
+            /**
+             * Alerts
+             * @default true
+             */
+            alerts: boolean;
+            /**
+             * Accounts
+             * @default true
+             */
+            accounts: boolean;
+            /**
+             * Board
+             * @default true
+             */
+            board: boolean;
+            /**
+             * Runs
+             * @default false
+             */
+            runs: boolean;
         };
         /** NumberOut */
         NumberOut: {
@@ -13848,6 +13969,32 @@ export interface components {
              */
             auction_fills: number;
         };
+        /**
+         * Sounds
+         * @description A sound for an event (Web Audio, no files); all off by default.
+         */
+        Sounds: {
+            /**
+             * Alert
+             * @default false
+             */
+            alert: boolean;
+            /**
+             * Run
+             * @default false
+             */
+            run: boolean;
+            /**
+             * Board
+             * @default false
+             */
+            board: boolean;
+            /**
+             * Volume
+             * @default 60
+             */
+            volume: number;
+        };
         /** Split */
         Split: {
             /**
@@ -14063,6 +14210,30 @@ export interface components {
             paid_bps: number | null;
             /** Year */
             year: number;
+        };
+        /**
+         * StartTabs
+         * @description The tab each page opens on ("last": the one open before).
+         */
+        StartTabs: {
+            /**
+             * Research
+             * @default returns
+             * @enum {string}
+             */
+            research: "returns" | "map" | "strength" | "correlation" | "rotation" | "breadth" | "last";
+            /**
+             * Planner
+             * @default market
+             * @enum {string}
+             */
+            planner: "market" | "home" | "compare" | "withdraw" | "equity" | "last";
+            /**
+             * Agents
+             * @default recommendations
+             * @enum {string}
+             */
+            agents: "recommendations" | "accounts" | "paper" | "reviews" | "last";
         };
         /** StatsBlock */
         StatsBlock: {

@@ -6,6 +6,7 @@ import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { askFirst, removeAsk } from './askFirst.ts';
 import { removeIndicator } from './indicatorActions.ts';
 import styles from './ObjectTree.module.css';
 
@@ -148,11 +149,15 @@ export function ObjectTree() {
                   <Action
                     label={`Remove ${label}`}
                     onClick={() => {
-                      const removed = remove(id);
-                      if (removed !== null)
-                        showToast(`Removed ${label}`, () => {
-                          restore(removed);
-                        });
+                      askFirst(
+                        removeAsk(label, () => {
+                          const removed = remove(id);
+                          if (removed !== null)
+                            showToast(`Removed ${label}`, () => {
+                              restore(removed);
+                            });
+                        }),
+                      );
                     }}
                   >
                     <Trash2 size={ICON} />

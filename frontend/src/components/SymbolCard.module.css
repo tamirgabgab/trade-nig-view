@@ -58,6 +58,7 @@
   flex-wrap: wrap;
   gap: var(--space-2);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 .price {
@@ -113,6 +114,7 @@
   justify-content: space-between;
   color: var(--color-text);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 .up {
@@ -125,4 +127,10 @@
 
 .flat {
   color: var(--color-text);
+}
+
+/* Appearance › Gain and loss text = Bold (DEF3): weight 600, the same colour. */
+:root[data-tone='bold'] .up,
+:root[data-tone='bold'] .down {
+  font-weight: 600;
 }

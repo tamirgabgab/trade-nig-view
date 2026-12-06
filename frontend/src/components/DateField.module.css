@@ -26,10 +26,11 @@
   width: 13ch;
   min-width: 0;
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 .input[aria-invalid='true'] {
-  border-color: var(--color-down);
+  border-color: var(--color-error);
 }
 
 .field > :last-child:not(.box) {

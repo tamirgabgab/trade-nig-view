@@ -15,6 +15,7 @@ import {
   type DriftCandle,
 } from './animatedScenes.ts';
 import styles from './ChartBackdrop.module.css';
+import { useReducedMotion } from './useReducedMotion.ts';
 
 export type AnimatedKind = 'candles' | 'ticker' | 'aurora';
 
@@ -26,7 +27,7 @@ const TICKER_FONT = 13;
 /**
  * An animated chart background on its own canvas behind the chart: drifting candles, a ticker
  * tape of the watchlist, or a slow aurora. At most 30 frames a second; paused while the tab is
- * hidden or a replay plays; one still frame when the system asks for reduced motion.
+ * hidden or a replay plays; one still frame when motion is reduced (Settings or the system).
  */
 export function AnimatedBackdrop({ kind }: { kind: AnimatedKind }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -35,8 +36,11 @@ export function AnimatedBackdrop({ kind }: { kind: AnimatedKind }) {
   const candlesRef = useRef<DriftCandle[]>(candleField());
   const tapeRef = useRef('');
   // A theme change repaints in the new colours.
-  const themeKey = `${useThemeStore((s) => s.theme)}/${useSettingsStore((s) => s.accent)}`;
+  const accent = useSettingsStore((s) => s.accent);
+  const pnl = useSettingsStore((s) => s.pnl);
+  const themeKey = `${useThemeStore((s) => s.theme)}/${accent}/${pnl}`;
   const playing = useReplayStore((s) => s.playing);
+  const reduced = useReducedMotion();
   // Today's quotes would give away a replay's future: no tape while one runs.
   const replaying = useReplayStore((s) => s.mode !== 'off');
   const quotes = useShownQuotes().data;
@@ -66,9 +70,6 @@ export function AnimatedBackdrop({ kind }: { kind: AnimatedKind }) {
     const context = canvas?.getContext('2d') ?? null;
     if (canvas === null || context === null) return;
     const ctx = context;
-    const reduced =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const theme = readChartTheme();
     let frame = 0;
     let last = performance.now();
@@ -151,7 +152,7 @@ export function AnimatedBackdrop({ kind }: { kind: AnimatedKind }) {
       stop();
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [kind, playing, themeKey]);
+  }, [kind, playing, themeKey, reduced]);
 
   return <canvas ref={canvasRef} className={styles.svg} data-animated={kind} />;
 }

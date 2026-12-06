@@ -1,0 +1,130 @@
+import { INTERVALS, type Interval } from '../api/bars.ts';
+import { isRecord } from '../api/client.ts';
+import { oneOf } from '../components/formatNumber.ts';
+import { PAGE_TABS, type PageTab } from '../routes.ts';
+import { VIEW_ORDER, type View } from './uiStore.ts';
+
+/**
+ * Settings › General (DEF3, ADR 0123): how the app starts and tells the user things. The values
+ * live in `settingsStore` (`general`) and the document's `general` section; this module holds
+ * their shape, defaults (today's behaviour) and sanitizer.
+ */
+
+export type StartView = View | 'last';
+type TabbedView = keyof typeof PAGE_TABS;
+type StartTab<V extends TabbedView> = PageTab<V> | 'last';
+
+export const CONFIRMS = ['never', 'bulk', 'always'] as const;
+export type Confirm = (typeof CONFIRMS)[number];
+/** Seconds a toast stays; null = until closed. */
+export const TOAST_SECONDS = [3, 5, 8, 10, 15] as const;
+type ToastSeconds = (typeof TOAST_SECONDS)[number] | null;
+
+export interface Sounds {
+  alert: boolean;
+  run: boolean;
+  board: boolean;
+  /** 0-100. */
+  volume: number;
+}
+
+/** Browser notifications by kind (while the tab is hidden). */
+export interface Notify {
+  alerts: boolean;
+  accounts: boolean;
+  board: boolean;
+  runs: boolean;
+}
+
+export interface GeneralSettings {
+  startView: StartView;
+  startTabs: {
+    research: StartTab<'research'>;
+    planner: StartTab<'planner'>;
+    agents: StartTab<'agents'>;
+  };
+  agentsNewest: boolean;
+  restoreSession: boolean;
+  startSymbol: string;
+  startInterval: Interval;
+  confirm: Confirm;
+  toastSeconds: ToastSeconds;
+  sounds: Sounds;
+  notify: Notify;
+}
+
+export const GENERAL_DEFAULTS: GeneralSettings = {
+  startView: 'chart',
+  startTabs: { research: 'returns', planner: 'market', agents: 'recommendations' },
+  agentsNewest: true,
+  restoreSession: true,
+  startSymbol: 'AAPL',
+  startInterval: '1D',
+  confirm: 'bulk',
+  toastSeconds: 5,
+  sounds: { alert: false, run: false, board: false, volume: 60 },
+  notify: { alerts: true, accounts: true, board: true, runs: false },
+};
+
+const tabOf = <V extends TabbedView>(view: V, v: unknown): StartTab<V> => {
+  const ids = [...PAGE_TABS[view].map(([id]) => id), 'last'] as StartTab<V>[];
+  return ids.find((id) => id === v) ?? GENERAL_DEFAULTS.startTabs[view];
+};
+const flag = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback);
+const flags = <T extends object>(raw: unknown, defaults: T): T => {
+  const r = isRecord(raw) ? raw : {};
+  return Object.fromEntries(
+    Object.entries(defaults).map(([k, d]) => [k, typeof d === 'boolean' ? flag(r[k], d) : d]),
+  ) as T;
+};
+
+/** Where the app opens with no address (DEF3): the start view and each page's start tab, or the
+ *  last visit's (`last`, kept by uiStore; a tab it never had is the page's first). */
+export function startPlace(
+  general: GeneralSettings,
+  last: { view: View; pageTabs: Partial<Record<View, string>> },
+): { view: View; pageTabs: Partial<Record<View, string>> } {
+  const pageTabs: Partial<Record<View, string>> = {};
+  for (const view of Object.keys(general.startTabs) as TabbedView[]) {
+    const tab = general.startTabs[view] === 'last' ? last.pageTabs[view] : general.startTabs[view];
+    if (tab !== undefined) pageTabs[view] = tab;
+  }
+  return { view: general.startView === 'last' ? last.view : general.startView, pageTabs };
+}
+
+/** Only well-formed values survive; anything else is today's default. */
+export function sanitizeGeneral(raw: unknown): GeneralSettings {
+  const r = isRecord(raw) ? raw : {};
+  const D = GENERAL_DEFAULTS;
+  const tabs = isRecord(r['startTabs']) ? r['startTabs'] : {};
+  const sounds = isRecord(r['sounds']) ? r['sounds'] : {};
+  const volume = sounds['volume'];
+  const symbol = r['startSymbol'];
+  const toast = r['toastSeconds'];
+  return {
+    startView: oneOf<StartView>([...VIEW_ORDER, 'last'], r['startView'], D.startView),
+    startTabs: {
+      research: tabOf('research', tabs['research']),
+      planner: tabOf('planner', tabs['planner']),
+      agents: tabOf('agents', tabs['agents']),
+    },
+    agentsNewest: flag(r['agentsNewest'], D.agentsNewest),
+    restoreSession: flag(r['restoreSession'], D.restoreSession),
+    startSymbol:
+      typeof symbol === 'string' && symbol.length > 0 && symbol.length <= 20
+        ? symbol
+        : D.startSymbol,
+    startInterval: oneOf(INTERVALS, r['startInterval'], D.startInterval),
+    confirm: oneOf(CONFIRMS, r['confirm'], D.confirm),
+    toastSeconds:
+      toast === null ? null : (TOAST_SECONDS.find((s) => s === toast) ?? D.toastSeconds),
+    sounds: {
+      ...flags(sounds, D.sounds),
+      volume:
+        typeof volume === 'number' && Number.isInteger(volume) && volume >= 0 && volume <= 100
+          ? volume
+          : D.sounds.volume,
+    },
+    notify: flags(r['notify'], D.notify),
+  };
+}

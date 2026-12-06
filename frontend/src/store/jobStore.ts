@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { chime, notifyHidden } from './notify.ts';
 import { useUiStore } from './uiStore.ts';
 
 /** A long run the top bar shows (UX6): a leaderboard, a Planner run or the backfill. */
@@ -38,6 +39,9 @@ export const useJobStore = create<JobState>()((set, get) => ({
     const run = get().runs.find((r) => r.id === id);
     if (run === undefined) return;
     set((s) => ({ runs: s.runs.filter((r) => r.id !== id) }));
-    if (done !== null && !run.here()) useUiStore.getState().showAction(done, 'Show', run.show);
+    if (done === null) return;
+    chime('run');
+    notifyHidden('runs', `ChartLab: ${run.label}`, done, `chartlab-run-${id}`);
+    if (!run.here()) useUiStore.getState().showAction(done, 'Show', run.show);
   },
 }));

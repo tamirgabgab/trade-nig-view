@@ -14,7 +14,7 @@ import { PlannerGuide } from './PlannerGuide.tsx';
 import { PlannerSlot } from './PlannerSlot.tsx';
 import { useHomeTaxes } from './useHomeTaxes.ts';
 import { Button } from '../components/Button.tsx';
-import { undoable } from './scenarioState.ts';
+import { resetInputs } from './scenarioState.ts';
 import { PlannerError } from './PlannerError.tsx';
 import { problemOf, type PlannerProblem } from './plannerProblem.tsx';
 
@@ -79,7 +79,7 @@ export function PlannerHome({ hidden }: { hidden: boolean }) {
           </Button>
           <Button
             onClick={() => {
-              undoable('Inputs reset', reset);
+              resetInputs(reset);
             }}
           >
             Reset inputs

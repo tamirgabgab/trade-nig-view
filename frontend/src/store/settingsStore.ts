@@ -12,6 +12,7 @@ import {
 import {
   CURRENCY_DEFAULTS,
   NUMBER_DEFAULTS,
+  oneOf,
   sanitizeCurrency,
   sanitizeNumbers,
   setCurrencySettings,
@@ -19,6 +20,7 @@ import {
   type CurrencySettings,
   type NumberSettings,
 } from '../components/formatNumber.ts';
+import { GENERAL_DEFAULTS, sanitizeGeneral, type GeneralSettings } from './generalSettings.ts';
 import { KNOB_DEFAULTS, sanitizeKnobs } from '../components/setupHistoryView.ts';
 import type { SetupKnobs } from '../api/setupHistory.ts';
 
@@ -43,7 +45,7 @@ const COLOR = /^#[0-9a-f]{6}$/i;
 export const ACCENTS = ['blue', 'purple', 'teal', 'amber'] as const;
 export type Accent = (typeof ACCENTS)[number];
 /** Text size: a factor on every text token. */
-export const TEXT_SCALES = [1, 1.1, 1.25] as const;
+export const TEXT_SCALES = [0.9, 1, 1.1, 1.25, 1.4] as const;
 export type TextScale = (typeof TEXT_SCALES)[number];
 /** What is drawn behind the chart. */
 export const BACKDROPS = [
@@ -57,11 +59,40 @@ export const BACKDROPS = [
   'aurora',
 ] as const;
 export type Backdrop = (typeof BACKDROPS)[number];
+/** The watchlist heatmap: off, or the strength of its tint. */
+export const HEATMAPS = ['off', 'subtle', 'normal', 'strong'] as const;
+export type Heatmap = (typeof HEATMAPS)[number];
+/** DEF3 (ADR 0123): the interface's look, each on the root as a data-* attribute. */
+export const DENSITIES = ['compact', 'comfortable'] as const;
+export const MOTIONS = ['system', 'reduced', 'full'] as const;
+export const PNL_PAIRS = ['green_red', 'reverse', 'blue_orange'] as const;
+export const FOCUS_RINGS = ['thin', 'bold'] as const;
+export const FONTS = ['system', 'segoe', 'calibri', 'arial', 'verdana', 'tahoma'] as const;
+export const NUMBER_FONTS = ['text', 'mono', 'consolas', 'cascadia'] as const;
+export const CORRELATIONS = ['blue_orange', 'purple_teal'] as const;
+export const TONES = ['normal', 'bold'] as const;
+/** The chart's own text when set apart from Text size (px). */
+export const CHART_TEXT_RANGE = [10, 16] as const;
+
+/** The DEF3 look (the document's `appearance` fields of DEF3). */
+export interface InterfaceLook {
+  density: (typeof DENSITIES)[number];
+  motion: (typeof MOTIONS)[number];
+  pnl: (typeof PNL_PAIRS)[number];
+  focus: (typeof FOCUS_RINGS)[number];
+  font: (typeof FONTS)[number];
+  numberFont: (typeof NUMBER_FONTS)[number];
+  /** px, or null to follow Text size. */
+  chartText: number | null;
+  correlation: (typeof CORRELATIONS)[number];
+  tone: (typeof TONES)[number];
+}
+
 /** How much an image background is dimmed (0.7-0.95) and blurred (0-12 px). */
 export const DIM_RANGE = [0.7, 0.95] as const;
 export const BLUR_MAX = 12;
 
-interface Persisted {
+interface Persisted extends InterfaceLook {
   timeZone: TimeZoneSetting;
   /** Candle colours; null = the theme's up/down colour. */
   upColor: string | null;
@@ -77,8 +108,8 @@ interface Persisted {
   watermark: boolean;
   /** A faint green or red tint of the chart by the day's change. */
   pulse: boolean;
-  /** Watchlist tiles coloured by the day's change, under the list. */
-  heatmap: boolean;
+  /** Watchlist tiles coloured by the day's change, under the list (off, or their strength). */
+  heatmap: Heatmap;
   imageDim: number;
   imageBlur: number;
   /** Settings › Numbers (DEF1): how every number is written. */
@@ -87,6 +118,8 @@ interface Persisted {
   dates: DateSettings;
   /** Settings › Currency (DEF2). */
   currency: CurrencySettings;
+  /** Settings › General (DEF3). */
+  general: GeneralSettings;
   /** Settings › Day trading (DT1): the setup history's knobs. */
   setupHistory: SetupKnobs;
 }
@@ -107,12 +140,22 @@ const DEFAULTS: Persisted = {
   backdrop: 'solid',
   watermark: true,
   pulse: true,
-  heatmap: true,
+  heatmap: 'normal',
   imageDim: 0.85,
   imageBlur: 0,
   numbers: NUMBER_DEFAULTS,
   dates: DATE_DEFAULTS,
   currency: CURRENCY_DEFAULTS,
+  general: GENERAL_DEFAULTS,
+  density: 'compact',
+  motion: 'system',
+  pnl: 'green_red',
+  focus: 'thin',
+  font: 'system',
+  numberFont: 'text',
+  chartText: null,
+  correlation: 'blue_orange',
+  tone: 'normal',
   setupHistory: KNOB_DEFAULTS,
 };
 
@@ -135,12 +178,31 @@ export function sanitizePersisted(persisted: unknown): Persisted {
     backdrop: BACKDROPS.find((b) => b === r['backdrop']) ?? DEFAULTS.backdrop,
     watermark: r['watermark'] !== false,
     pulse: r['pulse'] !== false,
-    heatmap: r['heatmap'] !== false,
+    // Before DEF3 the heatmap was on or off.
+    heatmap:
+      typeof r['heatmap'] === 'boolean'
+        ? r['heatmap']
+          ? 'normal'
+          : 'off'
+        : oneOf(HEATMAPS, r['heatmap'], DEFAULTS.heatmap),
     imageDim: inRange(r['imageDim'], DIM_RANGE[0], DIM_RANGE[1]) ?? DEFAULTS.imageDim,
     imageBlur: inRange(r['imageBlur'], 0, BLUR_MAX) ?? DEFAULTS.imageBlur,
     numbers: sanitizeNumbers(r['numbers']),
     dates: sanitizeDates(r['dates']),
     currency: sanitizeCurrency(r['currency']),
+    general: sanitizeGeneral(r['general']),
+    density: oneOf(DENSITIES, r['density'], DEFAULTS.density),
+    motion: oneOf(MOTIONS, r['motion'], DEFAULTS.motion),
+    pnl: oneOf(PNL_PAIRS, r['pnl'], DEFAULTS.pnl),
+    focus: oneOf(FOCUS_RINGS, r['focus'], DEFAULTS.focus),
+    font: oneOf(FONTS, r['font'], DEFAULTS.font),
+    numberFont: oneOf(NUMBER_FONTS, r['numberFont'], DEFAULTS.numberFont),
+    chartText:
+      typeof r['chartText'] === 'number' && Number.isInteger(r['chartText'])
+        ? (inRange(r['chartText'], CHART_TEXT_RANGE[0], CHART_TEXT_RANGE[1]) ?? null)
+        : null,
+    correlation: oneOf(CORRELATIONS, r['correlation'], DEFAULTS.correlation),
+    tone: oneOf(TONES, r['tone'], DEFAULTS.tone),
     setupHistory: sanitizeKnobs(r['setupHistory']),
   };
 }

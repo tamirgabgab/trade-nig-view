@@ -39,6 +39,8 @@ export interface DrawingCallbacks {
   openSettings: (id: string) => void;
   /** A drawing was deleted (Del): offer Undo. */
   removed: (label: string, undo: () => void) => void;
+  /** Asked before Del removes a drawing: `run` removes it (Settings › General › Confirm). */
+  confirm?: (label: string, run: () => void) => void;
   /** A new drawing was finished (a Statistics range opens its panel). */
   created?: (drawing: Drawing) => void;
 }
@@ -523,12 +525,18 @@ export class DrawingManager {
 
   /** Remove a drawing, offering Undo. */
   private erase(id: string): void {
-    const removed = this.store.getState().remove(id);
-    if (removed !== null) {
-      this.callbacks.removed(TOOL_LABELS[removed.drawing.type], () => {
-        this.store.getState().restore(removed);
-      });
-    }
+    const drawing = this.store.getState().drawings.find((d) => d.id === id);
+    if (drawing === undefined) return;
+    const run = () => {
+      const removed = this.store.getState().remove(id);
+      if (removed !== null) {
+        this.callbacks.removed(TOOL_LABELS[removed.drawing.type], () => {
+          this.store.getState().restore(removed);
+        });
+      }
+    };
+    if (this.callbacks.confirm) this.callbacks.confirm(TOOL_LABELS[drawing.type], run);
+    else run();
   }
 
   private readonly onKeyUp = (event: KeyboardEvent): void => {

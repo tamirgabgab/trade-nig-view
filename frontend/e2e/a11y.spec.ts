@@ -198,3 +198,29 @@ test('a backtest, its results and a practice session', async ({ page }) => {
   });
   await expectAccessible(page, 'practice results');
 });
+
+test('a non-default interface (DEF3): paper, blue/orange gains, bold text and focus, comfortable', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const settings = page.getByRole('dialog', { name: 'Settings' });
+  await settings.getByRole('tab', { name: 'Appearance' }).click();
+  await settings.locator('label', { hasText: 'Paper' }).click();
+  for (const [name, value] of [
+    ['Gain and loss colors', 'blue_orange'],
+    ['Gain and loss text', 'bold'],
+    ['Focus ring', 'bold'],
+    ['Density', 'comfortable'],
+  ] as const) {
+    await settings.getByRole('combobox', { name }).selectOption(value);
+  }
+  await expectAccessible(page, 'settings: appearance, non-default');
+  await settings.getByRole('tab', { name: 'General' }).click();
+  await expectAccessible(page, 'settings: general');
+  await page.keyboard.press('Escape');
+  await expectAccessible(page, 'chart, non-default');
+  await page.getByRole('button', { name: 'Markets', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Markets' })).toBeVisible();
+  await expectAccessible(page, 'markets, non-default');
+});

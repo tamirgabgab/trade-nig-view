@@ -1,5 +1,8 @@
+import { useEffect } from 'react';
+
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { plural } from './formatNumber.ts';
@@ -34,15 +37,22 @@ function removeObjects(drawings: boolean, indicators: boolean): void {
 
 /**
  * The confirmation of the bulk removals (the trash menu, the chart menu): it names what goes.
- * Rendered while one of the remove modals is open.
+ * Rendered while one of the remove modals is open; asks nothing under Confirm: Never.
  */
 export function RemoveConfirm({ views }: { views: readonly IndicatorView[] }) {
   const modal = useUiStore((s) => s.modal);
   const closeModal = useUiStore((s) => s.closeModal);
   const drawingCount = useDrawingStore((s) => s.drawings.length);
-  if (modal !== 'removeIndicators' && modal !== 'removeDrawings' && modal !== 'removeEverything') {
-    return null;
-  }
+  // Settings › General › Confirm: Never (DEF3) removes at once; Undo stays in the toast.
+  const never = useSettingsStore((s) => s.general.confirm === 'never');
+  const removing =
+    modal === 'removeIndicators' || modal === 'removeDrawings' || modal === 'removeEverything';
+  useEffect(() => {
+    if (!never || !removing) return;
+    closeModal(modal);
+    removeObjects(modal !== 'removeIndicators', modal !== 'removeDrawings');
+  }, [never, removing, modal, closeModal]);
+  if (!removing || never) return null;
   const drawings = modal !== 'removeIndicators';
   const indicators = modal !== 'removeDrawings';
   const what = [

@@ -19,10 +19,10 @@ The background picture of **My image** stays in this browser only (it is large).
 
 - **Search settings:** type part of a setting's name; each match shows its name and section, and a click opens
   that section.
-- **The sections**, down the left: **Appearance**, **Chart**, **Numbers**, **Dates & time**, **Currency**, **Day trading**, **My defaults**,
+- **The sections**, down the left: **General**, **Appearance**, **Chart**, **Numbers**, **Dates & time**, **Currency**, **Day trading**, **My defaults**,
   **Storage** and **About** (↑ and ↓
   move between them). The header's `?` opens the section of this chapter that is shown.
-- **Reset section** (Appearance, Chart, Numbers, Dates & time, Currency and Day trading): that section's settings back to the app's defaults. **Undo** in the
+- **Reset section** (General, Appearance, Chart, Numbers, Dates & time, Currency and Day trading): that section's settings back to the app's defaults. **Undo** in the
   message puts them back.
 - **Reset all:** every setting back to the app's defaults, with **Undo**. My defaults are kept: each has its own
   **Delete**.
@@ -31,21 +31,65 @@ The background picture of **My image** stays in this browser only (it is large).
 - **Import…** (**Import settings from a file**): reads such a file and applies it; a file that is not JSON, or a
   value out of range, is refused with the reason and nothing changes.
 
+## General
+
+- **Start-up view:** where ChartLab opens: **Chart** (the default), **Markets**, **Sectors**, **Planner**,
+  **Agents**, or **Last view** (the one open when you closed it). **Sectors opens on**, **Planner opens on** and
+  **Agents opens on:** the tab each page opens on, its first by default, or **Last tab**. An address or a link
+  (`#/planner/withdraw`, say) always opens its own place.
+- **Agents opens on the newest model’s profile:** on (the default), Agents moves to the profile of the model you
+  saved last when the shown profile has none; off, it stays on the profile you left.
+- **Restore the last session (symbols, intervals, grid):** on (the default), ChartLab opens as you left it; a
+  symbol that no longer exists gives way to the start-up symbol, with a message. Off, it opens one chart on the
+  **Start-up symbol** (a known symbol: type it and pick from the list) and **Start-up interval** (AAPL and 1D by
+  default); your indicators and drawings stay. A bar replay never comes back.
+- **Ask before:** **Never (Undo only)**, **Bulk removals only** (the default: Remove all drawings or indicators),
+  or **Always (single removals, resets and loads too)**: removing one indicator, drawing or alert, deleting a
+  default of mine, **Reset section** and **Reset all**, and the Planner's **Reset inputs** and scenario loads ask
+  first. **Undo** stays in the message either way. Permanent deletes always ask.
+- **Messages stay:** 3, 5 (the default), 8, 10 or 15 seconds, or **Until closed** (a × closes it). A message with
+  **Undo** or **Show** stays at least 5 seconds.
+- **Sounds:** short tones, off by default, each with its own switch: **Alert fired** (two rising tones), **Long
+  run finished** (two falling tones) and **New recommendations** (one tone). **Volume**, and **Test sound** to
+  hear it. The paper accounts' events have none.
+- **Browser notifications (while ChartLab is hidden):** **Alerts**, **Paper accounts** and **New
+  recommendations** (on by default) and **Long runs finished** (off), shown only while ChartLab is in a background
+  tab. **Allow notifications** asks the browser once; if it was refused, allow them in the site's settings (the
+  icon left of the address); the switches keep their state meanwhile.
+
 ## Appearance
 
+![Settings › Appearance](img/settings-appearance.png)
+
 - **Theme:** **Dark**, **Light**, **Midnight**, **Graphite**, **Amber terminal**, **Paper**, each with a small
-  preview of a chart in it. **Accent:** **Blue**, **Purple**, **Teal**, **Amber**. **Text size:** 100, 110 or
-  125 %.
+  preview of a chart in it. **Accent:** **Blue**, **Purple**, **Teal**, **Amber**. **Text size:** 90, 100 (the
+  default), 110, 125 or 140 %. **Chart text:** **Follow text size** (the default) or a fixed 10 to 16 px for the
+  chart's axes and labels.
+- **Font:** **System** (the default), **Segoe UI**, **Calibri**, **Arial**, **Verdana** or **Tahoma**, used if
+  this computer has it (the system's font otherwise); the chart follows it. **Numbers font:** **Same as the
+  text** (the default), **Monospace**, **Consolas** or **Cascadia Mono**, for the numbers in tables, cards, the
+  watchlist, the legend and number fields.
+- **Density:** **Compact** (the default) or **Comfortable**: taller controls (32 px), table rows, menu items and
+  watchlist rows; the text keeps its size.
+- **Motion:** **Follow the system** (the default), **Reduced** (no animations, animated backgrounds stand still)
+  or **Full** (animations even when the system asks for less).
+- **Focus ring:** **Thin** (the default) or **Bold**, the outline that shows where the keyboard is.
+- **Gain and loss colors:** **Green up, red down** (the default), **Red up, green down** or **Blue up, orange
+  down**: candles, tables, cards, the watchlist and its heatmap, Markets, the legend and the Market pulse change
+  together. Errors stay red, and candle colours set under **Chart** keep their place on the chart. **Gain and
+  loss text:** **Normal** or **Bold**. **Correlation colors:** **Blue and orange** (the default) or **Purple and
+  teal**; with blue and orange gains, correlation takes purple and teal by itself.
 - **Chart background:** **Solid**, **Gradient**, **Topographic lines**, **Ghost history** (the symbol's weekly
   closes as a faint silhouette, cut at a replay's cursor), **My image** (a picture of yours, with **Dim** and
   **Blur**, kept in this browser and never uploaded), and three animated ones, **Drifting candles (animated)**,
   **Ticker tape (animated)** (the watchlist's prices) and **Aurora (animated)**, which pause when the tab is
-  hidden or a replay plays and stand still when the system asks for reduced motion.
+  hidden or a replay plays and stand still when motion is reduced (**Motion**).
 - **Symbol watermark:** the symbol and interval written large behind the bars (not on a grid's small charts). A
   synthetic symbol always says so.
 - **Market pulse (tint by the latest change):** a faint green or red tint by the last change, against the
   previous bar's close (daily and longer) or the previous day's last close (intraday).
-- **Watchlist heatmap:** the day's-change tiles under the watchlist.
+- **Watchlist heatmap:** the day's-change tiles under the watchlist: **Off**, **Subtle**, **Normal** (the default)
+  or **Strong**, how strongly a big move tints its tile.
 
 ## Chart
 
