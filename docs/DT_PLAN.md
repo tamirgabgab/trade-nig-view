@@ -365,7 +365,7 @@ the screener, the backtester, the agents and DT1 all use; `AlertService` with pr
 | # | Question | Answer |
 |---|---|---|
 | — | Oversold bounce | As the pack: RSI(14) under 30 on the bar before, and today's close above yesterday's (the length and the line are params) |
-| — | Bull flag | The pack's flag and a breakout: from close[t−15] to close[t−5] up more than 10 %, the 5 closes before t inside 5 % (max/min − 1), and the close at t above the flag's highest high (all params) |
+| — | Bull flag | The pack's flag and a breakout: from close[t−15] to close[t−5] up more than 10 %, the 5 closes before t inside 5 % (max/min − 1), and the close at t above the flag's highest close (closes only, as every daily rule; all params) |
 | — | When a rule fires | On every bar its condition holds (as the pack): the screener shows every symbol that matches today; DT1 and the engine count an entry only once the previous one is closed |
 | — | Where the rules live | Built in, read only: Python files inside the backend (pyright strict, golden tests), listed by the loader beside `strategies/` with a Built-in tag; the screener, the backtester, the agents and DT1 read them unchanged |
 | — | The ORB scan's range | 15 minutes on 5m bars (a setting) |
@@ -385,3 +385,6 @@ the screener, the backtester, the agents and DT1 all use; `AlertService` with pr
 | — | ORB as an alert | Only symbols the user marks: Alert me on a Scan row, and an ORB trigger kind in Create alert; dated to the day, once, checked on closed 5m bars |
 | — | The caps | Every alert counts towards 100; Alert my plan is refused whole when its three do not fit, with how many to delete (and Delete expired). Over 30 streamed symbols, a price comes from 1m closes every 15 s, and the row says so |
 | — | Alert my plan | In the Plan tab of the Trade plan; dated to the trading day of the drawing's entry, or today's (or the next) trading day when that day has passed |
+| — | A time alert on an early close | A "Before the close" box, as the pack: the alert keeps its distance to the close (15:55 → 12:55); without it, a time after the early close rings at the close and an earlier one stays. The box starts ticked for a time after 15:00 |
+| — | The volume multiple fails | A later bar may trigger: the trigger is the first closed bar beyond the range that also passes the volume; the row says "closed beyond, volume too low" until then |
+| — | Already true when created | The alert is made and stays silent that day (history never fires); the toast says so ("already past today: from the next trading day", "the price is already beyond the stop") |
