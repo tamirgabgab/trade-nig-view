@@ -7,7 +7,7 @@ guarantee for the one computation here that reads bars)."""
 from __future__ import annotations
 
 import numpy as np
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from app.analysis import budget_split as bs
@@ -129,6 +129,7 @@ def test_more_firings_never_lower_the_level(
     st.one_of(st.none(), st.floats(10, 1e5)),
     st.one_of(st.none(), st.floats(0, 1e4)),
 )
+@example(101.5, [5e-324], 0.0, None, None)  # a subnormal weight: share before scaling
 def test_a_split_never_overspends(
     budget: float, weights: list[float], buffer: float, cap: float | None, minimum: float | None
 ) -> None:
@@ -158,7 +159,7 @@ def test_an_exit_is_never_blocked(
     entry: float, d: float, units: float, loss: float, age: float | None, now: float
 ) -> None:
     t = pt.Ticket("A", 1, entry, entry * (1 - d), entry * (1 + d), units, age, kelly=0.0, cap=0.1)
-    held = [pt.Entry("A", -1, entry, None, 1, False, loss)]
+    held = [pt.Entry("A", -1, entry, None, 1, False, loss, held=True)]
     v = pt.check(t, held, US, now, 10_000, SizingSettings(), CheckSettings())
     assert v.passed
     assert v.exit

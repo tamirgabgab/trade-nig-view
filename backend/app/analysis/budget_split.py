@@ -45,10 +45,10 @@ def _fill(
     left = room
     while free:
         total = sum(weights[i] for i in free)
-        over = [i for i in free if cap is not None and left * weights[i] / total > cap]
+        over = [i for i in free if cap is not None and left * (weights[i] / total) > cap]
         if not over:
             for i in free:
-                out[i] = left * weights[i] / total
+                out[i] = left * (weights[i] / total)
             break
         for i in over:
             out[i] = cap or 0.0
