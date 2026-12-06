@@ -6,6 +6,7 @@ import { errorText } from '../api/client.ts';
 import { useSymbols } from '../api/market.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { askFirst } from './askFirst.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { EmptyState } from './EmptyState.tsx';
 import panel from './ForecastPanel.module.css';
@@ -134,14 +135,21 @@ export function AlertsPanel() {
                   aria-label={`Delete ${a.title}`}
                   title="Delete"
                   onClick={() => {
-                    actions
-                      .remove(a.id)
-                      .then(() => {
-                        showToast(`Deleted alert: ${a.title}`, () => {
-                          actions.create(a.body).catch(failed);
-                        });
-                      })
-                      .catch(failed);
+                    askFirst({
+                      title: `Delete the alert “${a.title}”?`,
+                      message: 'Undo in the next message puts it back.',
+                      confirmLabel: 'Delete alert',
+                      run: () => {
+                        actions
+                          .remove(a.id)
+                          .then(() => {
+                            showToast(`Deleted alert: ${a.title}`, () => {
+                              actions.create(a.body).catch(failed);
+                            });
+                          })
+                          .catch(failed);
+                      },
+                    });
                   }}
                 >
                   <Trash2 size={ICON} />

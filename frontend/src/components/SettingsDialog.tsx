@@ -8,6 +8,7 @@ import {
   setDocument,
 } from '../store/settingsSync.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { askFirst } from './askFirst.ts';
 import { AboutSettings } from './AboutSettings.tsx';
 import { AppearanceSettings } from './AppearanceSettings.tsx';
 import { Button } from './Button.tsx';
@@ -16,6 +17,7 @@ import { CurrencySettings } from './CurrencySettings.tsx';
 import { DataSettings } from './DataSettings.tsx';
 import { DatesSettings } from './DatesSettings.tsx';
 import { downloadBlob } from './downloadBlob.ts';
+import { GeneralSettings } from './GeneralSettings.tsx';
 import panel from './IndicatorSettingsPanel.module.css';
 import { ModalShell } from './ModalShell.tsx';
 import { MyDefaultsSettings } from './MyDefaultsSettings.tsx';
@@ -26,6 +28,7 @@ import { Tabs } from './Tabs.tsx';
 import { usePresence } from './usePresence.ts';
 
 const SECTIONS = [
+  ['general', 'General'],
   ['appearance', 'Appearance'],
   ['chart', 'Chart'],
   ['numbers', 'Numbers'],
@@ -40,9 +43,32 @@ type Section = (typeof SECTIONS)[number][0];
 /** What Search finds: each setting's name and its section (its id is the guide's anchor) (shortcut: a fixed list, kept by hand
  *  with the sections; a later round may build it from the controls). */
 const INDEX: readonly (readonly [string, Section])[] = [
+  ['Start-up view', 'general'],
+  ['Sectors opens on', 'general'],
+  ['Planner opens on', 'general'],
+  ['Agents opens on', 'general'],
+  ['Agents opens on the newest model’s profile', 'general'],
+  ['Restore the last session', 'general'],
+  ['Start-up symbol', 'general'],
+  ['Start-up interval', 'general'],
+  ['Ask before', 'general'],
+  ['Messages stay', 'general'],
+  ['Sounds', 'general'],
+  ['Volume', 'general'],
+  ['Test sound', 'general'],
+  ['Browser notifications', 'general'],
   ['Theme', 'appearance'],
   ['Accent', 'appearance'],
   ['Text size', 'appearance'],
+  ['Chart text', 'appearance'],
+  ['Font', 'appearance'],
+  ['Numbers font', 'appearance'],
+  ['Density', 'appearance'],
+  ['Motion', 'appearance'],
+  ['Focus ring', 'appearance'],
+  ['Gain and loss colors', 'appearance'],
+  ['Gain and loss text', 'appearance'],
+  ['Correlation colors', 'appearance'],
   ['Chart background', 'appearance'],
   ['Background image', 'appearance'],
   ['Symbol watermark', 'appearance'],
@@ -78,7 +104,7 @@ const INDEX: readonly (readonly [string, Section])[] = [
 ];
 
 /** The sections Reset section and Reset all put back (my defaults keep their own Delete). */
-const RESETTABLE = ['appearance', 'chart', 'numbers', 'dates', 'currency'] as const;
+const RESETTABLE = ['general', 'appearance', 'chart', 'numbers', 'dates', 'currency'] as const;
 
 function download(settings: AppSettings) {
   const file = { app: 'ChartLab settings', schema_version: 3, settings };
@@ -97,7 +123,7 @@ export function SettingsDialog() {
   const open = useUiStore((s) => s.modal === 'settings');
   const closeModal = useUiStore((s) => s.closeModal);
   const showToast = useUiStore((s) => s.showToast);
-  const [section, setSection] = useState<Section>('appearance');
+  const [section, setSection] = useState<Section>('general');
   const [query, setQuery] = useState('');
   const [importError, setImportError] = useState<string | null>(null);
   const { shown, attrs, key } = usePresence(open ? true : null);
@@ -107,13 +133,21 @@ export function SettingsDialog() {
   const found = INDEX.filter(([name]) => name.toLowerCase().includes(query.trim().toLowerCase()));
   const names = Object.fromEntries(SECTIONS);
   const reset = (parts: readonly (typeof RESETTABLE)[number][], message: string) => {
-    const before = currentDocument();
-    const defaults = appDefaults();
-    const next = { ...before };
-    for (const part of parts) Object.assign(next, { [part]: defaults[part] });
-    setDocument(next);
-    showToast(message, () => {
-      setDocument(before);
+    const all = parts.length > 1;
+    askFirst({
+      title: all ? 'Reset every setting?' : `Reset ${names[parts[0] ?? ''] ?? ''}?`,
+      message: 'The app’s defaults come back; Undo in the next message puts yours back.',
+      confirmLabel: all ? 'Reset all' : 'Reset section',
+      run: () => {
+        const before = currentDocument();
+        const defaults = appDefaults();
+        const next = { ...before };
+        for (const part of parts) Object.assign(next, { [part]: defaults[part] });
+        setDocument(next);
+        showToast(message, () => {
+          setDocument(before);
+        });
+      },
     });
   };
 
@@ -176,6 +210,8 @@ export function SettingsDialog() {
                 ))}
               </ul>
             )
+          ) : section === 'general' ? (
+            <GeneralSettings />
           ) : section === 'appearance' ? (
             <AppearanceSettings />
           ) : section === 'chart' ? (

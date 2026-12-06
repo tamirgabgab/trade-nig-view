@@ -24,7 +24,7 @@ import { PlannerError } from './PlannerError.tsx';
 import { PlannerGuide } from './PlannerGuide.tsx';
 import { ProblemContext, problemOf, type PlannerProblem } from './plannerProblem.tsx';
 import { Button } from '../components/Button.tsx';
-import { undoable } from './scenarioState.ts';
+import { resetInputs } from './scenarioState.ts';
 
 type Status = 'idle' | 'running' | 'checking';
 
@@ -142,7 +142,7 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
             </Button>
             <Button
               onClick={() => {
-                undoable('Inputs reset', reset);
+                resetInputs(reset);
               }}
             >
               Reset inputs

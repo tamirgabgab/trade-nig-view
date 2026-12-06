@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
+import { chime, notifyHidden } from '../store/notify.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { apiDelete, apiGet, apiPost, apiPut, fieldsOf, isRecord, type Schemas } from './client.ts';
 
@@ -155,7 +156,7 @@ export function useAlertActions() {
   };
 }
 
-/** Each new firing: a toast, and a browser notification while the page is hidden (each firing's
+/** Each new firing: a toast, its sound (DEF3), and a browser notification while the page is hidden (each firing's
  *  `tag` is the same in every tab, so the browser shows it once). */
 export function useAlertFirings(): void {
   const data = useAlerts().data;
@@ -170,13 +171,13 @@ export function useAlertFirings(): void {
     if (newest === undefined) return; // the log was cleared meanwhile
     const more = fresh.length > 1 ? ` (and ${String(fresh.length - 1)} more)` : '';
     useUiStore.getState().showToast(`Alert: ${newest.title}${more}`);
-    if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
-      for (const f of fresh) {
-        new Notification(`ChartLab alert: ${f.symbol}`, {
-          body: f.title,
-          tag: `chartlab-alert-${String(f.seq)}`,
-        });
-      }
-    }
+    chime('alert');
+    for (const f of fresh)
+      notifyHidden(
+        'alerts',
+        `ChartLab alert: ${f.symbol}`,
+        f.title,
+        `chartlab-alert-${String(f.seq)}`,
+      );
   }, [data]);
 }

@@ -2,6 +2,7 @@ import { defaultParams, type IndicatorInfo, type Params } from '../api/indicator
 import { useIndicatorPicks } from '../store/indicatorPicksStore.ts';
 import { MAX_INSTANCES, useIndicatorStore } from '../store/indicatorStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { askFirst, removeAsk } from './askFirst.ts';
 
 /**
  * Indicator actions shared by the legend, the dialogs, the palette and the context menu. Plain
@@ -28,13 +29,17 @@ export function addIndicator(spec: IndicatorInfo, params: Params = {}): boolean 
 
 /** Remove one indicator, closing its panels; the toast can undo it. */
 export function removeIndicator(uid: string, label: string): void {
-  const { remove, restore } = useIndicatorStore.getState();
-  const ui = useUiStore.getState();
-  ui.forgetIndicator(uid);
-  const removed = remove(uid);
-  if (removed !== null) {
-    ui.showToast(`Removed ${label}`, () => {
-      restore(removed);
-    });
-  }
+  askFirst(
+    removeAsk(label, () => {
+      const { remove, restore } = useIndicatorStore.getState();
+      const ui = useUiStore.getState();
+      ui.forgetIndicator(uid);
+      const removed = remove(uid);
+      if (removed !== null) {
+        ui.showToast(`Removed ${label}`, () => {
+          restore(removed);
+        });
+      }
+    }),
+  );
 }

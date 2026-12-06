@@ -24,6 +24,7 @@ import { IndicatorsDialog } from './components/IndicatorsDialog.tsx';
 import { LayoutDialogs } from './components/LayoutDialogs.tsx';
 import { LazyBoundary } from './components/LazyBoundary.tsx';
 import { LearnIndexDialog } from './components/LearnIndexDialog.tsx';
+import { PendingAsk } from './components/PendingAsk.tsx';
 import { RightSidebar } from './components/RightSidebar.tsx';
 import { SettingsDialog } from './components/SettingsDialog.tsx';
 import { ShortcutsDialog } from './components/ShortcutsDialog.tsx';
@@ -35,6 +36,8 @@ import { TopToolbar } from './components/TopToolbar.tsx';
 import { useAppHotkeys } from './components/useAppHotkeys.ts';
 import { useMediaQuery } from './components/useMediaQuery.ts';
 import { useReducedMotion } from './components/useReducedMotion.ts';
+import { useSessionStart } from './components/useSessionStart.ts';
+import { startAtStartPlace } from './store/startPlace.ts';
 import { usePresence } from './components/usePresence.ts';
 import { useLivePrices } from './components/useLivePrices.ts';
 import { startRouter } from './routes.ts';
@@ -151,6 +154,7 @@ export function App() {
   useAlertFirings();
   useAccountNotes();
   useBackupWarning();
+  useSessionStart();
   useLivePrices();
   // Undo/redo records every chart change from here on.
   useEffect(() => recordHistory(), []);
@@ -160,6 +164,7 @@ export function App() {
   // The settings and my defaults live in app.db (DEF0); the stores keep a local copy.
   useEffect(() => startSettingsSync(), []);
   // The address follows the place, and Back and a reload keep it (UX9).
+  useEffect(() => startAtStartPlace(), []);
   useEffect(() => startRouter(), []);
   return (
     <div
@@ -214,6 +219,7 @@ export function App() {
       )}
       {/* Over every view: a note (an account's fill, a saved layout) shows wherever one is. */}
       <Toast />
+      <PendingAsk />
       <SymbolSearchDialog />
       <SyntheticSymbolDialog />
       <IndicatorsDialog />

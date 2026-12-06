@@ -8,6 +8,7 @@ import { ICON_NAMES } from '../drawings/iconPaths.ts';
 import type { Drawing, LineStyle, ReturnUnit } from '../drawings/types.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { askFirst, removeAsk } from './askFirst.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { FibLevelsTable } from './FibLevelsTable.tsx';
 import styles from './IndicatorSettingsPanel.module.css';
@@ -366,12 +367,16 @@ export function DrawingSettingsPanel() {
         <Button
           onClick={() => {
             close();
-            const removed = remove(shown.id);
-            if (removed !== null) {
-              showToast(`Removed ${label}`, () => {
-                restore(removed);
-              });
-            }
+            askFirst(
+              removeAsk(label, () => {
+                const removed = remove(shown.id);
+                if (removed !== null) {
+                  showToast(`Removed ${label}`, () => {
+                    restore(removed);
+                  });
+                }
+              }),
+            );
           }}
         >
           <Trash2 size={14} aria-hidden="true" /> Delete

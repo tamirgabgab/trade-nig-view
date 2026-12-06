@@ -7,7 +7,7 @@ interface Props<T extends string> {
   value: T;
   all: readonly T[];
   /** Each choice's text; the value itself when absent. */
-  names?: Record<T, string>;
+  names?: Partial<Record<T, string>>;
   onChange: (next: T) => void;
 }
 

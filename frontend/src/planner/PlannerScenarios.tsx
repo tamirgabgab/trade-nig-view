@@ -12,6 +12,7 @@ import {
   plannerSnapshot,
 } from './scenarioState.ts';
 import type { Slot } from '../store/plannerStore.ts';
+import { askFirst } from '../components/askFirst.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { useHomeTaxes } from './useHomeTaxes.ts';
 import { Button } from '../components/Button.tsx';
@@ -73,6 +74,16 @@ export function PlannerScenarios({ onLoaded }: { onLoaded?: () => void } = {}) {
   };
   // The whole scenario, or one of its options as option B; either can be undone.
   const load = (asB: boolean) => {
+    askFirst({
+      title: asB ? `Load “${chosen}” as option B?` : `Load “${chosen}”?`,
+      message: 'It replaces the inputs; Undo in the next message puts them back.',
+      confirmLabel: asB ? 'Load as option B' : 'Load scenario',
+      run: () => {
+        loadNow(asB);
+      },
+    });
+  };
+  const loadNow = (asB: boolean) => {
     act(async () => {
       const state = parseScenarioState((await fetchScenario(chosen)).state);
       const restore = plannerSnapshot();

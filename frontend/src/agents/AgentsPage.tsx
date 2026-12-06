@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { PROFILE_IDS, useStrategyCatalog } from '../api/strategies.ts';
 import { useProfileStore } from '../store/profileStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { PageHeader } from '../components/PageHeader.tsx';
 import { tabPanel } from '../components/tabPanel.ts';
@@ -51,6 +52,8 @@ export function AgentsPage({ className }: { className: string | undefined }) {
       return;
     }
     if (took) linked.current = true;
+    // Settings › General can turn the move off (DEF3).
+    if (!useSettingsStore.getState().general.agentsNewest) return;
     if (!auto || linked.current || saved === undefined) return;
     const models = saved.filter((s) => s.model);
     const { profile, setProfile } = useProfileStore.getState();

@@ -1,0 +1,50 @@
+import { GENERAL_DEFAULTS, sanitizeGeneral, startPlace } from './generalSettings.ts';
+
+describe('Settings › General (DEF3)', () => {
+  it('keeps well-formed values and puts today’s defaults in place of the rest', () => {
+    expect(sanitizeGeneral(undefined)).toEqual(GENERAL_DEFAULTS);
+    const kept = {
+      startView: 'last',
+      startTabs: { research: 'breadth', planner: 'last', agents: 'paper' },
+      agentsNewest: false,
+      restoreSession: false,
+      startSymbol: 'MSFT',
+      startInterval: '1h',
+      confirm: 'always',
+      toastSeconds: null,
+      sounds: { alert: true, run: false, board: true, volume: 35 },
+      notify: { alerts: false, accounts: true, board: false, runs: true },
+    };
+    expect(sanitizeGeneral(kept)).toEqual(kept);
+    expect(
+      sanitizeGeneral({
+        startView: 'home',
+        startTabs: { research: 'nope', planner: 7 },
+        startSymbol: '',
+        startInterval: '2D',
+        confirm: 'sometimes',
+        toastSeconds: 4,
+        sounds: { alert: 'yes', volume: 101 },
+        notify: { runs: 1 },
+      }),
+    ).toEqual(GENERAL_DEFAULTS);
+  });
+
+  it('opens on the start view and tabs, or the last visit’s', () => {
+    const last = { view: 'agents', pageTabs: { planner: 'withdraw', agents: 'reviews' } } as const;
+    expect(startPlace(GENERAL_DEFAULTS, last)).toEqual({
+      view: 'chart',
+      pageTabs: { research: 'returns', planner: 'market', agents: 'recommendations' },
+    });
+    const general = {
+      ...GENERAL_DEFAULTS,
+      startView: 'last',
+      startTabs: { research: 'last', planner: 'last', agents: 'accounts' },
+    } as const;
+    // Sectors was never opened: its tab is left to the page (its first).
+    expect(startPlace(general, last)).toEqual({
+      view: 'agents',
+      pageTabs: { planner: 'withdraw', agents: 'accounts' },
+    });
+  });
+});

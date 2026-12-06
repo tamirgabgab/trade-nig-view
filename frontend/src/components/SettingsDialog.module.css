@@ -338,3 +338,8 @@ div.dialog {
   text-align: left;
   font-weight: 400;
 }
+
+/* A range whose name is longer than Dim or Blur (Settings › General's Volume). */
+.rangeWide {
+  grid-template-columns: auto 1fr 52px;
+}

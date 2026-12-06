@@ -1,6 +1,7 @@
 import type { RiskDefaults } from '../api/settings.ts';
 import { useMyDefaults } from '../store/myDefaultsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { askFirst } from './askFirst.ts';
 import { Button } from './Button.tsx';
 import panel from './IndicatorSettingsPanel.module.css';
 import { NumberField } from './NumberField.tsx';
@@ -82,9 +83,16 @@ export function MyDefaultsSettings() {
         variant="danger"
         aria-label="Delete my default: Risk tab"
         onClick={() => {
-          save('risk', null);
-          showToast('Deleted my default: Risk tab.', () => {
-            save('risk', risk);
+          askFirst({
+            title: 'Delete my default for the Risk tab?',
+            message: 'Undo in the next message puts it back.',
+            confirmLabel: 'Delete my default',
+            run: () => {
+              save('risk', null);
+              showToast('Deleted my default: Risk tab.', () => {
+                save('risk', risk);
+              });
+            },
           });
         }}
       >

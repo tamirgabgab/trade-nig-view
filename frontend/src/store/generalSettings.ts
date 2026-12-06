@@ -78,6 +78,20 @@ const flags = <T extends object>(raw: unknown, defaults: T): T => {
   ) as T;
 };
 
+/** Where the app opens with no address (DEF3): the start view and each page's start tab, or the
+ *  last visit's (`last`, kept by uiStore; a tab it never had is the page's first). */
+export function startPlace(
+  general: GeneralSettings,
+  last: { view: View; pageTabs: Partial<Record<View, string>> },
+): { view: View; pageTabs: Partial<Record<View, string>> } {
+  const pageTabs: Partial<Record<View, string>> = {};
+  for (const view of Object.keys(general.startTabs) as TabbedView[]) {
+    const tab = general.startTabs[view] === 'last' ? last.pageTabs[view] : general.startTabs[view];
+    if (tab !== undefined) pageTabs[view] = tab;
+  }
+  return { view: general.startView === 'last' ? last.view : general.startView, pageTabs };
+}
+
 /** Only well-formed values survive; anything else is today's default. */
 export function sanitizeGeneral(raw: unknown): GeneralSettings {
   const r = isRecord(raw) ? raw : {};

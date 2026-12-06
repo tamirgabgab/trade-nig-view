@@ -1,6 +1,7 @@
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
+import { chime, notifyHidden } from '../store/notify.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { apiGet, apiPost, isRecord, type Schemas } from './client.ts';
 import { PROFILE_IDS, type ProfileId } from './strategies.ts';
@@ -175,14 +176,16 @@ export function useAccountNotes(): void {
     }
     const more = fresh.length > 1 ? ` (and ${String(fresh.length - 1)} more)` : '';
     useUiStore.getState().showToast(`${newest.title}: ${newest.body}${more}`, undefined, shown);
-    if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
-      for (const n of fresh) {
-        new Notification(`ChartLab: ${n.title}`, {
-          body: n.body,
-          tag: `chartlab-note-${String(n.seq)}`,
-        });
-      }
-      shown();
-    }
+    // New recommendations have their own sound and switch; the accounts' notes have no sound.
+    if (fresh.some((n) => n.kind === 'board')) chime('board');
+    const told = fresh.map((n) =>
+      notifyHidden(
+        n.kind === 'board' ? 'board' : 'accounts',
+        `ChartLab: ${n.title}`,
+        n.body,
+        `chartlab-note-${String(n.seq)}`,
+      ),
+    );
+    if (told.some(Boolean)) shown();
   }, [data]);
 }
