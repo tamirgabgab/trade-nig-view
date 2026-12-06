@@ -55,6 +55,14 @@ export function setupHistoryBody(change: Partial<SetupHistory> = {}): SetupHisto
       { group: 'winners', mae: [0.1, 0.3, 0.5, 0.7], mfe: [2.7, 2.7, 2.7, 2.7] },
       { group: 'losers', mae: [1.0, 1.0, 1.0, 1.1], mfe: [0.1, 0.4, 0.8, 1.2] },
     ],
+    exit_levels: {
+      stop_r: 0.7,
+      target_r: 0.8,
+      stop_quantile: 0.9,
+      target_quantile: 0.5,
+      winners: 14,
+      firings: 40,
+    },
     firings: [
       { time: '2025-06-02', outcome: 'target', r_gross: 1.93, r_net: 1.89 },
       { time: '2025-07-14', outcome: 'stop', r_gross: -1, r_net: -1.03 },

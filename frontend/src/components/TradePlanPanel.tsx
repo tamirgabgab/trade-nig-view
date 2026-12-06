@@ -63,6 +63,7 @@ export function TradePlanPanel() {
           h,
           cursor,
           volatility,
+          clock: null,
         },
     300,
   );
