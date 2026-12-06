@@ -149,7 +149,7 @@ def golden_play(  # noqa: PLR0912, PLR0915 - a scalar model, one step a line
                 "r_gross": r(x_exit),
                 "r_net": net(x_exit),
                 "p_up": p_up,
-                "r_net_target": net(up) if code == BOTH else net(x_exit),
+                "r_net_target": net(up),
                 "mae": -r(worst),
                 "mfe": r(best),
             }
@@ -175,9 +175,13 @@ def golden_summary(rows: list[dict[str, float]], confidence: float, m: int) -> d
     wins = [r["r_net"] for r in rows if r["code"] == TARGET]
     losses = [r["r_net"] for r in rows if r["code"] in (STOP, BOTH)]
     decided = len(wins) + len(losses)
-    w = sum(wins) / len(wins) if wins else math.nan
+    if not wins:  # what the target would have paid the stop exits
+        wins_or_paid = [r["r_net_target"] for r in rows if r["code"] in (STOP, BOTH)]
+    else:
+        wins_or_paid = wins
+    w = sum(wins_or_paid) / len(wins_or_paid) if wins_or_paid else math.nan
     lo = sum(losses) / len(losses) if losses else math.nan
-    if not wins or not w > 0:
+    if not w > 0:
         be = math.nan
     elif not losses:
         be = 0.0

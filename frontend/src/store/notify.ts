@@ -2,7 +2,7 @@ import type { Notify, Sounds } from './generalSettings.ts';
 import { useSettingsStore } from './settingsStore.ts';
 
 /**
- * Settings › General's sounds and browser notifications (DEF3, ADR 0122). A sound is a few short
+ * Settings › General's sounds and browser notifications (DEF3, ADR 0123). A sound is a few short
  * Web Audio tones, a different pattern per event; a notification is shown only while the tab is
  * hidden, when the browser allows it and its kind is on.
  */

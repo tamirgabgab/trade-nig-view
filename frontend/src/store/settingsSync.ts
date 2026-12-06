@@ -76,7 +76,8 @@ export function documentOf(s: Prefs, theme: Theme, mine: MyDefaults): AppSetting
       time_zone: s.timeZone,
     },
     currency: s.currency,
-    my_defaults: { risk: mine.risk },
+    day_trading: { setup_history: s.setupHistory },
+    my_defaults: { risk: mine.risk, setup_history: mine.setup_history },
   };
 }
 
@@ -138,6 +139,7 @@ export function setDocument(doc: AppSettings): void {
       },
       dates: { ...doc.dates, weekStart: doc.dates.week_start },
       currency: doc.currency,
+      setupHistory: doc.day_trading.setup_history,
     }),
   );
   useThemeStore.setState(sanitizeTheme({ theme: a.theme }));

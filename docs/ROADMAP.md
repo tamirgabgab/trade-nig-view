@@ -824,7 +824,7 @@ new runs only and are recorded in each run.
 - [x] DEF2 — Dates, time and currency: date format, 12/24 h, week start, seconds, relative event times, the
   shekel's and dollar's sign and its place (the home currency moved to DEF5) (ADR 0121)
 - [x] DEF3 — The interface: start-up view, toasts, sounds, notifications, confirmations, density, motion, P&L colours,
-  focus ring, fonts, text and chart text sizes (ADR 0122)
+  focus ring, fonts, text and chart text sizes (ADR 0123)
 - [ ] DEF4 — Chart defaults for a new chart, and a default chart (its indicators, type, scale, interval)
 - [ ] DEF5 — Data, storage and memory: providers, refresh times, backfill, cache size, backups, limits, one dollar-rate source
 - [ ] DEF6 — Calculations and backtest defaults: annualisation, risk-free rate, VaR, σ, resampling, capital and costs
@@ -837,8 +837,8 @@ new runs only and are recorded in each run.
 ### Phase DT — Ideas from the Day Trader skill pack (planned 2026-12-05, after DEF)
 Asked for by the user on 2026-12-05 ([DT_PLAN.md](DT_PLAN.md)): the Day Trader skill pack (MIT) read as inspiration
 for predicting entries and exits and sizing positions; everything that fits ChartLab, paper only, never a broker.
-- [ ] DT1 — The setup's own history (every past firing to target, stop or neither), by regime and volatility, with
-  MAE/MFE, R gross and net of costs, the survivorship limit stated, and a verdict against break-even
+- [x] DT1 — The setup's own history (every past firing to target, stop or neither), by regime and volatility, with
+  MAE/MFE, R gross and net of costs, the survivorship limit stated, and a verdict against break-even (ADR 0122)
 - [ ] DT2 — The session clock: the Trade plan's paths from the same time of day, ending at a flat-by time
 - [ ] DT3 — Exit rules in the Trade plan drawing: opening-range, %, ATR and price stops, R targets, stops and targets
   from MAE/MFE, a spread floor

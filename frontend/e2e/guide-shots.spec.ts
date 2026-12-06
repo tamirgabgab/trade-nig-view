@@ -142,6 +142,15 @@ test('indicators and analysis', async ({ page }) => {
     .waitFor({ timeout: 30_000 });
   await page.waitForTimeout(500);
   await page.screenshot(shot('trade-plan'));
+  await page.getByRole('tab', { name: 'History' }).click();
+  await page.getByRole('button', { name: 'Run' }).click();
+  await page
+    .getByRole('region', { name: 'Headline' })
+    .filter({ hasText: 'firings that hit a side' })
+    .waitFor({ timeout: 60_000 });
+  await page.waitForTimeout(500);
+  await page.screenshot(shot('setup-history'));
+  await page.getByRole('tab', { name: 'Plan' }).click();
   await undo(page);
 
   const sidebar = page.getByRole('complementary', { name: 'Watchlist and details' });

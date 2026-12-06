@@ -37,7 +37,7 @@ user's machine.
   line in the guide.
 
 **Settings and my defaults**
-- One Settings dialog on the gear: its sections in a list (General, Appearance, Chart, Numbers, Dates & time, Currency, My defaults, Storage, About), a search
+- One Settings dialog on the gear: its sections in a list (General, Appearance, Chart, Numbers, Dates & time, Currency, Day trading, My defaults, Storage, About), a search
   over every setting, Reset section and Reset all with Undo, and Export/Import of a JSON file. The settings live in
   `app.db` (in the backup, kept through a cleared browser), with a copy in the browser so the theme never flashes;
   two windows keep each other's changes.
@@ -49,7 +49,7 @@ user's machine.
   (typed dates read the same way), a 24- or 12-hour clock, the week from Sunday or Monday, seconds on the clock or
   on events too, events as "3 min ago" up to a week, and the time zone; ₪, ILS or NIS and $ or USD, before or
   after the number. The chart's crosshair and the backend's notes follow.
-- **Settings › General and the interface** (ADR 0122): the start-up view and each page's tab (or the last ones),
+- **Settings › General and the interface** (ADR 0123): the start-up view and each page's tab (or the last ones),
   restoring the last session or one chart on a start-up symbol and interval, asking before removals (never, bulk
   only, always), how long messages stay, sounds for alerts, long runs and new recommendations, and browser
   notifications by kind; density, motion, the gain/loss colours (green/red, reversed, blue/orange) everywhere at
@@ -107,6 +107,10 @@ user's machine.
 **Research tools**
 - OHLC forecast as probabilities, validated walk-forward against a naive benchmark, with calibration and
   forecast-vs-actual; volatility cone and HAR forecast; trade-plan probabilities (target first, stop first, Kelly).
+- **A setup's own history** (the Trade plan's History tab, ADR 0122): every past firing of an opening-range
+  breakout, a level cross or a strategy's entries played to the drawing's target, stop and horizon, R gross and net
+  of the engine's costs side by side, the hit rate against its net break-even by a Wilson interval widened for
+  every configuration tried (Šidák), the lift over a random bar, the regime x volatility cells and MAE/MFE.
 - VaR and ES by four methods with their backtests (Kupiec, Christoffersen, Acerbi-Szekely); market-regime tests
   (variance ratio, Hurst by DFA, multifractal spectrum).
 - Each of these tabs opens on a verdict card: the answer in words, one key number with its interval or test, and

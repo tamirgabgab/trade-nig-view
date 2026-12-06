@@ -104,13 +104,14 @@ def test_a_firing_counts_only_once_the_previous_one_exited() -> None:
     assert still_open == 1
 
 
-def played(codes: list[int], nets: list[float]) -> sh.Played:
+def played(codes: list[int], nets: list[float], target: float | None = None) -> sh.Played:
+    """Firings with these codes and net R; ``target``: the net R the target pays (else the net)."""
     n = len(codes)
     z = np.zeros(n)
+    paid = np.array(nets) if target is None else np.full(n, target)
     return sh.Played(
-        np.arange(n), np.array(codes), np.arange(n), np.array(nets), np.array(nets), z,
-        np.array(nets), z, z,
-    )  # fmt: skip
+        np.arange(n), np.array(codes), np.arange(n), np.array(nets), np.array(nets), z, paid, z, z
+    )
 
 
 def test_the_verdict_reads_the_net_break_even_and_wilson() -> None:
@@ -129,13 +130,20 @@ def test_the_verdict_reads_the_net_break_even_and_wilson() -> None:
     [
         ([0] * 40 + [1] * 10, [1.0] * 40 + [-1.0] * 10, "above"),
         ([0] * 10 + [1] * 40, [1.0] * 10 + [-1.0] * 40, "below"),
-        ([1, 1, 2], [-1.0, -1.0, -1.0], "costs"),
+        ([1, 1, 2], [-1.0, -1.0, -1.0], "costs"),  # the target would not pay either
         ([0, 1], [-0.1, -1.0], "costs"),  # the target's net R is a loss: no break-even
         ([3, 3], [0.1, 0.2], "none"),
     ],
 )
 def test_the_verdict_cases(codes: list[int], nets: list[float], verdict: str) -> None:
     assert sh.summarise(played(codes, nets), sh.sidak_z(0.95, 1), 0.0).verdict == verdict
+
+
+def test_no_target_exit_yet_reads_what_the_target_would_pay() -> None:
+    s = sh.summarise(played([1] * 30, [-1.0] * 30, target=2.0), sh.sidak_z(0.95, 1), 0.0)
+    assert s.win_net == pytest.approx(2.0)
+    assert s.break_even == pytest.approx(1 / 3)
+    assert s.verdict == "below"  # Wilson's upper bound of 0/30 is 0.11
 
 
 def test_sidak_widens_with_the_configurations_tried() -> None:
@@ -171,3 +179,22 @@ def test_no_entry_in_the_last_15_minutes_or_into_the_next_session() -> None:
     ok = sh.eligible(frame, np.full(24, SIGMA), closes)
     # Bar t enters at bar t + 1's open, (t + 1) * 5 minutes in; the close is at 60.
     assert np.flatnonzero(ok).tolist() == [*range(8), *range(12, 20)]
+
+
+def test_a_firing_still_warming_up_is_in_no_cell() -> None:
+    rows = [(100, 100.5, 99.5, 100.0 + 0.1 * (i % 3)) for i in range(30)]
+    frame = frame_of(rows)
+    n = len(rows)
+    regime = np.array([np.nan] * 5 + [1.0] * 10 + [0.0] * 15)
+    rank = np.array([10.0] * 10 + [np.nan] * 5 + [60.0] * 15)
+    out = sh.history(
+        frame, np.full(n, SIGMA), np.ones(n, dtype=np.bool_), 0.3, 0.3, 1, "long", sh.Costs(),
+        sh.sidak_z(0.95, 1), 0, regime, rank, 1, None,
+    )  # fmt: skip
+    counts = {(c.regime, c.high_vol): c.n for c in out.cells}
+    kept = out.firings.bar
+    assert counts[(1, False)] == int(((kept >= 5) & (kept < 10)).sum())  # 10-14: no percentile
+    assert counts[(0, True)] == int((kept >= 15).sum())
+    assert sum(counts.values()) == int((kept >= 5).sum()) - int(((kept >= 10) & (kept < 15)).sum())
+    assert counts[(1, False)] > 0
+    assert counts[(0, True)] > 0

@@ -5,7 +5,7 @@ import { PAGE_TABS, type PageTab } from '../routes.ts';
 import { VIEW_ORDER, type View } from './uiStore.ts';
 
 /**
- * Settings › General (DEF3, ADR 0122): how the app starts and tells the user things. The values
+ * Settings › General (DEF3, ADR 0123): how the app starts and tells the user things. The values
  * live in `settingsStore` (`general`) and the document's `general` section; this module holds
  * their shape, defaults (today's behaviour) and sanitizer.
  */

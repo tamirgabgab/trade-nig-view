@@ -34,6 +34,7 @@ beforeEach(() => {
       risk: false,
       volatility: false,
       trade_plan: false,
+      setup_history: false,
       news: false,
     },
   });
@@ -168,6 +169,7 @@ describe('sanitizeFolds', () => {
       risk: false,
       volatility: false,
       trade_plan: false,
+      setup_history: false,
       news: false,
     });
     expect(sanitizeFolds(null)).toEqual(sanitizeFolds({}));

@@ -3,14 +3,18 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { isRecord } from '../api/client.ts';
 import type { RiskDefaults } from '../api/settings.ts';
+import type { SetupDefaults } from '../api/setupHistory.ts';
 import { RISK_LEVELS } from '../components/riskView.ts';
+import { sanitizeSetupDefaults } from '../components/setupHistoryView.ts';
 
 /** The user's own defaults, one entry a form (DEF0, ADR 0119); null = the app's default. */
 export interface MyDefaults {
   risk: RiskDefaults | null;
+  /** The Trade plan's History tab (DT1): its setup and costs. */
+  setup_history: SetupDefaults | null;
 }
 
-export const NO_DEFAULTS: MyDefaults = { risk: null };
+export const NO_DEFAULTS: MyDefaults = { risk: null, setup_history: null };
 
 function sanitizeRisk(v: unknown): RiskDefaults | null {
   if (!isRecord(v)) return null;
@@ -24,7 +28,10 @@ function sanitizeRisk(v: unknown): RiskDefaults | null {
 /** Only well-formed entries survive (from storage, the server or an imported file). */
 export function sanitizeMyDefaults(v: unknown): MyDefaults {
   const r = isRecord(v) ? v : {};
-  return { risk: sanitizeRisk(r['risk']) };
+  return {
+    risk: sanitizeRisk(r['risk']),
+    setup_history: sanitizeSetupDefaults(r['setup_history']),
+  };
 }
 
 interface MyDefaultsState extends MyDefaults {

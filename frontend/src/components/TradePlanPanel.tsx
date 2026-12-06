@@ -3,12 +3,9 @@ import { useState } from 'react';
 
 import { useTradePlan, type TradePlanQuery } from '../api/tradePlan.ts';
 import { DEFAULT_UNIT_VOLATILITY } from '../api/unitVolatility.ts';
-import { barSeconds } from '../chart/visibleRange.ts';
-import { timeToLogical } from '../drawings/anchors.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
-import { useReplayStore } from '../store/replayStore.ts';
 import { EmptyState } from './EmptyState.tsx';
 import { Fold } from './Fold.tsx';
 import { format } from './formatNumber.ts';
@@ -22,10 +19,10 @@ import { Skeleton } from './Skeleton.tsx';
 import { TradePlanHeat } from './TradePlanHeat.tsx';
 import { UnitVolatilitySelect } from './UnitVolatilitySelect.tsx';
 import { VerdictCard } from './VerdictCard.tsx';
+import { useDrawnPlan } from './useDrawnPlan.ts';
 import { tradePlanVerdict } from './verdicts.ts';
 import { useChartCurrency } from './useChartCurrency.ts';
 
-const MAX_HORIZON = 250;
 /** The backend's bound on a drawing's account (a larger one could not be saved). */
 const MAX_ACCOUNT = 1e12;
 const ACTUAL: Record<string, string> = {
@@ -44,35 +41,14 @@ const ACTUAL: Record<string, string> = {
  * result (G2); the tables are folded under it.
  */
 export function TradePlanPanel() {
-  const drawings = useDrawingStore((s) => s.drawings);
-  const selectedId = useDrawingStore((s) => s.selectedId);
   const update = useDrawingStore((s) => s.update);
   const symbol = useChartStore((s) => s.symbol);
   const interval = useChartStore((s) => s.interval);
   const currency = useChartCurrency();
   const adjusted = useChartStore((s) => s.adjusted);
-  const bars = useChartDataStore((s) => s.data?.bars);
   const decimals = useChartDataStore((s) => s.data?.decimals ?? 2);
-  const replaying = useReplayStore((s) => s.mode === 'on' && s.symbol === symbol);
-  const cursor = useReplayStore((s) => s.cursor);
   const [volatility, setVolatility] = useState(DEFAULT_UNIT_VOLATILITY);
-  const plans = drawings.filter((d) => d.type === 'trade_plan' && !d.hidden);
-  const drawn = plans.find((d) => d.id === selectedId) ?? plans.at(-1);
-  const [entry, target, stop] = drawn?.points ?? [];
-  const times = bars?.map((b) => barSeconds(b.time)) ?? [];
-  const h =
-    entry === undefined || target === undefined || times.length === 0
-      ? 0
-      : Math.min(
-          MAX_HORIZON,
-          // The holding time is the box's width, whichever side of the entry the target is on.
-          Math.max(
-            1,
-            Math.round(
-              Math.abs(timeToLogical(times, target.time) - timeToLogical(times, entry.time)),
-            ),
-          ),
-        );
+  const { drawn, entry, target, stop, h, cursor } = useDrawnPlan();
   const query = useDebounced<TradePlanQuery | null>(
     entry === undefined || target === undefined || stop === undefined
       ? null
@@ -85,7 +61,7 @@ export function TradePlanPanel() {
           target: target.price,
           stop: stop.price,
           h,
-          cursor: replaying && cursor !== null ? barSeconds(cursor) : null,
+          cursor,
           volatility,
         },
     300,

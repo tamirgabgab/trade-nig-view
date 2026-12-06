@@ -392,6 +392,46 @@ What it does not tell you:
 - The size is computed to the stop price; a gap can lose more.
 - More in [Trade plan](learn:trade-plan) and [Position sizing](learn:position-sizing).
 
+### Setup history
+
+![The Trade plan's History tab after a Run](img/setup-history.png)
+
+The Trade plan tab has two tabs, **Plan** (above) and **History**. History asks whether a setup that fired in the
+past paid when traded to this drawing's target, stop and holding time, after costs, and whether it paid more than
+any bar at random. Nothing runs until **Run**.
+
+- **Setup:** **Opening-range breakout** (intraday bars only: the first close beyond the first N minutes' range, with
+  **Opening range (minutes)**), **Close crosses a level** (with **Level**, the drawing's entry at first) or **A
+  strategy's entries** (with **Strategy**: a saved strategy or a Python file; its exits are ignored). The drawing
+  decides the side.
+- **Commission %**, **Slippage (bps)** and **Spread** (**Paid (trades)**, **Quoted (bid-ask)** or **Off**): the
+  backtest engine's costs on both fills. The spread is the symbol's measured one, intraday only; when its table is
+  not ready the tab says it was not charged.
+- **Save as my default** and **Reset to app default:** the setup and the costs, as in
+  [My defaults](learn:guide-settings#my-defaults).
+- **Run:** plays every past firing up to the drawing's entry: in at the next bar's open, out at the target, the
+  stop, the holding time's close (intraday also the session's close), a gap at its open. A firing counts only after
+  the previous one exited. Each new configuration you run on the symbol is counted, and the interval widens with the
+  count; the same one run again counts once.
+- **What it shows:**
+  - the verdict on **net** R: the hit rate (targets of the firings that reached a level), the **break-even** it has
+    to beat after costs, its interval at the confidence of [Day trading](learn:guide-settings#day-trading) and the
+    distance in points ("near", "above", "well above");
+  - a warning when many firings hit neither level, and the spread's note;
+  - **the setup against a random bar:** all the history, the recent window, every eligible bar and the recent bars,
+    with the hit rate, the break-even and R **gross** and **net** side by side; the bars that touched both levels,
+    split by the bridge;
+  - folded: the mean net R and the lift in each **regime and volatility** cell (enough firings only), the
+    **adverse and favourable excursions** (MAE and MFE quartiles, in R) and **the last firings**;
+  - the firings that could not enter and the **survivorship** note.
+- **How to use it:** a setup whose interval lies above its break-even and whose lift over the random bar is positive
+  has paid here; change the costs to your broker's and see how much of it was left.
+
+What it does not tell you:
+- The symbols are today's: their past leaves out the companies that fell away (survivorship).
+- A strategy runs with its parameters' defaults; a short's borrow is not charged.
+- More in [Setup history](learn:setup-history).
+
 ### Equity compare
 
 ![The Equity compare tab with a day picked, its marks on the chart and the gain pane](img/equity-compare.png)

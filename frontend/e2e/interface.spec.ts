@@ -1,5 +1,5 @@
 /**
- * Settings › General and the interface of Appearance (DEF3, ADR 0122): a change shows at once on
+ * Settings › General and the interface of Appearance (DEF3, ADR 0123): a change shows at once on
  * the app's own screens, fits a phone, and `app.db` keeps it for a browser with nothing stored.
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';

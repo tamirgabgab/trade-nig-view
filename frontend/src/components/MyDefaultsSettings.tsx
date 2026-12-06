@@ -1,4 +1,5 @@
 import type { RiskDefaults } from '../api/settings.ts';
+import type { SetupDefaults } from '../api/setupHistory.ts';
 import { useMyDefaults } from '../store/myDefaultsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { askFirst } from './askFirst.ts';
@@ -6,6 +7,7 @@ import { Button } from './Button.tsx';
 import panel from './IndicatorSettingsPanel.module.css';
 import { NumberField } from './NumberField.tsx';
 import { RISK_LEVELS } from './riskView.ts';
+import { SETUPS, SPREADS } from './setupHistoryView.ts';
 import { format } from './formatNumber.ts';
 import styles from './SettingsDialog.module.css';
 
@@ -15,10 +17,9 @@ import styles from './SettingsDialog.module.css';
  */
 export function MyDefaultsSettings() {
   const risk = useMyDefaults((s) => s.risk);
-  const save = useMyDefaults((s) => s.save);
-  const showToast = useUiStore((s) => s.showToast);
+  const setup = useMyDefaults((s) => s.setup_history);
 
-  if (risk === null) {
+  if (risk === null && setup === null) {
     return (
       <p className={styles.hint}>
         Nothing saved yet. On a form (the Risk tab first), set the fields and click Save as my
@@ -26,6 +27,17 @@ export function MyDefaultsSettings() {
       </p>
     );
   }
+  return (
+    <>
+      {risk !== null && <RiskEntry risk={risk} />}
+      {setup !== null && <SetupHistoryEntry setup={setup} />}
+    </>
+  );
+}
+
+function RiskEntry({ risk }: { risk: RiskDefaults }) {
+  const save = useMyDefaults((s) => s.save);
+  const showToast = useUiStore((s) => s.showToast);
   const edit = (change: Partial<RiskDefaults>) => {
     save('risk', { ...risk, ...change });
   };
@@ -93,6 +105,110 @@ export function MyDefaultsSettings() {
                 save('risk', risk);
               });
             },
+          });
+        }}
+      >
+        Delete
+      </Button>
+    </fieldset>
+  );
+}
+
+/** The Trade plan's History tab (DT1): its setup and costs. */
+function SetupHistoryEntry({ setup }: { setup: SetupDefaults }) {
+  const save = useMyDefaults((s) => s.save);
+  const showToast = useUiStore((s) => s.showToast);
+  const edit = (change: Partial<SetupDefaults>) => {
+    save('setup_history', { ...setup, ...change });
+  };
+  return (
+    <fieldset className={styles.group}>
+      <legend className={panel.label}>Setup history</legend>
+      <div className={`${panel.field} ${styles.wide}`}>
+        <label htmlFor="mine-setup-kind" className={panel.label}>
+          Setup
+        </label>
+        <select
+          id="mine-setup-kind"
+          className={panel.control}
+          value={setup.setup}
+          onChange={(event) => {
+            const kind = SETUPS.find(([k]) => k === event.target.value)?.[0];
+            if (kind !== undefined) edit({ setup: kind });
+          }}
+        >
+          {SETUPS.map(([k, name]) => (
+            <option key={k} value={k}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <NumberField
+        label="Opening range (minutes)"
+        kind="count"
+        value={setup.minutes}
+        min={1}
+        max={390}
+        step={5}
+        inline
+        onCommit={(minutes) => {
+          edit({ minutes: Math.round(minutes) });
+        }}
+      />
+      <NumberField
+        label="Commission %"
+        text="Commission"
+        unit="%"
+        value={setup.cost_pct}
+        min={0}
+        max={5}
+        step={0.01}
+        inline
+        onCommit={(v) => {
+          edit({ cost_pct: v });
+        }}
+      />
+      <NumberField
+        label="Slippage (bps)"
+        text="Slippage"
+        unit="bps"
+        value={setup.slippage_bps}
+        min={0}
+        max={1000}
+        step={1}
+        inline
+        onCommit={(v) => {
+          edit({ slippage_bps: v });
+        }}
+      />
+      <div className={`${panel.field} ${styles.wide}`}>
+        <label htmlFor="mine-setup-spread" className={panel.label}>
+          Spread
+        </label>
+        <select
+          id="mine-setup-spread"
+          className={panel.control}
+          value={setup.spread}
+          onChange={(event) => {
+            const spread = SPREADS.find(([k]) => k === event.target.value)?.[0];
+            if (spread !== undefined) edit({ spread });
+          }}
+        >
+          {SPREADS.map(([k, name]) => (
+            <option key={k} value={k}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <Button
+        variant="danger"
+        aria-label="Delete my default: Setup history"
+        onClick={() => {
+          save('setup_history', null);
+          showToast('Deleted my default: Setup history.', () => {
+            save('setup_history', setup);
           });
         }}
       >

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal, cast
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
 from app.models.bars import Interval
 from app.models.drawings import HexColor
@@ -68,7 +68,7 @@ class Appearance(BaseModel):
     heatmap: Literal["off", "subtle", "normal", "strong"] = "normal"
     image_dim: float = Field(default=0.85, ge=0.7, le=0.95)
     image_blur: float = Field(default=0, ge=0, le=12)
-    #: DEF3 (ADR 0122). Comfortable: 32 px controls and taller rows; the text is Text size's.
+    #: DEF3 (ADR 0123). Comfortable: 32 px controls and taller rows; the text is Text size's.
     density: Literal["compact", "comfortable"] = "compact"
     #: Follow the OS's reduced-motion, always reduce, or animate whatever the OS asks.
     motion: Literal["system", "reduced", "full"] = "system"
@@ -127,7 +127,7 @@ class Notify(BaseModel):
 
 
 class General(BaseModel):
-    """How the app starts and tells the user things (DEF3, ADR 0122)."""
+    """How the app starts and tells the user things (DEF3, ADR 0123)."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -267,12 +267,61 @@ class RiskDefaults(BaseModel):
     level: RiskLevel
 
 
+#: The measured spread a fill pays (A4b): none, the bid-ask gap, or what trades paid.
+SpreadMode = Literal["off", "quoted", "paid"]
+
+
+class SetupHistoryDefaults(BaseModel):
+    """The Trade plan's History form as the user saved it (DT1): the setup and the costs."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    setup: Literal["orb", "level", "strategy"]
+    minutes: int = Field(ge=1, le=390, description="The opening range's length (ORB)")
+    cost_pct: float = Field(ge=0, le=5, description="Commission a fill, % of its value")
+    slippage_bps: float = Field(ge=0, le=1000)
+    spread: SpreadMode
+
+
 class MyDefaults(BaseModel):
     """The user's own defaults, one entry a form; None = the app's default (nothing saved)."""
 
     model_config = ConfigDict(extra="forbid")
 
     risk: RiskDefaults | None = None
+    setup_history: SetupHistoryDefaults | None = None
+
+
+class SetupHistorySettings(BaseModel):
+    """The setup's history (DT1, ADR 0122): its windows and the verdict's knobs."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    recent_days_intraday: int = Field(default=60, ge=5, le=3650)
+    recent_days_daily: int = Field(default=365, ge=30, le=7300)
+    #: The Wilson interval's confidence (widened for the configurations tried).
+    confidence: float = Field(default=0.95, ge=0.8, le=0.999999)
+    #: Points from break-even: under ``near`` is near it; from ``far`` well above or below.
+    near_points: float = Field(default=5, ge=0, le=50)
+    far_points: float = Field(default=15, ge=0, le=100)
+    #: Firings a regime x volatility cell needs before it shows numbers.
+    min_cell: int = Field(default=20, ge=1, le=1000)
+    #: The share of firings hitting neither side above which the screen warns.
+    neither_warn: float = Field(default=0.4, ge=0, le=1)
+
+    @model_validator(mode="after")
+    def _near_below_far(self) -> SetupHistorySettings:
+        if self.near_points > self.far_points:
+            raise ValueError("near_points must not exceed far_points")
+        return self
+
+
+class DayTrading(BaseModel):
+    """Section 18, Day trading (``docs/DEF_PLAN.md``): each DT round adds its own part."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    setup_history: SetupHistorySettings = Field(default_factory=SetupHistorySettings)
 
 
 class AppSettings(BaseModel):
@@ -286,6 +335,7 @@ class AppSettings(BaseModel):
     numbers: Numbers = Field(default_factory=Numbers)
     dates: Dates = Field(default_factory=Dates)
     currency: Currency = Field(default_factory=Currency)
+    day_trading: DayTrading = Field(default_factory=DayTrading)
     my_defaults: MyDefaults = Field(default_factory=MyDefaults)
 
 

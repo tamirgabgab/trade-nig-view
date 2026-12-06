@@ -308,7 +308,7 @@
   --color-loss-text: var(--color-text);
 }
 
-/* Settings › Appearance (DEF3, ADR 0122). App sets each on the root as a data-* attribute. */
+/* Settings › Appearance (DEF3, ADR 0123). App sets each on the root as a data-* attribute. */
 
 /* The gain/loss pairs: every up/down colour moves together (candles, tables, KPIs, the
    watchlist and its heatmap, Markets, the legend, the Market pulse). The -text shades keep

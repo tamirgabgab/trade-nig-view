@@ -1,4 +1,4 @@
-r"""The setup's own history (DT1, ADR 0121): every past bar where a setup fired, played to the Trade
+r"""The setup's own history (DT1, ADR 0122): every past bar where a setup fired, played to the Trade
 plan drawing's target, stop or horizon, in R gross and net of costs, against every eligible bar.
 
 **Firings.** A setup marks bars :math:`f` (an ORB: the first close of a session beyond its opening
@@ -55,7 +55,8 @@ bar), so the counted trades never overlap and the hit rate's interval holds. The
 
 .. math:: p^* = \frac{|\bar L|}{\bar W + |\bar L|}
 
-with :math:`\bar W` and :math:`\bar L` the mean net R of the target and of the stop exits. The
+with :math:`\bar W` and :math:`\bar L` the mean net R of the target and of the stop exits (no
+target exit yet: :math:`\bar W` is the mean net R the target would have paid the stop exits). The
 Wilson interval of :math:`\hat p` at the confidence :math:`1 - \alpha`, widened by Šidák for the
 :math:`m` configurations tried on the symbol, :math:`1 - \alpha_m = (1 - \alpha)^{1/m}`, decides
 (above, below, or cannot tell); the distance :math:`100(\hat p - p^*)` in points grades it (near,
@@ -113,12 +114,8 @@ def orb_firings(frame: BarFrame, minutes: int, side: Side) -> Bools:
     beyond = (
         frame.close > rng["high"] if side == "long" else frame.close < rng["low"]
     )  # NaN compares False
-    seen: set[int] = set()
-    for i in np.flatnonzero(beyond).tolist():
-        s = int(frame.session[i])
-        if s not in seen:
-            seen.add(s)
-            out[i] = True
+    hits = np.flatnonzero(beyond)
+    out[hits[np.unique(frame.session[hits], return_index=True)[1]]] = True  # each session's first
     return out
 
 
@@ -191,7 +188,7 @@ class Played:
     r_gross: FloatArray
     r_net: FloatArray
     p_up: FloatArray
-    r_net_target: FloatArray  # a both bar's net R had the target come first (else r_net)
+    r_net_target: FloatArray  # the net R had the firing exited at its target in its exit bar
     mae: FloatArray
     mfe: FloatArray
 
@@ -226,8 +223,9 @@ def play(
     costs: Costs,
 ) -> Played:
     """Play the firings at ``bars`` (eligible ones) to their exits; vectorised, in chunks."""
+    last = session_last(frame)
     parts = [
-        _play(frame, sigma, chunk, target_sigmas, stop_sigmas, h, side, costs)
+        _play(frame, sigma, chunk, target_sigmas, stop_sigmas, h, side, costs, last)
         for chunk in np.array_split(bars, max(1, len(bars) * h // CHUNK_CELLS + 1))
     ]
     return Played(*(np.concatenate([getattr(p, f) for p in parts]) for f in Played.__slots__))
@@ -242,6 +240,7 @@ def _play(
     h: int,
     side: Side,
     costs: Costs,
+    last: Ints,
 ) -> Played:
     n, rows = len(frame), len(f)
     sign = 1 if side == "long" else -1
@@ -249,7 +248,6 @@ def _play(
     entry = frame.open[e]
     up = target_sigmas * sigma[f]
     down = -stop_sigmas * sigma[f]
-    last = session_last(frame)
     intraday = frame.session is not None
     end = np.minimum(f + h, last[e]) if intraday else f + h
     complete = (f + h <= n - 1) | (intraday & (last[e] < n - 1))
@@ -312,7 +310,7 @@ def _play(
         r_gross=r_of(x_exit),
         r_net=r_net,
         p_up=p_up,
-        r_net_target=np.where(both, net(up), r_net),
+        r_net_target=net(up),
         mae=r_of(np.zeros(rows)) - r_of(worst),
         mfe=r_of(best),
     )
@@ -408,8 +406,10 @@ def summarise(p: Played, z: float, baseline: float) -> Summary:
     t_mask, s_mask = code == TARGET, (code == STOP) | (code == BOTH)
     nt, ns = int(t_mask.sum()), int(s_mask.sum())
     decided = nt + ns
-    win, loss = _mean(p.r_net[t_mask]), _mean(p.r_net[s_mask])
-    if nt == 0 or not win > 0:
+    # No target exit yet: what the target would have paid them, net (its costs are known).
+    win = _mean(p.r_net[t_mask] if nt else p.r_net_target[t_mask | s_mask])
+    loss = _mean(p.r_net[s_mask])
+    if not win > 0:
         be = math.nan
     elif ns == 0:
         be = 0.0
@@ -528,17 +528,17 @@ def history(
     base_all = summarise(base, z, math.nan)
     base_new = summarise(base.take(base_recent), z, math.nan)
 
-    def cell_of(p: Played) -> tuple[FloatArray, Bools]:
-        return regime[p.bar], vol_rank[p.bar] >= HIGH_VOL
+    def cell(p: Played, label: int, high: bool) -> Bools:
+        """The firings in a cell; a regime or a percentile still warming up is in none."""
+        rank = vol_rank[p.bar]
+        return (regime[p.bar] == label) & ((rank >= HIGH_VOL) if high else (rank < HIGH_VOL))
 
     cells: list[Cell] = []
-    fr, fv = cell_of(firings)
-    br, bv = cell_of(base)
     for label in (1, 0, -1):
         for high in (False, True):
-            m = (fr == label) & (fv == high)
+            m = cell(firings, label, high)
             n = int(m.sum())
-            ref = summarise(base.take((br == label) & (bv == high)), z, math.nan).mean_net
+            ref = summarise(base.take(cell(base, label, high)), z, math.nan).mean_net
             cells.append(
                 Cell(label, high, n, summarise(firings.take(m), z, ref) if n >= min_cell else None)
             )

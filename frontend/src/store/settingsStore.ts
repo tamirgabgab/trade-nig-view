@@ -21,6 +21,8 @@ import {
   type NumberSettings,
 } from '../components/formatNumber.ts';
 import { GENERAL_DEFAULTS, sanitizeGeneral, type GeneralSettings } from './generalSettings.ts';
+import { KNOB_DEFAULTS, sanitizeKnobs } from '../components/setupHistoryView.ts';
+import type { SetupKnobs } from '../api/setupHistory.ts';
 
 /** 'exchange' = the charted symbol's own exchange time zone. */
 export const TIME_ZONES = [
@@ -60,7 +62,7 @@ export type Backdrop = (typeof BACKDROPS)[number];
 /** The watchlist heatmap: off, or the strength of its tint. */
 export const HEATMAPS = ['off', 'subtle', 'normal', 'strong'] as const;
 export type Heatmap = (typeof HEATMAPS)[number];
-/** DEF3 (ADR 0122): the interface's look, each on the root as a data-* attribute. */
+/** DEF3 (ADR 0123): the interface's look, each on the root as a data-* attribute. */
 export const DENSITIES = ['compact', 'comfortable'] as const;
 export const MOTIONS = ['system', 'reduced', 'full'] as const;
 export const PNL_PAIRS = ['green_red', 'reverse', 'blue_orange'] as const;
@@ -118,6 +120,8 @@ interface Persisted extends InterfaceLook {
   currency: CurrencySettings;
   /** Settings › General (DEF3). */
   general: GeneralSettings;
+  /** Settings › Day trading (DT1): the setup history's knobs. */
+  setupHistory: SetupKnobs;
 }
 
 export interface SettingsState extends Persisted {
@@ -152,6 +156,7 @@ const DEFAULTS: Persisted = {
   chartText: null,
   correlation: 'blue_orange',
   tone: 'normal',
+  setupHistory: KNOB_DEFAULTS,
 };
 
 const inRange = (v: unknown, lo: number, hi: number) =>
@@ -198,6 +203,7 @@ export function sanitizePersisted(persisted: unknown): Persisted {
         : null,
     correlation: oneOf(CORRELATIONS, r['correlation'], DEFAULTS.correlation),
     tone: oneOf(TONES, r['tone'], DEFAULTS.tone),
+    setupHistory: sanitizeKnobs(r['setupHistory']),
   };
 }
 

@@ -186,7 +186,7 @@ describe.each(THEMES.flatMap((t) => ACCENTS.map((a) => [t, a])))('%s theme, %s a
   });
 });
 
-// DEF3 (ADR 0122): the other gain/loss pairs, and the correlation pair they bring, in every theme.
+// DEF3 (ADR 0123): the other gain/loss pairs, and the correlation pair they bring, in every theme.
 const PNL_PAIRS = ['reverse', 'blue_orange'];
 
 describe.each(THEMES.flatMap((t) => PNL_PAIRS.map((p) => [t, p])))('%s theme, %s gains', (t, p) => {

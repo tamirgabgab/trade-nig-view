@@ -15,6 +15,7 @@ import { Button } from './Button.tsx';
 import { ChartSettings } from './ChartSettings.tsx';
 import { CurrencySettings } from './CurrencySettings.tsx';
 import { DataSettings } from './DataSettings.tsx';
+import { DayTradingSettings } from './DayTradingSettings.tsx';
 import { DatesSettings } from './DatesSettings.tsx';
 import { downloadBlob } from './downloadBlob.ts';
 import { GeneralSettings } from './GeneralSettings.tsx';
@@ -34,6 +35,7 @@ const SECTIONS = [
   ['numbers', 'Numbers'],
   ['dates', 'Dates & time'],
   ['currency', 'Currency'],
+  ['day-trading', 'Day trading'],
   ['my-defaults', 'My defaults'],
   ['storage', 'Storage'],
   ['about', 'About'],
@@ -97,14 +99,28 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Shekel sign', 'currency'],
   ['Dollar sign', 'currency'],
   ['Sign’s place', 'currency'],
+  ['Interval confidence', 'day-trading'],
+  ['Recent window', 'day-trading'],
+  ['Near the break-even', 'day-trading'],
+  ['Firings a cell needs', 'day-trading'],
+  ['Neither warning', 'day-trading'],
   ['Risk tab defaults', 'my-defaults'],
+  ['Setup history defaults', 'my-defaults'],
   ['Backups', 'storage'],
   ['Back up now', 'storage'],
   ['Chart library attribution', 'about'],
 ];
 
 /** The sections Reset section and Reset all put back (my defaults keep their own Delete). */
-const RESETTABLE = ['general', 'appearance', 'chart', 'numbers', 'dates', 'currency'] as const;
+const RESETTABLE = [
+  'general',
+  'appearance',
+  'chart',
+  'numbers',
+  'dates',
+  'currency',
+  'day_trading',
+] as const;
 
 function download(settings: AppSettings) {
   const file = { app: 'ChartLab settings', schema_version: 3, settings };
@@ -129,13 +145,13 @@ export function SettingsDialog() {
   const { shown, attrs, key } = usePresence(open ? true : null);
   if (shown === null) return null;
 
-  const resettable = RESETTABLE.find((s) => s === section);
+  const resettable = RESETTABLE.find((s) => s === section.replace('-', '_'));
   const found = INDEX.filter(([name]) => name.toLowerCase().includes(query.trim().toLowerCase()));
   const names = Object.fromEntries(SECTIONS);
   const reset = (parts: readonly (typeof RESETTABLE)[number][], message: string) => {
     const all = parts.length > 1;
     askFirst({
-      title: all ? 'Reset every setting?' : `Reset ${names[parts[0] ?? ''] ?? ''}?`,
+      title: all ? 'Reset every setting?' : `Reset ${names[section] ?? ''}?`,
       message: 'The app’s defaults come back; Undo in the next message puts yours back.',
       confirmLabel: all ? 'Reset all' : 'Reset section',
       run: () => {
@@ -222,6 +238,8 @@ export function SettingsDialog() {
             <DatesSettings />
           ) : section === 'currency' ? (
             <CurrencySettings />
+          ) : section === 'day-trading' ? (
+            <DayTradingSettings />
           ) : section === 'my-defaults' ? (
             <MyDefaultsSettings />
           ) : section === 'storage' ? (

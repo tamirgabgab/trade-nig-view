@@ -14,7 +14,7 @@ import {
 } from '../store/workspaceStore.ts';
 
 /**
- * Settings › General's start-up chart (DEF3, ADR 0122), once the stored layout is read: with
+ * Settings › General's start-up chart (DEF3, ADR 0123), once the stored layout is read: with
  * "Restore the last session" off, one chart on the start-up symbol and interval (indicators and
  * drawings stay); on, a shown chart's symbol that no longer exists gives way to the start-up
  * symbol, with a toast.

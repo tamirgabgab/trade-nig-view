@@ -59,7 +59,7 @@ const permissionNow = (): NotificationPermission | 'unsupported' =>
   'Notification' in window ? Notification.permission : 'unsupported';
 
 /**
- * Settings › General (DEF3, ADR 0122): where the app opens, the start-up chart, when to confirm,
+ * Settings › General (DEF3, ADR 0123): where the app opens, the start-up chart, when to confirm,
  * how long messages stay, the sounds and the browser notifications. Every change applies at once.
  */
 export function GeneralSettings() {

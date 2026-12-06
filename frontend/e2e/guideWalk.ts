@@ -271,6 +271,15 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
   ]);
   await openDetails(page);
   await collect('Trade plan, with a plan');
+  // The History tab (DT1), before and after a Run, its details unfolded.
+  await page.getByRole('tab', { name: 'History' }).click();
+  await collect('Trade plan History');
+  const history = page.getByRole('tabpanel', { name: 'History' });
+  await history.getByRole('button', { name: 'Run' }).click();
+  await history.getByRole('region', { name: 'Headline' }).waitFor({ timeout: 60_000 });
+  await history.locator('summary', { hasText: 'Details' }).click();
+  await collect('Trade plan History, after a Run');
+  await page.getByRole('tab', { name: 'Plan' }).click();
   await undo(page);
   await undo(page);
   await expect
