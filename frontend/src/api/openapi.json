@@ -2291,6 +2291,285 @@
         }
       }
     },
+    "/api/trade-plan/exits": {
+      "get": {
+        "tags": [
+          "trade-plan"
+        ],
+        "summary": "Get Trade Plan Exits",
+        "description": "The rule's stop and target for the drawing (long when its target is above the entry),\nrounded to the tick, and the reasons it cannot be applied, if any.",
+        "operationId": "get_trade_plan_exits_api_trade_plan_exits_get",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "title": "Symbol"
+            }
+          },
+          {
+            "name": "time",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "description": "The entry anchor (UTC epoch seconds)",
+              "title": "Time"
+            },
+            "description": "The entry anchor (UTC epoch seconds)"
+          },
+          {
+            "name": "entry",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 1000000000000000.0,
+              "exclusiveMinimum": 0,
+              "title": "Entry"
+            }
+          },
+          {
+            "name": "target",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 1000000000000000.0,
+              "exclusiveMinimum": 0,
+              "description": "The drawing's target",
+              "title": "Target"
+            },
+            "description": "The drawing's target"
+          },
+          {
+            "name": "stop",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 1000000000000000.0,
+              "exclusiveMinimum": 0,
+              "description": "The drawing's stop",
+              "title": "Stop"
+            },
+            "description": "The drawing's stop"
+          },
+          {
+            "name": "rule",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "manual",
+                "range_mid",
+                "range_edge",
+                "percent",
+                "atr",
+                "price"
+              ],
+              "type": "string",
+              "description": "How the stop is set",
+              "default": "manual",
+              "title": "Rule"
+            },
+            "description": "How the stop is set"
+          },
+          {
+            "name": "interval",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Interval",
+              "default": "1D"
+            }
+          },
+          {
+            "name": "adjusted",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Adjusted"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Replay cursor (UTC s)",
+              "title": "Cursor"
+            },
+            "description": "Replay cursor (UTC s)"
+          },
+          {
+            "name": "minutes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 390,
+              "minimum": 1,
+              "description": "The opening range",
+              "default": 15,
+              "title": "Minutes"
+            },
+            "description": "The opening range"
+          },
+          {
+            "name": "percent",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 50,
+              "exclusiveMinimum": 0,
+              "default": 1.0,
+              "title": "Percent"
+            }
+          },
+          {
+            "name": "k",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 20,
+              "exclusiveMinimum": 0,
+              "description": "x ATR(14)",
+              "default": 2.0,
+              "title": "K"
+            },
+            "description": "x ATR(14)"
+          },
+          {
+            "name": "price",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 1000000000000000.0,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The stop's price",
+              "title": "Price"
+            },
+            "description": "The stop's price"
+          },
+          {
+            "name": "target_r",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 20,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The target as R",
+              "title": "Target R"
+            },
+            "description": "The target as R"
+          },
+          {
+            "name": "target_price",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 1000000000000000.0,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Target Price"
+            }
+          },
+          {
+            "name": "flat_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Null: the close",
+              "title": "Flat By"
+            },
+            "description": "Null: the close"
+          },
+          {
+            "name": "spread_multiple",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 20,
+              "minimum": 0.5,
+              "default": 3.0,
+              "title": "Spread Multiple"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExitsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/trade-plan": {
       "get": {
         "tags": [
@@ -2421,6 +2700,65 @@
               "title": "Volatility"
             },
             "description": "What a bar's volatility is measured by"
+          },
+          {
+            "name": "same_time",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "The session clock: paths from the same time of day (intraday)",
+              "default": false,
+              "title": "Same Time"
+            },
+            "description": "The session clock: paths from the same time of day (intraday)"
+          },
+          {
+            "name": "k",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 20,
+              "minimum": 0,
+              "description": "The session clock's +- bars",
+              "default": 2,
+              "title": "K"
+            },
+            "description": "The session clock's +- bars"
+          },
+          {
+            "name": "flat_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Flat-by on the exchange's clock (null: the close)",
+              "title": "Flat By"
+            },
+            "description": "Flat-by on the exchange's clock (null: the close)"
+          },
+          {
+            "name": "recent_days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 3650,
+              "minimum": 5,
+              "description": "The session clock's recent window (days)",
+              "default": 60,
+              "title": "Recent Days"
+            },
+            "description": "The session clock's recent window (days)"
           }
         ],
         "responses": {
@@ -12866,6 +13204,12 @@
         "properties": {
           "setup_history": {
             "$ref": "#/components/schemas/SetupHistorySettings"
+          },
+          "session_clock": {
+            "$ref": "#/components/schemas/SessionClockSettings"
+          },
+          "exits": {
+            "$ref": "#/components/schemas/ExitSettings"
           }
         },
         "additionalProperties": false,
@@ -16205,6 +16549,160 @@
         ],
         "title": "EvidenceOut"
       },
+      "ExitDefaults": {
+        "properties": {
+          "rule": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "range_mid",
+              "range_edge",
+              "percent",
+              "atr",
+              "mae"
+            ],
+            "title": "Rule"
+          },
+          "percent": {
+            "type": "number",
+            "maximum": 50.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Percent",
+            "description": "The % rule's distance"
+          },
+          "k": {
+            "type": "number",
+            "maximum": 20.0,
+            "exclusiveMinimum": 0.0,
+            "title": "K",
+            "description": "The ATR rule's multiple of ATR(14)"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rule",
+          "percent",
+          "k"
+        ],
+        "title": "ExitDefaults",
+        "description": "The Trade plan's exit form as the user saved it (DT3): the stop rule and its numbers."
+      },
+      "ExitLevels": {
+        "properties": {
+          "stop_r": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop R",
+            "description": "The winners' MAE at its quantile (null: no winner)"
+          },
+          "target_r": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target R",
+            "description": "Every firing's MFE at its quantile"
+          },
+          "stop_quantile": {
+            "type": "number",
+            "title": "Stop Quantile"
+          },
+          "target_quantile": {
+            "type": "number",
+            "title": "Target Quantile"
+          },
+          "winners": {
+            "type": "integer",
+            "title": "Winners"
+          },
+          "firings": {
+            "type": "integer",
+            "title": "Firings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stop_r",
+          "target_r",
+          "stop_quantile",
+          "target_quantile",
+          "winners",
+          "firings"
+        ],
+        "title": "ExitLevels",
+        "description": "Stop and target distances read from the counted firings (DT3), in R of the drawing's risk:\nin-sample, on the same history the verdict reads."
+      },
+      "ExitRefusal": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "What is wrong (wrong_side_stop, inside_spread, ...)"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "fix": {
+            "type": "string",
+            "title": "Fix"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "reason",
+          "fix"
+        ],
+        "title": "ExitRefusal"
+      },
+      "ExitSettings": {
+        "properties": {
+          "target_r": {
+            "type": "number",
+            "maximum": 20.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Target R",
+            "default": 2.0
+          },
+          "stop_mae_pct": {
+            "type": "number",
+            "maximum": 99.0,
+            "minimum": 50.0,
+            "title": "Stop Mae Pct",
+            "default": 90
+          },
+          "target_mfe_pct": {
+            "type": "number",
+            "maximum": 95.0,
+            "minimum": 5.0,
+            "title": "Target Mfe Pct",
+            "default": 50
+          },
+          "spread_multiple": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.5,
+            "title": "Spread Multiple",
+            "default": 3.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ExitSettings",
+        "description": "The Trade plan's exit rules (DT3, ADR 0124): the target and the checks."
+      },
       "Exits": {
         "properties": {
           "on_opposite": {
@@ -16304,6 +16802,77 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Exits"
+      },
+      "ExitsResponse": {
+        "properties": {
+          "stop": {
+            "type": "number",
+            "title": "Stop",
+            "description": "The stop, on the tick away from the entry"
+          },
+          "target": {
+            "type": "number",
+            "title": "Target",
+            "description": "The target, on the nearest tick"
+          },
+          "refusals": {
+            "items": {
+              "$ref": "#/components/schemas/ExitRefusal"
+            },
+            "type": "array",
+            "title": "Refusals",
+            "description": "Empty when the plan can be applied"
+          },
+          "spread": {
+            "$ref": "#/components/schemas/SpreadCheck"
+          },
+          "range_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Range High",
+            "description": "The opening range read (range rules)"
+          },
+          "range_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Range Low"
+          },
+          "atr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Atr",
+            "description": "ATR(14) at the entry (the ATR rule)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stop",
+          "target",
+          "refusals",
+          "spread",
+          "range_high",
+          "range_low",
+          "atr"
+        ],
+        "title": "ExitsResponse"
       },
       "ExplainRequest": {
         "properties": {
@@ -22889,6 +23458,16 @@
                 "type": "null"
               }
             ]
+          },
+          "exits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExitDefaults"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -25451,6 +26030,27 @@
             ],
             "title": "Kelly",
             "description": "E[R] / E[R^2]: Kelly's fraction of capital at risk"
+          },
+          "p_flat": {
+            "type": "number",
+            "title": "P Flat",
+            "description": "P(still open at flat-by | filled); 0 without the session clock",
+            "default": 0.0
+          },
+          "flat_fan": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flat Fan",
+            "description": "The price at flat-by of the paths still open then: 5 %, 50 %, 95 %"
           }
         },
         "type": "object",
@@ -30936,6 +31536,86 @@
         ],
         "title": "Session"
       },
+      "SessionClock": {
+        "properties": {
+          "k": {
+            "type": "integer",
+            "title": "K",
+            "description": "Paths start within k bars of the entry's place in its session"
+          },
+          "flat_time": {
+            "type": "integer",
+            "title": "Flat Time",
+            "description": "The entry session's flat-by (UTC epoch seconds)"
+          },
+          "bars_left": {
+            "type": "integer",
+            "title": "Bars Left",
+            "description": "Bars after the entry that end by flat-by"
+          },
+          "recent_from": {
+            "type": "integer",
+            "title": "Recent From",
+            "description": "The recent window's first time (UTC epoch seconds)"
+          },
+          "recent_paths": {
+            "type": "integer",
+            "title": "Recent Paths"
+          },
+          "recent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The recent window's paths (null: too few)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "k",
+          "flat_time",
+          "bars_left",
+          "recent_from",
+          "recent_paths",
+          "recent"
+        ],
+        "title": "SessionClock",
+        "description": "The session clock (DT2): paths from the same time of day, each to its flat-by."
+      },
+      "SessionClockSettings": {
+        "properties": {
+          "k": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "K",
+            "default": 2
+          },
+          "flat_by": {
+            "type": "string",
+            "enum": [
+              "close",
+              "time"
+            ],
+            "title": "Flat By",
+            "default": "close"
+          },
+          "flat_by_time": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "title": "Flat By Time",
+            "default": "15:55"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SessionClockSettings",
+        "description": "The session clock (DT2, ADR 0124): the paths' window and flat-by."
+      },
       "SessionOut": {
         "properties": {
           "id": {
@@ -31477,6 +32157,38 @@
           },
           "settings": {
             "$ref": "#/components/schemas/SetupHistorySettings"
+          },
+          "flat_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flat By",
+            "description": "Flat-by of the user's own on the exchange's clock (intraday; null: the close)"
+          },
+          "exit_quantiles": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Exit Quantiles",
+            "description": "The stop's quantile of the winners' MAE and the target's of every MFE (DT3)",
+            "default": [
+              0.9,
+              0.5
+            ]
           }
         },
         "type": "object",
@@ -31630,6 +32342,9 @@
               }
             ],
             "title": "Spread Note"
+          },
+          "exit_levels": {
+            "$ref": "#/components/schemas/ExitLevels"
           }
         },
         "type": "object",
@@ -31656,7 +32371,8 @@
           "trials",
           "confidence",
           "spread",
-          "spread_note"
+          "spread_note",
+          "exit_levels"
         ],
         "title": "SetupHistoryResponse"
       },
@@ -32892,6 +33608,62 @@
           "bps"
         ],
         "title": "SpreadBar"
+      },
+      "SpreadCheck": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "checked",
+              "not_checked"
+            ],
+            "title": "Status"
+          },
+          "spread": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spread",
+            "description": "The spread at the entry's time, a fraction"
+          },
+          "floor_stop": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Floor Stop",
+            "description": "The nearest stop the floor lets pass"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Why it is not checked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "spread",
+          "floor_stop",
+          "note"
+        ],
+        "title": "SpreadCheck"
       },
       "SpreadProfileResponse": {
         "properties": {
@@ -36714,6 +37486,17 @@
               }
             ],
             "title": "Actual R"
+          },
+          "clock": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SessionClock"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The session clock's window and flat-by (null when off)"
           }
         },
         "type": "object",

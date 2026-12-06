@@ -6,15 +6,18 @@ import type { RiskDefaults } from '../api/settings.ts';
 import type { SetupDefaults } from '../api/setupHistory.ts';
 import { RISK_LEVELS } from '../components/riskView.ts';
 import { sanitizeSetupDefaults } from '../components/setupHistoryView.ts';
+import { sanitizeExitDefaults, type ExitDefaults } from '../components/exitRulesView.ts';
 
 /** The user's own defaults, one entry a form (DEF0, ADR 0119); null = the app's default. */
 export interface MyDefaults {
   risk: RiskDefaults | null;
   /** The Trade plan's History tab (DT1): its setup and costs. */
   setup_history: SetupDefaults | null;
+  /** The Trade plan's exit form (DT3): its stop rule and numbers. */
+  exits: ExitDefaults | null;
 }
 
-export const NO_DEFAULTS: MyDefaults = { risk: null, setup_history: null };
+export const NO_DEFAULTS: MyDefaults = { risk: null, setup_history: null, exits: null };
 
 function sanitizeRisk(v: unknown): RiskDefaults | null {
   if (!isRecord(v)) return null;
@@ -31,6 +34,7 @@ export function sanitizeMyDefaults(v: unknown): MyDefaults {
   return {
     risk: sanitizeRisk(r['risk']),
     setup_history: sanitizeSetupDefaults(r['setup_history']),
+    exits: sanitizeExitDefaults(r['exits']),
   };
 }
 

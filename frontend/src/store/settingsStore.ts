@@ -23,6 +23,14 @@ import {
 import { GENERAL_DEFAULTS, sanitizeGeneral, type GeneralSettings } from './generalSettings.ts';
 import { CHART_DEFAULTS, sanitizeChartDefaults, type ChartDefaults } from './chartDefaults.ts';
 import { KNOB_DEFAULTS, sanitizeKnobs } from '../components/setupHistoryView.ts';
+import {
+  CLOCK_DEFAULTS,
+  EXIT_KNOB_DEFAULTS,
+  sanitizeClock,
+  sanitizeExitKnobs,
+  type ClockKnobs,
+  type ExitKnobs,
+} from '../components/exitRulesView.ts';
 import type { SetupKnobs } from '../api/setupHistory.ts';
 
 /** 'exchange' = the charted symbol's own exchange time zone. */
@@ -125,6 +133,10 @@ interface Persisted extends InterfaceLook {
   setupHistory: SetupKnobs;
   /** Settings › Chart (DEF4): the look of every chart and what a new chart opens with. */
   chart: ChartDefaults;
+  /** Settings › Day trading (DT2): the Trade plan's session clock. */
+  sessionClock: ClockKnobs;
+  /** Settings › Day trading (DT3): the Trade plan's exit rules. */
+  exits: ExitKnobs;
 }
 
 export interface SettingsState extends Persisted {
@@ -161,6 +173,8 @@ const DEFAULTS: Persisted = {
   tone: 'normal',
   setupHistory: KNOB_DEFAULTS,
   chart: CHART_DEFAULTS,
+  sessionClock: CLOCK_DEFAULTS,
+  exits: EXIT_KNOB_DEFAULTS,
 };
 
 const inRange = (v: unknown, lo: number, hi: number) =>
@@ -209,6 +223,8 @@ export function sanitizePersisted(persisted: unknown): Persisted {
     tone: oneOf(TONES, r['tone'], DEFAULTS.tone),
     setupHistory: sanitizeKnobs(r['setupHistory']),
     chart: sanitizeChartDefaults(r['chart']),
+    sessionClock: sanitizeClock(r['sessionClock']),
+    exits: sanitizeExitKnobs(r['exits']),
   };
 }
 

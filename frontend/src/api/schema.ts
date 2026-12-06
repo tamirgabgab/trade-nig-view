@@ -792,6 +792,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/trade-plan/exits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Trade Plan Exits
+         * @description The rule's stop and target for the drawing (long when its target is above the entry),
+         *     rounded to the tick, and the reasons it cannot be applied, if any.
+         */
+        get: operations["get_trade_plan_exits_api_trade_plan_exits_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/trade-plan": {
         parameters: {
             query?: never;
@@ -4994,6 +5015,8 @@ export interface components {
          */
         DayTrading: {
             setup_history?: components["schemas"]["SetupHistorySettings"];
+            session_clock?: components["schemas"]["SessionClockSettings"];
+            exits?: components["schemas"]["ExitSettings"];
         };
         /** DecisionsOut */
         DecisionsOut: {
@@ -6638,6 +6661,90 @@ export interface components {
              */
             term_months?: number | null;
         };
+        /**
+         * ExitDefaults
+         * @description The Trade plan's exit form as the user saved it (DT3): the stop rule and its numbers.
+         */
+        ExitDefaults: {
+            /**
+             * Rule
+             * @enum {string}
+             */
+            rule: "manual" | "range_mid" | "range_edge" | "percent" | "atr" | "mae";
+            /**
+             * Percent
+             * @description The % rule's distance
+             */
+            percent: number;
+            /**
+             * K
+             * @description The ATR rule's multiple of ATR(14)
+             */
+            k: number;
+        };
+        /**
+         * ExitLevels
+         * @description Stop and target distances read from the counted firings (DT3), in R of the drawing's risk:
+         *     in-sample, on the same history the verdict reads.
+         */
+        ExitLevels: {
+            /**
+             * Stop R
+             * @description The winners' MAE at its quantile (null: no winner)
+             */
+            stop_r: number | null;
+            /**
+             * Target R
+             * @description Every firing's MFE at its quantile
+             */
+            target_r: number | null;
+            /** Stop Quantile */
+            stop_quantile: number;
+            /** Target Quantile */
+            target_quantile: number;
+            /** Winners */
+            winners: number;
+            /** Firings */
+            firings: number;
+        };
+        /** ExitRefusal */
+        ExitRefusal: {
+            /**
+             * Code
+             * @description What is wrong (wrong_side_stop, inside_spread, ...)
+             */
+            code: string;
+            /** Reason */
+            reason: string;
+            /** Fix */
+            fix: string;
+        };
+        /**
+         * ExitSettings
+         * @description The Trade plan's exit rules (DT3, ADR 0124): the target and the checks.
+         */
+        ExitSettings: {
+            /**
+             * Target R
+             * @default 2
+             */
+            target_r: number;
+            /**
+             * Stop Mae Pct
+             * @default 90
+             */
+            stop_mae_pct: number;
+            /**
+             * Target Mfe Pct
+             * @default 50
+             */
+            target_mfe_pct: number;
+            /**
+             * Spread Multiple
+             * @default 3
+             */
+            spread_multiple: number;
+        };
         /** Exits */
         Exits: {
             /**
@@ -6666,6 +6773,37 @@ export interface components {
              * @description Scale out: % of the position closed at `target`
              */
             first_share?: number | null;
+        };
+        /** ExitsResponse */
+        ExitsResponse: {
+            /**
+             * Stop
+             * @description The stop, on the tick away from the entry
+             */
+            stop: number;
+            /**
+             * Target
+             * @description The target, on the nearest tick
+             */
+            target: number;
+            /**
+             * Refusals
+             * @description Empty when the plan can be applied
+             */
+            refusals: components["schemas"]["ExitRefusal"][];
+            spread: components["schemas"]["SpreadCheck"];
+            /**
+             * Range High
+             * @description The opening range read (range rules)
+             */
+            range_high: number | null;
+            /** Range Low */
+            range_low: number | null;
+            /**
+             * Atr
+             * @description ATR(14) at the entry (the ATR rule)
+             */
+            atr: number | null;
         };
         /** ExplainRequest */
         ExplainRequest: {
@@ -9662,6 +9800,7 @@ export interface components {
         MyDefaults: {
             risk?: components["schemas"]["RiskDefaults"] | null;
             setup_history?: components["schemas"]["SetupHistoryDefaults"] | null;
+            exits?: components["schemas"]["ExitDefaults"] | null;
         };
         /** Named */
         Named: {
@@ -10831,6 +10970,17 @@ export interface components {
              * @description E[R] / E[R^2]: Kelly's fraction of capital at risk
              */
             kelly: number | null;
+            /**
+             * P Flat
+             * @description P(still open at flat-by | filled); 0 without the session clock
+             * @default 0
+             */
+            p_flat: number;
+            /**
+             * Flat Fan
+             * @description The price at flat-by of the paths still open then: 5 %, 50 %, 95 %
+             */
+            flat_fan?: number[] | null;
         };
         /**
          * PortfolioIn
@@ -13248,6 +13398,58 @@ export interface components {
             /** Last */
             last: string | number;
         };
+        /**
+         * SessionClock
+         * @description The session clock (DT2): paths from the same time of day, each to its flat-by.
+         */
+        SessionClock: {
+            /**
+             * K
+             * @description Paths start within k bars of the entry's place in its session
+             */
+            k: number;
+            /**
+             * Flat Time
+             * @description The entry session's flat-by (UTC epoch seconds)
+             */
+            flat_time: number;
+            /**
+             * Bars Left
+             * @description Bars after the entry that end by flat-by
+             */
+            bars_left: number;
+            /**
+             * Recent From
+             * @description The recent window's first time (UTC epoch seconds)
+             */
+            recent_from: number;
+            /** Recent Paths */
+            recent_paths: number;
+            /** @description The recent window's paths (null: too few) */
+            recent: components["schemas"]["PlanSummary"] | null;
+        };
+        /**
+         * SessionClockSettings
+         * @description The session clock (DT2, ADR 0124): the paths' window and flat-by.
+         */
+        SessionClockSettings: {
+            /**
+             * K
+             * @default 2
+             */
+            k: number;
+            /**
+             * Flat By
+             * @default close
+             * @enum {string}
+             */
+            flat_by: "close" | "time";
+            /**
+             * Flat By Time
+             * @default 15:55
+             */
+            flat_by_time: string;
+        };
         /** SessionOut */
         SessionOut: {
             /** Id */
@@ -13491,6 +13693,23 @@ export interface components {
              */
             spread: "off" | "quoted" | "paid";
             settings?: components["schemas"]["SetupHistorySettings"];
+            /**
+             * Flat By
+             * @description Flat-by of the user's own on the exchange's clock (intraday; null: the close)
+             */
+            flat_by?: string | null;
+            /**
+             * Exit Quantiles
+             * @description The stop's quantile of the winners' MAE and the target's of every MFE (DT3)
+             * @default [
+             *       0.9,
+             *       0.5
+             *     ]
+             */
+            exit_quantiles: [
+                number,
+                number
+            ];
         };
         /** SetupHistoryResponse */
         SetupHistoryResponse: {
@@ -13566,6 +13785,7 @@ export interface components {
             spread: "charged" | "not_charged" | "off";
             /** Spread Note */
             spread_note: string | null;
+            exit_levels: components["schemas"]["ExitLevels"];
         };
         /**
          * SetupHistorySettings
@@ -14199,6 +14419,29 @@ export interface components {
              * @description Time-weighted quoted spread over the mid, in basis points
              */
             bps: number;
+        };
+        /** SpreadCheck */
+        SpreadCheck: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "checked" | "not_checked";
+            /**
+             * Spread
+             * @description The spread at the entry's time, a fraction
+             */
+            spread: number | null;
+            /**
+             * Floor Stop
+             * @description The nearest stop the floor lets pass
+             */
+            floor_stop: number | null;
+            /**
+             * Note
+             * @description Why it is not checked
+             */
+            note: string | null;
         };
         /** SpreadProfileResponse */
         SpreadProfileResponse: {
@@ -15809,6 +16052,8 @@ export interface components {
             actual: ("target" | "stop" | "both" | "neither" | "open" | "not_filled") | null;
             /** Actual R */
             actual_r: number | null;
+            /** @description The session clock's window and flat-by (null when off) */
+            clock?: components["schemas"]["SessionClock"] | null;
         };
         /**
          * TradeStats
@@ -18756,6 +19001,63 @@ export interface operations {
             };
         };
     };
+    get_trade_plan_exits_api_trade_plan_exits_get: {
+        parameters: {
+            query: {
+                symbol: string;
+                /** @description The entry anchor (UTC epoch seconds) */
+                time: number;
+                entry: number;
+                /** @description The drawing's target */
+                target: number;
+                /** @description The drawing's stop */
+                stop: number;
+                /** @description How the stop is set */
+                rule?: "manual" | "range_mid" | "range_edge" | "percent" | "atr" | "price";
+                interval?: components["schemas"]["Interval"];
+                adjusted?: boolean;
+                /** @description Replay cursor (UTC s) */
+                cursor?: number | null;
+                /** @description The opening range */
+                minutes?: number;
+                percent?: number;
+                /** @description x ATR(14) */
+                k?: number;
+                /** @description The stop's price */
+                price?: number | null;
+                /** @description The target as R */
+                target_r?: number | null;
+                target_price?: number | null;
+                /** @description Null: the close */
+                flat_by?: string | null;
+                spread_multiple?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExitsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_trade_plan_api_trade_plan_get: {
         parameters: {
             query: {
@@ -18773,6 +19075,14 @@ export interface operations {
                 cursor?: number | null;
                 /** @description What a bar's volatility is measured by */
                 volatility?: "yang_zhang" | "realized_5m" | "har_rv";
+                /** @description The session clock: paths from the same time of day (intraday) */
+                same_time?: boolean;
+                /** @description The session clock's +- bars */
+                k?: number;
+                /** @description Flat-by on the exchange's clock (null: the close) */
+                flat_by?: string | null;
+                /** @description The session clock's recent window (days) */
+                recent_days?: number;
             };
             header?: never;
             path?: never;

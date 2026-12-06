@@ -839,9 +839,9 @@ Asked for by the user on 2026-12-05 ([DT_PLAN.md](DT_PLAN.md)): the Day Trader s
 for predicting entries and exits and sizing positions; everything that fits ChartLab, paper only, never a broker.
 - [x] DT1 — The setup's own history (every past firing to target, stop or neither), by regime and volatility, with
   MAE/MFE, R gross and net of costs, the survivorship limit stated, and a verdict against break-even (ADR 0122)
-- [ ] DT2 — The session clock: the Trade plan's paths from the same time of day, ending at a flat-by time
-- [ ] DT3 — Exit rules in the Trade plan drawing: opening-range, %, ATR and price stops, R targets, stops and targets
-  from MAE/MFE, a spread floor
+- [x] DT2 — The session clock: the Trade plan's paths from the same time of day, ending at a flat-by time (ADR 0124)
+- [x] DT3 — Exit rules in the Trade plan drawing: opening-range, %, ATR and price stops, R targets, stops and targets
+  from MAE/MFE, a spread floor (ADR 0124)
 - [ ] DT4 — Sizing: the binding limit named, the fresh-price re-size, Kelly from the edge's lower bound, an evidence
   ladder with size caps, a budget split by weights
 - [ ] DT5 — The pre-trade check: PASS or BLOCK with the reasons, the day's risk at the stops, correlated positions,

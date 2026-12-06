@@ -5,6 +5,8 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useMyDefaults } from '../store/myDefaultsStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
+import { useSetupRun } from '../store/setupRunStore.ts';
 import { renderWithQuery } from '../test/render.tsx';
 import { setupHistoryBody } from '../test/setupHistoryBody.ts';
 import { DEFAULT_STYLE, type Drawing } from '../drawings/types.ts';
@@ -123,4 +125,27 @@ it('starts the level again from the entry on another symbol', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Run' }));
   await screen.findByRole('region', { name: 'Headline' });
   expect(posted[0]).toMatchObject({ symbol: 'SPY', setup: { kind: 'level', level: 100 } });
+});
+
+it('closes at my flat-by on intraday bars and keeps the Run for the exit rules (DT2, DT3)', async () => {
+  useSettingsStore.setState({
+    sessionClock: { k: 2, flat_by: 'time', flat_by_time: '15:30' },
+    exits: { target_r: 2, stop_mae_pct: 80, target_mfe_pct: 60, spread_multiple: 3 },
+  });
+  useSetupRun.setState({ minutes: null, runs: {} });
+  renderWithQuery(<SetupHistoryPanel />);
+  fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+  await screen.findByRole('region', { name: 'Headline' });
+  // Daily bars: no flat-by of mine.
+  expect(posted[0]).toMatchObject({ flat_by: null, exit_quantiles: [0.8, 0.6] });
+  expect(useSetupRun.getState().runs['p']).toMatchObject({ entry: 100, stop: 97.5 });
+  expect(useSetupRun.getState().minutes).toBe(30);
+  act(() => {
+    useChartStore.setState({ interval: '5m' });
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+  await waitFor(() => {
+    expect(posted[1]).toMatchObject({ interval: '5m', flat_by: '15:30' });
+  });
+  useSettingsStore.setState(useSettingsStore.getInitialState());
 });

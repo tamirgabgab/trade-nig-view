@@ -349,6 +349,20 @@ class SetupHistoryDefaults(BaseModel):
     spread: SpreadMode
 
 
+#: The Trade plan's stop rules (DT3, ADR 0124).
+StopRule = Literal["manual", "range_mid", "range_edge", "percent", "atr", "mae"]
+
+
+class ExitDefaults(BaseModel):
+    """The Trade plan's exit form as the user saved it (DT3): the stop rule and its numbers."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    rule: StopRule
+    percent: float = Field(gt=0, le=50, description="The % rule's distance")
+    k: float = Field(gt=0, le=20, description="The ATR rule's multiple of ATR(14)")
+
+
 class MyDefaults(BaseModel):
     """The user's own defaults, one entry a form; None = the app's default (nothing saved)."""
 
@@ -356,6 +370,7 @@ class MyDefaults(BaseModel):
 
     risk: RiskDefaults | None = None
     setup_history: SetupHistoryDefaults | None = None
+    exits: ExitDefaults | None = None
 
 
 class SetupHistorySettings(BaseModel):
@@ -382,12 +397,45 @@ class SetupHistorySettings(BaseModel):
         return self
 
 
+#: A time of day on the exchange's clock, 'HH:MM' (24 hours).
+HHMM = r"^([01][0-9]|2[0-3]):[0-5][0-9]$"
+
+
+class SessionClockSettings(BaseModel):
+    """The session clock (DT2, ADR 0124): the paths' window and flat-by."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    #: Paths start within this many bars of the entry's place in its session.
+    k: int = Field(default=2, ge=0, le=20)
+    #: The exchange's close (early closes included), or the earlier of it and ``flat_by_time``.
+    flat_by: Literal["close", "time"] = "close"
+    flat_by_time: str = Field(default="15:55", pattern=HHMM)
+
+
+class ExitSettings(BaseModel):
+    """The Trade plan's exit rules (DT3, ADR 0124): the target and the checks."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    #: The target offered with a stop rule, as a multiple of the risk.
+    target_r: float = Field(default=2.0, gt=0, le=20)
+    #: From the History tab: the stop beyond this percentile of the winners' MAE, the target at
+    #: this percentile of every firing's MFE.
+    stop_mae_pct: float = Field(default=90, ge=50, le=99)
+    target_mfe_pct: float = Field(default=50, ge=5, le=95)
+    #: A stop closer to the entry than this multiple of the spread at that time is refused.
+    spread_multiple: float = Field(default=3.0, ge=0.5, le=20)
+
+
 class DayTrading(BaseModel):
     """Section 18, Day trading (``docs/DEF_PLAN.md``): each DT round adds its own part."""
 
     model_config = ConfigDict(extra="forbid")
 
     setup_history: SetupHistorySettings = Field(default_factory=SetupHistorySettings)
+    session_clock: SessionClockSettings = Field(default_factory=SessionClockSettings)
+    exits: ExitSettings = Field(default_factory=ExitSettings)
 
 
 class AppSettings(BaseModel):

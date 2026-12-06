@@ -42,11 +42,12 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from functools import cache
-from typing import Literal
+from typing import Literal, cast
 
 import numpy as np
 import numpy.typing as npt
 
+from app.analysis import session_clock as sc
 from app.analysis.volatility import unit_volatility
 from app.backtest.evaluation import reliability
 from app.indicators import hv
@@ -66,6 +67,10 @@ EVALUATE = 500
 REFIT = 50
 MIN_PATHS = 100
 BINS = 10
+#: The fan of the price at flat-by: these quantiles of the paths still open then.
+FAN = (0.05, 0.5, 0.95)
+#: The recent window's paths below which it shows no numbers (session clock).
+MIN_RECENT = 20
 TINY = 1e-12
 #: Below this |2 mu (up + down) / sigma^2| the ruin formula is the driftless one.
 DRIFTLESS = 1e-9
@@ -148,13 +153,16 @@ def bridge_lookup(a: FloatArray, b: FloatArray, x: FloatArray) -> FloatArray:
 @dataclass(frozen=True, slots=True)
 class Paths:
     """(n, h) log ratios of each path's bars to its start close, in units of its start volatility
-    (multiply by a volatility to use them)."""
+    (multiply by a volatility to use them). ``length``: the bars each path has (None: all h); the
+    session clock's paths end at flat-by (``at_flat``) or after h bars, whichever comes first."""
 
     open: Matrix
     high: Matrix
     low: Matrix
     close: Matrix
     start: Ints  # the start bar s of each path
+    length: Ints | None = None
+    at_flat: Bools | None = None  # the path ends at its session's flat-by
 
 
 def history_paths(frame: BarFrame, sigma: FloatArray, h: int) -> Paths:
@@ -172,8 +180,43 @@ def history_paths(frame: BarFrame, sigma: FloatArray, h: int) -> Paths:
     return Paths(rel(frame.open), rel(frame.high), rel(frame.low), rel(frame.close), starts)
 
 
+def clock_paths(frame: BarFrame, sigma: FloatArray, h: int, starts: Ints, ends: Ints) -> Paths:
+    """The session clock's paths (DT2): from each bar of ``starts`` to the h-th bar after it or to
+    its session's last bar inside flat-by (``ends``), whichever comes first; a path needs one bar
+    and a volatility at its start. The bars past a path's end are padding, never read."""
+    n = len(frame)
+    length = np.minimum(h, ends - starts)
+    ok = (length >= 1) & (starts + length <= n - 1)
+    ok &= np.isfinite(sigma[starts]) & (sigma[starts] > 0)
+    starts, ends, length = starts[ok], ends[ok], length[ok]
+    rows = np.minimum(starts[:, None] + 1 + np.arange(h)[None, :], n - 1)
+    base = frame.close[starts][:, None]
+    scale = sigma[starts][:, None]
+
+    def rel(x: FloatArray) -> Matrix:
+        return np.log(x[rows] / base) / scale
+
+    return Paths(
+        rel(frame.open),
+        rel(frame.high),
+        rel(frame.low),
+        rel(frame.close),
+        starts,
+        length.astype(np.int64),
+        ends - starts <= h,
+    )
+
+
 def subset(p: Paths, keep: Bools) -> Paths:
-    return Paths(p.open[keep], p.high[keep], p.low[keep], p.close[keep], p.start[keep])
+    return Paths(
+        p.open[keep],
+        p.high[keep],
+        p.low[keep],
+        p.close[keep],
+        p.start[keep],
+        None if p.length is None else p.length[keep],
+        None if p.at_flat is None else p.at_flat[keep],
+    )
 
 
 def _first(hit: Bools) -> Ints:
@@ -196,6 +239,8 @@ class Outcomes:
     r_neither: FloatArray
     bars: FloatArray
     ambiguous: FloatArray
+    flat: Bools  # out at flat-by: no exit, the path ended at its session's flat-by
+    last: FloatArray  # the close of the path's last bar (oriented log ratio, scaled)
 
 
 def simulate(
@@ -203,10 +248,14 @@ def simulate(
 ) -> Outcomes:
     """Long orientation (stop < entry < target), levels in log ratios to the start close; the
     paths are multiplied by ``scale`` (today's volatility). A short plan is negated first
-    (``sign`` -1), so its R is measured on the prices :math:`e^{-x}`."""
+    (``sign`` -1), so its R is measured on the prices :math:`e^{-x}`. A path's bars past its
+    ``length`` do not exist: no fill, no exit there, out at the close of its last bar."""
     o, hi, lo, c = p.open * scale, p.high * scale, p.low * scale, p.close * scale
     n, h = o.shape
     rows: Ints = np.arange(n, dtype=np.int64)
+    length: Ints = np.full(n, h, dtype=np.int64) if p.length is None else p.length
+    bar_index: Ints = np.arange(h, dtype=np.int64)[None, :]
+    held: Bools = bar_index < length[:, None]
 
     def money(x: FloatArray | float) -> FloatArray:  # profit per unit start price, oriented
         return sign * np.exp(sign * np.asarray(x, dtype=np.float64))
@@ -217,19 +266,18 @@ def simulate(
         fill_bar = np.full(n, -1)
         fill_price = np.zeros(n)
     elif entry < 0:  # a limit below the close: fills on the way down
-        fill_bar = _first(lo <= entry)
+        fill_bar = _first((lo <= entry) & held)
         safe = np.minimum(fill_bar, h - 1)
         fill_price = np.minimum(o[rows, safe], entry)
     else:  # a stop order above the close: fills on the way up
-        fill_bar = _first(hi >= entry)
+        fill_bar = _first((hi >= entry) & held)
         safe = np.minimum(fill_bar, h - 1)
         fill_price = np.maximum(o[rows, safe], entry)
     filled = fill_bar < h
-    bar_index: Ints = np.arange(h, dtype=np.int64)[None, :]
     after: Bools = bar_index > fill_bar[:, None]
     on_fill: Bools = bar_index == fill_bar[:, None]
-    hit_t = hi >= target
-    hit_s = lo <= stop
+    hit_t = (hi >= target) & held
+    hit_s = (lo <= stop) & held
     # On the fill bar: a stop touch counts; a target touch only when the price had to pass the
     # entry first (an order above the close, rising through it).
     stop_any: Bools = (after | on_fill) & hit_s
@@ -261,6 +309,7 @@ def simulate(
     exit_stop = np.where(ok <= stop, ok, stop)
     exit_stop = np.where(k == fill_bar, np.minimum(stop, fill_price), exit_stop)
     neither = np.where(exits, 0.0, 1.0)
+    last = c[rows, length - 1]
     return Outcomes(
         filled=filled,
         target=w_target,
@@ -268,9 +317,11 @@ def simulate(
         neither=neither,
         r_target=(money(exit_target) - money(fill_price)) / risk,
         r_stop=(money(exit_stop) - money(fill_price)) / risk,
-        r_neither=(money(c[:, -1]) - money(fill_price)) / risk,
-        bars=np.where(exits, k + 1, h).astype(np.float64),
+        r_neither=(money(last) - money(fill_price)) / risk,
+        bars=np.where(exits, k + 1, length).astype(np.float64),
         ambiguous=np.where(split | fill_both, 1.0, 0.0),
+        flat=~exits & (np.zeros(n, dtype=np.bool_) if p.at_flat is None else p.at_flat),
+        last=last,
     )
 
 
@@ -290,6 +341,10 @@ class Summary:
     ev_return: float  # ev_r x |entry - stop| / entry: a fraction of the entry price
     loss_r: float  # mean R when stopped
     kelly: float
+    p_flat: float = 0.0  # P(still open at flat-by | filled): out at flat-by (session clock)
+    #: The price at flat-by of the paths still open then: its 5 %, 50 % and 95 % quantiles as
+    #: oriented log ratios to the origin's close (None: no such path).
+    flat_fan: tuple[float, float, float] | None = None
 
 
 def summarise(out: Outcomes, risk: float) -> Summary | None:
@@ -304,6 +359,12 @@ def summarise(out: Outcomes, risk: float) -> Summary | None:
     p_t = float(t.mean())
     sure = float((t * (1 - amb)).mean())
     stop_weight = float(s.sum())
+    flat = out.flat[f]
+    fan = (
+        cast("tuple[float, float, float]", tuple(np.quantile(out.last[f][flat], FAN).tolist()))
+        if flat.any()
+        else None
+    )
     return Summary(
         paths=len(f),
         p_fill=float(f.mean()),
@@ -316,6 +377,8 @@ def summarise(out: Outcomes, risk: float) -> Summary | None:
         ev_return=float(r.mean() * risk),
         loss_r=float((s * out.r_stop[f]).sum() / stop_weight) if stop_weight > 0 else math.nan,
         kelly=float(r.mean() / r2.mean()) if r2.mean() > 0 else math.nan,
+        p_flat=float(flat.mean()),
+        flat_fan=fan,
     )
 
 
@@ -327,7 +390,7 @@ def orient(side: Side, entry: float, target: float, stop: float) -> tuple[float,
 def oriented_paths(p: Paths, side: Side) -> Paths:
     if side == "long":
         return p
-    return Paths(-p.open, -p.low, -p.high, -p.close, p.start)
+    return Paths(-p.open, -p.low, -p.high, -p.close, p.start, p.length, p.at_flat)
 
 
 @dataclass(frozen=True, slots=True)
@@ -344,6 +407,31 @@ class Calibration:
 
 
 @dataclass(frozen=True, slots=True)
+class Clock:
+    """The session clock (DT2): paths from the same time of day (the origin's place in its
+    session, +- k bars, ``session_clock.place``), each ending at its session's flat-by; the
+    calendar's opens, closes and flat-by times (UTC s); the recent window's first time."""
+
+    k: int
+    opens: Ints
+    closes: Ints
+    flats: Ints
+    recent_from: int
+
+
+@dataclass(frozen=True, slots=True)
+class ClockResult:
+    flat_time: int  # the origin session's flat-by (UTC s)
+    bars_left: int  # bars after the origin that end by it
+    recent: Summary | None  # the paths of the recent window (None: fewer than MIN_RECENT)
+    recent_paths: int
+
+
+class EntryAfterFlatError(ValueError):
+    """The origin's bar ends after its session's flat-by, or is outside the regular session."""
+
+
+@dataclass(frozen=True, slots=True)
 class Plan:
     side: Side
     h: int
@@ -355,6 +443,7 @@ class Plan:
     calibration: Calibration | None
     actual: Actual | None
     actual_r: float | None
+    clock: ClockResult | None = None
 
 
 def brownian_reference(mu: float, sigma: float, up: float, down: float) -> float:
@@ -447,29 +536,48 @@ def plan(
     stop: float,
     h: int,
     volatility: FloatArray | None = None,
+    clock: Clock | None = None,
 ) -> Plan | None:
     """The plan made at bar ``origin`` (prices; side from the target), from the bars up to it;
     bars after it (if any) give the actual outcome. None if there are too few paths.
     ``volatility``: the per-bar volatility known at each bar of ``frame``, in place of
     Yang-Zhang's over a month (``app.analysis.realized``); only the bars up to ``origin`` are
-    read."""
+    read. ``clock`` (intraday bars with sessions): the session clock's paths for the chances and
+    the heat map (the calibration keeps every path); EntryAfterFlatError when the origin is past
+    flat-by."""
     side: Side = "long" if target > entry else "short"
     past = frame.take(slice(0, origin + 1))
     sigma_all = unit_volatility(past) if volatility is None else volatility[: origin + 1]
     sigma = float(sigma_all[-1])
     if not math.isfinite(sigma) or sigma <= 0:
         return None
-    paths = oriented_paths(history_paths(past, sigma_all, h), side)
+    every = oriented_paths(history_paths(past, sigma_all, h), side)
+    paths, horizon, timed = every, h, None
+    if clock is not None:
+        paths, horizon, timed = _clock(past, sigma_all, h, side, clock)
     if len(paths.start) < MIN_PATHS:
         return None
     base = float(past.close[-1])
     e, t, s = orient(side, *(math.log(x / base) for x in (entry, target, stop)))
     sign = 1 if side == "long" else -1
-    summary = summarise(simulate(paths, sigma, e, t, s, sign), abs(entry - stop) / entry)
+    risk = abs(entry - stop) / entry
+    summary = summarise(simulate(paths, sigma, e, t, s, sign), risk)
     r = hv.returns(past)[1:] / sigma_all[:-1]
     r = r[np.isfinite(r)]
     drift = float(r.mean()) * sigma * sign if len(r) else 0.0
-    actual, actual_r = _actual(frame, origin, h, side, (e, t, s))
+    actual, actual_r = _actual(frame, origin, horizon, side, (e, t, s))
+    result = None
+    if clock is not None and timed is not None:
+        recent = subset(paths, past.time[paths.start] >= clock.recent_from)
+        n_recent = len(recent.start)
+        result = ClockResult(
+            flat_time=timed[0],
+            bars_left=timed[1],
+            recent=summarise(simulate(recent, sigma, e, t, s, sign), risk)
+            if n_recent >= MIN_RECENT
+            else None,
+            recent_paths=n_recent,
+        )
     return Plan(
         side=side,
         h=h,
@@ -478,7 +586,36 @@ def plan(
         heat=_grid_ev(paths, sigma, e, h, sign),
         multiples=MULTIPLES,
         reference=brownian_reference(drift, sigma, t - e, e - s),
-        calibration=calibrate(paths, origin, h),
+        calibration=calibrate(every, origin, h),
         actual=actual,
         actual_r=actual_r,
+        clock=result,
     )
+
+
+def _clock(
+    past: BarFrame, sigma: FloatArray, h: int, side: Side, clock: Clock
+) -> tuple[Paths, int, tuple[int, int]]:
+    """The session clock's paths: every bar of an earlier session within k bars of the origin's
+    place in its session, to its own flat-by; the origin's horizon (h, or the bars to its
+    flat-by if fewer), its flat-by and the bars to it. Only the calendar and the bars up to the
+    origin are read."""
+    if past.session is None:
+        raise EntryAfterFlatError("the session clock needs intraday bars")
+    step = sc.step_of(past.time)
+    day = sc.session_index(past.time, clock.opens)
+    ends = sc.bar_ends(past.time, step, clock.closes, day)
+    t0, d0 = int(past.time[-1]), int(day[-1])
+    flat0, close0 = int(clock.flats[d0]), int(clock.closes[d0])
+    if not (clock.opens[d0] <= t0 < close0) or ends[-1] > flat0:
+        raise EntryAfterFlatError("the entry is not before flat-by in a regular session")
+    left = sc.bars_left(t0, step, close0, flat0)
+    if left < 1:
+        raise EntryAfterFlatError("the entry's bar is the last one before flat-by")
+    place = sc.place(past.time, step, clock.opens, day)
+    last = sc.last_inside(past.session, ends, clock.flats[day])
+    near = np.abs(place - place[-1]) <= clock.k
+    earlier = past.session < past.session[-1]
+    starts = np.flatnonzero(near & earlier).astype(np.int64)
+    paths = oriented_paths(clock_paths(past, sigma, h, starts, last[starts]), side)
+    return paths, min(h, left), (flat0, left)

@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { History } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import {
   runSetupHistory,
@@ -16,8 +16,10 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useMyDefaults } from '../store/myDefaultsStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
+import { useSetupRun } from '../store/setupRunStore.ts';
 import { Button } from './Button.tsx';
 import { EmptyState } from './EmptyState.tsx';
+import { flatByOf } from './exitRulesView.ts';
 import { Fold } from './Fold.tsx';
 import styles from './ForecastPanel.module.css';
 import { formatBarTime } from './formatClock.ts';
@@ -75,8 +77,10 @@ export function SetupHistoryPanel() {
   const interval = useChartStore((s) => s.interval);
   const adjusted = useChartStore((s) => s.adjusted);
   const knobs = useSettingsStore((s) => s.setupHistory);
+  const clock = useSettingsStore((s) => s.sessionClock);
+  const exits = useSettingsStore((s) => s.exits);
   const decimals = useChartDataStore((s) => s.data?.decimals ?? 2);
-  const { entry, target, stop, h, cursor } = useDrawnPlan();
+  const { drawn, entry, target, stop, h, cursor } = useDrawnPlan();
   const catalog = useStrategyCatalog().data;
   const mine = useMyDefaults((s) => s.setup_history);
   const [form, setForm] = useState<SetupDefaults>(mine ?? SETUP_DEFAULTS);
@@ -94,7 +98,26 @@ export function SetupHistoryPanel() {
     setLevel(null);
   }
   const [strategy, setStrategy] = useState('');
-  const run = useMutation({ mutationFn: runSetupHistory });
+  const setMinutes = useSetupRun((s) => s.setMinutes);
+  useEffect(() => {
+    // The Plan tab's opening-range stop reads this form's range (DT3).
+    setMinutes(form.minutes);
+  }, [form.minutes, setMinutes]);
+  const run = useMutation({
+    // The drawing the Run was sent for, whichever is selected when it answers.
+    mutationFn: ({ request }: { id: string; request: SetupHistoryRequest }) =>
+      runSetupHistory(request),
+    onSuccess: (data, { id, request: sent }) => {
+      useSetupRun.getState().setRun(id, {
+        symbol: sent.symbol,
+        interval: sent.interval,
+        entry: sent.entry,
+        stop: sent.stop,
+        target: sent.target,
+        levels: data.exit_levels,
+      });
+    },
+  });
 
   if (entry === undefined || target === undefined || stop === undefined) {
     return (
@@ -150,8 +173,11 @@ export function SetupHistoryPanel() {
     slippage_bps: form.slippage_bps,
     spread: form.spread,
     settings: knobs,
+    // DT2: the user's flat-by (null: the close); DT3: the exit levels' percentiles.
+    flat_by: intraday ? flatByOf(clock) : null,
+    exit_quantiles: [exits.stop_mae_pct / 100, exits.target_mfe_pct / 100],
   };
-  const ran = run.variables;
+  const ran = run.variables?.request;
   const stale = ran !== undefined && JSON.stringify(ran) !== JSON.stringify(request);
   const history = run.data;
 
@@ -262,7 +288,7 @@ export function SetupHistoryPanel() {
           variant="primary"
           disabled={run.isPending || (kind === 'strategy' && strategies.length === 0)}
           onClick={() => {
-            run.mutate(request);
+            if (drawn !== undefined) run.mutate({ id: drawn.id, request });
           }}
         >
           Run

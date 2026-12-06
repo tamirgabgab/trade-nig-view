@@ -78,8 +78,8 @@ export function documentOf(s: Prefs, theme: Theme, mine: MyDefaults): AppSetting
       time_zone: s.timeZone,
     },
     currency: s.currency,
-    day_trading: { setup_history: s.setupHistory },
-    my_defaults: { risk: mine.risk, setup_history: mine.setup_history },
+    day_trading: { setup_history: s.setupHistory, session_clock: s.sessionClock, exits: s.exits },
+    my_defaults: { risk: mine.risk, setup_history: mine.setup_history, exits: mine.exits },
   };
 }
 
@@ -143,6 +143,8 @@ export function setDocument(doc: AppSettings): void {
       currency: doc.currency,
       setupHistory: doc.day_trading.setup_history,
       chart: chartDefaultsOf(c),
+      sessionClock: doc.day_trading.session_clock,
+      exits: doc.day_trading.exits,
     }),
   );
   useThemeStore.setState(sanitizeTheme({ theme: a.theme }));

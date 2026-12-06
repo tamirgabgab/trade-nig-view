@@ -19,8 +19,10 @@ each firing in units of its own: in oriented log ratios to the entry (:math:`x =
 as the Trade plan scales its paths (``app.analysis.trade_plan``).
 
 **Exits.** Over the bars :math:`j = f+1 \dots` end, where end :math:`= f + h` and, intraday, at
-most the session's last bar: the first bar whose high reaches :math:`x_T` or whose low reaches
-:math:`x_S`. A later bar that opens beyond a level exits at its open (a gap). A bar that touches
+most the session's last bar (DT2: with a flat-by time of the user's own, the last bar ending by
+it, and no entry in the 15 minutes before it; ``app.analysis.session_clock``): the first bar
+whose high reaches :math:`x_T` or whose low reaches :math:`x_S`. A later bar that opens beyond a
+level exits at its open (a gap). A bar that touches
 both is a *both* bar: the stop in the verdict (conservative, as the Day Trader pack); beside it the
 Trade plan's Brownian bridge gives :math:`p_\uparrow`, the chance the target came first
 (``trade_plan.bridge_lookup``, the bar's own volatility by Parkinson). No exit by the end: out at
@@ -149,10 +151,13 @@ def session_closes(frame: BarFrame, opens: Ints, closes: Ints) -> Ints | None:
     return closes[i].astype(np.int64)
 
 
-def eligible(frame: BarFrame, sigma: FloatArray, closes: Ints | None) -> Bools:
+def eligible(
+    frame: BarFrame, sigma: FloatArray, closes: Ints | None, last: Ints | None = None
+) -> Bools:
     """Bars a firing may enter after: a volatility, a next bar, and intraday (``closes``: each
-    bar's session close, ``session_closes``) the next bar in the same session opening at least
-    ``NO_ENTRY_LAST_S`` before that close."""
+    bar's session close, ``session_closes``, or its flat-by) the next bar in the same session
+    opening at least ``NO_ENTRY_LAST_S`` before that close; with ``last`` (each bar's session's
+    last bar inside flat-by, DT2) the next bar inside it too."""
     n = len(frame)
     ok = np.zeros(n, dtype=np.bool_)
     ok[:-1] = np.isfinite(sigma[:-1]) & (sigma[:-1] > 0)
@@ -160,6 +165,8 @@ def eligible(frame: BarFrame, sigma: FloatArray, closes: Ints | None) -> Bools:
         return ok
     s, t = frame.session, frame.time
     ok[:-1] &= (s[1:] == s[:-1]) & (t[1:] < closes[1:] - NO_ENTRY_LAST_S)
+    if last is not None:
+        ok[:-1] &= last[1:] >= np.arange(1, n)
     return ok
 
 
@@ -221,9 +228,12 @@ def play(
     h: int,
     side: Side,
     costs: Costs,
+    last: Ints | None = None,
 ) -> Played:
-    """Play the firings at ``bars`` (eligible ones) to their exits; vectorised, in chunks."""
-    last = session_last(frame)
+    """Play the firings at ``bars`` (eligible ones) to their exits; vectorised, in chunks.
+    ``last``: each bar's last bar to hold to (default its session's last; DT2: the last inside
+    the user's flat-by)."""
+    last = session_last(frame) if last is None else last
     parts = [
         _play(frame, sigma, chunk, target_sigmas, stop_sigmas, h, side, costs, last)
         for chunk in np.array_split(bars, max(1, len(bars) * h // CHUNK_CELLS + 1))
@@ -512,14 +522,16 @@ def history(
     vol_rank: FloatArray,
     min_cell: int,
     closes: Ints | None,
+    last: Ints | None = None,
 ) -> History:
     """The setup's history on ``frame`` (the bars up to the plan's origin): ``fired`` marks its
     firings; ``recent_from`` the first time (UTC s) of the recent window; ``regime`` and
     ``vol_rank`` the ``regime`` and ``hv_percentile`` outputs on ``frame``; ``closes`` each bar's
-    session close (``session_closes``)."""
-    ok = eligible(frame, sigma, closes)
+    session close (``session_closes``), or with the user's flat-by (DT2) each bar's flat-by and
+    ``last`` its session's last bar inside it (``session_clock.last_inside``)."""
+    ok = eligible(frame, sigma, closes, last)
     candidates = np.flatnonzero(ok).astype(np.int64)
-    every = play(frame, sigma, candidates, target_sigmas, stop_sigmas, h, side, costs)
+    every = play(frame, sigma, candidates, target_sigmas, stop_sigmas, h, side, costs, last)
     base = every.take(every.code != OPEN)
     mine = np.isin(every.bar, np.flatnonzero(fired))
     firings, still_open = counted(every.take(mine))
