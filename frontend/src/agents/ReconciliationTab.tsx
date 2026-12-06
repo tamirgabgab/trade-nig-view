@@ -16,6 +16,7 @@ import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
 import { price, unitsNumber, unitsText } from './ticketText.ts';
 import { Button } from '../components/Button.tsx';
+import { EventTime } from '../components/EventTime.tsx';
 
 const WHAT: Record<Difference['what'], string> = {
   changed: 'Changed',
@@ -113,7 +114,7 @@ export function ReconciliationTab({
         </Button>
         {r != null && (
           <span className={styles.muted}>
-            To {when(r.cursor)}, made {formatBarTime(Date.parse(r.made_at) / 1000, zone)}: {r.same}{' '}
+            To {when(r.cursor)}, made <EventTime time={Date.parse(r.made_at) / 1000} />: {r.same}{' '}
             the same, {r.differences.length} different ({own} with a cause of their own,{' '}
             {r.consequences} following one), {r.unexplained} unexplained.
           </span>

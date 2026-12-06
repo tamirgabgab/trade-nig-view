@@ -43,14 +43,16 @@ export function formatBarTime(
 }
 
 /**
- * An event's time (a fired alert, a headline, a save; UTC epoch seconds): as `formatBarTime`, with
- * its seconds when Settings says "everywhere", or "3 min ago" up to a week when it says relative
+ * An event's time (a fired alert, a headline, a save; UTC epoch seconds): as `formatBarTime`, its
+ * seconds always ("everywhere"), off the minute (the default) or never ("none"), or "3 min ago" up to a week when it says relative
  * (`now` in epoch seconds; the full time is the caller's tooltip).
  */
 export function formatEventTime(time: number, timeZone: string, now: number): string {
   const s = dateSettings();
   const relative = s.relative ? relativeTime(time, now) : null;
-  return relative ?? formatBarTime(time, timeZone, false, s.seconds === 'everywhere');
+  // 'clock' (the default) keeps today's rule: an event off the minute shows its seconds.
+  const secs = s.seconds === 'everywhere' || (s.seconds === 'clock' && time % 60 !== 0);
+  return relative ?? formatBarTime(time, timeZone, false, secs);
 }
 
 /** A bar's date ('YYYY-MM-DD') as the chart shows it: daily bars as they are, intraday bars in

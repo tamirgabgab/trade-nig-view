@@ -28,6 +28,7 @@ import { TicketView } from './TicketView.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
 import { Button } from '../components/Button.tsx';
 import { Badge } from '../components/Badge.tsx';
+import { EventTime } from '../components/EventTime.tsx';
 
 /** The Strategy tab, where a profile's leaderboard runs and saves its models. */
 function openLeaderboard() {
@@ -245,11 +246,16 @@ export function Recommendations() {
           <>
             <p className={styles.muted}>
               {label} profile, {board.interval} bars ·{' '}
-              {stored !== null
-                ? `made by the scheduled run at ${formatBarTime(Math.floor(Date.parse(stored.made_at) / 60_000) * 60, zone)}`
-                : asOf === ''
-                  ? 'the last closed bar'
-                  : `as of ${formatDay(asOf)}`}{' '}
+              {stored !== null ? (
+                <>
+                  made by the scheduled run at{' '}
+                  <EventTime time={Date.parse(stored.made_at) / 1000} />
+                </>
+              ) : asOf === '' ? (
+                'the last closed bar'
+              ) : (
+                `as of ${formatDay(asOf)}`
+              )}{' '}
               · {board.more > 0 && `${String(board.more)} more beyond the five · `}
               {board.quiet} with nothing to do
               {Object.keys(board.skipped).length > 0 &&

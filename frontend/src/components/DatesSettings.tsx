@@ -30,8 +30,8 @@ const WEEK_NAMES: Record<DateSettings['weekStart'], string> = {
   monday: 'Monday',
 };
 const SECONDS_NAMES: Record<DateSettings['seconds'], string> = {
-  clock: 'On the clock only',
-  everywhere: 'On the clock and events’ times',
+  clock: 'Clock, and events off the minute',
+  everywhere: 'Clock and every event',
   none: 'Nowhere (second bars keep theirs)',
 };
 

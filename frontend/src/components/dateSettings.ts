@@ -5,7 +5,7 @@
  * set by the settings store at start and on each change, as `format` reads Settings › Numbers.
  */
 
-import { oneOf } from './formatNumber.ts';
+import { format, oneOf, plural } from './formatNumber.ts';
 
 export const DATE_FORMATS = ['dmy', 'iso', 'mdy', 'named'] as const;
 export const CLOCKS = ['24h', '12h'] as const;
@@ -18,7 +18,7 @@ export interface DateSettings {
   format: (typeof DATE_FORMATS)[number];
   clock: (typeof CLOCKS)[number];
   weekStart: (typeof WEEK_STARTS)[number];
-  /** Seconds on the bottom bar's clock only (today), on events' times too, or nowhere. */
+  /** Seconds on the clock and on an event off the minute (today), on every event, or nowhere. */
   seconds: (typeof SECONDS)[number];
   /** Events' times (alerts, news, saves) as "3 min ago" up to a week, the full time on hover. */
   relative: boolean;
@@ -80,8 +80,7 @@ export function relativeTime(seconds: number, nowSeconds: number): string | null
   const age = nowSeconds - seconds;
   if (age < 0 || age >= RELATIVE_UNTIL) return null;
   if (age < MINUTE) return 'just now';
-  if (age < HOUR) return `${String(Math.floor(age / MINUTE))} min ago`;
-  if (age < DAY) return `${String(Math.floor(age / HOUR))} h ago`;
-  const days = Math.floor(age / DAY);
-  return days === 1 ? '1 day ago' : `${String(days)} days ago`;
+  if (age < HOUR) return `${format(Math.floor(age / MINUTE), 'count')} min ago`;
+  if (age < DAY) return `${format(Math.floor(age / HOUR), 'count')} h ago`;
+  return `${plural(Math.floor(age / DAY), 'day')} ago`;
 }

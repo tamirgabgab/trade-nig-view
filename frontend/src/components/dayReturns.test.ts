@@ -85,4 +85,22 @@ describe('calendarYears', () => {
     expect(calendarYears(run(MAX_CALENDAR_DAYS_ALL_WEEK + 1))).toBeNull();
     expect(calendarYears([])).toBeNull();
   });
+
+  it('starts a seven-row week on Sunday when told; a five-row week stays Monday first (DEF2)', () => {
+    // 2024-01-06 was a Saturday, 2024-01-07 a Sunday, 2024-01-01 a Monday.
+    const days = ['2024-01-01', '2024-01-06', '2024-01-07'].map((d) => ({
+      day: day(d),
+      strategy: 0,
+      held: 0,
+    }));
+    const out = calendarYears(days, 'sunday');
+    expect(out?.sundayFirst).toBe(true);
+    expect(out?.years[0]?.cells.map((c) => [c.column, c.row])).toEqual([
+      [0, 1],
+      [0, 6],
+      [1, 0],
+    ]);
+    const weekdays = [{ day: day('2024-01-01'), strategy: 0, held: 0 }];
+    expect(calendarYears(weekdays, 'sunday')?.sundayFirst).toBe(false);
+  });
 });

@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 
 import { formatDay } from './calendar.ts';
 import { MONTHS } from './dateSettings.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { calendarYears, dayReturns, MS_PER_DAY } from './dayReturns.ts';
 import styles from './DayCalendar.module.css';
 import { shade } from './equityCurve.ts';
@@ -34,11 +35,12 @@ export function DayCalendar({
   held: readonly number[];
   capital: number;
 }) {
+  const weekStart = useSettingsStore((s) => s.dates.weekStart);
   // Once per run, not on every render (a replay re-renders the panel on each step).
   const [sessions, grid] = useMemo(() => {
     const rows = dayReturns(days, equity, held, capital);
-    return [rows.length, calendarYears(rows)] as const;
-  }, [days, equity, held, capital]);
+    return [rows.length, calendarYears(rows, weekStart)] as const;
+  }, [days, equity, held, capital, weekStart]);
   if (grid === null) {
     return (
       <p className={styles.note}>
@@ -88,13 +90,20 @@ export function DayCalendar({
                     {l.name}
                   </text>
                 ))}
-                {WEEKDAYS.slice(0, grid.rows).map((name, row) =>
-                  row % 2 === 0 ? (
-                    <text key={name} className={styles.label} x={0} y={TOP + row * STEP + CELL - 2}>
-                      {name}
-                    </text>
-                  ) : null,
-                )}
+                {(grid.sundayFirst ? ['Sun', ...WEEKDAYS.slice(0, 6)] : WEEKDAYS)
+                  .slice(0, grid.rows)
+                  .map((name, row) =>
+                    row % 2 === 0 ? (
+                      <text
+                        key={name}
+                        className={styles.label}
+                        x={0}
+                        y={TOP + row * STEP + CELL - 2}
+                      >
+                        {name}
+                      </text>
+                    ) : null,
+                  )}
                 {y.cells.map(({ row, column, day }) => {
                   const { tone, strength } = shade(day.strategy, FULL);
                   return (

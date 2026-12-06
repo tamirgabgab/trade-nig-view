@@ -108,12 +108,15 @@ describe('Settings › Dates & time (DEF2)', () => {
   });
 
   it('writes an event’s time with seconds only when told, relative up to a week', () => {
+    expect(formatEventTime(AT, 'UTC', AT + 120)).toBe('20/11/2026 14:30:05');
+    expect(formatEventTime(AT - 5, 'UTC', AT + 120)).toBe('20/11/2026 14:30');
+    use({ seconds: 'none' });
     expect(formatEventTime(AT, 'UTC', AT + 120)).toBe('20/11/2026 14:30');
     use({ seconds: 'everywhere', clock: '12h' });
     expect(formatEventTime(AT - 5, 'UTC', AT)).toBe('20/11/2026 2:30:00 PM');
     use({ relative: true });
     expect(formatEventTime(AT, 'UTC', AT + 180)).toBe('3 min ago');
-    expect(formatEventTime(AT, 'UTC', AT + 8 * 86_400)).toBe('20/11/2026 14:30');
+    expect(formatEventTime(AT, 'UTC', AT + 8 * 86_400)).toBe('20/11/2026 14:30:05');
   });
 
   it('counts relative times', () => {
