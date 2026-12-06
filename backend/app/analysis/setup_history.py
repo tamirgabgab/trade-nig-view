@@ -55,7 +55,8 @@ bar), so the counted trades never overlap and the hit rate's interval holds. The
 
 .. math:: p^* = \frac{|\bar L|}{\bar W + |\bar L|}
 
-with :math:`\bar W` and :math:`\bar L` the mean net R of the target and of the stop exits. The
+with :math:`\bar W` and :math:`\bar L` the mean net R of the target and of the stop exits (no
+target exit yet: :math:`\bar W` is the mean net R the target would have paid the stop exits). The
 Wilson interval of :math:`\hat p` at the confidence :math:`1 - \alpha`, widened by Šidák for the
 :math:`m` configurations tried on the symbol, :math:`1 - \alpha_m = (1 - \alpha)^{1/m}`, decides
 (above, below, or cannot tell); the distance :math:`100(\hat p - p^*)` in points grades it (near,
@@ -191,7 +192,7 @@ class Played:
     r_gross: FloatArray
     r_net: FloatArray
     p_up: FloatArray
-    r_net_target: FloatArray  # a both bar's net R had the target come first (else r_net)
+    r_net_target: FloatArray  # the net R had the firing exited at its target in its exit bar
     mae: FloatArray
     mfe: FloatArray
 
@@ -312,7 +313,7 @@ def _play(
         r_gross=r_of(x_exit),
         r_net=r_net,
         p_up=p_up,
-        r_net_target=np.where(both, net(up), r_net),
+        r_net_target=net(up),
         mae=r_of(np.zeros(rows)) - r_of(worst),
         mfe=r_of(best),
     )
@@ -408,8 +409,10 @@ def summarise(p: Played, z: float, baseline: float) -> Summary:
     t_mask, s_mask = code == TARGET, (code == STOP) | (code == BOTH)
     nt, ns = int(t_mask.sum()), int(s_mask.sum())
     decided = nt + ns
-    win, loss = _mean(p.r_net[t_mask]), _mean(p.r_net[s_mask])
-    if nt == 0 or not win > 0:
+    # No target exit yet: what the target would have paid them, net (its costs are known).
+    win = _mean(p.r_net[t_mask] if nt else p.r_net_target[t_mask | s_mask])
+    loss = _mean(p.r_net[s_mask])
+    if not win > 0:
         be = math.nan
     elif ns == 0:
         be = 0.0

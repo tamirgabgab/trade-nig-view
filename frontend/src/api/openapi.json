@@ -2447,6 +2447,48 @@
         }
       }
     },
+    "/api/setup-history": {
+      "post": {
+        "tags": [
+          "setup-history"
+        ],
+        "summary": "Post Setup History",
+        "description": "The setup's firings up to the drawing's entry bar (the origin), each entered at the next\nopen and played to the drawing's target and stop (in sigmas of its own bar) or its horizon\n(intraday: the session's close at the latest); long when the target is above the entry.",
+        "operationId": "post_setup_history_api_setup_history_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetupHistoryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupHistoryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/risk": {
       "get": {
         "tags": [
@@ -9516,6 +9558,9 @@
           "numbers": {
             "$ref": "#/components/schemas/Numbers"
           },
+          "day_trading": {
+            "$ref": "#/components/schemas/DayTrading"
+          },
           "my_defaults": {
             "$ref": "#/components/schemas/MyDefaults"
           }
@@ -11825,6 +11870,48 @@
         ],
         "title": "Cell"
       },
+      "CellOut": {
+        "properties": {
+          "regime": {
+            "type": "integer",
+            "enum": [
+              -1,
+              0,
+              1
+            ],
+            "title": "Regime",
+            "description": "1 trend, 0 random, -1 reversion (G1)"
+          },
+          "high_vol": {
+            "type": "boolean",
+            "title": "High Vol",
+            "description": "The volatility's percentile at the firing from 50"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Group"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null below the cell's minimum"
+          }
+        },
+        "type": "object",
+        "required": [
+          "regime",
+          "high_vol",
+          "n",
+          "summary"
+        ],
+        "title": "CellOut"
+      },
       "ChartPrefs": {
         "properties": {
           "time_zone": {
@@ -12532,6 +12619,17 @@
           "ceiling"
         ],
         "title": "CurvePoint"
+      },
+      "DayTrading": {
+        "properties": {
+          "setup_history": {
+            "$ref": "#/components/schemas/SetupHistorySettings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DayTrading",
+        "description": "Section 18, Day trading (``docs/DEF_PLAN.md``): each DT round adds its own part."
       },
       "DecisionsOut": {
         "properties": {
@@ -15809,6 +15907,41 @@
         ],
         "title": "EvidenceOut"
       },
+      "Excursion": {
+        "properties": {
+          "group": {
+            "type": "string",
+            "enum": [
+              "all",
+              "winners",
+              "losers"
+            ],
+            "title": "Group"
+          },
+          "mae": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Mae",
+            "description": "MAE in R at each quantile (empty: no firing)"
+          },
+          "mfe": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Mfe"
+          }
+        },
+        "type": "object",
+        "required": [
+          "group",
+          "mae",
+          "mfe"
+        ],
+        "title": "Excursion"
+      },
       "Exits": {
         "properties": {
           "on_opposite": {
@@ -16775,6 +16908,58 @@
         ],
         "title": "Fired"
       },
+      "Firing": {
+        "properties": {
+          "time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Time",
+            "description": "The firing bar, as in /api/bars"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "target",
+              "stop",
+              "both",
+              "neither"
+            ],
+            "title": "Outcome"
+          },
+          "r_gross": {
+            "type": "number",
+            "title": "R Gross"
+          },
+          "r_net": {
+            "type": "number",
+            "title": "R Net"
+          },
+          "mae": {
+            "type": "number",
+            "title": "Mae"
+          },
+          "mfe": {
+            "type": "number",
+            "title": "Mfe"
+          }
+        },
+        "type": "object",
+        "required": [
+          "time",
+          "outcome",
+          "r_gross",
+          "r_net",
+          "mae",
+          "mfe"
+        ],
+        "title": "Firing"
+      },
       "FlowRequest": {
         "properties": {
           "symbol": {
@@ -17141,6 +17326,209 @@
           "fine"
         ],
         "title": "Granularity"
+      },
+      "Group": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "target": {
+            "type": "integer",
+            "title": "Target"
+          },
+          "stop": {
+            "type": "integer",
+            "title": "Stop",
+            "description": "Stop exits, the bars that touched both levels included"
+          },
+          "both": {
+            "type": "integer",
+            "title": "Both"
+          },
+          "neither": {
+            "type": "integer",
+            "title": "Neither"
+          },
+          "mean_gross": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Gross"
+          },
+          "mean_net": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Net"
+          },
+          "win_net": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Net",
+            "description": "Mean net R of the target exits"
+          },
+          "loss_net": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loss Net",
+            "description": "Mean net R of the stop exits"
+          },
+          "break_even": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Break Even",
+            "description": "p*: the hit rate that breaks even, net"
+          },
+          "hit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hit",
+            "description": "Targets over the firings that hit a side"
+          },
+          "ci": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Ci",
+            "description": "Wilson interval of hit, widened (Sidak)"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "none",
+              "costs",
+              "above",
+              "below",
+              "unclear"
+            ],
+            "title": "Verdict"
+          },
+          "points": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Points",
+            "description": "100 (hit - break_even)"
+          },
+          "bridge_hit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bridge Hit",
+            "description": "hit with each two-level bar split (bridge)"
+          },
+          "bridge_mean_net": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bridge Mean Net"
+          },
+          "lift": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lift",
+            "description": "mean_net minus the random bar's"
+          },
+          "t": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "T",
+            "description": "lift over the standard error of mean_net"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n",
+          "target",
+          "stop",
+          "both",
+          "neither",
+          "mean_gross",
+          "mean_net",
+          "win_net",
+          "loss_net",
+          "break_even",
+          "hit",
+          "ci",
+          "verdict",
+          "points",
+          "bridge_hit",
+          "bridge_mean_net",
+          "lift",
+          "t"
+        ],
+        "title": "Group",
+        "description": "One sample of firings (or of random bars): counts, R and the verdict's numbers."
       },
       "HTTPValidationError": {
         "properties": {
@@ -22376,6 +22764,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/RiskDefaults"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "setup_history": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SetupHistoryDefaults"
               },
               {
                 "type": "null"
@@ -30475,6 +30873,445 @@
         "title": "SettingsUpdate",
         "description": "``PUT /api/settings`` body: the whole document on top of ``revision``."
       },
+      "Setup": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "orb",
+              "level",
+              "strategy"
+            ],
+            "title": "Kind"
+          },
+          "minutes": {
+            "type": "integer",
+            "maximum": 390.0,
+            "minimum": 1.0,
+            "title": "Minutes",
+            "description": "The opening range's length",
+            "default": 30
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level",
+            "description": "The level's price"
+          },
+          "strategy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StrategyRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "Setup"
+      },
+      "SetupHistoryDefaults": {
+        "properties": {
+          "setup": {
+            "type": "string",
+            "enum": [
+              "orb",
+              "level",
+              "strategy"
+            ],
+            "title": "Setup"
+          },
+          "minutes": {
+            "type": "integer",
+            "maximum": 390.0,
+            "minimum": 1.0,
+            "title": "Minutes",
+            "description": "The opening range's length (ORB)"
+          },
+          "cost_pct": {
+            "type": "number",
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Cost Pct",
+            "description": "Commission a fill, % of its value"
+          },
+          "slippage_bps": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Slippage Bps"
+          },
+          "spread": {
+            "type": "string",
+            "enum": [
+              "off",
+              "quoted",
+              "paid"
+            ],
+            "title": "Spread"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "setup",
+          "minutes",
+          "cost_pct",
+          "slippage_bps",
+          "spread"
+        ],
+        "title": "SetupHistoryDefaults",
+        "description": "The Trade plan's History form as the user saved it (DT1): the setup and the costs."
+      },
+      "SetupHistoryRequest": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval",
+            "default": "1D"
+          },
+          "adjusted": {
+            "type": "boolean",
+            "title": "Adjusted",
+            "default": true
+          },
+          "time": {
+            "type": "integer",
+            "title": "Time",
+            "description": "The drawing's entry anchor (UTC epoch seconds): the origin"
+          },
+          "entry": {
+            "type": "number",
+            "maximum": 1000000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Entry"
+          },
+          "target": {
+            "type": "number",
+            "maximum": 1000000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Target"
+          },
+          "stop": {
+            "type": "number",
+            "maximum": 1000000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Stop"
+          },
+          "h": {
+            "type": "integer",
+            "maximum": 250.0,
+            "minimum": 1.0,
+            "title": "H",
+            "description": "Bars to hold at most"
+          },
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor",
+            "description": "Replay cursor (UTC s): no later bar"
+          },
+          "setup": {
+            "$ref": "#/components/schemas/Setup"
+          },
+          "cost_pct": {
+            "type": "number",
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Cost Pct",
+            "description": "Commission, %",
+            "default": 0.05
+          },
+          "slippage_bps": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Slippage Bps",
+            "description": "Slippage, bps",
+            "default": 0
+          },
+          "spread": {
+            "type": "string",
+            "enum": [
+              "off",
+              "quoted",
+              "paid"
+            ],
+            "title": "Spread",
+            "description": "The measured spread (intraday)",
+            "default": "paid"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/SetupHistorySettings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "time",
+          "entry",
+          "target",
+          "stop",
+          "h",
+          "setup"
+        ],
+        "title": "SetupHistoryRequest"
+      },
+      "SetupHistoryResponse": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side"
+          },
+          "h": {
+            "type": "integer",
+            "title": "H"
+          },
+          "origin_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Origin Time"
+          },
+          "recent_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Recent From",
+            "description": "The first bar of the recent window"
+          },
+          "sigma": {
+            "type": "number",
+            "title": "Sigma",
+            "description": "The plan's per-bar volatility (Yang-Zhang, a month)"
+          },
+          "target_sigmas": {
+            "type": "number",
+            "title": "Target Sigmas",
+            "description": "The target's distance in sigmas"
+          },
+          "stop_sigmas": {
+            "type": "number",
+            "title": "Stop Sigmas"
+          },
+          "all": {
+            "$ref": "#/components/schemas/Group"
+          },
+          "recent": {
+            "$ref": "#/components/schemas/Group"
+          },
+          "baseline": {
+            "$ref": "#/components/schemas/Group",
+            "description": "Every eligible bar through the same exits and costs"
+          },
+          "baseline_recent": {
+            "$ref": "#/components/schemas/Group"
+          },
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/CellOut"
+            },
+            "type": "array",
+            "title": "Cells"
+          },
+          "quantiles": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Quantiles"
+          },
+          "excursions": {
+            "items": {
+              "$ref": "#/components/schemas/Excursion"
+            },
+            "type": "array",
+            "title": "Excursions"
+          },
+          "firings": {
+            "items": {
+              "$ref": "#/components/schemas/Firing"
+            },
+            "type": "array",
+            "title": "Firings",
+            "description": "The newest counted firings, newest last"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped",
+            "description": "Firings that could not enter (no volatility, too late)"
+          },
+          "open": {
+            "type": "integer",
+            "title": "Open",
+            "description": "A firing still running at the origin (not counted)"
+          },
+          "trials": {
+            "type": "integer",
+            "title": "Trials",
+            "description": "Configurations tried on the symbol (this one included)"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence",
+            "description": "The interval's confidence per test after Sidak"
+          },
+          "spread": {
+            "type": "string",
+            "enum": [
+              "charged",
+              "not_charged",
+              "off"
+            ],
+            "title": "Spread"
+          },
+          "spread_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spread Note"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/SetupHistorySettings",
+            "description": "The knobs this run used"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "interval",
+          "side",
+          "h",
+          "origin_time",
+          "recent_from",
+          "sigma",
+          "target_sigmas",
+          "stop_sigmas",
+          "all",
+          "recent",
+          "baseline",
+          "baseline_recent",
+          "cells",
+          "quantiles",
+          "excursions",
+          "firings",
+          "skipped",
+          "open",
+          "trials",
+          "confidence",
+          "spread",
+          "spread_note",
+          "settings"
+        ],
+        "title": "SetupHistoryResponse"
+      },
+      "SetupHistorySettings": {
+        "properties": {
+          "recent_days_intraday": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": 5.0,
+            "title": "Recent Days Intraday",
+            "default": 60
+          },
+          "recent_days_daily": {
+            "type": "integer",
+            "maximum": 7300.0,
+            "minimum": 30.0,
+            "title": "Recent Days Daily",
+            "default": 365
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 0.999999,
+            "minimum": 0.8,
+            "title": "Confidence",
+            "default": 0.95
+          },
+          "near_points": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Near Points",
+            "default": 5
+          },
+          "far_points": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Far Points",
+            "default": 15
+          },
+          "min_cell": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Min Cell",
+            "default": 20
+          },
+          "neither_warn": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Neither Warn",
+            "default": 0.4
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SetupHistorySettings",
+        "description": "The setup's history (DT1, ADR 0121): its windows and the verdict's knobs."
+      },
       "SharpeOut": {
         "properties": {
           "enough": {
@@ -32198,6 +33035,31 @@
           "id"
         ],
         "title": "StrategyIndicator"
+      },
+      "StrategyRef": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "saved",
+              "python"
+            ],
+            "title": "Source",
+            "description": "A saved strategy or a Python file"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "name"
+        ],
+        "title": "StrategyRef"
       },
       "StrategySummary": {
         "properties": {

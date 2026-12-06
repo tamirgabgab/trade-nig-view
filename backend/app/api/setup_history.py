@@ -1,0 +1,407 @@
+"""``POST /api/setup-history`` - the setup's own history (DT1, ADR 0121,
+``app.analysis.setup_history``): every past firing of a setup played to the Trade plan drawing's
+target, stop and horizon, gross and net of costs, against every eligible bar. A Run is a POST: it
+adds its configuration to the symbol's count of configurations tried. A research tool, not advice.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+from datetime import UTC, datetime
+from typing import Annotated, Any, Literal, Self, cast
+
+import numpy as np
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field, TypeAdapter, model_validator
+
+from app.analysis import setup_history as sh
+from app.analysis.volatility import unit_volatility
+from app.api.deps import (
+    LARGEST,
+    get_bar_service,
+    get_python_strategies,
+    get_spread_profiles,
+    get_strategies,
+    get_trials,
+)
+from app.api.strategies import bar_times, signals_of, source_of
+from app.api.trade_plan import MAX_HORIZON, InvalidPlanError, NotEnoughHistoryError
+from app.backtest.measured import TableSpread
+from app.backtest.profiles import PROFILES
+from app.backtest.python_loader import PythonStrategies
+from app.backtest.runs import DEFAULT_COST_PCT
+from app.backtest.strategy import PythonStrategy, Strategy
+from app.data.bar_service import BarService
+from app.data.spread_profile import SpreadProfiles
+from app.data.trading_calendar import hours_of
+from app.errors import RevisionConflictError
+from app.indicators.catalog import CATALOG
+from app.models.bars import BarFrame, Interval
+from app.models.layouts import DocumentName
+from app.models.settings import SetupHistorySettings, SpreadMode
+from app.models.symbols import SymbolInfo
+from app.storage.documents import SCHEMA_VERSION, DocumentStore
+
+router = APIRouter(tags=["setup-history"])
+
+#: The firings listed one by one (the newest).
+LISTED = 20
+_STRATEGY: TypeAdapter[Strategy] = TypeAdapter(Strategy)
+
+
+class StrategyRef(BaseModel):
+    source: Literal["saved", "python"] = Field(description="A saved strategy or a Python file")
+    name: Annotated[str, Field(min_length=1, max_length=64)]
+
+
+class Setup(BaseModel):
+    kind: Literal["orb", "level", "strategy"]
+    minutes: int = Field(default=30, ge=1, le=390, description="The opening range's length")
+    level: float | None = Field(default=None, gt=0, le=LARGEST, description="The level's price")
+    strategy: StrategyRef | None = None
+
+    @model_validator(mode="after")
+    def _complete(self) -> Self:
+        if self.kind == "level" and self.level is None:
+            raise ValueError("a level setup needs its level")
+        if self.kind == "strategy" and self.strategy is None:
+            raise ValueError("a strategy setup needs its strategy")
+        return self
+
+
+class SetupHistoryRequest(BaseModel):
+    symbol: Annotated[str, Field(min_length=1, max_length=20)]
+    interval: Interval = Interval.D1
+    adjusted: bool = True
+    time: int = Field(description="The drawing's entry anchor (UTC epoch seconds): the origin")
+    entry: float = Field(gt=0, le=LARGEST)
+    target: float = Field(gt=0, le=LARGEST)
+    stop: float = Field(gt=0, le=LARGEST)
+    h: int = Field(ge=1, le=MAX_HORIZON, description="Bars to hold at most")
+    cursor: int | None = Field(default=None, description="Replay cursor (UTC s): no later bar")
+    setup: Setup
+    cost_pct: float = Field(default=DEFAULT_COST_PCT, ge=0, le=5, description="Commission, %")
+    slippage_bps: float = Field(default=0, ge=0, le=1000, description="Slippage, bps")
+    spread: SpreadMode = Field(default="paid", description="The measured spread (intraday)")
+    settings: SetupHistorySettings = Field(default_factory=SetupHistorySettings)
+
+
+class Group(BaseModel):
+    """One sample of firings (or of random bars): counts, R and the verdict's numbers."""
+
+    n: int
+    target: int
+    stop: int = Field(description="Stop exits, the bars that touched both levels included")
+    both: int
+    neither: int
+    mean_gross: float | None
+    mean_net: float | None
+    win_net: float | None = Field(description="Mean net R of the target exits")
+    loss_net: float | None = Field(description="Mean net R of the stop exits")
+    break_even: float | None = Field(description="p*: the hit rate that breaks even, net")
+    hit: float | None = Field(description="Targets over the firings that hit a side")
+    ci: list[float | None] = Field(description="Wilson interval of hit, widened (Sidak)")
+    verdict: Literal["none", "costs", "above", "below", "unclear"]
+    points: float | None = Field(description="100 (hit - break_even)")
+    bridge_hit: float | None = Field(description="hit with each two-level bar split (bridge)")
+    bridge_mean_net: float | None
+    lift: float | None = Field(description="mean_net minus the random bar's")
+    t: float | None = Field(description="lift over the standard error of mean_net")
+
+
+class CellOut(BaseModel):
+    regime: Literal[-1, 0, 1] = Field(description="1 trend, 0 random, -1 reversion (G1)")
+    high_vol: bool = Field(description="The volatility's percentile at the firing from 50")
+    n: int
+    summary: Group | None = Field(description="Null below the cell's minimum")
+
+
+class Excursion(BaseModel):
+    group: Literal["all", "winners", "losers"]
+    mae: list[float] = Field(description="MAE in R at each quantile (empty: no firing)")
+    mfe: list[float]
+
+
+Outcome = Literal["target", "stop", "both", "neither"]
+
+
+class Firing(BaseModel):
+    time: str | int = Field(description="The firing bar, as in /api/bars")
+    outcome: Outcome
+    r_gross: float
+    r_net: float
+    mae: float
+    mfe: float
+
+
+class SetupHistoryResponse(BaseModel):
+    symbol: str
+    interval: Interval
+    side: Literal["long", "short"]
+    h: int
+    origin_time: str | int
+    recent_from: str | int = Field(description="The first bar of the recent window")
+    sigma: float = Field(description="The plan's per-bar volatility (Yang-Zhang, a month)")
+    target_sigmas: float = Field(description="The target's distance in sigmas")
+    stop_sigmas: float
+    all: Group
+    recent: Group
+    baseline: Group = Field(description="Every eligible bar through the same exits and costs")
+    baseline_recent: Group
+    cells: list[CellOut]
+    quantiles: list[float]
+    excursions: list[Excursion]
+    firings: list[Firing] = Field(description="The newest counted firings, newest last")
+    skipped: int = Field(description="Firings that could not enter (no volatility, too late)")
+    open: int = Field(description="A firing still running at the origin (not counted)")
+    trials: int = Field(description="Configurations tried on the symbol (this one included)")
+    confidence: float = Field(description="The interval's confidence per test after Sidak")
+    spread: Literal["charged", "not_charged", "off"]
+    spread_note: str | None
+    settings: SetupHistorySettings = Field(description="The knobs this run used")
+
+
+def _num(x: float) -> float | None:
+    return x if math.isfinite(x) else None
+
+
+def _group(s: sh.Summary) -> Group:
+    return Group(
+        n=s.n,
+        target=s.target,
+        stop=s.stop,
+        both=s.both,
+        neither=s.neither,
+        mean_gross=_num(s.mean_gross),
+        mean_net=_num(s.mean_net),
+        win_net=_num(s.win_net),
+        loss_net=_num(s.loss_net),
+        break_even=_num(s.break_even),
+        hit=_num(s.hit),
+        ci=[_num(s.ci[0]), _num(s.ci[1])],
+        verdict=s.verdict,
+        points=_num(s.points),
+        bridge_hit=_num(s.bridge_hit),
+        bridge_mean_net=_num(s.bridge_mean_net),
+        lift=_num(s.lift),
+        t=_num(s.t),
+    )
+
+
+def count_trial(store: DocumentStore, symbol: str, config: dict[str, Any]) -> int:
+    """Add ``config`` to the configurations tried on ``symbol`` (each once); all of them so far.
+    Kept beside B4's trials (``app.api.trials``), under its own name."""
+    name = hashlib.sha1(f"setup-history|{symbol}".encode()).hexdigest()  # noqa: S324 - a key
+    key = json.dumps(config, sort_keys=True)
+    while True:  # another request saved meanwhile: read again
+        found = store.get(name)
+        revision, document = (0, {}) if found is None else found[:2]
+        configs = {**cast("dict[str, Any]", document.get("configs") or {}), key: 1}
+        try:
+            store.put(name, revision, {"schema_version": SCHEMA_VERSION, "configs": configs})
+        except RevisionConflictError:
+            continue
+        return len(configs)
+
+
+def _strategy(ref: StrategyRef, interval: Interval, saved: DocumentStore) -> Strategy:
+    if ref.source == "saved":
+        found = saved.get(TypeAdapter(DocumentName).validate_python(ref.name))
+        if found is None:
+            raise InvalidPlanError(f"No strategy named {ref.name!r}")
+        return _STRATEGY.validate_python(found[1]["strategy"])
+    profile = next((p for p in PROFILES.values() if interval in p.decision_intervals), None)
+    if profile is None:
+        raise InvalidPlanError(f"no trader profile decides on {interval} bars")
+    return PythonStrategy(profile=profile.id, module=ref.name)
+
+
+def _bars(
+    body: SetupHistoryRequest, service: BarService, saved: DocumentStore, files: PythonStrategies
+) -> tuple[BarFrame, SymbolInfo, sh.Bools | None]:
+    """The bars (and a strategy's entries on them) up to the replay cursor."""
+    ref = body.setup.strategy
+    if body.setup.kind == "strategy" and ref is not None:
+        strategy = _strategy(ref, body.interval, saved)
+        until = None if body.cursor is None else datetime.fromtimestamp(body.cursor, UTC).date()
+        result, source = source_of(
+            body.symbol, PROFILES[strategy.profile], body.interval, until, service
+        )
+        signals = signals_of(strategy, source, files)
+        fired = signals.long_entry if body.target > body.entry else signals.short_entry
+    else:
+        result = service.get_bars(
+            body.symbol, body.interval, adjusted=body.adjusted, limit=1_000_000_000
+        )
+        fired = None
+    frame = result.frame
+    if body.cursor is not None:
+        keep = frame.time <= body.cursor
+        frame = frame.take(keep)
+        fired = None if fired is None else fired[keep]
+    return frame, result.symbol, fired
+
+
+@router.post("/setup-history", response_model=SetupHistoryResponse)
+def post_setup_history(
+    body: SetupHistoryRequest,
+    service: Annotated[BarService, Depends(get_bar_service)],
+    saved: Annotated[DocumentStore, Depends(get_strategies)],
+    files: Annotated[PythonStrategies, Depends(get_python_strategies)],
+    profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
+    trials: Annotated[DocumentStore, Depends(get_trials)],
+) -> SetupHistoryResponse:
+    """The setup's firings up to the drawing's entry bar (the origin), each entered at the next
+    open and played to the drawing's target and stop (in sigmas of its own bar) or its horizon
+    (intraday: the session's close at the latest); long when the target is above the entry."""
+    if not (min(body.target, body.stop) < body.entry < max(body.target, body.stop)):
+        raise InvalidPlanError("the entry must lie between the target and the stop")
+    if body.setup.kind == "orb" and not body.interval.is_intraday:
+        raise InvalidPlanError("an opening-range breakout needs intraday bars")
+    side: sh.Side = "long" if body.target > body.entry else "short"
+    if body.cursor is not None and body.time > body.cursor:
+        raise InvalidPlanError("the entry is after the replay cursor: step the replay to it")
+    frame, info, fired_all = _bars(body, service, saved, files)
+    origin = int((frame.time <= body.time).sum()) - 1
+    if origin < 1:
+        raise NotEnoughHistoryError(f"{body.symbol}: no history before the entry")
+    past = frame.take(slice(0, origin + 1))
+    sigma = unit_volatility(past)
+    sigma0 = float(sigma[-1])
+    if not math.isfinite(sigma0) or sigma0 <= 0:
+        raise NotEnoughHistoryError(f"{body.symbol}: no volatility at the entry yet (a month)")
+    kt = abs(math.log(body.target / body.entry)) / sigma0
+    ks = abs(math.log(body.stop / body.entry)) / sigma0
+    setup = body.setup
+    if fired_all is not None:
+        fired = fired_all[: origin + 1]
+    elif setup.kind == "orb":
+        fired = sh.orb_firings(past, setup.minutes, side)
+    else:  # a level (the request's validator holds it)
+        fired = sh.level_firings(past, cast("float", setup.level), side)
+    closes = None
+    if past.session is not None:
+        _, opens, ends = hours_of(info)
+        closes = sh.session_closes(past, opens, ends)
+    costs, spread, note = _costs(body, profiles, info, past)
+    m = count_trial(
+        trials,
+        info.symbol,
+        {
+            "setup": setup.model_dump(),
+            "side": side,
+            "target": round(kt, 2),
+            "stop": round(ks, 2),
+            "h": body.h,
+            "interval": body.interval.value,
+        },
+    )
+    cfg = body.settings
+    days = cfg.recent_days_intraday if body.interval.is_intraday else cfg.recent_days_daily
+    recent_from = int(past.time[-1]) - days * 86_400
+    result = sh.history(
+        past,
+        sigma,
+        fired,
+        kt,
+        ks,
+        body.h,
+        side,
+        costs,
+        sh.sidak_z(cfg.confidence, m),
+        recent_from,
+        CATALOG["regime"].run(past)["regime"],
+        CATALOG["hv_percentile"].run(past)["rank"],
+        cfg.min_cell,
+        closes,
+    )
+
+    first_recent = min(int(np.searchsorted(past.time, recent_from)), origin)
+    shown = result.firings.take(
+        np.arange(max(0, len(result.firings.bar) - LISTED), len(result.firings.bar))
+    )
+    times = bar_times(past.time[shown.bar], body.interval)
+    outcome: dict[int, Outcome] = {
+        sh.TARGET: "target",
+        sh.STOP: "stop",
+        sh.BOTH: "both",
+        sh.NEITHER: "neither",
+    }
+    return SetupHistoryResponse(
+        symbol=info.symbol,
+        interval=body.interval,
+        side=side,
+        h=body.h,
+        origin_time=bar_times(past.time[-1:], body.interval)[0],
+        recent_from=bar_times(past.time[first_recent : first_recent + 1], body.interval)[0],
+        sigma=sigma0,
+        target_sigmas=kt,
+        stop_sigmas=ks,
+        all=_group(result.all),
+        recent=_group(result.recent),
+        baseline=_group(result.baseline),
+        baseline_recent=_group(result.baseline_recent),
+        cells=[
+            CellOut(
+                regime=cast("Literal[-1, 0, 1]", c.regime),
+                high_vol=c.high_vol,
+                n=c.n,
+                summary=None if c.summary is None else _group(c.summary),
+            )
+            for c in result.cells
+        ],
+        quantiles=list(sh.QUANTILES),
+        excursions=[
+            Excursion(
+                group=cast("Literal['all', 'winners', 'losers']", g), mae=list(a), mfe=list(b)
+            )
+            for g, (a, b) in result.excursions.items()
+        ],
+        firings=[
+            Firing(
+                time=t,
+                outcome=outcome[int(code)],
+                r_gross=float(g),
+                r_net=float(n),
+                mae=float(a),
+                mfe=float(b),
+            )
+            for t, code, g, n, a, b in zip(
+                times,
+                shown.code,
+                shown.r_gross,
+                shown.r_net,
+                shown.mae,
+                shown.mfe,
+                strict=True,
+            )
+        ],
+        skipped=result.skipped,
+        open=result.open,
+        trials=m,
+        confidence=cfg.confidence ** (1 / m),
+        spread=spread,
+        spread_note=note,
+        settings=cfg,
+    )
+
+
+def _costs(
+    body: SetupHistoryRequest, profiles: SpreadProfiles, info: SymbolInfo, past: BarFrame
+) -> tuple[sh.Costs, Literal["charged", "not_charged", "off"], str | None]:
+    """The engine's costs, and half the measured spread at each bar's open and close."""
+    base = sh.Costs(commission=body.cost_pct / 100, slippage=body.slippage_bps / 10_000)
+    if body.spread == "off":
+        return base, "off", None
+    if not body.interval.is_intraday:
+        return base, "not_charged", "daily bars pay no spread (their fills are the auctions)"
+    halves = TableSpread(profiles, body.spread).halves(info, past.time)
+    if halves is None:
+        return base, "not_charged", "the symbol's spread table is not ready (it is being sampled)"
+    return (
+        sh.Costs(base.commission, base.slippage, halves[0], halves[1]),
+        "charged",
+        None,
+    )

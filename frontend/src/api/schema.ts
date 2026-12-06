@@ -816,6 +816,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/setup-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Setup History
+         * @description The setup's firings up to the drawing's entry bar (the origin), each entered at the next
+         *     open and played to the drawing's target and stop (in sigmas of its own bar) or its horizon
+         *     (intraday: the session's close at the latest); long when the target is above the entry.
+         */
+        post: operations["post_setup_history_api_setup_history_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/risk": {
         parameters: {
             query?: never;
@@ -3524,6 +3546,7 @@ export interface components {
             appearance?: components["schemas"]["Appearance"];
             chart?: components["schemas"]["ChartPrefs"];
             numbers?: components["schemas"]["Numbers"];
+            day_trading?: components["schemas"]["DayTrading"];
             my_defaults?: components["schemas"]["MyDefaults"];
         };
         /**
@@ -4489,6 +4512,24 @@ export interface components {
             /** Error */
             error: string | null;
         };
+        /** CellOut */
+        CellOut: {
+            /**
+             * Regime
+             * @description 1 trend, 0 random, -1 reversion (G1)
+             * @enum {integer}
+             */
+            regime: -1 | 0 | 1;
+            /**
+             * High Vol
+             * @description The volatility's percentile at the firing from 50
+             */
+            high_vol: boolean;
+            /** N */
+            n: number;
+            /** @description Null below the cell's minimum */
+            summary: components["schemas"]["Group"] | null;
+        };
         /**
          * ChartPrefs
          * @description What every chart shows: its time zone, candle colours (None = the theme's), price line and
@@ -4800,6 +4841,13 @@ export interface components {
             floor: number;
             /** Ceiling */
             ceiling: number;
+        };
+        /**
+         * DayTrading
+         * @description Section 18, Day trading (``docs/DEF_PLAN.md``): each DT round adds its own part.
+         */
+        DayTrading: {
+            setup_history?: components["schemas"]["SetupHistorySettings"];
         };
         /** DecisionsOut */
         DecisionsOut: {
@@ -6416,6 +6464,21 @@ export interface components {
              */
             term_months?: number | null;
         };
+        /** Excursion */
+        Excursion: {
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "all" | "winners" | "losers";
+            /**
+             * Mae
+             * @description MAE in R at each quantile (empty: no firing)
+             */
+            mae: number[];
+            /** Mfe */
+            mfe: number[];
+        };
         /** Exits */
         Exits: {
             /**
@@ -6835,6 +6898,27 @@ export interface components {
              */
             earlier: number;
         };
+        /** Firing */
+        Firing: {
+            /**
+             * Time
+             * @description The firing bar, as in /api/bars
+             */
+            time: string | number;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "target" | "stop" | "both" | "neither";
+            /** R Gross */
+            r_gross: number;
+            /** R Net */
+            r_net: number;
+            /** Mae */
+            mae: number;
+            /** Mfe */
+            mfe: number;
+        };
         /** FlowRequest */
         FlowRequest: {
             /** Symbol */
@@ -7003,6 +7087,81 @@ export interface components {
          * @enum {string}
          */
         Granularity: "coarse" | "medium" | "fine";
+        /**
+         * Group
+         * @description One sample of firings (or of random bars): counts, R and the verdict's numbers.
+         */
+        Group: {
+            /** N */
+            n: number;
+            /** Target */
+            target: number;
+            /**
+             * Stop
+             * @description Stop exits, the bars that touched both levels included
+             */
+            stop: number;
+            /** Both */
+            both: number;
+            /** Neither */
+            neither: number;
+            /** Mean Gross */
+            mean_gross: number | null;
+            /** Mean Net */
+            mean_net: number | null;
+            /**
+             * Win Net
+             * @description Mean net R of the target exits
+             */
+            win_net: number | null;
+            /**
+             * Loss Net
+             * @description Mean net R of the stop exits
+             */
+            loss_net: number | null;
+            /**
+             * Break Even
+             * @description p*: the hit rate that breaks even, net
+             */
+            break_even: number | null;
+            /**
+             * Hit
+             * @description Targets over the firings that hit a side
+             */
+            hit: number | null;
+            /**
+             * Ci
+             * @description Wilson interval of hit, widened (Sidak)
+             */
+            ci: (number | null)[];
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "none" | "costs" | "above" | "below" | "unclear";
+            /**
+             * Points
+             * @description 100 (hit - break_even)
+             */
+            points: number | null;
+            /**
+             * Bridge Hit
+             * @description hit with each two-level bar split (bridge)
+             */
+            bridge_hit: number | null;
+            /** Bridge Mean Net */
+            bridge_mean_net: number | null;
+            /**
+             * Lift
+             * @description mean_net minus the random bar's
+             */
+            lift: number | null;
+            /**
+             * T
+             * @description lift over the standard error of mean_net
+             */
+            t: number | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -9380,6 +9539,7 @@ export interface components {
          */
         MyDefaults: {
             risk?: components["schemas"]["RiskDefaults"] | null;
+            setup_history?: components["schemas"]["SetupHistoryDefaults"] | null;
         };
         /** Named */
         Named: {
@@ -12977,6 +13137,226 @@ export interface components {
             revision: number;
             settings: components["schemas"]["AppSettings"];
         };
+        /** Setup */
+        Setup: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "orb" | "level" | "strategy";
+            /**
+             * Minutes
+             * @description The opening range's length
+             * @default 30
+             */
+            minutes: number;
+            /**
+             * Level
+             * @description The level's price
+             */
+            level?: number | null;
+            strategy?: components["schemas"]["StrategyRef"] | null;
+        };
+        /**
+         * SetupHistoryDefaults
+         * @description The Trade plan's History form as the user saved it (DT1): the setup and the costs.
+         */
+        SetupHistoryDefaults: {
+            /**
+             * Setup
+             * @enum {string}
+             */
+            setup: "orb" | "level" | "strategy";
+            /**
+             * Minutes
+             * @description The opening range's length (ORB)
+             */
+            minutes: number;
+            /**
+             * Cost Pct
+             * @description Commission a fill, % of its value
+             */
+            cost_pct: number;
+            /** Slippage Bps */
+            slippage_bps: number;
+            /**
+             * Spread
+             * @enum {string}
+             */
+            spread: "off" | "quoted" | "paid";
+        };
+        /** SetupHistoryRequest */
+        SetupHistoryRequest: {
+            /** Symbol */
+            symbol: string;
+            /** @default 1D */
+            interval: components["schemas"]["Interval"];
+            /**
+             * Adjusted
+             * @default true
+             */
+            adjusted: boolean;
+            /**
+             * Time
+             * @description The drawing's entry anchor (UTC epoch seconds): the origin
+             */
+            time: number;
+            /** Entry */
+            entry: number;
+            /** Target */
+            target: number;
+            /** Stop */
+            stop: number;
+            /**
+             * H
+             * @description Bars to hold at most
+             */
+            h: number;
+            /**
+             * Cursor
+             * @description Replay cursor (UTC s): no later bar
+             */
+            cursor?: number | null;
+            setup: components["schemas"]["Setup"];
+            /**
+             * Cost Pct
+             * @description Commission, %
+             * @default 0.05
+             */
+            cost_pct: number;
+            /**
+             * Slippage Bps
+             * @description Slippage, bps
+             * @default 0
+             */
+            slippage_bps: number;
+            /**
+             * Spread
+             * @description The measured spread (intraday)
+             * @default paid
+             * @enum {string}
+             */
+            spread: "off" | "quoted" | "paid";
+            settings?: components["schemas"]["SetupHistorySettings"];
+        };
+        /** SetupHistoryResponse */
+        SetupHistoryResponse: {
+            /** Symbol */
+            symbol: string;
+            interval: components["schemas"]["Interval"];
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /** H */
+            h: number;
+            /** Origin Time */
+            origin_time: string | number;
+            /**
+             * Recent From
+             * @description The first bar of the recent window
+             */
+            recent_from: string | number;
+            /**
+             * Sigma
+             * @description The plan's per-bar volatility (Yang-Zhang, a month)
+             */
+            sigma: number;
+            /**
+             * Target Sigmas
+             * @description The target's distance in sigmas
+             */
+            target_sigmas: number;
+            /** Stop Sigmas */
+            stop_sigmas: number;
+            all: components["schemas"]["Group"];
+            recent: components["schemas"]["Group"];
+            /** @description Every eligible bar through the same exits and costs */
+            baseline: components["schemas"]["Group"];
+            baseline_recent: components["schemas"]["Group"];
+            /** Cells */
+            cells: components["schemas"]["CellOut"][];
+            /** Quantiles */
+            quantiles: number[];
+            /** Excursions */
+            excursions: components["schemas"]["Excursion"][];
+            /**
+             * Firings
+             * @description The newest counted firings, newest last
+             */
+            firings: components["schemas"]["Firing"][];
+            /**
+             * Skipped
+             * @description Firings that could not enter (no volatility, too late)
+             */
+            skipped: number;
+            /**
+             * Open
+             * @description A firing still running at the origin (not counted)
+             */
+            open: number;
+            /**
+             * Trials
+             * @description Configurations tried on the symbol (this one included)
+             */
+            trials: number;
+            /**
+             * Confidence
+             * @description The interval's confidence per test after Sidak
+             */
+            confidence: number;
+            /**
+             * Spread
+             * @enum {string}
+             */
+            spread: "charged" | "not_charged" | "off";
+            /** Spread Note */
+            spread_note: string | null;
+            /** @description The knobs this run used */
+            settings: components["schemas"]["SetupHistorySettings"];
+        };
+        /**
+         * SetupHistorySettings
+         * @description The setup's history (DT1, ADR 0121): its windows and the verdict's knobs.
+         */
+        SetupHistorySettings: {
+            /**
+             * Recent Days Intraday
+             * @default 60
+             */
+            recent_days_intraday: number;
+            /**
+             * Recent Days Daily
+             * @default 365
+             */
+            recent_days_daily: number;
+            /**
+             * Confidence
+             * @default 0.95
+             */
+            confidence: number;
+            /**
+             * Near Points
+             * @default 5
+             */
+            near_points: number;
+            /**
+             * Far Points
+             * @default 15
+             */
+            far_points: number;
+            /**
+             * Min Cell
+             * @default 20
+             */
+            min_cell: number;
+            /**
+             * Neither Warn
+             * @default 0.4
+             */
+            neither_warn: number;
+        };
         /** SharpeOut */
         SharpeOut: {
             enough: components["schemas"]["Enough"];
@@ -13767,6 +14147,17 @@ export interface components {
             };
             /** @description Null: the decision interval; else one of the profile's context intervals (its value reaches a decision bar once that context bar has closed) */
             interval?: components["schemas"]["Interval"] | null;
+        };
+        /** StrategyRef */
+        StrategyRef: {
+            /**
+             * Source
+             * @description A saved strategy or a Python file
+             * @enum {string}
+             */
+            source: "saved" | "python";
+            /** Name */
+            name: string;
         };
         /** StrategySummary */
         StrategySummary: {
@@ -18059,6 +18450,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TradePlanResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_setup_history_api_setup_history_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupHistoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupHistoryResponse"];
                 };
             };
             /** @description Validation Error */

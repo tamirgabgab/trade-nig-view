@@ -104,13 +104,14 @@ def test_a_firing_counts_only_once_the_previous_one_exited() -> None:
     assert still_open == 1
 
 
-def played(codes: list[int], nets: list[float]) -> sh.Played:
+def played(codes: list[int], nets: list[float], target: float | None = None) -> sh.Played:
+    """Firings with these codes and net R; ``target``: the net R the target pays (else the net)."""
     n = len(codes)
     z = np.zeros(n)
+    paid = np.array(nets) if target is None else np.full(n, target)
     return sh.Played(
-        np.arange(n), np.array(codes), np.arange(n), np.array(nets), np.array(nets), z,
-        np.array(nets), z, z,
-    )  # fmt: skip
+        np.arange(n), np.array(codes), np.arange(n), np.array(nets), np.array(nets), z, paid, z, z
+    )
 
 
 def test_the_verdict_reads_the_net_break_even_and_wilson() -> None:
@@ -129,13 +130,20 @@ def test_the_verdict_reads_the_net_break_even_and_wilson() -> None:
     [
         ([0] * 40 + [1] * 10, [1.0] * 40 + [-1.0] * 10, "above"),
         ([0] * 10 + [1] * 40, [1.0] * 10 + [-1.0] * 40, "below"),
-        ([1, 1, 2], [-1.0, -1.0, -1.0], "costs"),
+        ([1, 1, 2], [-1.0, -1.0, -1.0], "costs"),  # the target would not pay either
         ([0, 1], [-0.1, -1.0], "costs"),  # the target's net R is a loss: no break-even
         ([3, 3], [0.1, 0.2], "none"),
     ],
 )
 def test_the_verdict_cases(codes: list[int], nets: list[float], verdict: str) -> None:
     assert sh.summarise(played(codes, nets), sh.sidak_z(0.95, 1), 0.0).verdict == verdict
+
+
+def test_no_target_exit_yet_reads_what_the_target_would_pay() -> None:
+    s = sh.summarise(played([1] * 30, [-1.0] * 30, target=2.0), sh.sidak_z(0.95, 1), 0.0)
+    assert s.win_net == pytest.approx(2.0)
+    assert s.break_even == pytest.approx(1 / 3)
+    assert s.verdict == "below"  # Wilson's upper bound of 0/30 is 0.11
 
 
 def test_sidak_widens_with_the_configurations_tried() -> None:
