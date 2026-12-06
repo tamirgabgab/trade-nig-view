@@ -169,14 +169,14 @@ export function AccountDetail({
         </p>
       )}
       <dl className={styles.kpis}>
-        <Kpi boxed label="Equity" value={shekels(equity)} />
+        <Kpi boxed label="Equity" value={shekels(equity, false, account.rate)} />
         <Kpi
           boxed
           label="Since start"
           tone={account.profit}
           value={
             account.profit != null
-              ? `${shekels(account.profit, true)} (${percent(account.profit)})`
+              ? `${shekels(account.profit, true, account.rate)} (${percent(account.profit)})`
               : '—'
           }
         />
@@ -184,18 +184,18 @@ export function AccountDetail({
           boxed
           label="Today"
           tone={v?.today}
-          value={v?.today != null ? shekels(v.today, true) : '—'}
+          value={v?.today != null ? shekels(v.today, true, account.rate) : '—'}
         />
         <Kpi
           boxed
           label="Trading"
-          value={account.trading != null ? shekels(account.trading, true) : '—'}
+          value={account.trading != null ? shekels(account.trading, true, account.rate) : '—'}
           title="What the trading made, at today’s rate: (E_t − E_0)·X_t"
         />
         <Kpi
           boxed
           label="The dollar"
-          value={account.dollar != null ? shekels(account.dollar, true) : '—'}
+          value={account.dollar != null ? shekels(account.dollar, true, account.rate) : '—'}
           title="What the dollar’s move made on the amount converted at the start: E_0·(X_t − X_0)"
         />
         <Kpi

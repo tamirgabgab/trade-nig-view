@@ -1,4 +1,5 @@
 import { apiPost, isRecord, type Schemas } from './client.ts';
+import { withHistory } from './historyLimit.ts';
 
 /**
  * The setup's own history (DT1, ADR 0122): every past firing of a setup played to the Trade plan
@@ -20,4 +21,4 @@ function parse(body: unknown): SetupHistory {
 }
 
 export const runSetupHistory = (request: SetupHistoryRequest) =>
-  apiPost('/setup-history', request, parse);
+  apiPost('/setup-history', withHistory(request), parse);

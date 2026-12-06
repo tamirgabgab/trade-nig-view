@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 
+import { CURRENCY_DEFAULTS } from './formatNumber.ts';
 import { resetSettingsSync } from '../store/settingsSync.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -80,9 +81,31 @@ describe('Settings › Currency (DEF2)', () => {
     choose('Sign’s place', 'after');
     expect(cell('Currency preview', 'Shekels')).toEqual(['1,234.00 ILS', '−1,234.00 ILS']);
     expect(useSettingsStore.getState().currency).toEqual({
+      ...CURRENCY_DEFAULTS,
       shekel: 'ILS',
       dollar: 'USD',
       place: 'after',
+    });
+  });
+
+  it('writes the euro, the pound and London’s pence, and a card’s total at home (DEF5)', () => {
+    open('Currency');
+    choose('Euro sign', 'EUR');
+    choose('Pound sign', 'GBP');
+    expect(cell('Currency preview', 'Euros')[0]).toBe('EUR 1,234.00');
+    expect(cell('Currency preview', 'Pounds')[0]).toBe('GBP 1,234.00');
+    expect(cell('Currency preview', 'Pence (London)')[0]).toBe('1,234.00p');
+    // ₪12,345 at 3.70 ₪ per $.
+    expect(cell('Currency preview', 'A card’s total')).toEqual(['₪12,345.00']);
+    choose('Home currency', 'USD');
+    expect(cell('Currency preview', 'A card’s total')).toEqual(['$3,336.49']);
+    fireEvent.click(screen.getByRole('checkbox', { name: /Totals in both currencies/ }));
+    expect(cell('Currency preview', 'A card’s total')).toEqual(['$3,336.49 (₪12,345.00)']);
+    expect(useSettingsStore.getState().currency).toMatchObject({
+      euro: 'EUR',
+      pound: 'GBP',
+      home: 'USD',
+      brackets: true,
     });
   });
 });

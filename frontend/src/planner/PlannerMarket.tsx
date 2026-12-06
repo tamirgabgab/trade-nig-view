@@ -168,7 +168,11 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
         )}
         {result !== null && depths === null && (
           <>
-            <PlannerSummary summary={result.summary} end={result.path.at(-1)?.date} />
+            <PlannerSummary
+              summary={result.summary}
+              end={result.path.at(-1)?.date}
+              rate={result.usd_ils_last}
+            />
             <PlannerLearn page="xirr">Yearly return (XIRR)</PlannerLearn>
             {result.warnings.map((warning) => (
               <p key={warning} className={styles.warning}>

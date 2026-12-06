@@ -11,6 +11,8 @@ import {
   type PlannerForm,
   withdrawsOf,
 } from './plannerStore.ts';
+import { MARKET_DATA_DEFAULTS } from './dataSettings.ts';
+import { useSettingsStore } from './settingsStore.ts';
 
 describe('toRequest', () => {
   it('maps the form to the API body, in the API’s units', () => {
@@ -129,6 +131,32 @@ describe('sanitizePersisted', () => {
     const form = sanitizePersisted({ form: older }).form;
     expect(form.end).toBe('2030-01-01');
     expect(form.vehicles).toEqual(DEFAULT_FORM.vehicles);
+  });
+
+  it('loads a form saved before DEF5 whole, with no dollar source of its own', () => {
+    const older: Record<string, unknown> = { ...DEFAULT_FORM, end: '2030-01-01' };
+    delete older['fxSource'];
+    const form = sanitizePersisted({ form: older }).form;
+    expect(form.end).toBe('2030-01-01');
+    expect(form.fxSource).toBeNull();
+    // Its request reads as before DEF5: the backend's old source, so its numbers stay.
+    expect(toRequest(form)).not.toHaveProperty('fx_source');
+    usePlannerStore.setState({ form });
+    usePlannerStore.getState().update({ end: '2031-01-01' });
+    expect(usePlannerStore.getState().form.fxSource).toBeNull();
+  });
+
+  it('a fresh form follows Settings’ dollar source until its first edit (DEF5)', () => {
+    expect(DEFAULT_FORM.fxSource).toBe('settings');
+    useSettingsStore.setState({ marketData: { ...MARKET_DATA_DEFAULTS, fx_source: 'yahoo' } });
+    expect(toRequest(DEFAULT_FORM).fx_source).toBe('yahoo');
+    usePlannerStore.setState({ form: DEFAULT_FORM });
+    usePlannerStore.getState().update({ end: '2031-01-01' });
+    useSettingsStore.setState({ marketData: MARKET_DATA_DEFAULTS });
+    expect(usePlannerStore.getState().form.fxSource).toBe('yahoo');
+    expect(toRequest(usePlannerStore.getState().form).fx_source).toBe('yahoo');
+    expect(toRequest(DEFAULT_FORM).fx_source).toBe('boi');
+    usePlannerStore.setState({ form: DEFAULT_FORM });
   });
 
   it('moves a provident fund saved at the old default ceiling to the official one', () => {

@@ -8,7 +8,7 @@ import { saveBackupDir } from '../store/settingsSync.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { askFirst } from './askFirst.ts';
 import { Button } from './Button.tsx';
-import { bytesText } from './formatBytes.ts';
+import { formatBytes } from './formatBytes.ts';
 import { format } from './formatNumber.ts';
 import panel from './IndicatorSettingsPanel.module.css';
 import { NumberField } from './NumberField.tsx';
@@ -95,11 +95,11 @@ export function StorageSettings() {
         ) : (
           <dl className={styles.facts}>
             <dt>app.db</dt>
-            <dd>{bytesText(s.sizes.app_db)}</dd>
+            <dd>{formatBytes(s.sizes.app_db)}</dd>
             <dt>bars.db</dt>
-            <dd>{bytesText(s.sizes.bars_db)}</dd>
+            <dd>{formatBytes(s.sizes.bars_db)}</dd>
             <dt>Backups</dt>
-            <dd>{bytesText(s.sizes.backups)}</dd>
+            <dd>{formatBytes(s.sizes.backups)}</dd>
           </dl>
         )}
         {clearError !== null && (
@@ -247,11 +247,11 @@ export function StorageSettings() {
               <dt>
                 <code>{k.key}</code>
               </dt>
-              <dd>{bytesText(k.bytes)}</dd>
+              <dd>{formatBytes(k.bytes)}</dd>
             </Fragment>
           ))}
           <dt>In all</dt>
-          <dd>{bytesText(total)}</dd>
+          <dd>{formatBytes(total)}</dd>
         </dl>
         <Button
           onClick={() => {

@@ -39,9 +39,11 @@ export const NO_SIZE =
   'the capital buys no unit, or a number the size needs is not known yet (the volatility forecast for a size by volatility, the VaR under a VaR cap, the stop for a size by risk)';
 export const price = (value: number) => format(value, 'price');
 export const money = (value: number) => format(value, 'money', { currency: '$' });
-/** Shekels (AG2): "₪103,250.00", signed when ``sign`` ("+₪1,200.00", "−₪350.00"). */
-export const shekels = (value: number, sign = false) =>
-  format(value, 'money', { currency: '₪', signed: sign });
+/** Shekels (AG2): "₪103,250.00", signed when ``sign`` ("+₪1,200.00", "−₪350.00"). With the
+ *  day's ₪ per $ (a summary card, DEF5): in the home currency, the other in brackets when
+ *  Settings › Currency says so. */
+export const shekels = (value: number, sign = false, rate?: number | null) =>
+  format(value, 'money', { currency: '₪', signed: sign, rate, brackets: rate !== undefined });
 
 /** Whole units for a stock (no fraction), else a crypto's quantity to 4 significant digits (UX4:
  *  0.012345 → "0.01235 units"). */

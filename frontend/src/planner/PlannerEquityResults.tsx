@@ -8,7 +8,7 @@ import { type PlannerCard, PlannerCards } from './PlannerCards.tsx';
 import { PlannerHeading } from './PlannerHeading.tsx';
 import { PlannerTable } from './PlannerTable.tsx';
 import { PlannerWorthChart } from './PlannerWorthChart.tsx';
-import { percent, shekels } from './plannerFormat.ts';
+import { cardShekels, percent, shekels } from './plannerFormat.ts';
 
 /** A bar's time (UTC seconds) as 'YYYY-MM-DD'. */
 const iso = (time: number) => new Date(time * 1000).toISOString().slice(0, 10);
@@ -145,6 +145,8 @@ export function PlannerEquityResults({ plan, name }: { plan: EquityPlan; name: s
     sale: iso(lot.sale),
     sold: lot.sold ? 'yes' : 'no',
   }));
+  // The cards' totals in the home currency at the plan's last rate (DEF5).
+  const card = (value: number) => cardShekels(value, plan.usd_ils_last);
   return (
     <>
       <PlannerCards
@@ -152,26 +154,26 @@ export function PlannerEquityResults({ plan, name }: { plan: EquityPlan; name: s
           ...(name === 'RSU'
             ? []
             : ([
-                ['Contributed', shekels(s.contributed), 'From the salary, every month'],
-                ['Refunded', shekels(s.refunded), 'The limit’s excess and what was left over'],
+                ['Contributed', card(s.contributed), 'From the salary, every month'],
+                ['Refunded', card(s.refunded), 'The limit’s excess and what was left over'],
               ] satisfies PlannerCard[])),
-          ['Net', shekels(s.net), 'Every lot after its tax, unsold ones as if sold today'],
+          ['Net', card(s.net), 'Every lot after its tax, unsold ones as if sold today'],
           ...(name === 'RSU'
             ? []
-            : [['Gain', shekels(s.gain), 'The net less the contributions'] satisfies PlannerCard]),
-          ['Tax', shekels(s.tax)],
+            : [['Gain', card(s.gain), 'The net less the contributions'] satisfies PlannerCard]),
+          ['Tax', card(s.tax)],
           ...(s.apart_tax === null
             ? []
             : [
                 [
                   'Tax, each plan alone',
-                  shekels(s.apart_tax),
+                  card(s.apart_tax),
                   'Together a year’s work income from both plans shares its brackets',
                 ] satisfies PlannerCard,
               ]),
           ['Tax of the gain', percent(s.effective_rate)],
           ...(unsold
-            ? [['Unsold, after tax', shekels(s.unsold_value - s.unsold_tax)] satisfies PlannerCard]
+            ? [['Unsold, after tax', card(s.unsold_value - s.unsold_tax)] satisfies PlannerCard]
             : []),
           ...(s.unvested > 0
             ? [

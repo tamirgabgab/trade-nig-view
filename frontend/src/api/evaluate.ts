@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { BacktestQuery } from './backtest.ts';
 import { apiPost, isRecord, type Schemas } from './client.ts';
 import type { Strategy } from './strategies.ts';
+import { withHistory } from './historyLimit.ts';
 
 /**
  * The Evaluate section (P4 B4, ADR 0047): a sweep of one or two numbers, a walk-forward and the
@@ -57,7 +58,14 @@ export const postedKey = (path: string, query: object | null) => ['posted', path
  * session (running again would save a sweep's or a walk-forward's idea again). `saves`: it saves
  * an idea. The body is checked for `key`; the rest is the backend's.
  */
-export function usePosted<T>(path: string, key: string, query: object | null, saves = false) {
+/** `history`: a strategy run, sent with Settings' history limit (`withHistory`). */
+export function usePosted<T>(
+  path: string,
+  key: string,
+  query: object | null,
+  saves = false,
+  history = false,
+) {
   const client = useQueryClient();
   return useQuery({
     queryKey: postedKey(path, query),
@@ -66,7 +74,7 @@ export function usePosted<T>(path: string, key: string, query: object | null, sa
     gcTime: Infinity,
     retry: false,
     queryFn: () =>
-      apiPost(path, query, (body) => {
+      apiPost(path, history && query !== null ? withHistory(query) : query, (body) => {
         if (!isRecord(body) || !(key in body)) throw new Error('Unexpected response');
         return body as unknown as T;
       }).then((r) => {
@@ -86,15 +94,15 @@ export const luckKey = (query: BacktestQuery) => postedKey(LUCK, query);
 
 /** Seconds: every point on the run's bars. */
 export const useSweep = (query: SweepQuery | null) =>
-  usePosted<SweepResult>(SWEEP, 'cells', query, true);
+  usePosted<SweepResult>(SWEEP, 'cells', query, true, true);
 
 /** Seconds to a minute: every point in every window. */
 export const useWalkForward = (query: WalkQuery | null) =>
-  usePosted<WalkResult>(WALK, 'windows', query, true);
+  usePosted<WalkResult>(WALK, 'windows', query, true, true);
 
 /** A second or two: 1,000 draws of each kind. */
 export const useLuck = (query: BacktestQuery | null) =>
-  usePosted<LuckResult>(LUCK, 'by_bar', query);
+  usePosted<LuckResult>(LUCK, 'by_bar', query, false, true);
 
 /** The number of values from `min` by `step` to `max` (as the backend counts them). */
 export const axisCount = (a: Axis) => Math.floor((a.max - a.min) / a.step + 1e-9) + 1;

@@ -1,14 +1,11 @@
 import { format } from './formatNumber.ts';
 
-const UNITS = ['B', 'KB', 'MB', 'GB'] as const;
-
-/** Bytes in the largest unit that keeps the number under 1,000 (1 KB = 1,000 B). */
-export function bytesText(bytes: number): string {
-  let value = bytes;
-  let unit = 0;
-  while (value >= 1000 && unit < UNITS.length - 1) {
-    value /= 1000;
-    unit += 1;
-  }
-  return `${format(value, unit === 0 ? 'count' : 'number')} ${UNITS[unit] ?? 'B'}`;
+/** A disk size for a note: "25 kB", "0.50 MB", "98 MB", "1.20 GB" (decimal units, as the file manager
+ *  shows them). */
+export function formatBytes(bytes: number): string {
+  if (bytes >= 1e9) return `${format(bytes / 1e9, 'number')} GB`;
+  if (bytes > 0 && bytes < 1e5)
+    return `${format(Math.max(1, Math.round(bytes / 1e3)), 'count')} kB`;
+  if (bytes > 0 && bytes < 1e7) return `${format(bytes / 1e6, 'number')} MB`; // not "0 MB"
+  return `${format(Math.round(bytes / 1e6), 'count')} MB`;
 }

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { apiDelete, apiGet, apiPost, apiPut, fieldsOf, isRecord, type Schemas } from './client.ts';
 import type { BacktestQuery } from './backtest.ts';
 import { records } from './strategies.ts';
+import { withHistory } from './historyLimit.ts';
 
 /**
  * Research in depth on a backtest (P4 C2, ADR 0041): the runs around it, Claude's reading of the
@@ -39,7 +40,8 @@ function parseExplanation(body: unknown): Explanation {
 }
 
 /** Tens of runs: seconds (about 10 to 30 on a long daily history). */
-export const runResearch = (body: ResearchQuery) => apiPost('/research/run', body, parseResult);
+export const runResearch = (body: ResearchQuery) =>
+  apiPost('/research/run', withHistory(body), parseResult);
 
 export const explainResearch = (body: ExplainRequest) =>
   apiPost('/research/explain', body, parseExplanation);

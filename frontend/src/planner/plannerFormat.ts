@@ -4,6 +4,11 @@ import { format } from '../components/formatNumber.ts';
 export const shekels = (value: number | null | undefined) =>
   format(value, 'money', { currency: '₪' });
 
+/** A total on a summary card (DEF5): in Settings › Currency's home currency at the run's last
+ *  rate (₪ per $), the other one in brackets when Settings says so; shekels with no rate. */
+export const cardShekels = (value: number | null | undefined, rate: number | null | undefined) =>
+  format(value, 'money', { currency: '₪', rate, brackets: true });
+
 /** A fraction as a percentage (`0.0712` → `7.12%`); a dash for null. */
 export const percent = (value: number | null | undefined) => format(value, 'fraction');
 

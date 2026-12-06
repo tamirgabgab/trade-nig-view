@@ -1,5 +1,6 @@
 import type { EquityPlanRequest, EquityWorldsRequest } from '../api/planner.ts';
 import { type EquityData, START_YEAR_MIN } from '../store/equityStore.ts';
+import { fxField } from '../store/fxChoice.ts';
 
 /** The Equity tab's plan views (ES3 to ES5): each plan alone, both taxed together, and both
  *  over many worlds. */
@@ -50,6 +51,7 @@ export function planRequest(
   const e = data.esppPlan;
   const r = data.rsuPlan;
   return {
+    ...fxField(data.fxSource),
     ...(espp &&
       data.espp !== null && {
         espp: {

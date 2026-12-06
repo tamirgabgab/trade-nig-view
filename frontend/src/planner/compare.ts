@@ -53,6 +53,7 @@ export function toScenario(options: ComparedOptions): ScenarioRequest {
       market: {
         assets: account.assets,
         use_fx: account.use_fx,
+        ...(account.fx_source != null && { fx_source: account.fx_source }),
         fees: account.fees,
         taxes: account.taxes,
         fill: account.fill,

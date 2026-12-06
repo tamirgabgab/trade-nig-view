@@ -2,6 +2,8 @@ import { waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AppSettings } from '../api/settings.ts';
+import { CURRENCY_DEFAULTS } from '../components/formatNumber.ts';
+import { MARKET_DATA_DEFAULTS, STORAGE_DEFAULTS } from './dataSettings.ts';
 import { jsonResponse, stubApi } from '../test/render.tsx';
 import { useMyDefaults } from './myDefaultsStore.ts';
 import {
@@ -11,6 +13,7 @@ import {
   importSettings,
   overlay,
   resetSettingsSync,
+  saveBackupDir,
   startSettingsSync,
 } from './settingsSync.ts';
 import { useSettingsStore } from './settingsStore.ts';
@@ -32,6 +35,16 @@ function backend(revision: number, settings: AppSettings = appDefaults()): Serve
         server.puts.push(body);
         if (body.revision !== server.revision) {
           return jsonResponse({ title: 'Conflict', status: 409, code: 'revision_conflict' }, 409);
+        }
+        if (body.settings.storage.backup_dir === 'Z:\\unplugged') {
+          return jsonResponse(
+            {
+              detail: 'The folder Z:\\unplugged does not exist.',
+              status: 422,
+              code: 'backup_folder',
+            },
+            422,
+          );
         }
         if (body.settings.appearance.theme === ('neon' as never)) {
           return jsonResponse({ detail: 'theme: neon', status: 422, code: 'invalid' }, 422);
@@ -205,8 +218,51 @@ describe('settings sync (DEF0)', () => {
     const s = useSettingsStore.getState();
     expect(s.dates.format).toBe('iso');
     expect(s.dates.weekStart).toBe('monday');
-    expect(s.currency).toEqual({ shekel: 'NIS', dollar: 'USD', place: 'after' });
+    // A currency saved before DEF5 has no euro, pound or home currency: theirs are the defaults.
+    expect(s.currency).toEqual({
+      ...CURRENCY_DEFAULTS,
+      shekel: 'NIS',
+      dollar: 'USD',
+      place: 'after',
+    });
     expect(currentDocument().dates).toEqual(saved.dates);
+  });
+
+  it('maps Market data and Storage both ways; a document before DEF5 reads the defaults', async () => {
+    const doc = appDefaults();
+    expect(doc.market_data).toEqual(MARKET_DATA_DEFAULTS);
+    expect(doc.storage).toEqual(STORAGE_DEFAULTS);
+    const saved: AppSettings = {
+      ...doc,
+      market_data: { ...MARKET_DATA_DEFAULTS, providers: ['alpaca', 'yahoo'], quotes_s: 5 },
+      storage: { ...STORAGE_DEFAULTS, keep_daily: 14, memory_gb: 4 },
+    };
+    backend(1, saved);
+    stop = startSettingsSync();
+    await waitFor(() => {
+      expect(useSettingsStore.getState().marketData.quotes_s).toBe(5);
+    });
+    expect(useSettingsStore.getState().marketData.providers).toEqual(['alpaca', 'yahoo']);
+    expect(useSettingsStore.getState().storage.memory_gb).toBe(4);
+    expect(currentDocument().market_data).toEqual(saved.market_data);
+    expect(currentDocument().storage).toEqual(saved.storage);
+  });
+
+  it('saves the second backup folder alone; a refused one never reaches the store', async () => {
+    const server = backend(1);
+    stop = startSettingsSync();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await expect(saveBackupDir('Z:\\unplugged')).rejects.toThrow('does not exist');
+    expect(useSettingsStore.getState().storage.backup_dir).toBeNull();
+    await saveBackupDir('E:\\backups');
+    expect(useSettingsStore.getState().storage.backup_dir).toBe('E:\\backups');
+    expect(server.settings.storage.backup_dir).toBe('E:\\backups');
+    // The other settings still save.
+    useThemeStore.getState().setTheme('paper');
+    await waitFor(() => {
+      expect(server.settings.appearance.theme).toBe('paper');
+    });
+    expect(server.settings.storage.backup_dir).toBe('E:\\backups');
   });
 
   it('imports a file saved before DEF2, its time zone moved from chart to dates', async () => {

@@ -2,6 +2,7 @@ import { hashKey, useQuery, type QueryClient, type QueryKey } from '@tanstack/re
 
 import { apiPost, fieldsOf, isRecord, type Schemas } from './client.ts';
 import { list, type Strategy } from './strategies.ts';
+import { withHistory } from './historyLimit.ts';
 
 /** A strategy run on the chart's symbol (P4 B1, ADR 0037; the results panel of B2). */
 
@@ -223,6 +224,6 @@ export function useBacktest(query: BacktestQuery | null, keep = false) {
       earlierCut((previousQuery?.queryKey[1] ?? null) as BacktestQuery | null, query)
         ? previous
         : undefined,
-    queryFn: () => apiPost('/backtest', query, parseBacktest),
+    queryFn: () => apiPost('/backtest', withHistory(query ?? {}), parseBacktest),
   });
 }

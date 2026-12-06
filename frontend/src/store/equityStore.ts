@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { isRecord, type Schemas } from '../api/client.ts';
+import { fxNow, readFxChoice, type FxChoice } from './fxChoice.ts';
 
 export type EquityKind = 'espp' | 'rsu';
 
@@ -106,6 +107,8 @@ export interface EquityData {
   /** The index the same shekels are compared with. */
   indexSymbol: string;
   worlds: WorldsSettings;
+  /** The dollar rate's source (DEF5): see `FxChoice`. */
+  fxSource: FxChoice;
 }
 
 interface EquityState extends EquityData {
@@ -202,6 +205,7 @@ export const EQUITY_DEFAULTS: EquityData = {
   insurance: true,
   indexSymbol: 'SPY',
   worlds: WORLDS_DEFAULTS,
+  fxSource: 'settings',
 };
 
 /** What a stored value holds where it is of the right kind, the defaults elsewhere. */
@@ -268,6 +272,8 @@ export function readEquity(persisted: unknown): EquityData {
       sdPct: number(worlds['sdPct'], w.sdPct, 0, SD_MAX),
       savings: number(worlds['savings'], w.savings, 0, SAVINGS_MAX),
     },
+    // Nothing stored: a fresh plan, following Settings; stored without one: from before DEF5.
+    fxSource: isRecord(persisted) ? readFxChoice(from['fxSource']) : EQUITY_DEFAULTS.fxSource,
   };
 }
 
@@ -279,23 +285,36 @@ export const useEquityStore = create<EquityState>()(
   persist(
     (set) => ({
       ...EQUITY_DEFAULTS,
+      // A plan's first edit takes Settings' dollar source as its own (DEF5).
       setStock: (kind, symbol) => {
-        set(kind === 'espp' ? { espp: symbol } : { rsu: symbol });
+        set((state) => ({
+          ...(kind === 'espp' ? { espp: symbol } : { rsu: symbol }),
+          fxSource: fxNow(state.fxSource),
+        }));
       },
       update: (changes) => {
-        set(changes);
+        set((state) => ({ ...changes, fxSource: fxNow(state.fxSource) }));
       },
       updateEspp: (changes) => {
-        set((state) => ({ esppPlan: { ...state.esppPlan, ...changes } }));
+        set((state) => ({
+          esppPlan: { ...state.esppPlan, ...changes },
+          fxSource: fxNow(state.fxSource),
+        }));
       },
       updateRsu: (changes) => {
-        set((state) => ({ rsuPlan: { ...state.rsuPlan, ...changes } }));
+        set((state) => ({
+          rsuPlan: { ...state.rsuPlan, ...changes },
+          fxSource: fxNow(state.fxSource),
+        }));
       },
       setIndex: (symbol) => {
-        set({ indexSymbol: symbol });
+        set((state) => ({ indexSymbol: symbol, fxSource: fxNow(state.fxSource) }));
       },
       updateWorlds: (changes) => {
-        set((state) => ({ worlds: { ...state.worlds, ...changes } }));
+        set((state) => ({
+          worlds: { ...state.worlds, ...changes },
+          fxSource: fxNow(state.fxSource),
+        }));
       },
     }),
     {

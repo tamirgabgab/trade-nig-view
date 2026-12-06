@@ -65,6 +65,7 @@ export function toWithdraw(settings: WithdrawSettings, form: PlannerForm): Withd
     market: {
       assets: market.assets,
       use_fx: market.use_fx,
+      ...(market.fx_source != null && { fx_source: market.fx_source }),
       fees: market.fees,
       taxes: market.taxes,
     },

@@ -5,6 +5,7 @@ import type { EquityPlanRequest, MarketRequest } from '../api/planner.ts';
 import { plansRequest } from '../planner/equityPlan.ts';
 import { DEFAULT_SIMULATION, type SimulationSettings } from '../planner/simulation.ts';
 import { useEquityStore } from './equityStore.ts';
+import { fxField, fxNow, readFxChoice, type FxChoice } from './fxChoice.ts';
 
 type Fill = NonNullable<MarketRequest['fill']>;
 type Taxes = NonNullable<MarketRequest['taxes']>;
@@ -73,6 +74,8 @@ export interface VehicleTerms {
 export interface PlannerForm {
   assets: PlannerAsset[];
   useFx: boolean;
+  /** The dollar rate's source (DEF5): see `FxChoice`. */
+  fxSource: FxChoice;
   deposits: PlannerDeposit[];
   recurring: PlannerRecurring[];
   end: string;
@@ -107,6 +110,7 @@ export interface PlannerForm {
 export const DEFAULT_FORM: PlannerForm = {
   assets: [{ symbol: 'SPY', weight: 100, currency: 'USD', dividendYield: 0 }],
   useFx: true,
+  fxSource: 'settings',
   deposits: [{ date: '2015-01-02', amount: 10_000, time: '' }],
   recurring: [{ start: '2015-02-01', amount: 1500, everyMonths: 1, count: 119, indexed: false }],
   end: '2025-01-02',
@@ -155,6 +159,7 @@ export function toRequest(form: PlannerForm): MarketRequest {
         withheld_abroad_pct: a.withheld ?? 0,
       })),
     use_fx: form.useFx,
+    ...fxField(form.fxSource),
     timezone: DEPOSIT_TIME_ZONE,
     deposits: form.deposits
       .filter((d) => d.date !== '' && d.amount > 0)
@@ -518,8 +523,8 @@ export function readForm(form: unknown): PlannerForm | null {
     Array.isArray(form['recurring']) &&
     (Object.keys(DEFAULT_FORM) as (keyof PlannerForm)[]).every(
       // A form saved before the savings vehicles (M5) or the Equity tab's sales (ES5) has
-      // none: it loads with them off.
-      (key) => key in form || key === 'vehicles' || key === 'equity',
+      // none: it loads with them off. One saved before DEF5 has no dollar source: null.
+      (key) => key in form || key === 'vehicles' || key === 'equity' || key === 'fxSource',
     );
   if (!ok) return null;
   const read = form as unknown as PlannerForm;
@@ -537,6 +542,7 @@ export function readForm(form: unknown): PlannerForm | null {
     inflation: { ...read.inflation, scenario: readRateScenario(inflation['scenario']) },
     vehicles: readVehicles(form['vehicles']),
     equity: form['equity'] === true,
+    fxSource: readFxChoice(form['fxSource']),
   };
 }
 
@@ -684,7 +690,8 @@ export const usePlannerStore = create<PlannerState>()(
       joining: false,
       update: (changes) => {
         set((s) => ({
-          form: { ...s.form, ...changes },
+          // A form's first edit takes Settings' dollar source as its own.
+          form: { ...s.form, ...changes, fxSource: fxNow(s.form.fxSource) },
           other: changes.inflation ? { ...s.other, inflation: changes.inflation } : s.other,
         }));
       },

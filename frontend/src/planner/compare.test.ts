@@ -55,6 +55,8 @@ describe('toScenario', () => {
         },
       ],
       use_fx: true,
+      // A fresh form follows Settings › Market data's dollar source (DEF5).
+      fx_source: 'boi',
       fees: { deposit_pct: 0, buy_pct: 0, sell_pct: 0, management_pct: 0, monthly_fee: 0 },
       taxes: {
         gains_pct: 25,

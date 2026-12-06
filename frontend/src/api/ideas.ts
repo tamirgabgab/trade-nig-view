@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { CostSettings } from './backtest.ts';
 import { apiDelete, apiGet, apiPost, isRecord, type Schemas } from './client.ts';
 import { records } from './strategies.ts';
+import { withHistory } from './historyLimit.ts';
 
 /**
  * The Research area's ideas (P4 C3, ADR 0043): Claude proposes them from in-sample results only;
@@ -24,7 +25,8 @@ function parsePropose(body: unknown): IdeasResult {
 }
 
 /** Claude's answer and the runs of every idea: tens of seconds. */
-export const proposeIdeas = (body: IdeasRequest) => apiPost('/ideas/propose', body, parsePropose);
+export const proposeIdeas = (body: IdeasRequest) =>
+  apiPost('/ideas/propose', withHistory(body), parsePropose);
 
 export const useIdeas = () =>
   useQuery({ queryKey: ['ideas'], queryFn: () => apiGet('/ideas', ideas), staleTime: 10_000 });

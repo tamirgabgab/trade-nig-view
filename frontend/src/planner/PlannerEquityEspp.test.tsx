@@ -131,6 +131,7 @@ describe('PlannerEquityEspp', () => {
     const rules = await screen.findByRole('table', { name: 'Sale rules compared' });
     const now = new Date().getFullYear();
     expect(sent.at(-1)).toEqual({
+      fx_source: 'boi',
       espp: {
         symbol: 'AAPL',
         start: `${String(now - 5)}-01-01`,
@@ -234,6 +235,7 @@ describe('PlannerEquity plan views', () => {
     const lots = await screen.findByRole('table', { name: 'RSU lots' });
     const now = new Date().getFullYear();
     expect(sent.at(-1)).toEqual({
+      fx_source: 'boi',
       rsu: {
         symbol: 'MSFT',
         start: `${String(now - 5)}-01-01`,

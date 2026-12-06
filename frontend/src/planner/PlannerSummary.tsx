@@ -2,24 +2,28 @@ import type { MarketSummary } from '../api/planner.ts';
 import { formatDay } from '../components/calendar.ts';
 import type { PlannerCard } from './PlannerCards.tsx';
 import { PlannerHeadline } from './PlannerHeadline.tsx';
-import { percent, shekels } from './plannerFormat.ts';
+import { cardShekels, percent, shekels } from './plannerFormat.ts';
 
 /** The totals of a run: what went in, what it is worth, and what is left after fees and tax.
  * `end` is the day it was sold (from the run, not the form). */
 export function PlannerSummary({
   summary,
   end,
+  rate,
 }: {
   summary: MarketSummary;
   end?: string | undefined;
+  /** The run's last ₪ per $: the cards' totals in the home currency (DEF5). */
+  rate?: number | null | undefined;
 }) {
+  const card = (value: number) => cardShekels(value, rate);
   const fees = summary.deposit_fees + summary.commissions + summary.account_fees;
   const lead: PlannerCard = [
     end === undefined ? 'Net value' : `Net value on ${formatDay(end)}`,
-    shekels(summary.net_value),
+    card(summary.net_value),
   ];
   const beside: PlannerCard[] = [
-    ['Net gain', shekels(summary.net_gain)],
+    ['Net gain', card(summary.net_gain)],
     ['Yearly return, net', percent(summary.xirr_net), 'XIRR after tax'],
     ['Net value, real', shekels(summary.net_value_real), 'In shekels of the first deposit’s day'],
   ];
@@ -31,11 +35,11 @@ export function PlannerSummary({
         [
           'Money',
           [
-            ['Deposited', shekels(summary.deposited)],
-            ['Value at the end', shekels(summary.value)],
+            ['Deposited', card(summary.deposited)],
+            ['Value at the end', card(summary.value)],
             [
               'Gross gain',
-              shekels(summary.gross_gain),
+              card(summary.gross_gain),
               'After fees and the sell commission, before tax',
             ],
           ],
@@ -45,13 +49,13 @@ export function PlannerSummary({
           [
             [
               'Capital-gains tax',
-              shekels(summary.tax),
+              card(summary.tax),
               `On a gain of ${shekels(summary.taxable_gain)}`,
             ],
-            ['Fees paid', shekels(fees), 'Deposit fees, commissions and account fees'],
+            ['Fees paid', card(fees), 'Deposit fees, commissions and account fees'],
             [
               'Dividend tax',
-              shekels(summary.dividend_tax),
+              card(summary.dividend_tax),
               summary.foreign_tax > 0
                 ? `Of it ${shekels(summary.foreign_tax)} withheld abroad`
                 : 'Taken from dividends before reinvesting',
