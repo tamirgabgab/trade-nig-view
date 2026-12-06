@@ -428,6 +428,82 @@ class ExitSettings(BaseModel):
     spread_multiple: float = Field(default=3.0, ge=0.5, le=20)
 
 
+#: A limit in % of the account (null: off).
+PercentLimit = Annotated[float | None, Field(gt=0, le=100)]
+#: A limit in dollars (null: off).
+DollarLimit = Annotated[float | None, Field(gt=0, le=1e12)]
+
+
+class SizingSettings(BaseModel):
+    """Sizing (DT4, ADR 0126): the account, the limits a size takes the smallest of, Kelly from
+    the lower bound and the evidence ladder. A limit with both a % and a $ is the stricter; a
+    null is off."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    #: The account sized on (when no paper account is chosen), and its cash (null: all of it).
+    account: float = Field(default=10_000, gt=0, le=1e12)
+    cash: DollarLimit = None
+    max_loss_pct: PercentLimit = 1.0
+    max_loss_usd: DollarLimit = None
+    position_cap_pct: PercentLimit = 25.0
+    position_cap_usd: DollarLimit = None
+    largest_order_usd: DollarLimit = 25_000.0
+    cash_buffer_pct: float = Field(default=5.0, ge=0, lt=100)
+    min_reward_risk: float = Field(default=1.5, ge=0, le=20)
+    #: A fresh price older than this is not used (minutes).
+    quote_max_age_min: float = Field(default=15, gt=0, le=1440)
+    #: The share of Kelly at the hit rate's lower bound (0: Kelly off).
+    kelly_fraction: float = Field(default=0.5, ge=0, le=1)
+    #: The evidence ladder: firings, the interval's width, PBO, the recent firings for agreement.
+    moderate_n: int = Field(default=30, ge=1, le=100_000)
+    strong_n: int = Field(default=100, ge=1, le=100_000)
+    moderate_width: float = Field(default=0.30, gt=0, le=1)
+    strong_width: float = Field(default=0.15, gt=0, le=1)
+    moderate_pbo: float = Field(default=0.5, ge=0, le=1)
+    strong_pbo: float = Field(default=0.2, ge=0, le=1)
+    recent_min: int = Field(default=10, ge=1, le=10_000)
+    #: Each level's cap, a share of the max loss a trade.
+    cap_thin: float = Field(default=0.25, ge=0, le=1)
+    cap_moderate: float = Field(default=0.5, ge=0, le=1)
+    cap_strong: float = Field(default=1.0, ge=0, le=1)
+    #: Daily returns the correlation of two symbols is read on.
+    correlation_days: int = Field(default=60, ge=20, le=750)
+    #: A list's budget split: a slice under this share (or these dollars) is dropped.
+    min_slice_pct: PercentLimit = 2.0
+    min_slice_usd: DollarLimit = 500.0
+
+    @model_validator(mode="after")
+    def _ordered(self) -> SizingSettings:
+        if self.moderate_n > self.strong_n or self.strong_width > self.moderate_width:
+            raise ValueError("strong evidence must ask at least what moderate asks")
+        if self.strong_pbo > self.moderate_pbo:
+            raise ValueError("strong_pbo must not exceed moderate_pbo")
+        if not self.cap_thin <= self.cap_moderate <= self.cap_strong:
+            raise ValueError("the ladder's caps must grow from thin to strong")
+        return self
+
+
+class CheckSettings(BaseModel):
+    """The pre-trade check (DT5, ADR 0126): the day's limits and the entry window."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    #: The day's risk: the losses at the stops of today's entries and the new one.
+    day_loss_pct: PercentLimit = 3.0
+    day_loss_usd: DollarLimit = None
+    trades_a_day: int | None = Field(default=5, ge=1, le=1000)
+    #: Entries only inside this window, on the exchange's clock (an early close moves its end).
+    window_start: str = Field(default="09:45", pattern=HHMM)
+    window_end: str = Field(default="15:30", pattern=HHMM)
+
+    @model_validator(mode="after")
+    def _window(self) -> CheckSettings:
+        if self.window_start >= self.window_end:
+            raise ValueError("the entry window must start before it ends")
+        return self
+
+
 class DayTrading(BaseModel):
     """Section 18, Day trading (``docs/DEF_PLAN.md``): each DT round adds its own part."""
 
@@ -436,6 +512,8 @@ class DayTrading(BaseModel):
     setup_history: SetupHistorySettings = Field(default_factory=SetupHistorySettings)
     session_clock: SessionClockSettings = Field(default_factory=SessionClockSettings)
     exits: ExitSettings = Field(default_factory=ExitSettings)
+    sizing: SizingSettings = Field(default_factory=SizingSettings)
+    check: CheckSettings = Field(default_factory=CheckSettings)
 
 
 class AppSettings(BaseModel):
