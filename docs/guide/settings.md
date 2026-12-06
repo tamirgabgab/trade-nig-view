@@ -19,10 +19,11 @@ The background picture of **My image** stays in this browser only (it is large).
 
 - **Search settings:** type part of a setting's name; each match shows its name and section, and a click opens
   that section.
-- **The sections**, down the left: **General**, **Appearance**, **Chart**, **Numbers**, **Dates & time**, **Currency**, **Day trading**, **My defaults**,
-  **Storage** and **About** (↑ and ↓
+- **The sections**, down the left: **General**, **Appearance**, **Chart**, **Numbers**, **Dates & time**, **Currency**, **Day trading**,
+  **Market data**, **My defaults**, **Storage** and **About** (↑ and ↓
   move between them). The header's `?` opens the section of this chapter that is shown.
-- **Reset section** (General, Appearance, Chart, Numbers, Dates & time, Currency and Day trading): that section's settings back to the app's defaults. **Undo** in the
+- **Reset section** (General, Appearance, Chart, Numbers, Dates & time, Currency, Day trading, Market data and
+  Storage): that section's settings back to the app's defaults. **Undo** in the
   message puts them back.
 - **Reset all:** every setting back to the app's defaults, with **Undo**. My defaults are kept: each has its own
   **Delete**.
@@ -192,15 +193,24 @@ saved, sent and exported stays a date (`YYYY-MM-DD`) or a UTC time. The defaults
 
 ## Currency
 
-How the shekel and the dollar are written, on the screen and in the notes the backend writes.
+How the shekel, the dollar, the euro and the pound are written, on the screen and in the notes the backend writes,
+and which currency the totals of the summary cards are shown in.
 
 ![Settings › Currency with its preview](img/settings-currency.png)
 
-- **Preview**, at the top: 1,234 and −1,234 in shekels and in dollars.
-- **Shekel sign:** **₪** at first, **ILS** or **NIS**. **Dollar sign:** **$** at first or **USD**. A code is
-  spaced from the number (ILS 1,234.00); a sign is not (₪1,234.00).
+- **Preview**, at the top: 1,234 and −1,234 in shekels, dollars, euros, pounds and pence, and **A card’s total**:
+  ₪12,345 as a summary card shows it (at 3.70 ₪ per $).
+- **Shekel sign:** **₪** at first, **ILS** or **NIS**. **Dollar sign:** **$** at first or **USD**. **Euro sign:**
+  **€** at first or **EUR**. **Pound sign:** **£** at first or **GBP**. A code is spaced from the number
+  (ILS 1,234.00); a sign is not (₪1,234.00). A London price quoted in pence (GBp) is written with a p after it
+  (1,234.50p).
 - **Sign’s place:** **Before the number (₪1,234.00)** at first, or **After the number (1,234.00 ₪)**. The minus
   stays first (−₪1,234.00, −1,234.00 ₪) and brackets go around both ((1,234.00 ₪)).
+- **Home currency:** **Shekels (as kept)** at first, or **Dollars**: the shekel totals of the summary cards (the
+  Market plan's, the Equity plan's and a paper account's) are shown in dollars at the run's last rate (an
+  account's: its rate of the day). Display only: what is stored, sent and exported stays in shekels.
+- **Totals in both currencies on the summary cards:** the other currency in brackets after each card's total,
+  `₪12,345.00 ($3,336.49)`. Off at first; tables and charts keep one currency.
 
 ## Day trading
 
@@ -266,6 +276,34 @@ in $ takes the stricter, and 0 turns a limit off:
 - **Flat-by alert, minutes before** (5): Alert my plan's flat-by alert rings this early.
 - **Opening bell, minutes after the open** (0).
 
+## Market data
+
+Where the bars come from and how fresh they are kept. Every field applies at once, except the providers and
+Offline, which apply after a restart of ChartLab (a note says so while what is set differs from what runs). A
+field left empty takes `.env`'s value, shown beside it.
+
+![Settings › Market data](img/settings-market-data.png)
+
+- **Providers, in order:** Yahoo, Alpaca and Tiingo, each with whether its key is in `.env`: **No key needed**,
+  **Key set**, or **No key:** and how to set it (`.\scripts\alpaca-keys.ps1`, or `TIINGO_API_KEY` in `.env`). The
+  key itself is never shown, sent or exported. A provider without a key stays off. Tick a provider to use it and
+  order them with **Move up** and **Move down** (one at least). **Use .env’s order** goes back to
+  `DATA_PROVIDERS`.
+- **Offline (the committed fixtures only):** as `OFFLINE=1` ([Offline mode](learn:guide-data#offline-mode)); with
+  `OFFLINE=1` in `.env` it is on whatever this says.
+- **Watchlist prices every:** 3, 5, 10, 15, 30 or 60 seconds (60 at first).
+- **Minute bars cached** (60 s, 10 to 300): how long 1s, 1m and 5m bars are served from the cache before the
+  source is asked again. **Other bars cached** (minutes, `REFRESH_TTL_S` at first) and **Bank of Israel series
+  kept** (hours, `MACRO_TTL_S` at first), each with **Use .env’s** to go back.
+- **Headlines every** (5 minutes): how often the backend asks for news, and the chart for headlines.
+- **Backfill from:** the first year of the 1h, 5m and 1m [backfill](learn:guide-data#the-backfill) (2016 at first);
+  bars already kept stay.
+- **Dollar rate source:** **Bank of Israel (Yahoo after its last day)** at first, or **Yahoo (Bank of Israel
+  before Yahoo’s first day)**; under it, the rate now with its day and source. The Market plan, Withdraw, Compare
+  and the Equity plan use it: a plan never edited follows this, and takes it as its own on its first edit; a plan
+  saved before keeps the source it had (Reset the plan to follow this). A run records its source: the Market plan's
+  net-value card says which. Paper accounts and Evaluation keep the Bank of Israel's official rate.
+
 ## My defaults
 
 A form's **Save as my default** keeps its current values as the ones it opens with; **Reset to app default**
@@ -284,8 +322,29 @@ Later rounds add the other forms, the indicators and the drawing tools.
 ## Storage
 
 The backups of `app.db` and `bars.db` ([Backups](learn:guide-data#backups)): the newest of each, how many are kept
-and where, the second folder (`BACKUP_DIR`), a warning when the last one failed or is two days old, and **Back up
-now**.
+and where, the second folder, a warning when the last one failed or is two days old, and **Back up now**. Every
+field below applies at once.
+
+![Settings › Storage](img/settings-storage.png)
+
+- **On disk:** the size of `app.db`, `bars.db` and the backups.
+- **Clear the bars cache:** the bars that can be downloaded again go; Yahoo's intraday bars older than Yahoo still
+  serves stay (only a [backup](learn:guide-data#backups) has them), and so do the strategies, accounts, settings,
+  order flow, auctions, news and every other table. It asks first (unless **Ask before** is **Never**), and
+  **Undo** in the message puts the bars back until ChartLab is restarted. `bars.db` keeps its size until the next
+  start; the space then goes to new bars.
+- **Back app.db up:** **When a day old** at first, or once a day from an hour (**From 03:00**).
+- **Keep daily** (7), **Keep weekly** (4) and **Keep monthly** (12): the `app.db` backups kept.
+- **Back bars.db up:** **Weekly** at first, **Daily**, **Monthly** or **Never**; **Keep bars.db backups** (2).
+- **Second backup folder:** where each `app.db` backup is copied too, best on another disk or a folder OneDrive
+  syncs. It must be a full path, outside the data folder, and writable: one that is not is refused with the reason
+  and the folder saved before stays. Empty: `BACKUP_DIR` from `.env`.
+- **Memory a request may use** (2 GB): a run that would need more is refused before it starts.
+- **Bars a strategy run reads** (250,000): a new backtest, research run, sweep, walk-forward, Ideas or setup
+  history reads its newest bars up to this and records the number; a saved run keeps its own.
+- **This browser:** what ChartLab keeps in this browser (each `chartlab.*` key and its size), and **Forget local
+  layout state**: the panels' widths, the folds and the last Equity worlds result go (never the settings, the
+  layouts or `app.db`), with **Undo**.
 
 ## About
 

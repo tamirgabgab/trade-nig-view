@@ -826,7 +826,8 @@ new runs only and are recorded in each run.
 - [x] DEF3 — The interface: start-up view, toasts, sounds, notifications, confirmations, density, motion, P&L colours,
   focus ring, fonts, text and chart text sizes (ADR 0123)
 - [x] DEF4 — Chart defaults for a new chart, and a default chart (its indicators, type, scale, interval) (ADR 0125)
-- [ ] DEF5 — Data, storage and memory: providers, refresh times, backfill, cache size, backups, limits, one dollar-rate source
+- [x] DEF5 — Data, storage and memory: providers, refresh times, backfill, cache size, backups, limits, one dollar-rate
+  source; the home currency, the other in brackets, € and £ (ADR 0129)
 - [ ] DEF6 — Calculations and backtest defaults: annualisation, risk-free rate, VaR, σ, resampling, capital and costs
 - [ ] DEF7 — Agents and Claude: account and kill-switch defaults, model and effort per task, a monthly budget
 - [ ] DEF8 — Planner, alerts and news defaults

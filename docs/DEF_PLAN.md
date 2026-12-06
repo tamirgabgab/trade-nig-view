@@ -259,7 +259,7 @@ Each entry is:
    - The display time zone (moved from Chart).
    - Seconds in times: yes or no.
    - Relative times ("3 min ago") or absolute.
-4. **Currency** [DEF2] *(done in DEF2, ADR 0121; the home currency and the other currency in brackets moved to DEF5)*:
+4. **Currency** [DEF2] *(done in DEF2, ADR 0121; the home currency and the other currency in brackets done in DEF5, ADR 0129)*:
    - The sign: ₪ / ILS / NIS, and $ / USD.
    - Its place: before or after the number.
    - The home currency for totals, ₪ (as the accounts are today) or $.
@@ -302,7 +302,7 @@ Each entry is:
        empty chart.
      - The grid of several charts: the default split (today half and half) and the small chart's threshold, under
        which a chart shows a one-line legend and no watermark (today 600 × 420 px).
-7. **Market data** [DEF5]:
+7. **Market data** [DEF5] *(done in DEF5, ADR 0129; the 1m and order-flow marks stay in the Backfill dialog)*:
    - **Providers:** their order, with Alpaca, which needs keys, and whether each key is set (never its value).
    - **Refresh:** live quotes 3 to 60 s, minute bars, the bars cache (`refresh_ttl_s`), Bank of Israel
      (`macro_ttl_s`), news.
@@ -310,7 +310,7 @@ Each entry is:
    - **Offline:** use the fixtures only.
    - **The dollar rate:** one source for the whole app, the Bank of Israel's representative rate with Yahoo as the
      fallback (the user's answer, 2026-12-06). This moves the Market plan's numbers: an ADR, and new runs only.
-8. **Storage and memory** [DEF5]:
+8. **Storage and memory** [DEF5] *(done in DEF5, ADR 0129; Forget local layout state forgets panel widths, folds and the last Equity worlds result, not drafts)*:
    - **Use:** the size of `app.db`, `bars.db` and the cache, with "Clear the bars cache" (bars only, never strategies or
      accounts).
    - **Backups:**

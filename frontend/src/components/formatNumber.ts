@@ -412,7 +412,8 @@ export function rangeProblem(
 }
 
 /** What a number field holds (UX1): it is at least wide enough for its kind's widest value. */
-export type NumberKind = 'money' | 'price' | 'percent' | 'count';
+/** A field's content; a year is written without a thousands separator (2016). */
+export type NumberKind = 'money' | 'price' | 'percent' | 'count' | 'year';
 
 /** The widest value each kind shows whole, grouped as the field shows it. */
 export const KIND_WIDEST: Record<NumberKind, string> = {
@@ -420,6 +421,7 @@ export const KIND_WIDEST: Record<NumberKind, string> = {
   price: '123,456.78',
   percent: '-100.25',
   count: '1,000,000',
+  year: '2026',
 };
 
 /** The room a unit takes on a field's right (UX2): 22 px for one sign (₪, $, %), more for a word

@@ -172,32 +172,60 @@ export function MarketDataSettings() {
             if (quotes !== undefined) set({ quotes_s: quotes });
           }}
         />
-        <NumberField
-          label="Minute bars cached (seconds)"
-          text="Minute bars cached"
-          unit="s"
-          kind="count"
-          value={md.minute_cache_s}
-          min={RANGES.minute_cache_s[0]}
-          max={RANGES.minute_cache_s[1]}
-          step={10}
-          onCommit={(v) => {
-            set({ minute_cache_s: Math.round(v) });
-          }}
-        />
-        <NumberField
-          label="Other bars cached (minutes)"
-          text="Other bars cached"
-          unit="min"
-          kind="count"
-          value={md.bars_cache_min ?? whole(s.defaults.refresh_s / 60, RANGES.bars_cache_min[0])}
-          min={RANGES.bars_cache_min[0]}
-          max={RANGES.bars_cache_min[1]}
-          step={1}
-          onCommit={(v) => {
-            set({ bars_cache_min: Math.round(v) });
-          }}
-        />
+        <div className={styles.fields}>
+          <NumberField
+            label="Minute bars cached (seconds)"
+            text="Minute bars cached"
+            unit="s"
+            kind="count"
+            value={md.minute_cache_s}
+            min={RANGES.minute_cache_s[0]}
+            max={RANGES.minute_cache_s[1]}
+            step={10}
+            onCommit={(v) => {
+              set({ minute_cache_s: Math.round(v) });
+            }}
+          />
+          <NumberField
+            label="Other bars cached (minutes)"
+            text="Other bars cached"
+            unit="min"
+            kind="count"
+            value={md.bars_cache_min ?? whole(s.defaults.refresh_s / 60, RANGES.bars_cache_min[0])}
+            min={RANGES.bars_cache_min[0]}
+            max={RANGES.bars_cache_min[1]}
+            step={1}
+            onCommit={(v) => {
+              set({ bars_cache_min: Math.round(v) });
+            }}
+          />
+          <NumberField
+            label="Bank of Israel series kept (hours)"
+            text="Bank of Israel series kept"
+            unit="h"
+            kind="count"
+            value={md.macro_hours ?? whole(s.defaults.macro_s / 3600, RANGES.macro_hours[0])}
+            min={RANGES.macro_hours[0]}
+            max={RANGES.macro_hours[1]}
+            step={1}
+            onCommit={(v) => {
+              set({ macro_hours: Math.round(v) });
+            }}
+          />
+          <NumberField
+            label="Headlines every (minutes)"
+            text="Headlines every"
+            unit="min"
+            kind="count"
+            value={md.news_min}
+            min={RANGES.news_min[0]}
+            max={RANGES.news_min[1]}
+            step={1}
+            onCommit={(v) => {
+              set({ news_min: Math.round(v) });
+            }}
+          />
+        </div>
         {md.bars_cache_min !== null && (
           <Button
             variant="ghost"
@@ -208,19 +236,6 @@ export function MarketDataSettings() {
             Use .env’s ({amount(s.defaults.refresh_s / 60)} min)
           </Button>
         )}
-        <NumberField
-          label="Bank of Israel series kept (hours)"
-          text="Bank of Israel series kept"
-          unit="h"
-          kind="count"
-          value={md.macro_hours ?? whole(s.defaults.macro_s / 3600, RANGES.macro_hours[0])}
-          min={RANGES.macro_hours[0]}
-          max={RANGES.macro_hours[1]}
-          step={1}
-          onCommit={(v) => {
-            set({ macro_hours: Math.round(v) });
-          }}
-        />
         {md.macro_hours !== null && (
           <Button
             variant="ghost"
@@ -231,35 +246,25 @@ export function MarketDataSettings() {
             Use .env’s ({amount(s.defaults.macro_s / 3600)} h)
           </Button>
         )}
-        <NumberField
-          label="Headlines every (minutes)"
-          text="Headlines every"
-          unit="min"
-          kind="count"
-          value={md.news_min}
-          min={RANGES.news_min[0]}
-          max={RANGES.news_min[1]}
-          step={1}
-          onCommit={(v) => {
-            set({ news_min: Math.round(v) });
-          }}
-        />
       </fieldset>
       <fieldset className={styles.group}>
         <legend className={panel.label}>Backfill from</legend>
-        {(['h1', 'm5', 'm1'] as const).map((k) => (
-          <NumberField
-            key={k}
-            label={`${k === 'h1' ? '1h' : k === 'm5' ? '5m' : '1m'} bars from`}
-            value={md.backfill_from[k]}
-            min={FIRST_YEAR}
-            max={year}
-            step={1}
-            onCommit={(v) => {
-              set({ backfill_from: { ...md.backfill_from, [k]: Math.round(v) } });
-            }}
-          />
-        ))}
+        <div className={styles.fields}>
+          {(['h1', 'm5', 'm1'] as const).map((k) => (
+            <NumberField
+              key={k}
+              label={`${k === 'h1' ? '1h' : k === 'm5' ? '5m' : '1m'} bars from`}
+              kind="year"
+              value={md.backfill_from[k]}
+              min={FIRST_YEAR}
+              max={year}
+              step={1}
+              onCommit={(v) => {
+                set({ backfill_from: { ...md.backfill_from, [k]: Math.round(v) } });
+              }}
+            />
+          ))}
+        </div>
         <p className={styles.hint}>
           The first year the backfill reaches for; bars already kept stay.
         </p>

@@ -17,10 +17,7 @@ import styles from './SettingsDialog.module.css';
 
 const HOURS = ['day-old', ...Array.from({ length: 24 }, (_, h) => String(h))];
 const HOUR_NAMES = Object.fromEntries(
-  HOURS.map((h) => [
-    h,
-    h === 'day-old' ? 'When the last is a day old' : `From ${h.padStart(2, '0')}:00`,
-  ]),
+  HOURS.map((h) => [h, h === 'day-old' ? 'When a day old' : `From ${h.padStart(2, '0')}:00`]),
 );
 const EVERY_NAMES: Record<Storage['bars_every'], string> = {
   daily: 'Daily',

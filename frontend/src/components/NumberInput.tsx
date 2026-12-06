@@ -59,7 +59,9 @@ export function NumberInput({
   const invalid = problem !== null && problem !== undefined;
   const text = String(value);
   const grouped =
-    !editing && text.trim() !== '' && Math.abs(Number(value)) >= 1000 ? groupThousands(text) : null;
+    !editing && kind !== 'year' && text.trim() !== '' && Math.abs(Number(value)) >= 1000
+      ? groupThousands(text)
+      : null;
 
   // The layer sits where the input draws its text: inside its border and padding. Measured again
   // when the field resizes (a narrower panel, a larger font).

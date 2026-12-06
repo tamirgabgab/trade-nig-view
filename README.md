@@ -59,6 +59,12 @@ user's machine.
   OHLC, the legend's values, the bars at opening and the right margin, dashed session breaks and a countdown to the
   bar's close on the price axis, the grid's split and small-chart size, and **Save as default chart**: a new chart
   of the grid (and the start-up chart) opens with its indicators, type, scale and interval.
+- **Settings › Market data and Storage** (ADR 0129): the providers' order (each key shown as set or not, never the
+  key) and Offline (after a restart), the watchlist's and the headlines' refresh, the cache times, the backfill's
+  first year, and **one dollar rate** (the Bank of Israel's, Yahoo's after its last day, or Yahoo's) that a plan
+  keeps once edited; the files' sizes, **Clear the bars cache** with Undo, when backups are made and how many kept, a
+  second backup folder, the memory and bars a run may use, and what this browser keeps. Settings › Currency adds
+  the home currency (₪ or $), the other currency in brackets on the summary cards, and € and £.
 - **Save as my default** on a form (the Risk tab first) keeps its values as the ones it opens with; **Reset to app
   default** forgets them. Settings › My defaults lists, edits and deletes them. The app's own defaults never change.
 

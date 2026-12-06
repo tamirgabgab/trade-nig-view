@@ -19,10 +19,11 @@ endpoint; a test fails if the code names any other Alpaca host.
   quotes and stream, back to 2021. Alpaca has no daily bars: those stay Yahoo's.
 - **Tiingo** (a key): a fallback for the daily bars of US stocks and ETFs when Yahoo fails.
 - **The Bank of Israel** (no key): the macro series of the Markets view and the Planner, downloaded again every six
-  hours; offline, from the snapshots committed in `backend\fixtures\macro`.
+  hours (Settings › Market data › Bank of Israel series kept); offline, from the snapshots committed in `backend\fixtures\macro`.
 
 To turn Alpaca on, put both keys in `.env` (`.\scripts\alpaca-keys.ps1`) and list it first:
-`DATA_PROVIDERS=alpaca,yahoo,tiingo`. The keys alone do nothing while `DATA_PROVIDERS` keeps its default
+`DATA_PROVIDERS=alpaca,yahoo,tiingo`, or tick it and move it up in
+[Settings › Market data](learn:guide-settings#market-data) (after a restart). The keys alone do nothing while `DATA_PROVIDERS` keeps its default
 (`yahoo,tiingo`). The other keys in `.env.example` (Twelve Data, Massive, Stooq) have no provider behind them yet.
 
 **Which source serves what**, with `DATA_PROVIDERS=alpaca,yahoo,tiingo`:
@@ -70,7 +71,8 @@ after it the session's last minutes can be missing until the SIP serves them.
 - `data\bars.db` (SQLite): every bar downloaded, with its source, and the order flow, auctions, halts, news,
   spread and macro tables. Deleting it is safe, but the app downloads again only what the sources still have:
   Yahoo's 1m, 5m and 1h windows the collector kept, and the order flow of past sessions, come back only from a
-  [backup](#backups).
+  [backup](#backups). **Settings › Storage › Clear the bars cache** deletes only what can be downloaded again,
+  with Undo.
 - `data\app.db`: layouts, watchlists, drawings, alerts, the backfill's state, strategies, research, ideas, trial
   counts, practice sessions, Planner scenarios, synthetic symbols, leaderboard runs, agents, accounts and their
   journals.
@@ -90,12 +92,14 @@ after that, so a PC that is off for a week gets its backup the next time the app
   (`PRAGMA integrity_check`) before it counts: a copy cut half-way is never kept as a backup. Its name says when, in
   UTC: `app-20261203T120000Z.db`.
 - Kept: for `app.db`, the newest of each of the last 7 days, 4 weeks and 12 months that have one (about 23 files);
-  for `bars.db`, the newest 2. Older ones are deleted only after a new one is checked.
-- A second copy: set `BACKUP_DIR` in `.env` to a folder off the disk, for example one OneDrive syncs
+  for `bars.db`, the newest 2. Settings › Storage changes these, and the hour and how often each is made. Older ones are deleted only after a new one is checked.
+- A second copy: set **Second backup folder** in Settings › Storage, or `BACKUP_DIR` in `.env`, to a folder off
+  the disk, for example one OneDrive syncs
   (`BACKUP_DIR=C:\Users\you\OneDrive\ChartLab-backups`). Each `app.db` backup is copied there too, kept the same way;
   `bars.db` is not (its size). A failed copy there is reported apart and does not stop the backup.
-- **Settings › Data** shows the newest backup of each, how many are kept and where, and **Back up now** (of
-  `app.db`). When the last backup failed, or the newest is two days old or more, the app says so in a toast when it
+- **Settings › Storage** shows the newest backup of each, how many are kept and where, and **Back up now** (of
+  `app.db`); there you can also change when the backups are made, how many are kept and the second folder
+  ([Storage](learn:guide-settings#storage)). When the last backup failed, or the newest is two days old or more, the app says so in a toast when it
   opens and in that tab.
 - `.\scripts\backup.ps1` backs up by hand (`-Bars` for `bars.db` too), safe while the app runs.
 - `.\scripts\restore.ps1` puts one back: it lists the backups (when, the size, and for `app.db` how many strategies,
@@ -111,7 +115,8 @@ cd $HOME\chartlab
 
 ### Offline mode
 
-`OFFLINE=1` in `.env` serves only the snapshots in `backend\fixtures` and starts nothing in the background (no
+`OFFLINE=1` in `.env` (or **Offline** in [Settings › Market data](learn:guide-settings#market-data), after a
+restart) serves only the snapshots in `backend\fixtures` and starts nothing in the background (no
 backfill, live price, halts or news). The snapshots of bars are made by `.\scripts\make-fixtures.ps1` (Yahoo's
 daily and 1-hour bars); until it has been run only the macro snapshots are there, and the charts are empty. The
 app's own tests run offline on their own data.

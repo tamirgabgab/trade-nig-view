@@ -102,6 +102,13 @@ test('the chart', async ({ page }) => {
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-dates'));
   await page.getByRole('tab', { name: 'Currency' }).click();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-currency'));
+  // Settings › Market data and Storage (DEF5).
+  await page.getByRole('tab', { name: 'Market data' }).click();
+  await page.getByRole('list', { name: 'Providers' }).waitFor();
+  await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-market-data'));
+  await page.getByRole('tab', { name: 'Storage' }).click();
+  await page.getByRole('button', { name: 'Clear the bars cache' }).waitFor();
+  await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-storage'));
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: /^Chart grid: / }).click();
