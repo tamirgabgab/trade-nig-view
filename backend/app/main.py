@@ -119,7 +119,7 @@ from app.macro.fixtures import MacroFixtureSource
 from app.macro.service import MacroCache, MacroService
 from app.models.bars import BarFrame
 from app.models.layouts import layout_v1_to_v2
-from app.models.settings import AppSettings, settings_v1_to_v2
+from app.models.settings import AppSettings, settings_v1_to_v2, settings_v2_to_v3
 from app.models.synthetic import is_synthetic
 from app.storage.backup import BackupService
 from app.storage.documents import DocumentStore
@@ -447,8 +447,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     )
     app.state.watchlists = DocumentStore(app_db, "watchlists", watchlists.WatchlistNotFoundError)
     app.state.settings_store = DocumentStore(
-        app_db, "settings", settings_api.SettingsNotFoundError, steps=(settings_v1_to_v2,)
-    )  # DEF0; v2 (DEF2) moved the time zone
+        app_db,
+        "settings",
+        settings_api.SettingsNotFoundError,
+        steps=(settings_v1_to_v2, settings_v2_to_v3),
+    )  # DEF0; v2 (DEF2) moved the time zone; v3 (DEF3) made the heatmap a strength
     try:  # a document this version cannot read (a newer one's) must not stop the app (DEF1)
         saved = settings_api.read_settings(app.state.settings_store).settings
     except (ValidationError, ValueError):
