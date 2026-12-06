@@ -18,12 +18,15 @@ series, with its age from its bar's open (an upper bound on how long ago it trad
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Literal
 
+import numpy as np
 from pydantic import BaseModel, Field
 
 from app.data.bar_service import BarService, LiveMinutes
 from app.data.live import live_priced
+from app.data.trading_calendar import nyse_hours
 from app.models.bars import BarFrame, Interval, ts_to_iso_dates
 from app.models.symbols import SymbolInfo
 
@@ -79,3 +82,46 @@ def fresh_price(
     price, age, source = found
     age = max(age, 0.0)
     return FreshPrice(price=price, age_s=age, source=source, fresh=age <= max_min * 60)
+
+
+MoveState = Literal["closed", "live", "not_open", "no_price"]
+
+
+@dataclass(frozen=True, slots=True)
+class DayMove:
+    """A trading day's move from yesterday's close (%), and the price's age while it is open."""
+
+    day: str
+    move: float | None
+    state: MoveState
+    age_s: float | None
+
+
+def session_of(time_s: int) -> int | None:
+    """The NYSE session a moment belongs to (its row in ``nyse_hours``): the first that closes
+    at or after it, as a headline counts in a bar (E9): one after the close, or over a weekend,
+    belongs to the next session. None past the calendar."""
+    closes = nyse_hours()[2]
+    k = int(np.searchsorted(closes, time_s, side="left"))
+    return k if k < len(closes) else None
+
+
+def day_move(daily: BarFrame, k: int, now: float, price: tuple[float, float] | None) -> DayMove:
+    """The move of NYSE session ``k``, as seen at ``now``: closed, its own daily close; open, the
+    ``price`` (value, age in s) when it traded inside the session (regular hours only, as DT7);
+    before its open, none. ``daily`` is the unadjusted daily frame."""
+    days, opens, closes = nyse_hours()
+    day = str(np.datetime64(int(days[k]), "D"))
+    reference = previous_close(daily, day)
+    if now < opens[k]:
+        return DayMove(day, None, "not_open", None)
+    if now >= closes[k]:
+        value, age = close_on(daily, day), None
+        state: MoveState = "closed"
+    elif price is not None and now - price[1] >= opens[k]:
+        (value, age), state = price, "live"
+    else:
+        value, age, state = None, None, "no_price"
+    if value is None or reference is None:
+        return DayMove(day, None, "no_price", None)
+    return DayMove(day, 100 * (value / reference - 1), state, age)

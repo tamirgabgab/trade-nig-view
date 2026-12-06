@@ -28,8 +28,9 @@ from app.analysis import position_size as ps
 from app.analysis import pre_trade as pt
 from app.api.accounts import Book, account_book
 from app.api.agents import AgentNotFoundError, Desk, clock, get_desk
-from app.api.deps import LARGEST, get_bar_service, get_live_feed
+from app.api.deps import LARGEST, get_bar_service, get_earnings, get_live_feed
 from app.backtest.sizing import var99
+from app.data import earnings as er
 from app.data.bar_service import BarService, LiveMinutes
 from app.data.day_move import FreshPrice, fresh_price
 from app.errors import ChartLabError
@@ -94,6 +95,9 @@ class SizeRequest(BaseModel):
     model: bool = Field(default=False, description="A model's ticket: no Kelly or ladder row")
     sizing: SizingSettings = Field(default_factory=SizingSettings)
     check: CheckSettings = Field(default_factory=CheckSettings)
+    trade: er.TradeSpan | None = Field(
+        default=None, description="The drawing's span, for the earnings warning (DT8); null: none"
+    )
 
 
 class LimitRow(BaseModel):
@@ -278,6 +282,7 @@ def post_size(
     live: Annotated[LiveMinutes | None, Depends(get_live_feed)],
     desk: Annotated[Desk, Depends(get_desk)],
     store: Annotated[DocumentStore, Depends(get_day_entries)],
+    earnings: Annotated[DocumentStore, Depends(get_earnings)],
     now_: Annotated[datetime, Depends(clock)],
 ) -> SizeResponse:
     """The drawing's size at a fresh price and its pre-trade check (module docstring)."""
@@ -351,8 +356,29 @@ def post_size(
         refused=sized.refused,
         account=acct,
         counted=counted,
-        check=_verdict(verdict),
+        check=_with_earnings(_verdict(verdict), earnings, info, body.trade),
     )
+
+
+EARNINGS_FIX = {
+    "inside": "Exit before the report, or size for a gap past the stop",
+    "unknown": "Enter the next report's date in the News tab",
+}
+
+
+def _with_earnings(
+    v: VerdictOut, store: DocumentStore, info: SymbolInfo, span: er.TradeSpan | None
+) -> VerdictOut:
+    """The check with DT8's earnings warning: a reason that never blocks (inside or unknown)."""
+    if span is None:
+        return v
+    found = er.check(store, info, span)
+    if found.status not in EARNINGS_FIX:
+        return v
+    reason = ReasonOut(
+        code="earnings", block=False, text=found.text, fix=EARNINGS_FIX[found.status]
+    )
+    return v.model_copy(update={"reasons": [*v.reasons, reason]})
 
 
 class ListRow(BaseModel):

@@ -56,6 +56,7 @@ Code = Literal[
     "ladder",
     "correlated",
     "window_unchecked",
+    "earnings",
 ]
 #: The regular session's close on the exchange's clock: the window's margin is measured from it.
 REGULAR_CLOSE = time(16, 0)

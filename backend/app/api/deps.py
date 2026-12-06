@@ -67,6 +67,16 @@ def get_news_service(request: Request) -> NewsService:
     return cast("NewsService", request.app.state.news)
 
 
+def get_earnings(request: Request) -> DocumentStore:
+    """The user's earnings dates, one document a symbol (DT8)."""
+    return cast("DocumentStore", request.app.state.earnings)
+
+
+def get_news_seen(request: Request) -> DocumentStore:
+    """The newest headline the News tab showed, one document a symbol (DT8)."""
+    return cast("DocumentStore", request.app.state.news_seen)
+
+
 def get_halt_cache(request: Request) -> HaltCache:
     return cast("HaltCache", request.app.state.halt_cache)
 
