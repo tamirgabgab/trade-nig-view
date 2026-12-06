@@ -316,7 +316,7 @@ export function importSettings(file: unknown): Promise<void> {
 /** A file exported before DEF2 keeps its time zone in `chart`: it moves to `dates`; one before
  *  DEF3 has the heatmap on or off: on is "normal". As the backend's `settings_v1_to_v2` and
  *  `settings_v2_to_v3` move a saved document. */
-export function upgrade(doc: Record<string, unknown>): Record<string, unknown> {
+function upgrade(doc: Record<string, unknown>): Record<string, unknown> {
   let out = doc;
   const chart = out['chart'];
   if (typeof chart === 'object' && chart !== null && 'time_zone' in chart) {

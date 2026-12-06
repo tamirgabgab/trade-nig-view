@@ -1,7 +1,7 @@
 import { INTERVALS, type Interval } from '../api/bars.ts';
 import { isRecord } from '../api/client.ts';
 import { oneOf } from '../components/formatNumber.ts';
-import { PAGE_TABS } from '../routes.ts';
+import { PAGE_TABS, type PageTab } from '../routes.ts';
 import { VIEW_ORDER, type View } from './uiStore.ts';
 
 /**
@@ -12,13 +12,13 @@ import { VIEW_ORDER, type View } from './uiStore.ts';
 
 export type StartView = View | 'last';
 type TabbedView = keyof typeof PAGE_TABS;
-export type StartTab<V extends TabbedView> = (typeof PAGE_TABS)[V][number][0] | 'last';
+type StartTab<V extends TabbedView> = PageTab<V> | 'last';
 
 export const CONFIRMS = ['never', 'bulk', 'always'] as const;
 export type Confirm = (typeof CONFIRMS)[number];
 /** Seconds a toast stays; null = until closed. */
 export const TOAST_SECONDS = [3, 5, 8, 10, 15] as const;
-export type ToastSeconds = (typeof TOAST_SECONDS)[number] | null;
+type ToastSeconds = (typeof TOAST_SECONDS)[number] | null;
 
 export interface Sounds {
   alert: boolean;
