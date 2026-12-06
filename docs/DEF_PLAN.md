@@ -518,3 +518,15 @@ all of Phase DEF (DEF0 to DEF9). DEF1's move to the one formatter therefore cove
 | 7 | Indicators | Save as my default on the panel, and a list in Settings to edit and delete (section 19, DEF11) |
 | 8 | A new chart | A default chart: its indicators, type, scale and interval (section 6, DEF4) |
 | 9 | Forms and drawing tools | Save as my default on each form and tool, and the same values in Settings |
+
+### Answers (2026-12-06, before DEF0)
+| # | Question | Answer |
+|---|---|---|
+| 1 | What shows before the server answers | A local copy at once (no theme flash); the server's document wins when it arrives; without a backend the app runs on the copy |
+| 2 | The old keys `chartlab.settings` and `chartlab.theme` | Read once and moved in; kept in the browser as a fallback until DEF9 deletes them |
+| 3 | Where Settings opens | A full-height dialog on the gear, over any view; the address does not change |
+| 4 | A first real "Save as my default" | The Risk card (Position and side), so the mechanism and the Settings list are tested end to end |
+| 5 | What Export and Import carry | The settings and my defaults only; layouts, drawings and watchlists stay with the `app.db` backup |
+| 6 | Two windows saving | A quiet merge by field: a save re-reads the document and applies only the fields it changed; the same field, the last save wins |
+| 7 | What Reset all resets | The settings only, with an Undo toast; my defaults keep their own delete in the list |
+| 8 | What moves in DEF0 | Only what the dialog holds today (`chartlab.settings`, `chartlab.theme`); the other preferences move with their section's round; the background image stays local (its size) |
