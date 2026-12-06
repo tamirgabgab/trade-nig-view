@@ -7,6 +7,11 @@
 
 ## 1. Language policy (HARD RULE, every session)
 - Reply to the user **in Hebrew**: chat, plans, round summaries, demo checklists, questions, tables.
+- **Multiple-choice questions (`AskUserQuestion`) are always in Hebrew**: the question, the header, every option's
+  label and its description (the recommended option first, marked "(מומלץ)"). Technical terms and identifiers stay
+  in English inside the Hebrew text. (User's explicit request, 2026-12-06, repeated after an English reply.)
+- **The final answer of every turn is in Hebrew too**, also when the turn was long, came after a context summary, or
+  the material read (plans, ADRs, code) is English. Re-read the reply before sending: if it is English, rewrite it.
 - When asked to summarise an English file (e.g. `PLAN.md`, `ROADMAP.md`), the summary is written in Hebrew.
 - **This includes every user-visible interim message**: short progress notes between tool calls ("reading the CI
   log...", "found the bug..."), reasoning shared while working, and the one-line descriptions of tool calls / commands.
