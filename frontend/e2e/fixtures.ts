@@ -105,6 +105,11 @@ export async function freshStart(page: Page): Promise<void> {
       }
     }
   }
+  // The settings document (DEF0) is shared by every test's browser: back to never saved.
+  const settings = (await (await page.request.get('/api/settings')).json()) as { revision: number };
+  if (settings.revision > 0) {
+    await page.request.delete(`/api/settings?revision=${String(settings.revision)}`);
+  }
   await page.goto('/');
   await page.evaluate(() => {
     localStorage.clear();

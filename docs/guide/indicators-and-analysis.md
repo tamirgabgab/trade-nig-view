@@ -327,6 +327,9 @@ What it is for: how large a loss is unusual for a position in this symbol over t
 - **Side:** **Long (a fall)** (the loss of owning it) or **Short (a rise)**.
 - **Horizon:** **Next bar** (the default), **Week** or **Month**.
 - **Confidence:** 90, 95 or **99 %** (the default).
+- **Save as my default:** the tab opens on this position, side and confidence from now on (the horizon and the
+  volatility are not kept); they are listed in [Settings › My defaults](learn:guide-settings#my-defaults).
+  **Reset to app default** forgets them and puts 10,000, Long and 99 % back.
 - **How it is computed:** every past move over the horizon (the real moves, overlapping, not one bar scaled up by
   $\sqrt h$) is divided by the volatility at its start; the loss quantile of those scaled moves is found by
   each method, then multiplied by today's volatility:

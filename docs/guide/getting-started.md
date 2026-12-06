@@ -96,6 +96,9 @@ Every number on screen shows at most 2 decimals (12.50, 1.90%, ₪12,345.00), ex
 and QLIKE and the ₪/$ rate (3) and a price (its symbol's tick); dates read DD/MM/YYYY, a negative number takes the
 minus "−", and "%" follows the number with no space. The learn pages' worked examples keep their full precision.
 
+The gear at the right end of the top toolbar opens **Settings**: the theme, the chart's time zone and colours, and
+the defaults you saved yourself ([Settings](learn:guide-settings)).
+
 ## Help inside the app
 
 - **Learn pages** (the book icon in the sidebar's icons, above Calendar, or `Ctrl+K` and "Open a learn page…"): a

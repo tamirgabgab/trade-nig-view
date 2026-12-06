@@ -87,7 +87,7 @@ test('the chart', async ({ page }) => {
     .screenshot(shot('sidebar'));
 
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('chart-settings'));
+  await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings'));
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: /^Chart grid: / }).click();

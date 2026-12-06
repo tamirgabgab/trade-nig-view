@@ -205,42 +205,8 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
 
 ## Chart settings
 
-![The Settings dialog](img/chart-settings.png)
-
-Changes apply as you make them and are kept in this browser for every chart.
-
-- **Chart** tab:
-  - **Time zone** of the time axis, the legend, the clock, replay and the calendars: **Asia/Jerusalem** at first,
-    **Exchange (the symbol’s own)**, **UTC** or another city. Daily bars are dates and do not move.
-  - **Candles: Up** and **Down** colours; **Reset colors** returns to the theme's.
-  - **Last price line:** the dotted line and label at the last price.
-  - **Volume:** the volume histogram under the price. **Quiet volume (lower and fainter)** draws it in the bottom
-    15 % instead of 20 %, fainter.
-- **Appearance** tab:
-  - **Theme:** **Dark**, **Light**, **Midnight**, **Graphite**, **Amber terminal**, **Paper**, each with a small
-    preview of a chart in it. **Accent:** **Blue**, **Purple**, **Teal**, **Amber**. **Text size:** 100, 110 or
-    125 %.
-  - **Chart background:** **Solid**, **Gradient**, **Topographic lines**, **Ghost history** (the symbol's weekly
-    closes as a faint silhouette, cut at a replay's cursor), **My image** (a picture of yours, with **Dim** and
-    **Blur**, kept in this browser and never uploaded), and three animated ones, **Drifting candles (animated)**,
-    **Ticker tape (animated)** (the watchlist's prices) and **Aurora (animated)**, which pause when the tab is
-    hidden or a replay plays and stand still when the system asks for reduced motion.
-  - **Symbol watermark:** the symbol and interval written large behind the bars (not on a grid's small charts). A
-    synthetic symbol always says so.
-  - **Market pulse (tint by the latest change):** a faint green or red tint by the last change, against the
-    previous bar's close (daily and longer) or the previous day's last close (intraday).
-  - **Watchlist heatmap:** the day's-change tiles under the watchlist.
-- **Data** tab: the backups of `app.db` and `bars.db` ([Backups](learn:guide-data#backups)): the newest of each, how
-  many are kept and where, the second folder (`BACKUP_DIR`), a warning when the last one failed or is two days old,
-  and **Back up now**. Its `?` opens that section.
-- **About** tab: see [About](#about) below.
-
-### About
-
-The chart library's attribution: "TradingView Lightweight Charts™ — Copyright (c) 2025 TradingView, Inc.", a link to
-**tradingview.com** and its licence (**Apache License, Version 2.0**). The charts draw no logo of their own; the
-licence asks for this notice and the link where you can see them, here and as **Charts by TradingView** at the
-bottom bar's right end (ADR 0101). Its `?` opens this section.
+The gear (**Settings**) holds every chart's time zone, candle colours, last-price line and volume, the theme and
+the chart background: see [Settings](learn:guide-settings).
 
 ## The drawing toolbar
 
@@ -332,7 +298,7 @@ bottom bar's right end (ADR 0101). Its `?` opens this section.
 - **The badge** at the right end: **Live** (the IEX stream's state, when there is one). The backend's state is
   the dot in the top bar (below).
 - **Charts by TradingView**, last: the chart library's attribution, a link to its site (the notice and the licence
-  are in [Settings › About](#about)). Hidden when the chart is narrow.
+  are in [Settings › About](learn:guide-settings#about)). Hidden when the chart is narrow.
 
 ## The sidebar
 
