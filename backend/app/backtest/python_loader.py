@@ -54,6 +54,7 @@ from app.indicators.registry import (
     resolve_values,
 )
 from app.models.bars import BarFrame, Interval
+from app.setups import BUILTIN_DIR
 
 from .signals import SIGNAL_NAMES, IndicatorSource, Outputs, Signals
 
@@ -163,21 +164,27 @@ def _import(name: str, path: Path) -> PythonModule:
 
 
 class PythonStrategies:
-    """The strategy files of one folder, imported on demand and again when they change."""
+    """The strategy files of one folder, imported on demand and again when they change, and the
+    built-in ones (``app.setups``, DT6: read only, and a name of theirs wins over a user's file)."""
 
-    def __init__(self, directory: Path) -> None:
+    def __init__(self, directory: Path, builtin: Path | None = BUILTIN_DIR) -> None:
         self._dir = directory
+        self._builtin = frozenset(_stems(builtin)) if builtin is not None else frozenset[str]()
+        self._builtin_dir = builtin
         self._lock = threading.Lock()
         self._cache: dict[str, tuple[int, PythonModule]] = {}
 
     def names(self) -> list[str]:
-        """Stems of the ``.py`` files; a file starting with ``_`` is not listed (a draft)."""
-        if not self._dir.is_dir():
-            return []
-        return sorted(p.stem for p in self._dir.glob("*.py") if not p.stem.startswith("_"))
+        """Stems of the ``.py`` files, the built-in ones included; a file starting with ``_`` is
+        not listed (a draft)."""
+        return sorted(self._builtin | set(_stems(self._dir)))
+
+    def is_builtin(self, name: str) -> bool:
+        return name in self._builtin
 
     def load(self, name: str) -> PythonModule:
-        path = self._dir / f"{name}.py"
+        folder = self._builtin_dir if name in self._builtin and self._builtin_dir else self._dir
+        path = folder / f"{name}.py"
         if name.startswith("_") or not path.is_file():
             raise PythonStrategyNotFoundError(f"No strategy file strategies/{name}.py")
         mtime = path.stat().st_mtime_ns
@@ -194,6 +201,8 @@ class PythonStrategies:
         only parsed here, never run; an existing file is never replaced."""
         if re.fullmatch(MODULE, name) is None:
             raise PythonStrategyError(f"{name!r}: letters, digits and _, from a letter")
+        if name in self._builtin:
+            raise PythonStrategyExistsError(f"{name} is a built-in strategy: choose another name")
         check_syntax(name, code)
         self._dir.mkdir(parents=True, exist_ok=True)
         try:
@@ -203,6 +212,13 @@ class PythonStrategies:
             raise PythonStrategyExistsError(
                 f"strategies/{name}.py exists: choose another name"
             ) from None
+
+
+def _stems(folder: Path) -> list[str]:
+    """The listed ``.py`` stems of ``folder`` (none when it is missing; ``_`` drafts left out)."""
+    if not folder.is_dir():
+        return []
+    return [p.stem for p in folder.glob("*.py") if not p.stem.startswith("_")]
 
 
 def check_syntax(name: str, code: str) -> None:

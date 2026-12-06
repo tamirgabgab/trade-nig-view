@@ -328,7 +328,11 @@ def test_a_python_file_is_proposed_and_saved_only_when_confirmed(
     assert api.post("/api/strategies/python", json=save | {"confirmed": True}).status_code == 201
     assert (folder / "up_days.py").read_text(encoding="utf-8") == code
     listed = api.get("/api/strategies").json()["python"]
-    assert [p["module"] for p in listed] == ["up_days"]
+    assert [p["module"] for p in listed if not p["builtin"]] == ["up_days"]
+    builtin = {"module": "daily_close_high", "code": code, "confirmed": True}
+    taken = api.post("/api/strategies/python", json=builtin)
+    assert (taken.status_code, taken.json()["code"]) == (409, "python_strategy_exists")
+    assert not (folder / "daily_close_high.py").exists()  # a built-in rule's name is not free
     again = api.post("/api/strategies/python", json=save | {"confirmed": True})
     assert (again.status_code, again.json()["code"]) == (409, "python_strategy_exists")
     assert (folder / "up_days.py").read_text(encoding="utf-8") == code  # not replaced

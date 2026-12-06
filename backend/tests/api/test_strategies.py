@@ -46,7 +46,16 @@ def test_the_catalog_lists_examples_and_python_files(api: TestClient) -> None:
     assert body["saved"] == []
     assert len(body["examples"]) == 3
     files = {f["module"]: f for f in body["python"]}
-    assert sorted(files) == ["breakout_weekly_trend", "broken", "cheat"]
+    builtin = sorted(m for m, f in files.items() if f["builtin"])
+    assert builtin == [
+        "daily_bull_flag",
+        "daily_close_high",
+        "daily_oversold_bounce",
+        "daily_reclaim_mean",
+        "daily_rsi_oversold",
+    ]  # DT6's rules, read only
+    assert all(files[m]["error"] is None for m in builtin)
+    assert sorted(set(files) - set(builtin)) == ["breakout_weekly_trend", "broken", "cheat"]
     assert files["breakout_weekly_trend"]["error"] is None
     assert [p["name"] for p in files["breakout_weekly_trend"]["params"]] == ["length", "trend"]
     assert "SyntaxError" in files["broken"]["error"]

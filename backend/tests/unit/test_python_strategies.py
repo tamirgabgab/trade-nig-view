@@ -47,7 +47,7 @@ def signals(bars, params, ind):
 
 def _write(folder: Path, name: str, body: str) -> PythonStrategies:
     (folder / f"{name}.py").write_text(textwrap.dedent(body), encoding="utf-8")
-    return PythonStrategies(folder)
+    return PythonStrategies(folder, builtin=None)
 
 
 def _source(frame: BarFrame, allowed: tuple[Interval, ...] = (Interval.W1,)) -> IndicatorSource:
@@ -201,7 +201,7 @@ def test_a_changed_file_is_imported_again(tmp_path: Path) -> None:
 
 
 def test_missing_files(tmp_path: Path) -> None:
-    files = PythonStrategies(tmp_path / "absent")
+    files = PythonStrategies(tmp_path / "absent", builtin=None)
     assert files.names() == []
     with pytest.raises(PythonStrategyNotFoundError):
         files.load("nothing")

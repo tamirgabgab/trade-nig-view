@@ -161,6 +161,10 @@ class PythonFile(BaseModel):
     description: str
     params: list[PythonParam]
     error: str | None = Field(description="Why the file cannot be used (import or SPEC error)")
+    builtin: bool = Field(
+        default=False,
+        description="A built-in rule (DT6, app/setups): read only, not in strategies/",
+    )
 
 
 class PythonSave(BaseModel):
@@ -250,7 +254,15 @@ def strategy_catalog(
         try:
             m = files.load(name)
         except ChartLabError as e:
-            python.append(PythonFile(module=name, description="", params=[], error=e.detail))
+            python.append(
+                PythonFile(
+                    module=name,
+                    description="",
+                    params=[],
+                    error=e.detail,
+                    builtin=files.is_builtin(name),
+                )
+            )
             continue
         params = [
             PythonParam(
@@ -258,7 +270,15 @@ def strategy_catalog(
             )
             for p in m.params
         ]
-        python.append(PythonFile(module=name, description=m.description, params=params, error=None))
+        python.append(
+            PythonFile(
+                module=name,
+                description=m.description,
+                params=params,
+                error=None,
+                builtin=files.is_builtin(name),
+            )
+        )
     return StrategyCatalog(
         saved=saved,
         examples=[StrategyExample(name=n, strategy=s) for n, s in EXAMPLES.items()],
