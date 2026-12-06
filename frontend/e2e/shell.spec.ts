@@ -109,9 +109,11 @@ test('Save as my default on Risk is kept in app.db and listed in Settings (DEF0)
 }) => {
   const rail = page.getByRole('toolbar', { name: 'Sidebar widgets' });
   await rail.getByRole('button', { name: 'Show risk', exact: true }).click();
-  const side = page.getByRole('complementary', { name: 'Watchlist and details' });
-  await side.getByLabel('Side').selectOption('short');
-  await side.getByRole('button', { name: 'Save as my default' }).click();
+  const side = page
+    .getByRole('complementary', { name: 'Watchlist and details' })
+    .getByRole('combobox', { name: 'Side' });
+  await side.selectOption('short');
+  await page.getByRole('button', { name: 'Save as my default' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Saved as my default' })).toBeVisible();
   // Saved to the settings document, so a browser with nothing stored opens on it.
   await expect
@@ -127,10 +129,10 @@ test('Save as my default on Risk is kept in app.db and listed in Settings (DEF0)
   });
   await reload(page);
   await rail.getByRole('button', { name: 'Show risk', exact: true }).click();
-  await expect(side.getByLabel('Side')).toHaveValue('short');
+  await expect(side).toHaveValue('short');
 
   await page.getByRole('button', { name: 'Settings' }).click();
   const dialog = page.getByRole('dialog', { name: 'Settings' });
   await dialog.getByRole('tab', { name: 'My defaults' }).click();
-  await expect(dialog.getByLabel('Side')).toHaveValue('short');
+  await expect(dialog.getByRole('combobox', { name: 'Side' })).toHaveValue('short');
 });
