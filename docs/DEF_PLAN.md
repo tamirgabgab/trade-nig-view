@@ -530,3 +530,22 @@ all of Phase DEF (DEF0 to DEF9). DEF1's move to the one formatter therefore cove
 | 6 | Two windows saving | A quiet merge by field: a save re-reads the document and applies only the fields it changed; the same field, the last save wins |
 | 7 | What Reset all resets | The settings only, with an Undo toast; my defaults keep their own delete in the list |
 | 8 | What moves in DEF0 | Only what the dialog holds today (`chartlab.settings`, `chartlab.theme`); the other preferences move with their section's round; the background image stays local (its size) |
+
+### Answers (2026-12-06, before DEF1)
+| # | Question | Answer |
+|---|---|---|
+| 1 | Where the number settings sit | A new section **Numbers** in the dialog, with its Reset section and preview |
+| 2 | The digits a kind may take | 0–2 for percent, money, ratio, number and bps (the 2-digit rule stays a cap); statistics and the ₪/$ rate 0–4 (default 3); a price by its tick |
+| 3 | The rounding modes offered | All five: half away from zero (`halfExpand`, the default), half to even, up (`ceil`), down (`floor`), toward zero (`trunc`) |
+| 4 | The thousands separator | A comma (default), a narrow no-break space, or none; the decimal mark is always "." |
+| 5 | A negative number | −1.23 (default), (1.23), or red only; red only drops the sign only where the value is coloured (a gain or loss with colour on) and shows −1.23 everywhere else |
+| 6 | "+" on a positive change | A setting, on by default (today); it touches only the values that are signed today |
+| 7 | Large numbers | In full (default) or compact from a threshold: 10K, 100K, 1M or 1B; for money, number, quantity and count. Volume stays compact always; prices, percents and statistics always in full |
+| 8 | Zero | "0.00" with the kind's digits (default) or "0"; not "—", which already means a missing value |
+| 9 | Prices | A setting: by the symbol's tick (default), or a fixed 0–8 digits for every price, the chart's axis, crosshair and legend included |
+| 10 | The backend's text (`app/display.py`) | Follows the same settings: it reads the document (cached by revision, refreshed on `PUT`); text already stored stays as written; red only falls back to −1.23 there |
+| 11 | `quantity` and `volume` in the two formatters | As the frontend: `quantity` 2 decimals and `crypto=True` 4 significant digits (the agent's journal passes it, so its text does not move); the backend gains a compact `volume` matching `Intl`'s; one shared vectors file checks both |
+| 12 | The live preview | A table: a row per kind, the columns 2.345, −2.345, 1,234,567.891 and 0 |
+| 13 | When a change shows | At once: the app re-renders from its root and the chart re-applies its axis, crosshair and legend |
+| 14 | Green and red (asked during the questions) | A setting "Color gains and losses", on by default (today): a gain or loss (a change, a return, a P&L, where it is coloured today) takes the up/down colour; off, they keep the text colour. It never colours a number that is not a gain or a loss |
+| 15 | Crypto quantity and volume digits | Fixed (4 significant digits; up to 2 decimals compact); rounding and the separator still apply |
