@@ -47,13 +47,7 @@ export function DataSettings() {
         </dd>
         <dt>Second copy</dt>
         <dd>
-          {data.mirror === null ? (
-            <>
-              none (set <code>BACKUP_DIR</code> in <code>.env</code>)
-            </>
-          ) : (
-            <code>{data.mirror}</code>
-          )}
+          {data.mirror === null ? 'none (Second backup folder below)' : <code>{data.mirror}</code>}
         </dd>
       </dl>
       {(data.warning ?? failed) !== null && (

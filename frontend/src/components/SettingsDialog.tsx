@@ -22,9 +22,11 @@ import { GeneralSettings } from './GeneralSettings.tsx';
 import panel from './IndicatorSettingsPanel.module.css';
 import { ModalShell } from './ModalShell.tsx';
 import { MyDefaultsSettings } from './MyDefaultsSettings.tsx';
+import { MarketDataSettings } from './MarketDataSettings.tsx';
 import { NumbersSettings } from './NumbersSettings.tsx';
 import styles from './SettingsDialog.module.css';
 import { tabPanel } from './tabPanel.ts';
+import { StorageSettings } from './StorageSettings.tsx';
 import { Tabs } from './Tabs.tsx';
 import { usePresence } from './usePresence.ts';
 
@@ -36,6 +38,7 @@ const SECTIONS = [
   ['dates', 'Dates & time'],
   ['currency', 'Currency'],
   ['day-trading', 'Day trading'],
+  ['market-data', 'Market data'],
   ['my-defaults', 'My defaults'],
   ['storage', 'Storage'],
   ['about', 'About'],
@@ -113,6 +116,10 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Shekel sign', 'currency'],
   ['Dollar sign', 'currency'],
   ['Sign’s place', 'currency'],
+  ['Euro sign', 'currency'],
+  ['Pound sign', 'currency'],
+  ['Home currency', 'currency'],
+  ['Totals in both currencies', 'currency'],
   ['Interval confidence', 'day-trading'],
   ['Recent window', 'day-trading'],
   ['Near the break-even', 'day-trading'],
@@ -133,8 +140,30 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Entry window', 'day-trading'],
   ['Risk tab defaults', 'my-defaults'],
   ['Setup history defaults', 'my-defaults'],
+  ['Providers, in order', 'market-data'],
+  ['Offline', 'market-data'],
+  ['Watchlist prices every', 'market-data'],
+  ['Minute bars cached', 'market-data'],
+  ['Other bars cached', 'market-data'],
+  ['Bank of Israel series kept', 'market-data'],
+  ['Headlines every', 'market-data'],
+  ['Backfill from', 'market-data'],
+  ['Dollar rate source', 'market-data'],
   ['Backups', 'storage'],
   ['Back up now', 'storage'],
+  ['On disk', 'storage'],
+  ['Clear the bars cache', 'storage'],
+  ['Back app.db up', 'storage'],
+  ['Keep daily', 'storage'],
+  ['Keep weekly', 'storage'],
+  ['Keep monthly', 'storage'],
+  ['Back bars.db up', 'storage'],
+  ['Keep bars.db backups', 'storage'],
+  ['Second backup folder', 'storage'],
+  ['Memory a request may use', 'storage'],
+  ['Bars a strategy run reads', 'storage'],
+  ['This browser', 'storage'],
+  ['Forget local layout state', 'storage'],
   ['Chart library attribution', 'about'],
 ];
 
@@ -147,6 +176,8 @@ const RESETTABLE = [
   'dates',
   'currency',
   'day_trading',
+  'market_data',
+  'storage',
 ] as const;
 
 function download(settings: AppSettings) {
@@ -269,8 +300,13 @@ export function SettingsDialog() {
             <DayTradingSettings />
           ) : section === 'my-defaults' ? (
             <MyDefaultsSettings />
+          ) : section === 'market-data' ? (
+            <MarketDataSettings />
           ) : section === 'storage' ? (
-            <DataSettings />
+            <>
+              <DataSettings />
+              <StorageSettings />
+            </>
           ) : (
             <AboutSettings />
           )}

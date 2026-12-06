@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { PROVIDERS, type MarketData, type ProviderId } from '../store/dataSettings.ts';
 import { apiGet, apiPost, isRecord, type Schemas } from './client.ts';
 
 /**
@@ -43,3 +44,15 @@ export function useBarsCache(): { clear: () => Promise<Cleared>; undo: () => Pro
     });
   return { clear: () => run('/bars-cache/clear'), undo: () => run('/bars-cache/undo') };
 }
+
+export const known = (ids: readonly string[]): ProviderId[] =>
+  ids.flatMap((id) => PROVIDERS.filter((p) => p === id));
+
+/** The order that runs after the next start: Settings' own, or `.env`'s. */
+export const chainOf = (md: MarketData, status: SettingsStatus): ProviderId[] =>
+  md.providers ?? known(status.defaults.providers);
+
+/** Whether what Settings says waits for a restart (the providers and Offline only). */
+export const waitsForRestart = (md: MarketData, status: SettingsStatus): boolean =>
+  chainOf(md, status).join() !== status.started_providers.join() ||
+  (md.offline || status.offline_forced) !== status.offline;

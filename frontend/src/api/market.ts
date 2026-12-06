@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useChartStore } from '../store/chartStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { useWatchlistStore } from '../store/watchlistStore.ts';
 import { apiGet, fieldsOf, isRecord, type Schemas } from './client.ts';
 import { useLiveStore, withLivePrice } from './live.ts';
@@ -150,7 +151,6 @@ export function parseQuotes(body: unknown): Quote[] {
   });
 }
 
-const QUOTES_POLL_MS = 60_000;
 /** While a shown symbol's history is still downloading: its row fills within seconds. */
 const PENDING_POLL_MS = 3000;
 
@@ -162,9 +162,11 @@ export function useSymbols() {
   });
 }
 
-/** Quotes for `symbols`, read from the cache: a symbol with no history yet is `pending` while
- *  the backfill queue downloads it (E1), and the poll is quicker until none is. */
+/** Quotes for `symbols`, read from the cache, every Settings › Market data › Watchlist prices
+ *  every (a minute by default, DEF5): a symbol with no history yet is `pending` while the
+ *  backfill queue downloads it (E1), and the poll is quicker until none is. */
 function useQuotes(symbols: readonly string[]) {
+  const every = useSettingsStore((s) => s.marketData.quotes_s) * 1000;
   return useQuery({
     queryKey: ['quotes', symbols],
     queryFn: ({ signal }) =>
@@ -172,7 +174,7 @@ function useQuotes(symbols: readonly string[]) {
     enabled: symbols.length > 0,
     placeholderData: keepPreviousData,
     refetchInterval: (query) =>
-      query.state.data?.some((q) => q.pending) === true ? PENDING_POLL_MS : QUOTES_POLL_MS,
+      query.state.data?.some((q) => q.pending) === true ? PENDING_POLL_MS : every,
     staleTime: 30_000,
   });
 }

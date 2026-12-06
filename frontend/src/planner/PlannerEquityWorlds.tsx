@@ -24,6 +24,7 @@ import {
   type WorldsMethod,
   type WorldsMode,
 } from '../store/equityStore.ts';
+import { EQUITY_WORLDS_KEY } from '../store/browserStore.ts';
 import { toMarketRequest, usePlannerStore } from '../store/plannerStore.ts';
 import { worldsRequest } from './equityPlan.ts';
 import styles from './Planner.module.css';
@@ -44,7 +45,7 @@ const METHOD_NAMES: readonly (readonly [WorldsMethod, string])[] = [
 ];
 
 /** The last result and the request it answered, kept in the browser (the user's answer). */
-const SAVED = 'chartlab.equity-worlds';
+const SAVED = EQUITY_WORLDS_KEY;
 interface Shown {
   key: string;
   result: EquityWorlds;

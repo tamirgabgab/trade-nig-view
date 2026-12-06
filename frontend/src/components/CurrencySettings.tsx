@@ -1,8 +1,12 @@
 import { useSettingsStore } from '../store/settingsStore.ts';
 import {
   DOLLARS,
+  EUROS,
   format,
+  HOMES,
+  PENCE,
   PLACES,
+  POUNDS,
   SHEKELS,
   type CurrencySettings as Currency,
 } from './formatNumber.ts';
@@ -10,12 +14,28 @@ import panel from './IndicatorSettingsPanel.module.css';
 import { SettingChoice } from './SettingChoice.tsx';
 import styles from './SettingsDialog.module.css';
 
+const HOME_NAMES: Record<Currency['home'], string> = {
+  ILS: 'Shekels (as kept)',
+  USD: 'Dollars (shekel totals converted at the day’s rate)',
+};
+const PREVIEW = [
+  ['₪', 'Shekels'],
+  ['$', 'Dollars'],
+  ['€', 'Euros'],
+  ['£', 'Pounds'],
+  [PENCE, 'Pence (London)'],
+] as const;
+
+/** The preview's ₪ per $. */
+const SAMPLE_RATE = 3.7;
+
 const PLACE_NAMES: Record<Currency['place'], string> = {
   before: 'Before the number (₪1,234.00)',
   after: 'After the number (1,234.00 ₪)',
 };
 
-/** Settings › Currency (DEF2, ADR 0121): how the shekel and the dollar are written, and where. */
+/** Settings › Currency (DEF2, ADR 0121; DEF5, ADR 0128): how each currency is written and
+ *  where, and the home currency the plans' and accounts' shekel totals are shown in. */
 export function CurrencySettings() {
   const settings = useSettingsStore();
   const c = settings.currency;
@@ -28,13 +48,19 @@ export function CurrencySettings() {
       <table className={styles.numbers} aria-label="Currency preview">
         <caption className={panel.label}>Preview</caption>
         <tbody>
-          {(['₪', '$'] as const).map((sign) => (
+          {PREVIEW.map(([sign, name]) => (
             <tr key={sign}>
-              <th scope="row">{sign === '₪' ? 'Shekels' : 'Dollars'}</th>
+              <th scope="row">{name}</th>
               <td>{format(1234, 'money', { currency: sign })}</td>
               <td>{format(-1234, 'money', { currency: sign })}</td>
             </tr>
           ))}
+          <tr>
+            <th scope="row">A card’s total</th>
+            <td colSpan={2}>
+              {format(12345, 'money', { currency: '₪', rate: SAMPLE_RATE, brackets: true })}
+            </td>
+          </tr>
         </tbody>
       </table>
       <SettingChoice
@@ -56,6 +82,24 @@ export function CurrencySettings() {
         }}
       />
       <SettingChoice
+        id="currency-euro"
+        label="Euro sign"
+        value={c.euro}
+        all={EUROS}
+        onChange={(euro) => {
+          set({ euro });
+        }}
+      />
+      <SettingChoice
+        id="currency-pound"
+        label="Pound sign"
+        value={c.pound}
+        all={POUNDS}
+        onChange={(pound) => {
+          set({ pound });
+        }}
+      />
+      <SettingChoice
         id="currency-place"
         label="Sign’s place"
         value={c.place}
@@ -65,6 +109,26 @@ export function CurrencySettings() {
           set({ place });
         }}
       />
+      <SettingChoice
+        id="currency-home"
+        label="Home currency"
+        value={c.home}
+        all={HOMES}
+        names={HOME_NAMES}
+        onChange={(home) => {
+          set({ home });
+        }}
+      />
+      <label className={panel.check}>
+        <input
+          type="checkbox"
+          checked={c.brackets}
+          onChange={(event) => {
+            set({ brackets: event.target.checked });
+          }}
+        />
+        Totals in both currencies on the summary cards
+      </label>
     </>
   );
 }

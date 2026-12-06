@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { apiGet, fieldsOf, isRecord, type Schemas } from './client.ts';
 import { keepsPrevious } from './replayPlaceholder.ts';
 
@@ -104,16 +105,15 @@ export interface NewsQuery {
   extended: boolean;
 }
 
-/** The backend asks Alpaca for new headlines this often. */
-const NEWS_POLL_MS = 5 * 60_000;
-
-/** The chart's news; out of replay it follows the backend's five-minute poll. */
+/** The chart's news; out of replay it follows the backend's poll (Settings › Market data ›
+ *  Headlines every, five minutes by default, DEF5). */
 export function useNews(query: NewsQuery | null) {
+  const every = useSettingsStore((s) => s.marketData.news_min) * 60_000;
   return useQuery({
     queryKey: ['news', query],
     enabled: query !== null,
     staleTime: 60_000,
-    refetchInterval: query?.origin === null ? NEWS_POLL_MS : false,
+    refetchInterval: query?.origin === null ? every : false,
     placeholderData: (previous: News | undefined, previousQuery) =>
       query !== null &&
       keepsPrevious((previousQuery?.queryKey[1] ?? null) as NewsQuery | null, query)
