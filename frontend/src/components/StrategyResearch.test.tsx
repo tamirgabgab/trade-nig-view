@@ -53,6 +53,7 @@ const RESULT: ResearchResult = {
   interval: '1D',
   first: '2015-01-02',
   last: '2024-12-31',
+  history_limit: 250_000,
   bars: 2500,
   strategy: metrics(0.3),
   buy_and_hold: metrics(0.8),

@@ -263,7 +263,7 @@ async function save(keepalive = false): Promise<void> {
       ) {
         // A second backup folder the disk refuses (an Undo after it was unplugged): the saved one
         // stays, so it never holds up the other settings (DEF5).
-        keepSavedFolder(synced.storage.backup_dir);
+        keepSavedFolder(synced.storage.backup_dir ?? null);
         continue;
       }
       if (!(error instanceof ApiError && error.status === 409)) throw error;

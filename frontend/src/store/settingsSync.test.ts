@@ -217,7 +217,7 @@ describe('settings sync (DEF0)', () => {
     const saved: AppSettings = {
       ...doc,
       dates: { ...doc.dates, format: 'iso', week_start: 'monday', time_zone: 'UTC' },
-      currency: { shekel: 'NIS', dollar: 'USD', place: 'after' },
+      currency: { ...CURRENCY_DEFAULTS, shekel: 'NIS', dollar: 'USD', place: 'after' },
     };
     backend(1, saved);
     stop = startSettingsSync();
