@@ -69,15 +69,15 @@
 }
 
 .ok .dot {
-  background: var(--color-up);
+  background: var(--color-success);
 }
 
 .down .dot {
-  background: var(--color-down);
+  background: var(--color-error);
 }
 
 .down {
-  color: var(--color-down-text);
+  color: var(--color-error-text);
 }
 
 .ranges {

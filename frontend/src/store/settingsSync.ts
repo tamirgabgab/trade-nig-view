@@ -25,7 +25,20 @@ type Prefs = Omit<SettingsState, 'set'>;
 /** The document of these values (the stores' fields in the API's names). */
 export function documentOf(s: Prefs, theme: Theme, mine: MyDefaults): AppSettings {
   const { priceDigits, colorGains, ...numbers } = s.numbers;
+  const g = s.general;
   return {
+    general: {
+      start_view: g.startView,
+      start_tabs: g.startTabs,
+      agents_newest: g.agentsNewest,
+      restore_session: g.restoreSession,
+      start_symbol: g.startSymbol,
+      start_interval: g.startInterval,
+      confirm: g.confirm,
+      toast_seconds: g.toastSeconds,
+      sounds: g.sounds,
+      notify: g.notify,
+    },
     appearance: {
       theme,
       accent: s.accent,
@@ -36,6 +49,15 @@ export function documentOf(s: Prefs, theme: Theme, mine: MyDefaults): AppSetting
       heatmap: s.heatmap,
       image_dim: s.imageDim,
       image_blur: s.imageBlur,
+      density: s.density,
+      motion: s.motion,
+      pnl: s.pnl,
+      focus: s.focus,
+      font: s.font,
+      number_font: s.numberFont,
+      chart_text: s.chartText,
+      correlation: s.correlation,
+      tone: s.tone,
     },
     chart: {
       up_color: s.upColor,
@@ -71,6 +93,7 @@ export function setDocument(doc: AppSettings): void {
   const a = doc.appearance;
   const c = doc.chart;
   const n = doc.numbers;
+  const g = doc.general;
   useSettingsStore.getState().set(
     sanitizePersisted({
       timeZone: doc.dates.time_zone,
@@ -87,6 +110,27 @@ export function setDocument(doc: AppSettings): void {
       heatmap: a.heatmap,
       imageDim: a.image_dim,
       imageBlur: a.image_blur,
+      density: a.density,
+      motion: a.motion,
+      pnl: a.pnl,
+      focus: a.focus,
+      font: a.font,
+      numberFont: a.number_font,
+      chartText: a.chart_text,
+      correlation: a.correlation,
+      tone: a.tone,
+      general: {
+        startView: g.start_view,
+        startTabs: g.start_tabs,
+        agentsNewest: g.agents_newest,
+        restoreSession: g.restore_session,
+        startSymbol: g.start_symbol,
+        startInterval: g.start_interval,
+        confirm: g.confirm,
+        toastSeconds: g.toast_seconds,
+        sounds: g.sounds,
+        notify: g.notify,
+      },
       numbers: {
         ...n,
         priceDigits: n.price_digits,
@@ -269,14 +313,25 @@ export function importSettings(file: unknown): Promise<void> {
   return run;
 }
 
-/** A file exported before DEF2 keeps its time zone in `chart`: it moves to `dates`, as the
- *  backend's `settings_v1_to_v2` moves a saved document's. */
-function upgrade(doc: Record<string, unknown>): Record<string, unknown> {
-  const chart = doc['chart'];
-  if (typeof chart !== 'object' || chart === null || !('time_zone' in chart)) return doc;
-  const { time_zone, ...rest } = chart;
-  const dates = typeof doc['dates'] === 'object' && doc['dates'] !== null ? doc['dates'] : {};
-  return { ...doc, chart: rest, dates: { ...dates, time_zone } };
+/** A file exported before DEF2 keeps its time zone in `chart`: it moves to `dates`; one before
+ *  DEF3 has the heatmap on or off: on is "normal". As the backend's `settings_v1_to_v2` and
+ *  `settings_v2_to_v3` move a saved document. */
+export function upgrade(doc: Record<string, unknown>): Record<string, unknown> {
+  let out = doc;
+  const chart = out['chart'];
+  if (typeof chart === 'object' && chart !== null && 'time_zone' in chart) {
+    const { time_zone, ...rest } = chart;
+    const dates = typeof out['dates'] === 'object' && out['dates'] !== null ? out['dates'] : {};
+    out = { ...out, chart: rest, dates: { ...dates, time_zone } };
+  }
+  const look = out['appearance'];
+  if (typeof look === 'object' && look !== null && 'heatmap' in look) {
+    const { heatmap } = look;
+    if (typeof heatmap === 'boolean') {
+      out = { ...out, appearance: { ...look, heatmap: heatmap ? 'normal' : 'off' } };
+    }
+  }
+  return out;
 }
 
 async function importNow(file: unknown): Promise<void> {

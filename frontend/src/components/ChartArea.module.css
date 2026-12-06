@@ -84,8 +84,8 @@
 }
 
 .retry:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: calc(var(--focus-offset) + 1px);
 }
 
 /* Thin indeterminate progress bar along the top edge (loads longer than 150 ms). */
@@ -155,16 +155,14 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .progress::after {
-    width: 100%;
-    animation: none;
-    opacity: 0.6;
-  }
+:root[data-reduced] .progress::after {
+  width: 100%;
+  animation: none;
+  opacity: 0.6;
+}
 
-  .skeleton span {
-    animation: none;
-  }
+:root[data-reduced] .skeleton span {
+  animation: none;
 }
 
 /* "Scroll to the latest bar": bottom-right of the price pane, left of the price axis. */
@@ -186,10 +184,8 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .latest {
-    animation: none;
-  }
+:root[data-reduced] .latest {
+  animation: none;
 }
 
 /* First visit: how to add the first indicator (gone once one was ever added). */
@@ -230,8 +226,8 @@
 }
 
 .hintLink:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 1px;
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
 }
 
 /* A small chart's "N indicators" button, which opens the lines over the price (UX11). */

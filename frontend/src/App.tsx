@@ -34,6 +34,7 @@ import { Toast } from './components/Toast.tsx';
 import { TopToolbar } from './components/TopToolbar.tsx';
 import { useAppHotkeys } from './components/useAppHotkeys.ts';
 import { useMediaQuery } from './components/useMediaQuery.ts';
+import { useReducedMotion } from './components/useReducedMotion.ts';
 import { usePresence } from './components/usePresence.ts';
 import { useLivePrices } from './components/useLivePrices.ts';
 import { startRouter } from './routes.ts';
@@ -82,6 +83,18 @@ export function App() {
   // Settings › Numbers (DEF1): a change re-renders the app from here, so every number is
   // written again at once (`format` reads them); the chart reads its own (ChartArea).
   const colorGains = useSettingsStore((s) => s.numbers).colorGains;
+  // Settings › Appearance's interface (DEF3): each a `data-*` on the root that tokens.css reads.
+  const density = useSettingsStore((s) => s.density);
+  const pnl = useSettingsStore((s) => s.pnl);
+  const focus = useSettingsStore((s) => s.focus);
+  const font = useSettingsStore((s) => s.font);
+  const numberFont = useSettingsStore((s) => s.numberFont);
+  const tone = useSettingsStore((s) => s.tone);
+  // Blue/orange gains take the blue/orange correlation pair: it moves to purple/teal.
+  const correlation = useSettingsStore((s) =>
+    pnl === 'blue_orange' ? 'purple_teal' : s.correlation,
+  );
+  const reduced = useReducedMotion();
   // Settings › Dates & time and Currency (DEF2): the same, for every date, time and amount.
   useSettingsStore((s) => s.dates);
   useSettingsStore((s) => s.currency);
@@ -118,7 +131,22 @@ export function App() {
     root.dataset['accent'] = accent;
     root.style.setProperty('--text-scale', String(textScale));
     root.dataset['gains'] = colorGains ? 'on' : 'off';
-  }, [theme, accent, textScale, colorGains]);
+    Object.assign(root.dataset, { density, pnl, focus, font, numberFont, tone, correlation });
+    root.toggleAttribute('data-reduced', reduced);
+  }, [
+    theme,
+    accent,
+    textScale,
+    colorGains,
+    density,
+    pnl,
+    focus,
+    font,
+    numberFont,
+    tone,
+    correlation,
+    reduced,
+  ]);
   useAppHotkeys();
   useAlertFirings();
   useAccountNotes();

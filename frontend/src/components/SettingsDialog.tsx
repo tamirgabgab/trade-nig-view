@@ -81,7 +81,7 @@ const INDEX: readonly (readonly [string, Section])[] = [
 const RESETTABLE = ['appearance', 'chart', 'numbers', 'dates', 'currency'] as const;
 
 function download(settings: AppSettings) {
-  const file = { app: 'ChartLab settings', schema_version: 2, settings };
+  const file = { app: 'ChartLab settings', schema_version: 3, settings };
   downloadBlob(
     new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }),
     'chartlab-settings.json',

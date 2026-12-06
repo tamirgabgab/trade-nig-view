@@ -25,6 +25,7 @@
   justify-content: flex-end;
   color: var(--color-text);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 /* A value wider than its field: its leading digits and an ellipsis, never a shorter number. */
@@ -74,5 +75,5 @@
 }
 
 .box > input[aria-invalid='true'] {
-  border-color: var(--color-down);
+  border-color: var(--color-error);
 }

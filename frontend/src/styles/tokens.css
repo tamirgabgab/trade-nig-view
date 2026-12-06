@@ -31,8 +31,13 @@
   --color-down: #f23645;
   --color-up-text: #61beae;
   --color-down-text: #f8929b;
-  --color-danger: color-mix(in srgb, var(--color-down) 80%, #000000);
-  --color-danger-hover: color-mix(in srgb, var(--color-down) 70%, #000000);
+  /* Errors and statuses (DEF3): pinned, so a P&L pair (Appearance › Gain and loss colors) never
+     turns an error green or a healthy status red. */
+  --color-error: #f23645;
+  --color-error-text: #f8929b;
+  --color-success: #089981;
+  --color-danger: color-mix(in srgb, var(--color-error) 80%, #000000);
+  --color-danger-hover: color-mix(in srgb, var(--color-error) 70%, #000000);
   --color-up-flash: rgb(8 153 129 / 32%);
   --color-down-flash: rgb(242 54 69 / 30%);
   --color-warning: #f7a600;
@@ -85,8 +90,11 @@
   --color-tooltip-bg: #e9e9ea;
   --color-tooltip-text: #0f0f0f;
 
-  --font-sans:
+  /* Today's stack; Appearance › Font puts an installed font in front of it (DEF3), so a font
+     the machine lacks falls back here. */
+  --font-system:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Trebuchet MS', Roboto, Ubuntu, sans-serif;
+  --font-sans: var(--font-system);
   --font-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
   /* Type roles (UX10, ADR 0112). Text size (Settings → Appearance) scales them all; set on <html>
      as --text-scale. Nothing is smaller than the caption; the weights are 400, 500 and 600. */
@@ -119,6 +127,13 @@
   --size-widgetbar: 46px;
   --size-sidebar: 320px;
   --size-icon-button: 32px;
+  /* Density (DEF3): a form control's height and the extra block padding of a row (table, list,
+     menu); Comfortable raises both. */
+  --size-control: 28px;
+  --density-pad: 0px;
+  /* The focus ring (DEF3): Thin (today) or Bold. */
+  --focus-width: 2px;
+  --focus-offset: 1px;
 
   --duration-fast: 120ms;
   --duration-base: 200ms;
@@ -152,6 +167,7 @@
   --color-accent-text: color-mix(in srgb, var(--color-accent) 70%, #000000);
   --color-up-text: #056555;
   --color-down-text: #a92630;
+  --color-error-text: #a92630;
 
   --color-chart-grid: #f0f3fa;
   --color-chart-crosshair: #9598a1;
@@ -274,12 +290,10 @@
   --color-accent-text: color-mix(in srgb, var(--color-accent) 50%, #000000);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --duration-fast: 0ms;
-    --duration-base: 0ms;
-    --duration-exit: 0ms;
-  }
+:root[data-reduced] {
+  --duration-fast: 0ms;
+  --duration-base: 0ms;
+  --duration-exit: 0ms;
 }
 
 /* A gain or a loss (DEF1, ADR 0120): the up/down text colours, or the text colour when
@@ -292,4 +306,89 @@
 :root[data-gains='off'] {
   --color-gain-text: var(--color-text);
   --color-loss-text: var(--color-text);
+}
+
+/* Settings › Appearance (DEF3, ADR 0122). App sets each on the root as a data-* attribute. */
+
+/* The gain/loss pairs: every up/down colour moves together (candles, tables, KPIs, the
+   watchlist and its heatmap, Markets, the legend, the Market pulse). The -text shades keep
+   4.5:1 on every surface (styles/tokens.test.ts). */
+[data-pnl='reverse'] {
+  --color-up: #f23645;
+  --color-down: #089981;
+  --color-up-text: #f8929b;
+  --color-down-text: #61beae;
+  --color-up-flash: rgb(242 54 69 / 30%);
+  --color-down-flash: rgb(8 153 129 / 32%);
+}
+
+[data-pnl='blue_orange'] {
+  --color-up: #2f6fe4;
+  --color-down: #e0700f;
+  --color-up-text: #8fb2f5;
+  --color-down-text: #f5a35c;
+  --color-up-flash: rgb(47 111 228 / 32%);
+  --color-down-flash: rgb(224 112 15 / 30%);
+}
+
+[data-theme='light'][data-pnl='reverse'],
+[data-theme='paper'][data-pnl='reverse'] {
+  --color-up-text: #a92630;
+  --color-down-text: #056555;
+}
+
+[data-theme='light'][data-pnl='blue_orange'],
+[data-theme='paper'][data-pnl='blue_orange'] {
+  --color-up-text: #1b56c0;
+  --color-down-text: #8a4105;
+}
+
+/* Correlation's other pair (App picks it by itself under the blue/orange gain/loss pair). */
+[data-correlation='purple_teal'] {
+  --color-corr-pos: #b44fd6;
+  --color-corr-neg: #12a19a;
+}
+
+:root[data-focus='bold'] {
+  --focus-width: 3px;
+  --focus-offset: 2px;
+}
+
+:root[data-density='comfortable'] {
+  --size-control: 32px;
+  --density-pad: 2px;
+}
+
+/* Fonts: installed only, in front of today's stack. --font-numbers is unset by default, so the
+   numbers inherit the text's font (font-family: var(--font-numbers) falls back to inherit). */
+:root[data-font='segoe'] {
+  --font-sans: 'Segoe UI', var(--font-system);
+}
+
+:root[data-font='calibri'] {
+  --font-sans: Calibri, var(--font-system);
+}
+
+:root[data-font='arial'] {
+  --font-sans: Arial, var(--font-system);
+}
+
+:root[data-font='verdana'] {
+  --font-sans: Verdana, var(--font-system);
+}
+
+:root[data-font='tahoma'] {
+  --font-sans: Tahoma, var(--font-system);
+}
+
+:root[data-number-font='mono'] {
+  --font-numbers: var(--font-mono);
+}
+
+:root[data-number-font='consolas'] {
+  --font-numbers: Consolas, var(--font-mono);
+}
+
+:root[data-number-font='cascadia'] {
+  --font-numbers: 'Cascadia Mono', var(--font-mono);
 }

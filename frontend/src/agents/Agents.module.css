@@ -69,6 +69,7 @@
 .ev {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 /* A reconciliation cell to look at. */
@@ -141,6 +142,7 @@
   gap: 2px var(--space-3);
   margin: 0;
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 .list dt {
@@ -175,8 +177,8 @@
 }
 
 .item:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 1px;
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
 }
 
 .noEdge {
@@ -233,6 +235,7 @@
   border-collapse: collapse;
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 .table th,
@@ -316,6 +319,7 @@
   padding: 0;
   list-style: none;
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 /* The Reconciliation tab (AG3): the costs card above the tables. */
@@ -331,6 +335,7 @@
   border-radius: var(--radius-sm);
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 .costs h3 {

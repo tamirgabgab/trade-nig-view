@@ -69,9 +69,7 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .toast,
-  .timer {
-    animation: none;
-  }
+:root[data-reduced] .toast,
+:root[data-reduced] .timer {
+  animation: none;
 }

@@ -45,10 +45,8 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .floating {
-    animation: none;
-  }
+:root[data-reduced] .floating {
+  animation: none;
 }
 
 .panelHeader {
@@ -67,6 +65,7 @@
   border-collapse: collapse;
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 .scroll {
@@ -120,8 +119,8 @@
 }
 
 .row:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: -2px;
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: calc(-1 * var(--focus-width));
 }
 
 .active td,
@@ -230,4 +229,10 @@
 .sparkCell {
   width: 36px;
   padding-right: 0;
+}
+
+/* Appearance › Gain and loss text = Bold (DEF3): weight 600, the same colour. */
+:root[data-tone='bold'] .up,
+:root[data-tone='bold'] .down {
+  font-weight: 600;
 }

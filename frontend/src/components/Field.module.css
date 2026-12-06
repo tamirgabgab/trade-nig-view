@@ -22,7 +22,7 @@
 .error {
   display: block;
   max-width: 100%;
-  color: var(--color-down-text);
+  color: var(--color-error-text);
   font-size: var(--text-small);
   white-space: normal;
 }

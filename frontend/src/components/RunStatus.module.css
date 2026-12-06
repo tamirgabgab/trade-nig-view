@@ -11,6 +11,7 @@
   color: var(--color-text);
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
   white-space: nowrap;
   background: var(--color-field);
   cursor: pointer;
@@ -35,8 +36,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .spinner {
-    animation: none;
-  }
+:root[data-reduced] .spinner {
+  animation: none;
 }

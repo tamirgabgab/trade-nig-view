@@ -50,8 +50,8 @@ div.dialog {
 }
 
 .section:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: -2px;
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: calc(-1 * var(--focus-width));
 }
 
 /* A phone: the sections in a row above. */
@@ -131,8 +131,8 @@ div.dialog {
 }
 
 .swatch:has(input:focus-visible) {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 1px;
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
 }
 
 .swatch input {
@@ -215,6 +215,7 @@ div.dialog {
 .range span {
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
   text-align: right;
 }
 
@@ -317,6 +318,7 @@ div.dialog {
   margin-bottom: var(--space-3);
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 .numbers caption {

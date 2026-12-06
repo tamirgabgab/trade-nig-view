@@ -59,6 +59,7 @@ div.dialog {
   color: var(--color-text-muted);
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 /* The list's rows: the star, the name over its one-line description, the tag. */
@@ -165,10 +166,8 @@ li.option {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .previewLoading > span[aria-hidden] {
-    animation: none;
-  }
+:root[data-reduced] .previewLoading > span[aria-hidden] {
+  animation: none;
 }
 
 .inputs {
@@ -193,6 +192,7 @@ li.option {
   margin: 0;
   color: var(--color-text-strong);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 .actions {

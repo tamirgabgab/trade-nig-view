@@ -52,7 +52,7 @@
 
 .error {
   margin: var(--space-1) 0;
-  color: var(--color-down-text);
+  color: var(--color-error-text);
   overflow-wrap: anywhere;
 }
 

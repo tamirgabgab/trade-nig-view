@@ -1,6 +1,7 @@
 .panel {
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 .empty,
@@ -42,7 +43,7 @@
 }
 
 .stale {
-  color: var(--color-warning, var(--color-down));
+  color: var(--color-warning);
 }
 
 .compare {
@@ -113,7 +114,7 @@
 }
 
 .off {
-  color: var(--color-warning, var(--color-down));
+  color: var(--color-warning);
 }
 
 /* A symbol in a table of every symbol (E1): a click charts it. */
@@ -132,8 +133,8 @@
 }
 
 .symbol:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 1px;
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
 }
 
 /* The last error of a symbol: a row of its own under it, across the table. */

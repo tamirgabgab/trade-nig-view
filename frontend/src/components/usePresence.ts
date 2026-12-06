@@ -3,10 +3,11 @@ import { useEffect, useState } from 'react';
 /** Exit animations last this long; keep in sync with `--duration-exit` in tokens.css. */
 export const EXIT_MS = 150;
 
-/** 0 when motion is reduced, and in jsdom (no matchMedia), so unit tests see an instant close. */
+/** 0 when motion is reduced (`data-reduced` on the root, set by App), and in jsdom (no
+ *  matchMedia), so unit tests see an instant close. */
 function exitMs(): number {
   if (typeof window.matchMedia !== 'function') return 0;
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : EXIT_MS;
+  return document.documentElement.hasAttribute('data-reduced') ? 0 : EXIT_MS;
 }
 
 export type OverlayAttrs = Presence<unknown>['attrs'];

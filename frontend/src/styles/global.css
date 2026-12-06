@@ -29,8 +29,8 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 1px;
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
 }
 
 /* Form controls (G0): the native select, text, number, date and time inputs and the text area, styled
@@ -41,7 +41,7 @@ button {
   textarea,
   input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'])
 ) {
-  height: 28px;
+  height: var(--size-control);
   padding: 0 var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
@@ -70,7 +70,7 @@ button {
 }
 
 :where(select, textarea, input)[aria-invalid='true'] {
-  border-color: var(--color-down);
+  border-color: var(--color-error);
 }
 
 :where(input, textarea)::placeholder {
@@ -165,10 +165,8 @@ kbd {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  [data-flash] {
-    animation: none;
-  }
+:root[data-reduced] [data-flash] {
+  animation: none;
 }
 
 /* A gain or a loss in a table cell (UX4): `data-dir={direction(x)}` colours it; its sign says it too. */
@@ -188,4 +186,21 @@ thead th {
   top: 0;
   z-index: 1;
   background: var(--table-head-bg, var(--color-bg));
+}
+
+/* Appearance › Gain and loss text = Bold (DEF3): weight 600, the same colour. */
+:root[data-tone='bold'] td[data-dir='up'],
+:root[data-tone='bold'] td[data-dir='down'] {
+  font-weight: 600;
+}
+
+/* A number field writes its digits in the numbers' font (Appearance › Numbers font, DEF3). */
+input:is([type='number'], [inputmode='decimal'], [inputmode='numeric']) {
+  font-family: var(--font-numbers);
+}
+
+/* Density = Comfortable (DEF3): every table row 4 px taller, its padding kept (the line box
+   grows; set only here, so Compact keeps the inherited unitless line height). */
+:root[data-density='comfortable'] tbody {
+  line-height: calc(1.4em + 2 * var(--density-pad));
 }

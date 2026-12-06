@@ -8,6 +8,7 @@
   gap: 2px;
   font-size: var(--text-body);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
   pointer-events: none;
 }
 
@@ -76,4 +77,10 @@
 /* Its tooltip names the symbol in full. */
 .compact .title {
   pointer-events: auto;
+}
+
+/* Appearance › Gain and loss text = Bold (DEF3): weight 600, the same colour. */
+:root[data-tone='bold'] .up,
+:root[data-tone='bold'] .down {
+  font-weight: 600;
 }

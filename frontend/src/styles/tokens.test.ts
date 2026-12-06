@@ -18,11 +18,18 @@ const blocks = [
   decls: [...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(([, k = '', v = '']) => [k, v] as const),
 }));
 
-function tokens(theme: string, accent: string): Map<string, string> {
-  const attrs: Record<string, string> = { theme, accent };
+function tokens(
+  theme: string,
+  accent: string,
+  more: Record<string, string> = {},
+): Map<string, string> {
+  const attrs: Record<string, string> = { theme, accent, ...more };
+  // `[data-x='y']` needs that value, a bare `[data-x]` (e.g. data-reduced) any value.
   const matches = (sel: string): boolean =>
     sel === ':root' ||
-    [...sel.matchAll(/\[data-(\w+)='(\w+)'\]/g)].every(([, k = '', v]) => attrs[k] === v);
+    [...sel.matchAll(/\[data-([\w-]+)(?:='([\w-]+)')?\]/g)].every(([, k = '', v]) =>
+      v === undefined ? k in attrs : attrs[k] === v,
+    );
   const out = new Map<string, string>();
   for (const b of blocks)
     if (b.selectors.some(matches)) for (const [k, v] of b.decls) out.set(k, v);
@@ -177,4 +184,57 @@ describe.each(THEMES.flatMap((t) => ACCENTS.map((a) => [t, a])))('%s theme, %s a
     for (const bg of ['--color-danger', '--color-danger-hover'])
       expect(contrast(c('--color-on-danger'), c(bg)), bg).toBeGreaterThanOrEqual(4.5);
   });
+});
+
+// DEF3 (ADR 0122): the other gain/loss pairs, and the correlation pair they bring, in every theme.
+const PNL_PAIRS = ['reverse', 'blue_orange'];
+
+describe.each(THEMES.flatMap((t) => PNL_PAIRS.map((p) => [t, p])))('%s theme, %s gains', (t, p) => {
+  // App moves correlation to purple/teal under blue/orange gains.
+  const vars = tokens(t, 'blue', {
+    pnl: p,
+    correlation: p === 'blue_orange' ? 'purple_teal' : 'blue_orange',
+  });
+  const c = (name: string) => color(`var(${name})`, vars);
+
+  it('the gain and loss text keeps 4.5:1 on every surface and on a selected row', () => {
+    const grounds = [
+      ...SURFACES.map((s) => [s, c(s)] as const),
+      ...PANELS.map((s) => [`accent-soft on ${s}`, over(c('--color-accent-soft'), c(s))] as const),
+    ];
+    for (const text of ['--color-up-text', '--color-down-text'])
+      for (const [name, ground] of grounds)
+        expect(contrast(c(text), ground), `${text} on ${name}`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('text keeps 4.5:1 on a diverging cell and on a Strong heatmap tile (60%)', () => {
+    for (const hue of ['--color-up', '--color-down', '--color-corr-pos', '--color-corr-neg']) {
+      const cell = color(`color-mix(in srgb, var(${hue}) 45%, var(--color-bg))`, vars);
+      for (const text of ['--color-text', '--color-text-strong'])
+        expect(contrast(c(text), cell), `${text} on ${hue} 45%`).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const hue of ['--color-up', '--color-down']) {
+      const tile = color(`color-mix(in srgb, var(${hue}) 60%, var(--color-surface))`, vars);
+      expect(contrast(c('--color-text-strong'), tile), `tile ${hue}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('gains and losses stay apart from each other and from the correlation pair, red-green too', () => {
+    const [up, down] = [c('--color-up'), c('--color-down')];
+    expect(Math.min(deltaE(up, down, 'protan'), deltaE(up, down, 'deutan'))).toBeGreaterThan(8);
+    if (p === 'blue_orange')
+      for (const corr of ['--color-corr-pos', '--color-corr-neg'])
+        for (const hue of [up, down]) expect(deltaE(c(corr), hue), corr).toBeGreaterThanOrEqual(15);
+  });
+});
+
+it('the default heatmap tile (40%) keeps the text readable in every theme', () => {
+  for (const t of THEMES) {
+    const vars = tokens(t, 'blue');
+    for (const hue of ['--color-up', '--color-down']) {
+      const tile = color(`color-mix(in srgb, var(${hue}) 40%, var(--color-surface))`, vars);
+      const text = color('var(--color-text-strong)', vars);
+      expect(contrast(text, tile), `${t} ${hue}`).toBeGreaterThanOrEqual(4.5);
+    }
+  }
 });

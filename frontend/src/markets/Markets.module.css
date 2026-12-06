@@ -5,6 +5,7 @@
   overflow: auto;
   padding: var(--space-3) var(--space-4) var(--space-4);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 /* The index tiles: one row at 1280 px, wrapping below; they share the row (UX5: no empty tracks). */
@@ -102,8 +103,8 @@
 .tileMain:focus-visible,
 .proxy:focus-visible,
 .symbol:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: -2px;
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: calc(-1 * var(--focus-width));
 }
 
 .up {
@@ -282,6 +283,7 @@
 .macroRead {
   color: var(--color-text-strong);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
   font-weight: 600;
 }
 
@@ -308,8 +310,15 @@
   fill: var(--color-text-muted);
   font-size: var(--text-caption);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
 }
 
 .macroDot {
   fill: var(--color-series-1);
+}
+
+/* Appearance › Gain and loss text = Bold (DEF3): weight 600, the same colour. */
+:root[data-tone='bold'] .up,
+:root[data-tone='bold'] .down {
+  font-weight: 600;
 }

@@ -28,10 +28,8 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .drawer {
-    animation: none;
-  }
+:root[data-reduced] .drawer {
+  animation: none;
 }
 
 .header {
@@ -90,8 +88,8 @@
 }
 
 .tab:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: -2px;
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: calc(-1 * var(--focus-width));
 }
 
 .body {

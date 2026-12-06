@@ -85,8 +85,8 @@
 .plot:focus-visible,
 .heat canvas:focus-visible,
 .figure rect:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: calc(var(--focus-offset) + 1px);
 }
 
 .heat {
@@ -158,8 +158,8 @@
 }
 
 .case:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 1px;
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
 }
 
 .caption {

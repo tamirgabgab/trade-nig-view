@@ -5,15 +5,27 @@ import {
   ACCENTS,
   BACKDROPS,
   BLUR_MAX,
+  CHART_TEXT_RANGE,
+  CORRELATIONS,
+  DENSITIES,
   DIM_RANGE,
+  FOCUS_RINGS,
+  FONTS,
+  HEATMAPS,
+  MOTIONS,
+  NUMBER_FONTS,
+  PNL_PAIRS,
   TEXT_SCALES,
+  TONES,
   useSettingsStore,
   type Backdrop,
+  type InterfaceLook,
 } from '../store/settingsStore.ts';
 import { THEME_NAMES, THEMES, useThemeStore } from '../store/themeStore.ts';
 import panel from './IndicatorSettingsPanel.module.css';
 import styles from './SettingsDialog.module.css';
 import { Button } from './Button.tsx';
+import { SettingChoice } from './SettingChoice.tsx';
 
 const BACKDROP_NAMES: Record<Backdrop, string> = {
   solid: 'Solid',
@@ -26,10 +38,55 @@ const BACKDROP_NAMES: Record<Backdrop, string> = {
   aurora: 'Aurora (animated)',
 };
 
+type Names<K extends keyof InterfaceLook> = Record<InterfaceLook[K] & string, string>;
+const DENSITY_NAMES: Names<'density'> = { compact: 'Compact', comfortable: 'Comfortable' };
+const MOTION_NAMES: Names<'motion'> = {
+  system: 'Follow the system',
+  reduced: 'Reduced',
+  full: 'Full',
+};
+const PNL_NAMES: Names<'pnl'> = {
+  green_red: 'Green up, red down',
+  reverse: 'Red up, green down',
+  blue_orange: 'Blue up, orange down',
+};
+const TONE_NAMES: Names<'tone'> = { normal: 'Normal', bold: 'Bold' };
+const CORRELATION_NAMES: Names<'correlation'> = {
+  blue_orange: 'Blue and orange',
+  purple_teal: 'Purple and teal',
+};
+const FOCUS_NAMES: Names<'focus'> = { thin: 'Thin', bold: 'Bold' };
+const FONT_NAMES: Names<'font'> = {
+  system: 'System',
+  segoe: 'Segoe UI',
+  calibri: 'Calibri',
+  arial: 'Arial',
+  verdana: 'Verdana',
+  tahoma: 'Tahoma',
+};
+const NUMBER_FONT_NAMES: Names<'numberFont'> = {
+  text: 'Same as the text',
+  mono: 'Monospace',
+  consolas: 'Consolas',
+  cascadia: 'Cascadia Mono',
+};
+const HEATMAP_NAMES = { off: 'Off', subtle: 'Subtle', normal: 'Normal', strong: 'Strong' };
+/** Chart text: 'follow' (Text size) or a size in px. */
+const CHART_TEXTS = [
+  'follow',
+  ...Array.from({ length: CHART_TEXT_RANGE[1] - CHART_TEXT_RANGE[0] + 1 }, (_, i) =>
+    String(CHART_TEXT_RANGE[0] + i),
+  ),
+];
+const CHART_TEXT_NAMES = Object.fromEntries(
+  CHART_TEXTS.map((t) => [t, t === 'follow' ? 'Follow text size' : `${t} px`]),
+);
+
 /**
  * Settings → Appearance: the theme preset, the accent, the text size, what is drawn behind the
  * chart (with the user's image, dimmed and blurred), the watermark, the Market pulse and the
- * watchlist heatmap. Every change applies at once.
+ * watchlist heatmap; and the interface (DEF3): density, motion, the gain and loss colours, the
+ * focus ring, the fonts and the chart's text. Every change applies at once.
  */
 export function AppearanceSettings() {
   const theme = useThemeStore((s) => s.theme);
@@ -106,6 +163,101 @@ export function AppearanceSettings() {
           ))}
         </select>
       </div>
+      <SettingChoice
+        id="settings-chart-text"
+        label="Chart text"
+        value={settings.chartText === null ? 'follow' : String(settings.chartText)}
+        all={CHART_TEXTS}
+        names={CHART_TEXT_NAMES}
+        onChange={(t) => {
+          settings.set({ chartText: t === 'follow' ? null : Number(t) });
+        }}
+      />
+      <SettingChoice
+        id="settings-font"
+        label="Font"
+        value={settings.font}
+        all={FONTS}
+        names={FONT_NAMES}
+        onChange={(font) => {
+          settings.set({ font });
+        }}
+      />
+      <SettingChoice
+        id="settings-number-font"
+        label="Numbers font"
+        value={settings.numberFont}
+        all={NUMBER_FONTS}
+        names={NUMBER_FONT_NAMES}
+        onChange={(numberFont) => {
+          settings.set({ numberFont });
+        }}
+      />
+      <SettingChoice
+        id="settings-density"
+        label="Density"
+        value={settings.density}
+        all={DENSITIES}
+        names={DENSITY_NAMES}
+        onChange={(density) => {
+          settings.set({ density });
+        }}
+      />
+      <SettingChoice
+        id="settings-motion"
+        label="Motion"
+        value={settings.motion}
+        all={MOTIONS}
+        names={MOTION_NAMES}
+        onChange={(motion) => {
+          settings.set({ motion });
+        }}
+      />
+      <SettingChoice
+        id="settings-focus"
+        label="Focus ring"
+        value={settings.focus}
+        all={FOCUS_RINGS}
+        names={FOCUS_NAMES}
+        onChange={(focus) => {
+          settings.set({ focus });
+        }}
+      />
+      <SettingChoice
+        id="settings-pnl"
+        label="Gain and loss colors"
+        value={settings.pnl}
+        all={PNL_PAIRS}
+        names={PNL_NAMES}
+        onChange={(pnl) => {
+          settings.set({ pnl });
+        }}
+      />
+      <SettingChoice
+        id="settings-tone"
+        label="Gain and loss text"
+        value={settings.tone}
+        all={TONES}
+        names={TONE_NAMES}
+        onChange={(tone) => {
+          settings.set({ tone });
+        }}
+      />
+      <SettingChoice
+        id="settings-correlation"
+        label="Correlation colors"
+        value={settings.correlation}
+        all={CORRELATIONS}
+        names={CORRELATION_NAMES}
+        onChange={(correlation) => {
+          settings.set({ correlation });
+        }}
+      />
+      {settings.pnl === 'blue_orange' && (
+        <p className={styles.hint}>
+          Purple and teal while gains and losses are blue and orange, so the two never mix.
+        </p>
+      )}
       <div className={`${panel.field} ${styles.wide}`}>
         <label htmlFor="settings-backdrop" className={panel.label}>
           Chart background
@@ -223,16 +375,16 @@ export function AppearanceSettings() {
         />
         Market pulse (tint by the latest change)
       </label>
-      <label className={panel.check}>
-        <input
-          type="checkbox"
-          checked={settings.heatmap}
-          onChange={(event) => {
-            settings.set({ heatmap: event.target.checked });
-          }}
-        />
-        Watchlist heatmap
-      </label>
+      <SettingChoice
+        id="settings-heatmap"
+        label="Watchlist heatmap"
+        value={settings.heatmap}
+        all={HEATMAPS}
+        names={HEATMAP_NAMES}
+        onChange={(heatmap) => {
+          settings.set({ heatmap });
+        }}
+      />
     </>
   );
 }

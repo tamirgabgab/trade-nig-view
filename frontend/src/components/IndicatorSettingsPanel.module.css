@@ -103,7 +103,7 @@
 .error {
   grid-column: 1 / -1;
   margin: 0;
-  color: var(--color-down-text);
+  color: var(--color-error-text);
   font-size: var(--text-small);
 }
 
@@ -165,14 +165,12 @@
 .iconButton:focus-visible,
 .color:focus-visible,
 .secondary:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 1px;
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .panel {
-    animation: none;
-  }
+:root[data-reduced] .panel {
+  animation: none;
 }
 
 .panel[data-closing] {

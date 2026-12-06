@@ -26,10 +26,8 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .bar {
-    animation: none;
-  }
+:root[data-reduced] .bar {
+  animation: none;
 }
 
 .hint,
@@ -38,6 +36,7 @@
   color: var(--color-text);
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
   white-space: nowrap;
 }
 
@@ -78,6 +77,6 @@
 }
 
 .error {
-  color: var(--color-down-text);
+  color: var(--color-error-text);
   font-size: var(--text-small);
 }
