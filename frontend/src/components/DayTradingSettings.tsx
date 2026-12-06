@@ -18,249 +18,223 @@ export function DayTradingSettings() {
   const edit = (change: Partial<SetupKnobs>) => {
     set({ setupHistory: { ...knobs, ...change } });
   };
-  return (
-    <>
-      <SetupHistoryKnobs knobs={knobs} edit={edit} />
-      <SessionClockKnobs />
-      <ExitKnobsGroup />
-    </>
-  );
-}
-
-function SetupHistoryKnobs({
-  knobs,
-  edit,
-}: {
-  knobs: SetupKnobs;
-  edit: (change: Partial<SetupKnobs>) => void;
-}) {
-  return (
-    <fieldset className={styles.group}>
-      <legend className={panel.label}>Setup history</legend>
-      <NumberField
-        label="Interval confidence %"
-        text="Interval confidence"
-        unit="%"
-        value={knobs.confidence * 100}
-        min={80}
-        max={99.9999}
-        step={0.5}
-        inline
-        onCommit={(v) => {
-          edit({ confidence: v / 100 });
-        }}
-      />
-      <NumberField
-        label="Recent window, intraday (days)"
-        kind="count"
-        value={knobs.recent_days_intraday}
-        min={5}
-        max={3650}
-        step={5}
-        inline
-        onCommit={(v) => {
-          edit({ recent_days_intraday: Math.round(v) });
-        }}
-      />
-      <NumberField
-        label="Recent window, daily (days)"
-        kind="count"
-        value={knobs.recent_days_daily}
-        min={30}
-        max={7300}
-        step={30}
-        inline
-        onCommit={(v) => {
-          edit({ recent_days_daily: Math.round(v) });
-        }}
-      />
-      <NumberField
-        label="Near the break-even (points)"
-        value={knobs.near_points}
-        min={0}
-        max={Math.min(50, knobs.far_points - 0.5)}
-        step={1}
-        inline
-        onCommit={(v) => {
-          edit({ near_points: v });
-        }}
-      />
-      <NumberField
-        label="Well above or below (points)"
-        value={knobs.far_points}
-        min={knobs.near_points + 0.5}
-        max={100}
-        step={1}
-        inline
-        onCommit={(v) => {
-          edit({ far_points: v });
-        }}
-      />
-      <NumberField
-        label="Firings a cell needs"
-        kind="count"
-        value={knobs.min_cell}
-        min={1}
-        max={1000}
-        step={5}
-        inline
-        onCommit={(v) => {
-          edit({ min_cell: Math.round(v) });
-        }}
-      />
-      <NumberField
-        label="Warn when neither exceeds %"
-        text="Warn when neither exceeds"
-        unit="%"
-        value={knobs.neither_warn * 100}
-        min={0}
-        max={100}
-        step={5}
-        inline
-        onCommit={(v) => {
-          edit({ neither_warn: v / 100 });
-        }}
-      />
-      <p className={styles.hint}>
-        The interval is widened by the number of configurations tried on the symbol (Šidák), so
-        trying many setups does not make one look better by chance.
-      </p>
-    </fieldset>
-  );
-}
-
-/** DT2: the same-time-of-day paths' window and each session's flat-by. */
-function SessionClockKnobs() {
   const clock = useSettingsStore((s) => s.sessionClock);
-  const set = useSettingsStore((s) => s.set);
-  const edit = (change: Partial<ClockKnobs>) => {
+  const exits = useSettingsStore((s) => s.exits);
+  const editClock = (change: Partial<ClockKnobs>) => {
     set({ sessionClock: { ...clock, ...change } });
+  };
+  const editExits = (change: Partial<ExitKnobs>) => {
+    set({ exits: { ...exits, ...change } });
   };
   const [typed, setTyped] = useState<string | null>(null);
   const time = typed ?? clock.flat_by_time;
   const bad = !HHMM.test(time);
   return (
-    <fieldset className={styles.group}>
-      <legend className={panel.label}>Session clock</legend>
-      <NumberField
-        label="Same time of day, ± bars"
-        kind="count"
-        value={clock.k}
-        min={0}
-        max={20}
-        step={1}
-        inline
-        onCommit={(v) => {
-          edit({ k: Math.round(v) });
-        }}
-      />
-      <div className={`${panel.field} ${styles.wide}`}>
-        <label htmlFor="settings-flat-by" className={panel.label}>
-          Flat by
-        </label>
-        <select
-          id="settings-flat-by"
-          className={panel.control}
-          value={clock.flat_by}
-          onChange={(event) => {
-            edit({ flat_by: event.target.value === 'time' ? 'time' : 'close' });
+    <>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>Setup history</legend>
+        <NumberField
+          label="Interval confidence %"
+          text="Interval confidence"
+          unit="%"
+          value={knobs.confidence * 100}
+          min={80}
+          max={99.9999}
+          step={0.5}
+          inline
+          onCommit={(v) => {
+            edit({ confidence: v / 100 });
           }}
-        >
-          <option value="close">The close (early closes too)</option>
-          <option value="time">My time</option>
-        </select>
-      </div>
-      {clock.flat_by === 'time' && (
+        />
+        <NumberField
+          label="Recent window, intraday (days)"
+          kind="count"
+          value={knobs.recent_days_intraday}
+          min={5}
+          max={3650}
+          step={5}
+          inline
+          onCommit={(v) => {
+            edit({ recent_days_intraday: Math.round(v) });
+          }}
+        />
+        <NumberField
+          label="Recent window, daily (days)"
+          kind="count"
+          value={knobs.recent_days_daily}
+          min={30}
+          max={7300}
+          step={30}
+          inline
+          onCommit={(v) => {
+            edit({ recent_days_daily: Math.round(v) });
+          }}
+        />
+        <NumberField
+          label="Near the break-even (points)"
+          value={knobs.near_points}
+          min={0}
+          max={Math.min(50, knobs.far_points - 0.5)}
+          step={1}
+          inline
+          onCommit={(v) => {
+            edit({ near_points: v });
+          }}
+        />
+        <NumberField
+          label="Well above or below (points)"
+          value={knobs.far_points}
+          min={knobs.near_points + 0.5}
+          max={100}
+          step={1}
+          inline
+          onCommit={(v) => {
+            edit({ far_points: v });
+          }}
+        />
+        <NumberField
+          label="Firings a cell needs"
+          kind="count"
+          value={knobs.min_cell}
+          min={1}
+          max={1000}
+          step={5}
+          inline
+          onCommit={(v) => {
+            edit({ min_cell: Math.round(v) });
+          }}
+        />
+        <NumberField
+          label="Warn when neither exceeds %"
+          text="Warn when neither exceeds"
+          unit="%"
+          value={knobs.neither_warn * 100}
+          min={0}
+          max={100}
+          step={5}
+          inline
+          onCommit={(v) => {
+            edit({ neither_warn: v / 100 });
+          }}
+        />
+        <p className={styles.hint}>
+          The interval is widened by the number of configurations tried on the symbol (Šidák), so
+          trying many setups does not make one look better by chance.
+        </p>
+      </fieldset>
+      {/* DT2: the same-time-of-day paths' window and each session's flat-by. */}
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>Session clock</legend>
+        <NumberField
+          label="Same time of day, ± bars"
+          kind="count"
+          value={clock.k}
+          min={0}
+          max={20}
+          step={1}
+          inline
+          onCommit={(v) => {
+            editClock({ k: Math.round(v) });
+          }}
+        />
         <div className={`${panel.field} ${styles.wide}`}>
-          <label htmlFor="settings-flat-by-time" className={panel.label}>
-            My flat-by time (exchange clock, HH:MM)
+          <label htmlFor="settings-flat-by" className={panel.label}>
+            Flat by
           </label>
-          <input
-            id="settings-flat-by-time"
+          <select
+            id="settings-flat-by"
             className={panel.control}
-            inputMode="numeric"
-            value={time}
-            aria-invalid={bad}
+            value={clock.flat_by}
             onChange={(event) => {
-              setTyped(event.target.value);
+              editClock({ flat_by: event.target.value === 'time' ? 'time' : 'close' });
             }}
-            onBlur={() => {
-              if (!bad) edit({ flat_by_time: time });
-              setTyped(null);
-            }}
-          />
+          >
+            <option value="close">The close (early closes too)</option>
+            <option value="time">My time</option>
+          </select>
         </div>
-      )}
-      <p className={styles.hint}>
-        The Trade plan’s Same time of day reads past paths that started within this many bars of the
-        entry’s place in its session, each closed at its session’s flat-by. My time is on the
-        exchange’s clock (New York; UTC for coins), and an early close comes first. The History tab
-        closes its firings there too.
-      </p>
-    </fieldset>
-  );
-}
-
-/** DT3: the target a stop rule offers and the checks of the exit rules. */
-function ExitKnobsGroup() {
-  const exits = useSettingsStore((s) => s.exits);
-  const set = useSettingsStore((s) => s.set);
-  const edit = (change: Partial<ExitKnobs>) => {
-    set({ exits: { ...exits, ...change } });
-  };
-  return (
-    <fieldset className={styles.group}>
-      <legend className={panel.label}>Exit rules</legend>
-      <NumberField
-        label="Target with a stop rule (R)"
-        value={exits.target_r}
-        above={0}
-        max={20}
-        step={0.5}
-        inline
-        onCommit={(v) => {
-          edit({ target_r: v });
-        }}
-      />
-      <NumberField
-        label="Stop beyond the winners' MAE, percentile"
-        kind="count"
-        value={exits.stop_mae_pct}
-        min={50}
-        max={99}
-        step={5}
-        inline
-        onCommit={(v) => {
-          edit({ stop_mae_pct: v });
-        }}
-      />
-      <NumberField
-        label="Target at the firings' MFE, percentile"
-        kind="count"
-        value={exits.target_mfe_pct}
-        min={5}
-        max={95}
-        step={5}
-        inline
-        onCommit={(v) => {
-          edit({ target_mfe_pct: v });
-        }}
-      />
-      <NumberField
-        label="Stop at least × the spread"
-        value={exits.spread_multiple}
-        min={0.5}
-        max={20}
-        step={0.5}
-        inline
-        onCommit={(v) => {
-          edit({ spread_multiple: v });
-        }}
-      />
-      <p className={styles.hint}>
-        A stop closer to the entry than this many spreads at that time of day is refused. The
-        percentiles read the History tab’s last Run: in-sample, on the history its verdict reads.
-      </p>
-    </fieldset>
+        {clock.flat_by === 'time' && (
+          <div className={`${panel.field} ${styles.wide}`}>
+            <label htmlFor="settings-flat-by-time" className={panel.label}>
+              My flat-by time (exchange clock, HH:MM)
+            </label>
+            <input
+              id="settings-flat-by-time"
+              className={panel.control}
+              inputMode="numeric"
+              value={time}
+              aria-invalid={bad}
+              onChange={(event) => {
+                setTyped(event.target.value);
+              }}
+              onBlur={() => {
+                if (!bad) editClock({ flat_by_time: time });
+                setTyped(null);
+              }}
+            />
+          </div>
+        )}
+        <p className={styles.hint}>
+          The Trade plan’s Same time of day reads past paths that started within this many bars of
+          the entry’s place in its session, each closed at its session’s flat-by. My time is on the
+          exchange’s clock (New York; UTC for coins), and an early close comes first. The History
+          tab closes its firings there too.
+        </p>
+      </fieldset>
+      {/* DT3: the target a stop rule offers and the checks of the exit rules. */}
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>Exit rules</legend>
+        <NumberField
+          label="Target with a stop rule (R)"
+          value={exits.target_r}
+          above={0}
+          max={20}
+          step={0.5}
+          inline
+          onCommit={(v) => {
+            editExits({ target_r: v });
+          }}
+        />
+        <NumberField
+          label="Stop beyond the winners' MAE, percentile"
+          kind="count"
+          value={exits.stop_mae_pct}
+          min={50}
+          max={99}
+          step={5}
+          inline
+          onCommit={(v) => {
+            editExits({ stop_mae_pct: v });
+          }}
+        />
+        <NumberField
+          label="Target at the firings' MFE, percentile"
+          kind="count"
+          value={exits.target_mfe_pct}
+          min={5}
+          max={95}
+          step={5}
+          inline
+          onCommit={(v) => {
+            editExits({ target_mfe_pct: v });
+          }}
+        />
+        <NumberField
+          label="Stop at least × the spread"
+          value={exits.spread_multiple}
+          min={0.5}
+          max={20}
+          step={0.5}
+          inline
+          onCommit={(v) => {
+            editExits({ spread_multiple: v });
+          }}
+        />
+        <p className={styles.hint}>
+          A stop closer to the entry than this many spreads at that time of day is refused. The
+          percentiles read the History tab’s last Run: in-sample, on the history its verdict reads.
+        </p>
+      </fieldset>
+    </>
   );
 }

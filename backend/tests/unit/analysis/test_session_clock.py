@@ -10,6 +10,7 @@ import pytest
 from app.analysis import exit_rules as er
 from app.analysis import session_clock as sc
 from app.models.bars import BarFrame
+from app.models.symbols import SymbolInfo, SymbolType
 
 # 2026-11-25 (a full day) and 2026-11-27 (the day after Thanksgiving, closing at 13:00 New York).
 OPENS = np.array([1_795_617_000, 1_795_789_800], dtype=np.int64)
@@ -133,3 +134,16 @@ def test_the_refusals() -> None:
         r.code for r in er.exits(er.Rule("range_mid"), daily, 101.5, 104.0, 100.0, "long").refusals
     ] == ["intraday_only"]
     assert all(r.fix for r in tight.refusals + late.refusals + no_atr.refusals)
+
+
+def test_only_the_nyse_and_a_coins_days_are_modelled() -> None:
+    def info(exchange: str, kind: SymbolType = "stock", start: str | None = None) -> SymbolInfo:
+        return SymbolInfo(
+            symbol="X", display="X", name="X", type=kind, group="G", exchange=exchange,
+            session_start=start,
+        )  # fmt: skip
+
+    assert sc.supported(info("NASDAQ"))
+    assert sc.supported(info("CRYPTO", "crypto"))
+    assert not sc.supported(info("TASE"))
+    assert not sc.supported(info("CME", "future", "18:00"))

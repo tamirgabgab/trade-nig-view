@@ -58,6 +58,12 @@ def _hours(always_open: bool, zone: str, mine: str | None) -> Hours:
     return opens, closes, flat_times(opens, closes, zone, mine)
 
 
+def supported(info: SymbolInfo) -> bool:
+    """Whether ``hours`` holds ``info``'s sessions: the NYSE's regular ones or a coin's UTC days
+    (futures, forex and Tel Aviv keep sessions of their own, which it does not model)."""
+    return calendar_for(info) in ("nyse", "always")
+
+
 def hours(info: SymbolInfo, mine: str | None) -> Hours:
     """(opens, closes, flat-by) of the sessions ``info`` trades in (``hours_of``: the NYSE's, or a
     coin's UTC days), UTC s; ``mine`` on the exchange's clock (UTC for a coin)."""

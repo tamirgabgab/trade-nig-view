@@ -31,6 +31,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from app.analysis import session_clock as sc
+from app.display import fmt
 from app.indicators.catalog import CATALOG
 from app.models.bars import BarFrame
 
@@ -136,7 +137,8 @@ def _stop(  # noqa: PLR0911 - one return a rule
                 None,
                 Refusal(
                     "range_forming",
-                    f"The {rule.minutes}-minute opening range is still forming at the entry.",
+                    f"The {fmt(rule.minutes, 'count')}-minute opening range is still forming "
+                    "at the entry.",
                     "Draw the entry after the range's last bar, or shorten the range.",
                 ),
                 (None, None, None),

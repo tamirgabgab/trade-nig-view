@@ -182,6 +182,9 @@ it('reads the same time of day: all history beside the recent window, and flat-b
       .map((c) => c.textContent),
   ).toEqual(['100.00', '100.20']);
   expect(screen.getByText(/within ±2 bars/)).toBeInTheDocument();
+  expect(
+    within(table).getByRole('rowheader', { name: 'Neither by bar 12 or flat-by' }),
+  ).toBeInTheDocument();
 });
 
 it('keeps the clock off on daily bars', async () => {
@@ -189,7 +192,8 @@ it('keeps the clock off on daily bars', async () => {
   renderWithQuery(<TradePlanPanel />);
   const box = await screen.findByRole('checkbox', { name: /Same time of day/ });
   expect(box).toBeDisabled();
-  expect(screen.getByText(/intraday bars only/)).toBeInTheDocument();
+  expect(box).toHaveAccessibleName('Same time of day (intraday bars only)');
+  expect(screen.getByRole('option', { name: /Opening range: mid/ })).toBeDisabled();
 });
 
 it('applies a % stop and its R target to the drawing once', async () => {
@@ -257,4 +261,33 @@ it('reads the stop and target from the History tab’s Run, in that Run’s R', 
   expect(Number(query?.get('target_price'))).toBeCloseTo(101.6, 9);
   expect(query?.has('target_r')).toBe(false);
   expect(screen.getByText(/in-sample/)).toHaveTextContent('MAE at 90.00% (0.70R)');
+});
+
+it('offers the exit rules when the plan is refused, and no Apply before the inputs settle', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((input: string) => {
+      const url = new URL(input, 'http://x');
+      urls.push(url);
+      if (url.pathname.endsWith('/trade-plan/exits')) return Promise.resolve(json(EXITS));
+      return Promise.resolve(
+        new Response(JSON.stringify({ title: 'Invalid plan', detail: 'too few paths' }), {
+          status: 422,
+          headers: { 'Content-Type': 'application/problem+json' },
+        }),
+      );
+    }),
+  );
+  renderWithQuery(<TradePlanPanel />);
+  await screen.findByText(/No plan/);
+  fireEvent.change(screen.getByLabelText('Stop rule'), { target: { value: 'percent' } });
+  const apply = await screen.findByRole('button', { name: 'Apply to the drawing' });
+  await waitFor(() => {
+    expect(apply).toBeEnabled();
+  });
+  // A new distance: the 300 ms old answer stays on screen, but Apply waits for the new one.
+  const distance = screen.getByLabelText('Stop distance %');
+  fireEvent.change(distance, { target: { value: '2' } });
+  fireEvent.blur(distance);
+  expect(screen.getByRole('button', { name: 'Apply to the drawing' })).toBeDisabled();
 });

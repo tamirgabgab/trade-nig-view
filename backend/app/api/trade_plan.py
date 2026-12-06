@@ -125,7 +125,10 @@ def _summary(s: tp.Summary | None, base: float, sign: int) -> PlanSummary | None
         loss_r=_num(s.loss_r),
         kelly=_num(s.kelly),
         p_flat=s.p_flat,
-        flat_fan=None if s.flat_fan is None else [base * math.exp(sign * x) for x in s.flat_fan],
+        # Prices ascending: a short's oriented quantiles fall as the price rises.
+        flat_fan=None
+        if s.flat_fan is None
+        else sorted(base * math.exp(sign * x) for x in s.flat_fan),
     )
 
 
@@ -186,6 +189,11 @@ def get_trade_plan(
         short = shortfall(rv, known)
     clock = None
     if same_time:
+        if not sc.supported(result.symbol):
+            raise InvalidPlanError(
+                "the same time of day reads the NYSE's sessions or a coin's UTC days, not "
+                f"{symbol}'s: turn Same time of day off"
+            )
         opens, closes, flats = sc.hours(result.symbol, flat_by)
         recent_from = int(frame.time[origin]) - recent_days * 86_400
         clock = tp.Clock(k, opens, closes, flats, recent_from)

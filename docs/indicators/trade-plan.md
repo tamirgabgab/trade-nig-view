@@ -118,8 +118,9 @@ first); otherwise it may have come before the fill and is not counted. This lean
 
 A day trade opened at 10:30 lives in a different market from one opened at 15:30: the open's swings, the lunch lull
 and the close's rush each have their own volatility, and the trade is flat by the close. **Same time of day**
-(intraday bars only) reads only the paths that started where this one starts, and ends each at its own session's
-flat-by.
+(intraday bars on the NYSE's sessions, or a coin's UTC days; futures, forex and Tel Aviv keep sessions of their own,
+which it does not model yet) reads only the paths that started where this one starts, and ends each at its own
+session's flat-by.
 
 **The bar's place.** Session $d$ opens at $O_d$ and closes at $C_d$ (the exchange calendar, early closes included);
 with bars $\Delta$ apart, a bar opening at $t$ is the session's bar number

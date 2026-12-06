@@ -104,10 +104,11 @@ export function SetupHistoryPanel() {
     setMinutes(form.minutes);
   }, [form.minutes, setMinutes]);
   const run = useMutation({
-    mutationFn: runSetupHistory,
-    onSuccess: (data, sent) => {
-      if (drawn === undefined) return;
-      useSetupRun.getState().setRun(drawn.id, {
+    // The drawing the Run was sent for, whichever is selected when it answers.
+    mutationFn: ({ request }: { id: string; request: SetupHistoryRequest }) =>
+      runSetupHistory(request),
+    onSuccess: (data, { id, request: sent }) => {
+      useSetupRun.getState().setRun(id, {
         symbol: sent.symbol,
         interval: sent.interval,
         entry: sent.entry,
@@ -176,7 +177,7 @@ export function SetupHistoryPanel() {
     flat_by: intraday ? flatByOf(clock) : null,
     exit_quantiles: [exits.stop_mae_pct / 100, exits.target_mfe_pct / 100],
   };
-  const ran = run.variables;
+  const ran = run.variables?.request;
   const stale = ran !== undefined && JSON.stringify(ran) !== JSON.stringify(request);
   const history = run.data;
 
@@ -287,7 +288,7 @@ export function SetupHistoryPanel() {
           variant="primary"
           disabled={run.isPending || (kind === 'strategy' && strategies.length === 0)}
           onClick={() => {
-            run.mutate(request);
+            if (drawn !== undefined) run.mutate({ id: drawn.id, request });
           }}
         >
           Run

@@ -1,20 +1,21 @@
 import { Target } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 
 import { isIntraday } from '../api/bars.ts';
-import { useTradePlan, type PlanSummary, type TradePlanQuery } from '../api/tradePlan.ts';
+import { useTradePlan, type TradePlanQuery } from '../api/tradePlan.ts';
 import { DEFAULT_UNIT_VOLATILITY } from '../api/unitVolatility.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { EmptyState } from './EmptyState.tsx';
+import { ChancesTable } from './ChancesTable.tsx';
 import { ExitRulesForm } from './ExitRulesForm.tsx';
 import { flatByOf } from './exitRulesView.ts';
 import { formatBarTime } from './formatClock.ts';
 import { Fold } from './Fold.tsx';
 import { format } from './formatNumber.ts';
-import { pct2 as pct, rMultiple as r } from './formatStats.ts';
+import { rMultiple as r } from './formatStats.ts';
 import { useDebounced } from './lab/useDebounced.ts';
 import { LearnLink } from './LearnLink.tsx';
 import { NumberField } from './NumberField.tsx';
@@ -39,9 +40,6 @@ const ACTUAL: Record<string, string> = {
   open: 'still running',
   not_filled: 'never reached the entry',
 };
-
-/** A row of the Chances table: its label, its tooltip and its cell of one summary. */
-type ChanceRow = readonly [string, string | undefined, (s: PlanSummary) => ReactNode];
 
 /**
  * The Trade plan tab: the selected (or last) Trade plan drawing's chances from the history's own
@@ -199,9 +197,9 @@ export function TradePlanPanel() {
                 <p className={styles.summary}>No past path reached the entry.</p>
               ) : (
                 <ChancesTable
-                  rows={chanceRows(plan.h, plan.reference, plan.clock !== null, (x) =>
-                    format(x, 'price', { decimals }),
-                  )}
+                  h={plan.h}
+                  reference={plan.reference}
+                  decimals={decimals}
                   all={s}
                   recent={
                     plan.clock === null
@@ -240,111 +238,23 @@ export function TradePlanPanel() {
               </section>
             )}
           </Fold>
-          <ExitRulesForm
-            drawn={drawn}
-            entry={entry}
-            target={target}
-            stop={stop}
-            symbol={symbol}
-            interval={interval}
-            adjusted={adjusted}
-            cursor={cursor}
-            decimals={decimals}
-          />
           <p className={`${styles.note} ${styles.section}`}>
             From past bars only (<LearnLink target="trade-plan">how it is measured</LearnLink>). A
             research tool, not investment advice.
           </p>
         </>
       )}
+      <ExitRulesForm
+        drawn={drawn}
+        entry={entry}
+        target={target}
+        stop={stop}
+        symbol={symbol}
+        interval={interval}
+        adjusted={adjusted}
+        cursor={cursor}
+        decimals={decimals}
+      />
     </div>
-  );
-}
-
-/** The Chances table's rows; with the session clock, the paths still open at flat-by and their
- *  price then (5 %, median, 95 %). */
-function chanceRows(
-  h: number,
-  reference: number | null,
-  clock: boolean,
-  price: (x: number) => string,
-): ChanceRow[] {
-  const rows: ChanceRow[] = [
-    ['Entry filled', undefined, (s) => pct(s.pFill)],
-    [
-      'Target first',
-      'Given the fill; the range gives every bar that touched both levels to the stop, then to the target',
-      (s) => `${pct(s.pTarget)} (${pct(s.pTargetBounds[0])}–${pct(s.pTargetBounds[1])})`,
-    ],
-    ['Stop first', undefined, (s) => pct(s.pStop)],
-    [`Neither by bar ${h}`, undefined, (s) => pct(s.pNeither)],
-  ];
-  if (clock) {
-    const fan = (i: number) => (s: PlanSummary) => {
-      const x = s.flatFan?.[i];
-      return x === undefined ? '–' : price(x);
-    };
-    rows.push(
-      [
-        'Still open at flat-by',
-        'Given the fill: closed at flat-by, wherever the price was',
-        (s) => pct(s.pFlat),
-      ],
-      ['Price at flat-by, 5%', 'Of the paths still open at flat-by', fan(0)],
-      ['Price at flat-by, median', undefined, fan(1)],
-      ['Price at flat-by, 95%', undefined, fan(2)],
-    );
-  }
-  rows.push(
-    ['Mean bars to the exit', undefined, (s) => format(s.bars, 'number')],
-    ['Expected result', undefined, (s) => `${r(s.evR)} (${pct(s.evReturn)})`],
-    ['Loss when stopped', 'Gaps beyond the stop make it worse than -1R', (s) => r(s.lossR)],
-    [
-      'Kelly',
-      'E[R] / E[R²]: the fraction of the account to risk, if the odds were exact',
-      (s) => (s.kelly === null || s.kelly <= 0 ? '0 (no edge)' : pct(s.kelly)),
-    ],
-    [
-      'Brownian reference',
-      "Gambler's ruin with the history's drift, no time limit",
-      () => pct(reference),
-    ],
-  );
-  return rows;
-}
-
-/** The plan's chances: one column, or all history beside the recent window (DT2). */
-function ChancesTable({
-  rows,
-  all,
-  recent,
-}: {
-  rows: ChanceRow[];
-  all: PlanSummary;
-  recent?: { label: string; s: PlanSummary | null } | undefined;
-}) {
-  return (
-    <table className={styles.table} aria-label="Plan chances">
-      {recent !== undefined && (
-        <thead>
-          <tr>
-            <th scope="col">Chance</th>
-            <th scope="col">All history</th>
-            <th scope="col">{recent.label}</th>
-          </tr>
-        </thead>
-      )}
-      <tbody>
-        {rows.map(([label, title, cell]) => (
-          <tr key={label}>
-            <th scope="row" title={title}>
-              {label}
-            </th>
-            <td>{cell(all)}</td>
-            {recent !== undefined && <td>{recent.s === null ? 'too few' : cell(recent.s)}</td>}
-          </tr>
-        ))}
-      </tbody>
-    </table>
   );
 }

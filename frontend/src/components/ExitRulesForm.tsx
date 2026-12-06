@@ -71,7 +71,7 @@ export function ExitRulesForm(props: Props) {
   const intraday = isIntraday(interval);
   const history = form.rule === 'mae' ? fromHistory(run, props) : null;
   const wanted = targetR ?? knobs.target_r;
-  const query = useDebounced<ExitsQuery | null>(
+  const live: ExitsQuery | null =
     form.rule === 'manual' || typeof history === 'string'
       ? null
       : {
@@ -92,9 +92,10 @@ export function ExitRulesForm(props: Props) {
           targetPrice: history?.target ?? null,
           flatBy: intraday ? flatByOf(clock) : null,
           spreadMultiple: knobs.spread_multiple,
-        },
-    300,
-  );
+        };
+  const query = useDebounced(live, 300);
+  // The answer is for the inputs of 300 ms ago until the debounce settles: no Apply on it.
+  const settled = JSON.stringify(live) === JSON.stringify(query);
   const result = useExits(query);
   const ex = query === null ? undefined : result.data;
   const edit = (change: Partial<ExitDefaults>) => {
@@ -221,7 +222,7 @@ export function ExitRulesForm(props: Props) {
           )}
           <Button
             variant="primary"
-            disabled={ex.refusals.length > 0 || result.isFetching}
+            disabled={ex.refusals.length > 0 || result.isFetching || !settled}
             onClick={() => {
               update(drawn.id, (d) => ({
                 ...d,

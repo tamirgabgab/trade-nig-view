@@ -72,6 +72,15 @@ def test_the_clock_reads_the_same_time_of_day_to_flat_by(e2e_client: TestClient)
     assert clock["recent_paths"] <= s["paths"]
 
 
+@pytest.mark.usefixtures("few")
+def test_a_shorts_fan_is_prices_ascending(e2e_client: TestClient) -> None:
+    t, c = bar(-5)
+    short = {"time": t, "entry": c, "target": c * 0.99, "stop": c * 1.005, "h": 5}
+    body = get(e2e_client, "/api/trade-plan", 200, **short, same_time="true", k=1)
+    low, mid, high = body["summary"]["flat_fan"]
+    assert low <= mid <= high
+
+
 def test_too_few_paths_and_an_entry_after_flat_by(e2e_client: TestClient) -> None:
     body = get(e2e_client, "/api/trade-plan", 422, **plan_at(-5, same_time="true", k=0))
     assert "widen" in body["detail"]

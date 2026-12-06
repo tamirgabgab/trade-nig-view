@@ -54,7 +54,7 @@ def _spread(
         return None, "daily bars: no spread measured (their fills are the auctions)"
     halves = TableSpread(profiles, "quoted").halves(info, past.time)
     if halves is None:
-        return None, "the symbol's spread table is not ready (it is being sampled)"
+        return None, "the symbol has no spread table (not sampled yet, or no quotes for it)"
     return 2 * float(halves[1][-1]), None
 
 
@@ -96,7 +96,7 @@ def get_trade_plan_exits(
     past = frame.take(slice(0, origin + 1))
     info = result.symbol
     close = flat = None
-    if past.session is not None:
+    if past.session is not None and sc.supported(info):  # other calendars: not checked
         opens, closes, flats = sc.hours(info, flat_by)
         day = int(sc.session_index(past.time[-1:], opens)[0])
         close, flat = int(closes[day]), int(flats[day])

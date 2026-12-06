@@ -247,7 +247,7 @@ def _strategy(ref: SetupStrategy, interval: Interval, saved: DocumentStore) -> S
     return PythonStrategy(profile=profile.id, module=ref.name)
 
 
-def _configuration(body: SetupHistoryRequest, side: sh.Side) -> dict[str, Any]:
+def _configuration(body: SetupHistoryRequest, side: sh.Side, flat_by: str | None) -> dict[str, Any]:
     """What a Run tries: the setup's own fields, the exits as distances from the entry (in % to
     0.01, so the same drawing run again counts once) and the horizon."""
     setup = body.setup
@@ -265,8 +265,8 @@ def _configuration(body: SetupHistoryRequest, side: sh.Side) -> dict[str, Any]:
         "h": body.h,
         "interval": body.interval.value,
     }
-    if body.flat_by is not None and body.interval.is_intraday:
-        config["flat_by"] = body.flat_by  # DT2: only a time of the user's own is a new try
+    if flat_by is not None:
+        config["flat_by"] = flat_by  # DT2: only a time of the user's own is a new try
     return config
 
 
@@ -333,17 +333,19 @@ def post_setup_history(
     else:  # a level (the request's validator holds it)
         fired = sh.level_firings(past, cast("float", setup.level), side)
     closes = last = None
+    # DT2: my flat-by on the calendars it models (intraday only), else the close as before.
+    flat_by = body.flat_by if past.session is not None and sc.supported(info) else None
     if past.session is not None:
         _, opens, ends = hours_of(info)
         closes = sh.session_closes(past, opens, ends)
-        if body.flat_by is not None:  # DT2: the user's flat-by in place of the close
-            opens, ends, flats = sc.hours(info, body.flat_by)
+        if flat_by is not None:
+            opens, ends, flats = sc.hours(info, flat_by)
             day = sc.session_index(past.time, opens)
             closes = flats[day]
             bar_end = sc.bar_ends(past.time, sc.step_of(past.time), ends, day)
             last = sc.last_inside(past.session, bar_end, closes)
     costs, spread, note = _costs(body, profiles, info, past)
-    m = count_trial(trials, info.symbol, _configuration(body, side))
+    m = count_trial(trials, info.symbol, _configuration(body, side, flat_by))
     cfg = body.settings
     days = cfg.recent_days_intraday if body.interval.is_intraday else cfg.recent_days_daily
     recent_from = int(past.time[-1]) - days * 86_400
