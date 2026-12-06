@@ -11,8 +11,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.analysis import trade_plan as tp
-
 from tests.api.conftest import E2E_DATA
+
 
 def _rows(interval: str) -> list[str]:
     return (E2E_DATA / interval / "AAPL.csv").read_text(encoding="utf-8").splitlines()[1:]
@@ -128,10 +128,12 @@ def ticks(x: float) -> float:
 def test_the_stop_rules_on_the_tick(e2e_client: TestClient) -> None:
     _, c = bar(-20, "5m")
     pct = exits(e2e_client, rule="percent", percent=1, target_r=2)
-    assert pct["stop"] <= c * 0.99 + 1e-9 and ticks(pct["stop"]) < 1e-6
+    assert pct["stop"] <= c * 0.99 + 1e-9
+    assert ticks(pct["stop"]) < 1e-6
     assert pct["target"] == pytest.approx(round((c + 2 * (c - pct["stop"])) * 100) / 100)
     atr = exits(e2e_client, rule="atr", k=2)
-    assert atr["atr"] > 0 and atr["stop"] <= c - 2 * atr["atr"] + 1e-9
+    assert atr["atr"] > 0
+    assert atr["stop"] <= c - 2 * atr["atr"] + 1e-9
     mid = exits(e2e_client, rule="range_mid", minutes=15)
     assert mid["range_low"] <= mid["stop"] + 0.01 <= mid["range_high"] + 0.01
 
