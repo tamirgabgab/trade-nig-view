@@ -16,6 +16,7 @@ import numpy as np
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, TypeAdapter, model_validator
 
+from app.analysis import session_clock as sc
 from app.analysis import setup_history as sh
 from app.analysis.volatility import unit_volatility
 from app.api.deps import (
@@ -40,7 +41,7 @@ from app.errors import RevisionConflictError
 from app.indicators.catalog import CATALOG
 from app.models.bars import BarFrame, Interval
 from app.models.layouts import DocumentName
-from app.models.settings import SetupHistorySettings, SpreadMode
+from app.models.settings import HHMM, SetupHistorySettings, SpreadMode
 from app.models.symbols import SymbolInfo
 from app.storage.documents import SCHEMA_VERSION, DocumentStore
 
@@ -86,6 +87,33 @@ class SetupHistoryRequest(BaseModel):
     slippage_bps: float = Field(default=0, ge=0, le=1000, description="Slippage, bps")
     spread: SpreadMode = Field(default="paid", description="The measured spread (intraday)")
     settings: SetupHistorySettings = Field(default_factory=SetupHistorySettings)
+    flat_by: str | None = Field(
+        default=None,
+        pattern=HHMM,
+        description="Flat-by of the user's own on the exchange's clock (intraday; null: the close)",
+    )
+    exit_quantiles: tuple[float, float] = Field(
+        default=(0.9, 0.5),
+        description="The stop's quantile of the winners' MAE and the target's of every MFE (DT3)",
+    )
+
+    @model_validator(mode="after")
+    def _quantiles(self) -> Self:
+        if not all(0 < q < 1 for q in self.exit_quantiles):
+            raise ValueError("exit_quantiles lie between 0 and 1")
+        return self
+
+
+class ExitLevels(BaseModel):
+    """Stop and target distances read from the counted firings (DT3), in R of the drawing's risk:
+    in-sample, on the same history the verdict reads."""
+
+    stop_r: float | None = Field(description="The winners' MAE at its quantile (null: no winner)")
+    target_r: float | None = Field(description="Every firing's MFE at its quantile")
+    stop_quantile: float
+    target_quantile: float
+    winners: int
+    firings: int
 
 
 class SetupGroup(BaseModel):
@@ -158,6 +186,7 @@ class SetupHistoryResponse(BaseModel):
     confidence: float = Field(description="The interval's confidence per test after Sidak")
     spread: Literal["charged", "not_charged", "off"]
     spread_note: str | None
+    exit_levels: ExitLevels
 
 
 def _num(x: float) -> float | None:
@@ -227,7 +256,7 @@ def _configuration(body: SetupHistoryRequest, side: sh.Side) -> dict[str, Any]:
         "level": {"level": setup.level},
         "strategy": {} if setup.strategy is None else setup.strategy.model_dump(),
     }[setup.kind]
-    return {
+    config: dict[str, Any] = {
         "kind": setup.kind,
         **own,
         "side": side,
@@ -236,6 +265,9 @@ def _configuration(body: SetupHistoryRequest, side: sh.Side) -> dict[str, Any]:
         "h": body.h,
         "interval": body.interval.value,
     }
+    if body.flat_by is not None and body.interval.is_intraday:
+        config["flat_by"] = body.flat_by  # DT2: only a time of the user's own is a new try
+    return config
 
 
 def _bars(
@@ -300,10 +332,16 @@ def post_setup_history(
         fired = sh.orb_firings(past, setup.minutes, side)
     else:  # a level (the request's validator holds it)
         fired = sh.level_firings(past, cast("float", setup.level), side)
-    closes = None
+    closes = last = None
     if past.session is not None:
         _, opens, ends = hours_of(info)
         closes = sh.session_closes(past, opens, ends)
+        if body.flat_by is not None:  # DT2: the user's flat-by in place of the close
+            opens, ends, flats = sc.hours(info, body.flat_by)
+            day = sc.session_index(past.time, opens)
+            closes = flats[day]
+            bar_end = sc.bar_ends(past.time, sc.step_of(past.time), ends, day)
+            last = sc.last_inside(past.session, bar_end, closes)
     costs, spread, note = _costs(body, profiles, info, past)
     m = count_trial(trials, info.symbol, _configuration(body, side))
     cfg = body.settings
@@ -324,6 +362,7 @@ def post_setup_history(
         CATALOG["hv_percentile"].run(past)["rank"],
         cfg.min_cell,
         closes,
+        last,
     )
 
     first_recent = min(int(np.searchsorted(past.time, recent_from)), origin)
@@ -382,6 +421,24 @@ def post_setup_history(
         confidence=cfg.confidence ** (1 / m),
         spread=spread,
         spread_note=note,
+        exit_levels=_exit_levels(result.firings, body.exit_quantiles),
+    )
+
+
+def _exit_levels(firings: sh.Played, quantiles: tuple[float, float]) -> ExitLevels:
+    winners = firings.code == sh.TARGET
+    q_stop, q_target = quantiles
+
+    def at(x: np.ndarray, q: float) -> float | None:
+        return float(np.quantile(x, q)) if len(x) else None
+
+    return ExitLevels(
+        stop_r=at(firings.mae[winners], q_stop),
+        target_r=at(firings.mfe, q_target),
+        stop_quantile=q_stop,
+        target_quantile=q_target,
+        winners=int(winners.sum()),
+        firings=len(firings.code),
     )
 
 

@@ -11,12 +11,14 @@ import numpy as np
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
+from app.analysis import session_clock as sc
 from app.analysis import trade_plan as tp
 from app.api.deps import LARGEST, get_bar_service
 from app.api.realized import UnitVolatility, realized_variance, shortfall, unit_volatility
 from app.data.bar_service import BarService
 from app.errors import ChartLabError
 from app.models.bars import Interval, ts_to_iso_dates
+from app.models.settings import HHMM
 
 router = APIRouter(tags=["trade-plan"])
 
@@ -51,6 +53,24 @@ class PlanSummary(BaseModel):
     ev_return: float = Field(description="Expected result as a fraction of the entry price")
     loss_r: float | None = Field(description="Mean R when stopped (gaps make it below -1)")
     kelly: float | None = Field(description="E[R] / E[R^2]: Kelly's fraction of capital at risk")
+    p_flat: float = Field(
+        default=0.0, description="P(still open at flat-by | filled); 0 without the session clock"
+    )
+    flat_fan: list[float] | None = Field(
+        default=None,
+        description="The price at flat-by of the paths still open then: 5 %, 50 %, 95 %",
+    )
+
+
+class SessionClock(BaseModel):
+    """The session clock (DT2): paths from the same time of day, each to its flat-by."""
+
+    k: int = Field(description="Paths start within k bars of the entry's place in its session")
+    flat_time: int = Field(description="The entry session's flat-by (UTC epoch seconds)")
+    bars_left: int = Field(description="Bars after the entry that end by flat-by")
+    recent_from: int = Field(description="The recent window's first time (UTC epoch seconds)")
+    recent_paths: int
+    recent: PlanSummary | None = Field(description="The recent window's paths (null: too few)")
 
 
 class Calibration(BaseModel):
@@ -84,6 +104,29 @@ class TradePlanResponse(BaseModel):
         "deciding bar touched both levels, actual_r is then the bridge's mean)"
     )
     actual_r: float | None
+    clock: SessionClock | None = Field(
+        default=None, description="The session clock's window and flat-by (null when off)"
+    )
+
+
+def _summary(s: tp.Summary | None, base: float, sign: int) -> PlanSummary | None:
+    if s is None:
+        return None
+    return PlanSummary(
+        paths=s.paths,
+        p_fill=s.p_fill,
+        p_target=s.p_target,
+        p_stop=s.p_stop,
+        p_neither=s.p_neither,
+        p_target_bounds=list(s.p_target_bounds),
+        bars=s.bars,
+        ev_r=s.ev_r,
+        ev_return=s.ev_return,
+        loss_r=_num(s.loss_r),
+        kelly=_num(s.kelly),
+        p_flat=s.p_flat,
+        flat_fan=None if s.flat_fan is None else [base * math.exp(sign * x) for x in s.flat_fan],
+    )
 
 
 @router.get("/trade-plan", response_model=TradePlanResponse)
@@ -103,6 +146,17 @@ def get_trade_plan(
     volatility: Annotated[
         UnitVolatility, Query(description="What a bar's volatility is measured by")
     ] = "yang_zhang",
+    same_time: Annotated[
+        bool, Query(description="The session clock: paths from the same time of day (intraday)")
+    ] = False,
+    k: Annotated[int, Query(ge=0, le=20, description="The session clock's +- bars")] = 2,
+    flat_by: Annotated[
+        str | None,
+        Query(pattern=HHMM, description="Flat-by on the exchange's clock (null: the close)"),
+    ] = None,
+    recent_days: Annotated[
+        int, Query(ge=5, le=3650, description="The session clock's recent window (days)")
+    ] = 60,
 ) -> TradePlanResponse:
     """The plan made at the bar of ``time`` from the history up to it; long when the target is
     above the entry, short when below; the stop must be on the other side.
@@ -111,6 +165,8 @@ def get_trade_plan(
     volatility of the last month or the HAR-RV forecast of the next day."""
     if not (min(target, stop) < entry < max(target, stop)):
         raise InvalidPlanError("the entry must lie between the target and the stop")
+    if same_time and not interval.is_intraday:
+        raise InvalidPlanError("the same time of day needs intraday bars")
     result = service.get_bars(symbol, interval, adjusted=adjusted, limit=1_000_000_000)
     frame = result.frame
     if cursor is not None:
@@ -128,11 +184,24 @@ def get_trade_plan(
         sigma = np.full(len(frame), np.nan)
         sigma[: origin + 1] = unit_volatility(rv, known, volatility)
         short = shortfall(rv, known)
-    p = tp.plan(frame, origin, entry, target, stop, h, sigma)
+    clock = None
+    if same_time:
+        opens, closes, flats = sc.hours(result.symbol, flat_by)
+        recent_from = int(frame.time[origin]) - recent_days * 86_400
+        clock = tp.Clock(k, opens, closes, flats, recent_from)
+        short = f"fewer than {tp.MIN_PATHS} past paths at this time of day: widen ± k"
+    try:
+        p = tp.plan(frame, origin, entry, target, stop, h, sigma, clock)
+    except tp.EntryAfterFlatError as error:
+        raise InvalidPlanError(
+            f"{error}: draw the entry earlier, or turn Same time of day off"
+        ) from error
     if p is None:
         raise NotEnoughHistoryError(f"{symbol}: {short}")
     s, cal = p.summary, p.calibration
     times = frame.time[origin : origin + 1]
+    base = float(frame.close[origin])
+    sign = 1 if p.side == "long" else -1
     return TradePlanResponse(
         symbol=result.symbol.symbol,
         interval=interval,
@@ -141,21 +210,7 @@ def get_trade_plan(
         origin_time=int(times[0]) if interval.is_intraday else ts_to_iso_dates(times)[0],
         origin_close=float(frame.close[origin]),
         sigma=p.sigma,
-        summary=None
-        if s is None
-        else PlanSummary(
-            paths=s.paths,
-            p_fill=s.p_fill,
-            p_target=s.p_target,
-            p_stop=s.p_stop,
-            p_neither=s.p_neither,
-            p_target_bounds=list(s.p_target_bounds),
-            bars=s.bars,
-            ev_r=s.ev_r,
-            ev_return=s.ev_return,
-            loss_r=_num(s.loss_r),
-            kelly=_num(s.kelly),
-        ),
+        summary=_summary(s, base, sign),
         multiples=list(p.multiples),
         heat=[list(row) for row in p.heat],
         reference=_num(p.reference),
@@ -171,4 +226,14 @@ def get_trade_plan(
         ),
         actual=p.actual,
         actual_r=p.actual_r,
+        clock=None
+        if p.clock is None or clock is None
+        else SessionClock(
+            k=k,
+            flat_time=p.clock.flat_time,
+            bars_left=p.clock.bars_left,
+            recent_from=clock.recent_from,
+            recent_paths=p.clock.recent_paths,
+            recent=_summary(p.clock.recent, base, sign),
+        ),
     )
