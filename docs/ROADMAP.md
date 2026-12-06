@@ -823,7 +823,8 @@ new runs only and are recorded in each run.
   backend's text alike (ADR 0120)
 - [x] DEF2 — Dates, time and currency: date format, 12/24 h, week start, seconds, relative event times, the
   shekel's and dollar's sign and its place (the home currency moved to DEF5) (ADR 0121)
-- [ ] DEF3 — The interface: start-up view, toasts, sounds, notifications, confirmations, density, motion, P&L colours
+- [x] DEF3 — The interface: start-up view, toasts, sounds, notifications, confirmations, density, motion, P&L colours,
+  focus ring, fonts, text and chart text sizes (ADR 0122)
 - [ ] DEF4 — Chart defaults for a new chart, and a default chart (its indicators, type, scale, interval)
 - [ ] DEF5 — Data, storage and memory: providers, refresh times, backfill, cache size, backups, limits, one dollar-rate source
 - [ ] DEF6 — Calculations and backtest defaults: annualisation, risk-free rate, VaR, σ, resampling, capital and costs

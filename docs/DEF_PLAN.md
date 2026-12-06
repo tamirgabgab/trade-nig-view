@@ -232,7 +232,7 @@ Each entry is:
 - the default, which is today's value, so nothing moves on the first day;
 - in brackets, the round that brings it.
 
-1. **General** [DEF0, DEF3]:
+1. **General** [DEF0, DEF3] *(done in DEF3, ADR 0122)*:
    - The view at start-up: Chart, Markets, Sectors, Planner or Agents. An address (`#/…`) or a link always wins.
    - The tab each page opens on (today the first: Sectors → Returns, Planner → Market, Agents → Recommendations),
      and whether Agents opens on the newest saved model's profile (today yes).
@@ -264,7 +264,7 @@ Each entry is:
    - Its place: before or after the number.
    - The home currency for totals, ₪ (as the accounts are today) or $.
    - Show the other currency in brackets.
-5. **Appearance** [DEF3]:
+5. **Appearance** [DEF3] *(done in DEF3, ADR 0122)*:
    - Moved from today: theme, accent, text size.
    - New:
      - Density: compact (today) or comfortable, as row height and padding tokens.

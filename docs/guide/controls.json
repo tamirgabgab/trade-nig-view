@@ -63,7 +63,8 @@
     "^Agents › Accounts › Long-term account › Account › Track record(?: \\(below the band\\))?$": "guide-agents#track-record",
     "^Equity sweep results › (?:Best|Worst|Show): Bought \\d{4}-\\d{2}-\\d{2}, sold \\d{4}-\\d{2}-\\d{2}.*$": "guide-indicators-and-analysis#equity-compare",
     "^Equity sweep results › .+: \\d+ cases$": "guide-indicators-and-analysis#equity-compare",
-    "^App toolbar › More › Save layout [^›]+ Ctrl\\+S$": "guide-chart#the-top-toolbar"
+    "^App toolbar › More › Save layout [^›]+ Ctrl\\+S$": "guide-chart#the-top-toolbar",
+    "^Settings › General › Sounds › Volume \\d+%$": "guide-settings#general"
   },
   "controls": {
     "App toolbar › Alert": "guide-chart#alerts",
@@ -996,7 +997,36 @@
     "Settings › Dates & time › Time zone": "guide-settings#dates-time",
     "Settings › Currency › Shekel sign": "guide-settings#currency",
     "Settings › Currency › Dollar sign": "guide-settings#currency",
-    "Settings › Currency › Sign’s place": "guide-settings#currency"
+    "Settings › Currency › Sign’s place": "guide-settings#currency",
+    "Settings › Settings sections › General": "guide-settings#search-reset-export-and-import",
+    "Settings › General › Reset section": "guide-settings#search-reset-export-and-import",
+    "Settings › General › Start-up view": "guide-settings#general",
+    "Settings › General › Sectors opens on": "guide-settings#general",
+    "Settings › General › Planner opens on": "guide-settings#general",
+    "Settings › General › Agents opens on": "guide-settings#general",
+    "Settings › General › Agents opens on the newest model’s profile": "guide-settings#general",
+    "Settings › General › Restore the last session (symbols, intervals, grid)": "guide-settings#general",
+    "Settings › General › Start-up symbol": "guide-settings#general",
+    "Settings › General › Start-up interval": "guide-settings#general",
+    "Settings › General › Ask before": "guide-settings#general",
+    "Settings › General › Messages stay": "guide-settings#general",
+    "Settings › General › Sounds › Alert fired": "guide-settings#general",
+    "Settings › General › Sounds › Long run finished": "guide-settings#general",
+    "Settings › General › Sounds › New recommendations": "guide-settings#general",
+    "Settings › General › Sounds › Test sound": "guide-settings#general",
+    "Settings › General › Browser notifications (while ChartLab is hidden) › Alerts": "guide-settings#general",
+    "Settings › General › Browser notifications (while ChartLab is hidden) › Paper accounts": "guide-settings#general",
+    "Settings › General › Browser notifications (while ChartLab is hidden) › New recommendations": "guide-settings#general",
+    "Settings › General › Browser notifications (while ChartLab is hidden) › Long runs finished": "guide-settings#general",
+    "Settings › Appearance › Chart text": "guide-settings#appearance",
+    "Settings › Appearance › Font": "guide-settings#appearance",
+    "Settings › Appearance › Numbers font": "guide-settings#appearance",
+    "Settings › Appearance › Density": "guide-settings#appearance",
+    "Settings › Appearance › Motion": "guide-settings#appearance",
+    "Settings › Appearance › Focus ring": "guide-settings#appearance",
+    "Settings › Appearance › Gain and loss colors": "guide-settings#appearance",
+    "Settings › Appearance › Gain and loss text": "guide-settings#appearance",
+    "Settings › Appearance › Correlation colors": "guide-settings#appearance"
   },
   "manual": {
     "Planner › Compare › Cancel (while Simulate runs)": "guide-planner#compare",
@@ -1136,6 +1166,9 @@
     "Settings › My defaults › Risk tab › Confidence": "guide-settings#my-defaults",
     "Settings › My defaults › Risk tab › Delete my default: Risk tab": "guide-settings#my-defaults",
     "Settings › (the open section) › (a search match: name · section)": "guide-settings#search-reset-export-and-import",
-    "Settings › Numbers › Price digits (when Prices is Fixed)": "guide-settings#numbers"
+    "Settings › Numbers › Price digits (when Prices is Fixed)": "guide-settings#numbers",
+    "Settings › General › Browser notifications (while ChartLab is hidden) › Allow notifications (before the browser was asked)": "guide-settings#general",
+    "A message › Close (Messages stay: Until closed)": "guide-settings#general",
+    "Remove …? › Cancel / Remove … (Ask before: Always)": "guide-settings#general"
   }
 }
