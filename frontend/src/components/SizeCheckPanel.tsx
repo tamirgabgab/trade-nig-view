@@ -111,9 +111,7 @@ export function SizeCheckPanel() {
               setAccountId(event.target.value);
             }}
           >
-            <option value="">
-              Settings ({format(sizing.account, 'money', { currency: '$' })})
-            </option>
+            <option value="">Settings</option>
             {accounts.map((a) => (
               <option key={a.id} value={a.id}>
                 Paper: {a.name}
@@ -190,7 +188,7 @@ function Sized({
           {s.binding !== null && <>, bound by {LIMITS[s.binding].toLowerCase()}</>}.
           {s.refused === 'stop_side' && ' The stop is on the wrong side of the entry.'}
           {s.refused === 'reward_risk' &&
-            ` Reward to risk ${format(s.reward_risk, 'ratio')} is under your minimum: the move may already have happened.`}
+            ` Reward to risk ${format(s.reward_risk, 'ratio')} is under your minimum (Settings, Day trading); at a fresh price the move may already have happened.`}
         </p>
         <p className={styles.note}>
           Last price: {freshText(s.fresh, decimals)}
@@ -199,66 +197,6 @@ function Sized({
           {s.account.source === 'paper' ? `paper account ${s.account.name ?? ''}` : 'Settings'},{' '}
           {money(s.account.equity)}, cash {money(s.account.cash)}.
         </p>
-        <table className={styles.table} aria-label="Sizing limits">
-          <thead>
-            <tr>
-              <th scope="col">Limit</th>
-              <th scope="col">Allows</th>
-              <th scope="col">Units</th>
-            </tr>
-          </thead>
-          <tbody>
-            {s.rows.map((r) => (
-              <tr key={r.id} aria-current={r.id === s.binding ? 'true' : undefined}>
-                <th scope="row">
-                  {LIMITS[r.id]}
-                  {r.id === s.binding && ' (binding)'}
-                </th>
-                <td>{r.money === null ? 'Off' : money(r.money)}</td>
-                <td>{r.units === null ? '—' : unitsNumber(r.units)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className={styles.note}>
-          {s.kelly === null
-            ? 'Kelly: no History Run on this drawing (Run it in the History tab), so the ladder reads it as thin.'
-            : `Kelly at the hit rate's lower bound: ${format(s.kelly, 'fraction')} of the account at risk.`}
-          {s.neither !== null &&
-            ` ${format(s.neither, 'fraction')} of the firings hit neither side: Kelly reads only the target and stop exits.`}
-        </p>
-      </section>
-      <section className={styles.section} aria-label="Evidence ladder">
-        <h3 className={styles.heading}>
-          Evidence: <Badge>{LEVELS[s.ladder.level]}</Badge> (up to{' '}
-          {format(s.ladder.cap, 'fraction')} of the max loss a trade)
-        </h3>
-        {s.ladder.criteria.length > 0 && (
-          <table className={styles.table} aria-label="Evidence criteria">
-            <thead>
-              <tr>
-                <th scope="col">Criterion</th>
-                <th scope="col">Value</th>
-                <th scope="col">Moderate</th>
-                <th scope="col">Strong</th>
-              </tr>
-            </thead>
-            <tbody>
-              {s.ladder.criteria.map((c) => (
-                <tr key={c.name}>
-                  <th scope="row">{CRITERIA[c.name]}</th>
-                  <td>
-                    {c.value === null
-                      ? 'Not measured'
-                      : format(c.value, c.name === 'firings' ? 'count' : 'fraction')}
-                  </td>
-                  <td>{c.moderate === null ? 'Skipped' : c.moderate ? 'Yes' : 'No'}</td>
-                  <td>{c.strong === null ? 'Skipped' : c.strong ? 'Yes' : 'No'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
       </section>
       <section className={styles.section} aria-label="Check">
         <h3 className={styles.heading}>Pre-trade check</h3>
@@ -324,6 +262,70 @@ function Sized({
           <p className={styles.empty} role="alert">
             Not added: {errorText(add.error)}
           </p>
+        )}
+      </section>
+      <section className={styles.section} aria-label="Limits">
+        <table className={styles.table} aria-label="Sizing limits">
+          <thead>
+            <tr>
+              <th scope="col">Limit</th>
+              <th scope="col">Allows</th>
+              <th scope="col">Units</th>
+            </tr>
+          </thead>
+          <tbody>
+            {s.rows.map((r) => (
+              <tr key={r.id} aria-current={r.id === s.binding ? 'true' : undefined}>
+                <th scope="row">
+                  {LIMITS[r.id]}
+                  {r.id === s.binding && ' (binding)'}
+                </th>
+                <td>{r.money === null ? 'Off' : money(r.money)}</td>
+                <td>{r.units === null ? '—' : unitsNumber(r.units)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className={styles.note}>
+          {s.kelly === null
+            ? 'Kelly: no History Run on this drawing (Run it in the History tab), so the ladder reads it as thin.'
+            : `Kelly at the hit rate's lower bound: ${format(s.kelly, 'fraction')} of the account at risk.`}
+          {s.neither !== null &&
+            ` ${format(s.neither, 'fraction')} of the firings hit neither side: Kelly reads only the target and stop exits.`}
+        </p>
+      </section>
+      <section className={styles.section} aria-label="Evidence ladder">
+        <h3 className={styles.heading}>
+          Evidence: <Badge>{LEVELS[s.ladder.level]}</Badge> (up to{' '}
+          {format(s.ladder.cap, 'fraction')} of the max loss a trade)
+        </h3>
+        {s.ladder.criteria.length > 0 && (
+          <div className={styles.scroll}>
+            <table className={styles.table} aria-label="Evidence criteria">
+              <thead>
+                <tr>
+                  <th scope="col">Criterion</th>
+                  <th scope="col">Value</th>
+                  <th scope="col">Moderate</th>
+                  <th scope="col">Strong</th>
+                </tr>
+              </thead>
+              <tbody>
+                {s.ladder.criteria.map((c) => (
+                  <tr key={c.name}>
+                    <th scope="row">{CRITERIA[c.name]}</th>
+                    <td>
+                      {c.value === null
+                        ? 'Not measured'
+                        : format(c.value, c.name === 'firings' ? 'count' : 'fraction')}
+                    </td>
+                    <td>{c.moderate === null ? 'Skipped' : c.moderate ? 'Yes' : 'No'}</td>
+                    <td>{c.strong === null ? 'Skipped' : c.strong ? 'Yes' : 'No'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </>

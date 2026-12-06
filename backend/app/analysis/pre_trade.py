@@ -31,6 +31,7 @@ from datetime import UTC, datetime, time
 from typing import Literal
 from zoneinfo import ZoneInfo
 
+from app.analysis import position_size as ps
 from app.analysis.position_size import OpenRisk, correlated_loss, stricter
 from app.analysis.session_clock import parse_time
 from app.data.trading_calendar import TIMEZONES, calendar_for, nyse_session_at
@@ -140,6 +141,15 @@ def trading_day(info: SymbolInfo, at: float) -> str:
     return datetime.fromtimestamp(at, zone).date().isoformat()
 
 
+def _age(seconds: float) -> str:
+    """An age in its unit: minutes, hours, else days."""
+    if seconds < 90 * 60:
+        return f"{fmt(seconds / 60, 'count')} minutes"
+    if seconds < 36 * 3600:
+        return f"{fmt(seconds / 3600, 'count')} hours"
+    return f"{fmt(seconds / 86_400, 'count')} days"
+
+
 def _hhmm(t: float) -> str:
     return datetime.fromtimestamp(t, ZoneInfo(TIMEZONES["nyse"])).strftime("%H:%M")
 
@@ -182,10 +192,6 @@ def check(  # noqa: PLR0912, PLR0915 - one ticket's every rule, each a few lines
                 "Put a long's stop below the entry, a short's above",
             )
         )
-    if ticket.units <= 0:
-        out.append(
-            Reason("size", True, "The size is 0", "See the limits' table: the binding one gave 0")
-        )
     max_loss = stricter(sizing.max_loss_pct, sizing.max_loss_usd, account)
     if max_loss is not None and loss > max_loss * (1 + 1e-9):
         out.append(
@@ -198,13 +204,14 @@ def check(  # noqa: PLR0912, PLR0915 - one ticket's every rule, each a few lines
             )
         )
     rr = (ticket.target - ticket.entry) * ticket.side / risk if risk > 0 else math.nan
-    if risk > 0 and not rr >= sizing.min_reward_risk:
+    if risk > 0 and not ps.reward_risk_ok(rr, sizing.min_reward_risk):
         out.append(
             Reason(
                 "reward_risk",
                 True,
-                f"Reward:risk is {fmt(rr, 'ratio')}, under the minimum "
-                f"{fmt(sizing.min_reward_risk, 'ratio')}",
+                f"Reward:risk is {fmt(rr, 'ratio')}, "
+                f"{'just ' if fmt(rr, 'ratio') == fmt(sizing.min_reward_risk, 'ratio') else ''}"
+                f"under the minimum {fmt(sizing.min_reward_risk, 'ratio')}",
                 "A farther target or a closer stop; at a fresh price the move may have happened",
             )
         )
@@ -284,8 +291,8 @@ def check(  # noqa: PLR0912, PLR0915 - one ticket's every rule, each a few lines
             Reason(
                 "price_age",
                 True,
-                f"The price is {fmt(ticket.price_age / 60, 'count')} minutes old (at most "
-                f"{fmt(limit_min, 'count')})",
+                f"The price is {_age(ticket.price_age)} old (at most "
+                f"{fmt(limit_min, 'count')} minutes)",
                 "Check again with a fresh price",
             )
         )
@@ -321,6 +328,10 @@ def check(  # noqa: PLR0912, PLR0915 - one ticket's every rule, each a few lines
                 f"the max loss, {cash(max_loss)}",
                 "A smaller size: correlated positions are one bet",
             )
+        )
+    if ticket.units <= 0 and not any(r.block for r in out):  # else those reasons say why
+        out.append(
+            Reason("size", True, "The size is 0", "See the limits' table: the binding one gave 0")
         )
     if is_exit:
         out = [replace(r, block=False) for r in out]

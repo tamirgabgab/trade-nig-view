@@ -210,6 +210,12 @@ class Size:
     resized: bool  # the fresh price moved the price sized at
 
 
+def reward_risk_ok(rr: float, minimum: float) -> bool:
+    """Whether a reward to risk reaches the minimum; a ratio of prices on a tick that equals it
+    (1.71 / 1.14 = 1.5) may land a float's width under it, so it is compared at a relative 1e-9."""
+    return rr >= minimum * (1 - 1e-9)
+
+
 def sized_price(entry: float, side: int, fresh: float | None, immediate: bool) -> float:
     """An immediate entry: the worse of the plan's price and ``fresh`` for the side; else as is."""
     if not immediate or fresh is None:
@@ -267,7 +273,7 @@ def size(
         return Size(price, rr, 0.0, None, rows, kelly, lad, "stop_side", price != entry)
     on = [r for r in rows if r.units is not None]
     best = min(on, key=lambda r: r.units or 0.0) if on else None
-    if rr < s.min_reward_risk:
+    if not reward_risk_ok(rr, s.min_reward_risk):
         return Size(price, rr, 0.0, None, rows, kelly, lad, "reward_risk", price != entry)
     units = 0.0 if best is None else best.units or 0.0
     binding = None if best is None else best.id

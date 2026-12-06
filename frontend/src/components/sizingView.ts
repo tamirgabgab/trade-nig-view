@@ -191,8 +191,8 @@ export const LEVELS: Record<Schemas['LadderOut']['level'], string> = {
 };
 
 export const CRITERIA: Record<Schemas['CriterionOut']['name'], string> = {
-  firings: 'Firings hitting a side',
+  firings: 'Firings',
   width: 'Interval width',
-  agreement: 'Recent hit inside the interval',
+  agreement: 'Recent hit',
   pbo: 'PBO',
 };

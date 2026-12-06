@@ -153,6 +153,10 @@ test('indicators and analysis', async ({ page }) => {
     .waitFor({ timeout: 60_000 });
   await page.waitForTimeout(500);
   await page.screenshot(shot('setup-history'));
+  await page.getByRole('tab', { name: 'Size & check' }).click();
+  await page.getByRole('table', { name: 'Sizing limits' }).waitFor({ timeout: 30_000 });
+  await page.waitForTimeout(500);
+  await page.screenshot(shot('size-check'));
   await page.getByRole('tab', { name: 'Plan' }).click();
   await undo(page);
 

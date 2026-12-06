@@ -155,3 +155,11 @@ def test_split_by_hand() -> None:
     # every slice at the cap: the rest unspent
     full = bs.split(10_000, [1, 1], 0, 3_000, None)
     assert full.unspent == pytest.approx(4_000)
+
+
+def test_a_reward_to_risk_equal_to_the_minimum_passes() -> None:
+    # 1.71 / 1.14 is 1.5 on paper and a float's width under it in binary.
+    assert (23.15 - 21.44) / (21.44 - 20.30) < 1.5
+    got = sized(entry=21.44, stop=20.30, target=23.15)
+    assert got.refused is None
+    assert got.units > 0
