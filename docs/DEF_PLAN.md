@@ -421,9 +421,11 @@ Each entry is:
     - **Sizing** [DT4]: max loss a trade, the position cap, the largest order, the cash buffer, the minimum
       reward:risk, a quote's maximum age (15 min), the Kelly fraction (half; asked, question 19), the evidence
       ladder's caps for thin, moderate and strong (asked), sides (long only or both; asked, question 5), the units
-      of limits ($, % of the account, or both; asked, question 6).
+      of limits ($, % of the account, or both; asked, question 6). Built (ADR 0126): `day_trading.sizing`, the
+      stricter of % and $ for each limit, long and short, the correlation window and the smallest slice of a list.
     - **The pre-trade check** [DT5]: the day's risk limit, trades a day, the entry window (09:45–15:30 New York),
-      correlated positions counted together (on), the PDT guard (off; asked, question 14).
+      correlated positions counted together (on), the PDT guard (off; asked, question 14). Built (ADR 0126):
+      `day_trading.check`, with no PDT guard (FINRA retired the rule; a Learn note says so).
     - **Setups and the scan** [DT6]: the opening range's length, the volume multiple, the universe or a watchlist.
     - **Alerts** [DT7]: re-arm when the price comes back, the % move a day, the opening bell.
     - **News** [DT8]: the MOVING mark (3 %), "new since you last looked", the earnings dates' source (asked,

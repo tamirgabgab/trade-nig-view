@@ -842,10 +842,10 @@ for predicting entries and exits and sizing positions; everything that fits Char
 - [x] DT2 — The session clock: the Trade plan's paths from the same time of day, ending at a flat-by time (ADR 0124)
 - [x] DT3 — Exit rules in the Trade plan drawing: opening-range, %, ATR and price stops, R targets, stops and targets
   from MAE/MFE, a spread floor (ADR 0124)
-- [ ] DT4 — Sizing: the binding limit named, the fresh-price re-size, Kelly from the edge's lower bound, an evidence
-  ladder with size caps, a budget split by weights
-- [ ] DT5 — The pre-trade check: PASS or BLOCK with the reasons, the day's risk at the stops, correlated positions,
-  the entry window
+- [x] DT4 — Sizing: the binding limit named, the fresh-price re-size, Kelly from the edge's lower bound, an evidence
+  ladder with size caps, a budget split by weights (ADR 0126)
+- [x] DT5 — The pre-trade check: PASS or BLOCK with the reasons, the day's risk at the stops, correlated positions,
+  the entry window (ADR 0126)
 - [ ] DT6 — Setups: the five daily rules as strategies and the intraday opening-range scan and trigger
 - [ ] DT7 — Alerts from the plan (stop, target, flat-by), time and % move rules, the opening bell
 - [ ] DT8 — News before the trade: tags, new since you looked, the move, an earnings date inside the trade

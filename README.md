@@ -120,6 +120,12 @@ user's machine.
   close, early closes included, or your time), with the share still open at flat-by, its price fan and the recent
   window beside all history; stops by the opening range, %, K × ATR or the History Run's MAE, targets as R or its
   MFE, on the symbol's tick, applied to the drawing once, with every refusal's fix and a spread floor.
+- **Sizing and the pre-trade check** (the Trade plan's Size & check tab, ADR 0126; paper only): the drawing's size
+  under every limit (max loss, position cap, largest order, cash after a buffer, Kelly at the History Run's lower
+  bound, the evidence ladder's cap, the correlated bet) with the binding one marked, at a fresh price that shows its
+  age; PASS or BLOCK with every reason and its fix (the stop's side, reward to risk, the day's risk and trades, the
+  entry window, a duplicate, a stale price), today's entries added by hand, a paper account read as the capital,
+  a list's budget split by weight checked in order, and Check against my limits on an agent's ticket.
 - VaR and ES by four methods with their backtests (Kupiec, Christoffersen, Acerbi-Szekely); market-regime tests
   (variance ratio, Hurst by DFA, multifractal spectrum).
 - Each of these tabs opens on a verdict card: the answer in words, one key number with its interval or test, and
