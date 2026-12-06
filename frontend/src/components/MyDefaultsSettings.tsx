@@ -8,6 +8,7 @@ import panel from './IndicatorSettingsPanel.module.css';
 import { NumberField } from './NumberField.tsx';
 import { RISK_LEVELS } from './riskView.ts';
 import { SETUPS, SPREADS } from './setupHistoryView.ts';
+import { RULES, type ExitDefaults } from './exitRulesView.ts';
 import { format } from './formatNumber.ts';
 import styles from './SettingsDialog.module.css';
 
@@ -18,8 +19,9 @@ import styles from './SettingsDialog.module.css';
 export function MyDefaultsSettings() {
   const risk = useMyDefaults((s) => s.risk);
   const setup = useMyDefaults((s) => s.setup_history);
+  const exits = useMyDefaults((s) => s.exits);
 
-  if (risk === null && setup === null) {
+  if (risk === null && setup === null && exits === null) {
     return (
       <p className={styles.hint}>
         Nothing saved yet. On a form (the Risk tab first), set the fields and click Save as my
@@ -31,6 +33,7 @@ export function MyDefaultsSettings() {
     <>
       {risk !== null && <RiskEntry risk={risk} />}
       {setup !== null && <SetupHistoryEntry setup={setup} />}
+      {exits !== null && <ExitsEntry exits={exits} />}
     </>
   );
 }
@@ -209,6 +212,76 @@ function SetupHistoryEntry({ setup }: { setup: SetupDefaults }) {
           save('setup_history', null);
           showToast('Deleted my default: Setup history.', () => {
             save('setup_history', setup);
+          });
+        }}
+      >
+        Delete
+      </Button>
+    </fieldset>
+  );
+}
+
+/** The Trade plan's exit form (DT3): its stop rule and the % and ATR rules' numbers. */
+function ExitsEntry({ exits }: { exits: ExitDefaults }) {
+  const save = useMyDefaults((s) => s.save);
+  const showToast = useUiStore((s) => s.showToast);
+  const edit = (change: Partial<ExitDefaults>) => {
+    save('exits', { ...exits, ...change });
+  };
+  return (
+    <fieldset className={styles.group}>
+      <legend className={panel.label}>Exit rules</legend>
+      <div className={`${panel.field} ${styles.wide}`}>
+        <label htmlFor="mine-exit-rule" className={panel.label}>
+          Stop rule
+        </label>
+        <select
+          id="mine-exit-rule"
+          className={panel.control}
+          value={exits.rule}
+          onChange={(event) => {
+            const rule = RULES.find(([k]) => k === event.target.value)?.[0];
+            if (rule !== undefined) edit({ rule });
+          }}
+        >
+          {RULES.map(([k, name]) => (
+            <option key={k} value={k}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <NumberField
+        label="Stop distance %"
+        text="Stop distance"
+        unit="%"
+        value={exits.percent}
+        above={0}
+        max={50}
+        step={0.25}
+        inline
+        onCommit={(percent) => {
+          edit({ percent });
+        }}
+      />
+      <NumberField
+        label="K × ATR(14)"
+        value={exits.k}
+        above={0}
+        max={20}
+        step={0.5}
+        inline
+        onCommit={(k) => {
+          edit({ k });
+        }}
+      />
+      <Button
+        variant="danger"
+        aria-label="Delete my default: Exit rules"
+        onClick={() => {
+          save('exits', null);
+          showToast('Deleted my default: Exit rules.', () => {
+            save('exits', exits);
           });
         }}
       >

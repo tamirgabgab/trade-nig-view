@@ -138,6 +138,45 @@ describe('SettingsDialog (DEF0)', () => {
     expect(useMyDefaults.getState().risk).toEqual({ ...RISK, level: 0.99 });
   });
 
+  it('Day trading sets the session clock and the exit rules (DT2, DT3)', () => {
+    renderWithQuery(<SettingsDialog />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Day trading' }));
+    fireEvent.change(screen.getByLabelText('Flat by'), { target: { value: 'time' } });
+    const time = screen.getByLabelText('My flat-by time (exchange clock, HH:MM)');
+    fireEvent.change(time, { target: { value: '25:00' } });
+    expect(time).toHaveAttribute('aria-invalid', 'true');
+    fireEvent.blur(time);
+    expect(useSettingsStore.getState().sessionClock.flat_by_time).toBe('15:55');
+    fireEvent.change(time, { target: { value: '15:30' } });
+    fireEvent.blur(time);
+    expect(useSettingsStore.getState().sessionClock).toEqual({
+      k: 2,
+      flat_by: 'time',
+      flat_by_time: '15:30',
+    });
+    const multiple = screen.getByLabelText('Stop at least × the spread');
+    fireEvent.change(multiple, { target: { value: '4' } });
+    fireEvent.blur(multiple);
+    expect(useSettingsStore.getState().exits.spread_multiple).toBe(4);
+    expect(appDefaults().day_trading.session_clock).toEqual({
+      k: 2,
+      flat_by: 'close',
+      flat_by_time: '15:55',
+    });
+  });
+
+  it('My defaults edits and deletes the exit form’s entry', () => {
+    renderWithQuery(<SettingsDialog />);
+    fireEvent.click(screen.getByRole('tab', { name: 'My defaults' }));
+    act(() => {
+      useMyDefaults.getState().save('exits', { rule: 'percent', percent: 1, k: 2 });
+    });
+    fireEvent.change(screen.getByLabelText('Stop rule'), { target: { value: 'atr' } });
+    expect(useMyDefaults.getState().exits).toEqual({ rule: 'atr', percent: 1, k: 2 });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete my default: Exit rules' }));
+    expect(useMyDefaults.getState().exits).toBeNull();
+  });
+
   it('exports the document as JSON', async () => {
     let saved: Blob | null = null;
     vi.stubGlobal('URL', {

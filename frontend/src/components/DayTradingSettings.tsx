@@ -1,5 +1,8 @@
+import { useState } from 'react';
+
 import type { SetupKnobs } from '../api/setupHistory.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
+import { HHMM, type ClockKnobs, type ExitKnobs } from './exitRulesView.ts';
 import panel from './IndicatorSettingsPanel.module.css';
 import { NumberField } from './NumberField.tsx';
 import styles from './SettingsDialog.module.css';
@@ -7,7 +10,7 @@ import styles from './SettingsDialog.module.css';
 /**
  * Settings › Day trading (DT1, ADR 0122): the knobs of the Trade plan's History tab. What a setup
  * is and what it costs belong to the tab (and its Save as my default); how the history is read
- * belongs here.
+ * belongs here. The session clock (DT2) and the exit rules' checks (DT3, ADR 0124) follow.
  */
 export function DayTradingSettings() {
   const knobs = useSettingsStore((s) => s.setupHistory);
@@ -15,6 +18,22 @@ export function DayTradingSettings() {
   const edit = (change: Partial<SetupKnobs>) => {
     set({ setupHistory: { ...knobs, ...change } });
   };
+  return (
+    <>
+      <SetupHistoryKnobs knobs={knobs} edit={edit} />
+      <SessionClockKnobs />
+      <ExitKnobsGroup />
+    </>
+  );
+}
+
+function SetupHistoryKnobs({
+  knobs,
+  edit,
+}: {
+  knobs: SetupKnobs;
+  edit: (change: Partial<SetupKnobs>) => void;
+}) {
   return (
     <fieldset className={styles.group}>
       <legend className={panel.label}>Setup history</legend>
@@ -105,6 +124,142 @@ export function DayTradingSettings() {
       <p className={styles.hint}>
         The interval is widened by the number of configurations tried on the symbol (Šidák), so
         trying many setups does not make one look better by chance.
+      </p>
+    </fieldset>
+  );
+}
+
+/** DT2: the same-time-of-day paths' window and each session's flat-by. */
+function SessionClockKnobs() {
+  const clock = useSettingsStore((s) => s.sessionClock);
+  const set = useSettingsStore((s) => s.set);
+  const edit = (change: Partial<ClockKnobs>) => {
+    set({ sessionClock: { ...clock, ...change } });
+  };
+  const [typed, setTyped] = useState<string | null>(null);
+  const time = typed ?? clock.flat_by_time;
+  const bad = !HHMM.test(time);
+  return (
+    <fieldset className={styles.group}>
+      <legend className={panel.label}>Session clock</legend>
+      <NumberField
+        label="Same time of day, ± bars"
+        kind="count"
+        value={clock.k}
+        min={0}
+        max={20}
+        step={1}
+        inline
+        onCommit={(v) => {
+          edit({ k: Math.round(v) });
+        }}
+      />
+      <div className={`${panel.field} ${styles.wide}`}>
+        <label htmlFor="settings-flat-by" className={panel.label}>
+          Flat by
+        </label>
+        <select
+          id="settings-flat-by"
+          className={panel.control}
+          value={clock.flat_by}
+          onChange={(event) => {
+            edit({ flat_by: event.target.value === 'time' ? 'time' : 'close' });
+          }}
+        >
+          <option value="close">The close (early closes too)</option>
+          <option value="time">My time</option>
+        </select>
+      </div>
+      {clock.flat_by === 'time' && (
+        <div className={`${panel.field} ${styles.wide}`}>
+          <label htmlFor="settings-flat-by-time" className={panel.label}>
+            My flat-by time (exchange clock, HH:MM)
+          </label>
+          <input
+            id="settings-flat-by-time"
+            className={panel.control}
+            inputMode="numeric"
+            value={time}
+            aria-invalid={bad}
+            onChange={(event) => {
+              setTyped(event.target.value);
+            }}
+            onBlur={() => {
+              if (!bad) edit({ flat_by_time: time });
+              setTyped(null);
+            }}
+          />
+        </div>
+      )}
+      <p className={styles.hint}>
+        The Trade plan’s Same time of day reads past paths that started within this many bars of the
+        entry’s place in its session, each closed at its session’s flat-by. My time is on the
+        exchange’s clock (New York; UTC for coins), and an early close comes first. The History tab
+        closes its firings there too.
+      </p>
+    </fieldset>
+  );
+}
+
+/** DT3: the target a stop rule offers and the checks of the exit rules. */
+function ExitKnobsGroup() {
+  const exits = useSettingsStore((s) => s.exits);
+  const set = useSettingsStore((s) => s.set);
+  const edit = (change: Partial<ExitKnobs>) => {
+    set({ exits: { ...exits, ...change } });
+  };
+  return (
+    <fieldset className={styles.group}>
+      <legend className={panel.label}>Exit rules</legend>
+      <NumberField
+        label="Target with a stop rule (R)"
+        value={exits.target_r}
+        above={0}
+        max={20}
+        step={0.5}
+        inline
+        onCommit={(v) => {
+          edit({ target_r: v });
+        }}
+      />
+      <NumberField
+        label="Stop beyond the winners' MAE, percentile"
+        kind="count"
+        value={exits.stop_mae_pct}
+        min={50}
+        max={99}
+        step={5}
+        inline
+        onCommit={(v) => {
+          edit({ stop_mae_pct: v });
+        }}
+      />
+      <NumberField
+        label="Target at the firings' MFE, percentile"
+        kind="count"
+        value={exits.target_mfe_pct}
+        min={5}
+        max={95}
+        step={5}
+        inline
+        onCommit={(v) => {
+          edit({ target_mfe_pct: v });
+        }}
+      />
+      <NumberField
+        label="Stop at least × the spread"
+        value={exits.spread_multiple}
+        min={0.5}
+        max={20}
+        step={0.5}
+        inline
+        onCommit={(v) => {
+          edit({ spread_multiple: v });
+        }}
+      />
+      <p className={styles.hint}>
+        A stop closer to the entry than this many spreads at that time of day is refused. The
+        percentiles read the History tab’s last Run: in-sample, on the history its verdict reads.
       </p>
     </fieldset>
   );
