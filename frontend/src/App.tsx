@@ -41,6 +41,7 @@ import { useEquitySweepStore } from './store/equitySweepStore.ts';
 import { recordHistory } from './store/historyStore.ts';
 import { PANEL_WIDTHS, usePanelWidthStore, useSidePanelWidth } from './store/panelWidthStore.ts';
 import { startLayoutSync } from './store/layoutSync.ts';
+import { startSettingsSync } from './store/settingsSync.ts';
 import { useSettingsStore } from './store/settingsStore.ts';
 import { usePracticeStore } from './store/practiceStore.ts';
 import { useStrategyStore } from './store/strategyStore.ts';
@@ -121,6 +122,8 @@ export function App() {
   useEffect(() => startWorkspaceSync(), []);
   // The open layout is loaded from the backend, then saved after every change.
   useEffect(() => startLayoutSync(), []);
+  // The settings and my defaults live in app.db (DEF0); the stores keep a local copy.
+  useEffect(() => startSettingsSync(), []);
   // The address follows the place, and Back and a reload keep it (UX9).
   useEffect(() => startRouter(), []);
   return (

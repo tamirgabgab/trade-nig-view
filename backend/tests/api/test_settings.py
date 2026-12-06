@@ -71,3 +71,12 @@ def test_values_out_of_range_are_refused(client: TestClient) -> None:
         response = put(client, 0, settings)
         assert response.status_code == 422, settings
     assert client.get("/api/settings").json()["revision"] == 0
+
+
+def test_delete_forgets_the_document(client: TestClient) -> None:
+    assert client.delete("/api/settings?revision=0").status_code == 204  # never saved
+    put(client, 0, {"appearance": {"theme": "paper"}})
+    assert client.delete("/api/settings?revision=0").status_code == 409  # stale
+    assert client.delete("/api/settings?revision=1").status_code == 204
+    body = client.get("/api/settings").json()
+    assert (body["revision"], body["settings"]["appearance"]["theme"]) == (0, "dark")

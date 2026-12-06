@@ -4,9 +4,10 @@ cleared browser)."""
 
 from __future__ import annotations
 
+from http import HTTPStatus
 from typing import Annotated, Any, cast
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 
 from app.models.settings import SCHEMA_VERSION, AppSettings, SettingsDocument, SettingsUpdate
 from app.storage.documents import Document, DocumentStore
@@ -46,3 +47,16 @@ def put_settings(
     document: Document = {"schema_version": SCHEMA_VERSION, **body.settings.model_dump(mode="json")}
     revision, updated_at = store.put(NAME, body.revision, document)
     return SettingsDocument(revision=revision, updated_at=updated_at, settings=body.settings)
+
+
+@router.delete(
+    "/settings", status_code=HTTPStatus.NO_CONTENT, response_class=Response, responses=_CONFLICT
+)
+def delete_settings(
+    revision: Annotated[int, Query(ge=0, description="Revision the client last read")],
+    store: Annotated[DocumentStore, Depends(get_settings_store)],
+) -> None:
+    """Forget the saved document: the app reads every default again, as a new install (the E2E's
+    clean start). Never saved: nothing to do."""
+    if store.get(NAME) is not None:
+        store.delete(NAME, revision)

@@ -8371,14 +8371,14 @@
         "description": "Save the whole document on top of ``revision`` (0 the first time); a stale one is a 409.",
         "operationId": "put_settings_api_settings_put",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SettingsUpdate"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -8390,6 +8390,46 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Saved meanwhile in another window: read it again (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Delete Settings",
+        "description": "Forget the saved document: the app reads every default again, as a new install (the E2E's\nclean start). Never saved: nothing to do.",
+        "operationId": "delete_settings_api_settings_delete",
+        "parameters": [
+          {
+            "name": "revision",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Revision the client last read",
+              "title": "Revision"
+            },
+            "description": "Revision the client last read"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "409": {
             "description": "Saved meanwhile in another window: read it again (problem+json)"

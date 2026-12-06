@@ -3023,7 +3023,12 @@ export interface paths {
          */
         put: operations["put_settings_api_settings_put"];
         post?: never;
-        delete?: never;
+        /**
+         * Delete Settings
+         * @description Forget the saved document: the app reads every default again, as a new install (the E2E's
+         *     clean start). Never saved: nothing to do.
+         */
+        delete: operations["delete_settings_api_settings_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -22124,6 +22129,43 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SettingsDocument"];
                 };
+            };
+            /** @description Saved meanwhile in another window: read it again (problem+json) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_settings_api_settings_delete: {
+        parameters: {
+            query: {
+                /** @description Revision the client last read */
+                revision: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Saved meanwhile in another window: read it again (problem+json) */
             409: {

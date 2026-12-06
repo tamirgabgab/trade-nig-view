@@ -1,0 +1,53 @@
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+
+import { isRecord } from '../api/client.ts';
+import type { RiskDefaults } from '../api/settings.ts';
+import { RISK_LEVELS } from '../components/riskView.ts';
+
+/** The user's own defaults, one entry a form (DEF0, ADR 0119); null = the app's default. */
+export interface MyDefaults {
+  risk: RiskDefaults | null;
+}
+
+export const NO_DEFAULTS: MyDefaults = { risk: null };
+
+function sanitizeRisk(v: unknown): RiskDefaults | null {
+  if (!isRecord(v)) return null;
+  const { position, side, level } = v;
+  if (typeof position !== 'number' || !(position > 0) || position > 1e12) return null;
+  if (side !== 'long' && side !== 'short') return null;
+  if (typeof level !== 'number' || !RISK_LEVELS.includes(level)) return null;
+  return { position, side, level };
+}
+
+/** Only well-formed entries survive (from storage, the server or an imported file). */
+export function sanitizeMyDefaults(v: unknown): MyDefaults {
+  const r = isRecord(v) ? v : {};
+  return { risk: sanitizeRisk(r['risk']) };
+}
+
+interface MyDefaultsState extends MyDefaults {
+  /** Save one form's values as my default, or forget them (null). */
+  save: <K extends keyof MyDefaults>(form: K, values: MyDefaults[K]) => void;
+}
+
+/** The local copy of my defaults; the settings document in `app.db` is their home
+ *  (`settingsSync`). */
+export const useMyDefaults = create<MyDefaultsState>()(
+  persist(
+    (set) => ({
+      ...NO_DEFAULTS,
+      save: (form, values) => {
+        set({ [form]: values });
+      },
+    }),
+    {
+      name: 'chartlab.myDefaults',
+      version: 1,
+      storage: createJSONStorage(() => localStorage),
+      partialize: (s): MyDefaults => sanitizeMyDefaults(s),
+      merge: (persisted, current) => ({ ...current, ...sanitizeMyDefaults(persisted) }),
+    },
+  ),
+);
