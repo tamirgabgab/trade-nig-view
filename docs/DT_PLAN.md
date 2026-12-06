@@ -9,6 +9,7 @@
   Nasdaq Trader, SEC EDGAR and House Clerk data: scanner, news, entry, exit, timemachine, budget, risk, broker,
   alerts, analyst, pelosi. No code was copied; a round that copies any keeps the MIT notice in `NOTICE`.
 - Order: after Phase DEF (the standing order, 2026-12-04: ES, then DEF), unless the user decides otherwise.
+  Changed 2026-12-06: DT may start once DEF0 (the Settings frame) is in, beside the other DEF rounds.
 
 ## The user's answers (2026-12-05, while planning)
 | # | Question | Answer |
@@ -23,6 +24,9 @@
 | 8 | Two gaps | Costs in the setup's history (gross and net R, DT1) and survivorship bias stated as a limit (DT1, DT6) |
 
 ## Rules for every round
+- **Settings go to DEF's frame** (the user's decision, 2026-12-06): every default a round adds (limits, windows,
+  fractions, thresholds) is a field of section 18, "Day trading", of `AppSettings` (`docs/DEF_PLAN.md`), with its
+  guide line, not a constant or a local store of its own.
 - **Paper only (CLAUDE.md §10).** The pack's `trader-broker` sends orders to Alpaca or IBKR: that part is **out of
   scope**. Nothing here calls a trading, account or order endpoint; a "ticket" goes at most to ChartLab's own paper
   accounts (ADR 0090), if the user says so (question 12).

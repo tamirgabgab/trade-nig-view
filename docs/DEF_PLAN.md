@@ -29,7 +29,8 @@
 ## What exists today (keep it, move it)
 
 ### The gear
-`TopToolbar.tsx:167` opens `SettingsDialog.tsx`, labelled "Open chart settings". The dialog has four tabs:
+The gear in `TopToolbar.tsx`, labelled **"Settings"** (tooltip "Open the settings of the app"; UX5), opens
+`SettingsDialog.tsx`. Its four tabs use the shared `Tabs` (ADR 0112):
 - **Chart:**
   - Time zone, 10 values.
   - Up and down colours.
@@ -42,16 +43,28 @@
 - **Data:** the backups and "Back up now".
 - **About.**
 
+The theme swatches show a small candle preview, and the backup times are written in the display time zone.
 The values live in localStorage: `chartlab.settings`, `chartlab.theme` and `chartlab.backdropImage`. They apply at
 once, with no Save.
 
 ### Other preferences, scattered
-There are 15 localStorage stores: chart, workspace, layout, indicators, picks, drawing tools, structure,
-volatility, news, folds, panel widths, profile, watchlist, planner, home. Layouts, drawings and watchlists are in
+*(Recounted 2026-12-06.)* There are 21 persisted zustand stores and 2 raw keys:
+- The 15 of the first count: chart, workspace, layout, indicators, picks, drawing tools, structure, volatility,
+  news, folds, panel widths, profile, watchlist, planner, home.
+- Added since: `chartlab.ui` (the side panel's tab and dock), `chartlab.strategy` (the Strategy tab's draft, capital
+  and costs, last run, results tab and folds; ADR 0110), `chartlab.equity` (the Planner's Equity tab; ADR 0107).
+- `chartlab.chart` gained `lineSource` and `equityCompare` (also saved in layouts), `chartlab.panelWidths` gained
+  the grid's `columns` and `rows`.
+- Raw keys: `chartlab.accountNotes.seen` and `chartlab.equity-worlds` (the last Worlds result).
+- Not persisted on purpose: the job and Sweep stores. The view, page tab and profile live in the address
+  (`#/<view>/<tab>/<profile>`, ADR 0112). Layouts, drawings and watchlists are in
 `app.db`. There is no backend settings document, and no export of preferences.
 
 ### Numbers
-There is no single formatter:
+*(Stale since UX4, ADR 0105: kept as the record of what UX4 replaced.)* Today `formatNumber.ts` is the one
+formatter, the other modules delegate to it, `toFixed` is left on 22 lines of chart geometry, three `'en-US'` remain
+(the formatter, `ChartEngine`, `timeZone`), and every rounding is `halfExpand`. Before UX4 there was no single
+formatter:
 - `formatNumber.ts`, `formatStats.ts`, `plannerFormat.ts`, `research/format.ts`, `ticketText.ts` and
   `volatilityFormat.ts`, and about 20 local `pct`/`fixed` helpers.
 - `toFixed` appears on 195 lines in 90 files: ×1 122 times, ×2 49, ×0 30, ×3 22, ×4 2.
@@ -77,7 +90,7 @@ There is no single formatter:
 ### Hardcoded knobs a user may want
 - **Polling** (health 10 s, quotes 60 s, alerts 5 s, news 5 min, markets 60 s, jobs 400 ms…).
 - **Toasts:** 5 s.
-- **Start-up:** AAPL 1D candles.
+- **Start-up:** AAPL 1D candles, now only when the address names no place (ADR 0112).
 - **Money:**
   - Capital 100,000, in 5 places that must agree: engine, backtest API, accounts, agent board, frontend forms.
   - Cost 0.05 % and crypto 0.25 %.
@@ -95,6 +108,25 @@ There is no single formatter:
   - History 250,000 bars.
 - **Providers:** the order Yahoo, then Tiingo.
 
+### Added since the first draft (review of 2026-12-06)
+Two read-only inventories of `9cc677f..HEAD` (Phase UX, Phase ES, ADRs 0102 to 0118). Each item went to its section
+below; the ones that count most:
+- **The Planner's Equity tab** (Phase ES): dozens of defaults (ESPP, RSU, Worlds, the chart's Equity compare,
+  Sweep), now section 17 and round DEF10.
+- **Values copied in several places** that must agree: the 25 % tax rate (7 places, among them
+  `planner/equity_rules.py`, `models/layouts.py`, `planner/market.py`, `planner/home.py`, `planner/vehicles.py`,
+  `planner/withdraw.py`, `api/planner.py`), the 47 % marginal rate (2), the ESPP defaults 15 / 6 / 10,000 (3: the
+  frontend store, `api/equity_compare.py`, `planner/equity_compare.py`), the worlds 1000 and seed 1 (3), the block
+  of 12 months (3, with two different maximums, 120 and 60). **The user's rule (2026-12-06):** the round that turns
+  a value into a setting first makes it one constant, with a test that no copy is left.
+- **The dollar rate has two sources:** the Equity tab takes the Bank of Israel's and falls back to Yahoo
+  (`api/equity_plan.py`); the Market plan takes Yahoo's and the Bank of Israel's only before Yahoo's first day
+  (`planner/data.py`). Settled by one setting (section 7).
+- **The backend's formatter** `app/display.py` is the twin of `formatNumber.ts`: the rounding mode and the digits
+  reach both. They already differ on `quantity` (4 significant digits in the backend, 2 decimals in the frontend
+  except crypto), and the backend has no `volume`: DEF1 aligns them.
+- **Dead code** to remove in DEF0: `uiStore.openSettingsOn` has no caller since UX13.
+
 ### The backend `Settings`
 `app/config.py`, read once (`lru_cache`), from `.env`:
 - **Secrets** (4 keys): never shown.
@@ -111,7 +143,7 @@ The gear opens a full-height **Settings** dialog. It has:
 - The section's settings on the right.
 - In every section: "Reset section". In the footer: "Reset all", "Export…" and "Import…" (a JSON file).
 
-The gear's label becomes "Settings" (as UX5 plans). Settings that belong to one chart (its symbol, indicators,
+The gear's label is already "Settings" (UX5). Settings that belong to one chart (its symbol, indicators,
 drawings) stay on the chart. Settings is for what holds everywhere.
 
 ### One store
@@ -124,7 +156,9 @@ Why `app.db` and not localStorage:
 - It survives a cleared browser.
 - The backend can read the calculation defaults.
 
-The old keys `chartlab.settings` and `chartlab.theme` are read once and moved in. The background image stays local,
+The old keys `chartlab.settings` and `chartlab.theme` are read once and moved in. The other stores' preferences move
+in with the round that owns their section; working state (drafts, folds, panel widths, the last results) stays
+local. A migration test reads every old key and checks that no preference is lost. The background image stays local,
 because it is large.
 
 ### Validation
@@ -142,8 +176,9 @@ the single source:
 - **Calculation defaults:** the next new run. The run records them.
 
 ### Precedence
-A field on a form, then the setting, then the code's default. For example, a backtest's Capital field still wins:
-the setting only fills it when it opens.
+The address, then a field on a form, then the setting, then the code's default. For example, a backtest's Capital
+field still wins: the setting only fills it when it opens. A restored draft (the Strategy tab, ADR 0110) counts as
+the field: the setting fills a new draft only.
 
 ### Numbers
 **The module exists (UX4, ADR 0105, 2026-12-05):** `format(value, kind, opts)` in
@@ -182,15 +217,18 @@ Each entry is:
 - in brackets, the round that brings it.
 
 1. **General** [DEF0, DEF3]:
-   - The view at start-up: Chart, Markets, Research, Planner or Agents.
+   - The view at start-up: Chart, Markets, Sectors, Planner or Agents. An address (`#/…`) or a link always wins.
+   - The tab each page opens on (today the first: Sectors → Returns, Planner → Market, Agents → Recommendations),
+     and whether Agents opens on the newest saved model's profile (today yes).
    - The symbol and interval at start-up.
    - Restore the last session, or always open the defaults.
    - Confirm before deleting: always on for destructive actions; a choice only for reversible ones.
-   - Toast duration: 3 to 15 s, and "until closed".
+   - Toast duration: 3 to 15 s, and "until closed" (today 5 s). A toast with an action (Undo, Show, Discard) stays
+     at least 8 s, because the Planner's Reset and Load use an Undo toast in place of a confirm (ADR 0108).
    - Sounds: off, or one sound on an alert or a fill, with its volume.
    - Browser notifications: alerts, fills, finished long runs.
 2. **Numbers** [DEF1]:
-   - The digits for each kind (the table above).
+   - The digits for each kind (the table above), in both formatters: `formatNumber.ts` and `app/display.py`.
    - The rounding mode.
    - The thousands separator: `,`, a space, or none. The decimal mark is "." (the app is English).
    - The negative style: −1.23, (1.23), or red only.
@@ -218,6 +256,9 @@ Each entry is:
      - The P&L colours: green up and red down (today), the reverse, or a colour-blind-safe pair (blue and orange).
        These are applied to the candles, the tables and the KPIs together.
      - Focus ring: thin or bold.
+     - The correlation pair (today blue and orange, apart from the P&L pair), the tone of gain and loss text in
+       tables and KPIs, and the watchlist heatmap's strength (today 10–40 %).
+     - Density scales the seven type roles (ADR 0112) with the row height; Text size keeps scaling them all.
 6. **Chart** [DEF4]. These are the defaults a new chart opens with; a chart already open keeps its own:
    - Moved from today: up and down colours, last price line, volume, quiet volume, background, watermark, market pulse.
    - New:
@@ -231,12 +272,17 @@ Each entry is:
      - The countdown to the bar's close.
      - Extended hours by default.
      - Adjusted prices by default.
+     - The line source of a Line or Area chart: open, high, low or close (today close; ADR 0117).
+     - The grid of several charts: the default split (today half and half) and the small chart's threshold, under
+       which a chart shows a one-line legend and no watermark (today 600 × 420 px).
 7. **Market data** [DEF5]:
    - **Providers:** their order, with Alpaca, which needs keys, and whether each key is set (never its value).
    - **Refresh:** live quotes 3 to 60 s, minute bars, the bars cache (`refresh_ttl_s`), Bank of Israel
      (`macro_ttl_s`), news.
    - **Backfill:** depth by interval (1h and 5m from 2016 today), and which symbols get 1m and order flow.
    - **Offline:** use the fixtures only.
+   - **The dollar rate:** one source for the whole app, the Bank of Israel's representative rate with Yahoo as the
+     fallback (the user's answer, 2026-12-06). This moves the Market plan's numbers: an ADR, and new runs only.
 8. **Storage and memory** [DEF5]:
    - **Use:** the size of `app.db`, `bars.db` and the cache, with "Clear the bars cache" (bars only, never strategies or
      accounts).
@@ -268,7 +314,7 @@ Each entry is:
       - Cost per trade (0.05 %), crypto cost (0.25 %).
       - Per unit and per fill.
       - Slippage in bps.
-      - The spread: off, measured or fixed.
+      - The spread: off, quoted or paid (the code's names: `off`, `quoted`, `paid`).
       - Auction fills.
     - **Sizing:** the default position sizing.
     - **Profile:** the trader profile at start-up.
@@ -292,13 +338,16 @@ Each entry is:
     - **Simulation:**
       - The worlds: 1000 for Compare and Withdraw, 500 for retirement.
       - The seed (1).
-    - **Inflation:** the source, assumed AR(1) at 2.5 % or the CBS index.
+      - The block of a block bootstrap (12 months), with one maximum (today 120 in one form and 60 in another).
+    - **Inflation:** the source, assumed AR(1) at 2.5 % or the CBS index; and the income tax engine's assumed CPI for
+      the years after the last known one (today 2 % a year, `planner/income_tax.py`).
     - **The defaults of a new plan:**
       - The tax rate (25 %).
       - The ceilings and fees of the study and provident funds.
       - Retirement age (67).
       - Provident fund as a lump sum or annuity.
-    - **Long runs:** run in the background from N worlds up (today always for the two phases).
+    - **Long runs:** run in the background from N worlds up (today always for the two phases, Equity's Worlds and
+      Sweep).
 14. **Alerts and news** [DEF8]:
     - Alerts: how often they are checked (15 s, indicators 60 s), the cooldown (60 s), the log size.
     - News: the marks under the bars on by default, the headlines per card (5), how often they refresh.
@@ -312,11 +361,62 @@ Each entry is:
     - The data folder's path.
     - "Copy diagnostics".
 
+17. **Employer equity** [DEF10] (Phase ES, ADRs 0107 to 0118). Defaults of a new Equity plan; a plan already filled
+    keeps its own, and each run records them:
+    - **The base:** salary growth (0 %), credit points (2.25), National Insurance on the work part (on), the
+      comparison index (SPY).
+    - **ESPP:** contribution (15 %), discount (15 %), offering (6 months), the $25,000 limit applied (on), the leftover
+      (carry), the track (102), the 24 months counted from (purchase), the sale (capital), the hold (3 years).
+    - **RSU:** the grant (10,000, as a value), grants (5), vesting (4 years), cliff (12 months), a tranche every
+      (3 months), the sale (capital), the hold (3 years).
+    - **Worlds:** mode (simulate), method (block bootstrap), runs (1000), seed (1), block (12 months), years (10),
+      the estimate's mean and σ (7 % and 30 %), savings (0), shown in real shekels (on), the concentration line
+      (10 %), the bands (10/25/50/75/90).
+    - **Equity compare on the chart:** discount and lookback (15 %, 6 months), the capital and marginal rates (25 %,
+      47 %), the start (purchase), the amount (10,000), the unit (%), net of tax (on).
+    - **Sweep:** the range (60 months back), the step (5 trading days), the holding (24 months), the metric (ESPP
+      against a regular buy).
+    - The sub-tab the Equity tab opens on (ESPP) and "add the Equity sales" in the Market plan (off).
+    - **Not settings (data):** the tax years' brackets, credit point, surtax and National Insurance, the 24-month
+      and 30-day rules, the $25,000 limit's amount: they are law, kept in `income_tax.py` and `equity_rules.py`.
+      The Sweep's 20,000-case limit is a limit, not a preference.
+18. **Day trading** [the Phase DT rounds] (`docs/DT_PLAN.md`; the user's decision, 2026-12-06). Phase DT is built
+    after DEF0, so **each DT round adds its own settings to this section** of the same `AppSettings` document, with
+    their guide lines, rather than as fields of their own; DEF lists them here so the frame has room for them.
+    Values marked "asked" wait for DT's open questions:
+    - **The setup's history** [DT1]: the recent window beside all the history (60 days), costs in R (gross and net),
+      the verdict's thresholds against break-even (asked, question 7), overlapping firings counted once (asked).
+    - **The session clock** [DT2]: the flat-by time (the close, an early close, or the user's time), the window of
+      the same time of day (± k bars), random replays and their seed (off; asked, question 8).
+    - **Exits** [DT3]: the default stop (the opening range's mid or low, a %, K × ATR, a price), the target as a
+      multiple of R, the MAE and MFE percentiles for a stop and a target, a bar that touches both levels (asked,
+      question 13).
+    - **Sizing** [DT4]: max loss a trade, the position cap, the largest order, the cash buffer, the minimum
+      reward:risk, a quote's maximum age (15 min), the Kelly fraction (half; asked, question 19), the evidence
+      ladder's caps for thin, moderate and strong (asked), sides (long only or both; asked, question 5), the units
+      of limits ($, % of the account, or both; asked, question 6).
+    - **The pre-trade check** [DT5]: the day's risk limit, trades a day, the entry window (09:45–15:30 New York),
+      correlated positions counted together (on), the PDT guard (off; asked, question 14).
+    - **Setups and the scan** [DT6]: the opening range's length, the volume multiple, the universe or a watchlist.
+    - **Alerts** [DT7]: re-arm when the price comes back, the % move a day, the opening bell.
+    - **News** [DT8]: the MOVING mark (3 %), "new since you last looked", the earnings dates' source (asked,
+      question 10).
+    - **Probabilities** [DT11]: the conformal coverages (80 % and 90 %), the calibration method (isotonic, or Platt
+      with few points).
+    - **The journal** [DT13]: whose decisions are kept (asked, question 20).
+    - **The desk's end** [DT14]: to ChartLab's own paper account with a confirm, or no hand-off (asked, question 12).
+      Never a broker (CLAUDE.md §10).
+    - **New sources** [DT9, DT10]: SEC EDGAR and the House Clerk on or off (asked, question 9); SEC's User-Agent
+      name and email live in `.env`, shown only as set or not set (section 15).
+
 **Not offered**, on purpose:
 - Language. The app is English: CLAUDE.md §1.
 - Order routing or anything live. CLAUDE.md §10.
 - Each indicator's defaults. They live in the indicator panel, and their ids and defaults are fixed by the tests.
 - Hosts, CORS and folders as editable fields. They are security settings and start-up values.
+- The layout's widths: the top bar's fold points (1439, 1159, 1119, 959 px), the side panel's dock (1024 px) and its
+  280 px cap below 1100 px, the learn drawer over the chart below 1100 px (ADR 0115). They fit the screen, not a
+  taste; documented here only (the user's answer, 2026-12-06).
 
 ## Rounds
 
@@ -332,12 +432,16 @@ Each entry is:
 | DEF7 | **Agents and Claude:**<ul><li>The account capital and the kill switch for each profile.</li><li>Recommendations and target volatility.</li><li>The task hours.</li><li>The model and effort for each Claude task.</li><li>Max tokens.</li><li>A monthly budget with a usage meter.</li><li>The internal models' minimums.</li></ul> | 11, 12 | M–L | Opus 5.5, high |
 | DEF8 | **Planner, alerts and news:**<ul><li>The worlds and seed.</li><li>The inflation source.</li><li>A new plan's defaults.</li><li>The background threshold.</li><li>The alert and news timings and counts.</li></ul> | 13, 14 | M | Sonnet 5.5, high |
 | DEF9 | **Keys, privacy and the close:**<ul><li>The key status.</li><li>What leaves the machine.</li><li>The log level.</li><li>The diagnostics.</li><li>The guide read whole.</li><li>Every screenshot retaken.</li><li>The combined demo.</li></ul> | 15, 16 | M | Sonnet 5.5, medium |
+| DEF10 | **Employer equity:** section 17's defaults of a new Equity plan, one constant for each value now copied (the tax rates, the ESPP defaults, the worlds and seed, the block), and the Market plan's dollar rate from section 7 if DEF5 has not moved it yet. An ADR for every default that moves a number. | 17 | M | Opus 5.5, high |
 
 ### Order
 - DEF0 comes first, because every round adds to its frame.
 - DEF1 extends the formatter UX4 built (2026-12-05, ADR 0105): one module, its table made a setting.
 - DEF6 and DEF7 need DEF0's backend document.
-- DEF2 to DEF5 and DEF8 may run in any order.
+- DEF2 to DEF5, DEF8 and DEF10 may run in any order. DEF10 before DEF9, which closes the phase.
+- Phase DT may start once DEF0 is in (the user's decision, 2026-12-06): each DT round puts its settings in
+  section 18. Rounds that change the same code (for example DEF6 and DT4 on sizing and costs) do not run at the same
+  time.
 
 ## Questions for the user before the rounds
 1. Where the settings live: in `app.db` (backed up, survives the browser; recommended), or in the browser as today?
@@ -365,3 +469,12 @@ Each entry is:
 
 Order against Phase ES (user's decision, 2026-12-04, changed the same day): all of Phase ES first (ES0 to ES6), then
 all of Phase DEF (DEF0 to DEF9). DEF1's move to the one formatter therefore covers the Equity tab's screens too.
+
+### Answers (2026-12-06, the review after Phase UX and Phase ES)
+| # | Question | Answer |
+|---|---|---|
+| 1 | The Equity tab's defaults | A new section 17 and a round of its own, DEF10. The tax tables stay data |
+| 2 | Values copied in several places | Each round makes the values it turns into settings one constant first, with a test |
+| 3 | The dollar rate's two sources | One setting in DEF5, the Bank of Israel by default (moves the Market plan: ADR, new runs only) |
+| 4 | The layout's widths | Not settings; documented under "Not offered" |
+| 5 | Phase DT's settings | Listed now as section 18; each DT round adds its own to the DEF frame when it is built |
