@@ -353,3 +353,35 @@ only by the model's deterministic run (AG2, AG3).
 | 12 | The ticket's end | "Add to today's entries" with a confirm. The paper accounts are read only: a manual fill cannot enter a model's journal without breaking its hash and reconciliation; a hand-off to an account waits for DT14 |
 | — | The budget split | A new function (`app/analysis/budget_split.py`), only in the Check tool's list: the buffer off the top, weights (equal or typed) renormalised, the position cap with its excess shared out, slices under 2 % of the budget or $500 (the stricter) dropped and shared out. AG4 is not changed |
 | — | Where | A third tab of the Trade plan, "Size & check" (the limits' table, Kelly, the ladder, PASS / BLOCK, Today's entries, the list); BLOCK disables "Add to today's entries" and shows every reason with its fix. The agents' tickets show the deciding limit and the check, read only; AG4 does not change |
+
+## Answers (before DT6/DT7)
+Asked on 2026-12-06, before DT6 and DT7 were built (one session, S4; the user's brief and the questions the code
+raised). The pack's own definitions were read first (`trader-scanner`, `trader-entry`, `trader-alerts`). DEF8 (the
+alerts' timings) was not in work. Found in the code first: DT1's `orb_firings` (the first close of a session beyond
+its opening range) and the `opening_range` indicator; Python strategies read by one loader (`PythonStrategies`) that
+the screener, the backtester, the agents and DT1 all use; `AlertService` with price and indicator rules, `once` and
+`every`, one `alerts/state` document, 100 alerts and the stream's cap of 30 symbols.
+
+| # | Question | Answer |
+|---|---|---|
+| — | Oversold bounce | As the pack: RSI(14) under 30 on the bar before, and today's close above yesterday's (the length and the line are params) |
+| — | Bull flag | The pack's flag and a breakout: from close[t−15] to close[t−5] up more than 10 %, the 5 closes before t inside 5 % (max/min − 1), and the close at t above the flag's highest high (all params) |
+| — | When a rule fires | On every bar its condition holds (as the pack): the screener shows every symbol that matches today; DT1 and the engine count an entry only once the previous one is closed |
+| — | Where the rules live | Built in, read only: Python files inside the backend (pyright strict, golden tests), listed by the loader beside `strategies/` with a Built-in tag; the screener, the backtester, the agents and DT1 read them unchanged |
+| — | The ORB scan's range | 15 minutes on 5m bars (a setting) |
+| — | The volume multiple | Off by default (a setting; the trigger bar's volume against the mean of the range's bars) |
+| — | Sides | Long and short, as DT1's ORB (a close above the high, or below the low); the screen picks Long (default), Short or Both |
+| — | Expired | At the end of DT5's entry window (15:30 New York; 12:30 on an early close); a trigger after it does not count |
+| — | Where | A Scan tab in the side rail's Market group; a click on a row shows the symbol |
+| — | Refresh | At each 5m bar's close while the tab is open and the market is open, and a Scan now button (states are on closed bars only) |
+| — | Most traded | Relative volume: the volume from the open to now over the mean volume of the last N days (20, a setting) in the same window of the day. Symbols whose mean daily dollar volume over N days is under a minimum ($5M, a setting) are left out. The ranking is a parameter (relative volume or today's dollar volume); a backtest comparing the rankings (ORB on the top K) is a later task |
+| — | Symbols | The open watchlist by default; the universe's US stocks and ETFs on request (a setting and a switch) |
+| — | A dated alert after its day | Paused and marked Expired; deleted on its own 7 days after its day, so old plans do not fill the 100 |
+| — | Flat-by's alert | 5 minutes before the plan's flat-by (a setting; 0 = at it), from DT2's clock, early closes included |
+| — | Re-arm | When the price comes back across the level by a distance (0.2 %, a setting): a price hovering on the level does not ring again and again |
+| — | % move | 3 % either way from yesterday's close, regular hours only, at most once a day (the default of the dialog, a setting) |
+| — | A time alert missed while the app was closed | Rings late, with its own time and "late", only on the same trading day; from an earlier day it does not ring (history never fires) |
+| — | Crypto | Time alerts on the UTC clock every day; the opening bell only for US stocks and ETFs (the dialog says why) |
+| — | ORB as an alert | Only symbols the user marks: Alert me on a Scan row, and an ORB trigger kind in Create alert; dated to the day, once, checked on closed 5m bars |
+| — | The caps | Every alert counts towards 100; Alert my plan is refused whole when its three do not fit, with how many to delete (and Delete expired). Over 30 streamed symbols, a price comes from 1m closes every 15 s, and the row says so |
+| — | Alert my plan | In the Plan tab of the Trade plan; dated to the trading day of the drawing's entry, or today's (or the next) trading day when that day has passed |
