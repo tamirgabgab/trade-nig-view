@@ -217,6 +217,7 @@ describe('App shell', () => {
     renderWithQuery(<App />);
     await user.click(screen.getByRole('button', { name: 'Settings' }));
     const dialog = screen.getByRole('dialog', { name: 'Settings' });
+    await user.click(within(dialog).getByRole('tab', { name: 'Chart' }));
 
     await user.selectOptions(within(dialog).getByLabelText('Time zone'), 'UTC');
     expect(screen.getByTitle('Chart time zone: UTC')).toBeInTheDocument();
