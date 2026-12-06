@@ -1,9 +1,10 @@
 .toast {
-  /* Over every view and the learn drawer (60), under the dialogs (200); above the bottom bar. */
+  /* Over every view, the learn drawer (60) and the dialogs (200), so the Undo of a change made
+     in one (Settings' Reset, Clear the bars cache, DEF5) can be clicked; above the bottom bar. */
   position: fixed;
   bottom: calc(var(--size-bottombar) + var(--space-4));
   left: 50%;
-  z-index: 70;
+  z-index: 210;
   display: inline-flex;
   align-items: center;
   gap: var(--space-4);

@@ -91,6 +91,15 @@ describe('settings sync (DEF0)', () => {
     ]);
   });
 
+  it('keeps a field the server has and this frontend does not hold yet', () => {
+    const server = appDefaults() as AppSettings & { future?: { knob: number } };
+    server.future = { knob: 3 };
+    const local = withTheme('paper');
+    expect(changedPaths(server, local)).toEqual(['appearance.theme']);
+    const saved = overlay(server, local, changedPaths(server, local)) as typeof server;
+    expect(saved.future).toEqual({ knob: 3 });
+  });
+
   it('merges by field: the other window keeps its own change', () => {
     const mine = withTheme('paper');
     const theirs = appDefaults();

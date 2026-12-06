@@ -183,11 +183,11 @@ function flatten(doc: unknown, at = '', out: Flat = new Map()): Flat {
   return out;
 }
 
-/** The paths whose value differs between two documents. */
+/** The paths of `after` whose value differs in `before`. A field only `before` has (one the
+ *  backend added before this frontend holds it) is not a change: a save keeps the server's. */
 export function changedPaths(before: AppSettings, after: AppSettings): string[] {
   const a = flatten(before);
-  const b = flatten(after);
-  return [...new Set([...a.keys(), ...b.keys()])].filter((p) => a.get(p) !== b.get(p));
+  return [...flatten(after)].filter(([p, v]) => a.get(p) !== v).map(([p]) => p);
 }
 
 /** `base` with the values of `paths` taken from `from`. */

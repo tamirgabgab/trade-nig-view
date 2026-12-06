@@ -221,7 +221,6 @@ export function App() {
       )}
       {/* Over every view: a note (an account's fill, a saved layout) shows wherever one is. */}
       <Toast />
-      <PendingAsk />
       <SymbolSearchDialog />
       <SyntheticSymbolDialog />
       <IndicatorsDialog />
@@ -231,6 +230,9 @@ export function App() {
       <LayoutDialogs />
       <LearnIndexDialog />
       <AlertDialog />
+      {/* Last: a question asked from inside a dialog (Settings' Reset, Clear the bars cache)
+          shows over it. */}
+      <PendingAsk />
     </div>
   );
 }
