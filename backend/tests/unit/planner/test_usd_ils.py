@@ -71,7 +71,7 @@ def test_official_is_the_bank_of_israel_alone() -> None:
     fx = _fx(Rates(), "official")
     np.testing.assert_array_equal(fx.days, OFFICIAL.days)
     assert (fx.market_from, fx.source) == (None, "official")
-    alone = official_usd_ils(Rates())  # type: ignore[arg-type]
+    alone = official_usd_ils(Rates())
     np.testing.assert_array_equal(alone.values, OFFICIAL.values)
     assert alone.source == "official"
 
