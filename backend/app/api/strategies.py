@@ -273,7 +273,12 @@ def strategy_catalog(
         python.append(
             PythonFile(
                 module=name,
-                description=m.description,
+                description=m.description
+                + (
+                    f" Built in: your strategies/{name}.py is hidden by it, rename that file."
+                    if files.shadowed(name)
+                    else ""
+                ),
                 params=params,
                 error=None,
                 builtin=files.is_builtin(name),

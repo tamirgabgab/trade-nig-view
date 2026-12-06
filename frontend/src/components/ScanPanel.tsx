@@ -40,10 +40,13 @@ export function ScanPanel() {
   const showToast = useUiStore((s) => s.showToast);
   const lists = useWatchlists().data;
   const activeName = useWatchlistStore((s) => s.active);
-  const decimals = useSymbols().data;
+  const symbolList = useSymbols().data;
   const { create } = useAlertActions();
-  const [side, setSide] = useState<Side>(knobs.side);
-  const [universe, setUniverse] = useState(knobs.universe);
+  // Settings' side and universe until changed here (a Settings change shows at once).
+  const [sideHere, setSide] = useState<Side | null>(null);
+  const [universeHere, setUniverse] = useState<boolean | null>(null);
+  const side = sideHere ?? knobs.side;
+  const universe = universeHere ?? knobs.universe;
   const symbols = useMemo(
     () =>
       lists === undefined
@@ -60,7 +63,7 @@ export function ScanPanel() {
     universe || symbols.length > 0,
   );
   const data = scan.data;
-  const tick = (s: string) => decimals?.find((x) => x.symbol === s)?.decimals ?? 2;
+  const tick = (s: string) => symbolList?.find((x) => x.symbol === s)?.decimals ?? 2;
 
   const alertMe = (r: ScanRow) => {
     create({

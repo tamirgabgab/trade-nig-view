@@ -207,7 +207,7 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
     return {
       symbol,
       title: `${display} ${interval}: ${line.label} ${opLabel} ${rightLabel}`,
-      trigger: trigger === 'rearm' ? 'once' : trigger,
+      trigger,
       active: true,
       ...dated,
       rule: {
@@ -297,6 +297,7 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
             onChange={(event) => {
               const next = lines.find((l) => l.key === event.target.value);
               setSource(event.target.value);
+              if (event.target.value !== PRICE && trigger === 'rearm') setTrigger('once'); // price only
               if (next !== undefined) setValue(rounded(next.last, decimals));
               setError(null);
             }}
@@ -485,7 +486,7 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
               : clock === 'move'
                 ? 'Rings once a day when the price is this far from the last daily close before today.'
                 : clock === 'orb'
-                  ? `Today only, once: rings when a 5m bar closes beyond the first ${format(scan.minutes, 'count')} minutes’ range inside the entry window (to ${windowEnd}). Matched a rule, not advice.`
+                  ? `Once, on today’s session (the next one once it has closed): rings when a 5m bar closes beyond the first ${format(scan.minutes, 'count')} minutes’ range inside the entry window (to ${windowEnd}). Matched a rule, not advice.`
                   : line === undefined
                     ? `Checked on every price while ChartLab runs${trigger === 'every' ? ', at most once a minute' : trigger === 'rearm' ? `, again once the price is back ${format(knobs.rearm_pct, 'percent')} across the level` : ''}.${seconds && views.length > 0 ? ' Indicator alerts need a chart of 1m or longer.' : ''}`
                     : `Checked when each ${interval} bar closes, while ChartLab runs; closed bars are checked when it starts again.`}

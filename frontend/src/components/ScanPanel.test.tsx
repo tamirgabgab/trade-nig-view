@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { PRICE_ALERT } from '../test/alertsBody.ts';
@@ -113,5 +113,14 @@ describe('ScanPanel', () => {
     await user.click(screen.getByRole('button', { name: 'Scan now' }));
     const last = sent.filter((s) => s.path === 'scan').at(-1)?.body;
     expect(last).toMatchObject({ scan: { side: 'both', universe: true } });
+  });
+
+  it('follows a Settings change of the side until it is changed here', async () => {
+    renderWithQuery(<ScanPanel />);
+    await screen.findByRole('table');
+    act(() => {
+      useSettingsStore.setState((s) => ({ scan: { ...s.scan, side: 'short' } }));
+    });
+    expect(screen.getByRole('combobox', { name: 'Side' })).toHaveValue('short');
   });
 });

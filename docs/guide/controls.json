@@ -387,6 +387,7 @@
     "Watchlist and details › Statistics › Pick the Statistics tool": "guide-indicators-and-analysis#statistics",
     "Watchlist and details › Statistics › Returns": "guide-indicators-and-analysis#statistics",
     "Watchlist and details › Trade plan › Plan › Account": "guide-indicators-and-analysis#trade-plan",
+    "Watchlist and details › Trade plan › Plan › Alert my plan": "guide-indicators-and-analysis#trade-plan",
     "Watchlist and details › Trade plan › Open its guide section": "guide-indicators-and-analysis#trade-plan",
     "Watchlist and details › Trade plan › Plan › Pick the Trade plan tool": "guide-indicators-and-analysis#trade-plan",
     "Watchlist and details › Trade plan › Plan › Risk %": "guide-indicators-and-analysis#trade-plan",
@@ -1296,7 +1297,6 @@
     "Watchlist and details › Trade plan › Size & check › Today's entries › Remove (an entry added today)": "guide-indicators-and-analysis#size-and-check",
     "Watchlist and details › Trade plan › Size & check › Pick the Trade plan tool (no plan drawn)": "guide-indicators-and-analysis#size-and-check",
     "Agents › Recommendations › Size › Check against my limits (an entry with a stop and a target)": "guide-agents#reading-a-recommendation",
-    "Watchlist and details › Trade plan › Plan › Alert my plan (a plan drawn)": "guide-indicators-and-analysis#trade-plan",
     "Watchlist and details › Alerts › Your alerts › Delete expired (an expired alert)": "guide-chart#alerts"
   }
 }

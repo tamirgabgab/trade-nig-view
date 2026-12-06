@@ -25,16 +25,17 @@ a bar's close, checked by one background thread while the app runs.
 **The plan and the clock** (DT7, ADR 0127):
 
 * **Time**: a time of day on the exchange's clock, on its trading days (a coin's: every UTC day).
-  On an early close, ``before_close`` keeps the time's distance to the regular close (15:55 rings
-  at 12:55); without it a time between the early and the regular close rings at the close.
+  On an early close, ``before_close`` keeps the distance to the regular close of a time after the
+  early close (15:55 rings at 12:55); without it such a time rings at the close.
 * **Opening bell**: ``after_min`` minutes after a NYSE session's open (US stocks and ETFs).
   A time or a bell missed while the app was closed rings when it starts, ``late``, with its own
   time (``due``), on the same day only; one whose time had passed when it was armed is silent
   that day (history never fires).
 * **% move**: the price ``pct`` % up, down or either way from the last daily close before today
   (unadjusted), at most once a day.
-* **ORB**: DT6's trigger (``app.analysis.orb_scan``) on the symbol's closed 5m bars of the day;
-  a trigger that closed before the alert was armed does not fire it.
+* **ORB**: DT6's trigger (``app.analysis.orb_scan``) on the symbol's closed 5m bars of the day
+  (undated: the session not closed yet, today's or the next); a trigger that closed before the
+  alert was armed does not fire it.
 * **A date** (``date``, the exchange's): the alert is watched on that day only. After it the
   alert is paused and marked ``expired``, and it is deleted ``EXPIRED_DAYS`` days later.
 * **Alert my plan**: a plan's stop, target and flat-by time as three dated alerts in one go,
@@ -287,7 +288,9 @@ class PlanAlertsIn(BaseModel):
     side: Literal["long", "short"]
     stop: float = Field(gt=0, allow_inf_nan=False)
     target: float = Field(gt=0, allow_inf_nan=False)
-    entry_time: float = Field(description="The drawing's entry point (UTC s): the plan's day")
+    entry_time: float = Field(
+        allow_inf_nan=False, description="The drawing's entry point (UTC s): the plan's day"
+    )
     flat_by: Literal["close", "time"] = "close"
     flat_by_time: str = Field(default="15:55", pattern=HHMM)
     lead_min: int = Field(default=5, ge=0, le=120, description="The flat-by alert rings so early")
@@ -381,6 +384,8 @@ class AlertService:
         opens, closes, flats = session_clock.hours(info, mine)
         now = self._clock()
         i = int(np.searchsorted(closes, max(body.entry_time, now), side="right"))
+        if i >= len(opens):
+            raise AlertRuleError("The plan's day is past the exchange calendar")
         day = trading_day(info, float(opens[i]))
         zone = _zone(info)
         due = datetime.fromtimestamp(float(flats[i]) - body.lead_min * 60, zone)
@@ -429,8 +434,16 @@ class AlertService:
             raise AlertRuleError("The opening bell and the ORB are for US stocks and ETFs")
         now = self._clock()
         day = body.date
-        if isinstance(rule, OrbRule) and day is None:  # once, on today's bars
-            day = trading_day(info, now)
+        if day is not None and date.fromisoformat(
+            self._today(info.symbol, now)
+        ) - date.fromisoformat(day) > timedelta(days=EXPIRED_DAYS):
+            raise AlertRuleError(f"{day} is over {EXPIRED_DAYS} days past: the alert would be gone")
+        if isinstance(rule, OrbRule) and day is None:  # once, on the session not closed yet
+            _, opens, closes = nyse_hours()
+            i = int(np.searchsorted(closes, now, side="right"))
+            if i >= len(opens):
+                raise AlertRuleError("No NYSE session left in the calendar")
+            day = trading_day(info, float(opens[i]))
         return Alert.model_validate(
             {
                 **body.model_dump(),
@@ -568,7 +581,7 @@ class AlertService:
                 days=EXPIRED_DAYS
             ):
                 del self._alerts[key]
-            elif not alert.expired:
+            elif alert.active or not alert.expired:  # a resumed one too
                 self._alerts[key] = alert.model_copy(update={"active": False, "expired": True})
             else:
                 continue
@@ -858,7 +871,7 @@ def _due(rule: TimeRule | BellRule, info: SymbolInfo, day: str, opens: int, clos
     regular = datetime.combine(on, REGULAR_CLOSE, zone).timestamp()
     if closes >= regular:
         return at
-    if rule.before_close:
+    if rule.before_close and at > closes:
         return closes - (regular - at)
     return closes if closes < at <= regular else at
 

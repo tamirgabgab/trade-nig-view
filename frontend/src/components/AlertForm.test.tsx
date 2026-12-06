@@ -32,7 +32,9 @@ describe('AlertForm (DT7 kinds)', () => {
   it('a time of day: Before the close follows the time, the date is optional', async () => {
     const user = userEvent.setup();
     renderWithQuery(<AlertForm attrs={undefined} />);
+    await user.selectOptions(screen.getByLabelText('Trigger'), 'rearm'); // then another kind
     await user.selectOptions(screen.getByLabelText('Watch'), 'time');
+    expect(screen.getByLabelText('Trigger')).toHaveValue('once');
     const box = screen.getByRole('checkbox', { name: /Before the close/ });
     expect(box).toBeChecked(); // 15:55 is after 15:00
     const at = screen.getByLabelText('At (exchange clock)');

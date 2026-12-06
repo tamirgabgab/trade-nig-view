@@ -36,8 +36,9 @@ def test_triggers_match_the_golden_loop(
     end = float(f.time[-1] - 3600 * 24 * 3)  # a window that cuts the last days off
     for e in (np.inf, end):
         got = orb.triggers(f, minutes, side, volume_x, np.full(len(f), e))
-        want = golden_triggers(f.time.tolist(), f.high.tolist(), f.low.tolist(), f.close.tolist(),
-                               f.volume.tolist(), f.session.tolist(), minutes, side, volume_x, e)  # fmt: skip
+        bars = (f.time.tolist(), f.high.tolist(), f.low.tolist(), f.close.tolist())
+        flow = (f.volume.tolist(), f.session.tolist())
+        want = golden_triggers(*bars, *flow, minutes, side, volume_x, e)
         np.testing.assert_array_equal(got, want)
         assert got.any()
 
@@ -59,26 +60,32 @@ def test_states_by_hand() -> None:
     f = _frame([10, 10.2, 10.1, 10.6, 10.7], [10.3, 10.5, 10.2, 10.7, 10.8],
                [9.5, 10.0, 9.9, 10.4, 10.5], [100, 100, 100, 120, 200])  # fmt: skip
     end = o + 6 * 3600
-    kw = {"opens": o, "window_end": end, "minutes": 15, "side": "long"}
+
+    def at(
+        f: BarFrame, now: float, volume_x: float | None, side: orb.Side = "long"
+    ) -> orb.OrbState:
+        return orb.orb_state(f, opens=o, window_end=end, now=now, minutes=15, side=side,
+                             volume_x=volume_x)  # fmt: skip
+
     now = o + 5 * 300 + 1
-    assert orb.orb_state(f, now=now, volume_x=None, **kw).trigger_time == int(f.time[3])
-    loud = orb.orb_state(f, now=now, volume_x=1.5, **kw)
+    assert at(f, now, None).trigger_time == int(f.time[3])
+    loud = at(f, now, 1.5)
     assert (loud.state, loud.trigger_time, loud.trigger_price) == (
         "triggered",
         int(f.time[4]),
         10.7,
     )
-    early = orb.orb_state(f.take(slice(0, 4)), now=o + 4 * 300, volume_x=1.5, **kw)
+    early = at(f.take(slice(0, 4)), o + 4 * 300, 1.5)
     assert (early.state, early.volume_low) == ("waiting", True)  # closed beyond, too quiet
     assert early.distance_pct == pytest.approx((10.5 / 10.6 - 1) * 100)
-    assert orb.orb_state(f.take(slice(0, 2)), now=o + 600, volume_x=None, **kw).state == "forming"
-    assert orb.orb_state(f, now=o - 60, volume_x=None, **kw).state == "not_open"
-    late = orb.orb_state(f.take(slice(0, 3)), now=end, volume_x=None, **kw)
+    assert at(f.take(slice(0, 2)), o + 600, None).state == "forming"
+    assert at(f, o - 60, None).state == "not_open"
+    late = at(f.take(slice(0, 3)), end, None)
     assert late.state == "expired"
-    short = orb.orb_state(f, now=now, volume_x=None, **{**kw, "side": "short"})
+    short = at(f, now, None, "short")
     assert (short.state, short.level) == ("waiting", 9.5)
     assert short.distance_pct == pytest.approx((1 - 9.5 / 10.7) * 100)
-    assert orb.orb_state(f.take(slice(0, 0)), now=now, volume_x=None, **kw).state == "no_data"
+    assert at(f.take(slice(0, 0)), now, None).state == "no_data"
 
 
 def test_relative_and_dollar_volume() -> None:

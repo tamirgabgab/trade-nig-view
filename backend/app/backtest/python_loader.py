@@ -182,6 +182,10 @@ class PythonStrategies:
     def is_builtin(self, name: str) -> bool:
         return name in self._builtin
 
+    def shadowed(self, name: str) -> bool:
+        """A user's file hidden by the built-in rule of the same name."""
+        return name in self._builtin and (self._dir / f"{name}.py").is_file()
+
     def load(self, name: str) -> PythonModule:
         folder = self._builtin_dir if name in self._builtin and self._builtin_dir else self._dir
         path = folder / f"{name}.py"

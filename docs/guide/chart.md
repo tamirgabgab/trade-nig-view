@@ -119,13 +119,14 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
     **Expired** (paused) and is deleted 7 days later.
   - The clock's kinds (DT7, [learn page](learn:plan-alerts)):
     - **Time of day:** **At (exchange clock)** HH:MM, on trading days only (a coin: every UTC day). **Before the
-      close** (ticked for a time after 15:00) keeps the time's distance to the close on an early close (15:55 rings
-      at 12:55); without it a time after an early close rings at the close.
+      close** (ticked for a time after 15:00) keeps a time after an early close at its distance to the close (15:55
+      rings at 12:55); without it such a time rings at the close.
     - **Opening bell:** **Minutes after the open** of a NYSE session (US stocks and ETFs).
     - **% move from yesterday's close:** **Direction** (**Either way**, **Up**, **Down**) and **Move %** (3 % at
       first), from the last daily close before today; at most once a day.
-    - **ORB trigger:** **Side** (long: a 5m close above the opening range; short: below it), today only, once, with
-      the [Scan](#scan)'s range and volume settings and the entry window's end.
+    - **ORB trigger:** **Side** (long: a 5m close above the opening range; short: below it), once, on today's
+      session (the next one once it has closed), with the [Scan](#scan)'s range and volume settings and the entry
+      window's end.
   - A time missed while ChartLab was closed rings when it starts, marked late with its own time, on the same day
     only. An alert whose condition already holds when it is created (a time already past, a move already made, a
     price already beyond the level, an ORB already triggered) stays silent that day, and the message says why.
@@ -385,7 +386,7 @@ The opening-range (ORB) scan of the open watchlist, or of the universe (DT6, [le
   and its price), **Expired** (no trigger by the entry window's end, 15:30, or the early close's), **No data** (no
   bar of today: a halt, a thin stock or no data; the summary says the scan is partial). "Closed beyond, volume too
   low" while a close beyond the range fell short of the volume multiple.
-- **Alert me** (a row not matched yet) sets an ORB alert on it for today ([Alerts](#alerts)).
+- **Alert me** (a row not matched yet) sets an ORB alert on it for today's session ([Alerts](#alerts)).
 - Left out: symbols that are not US stocks or ETFs, and those under the liquidity minimum ($5M a day at first).
 - **Survivorship:** the universe holds today's listed symbols only; stocks delisted since are missing, so a setup
   looks better on it than it was.

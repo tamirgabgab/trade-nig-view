@@ -19,6 +19,7 @@ from app.data.alerts import (
     POLL_S,
     AlertIn,
     AlertNotFoundError,
+    AlertRuleError,
     AlertService,
     PlanAlertsIn,
     TooManyAlertsError,
@@ -84,6 +85,14 @@ def test_an_early_close_moves_a_time(store: DocumentStore) -> None:
         kept.id: ny(27, 12, 55),
         at_close.id: ny(27, 13),
     }
+
+
+def test_before_the_close_keeps_a_time_before_the_early_close(store: DocumentStore) -> None:
+    clock = Clock(ny(27, 9))
+    alerts = service(store, Bars(), clock)
+    alerts.create(alert({"kind": "time", "at": "10:00", "before_close": True}))
+    walk(alerts, clock, ny(27, 9, 30), ny(27, 10, 0) + 5)
+    assert rings(alerts) == [(ny(27, 10), False)]  # not 07:00, six hours before 13:00
 
 
 def test_a_time_already_past_is_silent_today(store: DocumentStore) -> None:
@@ -220,6 +229,25 @@ def test_past_its_day_it_expires_then_is_deleted(store: DocumentStore) -> None:
     assert alerts.snapshot().alerts == []
 
 
+def test_a_date_over_a_week_past_is_refused(store: DocumentStore) -> None:
+    alerts = service(store, Bars(), Clock(ny(20, 10)))
+    with pytest.raises(AlertRuleError, match="over 7 days past"):
+        alerts.create(price_alert(105.0).model_copy(update={"date": "2026-11-12"}))
+    assert alerts.snapshot().alerts == []
+
+
+def test_an_expired_alert_resumed_is_paused_again(store: DocumentStore) -> None:
+    data, clock = Bars(price=100.0), Clock(ny(20, 10))
+    alerts = service(store, data, clock)
+    made = alerts.create(price_alert(105.0).model_copy(update={"date": "2026-11-19"}))
+    alerts.set_active(made.id, True)  # the API allows it; the tab does not
+    data.price = 106.0
+    walk(alerts, clock, ny(20, 11))
+    assert alerts.snapshot().log == []
+    (kept,) = alerts.snapshot().alerts
+    assert (kept.active, kept.expired) == (False, True)
+
+
 def test_delete_expired(store: DocumentStore) -> None:
     alerts = service(store, Bars(), Clock(ny(20, 10)))
     alerts.create(price_alert(105.0).model_copy(update={"date": "2026-11-19"}))
@@ -262,6 +290,16 @@ def test_an_orb_already_triggered_is_silent(store: DocumentStore) -> None:
     assert made.note == "Already triggered before it was set: silent today"
     walk(alerts, clock, ny(20, 10, 40))
     assert alerts.snapshot().log == []
+
+
+def test_an_orb_set_on_a_weekend_or_after_the_close_is_the_next_sessions(
+    store: DocumentStore,
+) -> None:
+    clock = Clock(ny(21, 12))  # Saturday
+    alerts = service(store, Bars(), clock)
+    assert alerts.create(alert({"kind": "orb"})).date == "2026-11-23"
+    clock.now = ny(25, 17)  # Wednesday after the close; Thursday is Thanksgiving
+    assert alerts.create(alert({"kind": "orb"})).date == "2026-11-27"
 
 
 # --- Alert my plan --------------------------------------------------------------------------------
@@ -327,6 +365,10 @@ def test_a_plan_that_does_not_fit_is_refused_whole(store: DocumentStore) -> None
     assert len(alerts.snapshot().alerts) == MAX_ALERTS - 1
     with pytest.raises(ValidationError, match="target is above its stop"):
         plan(stop=120.0)
+    with pytest.raises(ValidationError, match="finite"):
+        plan(entry_time=float("nan"))
+    with pytest.raises(AlertRuleError, match="past the exchange calendar"):
+        alerts.create_plan(plan(entry_time=ny(20, 10) + 3 * 365 * 86_400))
 
 
 # --- a document stored before DT7 -----------------------------------------------------------------

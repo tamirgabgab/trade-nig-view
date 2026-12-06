@@ -214,3 +214,13 @@ def test_prefix_cuts() -> None:
     assert prefix_cuts(1) == []
     assert prefix_cuts(2) == [1]
     assert prefix_cuts(12) == [2, 4, 6, 8, 10, 11]
+
+
+def test_a_built_in_rule_wins_and_says_it_hides_a_users_file(tmp_path: Path) -> None:
+    (tmp_path / "daily_close_high.py").write_text("SPEC = {}\n", encoding="utf-8")
+    files = PythonStrategies(tmp_path)
+    assert files.names().count("daily_close_high") == 1
+    assert files.is_builtin("daily_close_high")
+    assert files.shadowed("daily_close_high")
+    assert not files.shadowed("daily_bull_flag")
+    assert files.load("daily_close_high").params  # the built-in rule's, not the user's empty SPEC
