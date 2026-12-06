@@ -10,7 +10,7 @@ from app import display
 from app.config import Settings
 from app.display import fmt
 from app.main import create_app
-from app.models.settings import AppSettings, Numbers
+from app.models.settings import AppSettings
 from app.storage.documents import DocumentStore
 
 
@@ -25,7 +25,7 @@ def test_never_saved_reads_every_default(client: TestClient) -> None:
     assert body["settings"] == AppSettings().model_dump(mode="json")
     # Today's values, so nothing moves on the first day.
     assert body["settings"]["appearance"]["theme"] == "dark"
-    assert body["settings"]["chart"]["time_zone"] == "Asia/Jerusalem"
+    assert body["settings"]["dates"]["time_zone"] == "Asia/Jerusalem"
     assert body["settings"]["my_defaults"] == {"risk": None, "setup_history": None}
 
 
@@ -108,7 +108,7 @@ def test_a_restart_reads_the_saved_numbers_and_survives_an_unreadable_document(
         doc = AppSettings().model_dump(mode="json")
         doc["numbers"]["negative"] = "parens"
         assert put(client, 0, doc).status_code == 200
-    display.use_numbers(Numbers())
+    display.use_settings(AppSettings())
     with TestClient(create_app(settings)) as client:
         assert fmt(-1.9, "percent") == "(1.90%)"
         store = cast("DocumentStore", client.app.state.settings_store)  # type: ignore[attr-defined]
@@ -116,3 +116,29 @@ def test_a_restart_reads_the_saved_numbers_and_survives_an_unreadable_document(
     with TestClient(create_app(settings)) as client:
         assert client.get("/api/health").status_code == 200
         assert fmt(-1.9, "percent") == "\u22121.90%"
+
+
+def test_a_saved_v1_document_moves_its_time_zone_to_dates(client: TestClient) -> None:
+    """DEF2 (schema v2): the time zone moved from ``chart`` to ``dates``; a v1 document keeps it."""
+    v1 = AppSettings().model_dump(mode="json")
+    del v1["dates"], v1["currency"]
+    v1["chart"]["time_zone"] = "America/New_York"
+    store = cast("DocumentStore", client.app.state.settings_store)  # type: ignore[attr-defined]
+    store.put("app", 0, {"schema_version": 1, **v1})
+    got = client.get("/api/settings").json()["settings"]
+    assert got["dates"]["time_zone"] == "America/New_York"
+    assert "time_zone" not in got["chart"]
+    assert got["currency"] == {"shekel": "₪", "dollar": "$", "place": "before"}
+
+
+def test_the_backend_text_follows_the_saved_currency(client: TestClient) -> None:
+    """DEF2: the shekel's sign and its place reach ``app.display.fmt`` at once."""
+    got = client.get("/api/settings").json()
+    settings = got["settings"]
+    settings["currency"] = {"shekel": "ILS", "dollar": "USD", "place": "before"}
+    assert put(client, got["revision"], settings).status_code == 200
+    assert fmt(-1234, "money", currency="\u20aa") == "\u2212ILS 1,234.00"
+    assert fmt(5, "money", currency="$") == "USD 5.00"
+    settings["currency"]["place"] = "after"
+    assert put(client, got["revision"] + 1, settings).status_code == 200
+    assert fmt(-1234, "money", currency="\u20aa") == "\u22121,234.00 ILS"

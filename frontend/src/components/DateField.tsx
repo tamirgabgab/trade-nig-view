@@ -1,7 +1,7 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
-import { formatDay } from './calendar.ts';
+import { dayPattern, formatDay } from './calendar.ts';
 import styles from './DateField.module.css';
 import fieldStyles from './Field.module.css';
 import { DatePicker } from './DatePicker.tsx';
@@ -15,12 +15,12 @@ const LAST = '2100-12-31';
 let everyDay: string[] | undefined;
 
 /**
- * A date typed as DD/MM/YYYY, or picked on a small calendar with month and year selects (ADR
- * 0079). The value stays 'YYYY-MM-DD' ('' for none). What is typed is taken on Enter or when the
- * field is left, if it is a real date within `min`–`max` and, given `days` (a symbol's days with
- * bars), one of them; else the field is marked and says why, and its form is not sent. Enter
- * takes the date and sends the form, as a native date input does. The calendar offers the same
- * days.
+ * A date typed as Settings › Dates & time writes it (DD/MM/YYYY by default), or picked on a small
+ * calendar with month and year selects (ADR 0079, 0121). The value stays 'YYYY-MM-DD' ('' for
+ * none). What is typed is taken on Enter or when the field is left, if it is a real date within
+ * `min`–`max` and, given `days` (a symbol's days with bars), one of them; else the field is marked
+ * and says why, and its form is not sent. Enter takes the date and sends the form, as a native
+ * date input does. The calendar offers the same days.
  */
 export function DateField({
   label,
@@ -85,7 +85,7 @@ export function DateField({
   const read = (typed: string): { day: string } | { why: string } => {
     if (typed.trim() === '' && optional) return { day: '' };
     const day = parseDay(typed);
-    if (day === null) return { why: 'Not a date: type it as DD/MM/YYYY.' };
+    if (day === null) return { why: `Not a date: type it as ${dayPattern()}.` };
     if ((min !== undefined && day < min) || (max !== undefined && day > max)) {
       return { why: `Choose a date from ${formatDay(min ?? FIRST)} to ${formatDay(max ?? LAST)}.` };
     }
@@ -122,7 +122,7 @@ export function DateField({
           aria-invalid={invalid || describedBy !== undefined || undefined}
           aria-describedby={invalid ? errorId : describedBy}
           data-refused={invalid ? '' : undefined}
-          placeholder="DD/MM/YYYY"
+          placeholder={dayPattern()}
           value={text}
           onChange={(event) => {
             const next = maskDay(event.target.value, text);

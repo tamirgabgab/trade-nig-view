@@ -61,7 +61,7 @@ def put_settings(
     """Save the whole document on top of ``revision`` (0 the first time); a stale one is a 409."""
     document: Document = {"schema_version": SCHEMA_VERSION, **body.settings.model_dump(mode="json")}
     revision, updated_at = store.put(NAME, body.revision, document)
-    display.use_numbers(body.settings.numbers)  # the backend's text follows at once (DEF1)
+    display.use_settings(body.settings)  # the backend's text follows at once (DEF1)
     return SettingsDocument(revision=revision, updated_at=updated_at, settings=body.settings)
 
 
@@ -76,4 +76,4 @@ def delete_settings(
     clean start). Never saved, or deleted meanwhile: nothing to do."""
     with suppress(SettingsNotFoundError):
         store.delete(NAME, revision)
-    display.use_numbers(AppSettings().numbers)
+    display.use_settings(AppSettings())

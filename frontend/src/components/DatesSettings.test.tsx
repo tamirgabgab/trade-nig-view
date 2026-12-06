@@ -1,0 +1,88 @@
+import { fireEvent, screen, within } from '@testing-library/react';
+
+import { resetSettingsSync } from '../store/settingsSync.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
+import { renderWithQuery } from '../test/render.tsx';
+import { SettingsDialog } from './SettingsDialog.tsx';
+
+beforeEach(() => {
+  localStorage.clear();
+  resetSettingsSync();
+  useSettingsStore.setState(useSettingsStore.getInitialState());
+  useUiStore.setState({ modal: 'settings', toast: null });
+});
+
+function open(section: string) {
+  renderWithQuery(<SettingsDialog />);
+  fireEvent.click(screen.getByRole('tab', { name: section }));
+}
+
+/** The preview's text of one row, by its name. */
+function cell(table: string, name: string): string[] {
+  const row = within(screen.getByRole('table', { name: table }))
+    .getByRole('rowheader', { name })
+    .closest('tr') as HTMLElement;
+  return within(row)
+    .getAllByRole('cell')
+    .map((c) => c.textContent);
+}
+
+const choose = (name: string, value: string) => {
+  fireEvent.change(screen.getByRole('combobox', { name }), { target: { value } });
+};
+
+describe('Settings › Dates & time (DEF2)', () => {
+  it('shows today’s look, and each change in the store and the preview at once', () => {
+    useSettingsStore.getState().set({ timeZone: 'UTC' });
+    open('Dates & time');
+    expect(cell('Date preview', 'Day')).toEqual(['20/11/2026']);
+    expect(cell('Date preview', 'Clock')).toEqual(['14:30:05 UTC+0']);
+    choose('Date format', 'named');
+    choose('Clock', '12h');
+    choose('Week starts on', 'monday');
+    choose('Seconds', 'everywhere');
+    fireEvent.click(screen.getByRole('checkbox', { name: /Relative times/ }));
+    expect(useSettingsStore.getState().dates).toEqual({
+      format: 'named',
+      clock: '12h',
+      weekStart: 'monday',
+      seconds: 'everywhere',
+      relative: true,
+    });
+    expect(cell('Date preview', 'Day')).toEqual(['20 Nov 2026']);
+    expect(cell('Date preview', 'Month')).toEqual(['Nov 2026']);
+    expect(cell('Date preview', 'Bar')).toEqual(['20 Nov 2026 2:30 PM']);
+    expect(cell('Date preview', 'Event')).toEqual(['3 min ago']);
+    choose('Time zone', 'Asia/Jerusalem');
+    expect(useSettingsStore.getState().timeZone).toBe('Asia/Jerusalem');
+    expect(cell('Date preview', 'Clock')).toEqual(['4:30:05 PM UTC+2']);
+  });
+
+  it('Reset section puts the dates and the time zone back', () => {
+    useSettingsStore.getState().set({ timeZone: 'UTC' });
+    open('Dates & time');
+    choose('Date format', 'iso');
+    fireEvent.click(screen.getByRole('button', { name: 'Reset section' }));
+    expect(useSettingsStore.getState().dates.format).toBe('dmy');
+    expect(useSettingsStore.getState().timeZone).toBe(useSettingsStore.getInitialState().timeZone);
+  });
+});
+
+describe('Settings › Currency (DEF2)', () => {
+  it('writes the shekel and the dollar as chosen, before or after the number', () => {
+    open('Currency');
+    expect(cell('Currency preview', 'Shekels')).toEqual(['₪1,234.00', '−₪1,234.00']);
+    choose('Shekel sign', 'ILS');
+    choose('Dollar sign', 'USD');
+    expect(cell('Currency preview', 'Shekels')).toEqual(['ILS 1,234.00', '−ILS 1,234.00']);
+    expect(cell('Currency preview', 'Dollars')[0]).toBe('USD 1,234.00');
+    choose('Sign’s place', 'after');
+    expect(cell('Currency preview', 'Shekels')).toEqual(['1,234.00 ILS', '−1,234.00 ILS']);
+    expect(useSettingsStore.getState().currency).toEqual({
+      shekel: 'ILS',
+      dollar: 'USD',
+      place: 'after',
+    });
+  });
+});

@@ -237,10 +237,14 @@ describe('App shell', () => {
     renderWithQuery(<App />);
     await user.click(screen.getByRole('button', { name: 'Settings' }));
     const dialog = screen.getByRole('dialog', { name: 'Settings' });
-    await user.click(within(dialog).getByRole('tab', { name: 'Chart' }));
-
+    await user.click(within(dialog).getByRole('tab', { name: 'Dates & time' }));
     await user.selectOptions(within(dialog).getByLabelText('Time zone'), 'UTC');
     expect(screen.getByTitle('Chart time zone: UTC')).toBeInTheDocument();
+    // A date setting re-labels the chart's crosshair and time axis (DEF2).
+    const refreshes = liveEngine().timeLabelRefreshes;
+    await user.selectOptions(within(dialog).getByLabelText('Date format'), 'iso');
+    expect(liveEngine().timeLabelRefreshes).toBe(refreshes + 1);
+    await user.click(within(dialog).getByRole('tab', { name: 'Chart' }));
     await user.click(within(dialog).getByRole('checkbox', { name: 'Volume' }));
     await user.click(within(dialog).getByRole('checkbox', { name: 'Last price line' }));
     fireEvent.change(within(dialog).getByLabelText('Up'), { target: { value: '#2962ff' } });

@@ -188,4 +188,38 @@ describe('settings sync (DEF0)', () => {
     );
     expect(useThemeStore.getState().theme).toBe('midnight');
   });
+
+  it('maps Dates & time and Currency both ways, the time zone into dates (DEF2)', async () => {
+    const doc = appDefaults();
+    const saved: AppSettings = {
+      ...doc,
+      dates: { ...doc.dates, format: 'iso', week_start: 'monday', time_zone: 'UTC' },
+      currency: { shekel: 'NIS', dollar: 'USD', place: 'after' },
+    };
+    backend(1, saved);
+    stop = startSettingsSync();
+    await waitFor(() => {
+      expect(useSettingsStore.getState().timeZone).toBe('UTC');
+    });
+    const s = useSettingsStore.getState();
+    expect(s.dates.format).toBe('iso');
+    expect(s.dates.weekStart).toBe('monday');
+    expect(s.currency).toEqual({ shekel: 'NIS', dollar: 'USD', place: 'after' });
+    expect(currentDocument().dates).toEqual(saved.dates);
+  });
+
+  it('imports a file saved before DEF2, its time zone moved from chart to dates', async () => {
+    const server = backend(1);
+    const old = appDefaults() as unknown as Record<string, Record<string, unknown>>;
+    const rest = { ...old };
+    delete rest['dates'];
+    await importSettings({
+      app: 'ChartLab settings',
+      schema_version: 1,
+      settings: { ...rest, chart: { ...old['chart'], time_zone: 'America/New_York' } },
+    });
+    expect(server.settings.chart).not.toHaveProperty('time_zone');
+    expect(server.settings.dates.time_zone).toBe('America/New_York');
+    expect(useSettingsStore.getState().timeZone).toBe('America/New_York');
+  });
 });

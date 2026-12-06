@@ -12,7 +12,8 @@ vectors (``frontend/src/components/formatVectors.json``).
   zero by default (1.005 -> "1.01", where ``f"{1.005:.2f}"`` gives "1.00").
 - The minus is U+2212 (or brackets); ``signed`` adds "+" (unless turned off); a value that rounds
   to zero has no sign. "Red only" has no colour here, so it writes the minus.
-- "%" with no space; a currency sign before the number (U+2212 then "₪1,234.00").
+- "%" with no space; a currency sign before the number (U+2212 then "₪1,234.00"), or as
+  Settings > Currency says (DEF2: "ILS 1,234.00", "1,234.00 ₪").
 - ``quantity`` with ``crypto`` keeps 4 significant digits: 0.012345 -> "0.01235".
 - ``volume`` is compact (45.23M); money, numbers, quantities and counts too from the set size.
 """
@@ -31,7 +32,7 @@ from decimal import (
 )
 from typing import Literal
 
-from app.models.settings import Numbers
+from app.models.settings import AppSettings
 
 Kind = Literal[
     "price",
@@ -67,14 +68,28 @@ _SUFFIXES = {12: "T", 9: "B", 6: "M", 3: "K", 0: ""}
 _TOP_POWER = 12
 _GROUP_FROM = 5
 
-#: Settings > Numbers as the backend writes them: set at start and on every save of the
-#: settings document (``app.api.settings``); one value, replaced whole.
-_current = {"numbers": Numbers()}
+#: The settings document as the backend writes with it (Numbers, Currency): set at start and on
+#: every save (``app.api.settings``); one value, replaced whole.
+_current = {"settings": AppSettings()}
+#: The signs a caller passes for the shekel and the dollar, written as Settings > Currency says.
+_SHEKEL = ("\u20aa", "ILS", "NIS")
+_DOLLAR = ("$", "USD")
 
 
-def use_numbers(numbers: Numbers) -> None:
-    """Write numbers with ``numbers`` from now on (the settings document's section)."""
-    _current["numbers"] = numbers
+def use_settings(settings: AppSettings) -> None:
+    """Write numbers and amounts with ``settings`` from now on."""
+    _current["settings"] = settings
+
+
+def _money(body: str, currency: str) -> str:
+    """``body`` with its currency sign, in the set sign and place (a code is spaced: ILS 1.00)."""
+    c = _current["settings"].currency
+    sign = c.shekel if currency in _SHEKEL else c.dollar if currency in _DOLLAR else currency
+    if sign == "":
+        return body
+    if c.place == "after":
+        return f"{body} {sign}"
+    return f"{sign} {body}" if sign.isalpha() else f"{sign}{body}"
 
 
 def _round(value: Decimal, digits: int, mode: str) -> Decimal:
@@ -112,7 +127,7 @@ def fmt(
     """
     if value is None or not math.isfinite(value):
         return "—"
-    n = _current["numbers"]
+    n = _current["settings"].numbers
     mode = _MODES[n.rounding]
     shown = value * 100 if kind == "fraction" else value
     exact = Decimal(repr(float(shown)))
@@ -144,7 +159,8 @@ def fmt(
         rounded = _round(exact, digits, mode)
         body = _group(f"{abs(rounded):,.{digits}f}", separator)
     unit = "%" if kind in ("percent", "fraction") else " bps" if kind == "bps" else ""
-    text = f"{currency if kind == 'money' else ''}{body}{suffix}{unit}"
+    shown_body = f"{body}{suffix}{unit}"
+    text = _money(shown_body, currency) if kind == "money" else shown_body
     if rounded < 0:
         return f"({text})" if n.negative == "parens" else f"{MINUS}{text}"
     return f"+{text}" if signed and n.plus and rounded > 0 else text

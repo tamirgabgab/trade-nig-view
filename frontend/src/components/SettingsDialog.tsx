@@ -12,8 +12,10 @@ import { AboutSettings } from './AboutSettings.tsx';
 import { AppearanceSettings } from './AppearanceSettings.tsx';
 import { Button } from './Button.tsx';
 import { ChartSettings } from './ChartSettings.tsx';
+import { CurrencySettings } from './CurrencySettings.tsx';
 import { DataSettings } from './DataSettings.tsx';
 import { DayTradingSettings } from './DayTradingSettings.tsx';
+import { DatesSettings } from './DatesSettings.tsx';
 import { downloadBlob } from './downloadBlob.ts';
 import panel from './IndicatorSettingsPanel.module.css';
 import { ModalShell } from './ModalShell.tsx';
@@ -28,6 +30,8 @@ const SECTIONS = [
   ['appearance', 'Appearance'],
   ['chart', 'Chart'],
   ['numbers', 'Numbers'],
+  ['dates', 'Dates & time'],
+  ['currency', 'Currency'],
   ['day-trading', 'Day trading'],
   ['my-defaults', 'My defaults'],
   ['storage', 'Storage'],
@@ -46,7 +50,6 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Symbol watermark', 'appearance'],
   ['Market pulse', 'appearance'],
   ['Watchlist heatmap', 'appearance'],
-  ['Time zone', 'chart'],
   ['Candle colors', 'chart'],
   ['Last price line', 'chart'],
   ['Volume', 'chart'],
@@ -61,6 +64,15 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Plus sign on gains', 'numbers'],
   ['Color gains and losses', 'numbers'],
   ['Number preview', 'numbers'],
+  ['Date format', 'dates'],
+  ['Clock', 'dates'],
+  ['Week starts on', 'dates'],
+  ['Seconds', 'dates'],
+  ['Relative times', 'dates'],
+  ['Time zone', 'dates'],
+  ['Shekel sign', 'currency'],
+  ['Dollar sign', 'currency'],
+  ['Sign’s place', 'currency'],
   ['Interval confidence', 'day-trading'],
   ['Recent window', 'day-trading'],
   ['Near the break-even', 'day-trading'],
@@ -74,10 +86,10 @@ const INDEX: readonly (readonly [string, Section])[] = [
 ];
 
 /** The sections Reset section and Reset all put back (my defaults keep their own Delete). */
-const RESETTABLE = ['appearance', 'chart', 'numbers', 'day_trading'] as const;
+const RESETTABLE = ['appearance', 'chart', 'numbers', 'dates', 'currency', 'day_trading'] as const;
 
 function download(settings: AppSettings) {
-  const file = { app: 'ChartLab settings', schema_version: 1, settings };
+  const file = { app: 'ChartLab settings', schema_version: 2, settings };
   downloadBlob(
     new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }),
     'chartlab-settings.json',
@@ -118,7 +130,7 @@ export function SettingsDialog() {
       key={key}
       title="Settings"
       attrs={attrs}
-      guide={`guide-settings#${section}`}
+      guide={`guide-settings#${section === 'dates' ? 'dates-time' : section}`}
       className={styles.dialog}
       onClose={() => {
         closeModal('settings');
@@ -178,6 +190,10 @@ export function SettingsDialog() {
             <ChartSettings />
           ) : section === 'numbers' ? (
             <NumbersSettings />
+          ) : section === 'dates' ? (
+            <DatesSettings />
+          ) : section === 'currency' ? (
+            <CurrencySettings />
           ) : section === 'day-trading' ? (
             <DayTradingSettings />
           ) : section === 'my-defaults' ? (

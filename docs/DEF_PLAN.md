@@ -252,14 +252,14 @@ Each entry is:
    - Large numbers: in full, or compact (1.2M) above a threshold.
    - Zero shown as "0" or "—".
    - Prices: by the symbol's tick, or a fixed number of digits for all.
-3. **Dates and time** [DEF2]:
+3. **Dates and time** [DEF2] *(done in DEF2, ADR 0121)*:
    - The date format: DD/MM/YYYY (today), YYYY-MM-DD, MM/DD/YYYY.
    - A 24 h or 12 h clock.
    - The week starting Sunday or Monday.
    - The display time zone (moved from Chart).
    - Seconds in times: yes or no.
    - Relative times ("3 min ago") or absolute.
-4. **Currency** [DEF2]:
+4. **Currency** [DEF2] *(done in DEF2, ADR 0121; the home currency and the other currency in brackets moved to DEF5)*:
    - The sign: ₪ / ILS / NIS, and $ / USD.
    - Its place: before or after the number.
    - The home currency for totals, ₪ (as the accounts are today) or $.
@@ -458,7 +458,7 @@ Each entry is:
 | DEF2 | **Dates, time and currency:**<ul><li>The date format, the 12/24 h clock, the first day of the week (DatePicker, calendars).</li><li>Seconds and relative times.</li><li>The currency sign and its place, and the home currency.</li></ul> | 3, 4 | M | Sonnet 5.5, high |
 | DEF3 | **The interface:**<ul><li>The start-up view and symbol.</li><li>Restore the session.</li><li>Toast duration.</li><li>Sounds.</li><li>Notifications by kind.</li><li>Reversible confirmations.</li><li>Density tokens.</li><li>App-level reduced motion.</li><li>The P&L colour pairs.</li><li>The focus ring.</li></ul> | 1, 5 | M | Sonnet 5.5, high |
 | DEF4 | **Chart defaults:** type, scale, grid, crosshair, margins, the bars at opening, legend values, session breaks, countdown, ETH and adjusted, for a new chart only; and the default chart (Save as default chart: its indicators, type, scale and interval). | 6 | M | Sonnet 5.5, high |
-| DEF5 | **Data, storage and memory:**<ul><li>Provider order.</li><li>The refresh times, the backend reading them at once in place of `lru_cache`.</li><li>Backfill depth.</li><li>Offline.</li><li>The sizes and "Clear the bars cache".</li><li>The backup time, tiers and second folder.</li><li>The memory and bars limits.</li></ul> | 7, 8 | L | Opus 5.5, high |
+| DEF5 | **Data, storage and memory** (and, from DEF2's answers: the home currency, the other currency in brackets, `€`/`EUR` and `£`/`GBP`, a symbol's amounts in its own currency)**:**<ul><li>Provider order.</li><li>The refresh times, the backend reading them at once in place of `lru_cache`.</li><li>Backfill depth.</li><li>Offline.</li><li>The sizes and "Clear the bars cache".</li><li>The backup time, tiers and second folder.</li><li>The memory and bars limits.</li></ul> | 7, 8 | L | Opus 5.5, high |
 | DEF6 | **Calculations and backtest defaults.** Each run records them, and an ADR for each default that can move a number:<ul><li>Annualisation.</li><li>The risk-free rate.</li><li>VaR levels.</li><li>σ in metrics.</li><li>Monte Carlo draws and seed.</li><li>Holdout.</li><li>Minimum trades.</li><li>One default capital and costs, slippage, spread, auction fills, sizing.</li></ul> | 9, 10 | L | Opus 5.5, high |
 | DEF7 | **Agents and Claude:**<ul><li>The account capital and the kill switch for each profile.</li><li>Recommendations and target volatility.</li><li>The task hours.</li><li>The model and effort for each Claude task.</li><li>Max tokens.</li><li>A monthly budget with a usage meter.</li><li>The internal models' minimums.</li></ul> | 11, 12 | M–L | Opus 5.5, high |
 | DEF8 | **Planner, alerts and news:**<ul><li>The worlds and seed.</li><li>The inflation source.</li><li>A new plan's defaults.</li><li>The background threshold.</li><li>The alert and news timings and counts.</li></ul> | 13, 14 | M | Sonnet 5.5, high |
@@ -549,3 +549,23 @@ all of Phase DEF (DEF0 to DEF9). DEF1's move to the one formatter therefore cove
 | 13 | When a change shows | At once: the app re-renders from its root and the chart re-applies its axis, crosshair and legend |
 | 14 | Green and red (asked during the questions) | A setting "Color gains and losses", on by default (today): a gain or loss (a change, a return, a P&L, where it is coloured today) takes the up/down colour; off, they keep the text colour. It never colours a number that is not a gain or a loss |
 | 15 | Crypto quantity and volume digits | Fixed (4 significant digits; up to 2 decimals compact); rounding and the separator still apply |
+
+### Answers (2026-12-06, before DEF2)
+| # | Question | Answer |
+|---|---|---|
+| 1 | Where | Two sections: **Dates & time** and **Currency**, each with its preview and Reset section |
+| 2 | Date formats | `DD/MM/YYYY` (default, today's), `YYYY-MM-DD`, `MM/DD/YYYY` and `20 Nov 2026` (the month's English name) |
+| 3 | A typed date | Read by the chosen format, and ISO (`YYYY-MM-DD`) always; the mask follows the format |
+| 4 | The 12 h clock | Everywhere, the chart included (its time axis and crosshair, inside `ChartEngine`); 24 h by default |
+| 5 | The week's first day | Sunday (default, today's) or Monday, in `DatePicker`, `DayCalendar` and every month view |
+| 6 | Seconds | On the bottom bar's clock and events' times (alerts, news, saves) when on; a 1s to 30s bar always shows them; default as today |
+| 7 | Relative times | Events only (alerts, news, agent reviews, "saved"), the full time in a tooltip, refreshed each minute; tables of trades and bars keep the full date |
+| 8 | The time zone | Moves from Chart to Dates & time (the document's version moves the saved value) |
+| 9 | The signs | Shekel: `₪`, `ILS` or `NIS`; dollar: `$` or `USD`; a code is written with a space (`ILS 1,234.00`) |
+| 10 | The sign's place | Before (default, today's) or after with a space (`1,234.00 ₪`, `−1,234.00 ₪`) |
+| 11 | The home currency and the other currency in brackets | Postponed to DEF5, with the dollar rate's one source |
+| 12 | The backend's text | Follows the currency settings as in DEF1 (`app.display`, the shared vectors); its dates already pass through `datesIn` |
+| 13 | More currencies | Euro (`€`/`EUR`) and pound sterling (`£`/`GBP`), and a symbol's amounts in its own currency: postponed to DEF5 (LSE prices are in pence, `GBp`) |
+| 14 | A month alone | Follows the date format: `MM/YYYY`, `YYYY-MM` or `Nov 2026` |
+| 15 | The chart's time axis | The crosshair follows the date format and the clock; the axis keeps its short labels (year, month name, day), only its hours follow 12/24 h |
+| 16 | The relative range | Up to 7 days ("just now", "3 min ago", "5 h ago", "2 days ago"), then the full date; absolute by default, and Reviews keeps its "N days ago" as today |

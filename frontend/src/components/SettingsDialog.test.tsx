@@ -34,14 +34,18 @@ describe('SettingsDialog (DEF0)', () => {
     appearance.focus();
     await userEvent.keyboard('{ArrowDown}');
     expect(screen.getByRole('tab', { name: 'Chart' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByLabelText('Time zone')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /Volume/ })).toBeInTheDocument();
   });
 
   it('search finds a setting and opens its section', async () => {
     renderWithQuery(<SettingsDialog />);
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search settings' }), 'zone');
-    await userEvent.click(screen.getByRole('button', { name: 'Time zone · Chart' }));
-    expect(screen.getByRole('tab', { name: 'Chart' })).toHaveAttribute('aria-selected', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'Time zone · Dates & time' }));
+    expect(screen.getByRole('tab', { name: 'Dates & time' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.getByLabelText('Time zone')).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toHaveValue('');
     await userEvent.type(screen.getByRole('searchbox'), 'qwerty');
     expect(screen.getByText('No setting matches “qwerty”.')).toBeInTheDocument();

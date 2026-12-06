@@ -11,7 +11,7 @@ import {
 } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
 import { PlannerNumber } from './PlannerNumber.tsx';
-import { formatMonth, maskMonth, parseMonth } from '../components/dateText.ts';
+import { formatMonth, maskMonth, monthPattern, parseMonth } from '../components/dateText.ts';
 import { PatternField } from '../components/PatternField.tsx';
 import { Button } from '../components/Button.tsx';
 
@@ -32,7 +32,7 @@ const FIRST_PERIOD = '1994-02';
 
 function readPeriod(text: string): { value: string } | { problem: string } {
   const month = parseMonth(text);
-  if (month === null) return { problem: 'Not a month: type it as MM/YYYY.' };
+  if (month === null) return { problem: `Not a month: type it as ${monthPattern()}.` };
   if (month < FIRST_PERIOD)
     return { problem: `Choose a month from ${formatMonth(FIRST_PERIOD)} on.` };
   return { value: month };
@@ -104,7 +104,7 @@ export function PlannerRateScenario() {
                 <PatternField
                   className={panel.control}
                   label="Period from"
-                  placeholder="MM/YYYY"
+                  placeholder={monthPattern()}
                   parse={readPeriod}
                   format={formatMonth}
                   mask={maskMonth}

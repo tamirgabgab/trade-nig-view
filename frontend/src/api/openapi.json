@@ -9558,6 +9558,12 @@
           "numbers": {
             "$ref": "#/components/schemas/Numbers"
           },
+          "dates": {
+            "$ref": "#/components/schemas/Dates"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
           "day_trading": {
             "$ref": "#/components/schemas/DayTrading"
           },
@@ -11872,23 +11878,6 @@
       },
       "ChartPrefs": {
         "properties": {
-          "time_zone": {
-            "type": "string",
-            "enum": [
-              "exchange",
-              "UTC",
-              "Asia/Jerusalem",
-              "America/New_York",
-              "America/Chicago",
-              "Europe/London",
-              "Europe/Berlin",
-              "Asia/Tokyo",
-              "Asia/Hong_Kong",
-              "Australia/Sydney"
-            ],
-            "title": "Time Zone",
-            "default": "Asia/Jerusalem"
-          },
           "up_color": {
             "anyOf": [
               {
@@ -11932,7 +11921,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "ChartPrefs",
-        "description": "What every chart shows: its time zone, candle colours (None = the theme's), price line and\nvolume."
+        "description": "What every chart shows: candle colours (None = the theme's), price line and volume."
       },
       "ClaudeChoice": {
         "properties": {
@@ -12514,6 +12503,42 @@
         ],
         "title": "Costs"
       },
+      "Currency": {
+        "properties": {
+          "shekel": {
+            "type": "string",
+            "enum": [
+              "₪",
+              "ILS",
+              "NIS"
+            ],
+            "title": "Shekel",
+            "default": "₪"
+          },
+          "dollar": {
+            "type": "string",
+            "enum": [
+              "$",
+              "USD"
+            ],
+            "title": "Dollar",
+            "default": "$"
+          },
+          "place": {
+            "type": "string",
+            "enum": [
+              "before",
+              "after"
+            ],
+            "title": "Place",
+            "default": "before"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Currency",
+        "description": "How an amount's currency is written (DEF2, ADR 0121)."
+      },
       "CurrentJob": {
         "properties": {
           "symbol": {
@@ -12577,6 +12602,75 @@
           "ceiling"
         ],
         "title": "CurvePoint"
+      },
+      "Dates": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "dmy",
+              "iso",
+              "mdy",
+              "named"
+            ],
+            "title": "Format",
+            "default": "dmy"
+          },
+          "clock": {
+            "type": "string",
+            "enum": [
+              "24h",
+              "12h"
+            ],
+            "title": "Clock",
+            "default": "24h"
+          },
+          "week_start": {
+            "type": "string",
+            "enum": [
+              "sunday",
+              "monday"
+            ],
+            "title": "Week Start",
+            "default": "sunday"
+          },
+          "seconds": {
+            "type": "string",
+            "enum": [
+              "clock",
+              "everywhere",
+              "none"
+            ],
+            "title": "Seconds",
+            "default": "clock"
+          },
+          "relative": {
+            "type": "boolean",
+            "title": "Relative",
+            "default": false
+          },
+          "time_zone": {
+            "type": "string",
+            "enum": [
+              "exchange",
+              "UTC",
+              "Asia/Jerusalem",
+              "America/New_York",
+              "America/Chicago",
+              "Europe/London",
+              "Europe/Berlin",
+              "Asia/Tokyo",
+              "Asia/Hong_Kong",
+              "Australia/Sydney"
+            ],
+            "title": "Time Zone",
+            "default": "Asia/Jerusalem"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Dates",
+        "description": "How dates and times are written (DEF2, ADR 0121); display only, values stay ISO / UTC."
       },
       "DayTrading": {
         "properties": {
@@ -31245,7 +31339,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "SetupHistorySettings",
-        "description": "The setup's history (DT1, ADR 0121): its windows and the verdict's knobs."
+        "description": "The setup's history (DT1, ADR 0122): its windows and the verdict's knobs."
       },
       "SetupSpec": {
         "properties": {

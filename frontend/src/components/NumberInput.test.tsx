@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import {
+  CURRENCY_DEFAULTS,
   currencySign,
+  setCurrencySettings,
   groupThousands,
   KIND_WIDEST,
   kindWidth,
@@ -140,6 +142,26 @@ describe('NumberField with a unit', () => {
     const field = input.closest('label');
     expect(field).toHaveTextContent(/^Risk%$/); // the words, then the unit inside the field
     expect(input.parentElement).toHaveAttribute('data-unit', '%');
+  });
+
+  it('writes a shekel or dollar unit as Settings › Currency says (DEF2)', () => {
+    setCurrencySettings({ ...CURRENCY_DEFAULTS, shekel: 'NIS' });
+    render(
+      <NumberField
+        label="Deposit"
+        unit="₪"
+        value={5}
+        min={0}
+        max={10}
+        step={1}
+        onCommit={vi.fn()}
+      />,
+    );
+    setCurrencySettings(CURRENCY_DEFAULTS);
+    expect(screen.getByRole('spinbutton', { name: 'Deposit' }).parentElement).toHaveAttribute(
+      'data-unit',
+      'NIS',
+    );
   });
 });
 

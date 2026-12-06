@@ -13,6 +13,9 @@ import {
   ROUNDINGS,
   sanitizeNumbers,
   setNumberSettings,
+  setCurrencySettings,
+  sanitizeCurrency,
+  CURRENCY_DEFAULTS,
   WIDE_KINDS,
   type FormatKind,
   type FormatOptions,
@@ -22,6 +25,7 @@ import {
 
 afterEach(() => {
   setNumberSettings(NUMBER_DEFAULTS);
+  setCurrencySettings(CURRENCY_DEFAULTS);
 });
 
 const use = (patch: Partial<NumberSettings>) => {
@@ -147,6 +151,7 @@ describe('format with Settings › Numbers (DEF1)', () => {
           colorGains: doc['color_gains'],
         }),
       );
+      setCurrencySettings(sanitizeCurrency('currency' in v ? v.currency : {}));
       expect(
         format(v.value, v.kind as FormatKind, v.opts as FormatOptions),
         JSON.stringify(v),

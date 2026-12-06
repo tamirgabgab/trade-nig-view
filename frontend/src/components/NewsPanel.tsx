@@ -7,6 +7,7 @@ import { useNewsStore } from '../store/newsStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { formatDay } from './calendar.ts';
 import { Fold } from './Fold.tsx';
+import { EventTime } from './EventTime.tsx';
 import { formatBarTime } from './formatClock.ts';
 import panel from './ForecastPanel.module.css';
 import { f2 } from './formatStats.ts';
@@ -131,7 +132,7 @@ export function NewsPanel() {
                       </a>
                     )}
                     <span className={styles.meta}>
-                      {h.source} · {formatBarTime(h.time, zone)}
+                      {h.source} · <EventTime time={h.time} />
                     </span>
                   </li>
                 ))}

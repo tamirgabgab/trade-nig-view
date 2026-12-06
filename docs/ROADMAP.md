@@ -821,7 +821,8 @@ new runs only and are recorded in each run.
 - [x] DEF1 — Numbers: digits per kind and the rounding mode (`Intl` `roundingMode`), one `format(value, kind)`;
   separator, negative style, "+", compact, zero, prices by tick or fixed, coloured gains, a live preview; the
   backend's text alike (ADR 0120)
-- [ ] DEF2 — Dates, time and currency: date format, 12/24 h, week start, currency sign and home currency
+- [x] DEF2 — Dates, time and currency: date format, 12/24 h, week start, seconds, relative event times, the
+  shekel's and dollar's sign and its place (the home currency moved to DEF5) (ADR 0121)
 - [ ] DEF3 — The interface: start-up view, toasts, sounds, notifications, confirmations, density, motion, P&L colours
 - [ ] DEF4 — Chart defaults for a new chart, and a default chart (its indicators, type, scale, interval)
 - [ ] DEF5 — Data, storage and memory: providers, refresh times, backfill, cache size, backups, limits, one dollar-rate source

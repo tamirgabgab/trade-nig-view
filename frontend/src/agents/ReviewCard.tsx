@@ -2,6 +2,7 @@ import { useAssistantInfo } from '../api/assistant.ts';
 import type { Review } from '../api/claudeReviews.ts';
 import { formatDay } from '../components/calendar.ts';
 import { usageText } from '../components/claudeUsage.ts';
+import { EventTime } from '../components/EventTime.tsx';
 import styles from './Agents.module.css';
 import { statusText } from './reviewText.ts';
 
@@ -18,7 +19,7 @@ export function ReviewCard({ review: r, label }: { review: Review; label: string
       aria-label={`Review of ${formatDay(r.made_at.slice(0, 10))}`}
     >
       <h3 className={styles.ticketTitle}>
-        {formatDay(r.made_at.slice(0, 10))} {r.made_at.slice(11, 16)} UTC{' '}
+        <EventTime time={Date.parse(r.made_at) / 1000} />{' '}
         <span className={styles.muted}>
           {r.since === null
             ? 'since each record started'

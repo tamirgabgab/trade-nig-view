@@ -16,6 +16,7 @@ import styles from './BacktestPanel.module.css';
 import { EquityChart } from './EquityChart.tsx';
 import f from './ForecastPanel.module.css';
 import { datesIn } from './calendar.ts';
+import { EventTime } from './EventTime.tsx';
 import { formatBarTime } from './formatClock.ts';
 import { formatFraction } from './formatNumber.ts';
 import { MetricsTable } from './MetricsTable.tsx';
@@ -158,7 +159,9 @@ export function PracticeResults({ height, zone }: { height: number; zone: string
           <tbody>
             {(sessions.data ?? []).map(({ id, session: s }) => (
               <tr key={id}>
-                <td>{datesIn(s.saved_at.slice(0, 16).replace('T', ' '))}</td>
+                <td>
+                  <EventTime time={Date.parse(s.saved_at) / 1000} />
+                </td>
                 <th scope="row">{s.request.symbol}</th>
                 <td>
                   {when(s.first, zone)} to {when(s.last, zone)}

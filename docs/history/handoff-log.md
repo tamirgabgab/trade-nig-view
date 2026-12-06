@@ -4789,3 +4789,66 @@
   - ‏`tests/unit/planner`, ‏`test_learn_pages` ו-`tests/api/test_learn.py`: ‏800 עברו;
   - ‏ruff, ‏format ו-pyright נקיים על כל ה-backend.
 - **הבא:** ‏ES1 (מנוע מס הכנסה: מדרגות לפי שנים, נקודות זיכוי, מס יסף, ביטוח לאומי ובריאות). שאלה פתוחה ל-ES1: איך מצמידים את המדרגות אחרי ההקפאה (2028 ואילך).
+
+### 2026-12-05 — ‏UX4 (מספרים, תאריכים וצבע) ו-UX5 (דפים ומעטפת), ‏ADR 0105
+- **המסגרת:** שני סבבים ב-session אחד, לבקשת המשתמש. לפני המימוש נשאלו כל השאלות, והתשובות נרשמו ב-`docs/UX_PLAN.md`:
+  - בדיוק 2 ספרות לכל סוג עשרוני, וכסף תמיד 2;
+  - מחיר לפי ה-tick, גם על הציר;
+  - ‏bps עם 2, ‏stat ו-fx עם 3, וחריג כמות רק לקריפטו;
+  - ירוק/אדום תמיד עם סימן, ואפס בצבע הטקסט;
+  - הטקסט של ה-backend מתוקן במקור;
+  - דפים נשארים mounted ומוסתרים;
+  - מינוס אמיתי "−";
+  - ‏Alt+Shift+1–5;
+  - ‏Research נקרא Sectors.
+  הכלל הקבוע נרשם ב-CLAUDE.md §5, ב-UX_PLAN §3, ב-DEF_PLAN וב-ADR 0105.
+- **‏UX4:**
+  - `format(value, kind)` אחד (`components/formatNumber.ts`, טבלת `DIGITS`). כ-195 קריאות `toFixed` ו-20 helpers מקומיים עברו אליו.
+  - ‏ESLint נכשל על `toFixed`, ‏`toLocaleString`, ‏`Intl.NumberFormat` ו-fraction digits מחוץ למודול. ‏`e2e/digits.spec.ts` נכשל על ערך עם יותר מ-2 ספרות מחוץ ל-`[data-digits]`.
+  - ב-backend: `app.display.fmt` עם אותה טבלה.
+  - `formatDay` בכל מקום.
+  - צבעי P&L ב-Kpi (`tone`) ובתאי טבלה (`data-dir`).
+  - מתאם בכחול/כתום.
+  - ה-heatmap עם גוון של 10% עד 40%, ולא נחתך ב-1280×800.
+  - ערכי ה-legend בצבע הטקסט, עם swatch.
+- **‏UX5:**
+  - `PageHeader` בכל תצוגה, ושמות ב-View switch.
+  - דפים מוסתרים ב-`<Activity>`: הם שומרים state, ה-polling נעצר, ומה שישן נטען מחדש כשחוזרים (`activityPolling.test.tsx`).
+  - רוחב מלא.
+  - ה-palette ו-`?` בכל תצוגה, ו-Alt+Shift+1–5.
+  - כפתור Settings, ותצוגה מקדימה לנושאים.
+  - נקודת ה-API בסרגל העליון.
+  - `RootErrorBoundary` עם Try again.
+  - המדריך, `controls.json` והצילומים עודכנו.
+- **מה מוצג עכשיו עם פחות ספרות** (החלטת המשתמש; הערך המלא נשמר בחישוב, ביצוא וב-golden):
+  - דיבידנד 0.2375 מוצג 0.24;
+  - יחס 0.618 מוצג 0.62;
+  - "Independent terms, about 2.46" (היה 2.5);
+  - דרגות ואחוזונים 0–100 הם count.
+- **ניקוי:**
+  - ‏ponytail (`91ffdd9`):
+    - הוסרו האייקונים של ה-View switch וה-props שלהם;
+    - `pct0` אוחד עם `pct2`;
+    - `formatStats.whole` נקרא `money`.
+  - ‏code-review ‏high על `bad7fd7..HEAD` מצא תשעה ממצאים, וכולם תוקנו:
+    1. `fmt` נפל על ערך גדול (1e30, ‏InvalidOperation). עכשיו הוא רץ ב-context רחב, ויש בדיקה.
+    2. יחידות קריפטו עברו ל-2 ספרות. עכשיו `quantity` עם 4 ספרות משמעותיות: ב-`unitsText`, וב-`fmt` של ה-backend (`describe` של הסוכן). מניות מעוגלות ליחידות שלמות ב-engine, כך שרק קריפטו שברי.
+    3. ‏rescale ב-reconcile הוצג "1.00". עכשיו הוא מוצג כשינוי באחוזים, או "less than 0.01%".
+    4. ‏close provisional ו-final יצאו זהים ב-2 ספרות. עכשיו מוצגות כמה ספרות שצריך כדי להבדיל ביניהם.
+    5. ה-pane של אינדיקטור ביחידות מחיר (MACD, ‏ATR) קיבל 2 ספרות על סימול עם tick עדין. עכשיו `paneDecimals`: אוסילטור חסום מקבל 2, ויחידות מחיר מקבלות max(2, tick), גם ב-legend.
+    6. פקודות גרף ב-palette מתצוגה אחרת פעלו על גרף מוסתר. עכשיו הן עוברות קודם לגרף.
+    7. ‏break-even זעיר ב-Research הוצג "0.00%". עכשיו "less than 0.01%".
+    8. ‏Brier בסקירות של Claude הוצג עם 2 ספרות. עכשיו `stat`, כלומר 3.
+    9. רווח לפני `%` ("80 %", "95 %") בטקסטים. הוסר בכל המסכים וב-backend, וה-`schema.ts` נוצר מחדש. דפי ה-learn ב-`docs/` לא שונו.
+  - ‏simplify לא רץ. אחרי ponytail ה-diff הוא בעיקר מעבר מכני ל-`format`, ואין כפילות ששווה הפשטה (שתי שורות "less than 0.01%" ב-backend בשני מודולים).
+- **תיקונים שעלו ב-E2E:**
+  - הסרגל העליון חרג ב-1000px: השמות ב-View switch ונקודת ה-API לוקחים מקום. מתחת ל-1120 ה-View switch צפוף יותר ושם ה-layout מתקצר. תפריט Chart grid נפתח שמאלה.
+  - ה-walk של guide-coverage השאיר את Agents על Reviews, והטאב נשמר עכשיו. ה-walk בוחר Recommendations.
+  - ציפיות ישנות ב-specs עודכנו לפורמט החדש: ‏planner, ‏indicators, ‏news, ‏markets ו-synthetic.
+- **בדיקות:**
+  - ה-backend המלא;
+  - ‏vitest מלא (1580);
+  - ‏eslint, ‏typecheck ו-prettier נקיים;
+  - ‏E2E: הריצה המלאה ואחריה ה-specs שתוקנו, כולל ‏digits, ‏number-fields (1280 ו-1440) ו-guide-coverage;
+  - ‏CI: ראו את ה-commit האחרון.
+- **הבא:** ‏UX6.

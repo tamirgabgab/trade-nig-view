@@ -4,9 +4,19 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { isRecord } from '../api/client.ts';
 import { DISPLAY_TIME_ZONE } from '../chart/timeZone.ts';
 import {
+  DATE_DEFAULTS,
+  sanitizeDates,
+  setDateSettings,
+  type DateSettings,
+} from '../components/dateSettings.ts';
+import {
+  CURRENCY_DEFAULTS,
   NUMBER_DEFAULTS,
+  sanitizeCurrency,
   sanitizeNumbers,
+  setCurrencySettings,
   setNumberSettings,
+  type CurrencySettings,
   type NumberSettings,
 } from '../components/formatNumber.ts';
 import { KNOB_DEFAULTS, sanitizeKnobs } from '../components/setupHistoryView.ts';
@@ -73,6 +83,10 @@ interface Persisted {
   imageBlur: number;
   /** Settings › Numbers (DEF1): how every number is written. */
   numbers: NumberSettings;
+  /** Settings › Dates & time (DEF2), bar the time zone (`timeZone` above). */
+  dates: DateSettings;
+  /** Settings › Currency (DEF2). */
+  currency: CurrencySettings;
   /** Settings › Day trading (DT1): the setup history's knobs. */
   setupHistory: SetupKnobs;
 }
@@ -97,6 +111,8 @@ const DEFAULTS: Persisted = {
   imageDim: 0.85,
   imageBlur: 0,
   numbers: NUMBER_DEFAULTS,
+  dates: DATE_DEFAULTS,
+  currency: CURRENCY_DEFAULTS,
   setupHistory: KNOB_DEFAULTS,
 };
 
@@ -123,6 +139,8 @@ export function sanitizePersisted(persisted: unknown): Persisted {
     imageDim: inRange(r['imageDim'], DIM_RANGE[0], DIM_RANGE[1]) ?? DEFAULTS.imageDim,
     imageBlur: inRange(r['imageBlur'], 0, BLUR_MAX) ?? DEFAULTS.imageBlur,
     numbers: sanitizeNumbers(r['numbers']),
+    dates: sanitizeDates(r['dates']),
+    currency: sanitizeCurrency(r['currency']),
     setupHistory: sanitizeKnobs(r['setupHistory']),
   };
 }
@@ -147,8 +165,11 @@ export const useSettingsStore = create<SettingsState>()(
   ),
 );
 
-// The formatter writes with the store's number settings, from the first render on.
-setNumberSettings(useSettingsStore.getState().numbers);
-useSettingsStore.subscribe((s) => {
+// The formatters write with the store's settings, from the first render on.
+function apply(s: Persisted): void {
   setNumberSettings(s.numbers);
-});
+  setDateSettings(s.dates);
+  setCurrencySettings(s.currency);
+}
+apply(useSettingsStore.getState());
+useSettingsStore.subscribe(apply);

@@ -50,15 +50,20 @@ export const MS_PER_DAY = 86_400_000;
 export const weekday = (day: number) => (((day + 3) % 7) + 7) % 7; // before 1970 too
 
 /**
- * The days by year, a column a week (Monday first) and a row a weekday: five rows, or seven when
- * the run trades at weekends. Null when there are more than two years of sessions.
+ * The days by year, a column a week and a row a weekday: five rows (Monday to Friday), or seven
+ * when the run trades at weekends, from the week's first day (`sundayFirst`, Settings › Dates &
+ * time; a five-row week is always Monday first). Null when there are more than two years of
+ * sessions.
  */
 export function calendarYears(
   days: readonly DayReturn[],
-): { rows: number; years: CalendarYear[] } | null {
+  weekStart: 'sunday' | 'monday' = 'monday',
+): { rows: number; sundayFirst: boolean; years: CalendarYear[] } | null {
   const rows = days.some((d) => weekday(d.day) > 4) ? 7 : 5;
   const most = rows === 7 ? MAX_CALENDAR_DAYS_ALL_WEEK : MAX_CALENDAR_DAYS;
   if (days.length === 0 || days.length > most) return null;
+  const sundayFirst = rows === 7 && weekStart === 'sunday';
+  const place = (day: number) => (sundayFirst ? (weekday(day) + 1) % 7 : weekday(day));
   const years = new Map<number, CalendarYear>();
   for (const d of days) {
     const year = new Date(d.day * MS_PER_DAY).getUTCFullYear();
@@ -66,13 +71,13 @@ export function calendarYears(
     let y = years.get(year);
     if (y === undefined) {
       const dec31 = Date.UTC(year, 11, 31) / MS_PER_DAY;
-      y = { year, weeks: Math.floor((dec31 - jan1 + weekday(jan1)) / 7) + 1, cells: [] };
+      y = { year, weeks: Math.floor((dec31 - jan1 + place(jan1)) / 7) + 1, cells: [] };
       years.set(year, y);
     }
-    const row = weekday(d.day);
+    const row = place(d.day);
     if (row < rows) {
-      y.cells.push({ row, column: Math.floor((d.day - jan1 + weekday(jan1)) / 7), day: d });
+      y.cells.push({ row, column: Math.floor((d.day - jan1 + place(jan1)) / 7), day: d });
     }
   }
-  return { rows, years: [...years.values()].sort((a, b) => a.year - b.year) };
+  return { rows, sundayFirst, years: [...years.values()].sort((a, b) => a.year - b.year) };
 }
