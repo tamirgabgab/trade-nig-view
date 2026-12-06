@@ -5,6 +5,7 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useMyDefaults } from '../store/myDefaultsStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
+import { useSameTimeStore } from '../store/sameTimeStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useSetupRun } from '../store/setupRunStore.ts';
 import { renderWithQuery } from '../test/render.tsx';
@@ -93,6 +94,7 @@ let urls: URL[] = [];
 let exitsBody: unknown = EXITS;
 
 beforeEach(() => {
+  useSameTimeStore.setState({ on: false }); // a global store since DT8
   urls = [];
   exitsBody = EXITS;
   useMyDefaults.setState(useMyDefaults.getInitialState());

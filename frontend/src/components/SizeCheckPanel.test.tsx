@@ -5,6 +5,7 @@ import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
+import { useSameTimeStore } from '../store/sameTimeStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useSetupRun } from '../store/setupRunStore.ts';
 import { renderWithQuery } from '../test/render.tsx';
@@ -152,6 +153,23 @@ it('adds a passed ticket to today’s entries only after a confirm', async () =>
     await Promise.resolve();
   });
   expect(entries).toEqual([{ symbol: 'AAPL', side: 'long', entry: 100, stop: 97.5, units: 12 }]);
+});
+
+it('sends the drawn trade’s span for the earnings check (DT8), flat-by with Same time', async () => {
+  const bars = Array.from({ length: 30 }, (_, i) => ({ time: (95 + i) * DAY }));
+  useChartDataStore.setState({ data: { bars, decimals: 2 } } as never);
+  renderWithQuery(<SizeCheckPanel />);
+  await screen.findByRole('table', { name: 'Sizing limits' });
+  expect(sized[0]).toMatchObject({
+    trade: { interval: '1D', entry_time: 100 * DAY, bars: 20, flat_by: null },
+  });
+  act(() => {
+    useChartStore.setState({ interval: '5m' });
+    useSameTimeStore.setState({ on: true });
+  });
+  await act(() => vi.advanceTimersByTimeAsync(400));
+  expect(sized.at(-1)).toMatchObject({ trade: { interval: '5m', flat_by: 'close' } });
+  useSameTimeStore.setState({ on: false });
 });
 
 it('does not ask for a fresh price on a replay', async () => {

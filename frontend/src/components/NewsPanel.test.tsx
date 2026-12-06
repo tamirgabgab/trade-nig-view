@@ -1,12 +1,14 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useChartStore } from '../store/chartStore.ts';
 import { useNewsStore } from '../store/newsStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { NEWS_BODY, NEWS_STUDY_BODY } from '../test/newsBody.ts';
-import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
+import { jsonResponse, renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
 import { NewsPanel } from './NewsPanel.tsx';
+import { NEWS_DEFAULTS } from './newsView.ts';
 
 /** The query strings each endpoint was asked with. */
 function serve(news: unknown = NEWS_BODY) {
@@ -106,5 +108,112 @@ describe('NewsPanel', () => {
         'No news for TEVA.TA: headlines come from Alpaca, for US stocks and ETFs.',
       ),
     ).toBeInTheDocument();
+  });
+});
+
+/** NEWS_BODY with DT8's fields: tags, days, moves and the newest headline seen before. */
+const DT8_BODY = {
+  ...NEWS_BODY,
+  bars: NEWS_BODY.bars.map((b) => ({
+    ...b,
+    headlines: b.headlines.map((h) => ({
+      ...h,
+      tags: h.id === 1 ? ['earnings', 'analyst'] : [],
+      day: h.id === 3 ? '2025-11-21' : '2025-11-19',
+    })),
+  })),
+  moves: [
+    { day: '2025-11-19', move: -4.25, state: 'closed', age_s: null },
+    { day: '2025-11-21', move: 1.5, state: 'live', age_s: 30 },
+  ],
+  seen: 1_763_575_000, // between 'Apple beats' and 'Apple guides up'
+};
+
+describe('NewsPanel before the trade (DT8)', () => {
+  let posted: { path: string; body: unknown }[];
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2025-11-21T12:00:00Z'));
+    useSettingsStore.setState({ news: { ...NEWS_DEFAULTS, tags: ['earnings'] } });
+    posted = [];
+    const keep = (url: URL, init?: RequestInit) => {
+      posted.push({
+        path: url.pathname,
+        body: JSON.parse((init?.body as string | undefined) ?? 'null'),
+      });
+      return jsonResponse({ symbol: 'AAPL', time: 0 });
+    };
+    stubApi({
+      '/api/news': () => jsonResponse(DT8_BODY),
+      '/api/news/study': () => jsonResponse(NEWS_STUDY_BODY),
+      '/api/news/seen': keep,
+      '/api/symbols': { body: SYMBOLS },
+      '/api/earnings/AAPL': (url, init) =>
+        init?.method === 'PUT' ? keep(url, init) : jsonResponse({ symbol: 'AAPL', report: null }),
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    useSettingsStore.setState({ news: NEWS_DEFAULTS });
+  });
+
+  const item = (name: string) => screen.getByRole('link', { name }).closest('li') as HTMLElement;
+
+  it('marks what is new since the tab last opened, then stores the newest as seen', async () => {
+    renderWithQuery(<NewsPanel />);
+    await screen.findByRole('link', { name: 'Apple beats' });
+    expect(within(item('After hours')).getByText('New')).toBeInTheDocument();
+    expect(within(item('Apple guides up')).getByText('New')).toBeInTheDocument();
+    expect(within(item('Apple beats')).queryByText('New')).toBeNull();
+    await waitFor(() => {
+      expect(posted).toContainEqual({
+        path: '/api/news/seen',
+        body: { symbol: 'AAPL', time: 1_763_690_000 },
+      });
+    });
+    // The marks stay while the tab is open, until Mark all seen.
+    fireEvent.click(screen.getByRole('button', { name: 'Mark all seen (2 new)' }));
+    expect(screen.queryByText('New')).toBeNull();
+  });
+
+  it('shows each headline its day’s move, MOVING and only the tags chosen', async () => {
+    renderWithQuery(<NewsPanel />);
+    await screen.findByRole('link', { name: 'Apple beats' });
+    const beats = item('Apple beats');
+    expect(beats).toHaveTextContent('−4.25% from yesterday’s close');
+    expect(within(beats).getByText('MOVING')).toBeInTheDocument();
+    expect(within(beats).getByText('earnings')).toBeInTheDocument();
+    expect(within(beats).queryByText('analyst')).toBeNull(); // hidden in Settings
+    const late = item('After hours');
+    expect(late).toHaveTextContent('+1.50% from yesterday’s close, 30 s old');
+    expect(within(late).queryByText('MOVING')).toBeNull(); // under 3 %
+  });
+
+  it('a replay marks nothing new and stores nothing', async () => {
+    useReplayStore.setState({ mode: 'on', symbol: 'AAPL', cursor: '2025-11-20' });
+    renderWithQuery(<NewsPanel />);
+    await screen.findByRole('link', { name: 'Apple beats' });
+    expect(screen.queryByText('New')).toBeNull();
+    expect(posted.filter((p) => p.path === '/api/news/seen')).toEqual([]);
+  });
+
+  it('saves a stock’s next earnings date and when in the day', async () => {
+    renderWithQuery(<NewsPanel />);
+    const form = await screen.findByRole('form', { name: 'Next earnings' });
+    const date = within(form).getByRole('textbox', { name: 'Next earnings' });
+    fireEvent.change(date, { target: { value: '29/01/2026' } });
+    fireEvent.blur(date);
+    fireEvent.change(within(form).getByRole('combobox', { name: 'When' }), {
+      target: { value: 'after_close' },
+    });
+    fireEvent.click(within(form).getByRole('button', { name: 'Save date' }));
+    await waitFor(() => {
+      expect(posted).toContainEqual({
+        path: '/api/earnings/AAPL',
+        body: { date: '2026-01-29', when: 'after_close' },
+      });
+    });
   });
 });

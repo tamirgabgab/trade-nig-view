@@ -8024,6 +8024,224 @@
         }
       }
     },
+    "/api/news/seen": {
+      "post": {
+        "tags": [
+          "news"
+        ],
+        "summary": "Post News Seen",
+        "description": "Record that the News tab showed ``symbol``'s headlines up to ``time``: a later look keeps\nthe newest (New since you looked, DT8).",
+        "operationId": "post_news_seen_api_news_seen_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewsSeenIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsSeenOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/earnings/{symbol}": {
+      "get": {
+        "tags": [
+          "news"
+        ],
+        "summary": "Get Earnings Date",
+        "description": "The user's date of ``symbol``'s next report (DT8).",
+        "operationId": "get_earnings_date_api_earnings__symbol__get",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "title": "Symbol"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarningsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "news"
+        ],
+        "summary": "Put Earnings Date",
+        "description": "Enter (or replace) the date of ``symbol``'s next report.",
+        "operationId": "put_earnings_date_api_earnings__symbol__put",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "title": "Symbol"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EarningsDate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarningsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "news"
+        ],
+        "summary": "Delete Earnings Date",
+        "description": "Forget ``symbol``'s date (none is \"unknown\" again).",
+        "operationId": "delete_earnings_date_api_earnings__symbol__delete",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "title": "Symbol"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/earnings/check": {
+      "post": {
+        "tags": [
+          "news"
+        ],
+        "summary": "Post Earnings Check",
+        "description": "Whether the planned trade holds the symbol's next report (``app.data.earnings``).",
+        "operationId": "post_earnings_check_api_earnings_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EarningsCheckIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarningsCheckOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/practice/run": {
       "post": {
         "tags": [
@@ -13948,6 +14166,9 @@
           },
           "alerts": {
             "$ref": "#/components/schemas/AlertSettings"
+          },
+          "news": {
+            "$ref": "#/components/schemas/NewsSettings"
           }
         },
         "additionalProperties": false,
@@ -15140,6 +15361,154 @@
         ],
         "title": "DwellingDefinition",
         "description": "A synthetic symbol whose close is a CBS dwelling price index (``app.macro``, K1).\n\nThe index's first value is ``first_price``; ``noise_pct`` is the daily standard deviation of\na bridge that returns to the index on every anchor date. Interpolated (the default), the\nanchors are the index's month dates and the close runs geometrically between them, which\nuses the next month's value (not causal). Causal, every value holds from its assumed\npublication, ``lag_months`` after its month date. Prices in shekels, no volume."
+      },
+      "EarningsCheckIn": {
+        "properties": {
+          "interval": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "entry_time": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Entry Time",
+            "description": "The entry's bar (UTC epoch s of its open)"
+          },
+          "bars": {
+            "type": "integer",
+            "maximum": 250.0,
+            "minimum": 1.0,
+            "title": "Bars",
+            "description": "The holding time in bars (the box's width)"
+          },
+          "flat_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(close|([01]\\d|2[0-3]):[0-5]\\d)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flat By",
+            "description": "DT2's flat-by when Same time of day is on ('close' or 'HH:MM'), else null"
+          },
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          }
+        },
+        "type": "object",
+        "required": [
+          "interval",
+          "entry_time",
+          "bars",
+          "symbol"
+        ],
+        "title": "EarningsCheckIn"
+      },
+      "EarningsCheckOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "inside",
+              "outside",
+              "unknown",
+              "none"
+            ],
+            "title": "Status"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "What it means, in one line"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "description": "When the trade ends (UTC s); null: not modelled"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EarningsDate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "text",
+          "end",
+          "report"
+        ],
+        "title": "EarningsCheckOut"
+      },
+      "EarningsDate": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Date",
+            "description": "The report's day (exchange's)"
+          },
+          "when": {
+            "type": "string",
+            "enum": [
+              "before_open",
+              "after_close",
+              "unknown"
+            ],
+            "title": "When",
+            "default": "unknown"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "date"
+        ],
+        "title": "EarningsDate",
+        "description": "The user's date of a symbol's next report."
+      },
+      "EarningsOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EarningsDate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: no date entered"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "report"
+        ],
+        "title": "EarningsOut"
       },
       "EdgeIn": {
         "properties": {
@@ -24905,6 +25274,38 @@
           "url": {
             "type": "string",
             "title": "Url"
+          },
+          "tags": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "earnings",
+                "analyst",
+                "legal",
+                "deal",
+                "capital",
+                "people",
+                "risk",
+                "halt",
+                "regulatory",
+                "macro"
+              ]
+            },
+            "type": "array",
+            "title": "Tags",
+            "description": "Its tags by keyword (DT8)"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day",
+            "description": "The NYSE trading day it belongs to: the next session after a close (DT8)"
           }
         },
         "type": "object",
@@ -24941,6 +25342,57 @@
           "count"
         ],
         "title": "NewsMark"
+      },
+      "NewsMoveOut": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "title": "Day"
+          },
+          "move": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Move",
+            "description": "% from yesterday's close, unadjusted"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "closed",
+              "live",
+              "not_open",
+              "no_price"
+            ],
+            "title": "State",
+            "description": "closed: its own close; live: the fresh price; not_open; no_price"
+          },
+          "age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age S",
+            "description": "The live price's age in seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "move",
+          "state",
+          "age_s"
+        ],
+        "title": "NewsMoveOut"
       },
       "NewsResponse": {
         "properties": {
@@ -24984,6 +25436,26 @@
             "type": "array",
             "title": "Unusual",
             "description": "Every unusual bar, for the chart's marks"
+          },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/NewsMoveOut"
+            },
+            "type": "array",
+            "title": "Moves",
+            "description": "The move of each headline's day (DT8)"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen",
+            "description": "The newest headline the News tab showed (UTC s; DT8)"
           }
         },
         "type": "object",
@@ -25037,6 +25509,89 @@
           "unusual"
         ],
         "title": "NewsRow"
+      },
+      "NewsSeenIn": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "time": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Time",
+            "description": "The newest headline shown (UTC s)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "time"
+        ],
+        "title": "NewsSeenIn"
+      },
+      "NewsSeenOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "time": {
+            "type": "integer",
+            "title": "Time",
+            "description": "The newest headline shown so far (UTC s)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "time"
+        ],
+        "title": "NewsSeenOut"
+      },
+      "NewsSettings": {
+        "properties": {
+          "moving_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Moving Pct",
+            "default": 3.0
+          },
+          "tags": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "earnings",
+                "analyst",
+                "legal",
+                "deal",
+                "capital",
+                "people",
+                "risk",
+                "halt",
+                "regulatory",
+                "macro"
+              ]
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Tags"
+          },
+          "days_back": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Days Back",
+            "default": 7
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "NewsSettings",
+        "description": "News before the trade (DT8, ADR 0128): what the News tab marks and shows."
       },
       "NewsStudyResponse": {
         "properties": {
@@ -29088,7 +29643,8 @@
               "kelly",
               "ladder",
               "correlated",
-              "window_unchecked"
+              "window_unchecked",
+              "earnings"
             ],
             "title": "Code"
           },
@@ -35173,6 +35729,17 @@
           },
           "check": {
             "$ref": "#/components/schemas/CheckSettings"
+          },
+          "trade": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TradeSpan"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The drawing's span, for the earnings warning (DT8); null: none"
           }
         },
         "type": "object",
@@ -39823,6 +40390,47 @@
           "actual_r"
         ],
         "title": "TradePlanResponse"
+      },
+      "TradeSpan": {
+        "properties": {
+          "interval": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "entry_time": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Entry Time",
+            "description": "The entry's bar (UTC epoch s of its open)"
+          },
+          "bars": {
+            "type": "integer",
+            "maximum": 250.0,
+            "minimum": 1.0,
+            "title": "Bars",
+            "description": "The holding time in bars (the box's width)"
+          },
+          "flat_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(close|([01]\\d|2[0-3]):[0-5]\\d)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flat By",
+            "description": "DT2's flat-by when Same time of day is on ('close' or 'HH:MM'), else null"
+          }
+        },
+        "type": "object",
+        "required": [
+          "interval",
+          "entry_time",
+          "bars"
+        ],
+        "title": "TradeSpan",
+        "description": "A planned trade's span: the Trade plan drawing's entry and its holding time."
       },
       "TradeStats": {
         "properties": {

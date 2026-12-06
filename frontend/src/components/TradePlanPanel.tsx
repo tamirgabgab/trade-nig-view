@@ -7,10 +7,12 @@ import { DEFAULT_UNIT_VOLATILITY } from '../api/unitVolatility.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
+import { useSameTimeStore } from '../store/sameTimeStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { EmptyState } from './EmptyState.tsx';
 import { AlertMyPlan } from './AlertMyPlan.tsx';
 import { ChancesTable } from './ChancesTable.tsx';
+import { EarningsWarning } from './EarningsWarning.tsx';
 import { ExitRulesForm } from './ExitRulesForm.tsx';
 import { flatByOf } from './exitRulesView.ts';
 import { formatBarTime } from './formatClock.ts';
@@ -56,7 +58,8 @@ export function TradePlanPanel() {
   const adjusted = useChartStore((s) => s.adjusted);
   const decimals = useChartDataStore((s) => s.data?.decimals ?? 2);
   const [volatility, setVolatility] = useState(DEFAULT_UNIT_VOLATILITY);
-  const [sameTime, setSameTime] = useState(false);
+  const sameTime = useSameTimeStore((s) => s.on);
+  const setSameTime = useSameTimeStore((s) => s.set);
   const clock = useSettingsStore((s) => s.sessionClock);
   const recentDays = useSettingsStore((s) => s.setupHistory.recent_days_intraday);
   const zone = useDisplayTimeZone();
@@ -177,6 +180,7 @@ export function TradePlanPanel() {
           decimals={decimals}
         />
       </div>
+      <EarningsWarning />
       {result.isError ? (
         <p className={styles.empty} role="alert">
           No plan: {result.error.message}

@@ -29,6 +29,7 @@ import { LearnLink } from './LearnLink.tsx';
 import { CRITERIA, freshText, LEVELS, LIMITS } from './sizingView.ts';
 import { Skeleton } from './Skeleton.tsx';
 import { useDrawnPlan } from './useDrawnPlan.ts';
+import { useTradeSpan } from './useTradeSpan.ts';
 import { VerdictReasons } from './VerdictReasons.tsx';
 
 const REFRESH_MS = 30_000; // the fresh price's age moves on
@@ -50,6 +51,7 @@ export function SizeCheckPanel() {
   const [accountId, setAccountId] = useState('');
   const [market, setMarket] = useState(true);
   const entries = useDayEntries();
+  const trade = useTradeSpan();
   const request = useDebounced<SizeRequest | null>(
     entry === undefined || target === undefined || stop === undefined
       ? null
@@ -73,6 +75,8 @@ export function SizeCheckPanel() {
               : null,
           sizing,
           check,
+          // DT8: a report inside the trade is a warning in the check.
+          trade,
         },
     300,
   );

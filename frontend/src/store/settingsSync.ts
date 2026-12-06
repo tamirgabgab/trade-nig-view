@@ -1,3 +1,4 @@
+import { sanitizeNewsKnobs } from '../components/newsView.ts';
 import { sanitizeAlertKnobs, sanitizeScan } from '../components/scanView.ts';
 import { sanitizeCheck, sanitizeSizing } from '../components/sizingView.ts';
 import { ApiError } from '../api/client.ts';
@@ -88,6 +89,7 @@ export function documentOf(s: Prefs, theme: Theme, mine: MyDefaults): AppSetting
       check: s.check,
       scan: s.scan,
       alerts: s.alerts,
+      news: s.news,
     },
     my_defaults: { risk: mine.risk, setup_history: mine.setup_history, exits: mine.exits },
   };
@@ -159,6 +161,7 @@ export function setDocument(doc: AppSettings): void {
       check: sanitizeCheck(doc.day_trading.check),
       scan: sanitizeScan(doc.day_trading.scan),
       alerts: sanitizeAlertKnobs(doc.day_trading.alerts),
+      news: sanitizeNewsKnobs(doc.day_trading.news),
     }),
   );
   useThemeStore.setState(sanitizeTheme({ theme: a.theme }));
