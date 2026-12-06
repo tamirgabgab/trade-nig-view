@@ -859,6 +859,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/trade-plan/size": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Size
+         * @description The drawing's size at a fresh price and its pre-trade check (module docstring).
+         */
+        post: operations["post_size_api_trade_plan_size_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trade-plan/check-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Check List
+         * @description The budget split over the rows, each sized at its slice and the limits (no History Run:
+         *     thin), then the list checked in order as if each passed row had filled.
+         */
+        post: operations["post_check_list_api_trade_plan_check_list_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/day-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Day Entries List
+         * @description Today's entries (and the last days', the screen shows today's).
+         */
+        get: operations["get_day_entries_list_api_day_entries_get"];
+        put?: never;
+        /**
+         * Add Day Entry
+         * @description Add an entry the user took (on paper): it counts in the day's risk, trades and duplicates.
+         */
+        post: operations["add_day_entry_api_day_entries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/day-entries/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Day Entry */
+        delete: operations["delete_day_entry_api_day_entries__entry_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/risk": {
         parameters: {
             query?: never;
@@ -3117,25 +3199,6 @@ export interface components {
              */
             taxes: components["schemas"]["TaxesIn"];
         };
-        /** AccountOut */
-        AccountOut: {
-            /**
-             * Deposited
-             * @description Put in from the budget: its own deposits and top-ups
-             */
-            deposited: number;
-            /**
-             * From Sale
-             * @description What its apartment, sold before the end, put in
-             */
-            from_sale: number;
-            /** Value */
-            value: number;
-            /** Tax */
-            tax: number;
-            /** Net Value */
-            net_value: number;
-        };
         /**
          * AccumulatedOut
          * @description What a Market plan handed over on the first day.
@@ -4665,6 +4728,34 @@ export interface components {
             default_chart?: components["schemas"]["DefaultChart"] | null;
         };
         /**
+         * CheckSettings
+         * @description The pre-trade check (DT5, ADR 0126): the day's limits and the entry window.
+         */
+        CheckSettings: {
+            /**
+             * Day Loss Pct
+             * @default 3
+             */
+            day_loss_pct: number | null;
+            /** Day Loss Usd */
+            day_loss_usd?: number | null;
+            /**
+             * Trades A Day
+             * @default 5
+             */
+            trades_a_day: number | null;
+            /**
+             * Window Start
+             * @default 09:45
+             */
+            window_start: string;
+            /**
+             * Window End
+             * @default 15:30
+             */
+            window_end: string;
+        };
+        /**
          * ClaudeChoice
          * @description The model and the effort chosen in the tab.
          */
@@ -4908,6 +4999,55 @@ export interface components {
             proposed?: number | null;
         };
         /**
+         * Counted
+         * @description An entry the check counted: today's list, or a paper account's position.
+         */
+        Counted: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /** Loss */
+            loss: number;
+            /** Today */
+            today: boolean;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "list" | "account";
+            /**
+             * No Stop
+             * @description Its loss is the 1-day 99% VaR: the model has no stop
+             */
+            no_stop: boolean;
+            /**
+             * Rho
+             * @description Its correlation to the ticket (null: not measured)
+             */
+            rho: number | null;
+        };
+        /** CriterionOut */
+        CriterionOut: {
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "firings" | "width" | "agreement" | "pbo";
+            /**
+             * Value
+             * @description Null: not measured (skipped)
+             */
+            value: number | null;
+            /** Moderate */
+            moderate: boolean | null;
+            /** Strong */
+            strong: boolean | null;
+        };
+        /**
          * Currency
          * @description How an amount's currency is written (DEF2, ADR 0121).
          */
@@ -5009,6 +5149,50 @@ export interface components {
              */
             time_zone: "exchange" | "UTC" | "Asia/Jerusalem" | "America/New_York" | "America/Chicago" | "Europe/London" | "Europe/Berlin" | "Asia/Tokyo" | "Asia/Hong_Kong" | "Australia/Sydney";
         };
+        /** DayEntry */
+        DayEntry: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /** Entry */
+            entry: number;
+            /** Stop */
+            stop: number;
+            /** Units */
+            units: number;
+            /** Id */
+            id: string;
+            /**
+             * Time
+             * @description When it was added (UTC epoch s)
+             */
+            time: number;
+            /**
+             * Day
+             * @description Its trading day on the exchange's clock
+             */
+            day: string;
+        };
+        /** DayEntryIn */
+        DayEntryIn: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /** Entry */
+            entry: number;
+            /** Stop */
+            stop: number;
+            /** Units */
+            units: number;
+        };
         /**
          * DayTrading
          * @description Section 18, Day trading (``docs/DEF_PLAN.md``): each DT round adds its own part.
@@ -5017,6 +5201,8 @@ export interface components {
             setup_history?: components["schemas"]["SetupHistorySettings"];
             session_clock?: components["schemas"]["SessionClockSettings"];
             exits?: components["schemas"]["ExitSettings"];
+            sizing?: components["schemas"]["SizingSettings"];
+            check?: components["schemas"]["CheckSettings"];
         };
         /** DecisionsOut */
         DecisionsOut: {
@@ -5600,6 +5786,44 @@ export interface components {
              * @default 2
              */
             lag_months: number;
+        };
+        /**
+         * EdgeIn
+         * @description DT1's numbers of the drawing's last History Run (its `all` and `recent` groups).
+         */
+        EdgeIn: {
+            /** Target */
+            target: number;
+            /** Stop */
+            stop: number;
+            /** Neither */
+            neither: number;
+            /**
+             * Low
+             * @description The hit rate's interval, widened
+             */
+            low: number | null;
+            /** High */
+            high: number | null;
+            /**
+             * Win
+             * @description Mean net R of the target exits
+             */
+            win: number | null;
+            /**
+             * Loss
+             * @description Mean net R of the stop exits
+             */
+            loss: number | null;
+            /** Recent Target */
+            recent_target: number;
+            /** Recent Stop */
+            recent_stop: number;
+            /**
+             * Pbo
+             * @description Null: not measured
+             */
+            pbo?: number | null;
         };
         /**
          * Enough
@@ -7282,6 +7506,26 @@ export interface components {
              */
             group_delay: (number | null)[];
         };
+        /** FreshPrice */
+        FreshPrice: {
+            /** Price */
+            price: number | null;
+            /**
+             * Age S
+             * @description Seconds since it traded (an upper bound)
+             */
+            age_s: number | null;
+            /**
+             * Source
+             * @description IEX's live minute, or a bar
+             */
+            source: ("live" | "bar") | null;
+            /**
+             * Fresh
+             * @description Under the maximum age
+             */
+            fresh: boolean;
+        };
         /**
          * Frozen
          * @description A strategy as the agent froze it.
@@ -8617,6 +8861,24 @@ export interface components {
              */
             estimator: "yang_zhang" | "close" | "parkinson" | "garman_klass" | "rogers_satchell";
         };
+        /** LadderOut */
+        LadderOut: {
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "thin" | "moderate" | "strong";
+            /**
+             * Cap
+             * @description A share of the max loss a trade
+             */
+            cap: number;
+            /**
+             * Criteria
+             * @description Empty: no History Run
+             */
+            criteria: components["schemas"]["CriterionOut"][];
+        };
         /** LastEntry */
         LastEntry: {
             /**
@@ -8955,6 +9217,24 @@ export interface components {
              */
             value: number;
         };
+        /** LimitRow */
+        LimitRow: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "max_loss" | "position_cap" | "largest_order" | "cash" | "kelly" | "ladder" | "correlated";
+            /**
+             * Money
+             * @description A loss for the risk rows, a value for the others
+             */
+            money: number | null;
+            /**
+             * Units
+             * @description Null: off or not computed
+             */
+            units: number | null;
+        };
         /**
          * Limits
          * @description An account's risk limits (AG4, ADR 0094), each null: off. They hold the money the account
@@ -8993,6 +9273,72 @@ export interface components {
             discount: number;
             x: components["schemas"]["OptionLiquidity"];
             y: components["schemas"]["OptionLiquidity"];
+        };
+        /** ListRequest */
+        ListRequest: {
+            /** Rows */
+            rows: components["schemas"]["ListRow"][];
+            /**
+             * Budget
+             * @description Split over the rows by their weights
+             */
+            budget: number;
+            /** Account Id */
+            account_id?: string | null;
+            sizing?: components["schemas"]["SizingSettings"];
+            check?: components["schemas"]["CheckSettings"];
+        };
+        /** ListResponse */
+        ListResponse: {
+            /**
+             * Room
+             * @description The budget less the cash buffer
+             */
+            room: number;
+            /** Unspent */
+            unspent: number;
+            /** Rows */
+            rows: components["schemas"]["ListRowOut"][];
+            account: components["schemas"]["app__api__trade_size__AccountOut"];
+        };
+        /** ListRow */
+        ListRow: {
+            /** Symbol */
+            symbol: string;
+            /** Entry */
+            entry: number;
+            /** Stop */
+            stop: number;
+            /** Target */
+            target: number;
+            /**
+             * Weight
+             * @default 1
+             */
+            weight: number;
+        };
+        /** ListRowOut */
+        ListRowOut: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /**
+             * Slice
+             * @description Its share of the budget
+             */
+            slice: number;
+            /** Why */
+            why: ("capped" | "dropped") | null;
+            fresh: components["schemas"]["FreshPrice"];
+            /** Units */
+            units: number;
+            /** Binding */
+            binding: ("max_loss" | "position_cap" | "largest_order" | "cash" | "kelly" | "ladder" | "correlated") | "slice" | null;
+            check: components["schemas"]["VerdictOut"];
         };
         /** LivePending */
         LivePending: {
@@ -10217,7 +10563,7 @@ export interface components {
              */
             topped_up: number;
             home: components["schemas"]["HomeOut"] | null;
-            account: components["schemas"]["AccountOut"] | null;
+            account: components["schemas"]["app__api__scenario__AccountOut"] | null;
         };
         /** OptionRisk */
         OptionRisk: {
@@ -11670,6 +12016,20 @@ export interface components {
              * @description Two phases: the account's value on the switch day
              */
             switch_value?: number | null;
+        };
+        /** ReasonOut */
+        ReasonOut: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "stop_side" | "size" | "max_loss" | "reward_risk" | "day_risk" | "trades" | "window" | "closed" | "duplicate" | "exit" | "price_age" | "no_price" | "kelly" | "ladder" | "correlated" | "window_unchecked";
+            /** Block */
+            block: boolean;
+            /** Text */
+            text: string;
+            /** Fix */
+            fix: string;
         };
         /** RecurringIn */
         RecurringIn: {
@@ -14214,6 +14574,81 @@ export interface components {
             /** Warnings */
             warnings: string[];
         };
+        /** SizeRequest */
+        SizeRequest: {
+            /** Symbol */
+            symbol: string;
+            /** Entry */
+            entry: number;
+            /** Stop */
+            stop: number;
+            /** Target */
+            target: number;
+            /**
+             * Immediate
+             * @description The entry is the last close now (no order, no replay)
+             */
+            immediate: boolean;
+            /**
+             * Account Id
+             * @description A paper account to read
+             */
+            account_id?: string | null;
+            /** @description Null: no History Run (thin) */
+            edge?: components["schemas"]["EdgeIn"] | null;
+            /**
+             * Model
+             * @description A model's ticket: no Kelly or ladder row
+             * @default false
+             */
+            model: boolean;
+            sizing?: components["schemas"]["SizingSettings"];
+            check?: components["schemas"]["CheckSettings"];
+        };
+        /** SizeResponse */
+        SizeResponse: {
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            fresh: components["schemas"]["FreshPrice"];
+            /**
+             * Price
+             * @description What it is sized at
+             */
+            price: number;
+            /**
+             * Resized
+             * @description The fresh price moved it (the worse for the side)
+             */
+            resized: boolean;
+            /** Reward Risk */
+            reward_risk: number | null;
+            /** Units */
+            units: number;
+            /** Binding */
+            binding: ("max_loss" | "position_cap" | "largest_order" | "cash" | "kelly" | "ladder" | "correlated") | null;
+            /** Rows */
+            rows: components["schemas"]["LimitRow"][];
+            /**
+             * Kelly
+             * @description f at the lower bound; null: no History Run
+             */
+            kelly: number | null;
+            /**
+             * Neither
+             * @description The firings' share hitting neither side
+             */
+            neither: number | null;
+            ladder: components["schemas"]["LadderOut"];
+            /** Refused */
+            refused: ("stop_side" | "reward_risk") | null;
+            account: components["schemas"]["app__api__trade_size__AccountOut"];
+            /** Counted */
+            counted: components["schemas"]["Counted"][];
+            check: components["schemas"]["VerdictOut"];
+        };
         /**
          * Sizing
          * @description How much an entry buys or sells (B3, ADR 0046); never more than the equity (no leverage).
@@ -14249,6 +14684,125 @@ export interface components {
              * @enum {string}
              */
             forecast: "har" | "har_rv";
+        };
+        /**
+         * SizingSettings
+         * @description Sizing (DT4, ADR 0126): the account, the limits a size takes the smallest of, Kelly from
+         *     the lower bound and the evidence ladder. A limit with both a % and a $ is the stricter; a
+         *     null is off.
+         */
+        SizingSettings: {
+            /**
+             * Account
+             * @default 10000
+             */
+            account: number;
+            /** Cash */
+            cash?: number | null;
+            /**
+             * Max Loss Pct
+             * @default 1
+             */
+            max_loss_pct: number | null;
+            /** Max Loss Usd */
+            max_loss_usd?: number | null;
+            /**
+             * Position Cap Pct
+             * @default 25
+             */
+            position_cap_pct: number | null;
+            /** Position Cap Usd */
+            position_cap_usd?: number | null;
+            /**
+             * Largest Order Usd
+             * @default 25000
+             */
+            largest_order_usd: number | null;
+            /**
+             * Cash Buffer Pct
+             * @default 5
+             */
+            cash_buffer_pct: number;
+            /**
+             * Min Reward Risk
+             * @default 1.5
+             */
+            min_reward_risk: number;
+            /**
+             * Quote Max Age Min
+             * @default 15
+             */
+            quote_max_age_min: number;
+            /**
+             * Kelly Fraction
+             * @default 0.5
+             */
+            kelly_fraction: number;
+            /**
+             * Moderate N
+             * @default 30
+             */
+            moderate_n: number;
+            /**
+             * Strong N
+             * @default 100
+             */
+            strong_n: number;
+            /**
+             * Moderate Width
+             * @default 0.3
+             */
+            moderate_width: number;
+            /**
+             * Strong Width
+             * @default 0.15
+             */
+            strong_width: number;
+            /**
+             * Moderate Pbo
+             * @default 0.5
+             */
+            moderate_pbo: number;
+            /**
+             * Strong Pbo
+             * @default 0.2
+             */
+            strong_pbo: number;
+            /**
+             * Recent Min
+             * @default 10
+             */
+            recent_min: number;
+            /**
+             * Cap Thin
+             * @default 0.25
+             */
+            cap_thin: number;
+            /**
+             * Cap Moderate
+             * @default 0.5
+             */
+            cap_moderate: number;
+            /**
+             * Cap Strong
+             * @default 1
+             */
+            cap_strong: number;
+            /**
+             * Correlation Days
+             * @default 60
+             */
+            correlation_days: number;
+            /**
+             * Min Slice Pct
+             * @default 2
+             */
+            min_slice_pct: number | null;
+            /**
+             * Min Slice Usd
+             * @default 500
+             */
+            min_slice_usd: number | null;
         };
         /** SlippageRow */
         SlippageRow: {
@@ -16489,6 +17043,33 @@ export interface components {
              */
             provident_fund: components["schemas"]["VehicleIn"];
         };
+        /** VerdictOut */
+        VerdictOut: {
+            /** Passed */
+            passed: boolean;
+            /**
+             * Exit
+             * @description The other side of a position held: only warned
+             */
+            exit: boolean;
+            /** Reasons */
+            reasons: components["schemas"]["ReasonOut"][];
+            /**
+             * Loss
+             * @description Its loss at the stop
+             */
+            loss: number;
+            /**
+             * Day Risk
+             * @description Today's losses at the stops with this one
+             */
+            day_risk: number;
+            /**
+             * Correlated
+             * @description Its loss and what correlated entries add
+             */
+            correlated: number;
+        };
         /**
          * VisibleRange
          * @description Visible bar times, in the ``/api/bars`` format (``YYYY-MM-DD`` or UTC epoch seconds).
@@ -17542,6 +18123,25 @@ export interface components {
              */
             symbols: number;
         };
+        /** AccountOut */
+        app__api__scenario__AccountOut: {
+            /**
+             * Deposited
+             * @description Put in from the budget: its own deposits and top-ups
+             */
+            deposited: number;
+            /**
+             * From Sale
+             * @description What its apartment, sold before the end, put in
+             */
+            from_sale: number;
+            /** Value */
+            value: number;
+            /** Tax */
+            tax: number;
+            /** Net Value */
+            net_value: number;
+        };
         /** WindowOut */
         app__api__scenario__WindowOut: {
             /**
@@ -17557,6 +18157,20 @@ export interface components {
             x_xirr: number | null;
             /** Y Xirr */
             y_xirr: number | null;
+        };
+        /** AccountOut */
+        app__api__trade_size__AccountOut: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "settings" | "paper";
+            /** Name */
+            name: string | null;
+            /** Equity */
+            equity: number;
+            /** Cash */
+            cash: number;
         };
     };
     responses: never;
@@ -19131,6 +19745,154 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SetupHistoryResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_size_api_trade_plan_size_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SizeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SizeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_check_list_api_trade_plan_check_list_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_day_entries_list_api_day_entries_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayEntry"][];
+                };
+            };
+        };
+    };
+    add_day_entry_api_day_entries_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DayEntryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayEntry"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_day_entry_api_day_entries__entry_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

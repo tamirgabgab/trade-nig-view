@@ -2827,6 +2827,192 @@
         }
       }
     },
+    "/api/trade-plan/size": {
+      "post": {
+        "tags": [
+          "trade-plan"
+        ],
+        "summary": "Post Size",
+        "description": "The drawing's size at a fresh price and its pre-trade check (module docstring).",
+        "operationId": "post_size_api_trade_plan_size_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SizeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SizeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trade-plan/check-list": {
+      "post": {
+        "tags": [
+          "trade-plan"
+        ],
+        "summary": "Post Check List",
+        "description": "The budget split over the rows, each sized at its slice and the limits (no History Run:\nthin), then the list checked in order as if each passed row had filled.",
+        "operationId": "post_check_list_api_trade_plan_check_list_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/day-entries": {
+      "get": {
+        "tags": [
+          "trade-plan"
+        ],
+        "summary": "Get Day Entries List",
+        "description": "Today's entries (and the last days', the screen shows today's).",
+        "operationId": "get_day_entries_list_api_day_entries_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DayEntry"
+                  },
+                  "type": "array",
+                  "title": "Response Get Day Entries List Api Day Entries Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "trade-plan"
+        ],
+        "summary": "Add Day Entry",
+        "description": "Add an entry the user took (on paper): it counts in the day's risk, trades and duplicates.",
+        "operationId": "add_day_entry_api_day_entries_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DayEntryIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayEntry"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/day-entries/{entry_id}": {
+      "delete": {
+        "tags": [
+          "trade-plan"
+        ],
+        "summary": "Delete Day Entry",
+        "operationId": "delete_day_entry_api_day_entries__entry_id__delete",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{12}$",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/risk": {
       "get": {
         "tags": [
@@ -8872,41 +9058,6 @@
         "title": "AccountIn",
         "description": "The account's mix, fees and taxes. The mix may be empty: an assumed return does not use\nit."
       },
-      "AccountOut": {
-        "properties": {
-          "deposited": {
-            "type": "number",
-            "title": "Deposited",
-            "description": "Put in from the budget: its own deposits and top-ups"
-          },
-          "from_sale": {
-            "type": "number",
-            "title": "From Sale",
-            "description": "What its apartment, sold before the end, put in"
-          },
-          "value": {
-            "type": "number",
-            "title": "Value"
-          },
-          "tax": {
-            "type": "number",
-            "title": "Tax"
-          },
-          "net_value": {
-            "type": "number",
-            "title": "Net Value"
-          }
-        },
-        "type": "object",
-        "required": [
-          "deposited",
-          "from_sale",
-          "value",
-          "tax",
-          "net_value"
-        ],
-        "title": "AccountOut"
-      },
       "AccumulatedOut": {
         "properties": {
           "deposited": {
@@ -12451,6 +12602,67 @@
         "title": "ChartPrefs",
         "description": "What every chart shows (candle colours None = the theme's), at once on every chart; and\nwhat a new chart opens with (DEF4, ADR 0125): ETH, ADJ and the default chart."
       },
+      "CheckSettings": {
+        "properties": {
+          "day_loss_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day Loss Pct",
+            "default": 3.0
+          },
+          "day_loss_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day Loss Usd"
+          },
+          "trades_a_day": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trades A Day",
+            "default": 5
+          },
+          "window_start": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "title": "Window Start",
+            "default": "09:45"
+          },
+          "window_end": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "title": "Window End",
+            "default": "15:30"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CheckSettings",
+        "description": "The pre-trade check (DT5, ADR 0126): the day's limits and the entry window."
+      },
       "ClaudeChoice": {
         "properties": {
           "model": {
@@ -13031,6 +13243,123 @@
         ],
         "title": "Costs"
       },
+      "Counted": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side"
+          },
+          "loss": {
+            "type": "number",
+            "title": "Loss"
+          },
+          "today": {
+            "type": "boolean",
+            "title": "Today"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "list",
+              "account"
+            ],
+            "title": "Source"
+          },
+          "no_stop": {
+            "type": "boolean",
+            "title": "No Stop",
+            "description": "Its loss is the 1-day 99% VaR: the model has no stop"
+          },
+          "rho": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rho",
+            "description": "Its correlation to the ticket (null: not measured)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "side",
+          "loss",
+          "today",
+          "source",
+          "no_stop",
+          "rho"
+        ],
+        "title": "Counted",
+        "description": "An entry the check counted: today's list, or a paper account's position."
+      },
+      "CriterionOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "firings",
+              "width",
+              "agreement",
+              "pbo"
+            ],
+            "title": "Name"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "Null: not measured (skipped)"
+          },
+          "moderate": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moderate"
+          },
+          "strong": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strong"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "value",
+          "moderate",
+          "strong"
+        ],
+        "title": "CriterionOut"
+      },
       "Currency": {
         "properties": {
           "shekel": {
@@ -13200,6 +13529,113 @@
         "title": "Dates",
         "description": "How dates and times are written (DEF2, ADR 0121); display only, values stay ISO / UTC."
       },
+      "DayEntry": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side"
+          },
+          "entry": {
+            "type": "number",
+            "maximum": 1000000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Entry"
+          },
+          "stop": {
+            "type": "number",
+            "maximum": 1000000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Stop"
+          },
+          "units": {
+            "type": "number",
+            "maximum": 1000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Units"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "time": {
+            "type": "integer",
+            "title": "Time",
+            "description": "When it was added (UTC epoch s)"
+          },
+          "day": {
+            "type": "string",
+            "title": "Day",
+            "description": "Its trading day on the exchange's clock"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "side",
+          "entry",
+          "stop",
+          "units",
+          "id",
+          "time",
+          "day"
+        ],
+        "title": "DayEntry"
+      },
+      "DayEntryIn": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side"
+          },
+          "entry": {
+            "type": "number",
+            "maximum": 1000000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Entry"
+          },
+          "stop": {
+            "type": "number",
+            "maximum": 1000000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Stop"
+          },
+          "units": {
+            "type": "number",
+            "maximum": 1000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Units"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "side",
+          "entry",
+          "stop",
+          "units"
+        ],
+        "title": "DayEntryIn"
+      },
       "DayTrading": {
         "properties": {
           "setup_history": {
@@ -13210,6 +13646,12 @@
           },
           "exits": {
             "$ref": "#/components/schemas/ExitSettings"
+          },
+          "sizing": {
+            "$ref": "#/components/schemas/SizingSettings"
+          },
+          "check": {
+            "$ref": "#/components/schemas/CheckSettings"
           }
         },
         "additionalProperties": false,
@@ -14389,6 +14831,114 @@
         ],
         "title": "DwellingDefinition",
         "description": "A synthetic symbol whose close is a CBS dwelling price index (``app.macro``, K1).\n\nThe index's first value is ``first_price``; ``noise_pct`` is the daily standard deviation of\na bridge that returns to the index on every anchor date. Interpolated (the default), the\nanchors are the index's month dates and the close runs geometrically between them, which\nuses the next month's value (not causal). Causal, every value holds from its assumed\npublication, ``lag_months`` after its month date. Prices in shekels, no volume."
+      },
+      "EdgeIn": {
+        "properties": {
+          "target": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Target"
+          },
+          "stop": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Stop"
+          },
+          "neither": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Neither"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low",
+            "description": "The hit rate's interval, widened"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          },
+          "win": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win",
+            "description": "Mean net R of the target exits"
+          },
+          "loss": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loss",
+            "description": "Mean net R of the stop exits"
+          },
+          "recent_target": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Recent Target"
+          },
+          "recent_stop": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Recent Stop"
+          },
+          "pbo": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pbo",
+            "description": "Null: not measured"
+          }
+        },
+        "type": "object",
+        "required": [
+          "target",
+          "stop",
+          "neither",
+          "low",
+          "high",
+          "win",
+          "loss",
+          "recent_target",
+          "recent_stop"
+        ],
+        "title": "EdgeIn",
+        "description": "DT1's numbers of the drawing's last History Run (its `all` and `recent` groups)."
       },
       "Enough": {
         "properties": {
@@ -17933,6 +18483,62 @@
         ],
         "title": "FrequencyInfo"
       },
+      "FreshPrice": {
+        "properties": {
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age S",
+            "description": "Seconds since it traded (an upper bound)"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "live",
+                  "bar"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "IEX's live minute, or a bar"
+          },
+          "fresh": {
+            "type": "boolean",
+            "title": "Fresh",
+            "description": "Under the maximum age"
+          }
+        },
+        "type": "object",
+        "required": [
+          "price",
+          "age_s",
+          "source",
+          "fresh"
+        ],
+        "title": "FreshPrice"
+      },
       "Frozen": {
         "properties": {
           "name": {
@@ -20799,6 +21405,39 @@
         ],
         "title": "LabVolatilityRequest"
       },
+      "LadderOut": {
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "thin",
+              "moderate",
+              "strong"
+            ],
+            "title": "Level"
+          },
+          "cap": {
+            "type": "number",
+            "title": "Cap",
+            "description": "A share of the max loss a trade"
+          },
+          "criteria": {
+            "items": {
+              "$ref": "#/components/schemas/CriterionOut"
+            },
+            "type": "array",
+            "title": "Criteria",
+            "description": "Empty: no History Run"
+          }
+        },
+        "type": "object",
+        "required": [
+          "level",
+          "cap",
+          "criteria"
+        ],
+        "title": "LadderOut"
+      },
       "LastEntry": {
         "properties": {
           "side": {
@@ -21517,6 +22156,54 @@
         ],
         "title": "Level"
       },
+      "LimitRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "max_loss",
+              "position_cap",
+              "largest_order",
+              "cash",
+              "kelly",
+              "ladder",
+              "correlated"
+            ],
+            "title": "Id"
+          },
+          "money": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Money",
+            "description": "A loss for the risk rows, a value for the others"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units",
+            "description": "Null: off or not computed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "money",
+          "units"
+        ],
+        "title": "LimitRow"
+      },
       "Limits": {
         "properties": {
           "max_exposure_pct": {
@@ -21614,6 +22301,207 @@
           "y"
         ],
         "title": "LiquidityOut"
+      },
+      "ListRequest": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ListRow"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Rows"
+          },
+          "budget": {
+            "type": "number",
+            "maximum": 1000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Budget",
+            "description": "Split over the rows by their weights"
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "sizing": {
+            "$ref": "#/components/schemas/SizingSettings"
+          },
+          "check": {
+            "$ref": "#/components/schemas/CheckSettings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rows",
+          "budget"
+        ],
+        "title": "ListRequest"
+      },
+      "ListResponse": {
+        "properties": {
+          "room": {
+            "type": "number",
+            "title": "Room",
+            "description": "The budget less the cash buffer"
+          },
+          "unspent": {
+            "type": "number",
+            "title": "Unspent"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ListRowOut"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "account": {
+            "$ref": "#/components/schemas/app__api__trade_size__AccountOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "room",
+          "unspent",
+          "rows",
+          "account"
+        ],
+        "title": "ListResponse"
+      },
+      "ListRow": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "entry": {
+            "type": "number",
+            "maximum": 1000000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Entry"
+          },
+          "stop": {
+            "type": "number",
+            "maximum": 1000000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Stop"
+          },
+          "target": {
+            "type": "number",
+            "maximum": 1000000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Target"
+          },
+          "weight": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Weight",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "entry",
+          "stop",
+          "target"
+        ],
+        "title": "ListRow"
+      },
+      "ListRowOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side"
+          },
+          "slice": {
+            "type": "number",
+            "title": "Slice",
+            "description": "Its share of the budget"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "capped",
+                  "dropped"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          },
+          "fresh": {
+            "$ref": "#/components/schemas/FreshPrice"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units"
+          },
+          "binding": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "max_loss",
+                  "position_cap",
+                  "largest_order",
+                  "cash",
+                  "kelly",
+                  "ladder",
+                  "correlated"
+                ]
+              },
+              {
+                "type": "string",
+                "const": "slice"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Binding"
+          },
+          "check": {
+            "$ref": "#/components/schemas/VerdictOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "side",
+          "slice",
+          "why",
+          "fresh",
+          "units",
+          "binding",
+          "check"
+        ],
+        "title": "ListRowOut"
       },
       "LivePending": {
         "properties": {
@@ -24418,7 +25306,7 @@
           "account": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/AccountOut"
+                "$ref": "#/components/schemas/app__api__scenario__AccountOut"
               },
               {
                 "type": "null"
@@ -27627,6 +28515,52 @@
           "home_sold_month"
         ],
         "title": "RealizationOut"
+      },
+      "ReasonOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "stop_side",
+              "size",
+              "max_loss",
+              "reward_risk",
+              "day_risk",
+              "trades",
+              "window",
+              "closed",
+              "duplicate",
+              "exit",
+              "price_age",
+              "no_price",
+              "kelly",
+              "ladder",
+              "correlated",
+              "window_unchecked"
+            ],
+            "title": "Code"
+          },
+          "block": {
+            "type": "boolean",
+            "title": "Block"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "fix": {
+            "type": "string",
+            "title": "Fix"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "block",
+          "text",
+          "fix"
+        ],
+        "title": "ReasonOut"
       },
       "RecurringIn": {
         "properties": {
@@ -33283,6 +34217,226 @@
         ],
         "title": "SimulateResponse"
       },
+      "SizeRequest": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "entry": {
+            "type": "number",
+            "maximum": 1000000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Entry"
+          },
+          "stop": {
+            "type": "number",
+            "maximum": 1000000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Stop"
+          },
+          "target": {
+            "type": "number",
+            "maximum": 1000000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Target"
+          },
+          "immediate": {
+            "type": "boolean",
+            "title": "Immediate",
+            "description": "The entry is the last close now (no order, no replay)"
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id",
+            "description": "A paper account to read"
+          },
+          "edge": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EdgeIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: no History Run (thin)"
+          },
+          "model": {
+            "type": "boolean",
+            "title": "Model",
+            "description": "A model's ticket: no Kelly or ladder row",
+            "default": false
+          },
+          "sizing": {
+            "$ref": "#/components/schemas/SizingSettings"
+          },
+          "check": {
+            "$ref": "#/components/schemas/CheckSettings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "entry",
+          "stop",
+          "target",
+          "immediate"
+        ],
+        "title": "SizeRequest"
+      },
+      "SizeResponse": {
+        "properties": {
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side"
+          },
+          "fresh": {
+            "$ref": "#/components/schemas/FreshPrice"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price",
+            "description": "What it is sized at"
+          },
+          "resized": {
+            "type": "boolean",
+            "title": "Resized",
+            "description": "The fresh price moved it (the worse for the side)"
+          },
+          "reward_risk": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reward Risk"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units"
+          },
+          "binding": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "max_loss",
+                  "position_cap",
+                  "largest_order",
+                  "cash",
+                  "kelly",
+                  "ladder",
+                  "correlated"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Binding"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/LimitRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "kelly": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kelly",
+            "description": "f at the lower bound; null: no History Run"
+          },
+          "neither": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Neither",
+            "description": "The firings' share hitting neither side"
+          },
+          "ladder": {
+            "$ref": "#/components/schemas/LadderOut"
+          },
+          "refused": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "stop_side",
+                  "reward_risk"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refused"
+          },
+          "account": {
+            "$ref": "#/components/schemas/app__api__trade_size__AccountOut"
+          },
+          "counted": {
+            "items": {
+              "$ref": "#/components/schemas/Counted"
+            },
+            "type": "array",
+            "title": "Counted"
+          },
+          "check": {
+            "$ref": "#/components/schemas/VerdictOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "side",
+          "fresh",
+          "price",
+          "resized",
+          "reward_risk",
+          "units",
+          "binding",
+          "rows",
+          "kelly",
+          "neither",
+          "ladder",
+          "refused",
+          "account",
+          "counted",
+          "check"
+        ],
+        "title": "SizeResponse"
+      },
       "Sizing": {
         "properties": {
           "kind": {
@@ -33331,6 +34485,235 @@
         "type": "object",
         "title": "Sizing",
         "description": "How much an entry buys or sells (B3, ADR 0046); never more than the equity (no leverage).\n\n* ``equity``: ``value`` % of the equity (100: all of it, as in B1);\n* ``units``: ``value`` units; ``money``: ``value`` in the symbol's currency;\n* ``risk``: the units that lose ``value`` % of the equity at the stop (``exits.stop``);\n* ``volatility``: ``value`` % a year of target volatility over the forecast's: the HAR\n  forecast from the OHLC bars (``forecast`` ``har``, the default), or the HAR-RV forecast\n  from the realized variance of the 5m bars (``har_rv``, E6: daily bars of a symbol that has\n  them; elsewhere it has no value and the entries are unsized).\n\n``var_cap``: at most this % of the equity as the position's one-bar 99% VaR (historical,\nthe 250 bars before); null: no cap."
+      },
+      "SizingSettings": {
+        "properties": {
+          "account": {
+            "type": "number",
+            "maximum": 1000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Account",
+            "default": 10000
+          },
+          "cash": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cash"
+          },
+          "max_loss_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Loss Pct",
+            "default": 1.0
+          },
+          "max_loss_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Loss Usd"
+          },
+          "position_cap_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position Cap Pct",
+            "default": 25.0
+          },
+          "position_cap_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position Cap Usd"
+          },
+          "largest_order_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Largest Order Usd",
+            "default": 25000.0
+          },
+          "cash_buffer_pct": {
+            "type": "number",
+            "exclusiveMaximum": 100.0,
+            "minimum": 0.0,
+            "title": "Cash Buffer Pct",
+            "default": 5.0
+          },
+          "min_reward_risk": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Min Reward Risk",
+            "default": 1.5
+          },
+          "quote_max_age_min": {
+            "type": "number",
+            "maximum": 1440.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Quote Max Age Min",
+            "default": 15
+          },
+          "kelly_fraction": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Kelly Fraction",
+            "default": 0.5
+          },
+          "moderate_n": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "title": "Moderate N",
+            "default": 30
+          },
+          "strong_n": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "title": "Strong N",
+            "default": 100
+          },
+          "moderate_width": {
+            "type": "number",
+            "maximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Moderate Width",
+            "default": 0.3
+          },
+          "strong_width": {
+            "type": "number",
+            "maximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Strong Width",
+            "default": 0.15
+          },
+          "moderate_pbo": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Moderate Pbo",
+            "default": 0.5
+          },
+          "strong_pbo": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Strong Pbo",
+            "default": 0.2
+          },
+          "recent_min": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Recent Min",
+            "default": 10
+          },
+          "cap_thin": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Cap Thin",
+            "default": 0.25
+          },
+          "cap_moderate": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Cap Moderate",
+            "default": 0.5
+          },
+          "cap_strong": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Cap Strong",
+            "default": 1.0
+          },
+          "correlation_days": {
+            "type": "integer",
+            "maximum": 750.0,
+            "minimum": 20.0,
+            "title": "Correlation Days",
+            "default": 60
+          },
+          "min_slice_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Slice Pct",
+            "default": 2.0
+          },
+          "min_slice_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Slice Usd",
+            "default": 500.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SizingSettings",
+        "description": "Sizing (DT4, ADR 0126): the account, the limits a size takes the smallest of, Kelly from\nthe lower bound and the evidence ladder. A limit with both a % and a $ is the stricter; a\nnull is off."
       },
       "SlippageRow": {
         "properties": {
@@ -38487,6 +39870,51 @@
         "title": "VehiclesIn",
         "description": "The study fund and the provident fund, beside the market account. The defaults are the\n2026 presets (``app.planner.vehicles``), which the frontend's form starts from."
       },
+      "VerdictOut": {
+        "properties": {
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "exit": {
+            "type": "boolean",
+            "title": "Exit",
+            "description": "The other side of a position held: only warned"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/ReasonOut"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "loss": {
+            "type": "number",
+            "title": "Loss",
+            "description": "Its loss at the stop"
+          },
+          "day_risk": {
+            "type": "number",
+            "title": "Day Risk",
+            "description": "Today's losses at the stops with this one"
+          },
+          "correlated": {
+            "type": "number",
+            "title": "Correlated",
+            "description": "Its loss and what correlated entries add"
+          }
+        },
+        "type": "object",
+        "required": [
+          "passed",
+          "exit",
+          "reasons",
+          "loss",
+          "day_risk",
+          "correlated"
+        ],
+        "title": "VerdictOut"
+      },
       "VisibleRange": {
         "properties": {
           "from": {
@@ -40947,6 +42375,41 @@
         ],
         "title": "WindowOut"
       },
+      "app__api__scenario__AccountOut": {
+        "properties": {
+          "deposited": {
+            "type": "number",
+            "title": "Deposited",
+            "description": "Put in from the budget: its own deposits and top-ups"
+          },
+          "from_sale": {
+            "type": "number",
+            "title": "From Sale",
+            "description": "What its apartment, sold before the end, put in"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "tax": {
+            "type": "number",
+            "title": "Tax"
+          },
+          "net_value": {
+            "type": "number",
+            "title": "Net Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "deposited",
+          "from_sale",
+          "value",
+          "tax",
+          "net_value"
+        ],
+        "title": "AccountOut"
+      },
       "app__api__scenario__WindowOut": {
         "properties": {
           "start": {
@@ -40994,6 +42457,45 @@
           "y_xirr"
         ],
         "title": "WindowOut"
+      },
+      "app__api__trade_size__AccountOut": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "settings",
+              "paper"
+            ],
+            "title": "Source"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "equity": {
+            "type": "number",
+            "title": "Equity"
+          },
+          "cash": {
+            "type": "number",
+            "title": "Cash"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "name",
+          "equity",
+          "cash"
+        ],
+        "title": "AccountOut"
       }
     }
   }

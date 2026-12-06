@@ -551,3 +551,42 @@ def test_an_account_is_retired_before_it_is_deleted(
     assert api.post(f"/api/accounts/{account}/retire").json()["status"] == "retired"
     assert delete().status_code == 204
     assert api.get(f"/api/agents/{account}").status_code == 404
+
+
+def test_sizing_reads_an_accounts_dollars_and_positions_and_writes_nothing(
+    api: TestClient, clock: Clock, model: str
+) -> None:
+    """DT4, DT5: the account a ticket is sized against is its last run's, read only."""
+    account = _open(api)["id"]
+    service = _service(api, clock)
+    closes = _closes(date(2026, 11, 2), date(2026, 11, 20))
+    for close in closes:
+        clock.now = _at(close + acc.FINAL_S)
+        service.step()
+    rows = _journal(api, account)
+    view = api.get(f"/api/accounts/{account}").json()
+    s = _state(api)
+    desk = Desk(
+        s.agents, s.agent_journal, s.strategies, s.bar_service, s.python_strategies,
+        s.spread_profiles,
+    )  # fmt: skip
+    book = accounts_api.account_book(desk, account)
+    assert book is not None
+    np.testing.assert_allclose(book.equity, rows[-1]["detail"]["equity"], rtol=RTOL)
+    assert 0 <= book.cash <= book.equity * (1 + 1e-9)
+    mine = sorted((p.symbol, p.side, p.units) for p in book.positions)
+    theirs = sorted(
+        (p["symbol"], 1 if p["side"] == "long" else -1, p["units"]) for p in view["positions"]
+    )
+    assert mine  # the model holds something by the 20th
+    assert [m[:2] for m in mine] == [t[:2] for t in theirs]
+    np.testing.assert_allclose([m[2] for m in mine], [t[2] for t in theirs], rtol=1e-9)
+    body = {"symbol": "AAPL", "entry": 100.0, "stop": 98.0, "target": 104.0, "immediate": False,
+            "account_id": account}  # fmt: skip
+    r = api.post("/api/trade-plan/size", json=body)
+    assert r.status_code == 200, r.text
+    got = r.json()
+    assert got["account"]["source"] == "paper"
+    np.testing.assert_allclose(got["account"]["equity"], book.equity, rtol=RTOL)
+    assert [c["source"] for c in got["counted"]] == ["account"] * len(book.positions)
+    assert _journal(api, account) == rows  # nothing written

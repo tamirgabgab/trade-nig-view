@@ -77,6 +77,7 @@ from app.api import (
     synthetic,
     trade_exits,
     trade_plan,
+    trade_size,
     volatility,
     watchlist_runs,
     watchlists,
@@ -344,6 +345,7 @@ def close_stores(app: FastAPI) -> None:
         "research",
         "ideas",
         "trials",
+        "day_entries",
         "practice",
         "leaderboard",
         "agents",
@@ -468,6 +470,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.research = DocumentStore(app_db, "research", research.ResearchNotFoundError)
     app.state.ideas = DocumentStore(app_db, "ideas", ideas.IdeaNotFoundError)
     app.state.trials = DocumentStore(app_db, "trials", ChartLabError)
+    app.state.day_entries = DocumentStore(app_db, "day_entries", ChartLabError)  # DT5
     app.state.practice = DocumentStore(app_db, "practice", practice.PracticeNotFoundError)
     app.state.leaderboard = DocumentStore(app_db, "leaderboard", leaderboard.RowNotFoundError)
     app.state.agents = DocumentStore(app_db, "agents", agents.AgentNotFoundError)
@@ -559,6 +562,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         trade_exits.router,
         trade_plan.router,
         setup_history.router,
+        trade_size.router,
         risk.router,
         regime.router,
         macro.router,

@@ -1,0 +1,534 @@
+"""Sizing and the pre-trade check of a Trade plan drawing, a list and today's entries (DT4, DT5,
+ADR 0126; ``app.analysis.position_size``, ``budget_split`` and ``pre_trade``).
+
+* ``POST /api/trade-plan/size``: the drawing's size (every limit, the binding one, Kelly from the
+  lower bound, the evidence ladder) at a fresh price, and its check (PASS or BLOCK).
+* ``POST /api/trade-plan/check-list``: a list's budget split, each sized and checked in order as
+  if each passed one had filled.
+* ``GET``/``POST``/``DELETE /api/day-entries``: today's entries, a list kept in ``app.db``.
+
+Paper only: a chosen paper account is read (its dollars, its positions), never written. Every
+fresh price says where it came from and how old it is.
+"""
+
+from __future__ import annotations
+
+import math
+import uuid
+from datetime import datetime
+from http import HTTPStatus
+from typing import Annotated, Literal, cast
+
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel, Field
+
+from app.analysis import budget_split as bs
+from app.analysis import position_size as ps
+from app.analysis import pre_trade as pt
+from app.api.accounts import Book, account_book
+from app.api.agents import AgentNotFoundError, Desk, clock, get_desk
+from app.api.deps import LARGEST, get_bar_service, get_live_feed
+from app.backtest.sizing import var99
+from app.data.bar_service import BarService, LiveMinutes
+from app.data.live import live_priced
+from app.errors import ChartLabError
+from app.models.bars import Interval
+from app.models.layouts import DocumentName
+from app.models.settings import CheckSettings, SizingSettings
+from app.models.symbols import SymbolInfo
+from app.storage.documents import DocumentStore
+
+router = APIRouter(tags=["trade-plan"])
+
+Side = Literal["long", "short"]
+#: Intervals a fresh price falls back to when no live minute is in (the newest bar's close).
+FALLBACK = (Interval.MIN1, Interval.MIN5, Interval.H1, Interval.D1)
+#: Today's entries kept: older ones are dropped as the list is read.
+KEEP_DAYS = 7
+
+
+class DayEntryNotFoundError(ChartLabError):
+    status = HTTPStatus.NOT_FOUND
+    code = "day_entry_not_found"
+
+
+def get_day_entries(request: Request) -> DocumentStore:
+    return cast("DocumentStore", request.app.state.day_entries)
+
+
+class DayEntryIn(BaseModel):
+    symbol: Annotated[str, Field(min_length=1, max_length=20)]
+    side: Side
+    entry: float = Field(gt=0, le=LARGEST)
+    stop: float = Field(gt=0, le=LARGEST)
+    units: float = Field(gt=0, le=1e12)
+
+
+class DayEntry(DayEntryIn):
+    id: str
+    time: int = Field(description="When it was added (UTC epoch s)")
+    day: str = Field(description="Its trading day on the exchange's clock")
+
+
+class EdgeIn(BaseModel):
+    """DT1's numbers of the drawing's last History Run (its `all` and `recent` groups)."""
+
+    target: int = Field(ge=0)
+    stop: int = Field(ge=0)
+    neither: int = Field(ge=0)
+    low: float | None = Field(ge=0, le=1, description="The hit rate's interval, widened")
+    high: float | None = Field(ge=0, le=1)
+    win: float | None = Field(description="Mean net R of the target exits")
+    loss: float | None = Field(description="Mean net R of the stop exits")
+    recent_target: int = Field(ge=0)
+    recent_stop: int = Field(ge=0)
+    pbo: float | None = Field(default=None, ge=0, le=1, description="Null: not measured")
+
+
+class SizeRequest(BaseModel):
+    symbol: Annotated[str, Field(min_length=1, max_length=20)]
+    entry: float = Field(gt=0, le=LARGEST)
+    stop: float = Field(gt=0, le=LARGEST)
+    target: float = Field(gt=0, le=LARGEST)
+    immediate: bool = Field(description="The entry is the last close now (no order, no replay)")
+    account_id: DocumentName | None = Field(default=None, description="A paper account to read")
+    edge: EdgeIn | None = Field(default=None, description="Null: no History Run (thin)")
+    model: bool = Field(default=False, description="A model's ticket: no Kelly or ladder row")
+    sizing: SizingSettings = Field(default_factory=SizingSettings)
+    check: CheckSettings = Field(default_factory=CheckSettings)
+
+
+class FreshPrice(BaseModel):
+    price: float | None
+    age_s: float | None = Field(description="Seconds since it traded (an upper bound)")
+    source: Literal["live", "bar"] | None = Field(description="IEX's live minute, or a bar")
+    fresh: bool = Field(description="Under the maximum age")
+
+
+class LimitRow(BaseModel):
+    id: ps.LimitId
+    money: float | None = Field(description="A loss for the risk rows, a value for the others")
+    units: float | None = Field(description="Null: off or not computed")
+
+
+class CriterionOut(BaseModel):
+    name: Literal["firings", "width", "agreement", "pbo"]
+    value: float | None = Field(description="Null: not measured (skipped)")
+    moderate: bool | None
+    strong: bool | None
+
+
+class LadderOut(BaseModel):
+    level: ps.Level
+    cap: float = Field(description="A share of the max loss a trade")
+    criteria: list[CriterionOut] = Field(description="Empty: no History Run")
+
+
+class ReasonOut(BaseModel):
+    code: pt.Code
+    block: bool
+    text: str
+    fix: str
+
+
+class VerdictOut(BaseModel):
+    passed: bool
+    exit: bool = Field(description="The other side of a position held: only warned")
+    reasons: list[ReasonOut]
+    loss: float = Field(description="Its loss at the stop")
+    day_risk: float = Field(description="Today's losses at the stops with this one")
+    correlated: float = Field(description="Its loss and what correlated entries add")
+
+
+class Counted(BaseModel):
+    """An entry the check counted: today's list, or a paper account's position."""
+
+    symbol: str
+    side: Side
+    loss: float
+    today: bool
+    source: Literal["list", "account"]
+    no_stop: bool = Field(description="Its loss is the 1-day 99% VaR: the model has no stop")
+    rho: float | None = Field(description="Its correlation to the ticket (null: not measured)")
+
+
+class AccountOut(BaseModel):
+    source: Literal["settings", "paper"]
+    name: str | None
+    equity: float
+    cash: float
+
+
+class SizeResponse(BaseModel):
+    side: Side
+    fresh: FreshPrice
+    price: float = Field(description="What it is sized at")
+    resized: bool = Field(description="The fresh price moved it (the worse for the side)")
+    reward_risk: float | None
+    units: float
+    binding: ps.LimitId | None
+    rows: list[LimitRow]
+    kelly: float | None = Field(description="f at the lower bound; null: no History Run")
+    neither: float | None = Field(description="The firings' share hitting neither side")
+    ladder: LadderOut
+    refused: Literal["stop_side", "reward_risk"] | None
+    account: AccountOut
+    counted: list[Counted]
+    check: VerdictOut
+
+
+def _side(entry: float, target: float) -> int:
+    return 1 if target > entry else -1
+
+
+def fresh_price(
+    service: BarService, live: LiveMinutes | None, info: SymbolInfo, now: float, max_min: float
+) -> FreshPrice:
+    """IEX's newest live minute, else the newest bar's close of the cached series; its age is
+    from its bar's open, an upper bound on how long ago it traded."""
+    found: tuple[float, float, Literal["live", "bar"]] | None = None
+    if live is not None and live_priced(info):
+        minutes = live.minutes(info.symbol)
+        if minutes:
+            found = minutes[-1].close, now - minutes[-1].time, "live"
+    for base in FALLBACK if found is None else ():  # the newest bar of any cached series
+        cached = service.cached(info, base, tail=1)
+        if cached is not None and len(cached.frame):
+            age = now - float(cached.frame.time[-1])
+            if found is None or age < found[1]:
+                found = float(cached.frame.close[-1]), age, "bar"
+    if found is None:
+        return FreshPrice(price=None, age_s=None, source=None, fresh=False)
+    price, age, source = found
+    age = max(age, 0.0)
+    return FreshPrice(price=price, age_s=age, source=source, fresh=age <= max_min * 60)
+
+
+def _book(desk: Desk, account_id: str | None) -> Book | None:
+    if account_id is None:
+        return None
+    book = account_book(desk, account_id)
+    if book is None:
+        raise AgentNotFoundError(f"The account {account_id!r} has no run to read (or retired)")
+    return book
+
+
+def _entries(
+    store: DocumentStore, book: Book | None, service: BarService, today: str, now: float
+) -> tuple[list[pt.Entry], list[Counted]]:
+    """Today's list and the account's positions, as the check counts them."""
+    entries: list[pt.Entry] = []
+    counted: list[Counted] = []
+    for e in day_entries(store, now):
+        if e.day != today:
+            continue
+        side = 1 if e.side == "long" else -1
+        loss = e.units * abs(e.entry - e.stop)
+        entries.append(pt.Entry(e.symbol, side, e.entry, e.stop, e.units, True, loss))
+        counted.append(Counted(symbol=e.symbol, side=e.side, loss=loss, today=True,
+                               source="list", no_stop=False, rho=None))  # fmt: skip
+    for p in [] if book is None else book.positions:
+        info = service.resolve(p.symbol)
+        if p.stop is not None:
+            loss = p.units * max((p.entry_price - p.stop) * p.side, 0.0)
+        else:
+            long_, short = var99(service.daily(info).frame)
+            q = float((long_ if p.side == 1 else short)[-1])
+            loss = p.units * p.price * (q if math.isfinite(q) else 1.0)
+        on_day = pt.trading_day(info, p.entry_time) == today
+        entries.append(pt.Entry(p.symbol, p.side, p.entry_price, p.stop, p.units, on_day, loss))
+        counted.append(
+            Counted(
+                symbol=p.symbol,
+                side="long" if p.side == 1 else "short",
+                loss=loss,
+                today=on_day,
+                source="account",
+                no_stop=p.stop is None,
+                rho=None,
+            )
+        )
+    return entries, counted
+
+
+def _rho(service: BarService, a: str, b: str, days: int, now: float) -> float:
+    """Two symbols' daily correlation up to now (NaN when either has no daily bars)."""
+    if a == b:
+        return 1.0
+    try:
+        fa = service.daily(service.resolve(a)).frame
+        fb = service.daily(service.resolve(b)).frame
+    except (ChartLabError, ValueError):
+        return math.nan
+    return ps.daily_rho(fa, fb, days, int(now))
+
+
+def _edge(e: EdgeIn | None) -> ps.Edge | None:
+    if e is None:
+        return None
+    return ps.Edge(e.target, e.stop, e.neither, e.low, e.high, e.win, e.loss,
+                   e.recent_target, e.recent_stop, e.pbo)  # fmt: skip
+
+
+def _verdict(v: pt.Verdict) -> VerdictOut:
+    return VerdictOut(
+        passed=v.passed,
+        exit=v.exit,
+        reasons=[ReasonOut(code=r.code, block=r.block, text=r.text, fix=r.fix) for r in v.reasons],
+        loss=v.loss,
+        day_risk=v.day_risk,
+        correlated=v.correlated,
+    )
+
+
+@router.post("/trade-plan/size", response_model=SizeResponse)
+def post_size(
+    body: SizeRequest,
+    service: Annotated[BarService, Depends(get_bar_service)],
+    live: Annotated[LiveMinutes | None, Depends(get_live_feed)],
+    desk: Annotated[Desk, Depends(get_desk)],
+    store: Annotated[DocumentStore, Depends(get_day_entries)],
+    now_: Annotated[datetime, Depends(clock)],
+) -> SizeResponse:
+    """The drawing's size at a fresh price and its pre-trade check (module docstring)."""
+    now = now_.timestamp()
+    info = service.resolve(body.symbol)
+    side = _side(body.entry, body.target)
+    fresh = fresh_price(service, live, info, now, body.sizing.quote_max_age_min)
+    book = _book(desk, body.account_id)
+    account = body.sizing.account if book is None else book.equity
+    cash = (body.sizing.cash or account) if book is None else book.cash
+    today = pt.trading_day(info, now)
+    entries, counted = _entries(store, book, service, today, now)
+    days = body.sizing.correlation_days
+    rho = [_rho(service, body.symbol, e.symbol, days, now) for e in entries]
+    counted = [
+        c.model_copy(update={"rho": r if math.isfinite(r) else None})
+        for c, r in zip(counted, rho, strict=True)
+    ]
+    edge = _edge(body.edge)
+    sized = ps.size(
+        side=side,
+        entry=body.entry,
+        stop=body.stop,
+        target=body.target,
+        fresh=fresh.price if fresh.fresh and body.immediate else None,
+        immediate=body.immediate,
+        account=account,
+        cash=cash,
+        s=body.sizing,
+        edge=None if body.model else edge,
+        open_=[ps.OpenRisk(e.symbol, e.side, e.loss) for e in entries],
+        rho=rho,
+        fractional=info.always_open,
+        kelly_rows=not body.model,
+    )
+    ticket = pt.Ticket(
+        symbol=body.symbol,
+        side=side,
+        entry=sized.price,
+        stop=body.stop,
+        target=body.target,
+        units=sized.units,
+        price_age=fresh.age_s,
+        kelly=None if body.model else sized.kelly,
+        cap=1.0 if body.model else sized.ladder.cap,
+        level=sized.ladder.level,
+        rho=tuple(rho),
+    )
+    verdict = pt.check(ticket, entries, info, now, account, body.sizing, body.check)
+    lad = sized.ladder
+    sides = None if edge is None else edge.sides + edge.neither
+    return SizeResponse(
+        side="long" if side == 1 else "short",
+        fresh=fresh,
+        price=sized.price,
+        resized=sized.resized,
+        reward_risk=sized.rr if math.isfinite(sized.rr) else None,
+        units=sized.units,
+        binding=sized.binding,
+        rows=[LimitRow(id=r.id, money=r.money, units=r.units) for r in sized.rows],
+        kelly=sized.kelly,
+        neither=None if edge is None or not sides else edge.neither / sides,
+        ladder=LadderOut(
+            level=lad.level,
+            cap=lad.cap,
+            criteria=[
+                CriterionOut(name=c.name, value=c.value, moderate=c.moderate, strong=c.strong)
+                for c in lad.criteria
+            ],
+        ),
+        refused=sized.refused,
+        account=AccountOut(
+            source="settings" if book is None else "paper",
+            name=None if book is None else book.name,
+            equity=account,
+            cash=cash,
+        ),
+        counted=counted,
+        check=_verdict(verdict),
+    )
+
+
+class ListRow(BaseModel):
+    symbol: Annotated[str, Field(min_length=1, max_length=20)]
+    entry: float = Field(gt=0, le=LARGEST)
+    stop: float = Field(gt=0, le=LARGEST)
+    target: float = Field(gt=0, le=LARGEST)
+    weight: float = Field(default=1, ge=0, le=1e6)
+
+
+class ListRequest(BaseModel):
+    rows: Annotated[list[ListRow], Field(min_length=1, max_length=50)]
+    budget: float = Field(gt=0, le=1e12, description="Split over the rows by their weights")
+    account_id: DocumentName | None = None
+    sizing: SizingSettings = Field(default_factory=SizingSettings)
+    check: CheckSettings = Field(default_factory=CheckSettings)
+
+
+class ListRowOut(BaseModel):
+    symbol: str
+    side: Side
+    slice: float = Field(description="Its share of the budget")
+    why: bs.Why | None
+    fresh: FreshPrice
+    units: float
+    binding: ps.LimitId | Literal["slice"] | None
+    check: VerdictOut
+
+
+class ListResponse(BaseModel):
+    room: float = Field(description="The budget less the cash buffer")
+    unspent: float
+    rows: list[ListRowOut]
+    account: AccountOut
+
+
+@router.post("/trade-plan/check-list", response_model=ListResponse)
+def post_check_list(
+    body: ListRequest,
+    service: Annotated[BarService, Depends(get_bar_service)],
+    live: Annotated[LiveMinutes | None, Depends(get_live_feed)],
+    desk: Annotated[Desk, Depends(get_desk)],
+    store: Annotated[DocumentStore, Depends(get_day_entries)],
+    now_: Annotated[datetime, Depends(clock)],
+) -> ListResponse:
+    """The budget split over the rows, each sized at its slice and the limits (no History Run:
+    thin), then the list checked in order as if each passed row had filled."""
+    now = now_.timestamp()
+    s = body.sizing
+    book = _book(desk, body.account_id)
+    account = s.account if book is None else book.equity
+    cash = (s.cash or account) if book is None else book.cash
+    infos = [service.resolve(r.symbol) for r in body.rows]
+    today = pt.trading_day(infos[0], now)
+    entries, _ = _entries(store, book, service, today, now)
+    minimum = ps.stricter(s.min_slice_pct, s.min_slice_usd, body.budget)
+    cap = ps.stricter(s.position_cap_pct, s.position_cap_usd, account)
+    split = bs.split(body.budget, [r.weight for r in body.rows], s.cash_buffer_pct, cap, minimum)
+    symbols = [e.symbol for e in entries] + [r.symbol for r in body.rows]
+    tickets: list[pt.Ticket] = []
+    out: list[tuple[FreshPrice, float, ps.LimitId | Literal["slice"] | None]] = []
+    rho: list[list[float]] = []
+    for row, info, part in zip(body.rows, infos, split.slices, strict=True):
+        side = _side(row.entry, row.target)
+        fresh = fresh_price(service, live, info, now, s.quote_max_age_min)
+        sized = ps.size(side=side, entry=row.entry, stop=row.stop, target=row.target, fresh=None,
+                        immediate=False, account=account, cash=cash, s=s, edge=None,
+                        fractional=info.always_open)  # fmt: skip
+        by_slice = ps.whole(part.amount / row.entry, info.always_open)
+        units = min(sized.units, by_slice)
+        binding = "slice" if by_slice < sized.units else sized.binding
+        out.append((fresh, units, binding))
+        rho.append([_rho(service, row.symbol, x, s.correlation_days, now) for x in symbols])
+        tickets.append(
+            pt.Ticket(
+                row.symbol,
+                side,
+                row.entry,
+                row.stop,
+                row.target,
+                units,
+                fresh.age_s,
+                cap=sized.ladder.cap,
+                level=sized.ladder.level,
+            )
+        )
+    verdicts = pt.check_list(tickets, infos, entries, rho, now, account, s, body.check)
+    return ListResponse(
+        room=split.room,
+        unspent=split.unspent,
+        rows=[
+            ListRowOut(
+                symbol=t.symbol,
+                side="long" if t.side == 1 else "short",
+                slice=part.amount,
+                why=part.why,
+                fresh=fresh,
+                units=units,
+                binding=binding,
+                check=_verdict(v),
+            )
+            for t, part, (fresh, units, binding), v in zip(
+                tickets, split.slices, out, verdicts, strict=True
+            )
+        ],
+        account=AccountOut(
+            source="settings" if book is None else "paper",
+            name=None if book is None else book.name,
+            equity=account,
+            cash=cash,
+        ),
+    )
+
+
+def day_entries(store: DocumentStore, now: float) -> list[DayEntry]:
+    """The list, oldest first; entries older than ``KEEP_DAYS`` are dropped as it is read."""
+    out: list[DayEntry] = []
+    for name, revision, _, document in store.list():
+        entry = DayEntry.model_validate(document)
+        if now - entry.time > KEEP_DAYS * 86_400:
+            store.delete(name, revision)
+        else:
+            out.append(entry)
+    return sorted(out, key=lambda e: e.time)
+
+
+@router.get("/day-entries", response_model=list[DayEntry])
+def get_day_entries_list(
+    store: Annotated[DocumentStore, Depends(get_day_entries)],
+    now: Annotated[datetime, Depends(clock)],
+) -> list[DayEntry]:
+    """Today's entries (and the last days', the screen shows today's)."""
+    return day_entries(store, now.timestamp())
+
+
+@router.post("/day-entries", response_model=DayEntry)
+def add_day_entry(
+    body: DayEntryIn,
+    store: Annotated[DocumentStore, Depends(get_day_entries)],
+    service: Annotated[BarService, Depends(get_bar_service)],
+    now: Annotated[datetime, Depends(clock)],
+) -> DayEntry:
+    """Add an entry the user took (on paper): it counts in the day's risk, trades and duplicates."""
+    at = now.timestamp()
+    info = service.resolve(body.symbol)
+    entry = DayEntry(
+        **body.model_dump(),
+        id=uuid.uuid4().hex[:12],
+        time=int(at),
+        day=pt.trading_day(info, at),
+    )
+    store.put(entry.id, 0, entry.model_dump())
+    return entry
+
+
+@router.delete("/day-entries/{entry_id}", status_code=HTTPStatus.NO_CONTENT)
+def delete_day_entry(
+    entry_id: Annotated[str, Field(pattern=r"^[0-9a-f]{12}$")],
+    store: Annotated[DocumentStore, Depends(get_day_entries)],
+) -> None:
+    found = store.get(entry_id)
+    if found is None:
+        raise DayEntryNotFoundError(f"No entry {entry_id!r} in today's entries")
+    store.delete(entry_id, found[0])

@@ -21,6 +21,7 @@ at each close, on the newest bars, its Position models' too).
 from __future__ import annotations
 
 import contextlib
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from http import HTTPStatus
 from typing import Annotated, Literal
@@ -614,3 +615,67 @@ def _controlled(kind: Literal["pause", "resume", "retire"], doc: str) -> None:
 _controlled("pause", "No new entry from now; the exits go on (a journal row).")
 _controlled("resume", "Entries again from the next close (a journal row).")
 _controlled("retire", "Sold at this moment and stopped for good; it stays in the history.")
+
+
+@dataclass(frozen=True, slots=True)
+class BookPosition:
+    """A position an account holds at its last run (DT5): its units in the account, its engine
+    stop (None: the model has none) and its entry's bar."""
+
+    symbol: str
+    side: int
+    units: float
+    entry_price: float
+    stop: float | None
+    entry_time: int
+    price: float
+
+
+@dataclass(frozen=True, slots=True)
+class Book:
+    """An account as sizing reads it (DT4, DT5, ADR 0126): dollars at its last run, read only."""
+
+    name: str
+    equity: float
+    cash: float
+    positions: list[BookPosition]
+
+
+def account_book(desk: Desk, agent_id: str) -> Book | None:
+    """The account's dollars and positions at its last run (nothing written); None before its
+    first run or once retired."""
+    name, definition, _, rows, frozen, spreads = _account(desk, agent_id)
+    runs = [r for r in rows if r.kind == "run"]
+    if not runs or runs[-1].known_at is None or retired_at(rows) is not None:
+        return None
+    ran = run_agent(
+        definition,
+        frozen,
+        runs[-1].known_at,
+        True,
+        desk.service,
+        desk.files,
+        desk.profiles,
+        pauses(rows),
+        killed_at(rows),
+        spreads,
+    )
+    equity = float(ran.account.equity[-1])
+    held: list[BookPosition] = []
+    for i, r in enumerate(ran.sleeves):
+        result, scale = r.traded.result, float(ran.account.scale[i][-1])
+        position = result.held
+        if position is None or scale <= 0:
+            continue
+        held.append(
+            BookPosition(
+                symbol=r.info.symbol,
+                side=position.side,
+                units=position.units * scale,
+                entry_price=position.entry_price,
+                stop=position.stop,
+                entry_time=int(r.frame.time[position.entry_index]),
+                price=float(r.frame.close[-1]),
+            )
+        )
+    return Book(name, equity, equity - float(ran.account.values.sum()), held)
