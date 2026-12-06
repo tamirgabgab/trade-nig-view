@@ -846,8 +846,8 @@ for predicting entries and exits and sizing positions; everything that fits Char
   ladder with size caps, a budget split by weights (ADR 0126)
 - [x] DT5 — The pre-trade check: PASS or BLOCK with the reasons, the day's risk at the stops, correlated positions,
   the entry window (ADR 0126)
-- [ ] DT6 — Setups: the five daily rules as strategies and the intraday opening-range scan and trigger
-- [ ] DT7 — Alerts from the plan (stop, target, flat-by), time and % move rules, the opening bell
+- [x] DT6 — Setups: the five daily rules as strategies and the intraday opening-range scan and trigger (ADR 0127)
+- [x] DT7 — Alerts from the plan (stop, target, flat-by), time and % move rules, the opening bell (ADR 0127)
 - [ ] DT8 — News before the trade: tags, new since you looked, the move, an earnings date inside the trade
 - [ ] DT9 — Optional: earnings from SEC filings (a new source)
 - [ ] DT10 — Optional: Congress's disclosed trades (a new source)

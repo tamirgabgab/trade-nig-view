@@ -126,6 +126,11 @@ user's machine.
   age; PASS or BLOCK with every reason and its fix (the stop's side, reward to risk, the day's risk and trades, the
   entry window, a duplicate, a stale price), today's entries added by hand, a paper account read as the capital,
   a list's budget split by weight checked in order, and Check against my limits on an agent's ticket.
+- **Setups, the ORB scan and plan alerts** (ADR 0127; paper only): five built-in daily rules (closing high, bull
+  flag, reclaim of the mean, RSI under 30, oversold bounce) read by the backtester, the agents and the History tab;
+  the Scan tab's opening-range states today (closes first, then highs and lows), most traded first, with the
+  survivorship bias stated; alerts on a time of day (early closes too), the opening bell, a % move from yesterday,
+  the ORB trigger and re-arm, dated alerts, and Alert my plan (stop, target and flat-by in one click).
 - VaR and ES by four methods with their backtests (Kupiec, Christoffersen, Acerbi-Szekely); market-regime tests
   (variance ratio, Hurst by DFA, multifractal spectrum).
 - Each of these tabs opens on a verdict card: the answer in words, one key number with its interval or test, and

@@ -252,6 +252,20 @@ in $ takes the stricter, and 0 turns a limit off:
 - **Entries from** and **Entries until** (09:45 and 15:30, HH:MM on the exchange's clock; an early close moves the
   end as much).
 
+**Scan** (the [Scan tab](learn:guide-chart#scan)):
+
+- **Opening range (minutes)** (15) on 5m bars, and **Volume multiple (0: off)** (off): a trigger bar's volume over
+  the range bars' mean.
+- **Rank by** (**Relative volume** at first, or **Dollar volume today**) and **Relative volume over (days)** (20).
+- **Liquidity minimum $ a day (0: off)** ($5,000,000): the mean daily dollar volume of those days.
+- **Scan the universe (not the open watchlist)** (off).
+
+**Alerts** (what a new alert starts with; an alert keeps the values it was made with):
+
+- **Re-arm when the price is back by %** (0.2 %), **% move from yesterday's close** (3 %).
+- **Flat-by alert, minutes before** (5): Alert my plan's flat-by alert rings this early.
+- **Opening bell, minutes after the open** (0).
+
 ## My defaults
 
 A form's **Save as my default** keeps its current values as the ones it opens with; **Reset to app default**

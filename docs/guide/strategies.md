@@ -67,7 +67,10 @@ and all three end in the same document, run by the same engine.
   rules strategy**; **Models** (this profile's models, saved from its [leaderboard](#the-leaderboard)); **My
   strategies** (the strategies of this profile you saved yourself); **Examples** (the built-in ones, all of the
   Position profile: MA 20/50 cross with the weekly trend, RSI reversion outside trends, Monday open to Wednesday
-  close); and **Python files** (`<file>.py`, listed under every profile).
+  close); **Built-in daily rules (read only)**, ChartLab's five daily rules, which the backtester, the agents and
+  the History tab read (learn pages: [closing high](learn:daily-close-high), [bull flag](learn:daily-bull-flag),
+  [reclaim of the mean](learn:daily-reclaim-mean), [RSI under 30](learn:daily-rsi-oversold),
+  [oversold bounce](learn:daily-oversold-bounce)); and **Python files** (`<file>.py`, listed under every profile).
 - Under it, the strategy's description and its rules in words: "enter when …", "Enters with …" (a priced entry
   order, see [How orders fill](#how-orders-fill)), "exit when …", "Entries only while …", "Also exits on the other
   side's entry", "Then …" (the break-even and the second target; see [Exits and closes](#exits-and-closes)) and

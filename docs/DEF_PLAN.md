@@ -427,7 +427,10 @@ Each entry is:
       correlated positions counted together (on), the PDT guard (off; asked, question 14). Built (ADR 0126):
       `day_trading.check`, with no PDT guard (FINRA retired the rule; a Learn note says so).
     - **Setups and the scan** [DT6]: the opening range's length, the volume multiple, the universe or a watchlist.
-    - **Alerts** [DT7]: re-arm when the price comes back, the % move a day, the opening bell.
+      Built (ADR 0127): `day_trading.scan`, with the side, the ranking (relative or dollar volume), its days and the
+      liquidity minimum.
+    - **Alerts** [DT7]: re-arm when the price comes back, the % move a day, the opening bell. Built (ADR 0127):
+      `day_trading.alerts`, with the flat-by alert's lead.
     - **News** [DT8]: the MOVING mark (3 %), "new since you last looked", the earnings dates' source (asked,
       question 10).
     - **Probabilities** [DT11]: the conformal coverages (80 % and 90 %), the calibration method (isotonic, or Platt

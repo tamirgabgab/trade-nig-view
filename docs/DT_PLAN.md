@@ -1,6 +1,6 @@
 # Phase DT — Ideas from the Day Trader skill pack (plan)
 
-- Status: **in progress**: planned 2026-12-05; DT1 done 2026-12-06 (ADR 0122), after DEF0; DT2 and DT3 done 2026-12-06 (ADR 0124); DT4 and DT5 done 2026-12-06 (ADR 0126). Asked for by the user on 2026-12-05: read the Day Trader skill pack
+- Status: **in progress**: planned 2026-12-05; DT1 done 2026-12-06 (ADR 0122), after DEF0; DT2 and DT3 done 2026-12-06 (ADR 0124); DT4 and DT5 done 2026-12-06 (ADR 0126); DT6 and DT7 done 2026-12-06 (ADR 0127). Asked for by the user on 2026-12-05: read the Day Trader skill pack
   as inspiration for ChartLab, "mainly for everything about predicting buys and sells and computing optimal
   positions"; then "don't run it: research, build a work plan, call it Phase DT and split into rounds everything that
   can be built into my interface".
@@ -89,8 +89,8 @@ highest model and effort among its rounds.
 | DT3 | Exit rules in the Trade plan drawing, stops and targets from MAE/MFE, the spread floor | Done (ADR 0124) | Sonnet 5.5, high | S2, with DT2 |
 | DT4 | Sizing: the binding limit, the fresh-price re-size, Kelly from the lower bound, the evidence ladder, the budget split | Done (ADR 0126) | Opus 5.5, high | S3, with DT5 (the same limits) |
 | DT5 | The pre-trade check: PASS or BLOCK, the day's risk at the stops, correlated positions, the ladder's caps | Done (ADR 0126) | Opus 5.5, high | S3, with DT4 |
-| DT6 | Setups: the five daily rules as strategies, the ORB scan and trigger | Future | Sonnet 5.5, high | S4, with DT7 (the trigger becomes an alert) |
-| DT7 | Alerts from the plan and the clock | Future | Sonnet 5.5, high | S4, with DT6 |
+| DT6 | Setups: the five daily rules as strategies, the ORB scan and trigger | Done (ADR 0127) | Sonnet 5.5, high | S4, with DT7 (the trigger becomes an alert) |
+| DT7 | Alerts from the plan and the clock | Done (ADR 0127) | Sonnet 5.5, high | S4, with DT6 |
 | DT8 | News before the trade: tags, new since you looked, earnings inside the trade | Future | Sonnet 5.5, high | S5, alone; or with DT9 if SEC is approved (8-K filings) |
 | DT9 | Optional: earnings from SEC filings (a new source) | Future, waits for question 9 | Opus 5.5, high | S5 with DT8, or alone |
 | DT10 | Optional: Congress's disclosed trades (a new source) | Future, waits for question 9 | Sonnet 5.5, high | Alone (a new source and a PDF dependency) |

@@ -105,23 +105,44 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
 ### Alerts
 
 - **Alert** (`Alt+A`): **Create alert on** the active chart's symbol.
-  - **Watch:** **Price**, or any output of an indicator on the chart (not on a second interval).
+  - **Watch:** **Price**, or any output of an indicator on the chart (not on a second interval), or one of the
+    clock's kinds (below).
   - **Condition**, for a price: **Crossing**, **Crossing up**, **Crossing down**; for an indicator: crosses above or
     below, greater than, less than, **Against** a value, the close or another indicator.
   - **Level:** the price to cross, prefilled with the last close.
   - **Trigger:** **Only once** (the alert pauses after it fires) or **Every time** (a price alert fires at most once
-    a minute).
+    a minute; a time, the bell or a % move once a day, **Every day**). A price alert can also **Re-arm when the
+    price is back**: after it fires it waits until the price is back across the level by the re-arm distance
+    (0.2 % at first, [Settings › Day trading](learn:guide-settings#day-trading)), so a price hovering on the level
+    rings once.
+  - **Only on (exchange date, optional):** the alert is watched that day only. After it, the alert shows
+    **Expired** (paused) and is deleted 7 days later.
+  - The clock's kinds (DT7, [learn page](learn:plan-alerts)):
+    - **Time of day:** **At (exchange clock)** HH:MM, on trading days only (a coin: every UTC day). **Before the
+      close** (ticked for a time after 15:00) keeps the time's distance to the close on an early close (15:55 rings
+      at 12:55); without it a time after an early close rings at the close.
+    - **Opening bell:** **Minutes after the open** of a NYSE session (US stocks and ETFs).
+    - **% move from yesterday's close:** **Direction** (**Either way**, **Up**, **Down**) and **Move %** (3 % at
+      first), from the last daily close before today; at most once a day.
+    - **ORB trigger:** **Side** (long: a 5m close above the opening range; short: below it), today only, once, with
+      the [Scan](#scan)'s range and volume settings and the entry window's end.
+  - A time missed while ChartLab was closed rings when it starts, marked late with its own time, on the same day
+    only. An alert whose condition already holds when it is created (a time already past, a move already made, a
+    price already beyond the level, an ORB already triggered) stays silent that day, and the message says why.
   - **Create alert** saves it; **Cancel** and **Close** drop it.
 - **The Alerts tab** (sidebar): **Create alert** again; **Allow browser notifications** while the browser has not
-  been asked; **Your alerts**, each with Pause or Resume and Delete (with Undo), and a click charts its symbol; the
-  log of firings with **Clear log**.
+  been asked; **Your alerts**, each with Pause or Resume and Delete (with Undo), and a click charts its symbol, its
+  date, **Expired**, **Waiting for the price back** (re-arm) and why it is silent today; **Delete expired** while
+  any is; the symbols over the stream's 30, whose price is read every 15 seconds; the log of firings (a late ring
+  with its time) with **Clear log**.
 - **How an alert fires:** the backend checks alerts while the app runs, never on past bars:
   - a price alert on the live trade of a streamed US stock in the regular session, otherwise on the newest 1m
     close every 15 seconds;
   - an indicator alert on closed bars of the chart's interval, once a minute. Bars that closed while the app was
     off are checked when it starts, and fire once with a count.
 - **The notification:** the page asks every 5 seconds. A firing shows a message in the app, and a browser
-  notification when the tab is hidden and notifications are allowed. Up to 100 alerts.
+  notification when the tab is hidden and notifications are allowed. Up to 100 alerts: the message says how many to
+  delete (or to delete the expired ones).
 - **What it does not do:** it does not run when the app is closed, it sends nothing outside this computer, and
   it places no order.
 
@@ -311,7 +332,7 @@ background: see [Settings](learn:guide-settings#chart).
 ![The watchlist and the sidebar's rail](img/sidebar.png)
 
 - **The rail** of icons on the far right opens a tab; a second click on the open tab closes the panel. Its groups:
-  - **Market:** **Watchlist**, **Data window**, **Object tree**, **Alerts**;
+  - **Market:** **Watchlist**, **Data window**, **Object tree**, **Alerts**, **Scan**;
   - **Analysis:** **Statistics**, **Forecast**, **Volatility**, **Regime**, **Risk**, **Trade plan**, **Equity compare**, **News** ([The
     analysis tabs](learn:guide-indicators-and-analysis#the-analysis-tabs));
   - **Strategy** (the Strategies chapter); **Data:** **Data quality** and **Gaps**
@@ -348,6 +369,28 @@ background: see [Settings](learn:guide-settings#chart).
 - **Indicators** on the active chart, each with **Hide** (or Show), **Settings of** and **Remove** (with Undo).
 - **Drawings** of the symbol, newest first: a click selects one on the chart, a double-click opens its settings,
   and each has Hide, Lock and Remove.
+
+### Scan
+
+The opening-range (ORB) scan of the open watchlist, or of the universe (DT6, [learn page](learn:orb-scan)). A row
+**matched a rule**; it is not a buy and not advice. Paper only.
+
+- **Side:** **Long** (a 5m close above the range) at first, **Short** or **Both**; **Universe** scans the universe
+  instead of the open watchlist (up to 200 symbols); **Scan now** scans again. While the entry window is open the
+  tab scans again at each 5m bar's close.
+- Each row: the symbol (a click charts it), its state, the range's edge (**Level**), the last closed 5m close with
+  its age, the **Distance** to the level, and the **Rel. volume** (the volume since the open over the mean of the
+  last 20 days in the same span). Most traded first.
+- The states: **Not open yet**, **Range forming**, **Waiting** (with its distance), **Matched the rule** (the bar
+  and its price), **Expired** (no trigger by the entry window's end, 15:30, or the early close's), **No data** (no
+  bar of today: a halt, a thin stock or no data; the summary says the scan is partial). "Closed beyond, volume too
+  low" while a close beyond the range fell short of the volume multiple.
+- **Alert me** (a row not matched yet) sets an ORB alert on it for today ([Alerts](#alerts)).
+- Left out: symbols that are not US stocks or ETFs, and those under the liquidity minimum ($5M a day at first).
+- **Survivorship:** the universe holds today's listed symbols only; stocks delisted since are missing, so a setup
+  looks better on it than it was.
+- The range, the volume multiple, the ranking and the liquidity minimum are in
+  [Settings › Day trading](learn:guide-settings#day-trading).
 
 ## Keyboard shortcuts and the command palette
 

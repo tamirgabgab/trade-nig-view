@@ -56,6 +56,14 @@ CONCEPT_PAGES: dict[str, str] = {
     "trade-plan": "Trade plan",
     "setup-history": "Setup history",
     "trade-sizing": "Sizing a trade and the pre-trade check",
+    # Setups and alerts (DT6, DT7, ADR 0127).
+    "daily-close-high": "20-day closing high",
+    "daily-bull-flag": "Bull flag",
+    "daily-reclaim-mean": "Reclaim of the 20-day mean",
+    "daily-rsi-oversold": "RSI under 30",
+    "daily-oversold-bounce": "Oversold bounce",
+    "orb-scan": "The ORB scan",
+    "plan-alerts": "Alerts of the plan and the clock",
     # The planner (Phase H, ADR 0025).
     "xirr": "Yearly return (XIRR)",
     "mortgage-tracks": "Mortgage tracks",

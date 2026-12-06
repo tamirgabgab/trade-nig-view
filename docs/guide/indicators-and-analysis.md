@@ -368,6 +368,10 @@ the target before the stop within the holding time, and what that was worth on a
 - **Account** and **Risk %**: the size that risks that share of the account to the stop, in shares. Saved on the
   drawing; they do not change the chances.
 - **Volatility by:** as in the Risk tab.
+- **Alert my plan:** three alerts in one click, dated to the plan's day (the entry's trading day, or today's or the
+  next one when it has passed): the stop, the target (their directions from the drawing's side) and flat-by, 5
+  minutes before the close or your flat-by time ([Settings › Day trading](learn:guide-settings#day-trading)). All or
+  none: over the 100 alerts it says how many to delete. See [Alerts](learn:guide-chart#alerts).
 - **Same time of day** (intraday bars of a symbol on the NYSE's hours, or a coin): instead of every past stretch, only
   the stretches that started within ± k bars of the entry's place in its session (± 2 at first, [Day
   trading](learn:guide-settings#day-trading)), each closed at its session's **flat-by**: the exchange's close, an

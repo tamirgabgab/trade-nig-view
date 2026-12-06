@@ -64,7 +64,8 @@
     "^Equity sweep results › (?:Best|Worst|Show): Bought \\d{4}-\\d{2}-\\d{2}, sold \\d{4}-\\d{2}-\\d{2}.*$": "guide-indicators-and-analysis#equity-compare",
     "^Equity sweep results › .+: \\d+ cases$": "guide-indicators-and-analysis#equity-compare",
     "^App toolbar › More › Save layout [^›]+ Ctrl\\+S$": "guide-chart#the-top-toolbar",
-    "^Settings › General › Sounds › Volume \\d+%$": "guide-settings#general"
+    "^Settings › General › Sounds › Volume \\d+%$": "guide-settings#general",
+    "^Watchlist and details › Scan › Scan results › [^›]+$": "guide-chart#scan"
   },
   "controls": {
     "App toolbar › Alert": "guide-chart#alerts",
@@ -1115,7 +1116,23 @@
     "Watchlist and details › Trade plan › Size & check › Check a list › Row 1 › Stop": "guide-indicators-and-analysis#size-and-check",
     "Watchlist and details › Trade plan › Size & check › Check a list › Row 1 › Target": "guide-indicators-and-analysis#size-and-check",
     "Watchlist and details › Trade plan › Size & check › Check a list › Row 1 › Weight": "guide-indicators-and-analysis#size-and-check",
-    "Watchlist and details › Trade plan › Size & check › Check a list › Row 1 › Remove row 1": "guide-indicators-and-analysis#size-and-check"
+    "Watchlist and details › Trade plan › Size & check › Check a list › Row 1 › Remove row 1": "guide-indicators-and-analysis#size-and-check",
+    "Watchlist and details › Sidebar widgets › Market › Show scan": "guide-chart#the-sidebar",
+    "Watchlist and details › Sidebar widgets › Market › Hide scan": "guide-chart#the-sidebar",
+    "Watchlist and details › Scan › Side": "guide-chart#scan",
+    "Watchlist and details › Scan › Universe": "guide-chart#scan",
+    "Watchlist and details › Scan › Scan now": "guide-chart#scan",
+    "Watchlist and details › Scan › Open its guide section": "guide-chart#scan",
+    "Settings › Day trading › Scan › Opening range (minutes)": "guide-settings#day-trading",
+    "Settings › Day trading › Scan › Volume multiple (0: off)": "guide-settings#day-trading",
+    "Settings › Day trading › Scan › Rank by": "guide-settings#day-trading",
+    "Settings › Day trading › Scan › Relative volume over (days)": "guide-settings#day-trading",
+    "Settings › Day trading › Scan › Liquidity minimum $ a day (0: off)": "guide-settings#day-trading",
+    "Settings › Day trading › Scan › Scan the universe (not the open watchlist)": "guide-settings#day-trading",
+    "Settings › Day trading › Alerts › Re-arm when the price is back by %": "guide-settings#day-trading",
+    "Settings › Day trading › Alerts › % move from yesterday's close": "guide-settings#day-trading",
+    "Settings › Day trading › Alerts › Flat-by alert, minutes before": "guide-settings#day-trading",
+    "Settings › Day trading › Alerts › Opening bell, minutes after the open": "guide-settings#day-trading"
   },
   "manual": {
     "Planner › Compare › Cancel (while Simulate runs)": "guide-planner#compare",
@@ -1278,6 +1295,8 @@
     "Watchlist and details › Trade plan › Size & check › Check › Add it, Cancel (after Add to today’s entries)": "guide-indicators-and-analysis#size-and-check",
     "Watchlist and details › Trade plan › Size & check › Today's entries › Remove (an entry added today)": "guide-indicators-and-analysis#size-and-check",
     "Watchlist and details › Trade plan › Size & check › Pick the Trade plan tool (no plan drawn)": "guide-indicators-and-analysis#size-and-check",
-    "Agents › Recommendations › Size › Check against my limits (an entry with a stop and a target)": "guide-agents#reading-a-recommendation"
+    "Agents › Recommendations › Size › Check against my limits (an entry with a stop and a target)": "guide-agents#reading-a-recommendation",
+    "Watchlist and details › Trade plan › Plan › Alert my plan (a plan drawn)": "guide-indicators-and-analysis#trade-plan",
+    "Watchlist and details › Alerts › Your alerts › Delete expired (an expired alert)": "guide-chart#alerts"
   }
 }
