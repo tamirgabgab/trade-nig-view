@@ -252,14 +252,14 @@ Each entry is:
    - Large numbers: in full, or compact (1.2M) above a threshold.
    - Zero shown as "0" or "—".
    - Prices: by the symbol's tick, or a fixed number of digits for all.
-3. **Dates and time** [DEF2]:
+3. **Dates and time** [DEF2] *(done in DEF2, ADR 0121)*:
    - The date format: DD/MM/YYYY (today), YYYY-MM-DD, MM/DD/YYYY.
    - A 24 h or 12 h clock.
    - The week starting Sunday or Monday.
    - The display time zone (moved from Chart).
    - Seconds in times: yes or no.
    - Relative times ("3 min ago") or absolute.
-4. **Currency** [DEF2]:
+4. **Currency** [DEF2] *(done in DEF2, ADR 0121; the home currency and the other currency in brackets moved to DEF5)*:
    - The sign: ₪ / ILS / NIS, and $ / USD.
    - Its place: before or after the number.
    - The home currency for totals, ₪ (as the accounts are today) or $.

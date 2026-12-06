@@ -1,7 +1,7 @@
 # Settings
 
 The gear (**Settings**, in the top bar) holds how ChartLab looks and what it opens with: the theme, the chart's
-time zone and colours, and **my defaults**, the values a form opens with that you saved yourself. Every change
+colours, how numbers, dates and money are written, and **my defaults**, the values a form opens with that you saved yourself. Every change
 applies as you make it.
 
 ![The Settings dialog](img/settings.png)
@@ -19,9 +19,10 @@ The background picture of **My image** stays in this browser only (it is large).
 
 - **Search settings:** type part of a setting's name; each match shows its name and section, and a click opens
   that section.
-- **The sections**, down the left: **Appearance**, **Chart**, **Numbers**, **My defaults**, **Storage** and **About** (↑ and ↓
+- **The sections**, down the left: **Appearance**, **Chart**, **Numbers**, **Dates & time**, **Currency**, **My defaults**,
+  **Storage** and **About** (↑ and ↓
   move between them). The header's `?` opens the section of this chapter that is shown.
-- **Reset section** (Appearance, Chart and Numbers): that section's settings back to the app's defaults. **Undo** in the
+- **Reset section** (Appearance, Chart, Numbers, Dates & time and Currency): that section's settings back to the app's defaults. **Undo** in the
   message puts them back.
 - **Reset all:** every setting back to the app's defaults, with **Undo**. My defaults are kept: each has its own
   **Delete**.
@@ -48,8 +49,6 @@ The background picture of **My image** stays in this browser only (it is large).
 
 ## Chart
 
-- **Time zone** of the time axis, the legend, the clock, replay and the calendars: **Asia/Jerusalem** at first,
-  **Exchange (the symbol’s own)**, **UTC** or another city. Daily bars are dates and do not move.
 - **Candles: Up** and **Down** colours; **Reset colors** returns to the theme's.
 - **Last price line:** the dotted line and label at the last price.
 - **Volume:** the volume histogram under the price. **Quiet volume (lower and fainter)** draws it in the bottom
@@ -86,6 +85,43 @@ what is computed, saved, sent and exported keeps its full precision. The default
 - **Plus sign on gains (+1.23%):** the "+" before a positive change, return or P&L.
 - **Color gains and losses:** a gain in green and a loss in red (the theme's up and down text colours), in the
   tables, the cards, the watchlist, the legend and Markets; off, they are in the text colour.
+
+## Dates & time
+
+How every date and time is written: the chart's crosshair and time axis, the legend, the Data window, the
+calendars and the typed dates, the tables, the alerts and the news. Only how they are shown changes: what is
+saved, sent and exported stays a date (`YYYY-MM-DD`) or a UTC time. The defaults are the app's usual look.
+
+![Settings › Dates & time with its preview](img/settings-dates.png)
+
+- **Preview**, at the top: a day, a month, a bar's time (with and without its weekday), an event three minutes
+  old and the clock, written as the settings say.
+- **Date format:** **DD/MM/YYYY (20/11/2026)** at first, **YYYY-MM-DD (2026-11-20)**, **MM/DD/YYYY
+  (11/20/2026)** or **Month’s name (20 Nov 2026)**. A month follows it (11/2026, 2026-11, Nov 2026). A typed date
+  is read the same way, and `YYYY-MM-DD` always is. The time axis keeps its short labels (the month's name, the
+  day's number); the crosshair's label follows the format.
+- **Clock:** **24 hours (16:30)** or **12 hours (4:30 PM)**, everywhere, the time axis too.
+- **Week starts on:** **Sunday** or **Monday**, in the calendars and in a backtest's day-by-day squares when the
+  run trades at weekends (a week of Monday to Friday has no Sunday row).
+- **Seconds:** **Clock, and events off the minute** (at first: the bottom bar's clock, and an event's time when it
+  is not on the minute), **Clock and every event** (a fired alert, a headline, a save, an agent's run), or
+  **Nowhere (second bars keep theirs)**: the bars of a seconds interval always show them.
+- **Relative times on events (3 min ago, up to a week):** an event's time as "just now", "3 min ago", "5 h ago"
+  or "2 days ago"; from a week on, its date. Hovering shows the full time. Off at first.
+- **Time zone** of the time axis, the legend, the clock, replay and the calendars: **Asia/Jerusalem** at first,
+  **Exchange (the symbol’s own)**, **UTC** or another city. Daily bars are dates and do not move.
+
+## Currency
+
+How the shekel and the dollar are written, on the screen and in the notes the backend writes.
+
+![Settings › Currency with its preview](img/settings-currency.png)
+
+- **Preview**, at the top: 1,234 and −1,234 in shekels and in dollars.
+- **Shekel sign:** **₪** at first, **ILS** or **NIS**. **Dollar sign:** **$** at first or **USD**. A code is
+  spaced from the number (ILS 1,234.00); a sign is not (₪1,234.00).
+- **Sign’s place:** **Before the number (₪1,234.00)** at first, or **After the number (1,234.00 ₪)**. The minus
+  stays first (−₪1,234.00, −1,234.00 ₪) and brackets go around both ((1,234.00 ₪)).
 
 ## My defaults
 

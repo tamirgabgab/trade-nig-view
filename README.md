@@ -37,7 +37,7 @@ user's machine.
   line in the guide.
 
 **Settings and my defaults**
-- One Settings dialog on the gear: its sections in a list (Appearance, Chart, Numbers, My defaults, Storage, About), a search
+- One Settings dialog on the gear: its sections in a list (Appearance, Chart, Numbers, Dates & time, Currency, My defaults, Storage, About), a search
   over every setting, Reset section and Reset all with Undo, and Export/Import of a JSON file. The settings live in
   `app.db` (in the backup, kept through a cleared browser), with a copy in the browser so the theme never flashes;
   two windows keep each other's changes.
@@ -45,6 +45,10 @@ user's machine.
   by tick or fixed, five rounding modes, the thousands separator, negatives as −1.23, (1.23) or red only, "+" on
   gains, compact large numbers, a bare zero, and gains and losses coloured or not, with a live preview. The screen
   and the backend's notes follow at once; computed, saved and exported values keep their full precision.
+- **Settings › Dates & time and Currency** (ADR 0121): dates as 20/11/2026, 2026-11-20, 11/20/2026 or 20 Nov 2026
+  (typed dates read the same way), a 24- or 12-hour clock, the week from Sunday or Monday, seconds on the clock or
+  on events too, events as "3 min ago" up to a week, and the time zone; ₪, ILS or NIS and $ or USD, before or
+  after the number. The chart's crosshair and the backend's notes follow.
 - **Save as my default** on a form (the Risk tab first) keeps its values as the ones it opens with; **Reset to app
   default** forgets them. Settings › My defaults lists, edits and deletes them. The app's own defaults never change.
 

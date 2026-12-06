@@ -21,7 +21,7 @@
 - **‏Phase 5, הסוכן על נייר: גמור, ממתין לדמו (`docs/PHASE5_PLAN.md`, סבבים AG0 עד AG8).** שתי השורות התחתונות של המשתמש: (1) הסוכן ממליץ על השקעות עתידיות לכל סגנון סוחר (Day, Swing, Position, Long-term); (2) הוא רץ בזמן אמת על חשבון נייר שמתחיל בסכום כסף, ורואים לאורך הזמן כמה הרוויח או הפסיד. שתיהן מוכנות אחרי AG0 (המסגרת), ‏AG1a (סוגי פקודות ב-engine), ‏AG1b (לוח ההמלצות ככרטיסי פקודה ומסך Agents) ו-AG2 (חשבונות נייר חיים); ‏AG3 עד AG8 מחזקים את האמון במספרים. הכסף וירטואלי בלבד, ושום פקודה לא נשלחת לשום מקום (CLAUDE.md §10). התשובות של המשתמש ל-18 שאלות התכנון נמצאות בטבלה שבסוף התוכנית. ‏**AG0 הושלם (2026-12-02, ‏ADR 0086, ‏backend בלבד)**, וממתין לדמו. ‏**AG1a (סוגי פקודות כניסה, ‏ADR 0088) ו-AG1b (לוח ההמלצות ככרטיסי פקודה ומסך Agents, ‏ADR 0089) הושלמו ב-session אחד (2026-12-02)**, וממתינים לדמו. ‏**AG2 (חשבונות נייר חיים בשקלים, ‏ADR 0090) הושלם (2026-12-03)**, וממתין לדמו. ‏**AG3 (השוואה מול הנתונים הסופיים וריאליזם של הביצוע, ‏ADR 0092) הושלם (2026-12-03)**, וממתין לדמו. **‏AG4 (תיקים, משקלים, מגבלות ו-kill switch, ‏ADR 0094) הושלם (2026-12-03)**, וממתין לדמו. **‏AG5 (הערכה כנה: רצועת הציפייה, ‏Deflated Sharpe קדימה, כיול ותרגול, ‏ADR 0095) הושלם (2026-12-04)**, וממתין לדמו. **‏AG6 (מסנן meta-label על ההמלצות, מוצג בלבד, ‏ADR 0097) הושלם (2026-12-04)**, וממתין לדמו. **‏AG7 (‏Claude כעוזר מחקר: Why לכל כרטיס וסקירה תקופתית, ‏ADR 0098) הושלם (2026-12-04)**, וממתין לדמו. **‏AG8 (דפי לימוד, קריאת המדריך וסקירה של Phase 5, ‏ADR 0100, ‏`docs/PHASE5_REVIEW.md`) הושלם (2026-12-04)**, וממתין לדמו. ‏**Phase 5 גמור.**
 - **‏Phase UX (‏`docs/UX_PLAN.md`, סבבים UX0 עד UX13): גמור (2026-12-05), ממתין לדמו המשותף** (מסלול UX בראש "דמו שממתין לסוף", צעדים 244 עד 270). ‏**UX0 (תיקונים מהירים והלוגו, ‏ADR 0101) ו-UX1 (מספרים שלמים בשדות) הושלמו ב-session אחד (2026-12-04), וממתינים לדמו.** ‏**UX2 (יחידות, ולידציה ותוויות) ו-UX3 (רכיבים משותפים ופרופיל אחד, ‏ADR 0103) הושלמו ב-session אחד (2026-12-04), וממתינים לדמו.** התשובות לשאלות 1 עד 3 ול-Calendar נרשמו ב-`docs/UX_PLAN.md` ("Answers"). ‏**UX4 (מספרים, תאריכים וצבע) ו-UX5 (דפים ומעטפת), ‏ADR 0105, הושלמו ב-session אחד (2026-12-05), וממתינים לדמו.** כלל קבוע של המשתמש: כל מספר על המסך עם 2 ספרות לכל היותר (‏CLAUDE.md §5). ‏**UX6 (מילים וזרימות) ו-UX7 (ה-Planner), ‏ADR 0108, הושלמו ב-session אחד (2026-12-05), וממתינים לדמו.** התשובות שלפניהם נרשמו ב-`docs/UX_PLAN.md` ("Answers (before UX6 and UX7)"). ‏**UX8 (הטאב Strategy בחלקים, ‏ADR 0110) הושלם (2026-12-05), וממתין לדמו.** התשובות שלפניו נרשמו ב-`docs/UX_PLAN.md` ("Answers (2026-12-05, before UX8)"). שאלה 6 נענתה: ‏UX11 בפנים, ו-UX12 בחוץ. ‏**UX9 (כתובות, Back והמקלדת) ו-UX10 (טקסט, טבלאות וגרפים), ‏ADR 0112, הושלמו ב-session אחד (2026-12-05), וממתינים לדמו.** התשובות שלפניהם נרשמו ב-`docs/UX_PLAN.md` ("Answers (2026-12-05, before UX9 and UX10)"); שאלה 5 נענתה (‏`#/sectors`, ו-`#/research` שם נרדף). ‏**UX11 (מסכים קטנים וגריד הגרפים, ‏ADR 0115) הושלם (2026-12-05), וממתין לדמו.** התשובות שלפניו נרשמו ב-`docs/UX_PLAN.md` ("Answers (2026-12-05, before UX11)"). אחריו נוספו, לבקשת המשתמש, מקור O/H/L/C לקו ולשטח (גם ל-Compare) ואינדיקטור Price (‏ADR 0117), וממתינים לדמו. ‏**UX13 (הסגירה: המדריך מול הממשק החדש, כל הצילומים מחדש, pass אחרון ב-1280 וב-1440 בשני הנושאים, הדמו המשותף) הושלם (2026-12-05).** התשובות שלפניו נרשמו ב-`docs/UX_PLAN.md` ("Answers (2026-12-05, before UX13)"). ‏UX12 בחוץ. כל שש השאלות של התוכנית נענו: שאלה 4 (תוויות מעל השדה), שאלה 5 (‏Sectors, ‏`#/sectors`) ושאלה 6 (‏UX11 בפנים, ‏UX12 בחוץ).
 - **‏Phase ES, הטבות מניות לעובדים: ESPP ו-RSU (‏`docs/ES_PLAN.md`, סבבים ES0 עד ES6): בעבודה. ‏ES0 (כללי המס ממקורות משניים, ‏ADR 0104) ES1 (מנוע מס הכנסה לפי שנים, ‏ADR 0106) ו-ES2 (המניה של המעסיק וטאב Equity, ‏ADR 0107) הושלמו (2026-12-05), וממתינים לדמו. ‏ES3a (האינדיקטור `espp_price` ופאנל Equity compare על הגרף, ‏ADR 0109) הושלם (2026-12-05), וממתין לדמו. ‏ES3b (טאב Tickers) בוטל בהחלטת המשתמש (2026-12-05): מניות שונות הן לא ציר רציף, וה-sweep על יום הקנייה עבר ל-ES3c, עם השוואה רק בין שתי המניות של המעסיק. ‏ES3c (טאב Sweep של Equity compare, ‏ADR 0111) הושלם (2026-12-05), וממתין לדמו. ‏ES3 (מנוע מנות אחד ו-ESPP על ההיסטוריה, ‏ADR 0113) ו-ES4 (‏RSU ושתי התוכניות יחד, ‏ADR 0114) הושלמו ב-session אחד (2026-12-05), וממתינים לדמו; התשובות שלפני ES3 ו-ES4 נרשמו ב-ES_PLAN ("Answers (2026-12-05, before ES3 and ES4)"). ‏ES5 (עולמות, סיכון הריכוז והכסף אל Market plan ו-Withdraw, ‏ADR 0116) הושלם (2026-12-05), וממתין לדמו; התשובות נרשמו ב-ES_PLAN. ‏ES6 (דפי Learn, המדריך, סקירה של השלב והדמו המשותף, ‏ADR 0118) הושלם (2026-12-05); הדמו של כל השלב הוא חלק אחד ב"דמו שממתין לסוף". נשאר רק ES7 (המקורות הראשיים, ‏Opus 5.5, ‏high), והבא בתור הוא Phase DEF.** נוספו סבבים ES3a ו-ES3b (לפני ES3): אינדיקטור `espp_price` על הגרף, פאנל Equity compare שמשווה קונה רגיל, קונה ESPP ומחזיק RSU מאותו יום, ברוטו ונטו, עם break-even; ו-ES3b: אותה השוואה על עד 50 טיקרים; ו-ES3c: sweep של תאריך הקנייה, משך ההחזקה, המס השולי או ה-vest, עם היסטוגרמה ל-פרמטר אחד ו-heatmap לשניים (התשובות ב-ES_PLAN, 2026-12-04). תשובה 3 השתנתה: 24 החודשים נספרים מיום הקנייה. כל כללי המס מבוססים בינתיים על מקורות משניים בלבד. כל השאלות נענו (2026-12-04, "Answers" בתוכנית). הסדר שקבע המשתמש (2026-12-04): כל Phase ES קודם (ES0 עד ES6), ואחריו כל Phase DEF. ‏ES0 עד ES6 בונים על המקורות המשניים, וכל כלל מסומן `verified=False`. הקריאה של המקורות הרשמיים, עם סקריפט שירוץ במחשב של המשתמש, נדחתה ל-ES7 (החלטת המשתמש, 2026-12-04).
-- **‏Phase DEF, מקום אחד להגדרות של כל האפליקציה (‏`docs/DEF_PLAN.md`, סבבים DEF0 עד DEF11): בעבודה.** ‏**DEF0 (המסגרת: מסמך הגדרות אחד ב-`app.db`, הדיאלוג החדש ו-My defaults, ‏ADR 0119) הושלם (2026-12-06), וממתין לדמו** (מסלול DEF בסוף "דמו שממתין לסוף", צעדים 271 עד 280). התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-06, before DEF0)"). ‏**DEF1 (מספרים: סעיף Numbers ב-Settings, ‏ADR 0120) הושלם (2026-12-06), וממתין לדמו** (צעדים 281 עד 290). 15 התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-06, before DEF1)"). כל השאלות נענו (2026-12-04). ‏DEF1 בונה את ה-formatter בעצמו, בלי תלות ב-UX4. מתחיל אחרי ש-Phase ES נגמר (החלטת המשתמש, 2026-12-04). בסקירה של 2026-12-06 נוספו חלק 17 (Employer equity) עם סבב DEF10, וחלק 18 (Day trading), שאליו כל סבב DT מכניס את ההגדרות שלו. ‏Phase DT יכול להתחיל אחרי DEF0. בנוסף: ערך שמשוכפל בכמה מקומות מאוחד לקבוע אחד לפני שהוא הופך להגדרה, ולשער הדולר יש מקור אחד (בנק ישראל, ב-DEF5).
+- **‏Phase DEF, מקום אחד להגדרות של כל האפליקציה (‏`docs/DEF_PLAN.md`, סבבים DEF0 עד DEF11): בעבודה.** ‏**DEF0 (המסגרת: מסמך הגדרות אחד ב-`app.db`, הדיאלוג החדש ו-My defaults, ‏ADR 0119) הושלם (2026-12-06), וממתין לדמו** (מסלול DEF בסוף "דמו שממתין לסוף", צעדים 271 עד 280). התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-06, before DEF0)"). ‏**DEF1 (מספרים: סעיף Numbers ב-Settings, ‏ADR 0120) הושלם (2026-12-06), וממתין לדמו** (צעדים 281 עד 290). 15 התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-06, before DEF1)"). ‏**DEF2 (תאריכים, שעה ומטבע: סעיפי Dates & time ו-Currency, ‏ADR 0121) הושלם (2026-12-06), וממתין לדמו** (צעדים 291 עד 300). 16 התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-06, before DEF2)"); מטבע הבית, אירו ולירה עברו ל-DEF5. כל השאלות נענו (2026-12-04). ‏DEF1 בונה את ה-formatter בעצמו, בלי תלות ב-UX4. מתחיל אחרי ש-Phase ES נגמר (החלטת המשתמש, 2026-12-04). בסקירה של 2026-12-06 נוספו חלק 17 (Employer equity) עם סבב DEF10, וחלק 18 (Day trading), שאליו כל סבב DT מכניס את ההגדרות שלו. ‏Phase DT יכול להתחיל אחרי DEF0. בנוסף: ערך שמשוכפל בכמה מקומות מאוחד לקבוע אחד לפני שהוא הופך להגדרה, ולשער הדולר יש מקור אחד (בנק ישראל, ב-DEF5).
 - **‏Phase PU, מדריך המשתמש (2026-12-02, `docs/GUIDE_PLAN.md`, ‏ADR 0087):** ‏**UG0 (המסגרת) ו-UG1 (פרק הגרף) הושלמו (2026-12-02), וממתינים לדמו.** ‏**UG2 (אינדיקטורים וניתוח) ו-UG3 (נתונים) הושלמו ב-session אחד (2026-12-02), וממתינים לדמו.** ‏**UG4 (אסטרטגיות) ו-UG5 (‏Markets, ‏Research ו-Planner) הושלמו ב-session אחד (2026-12-02), וממתינים לדמו.** ‏**UG6 (הסוכן על נייר) ו-UG7 (תקלות ו-FAQ, ‏Reference, קריאה של כל המדריך) הושלמו ב-session אחד (2026-12-03), וממתינים לדמו. ‏Phase PU גמור:** אחד-עשר פרקים, אין "todo" ב-`controls.json` (בדיקה דוחה), וטבלת הקיצורים נבנית מה-registry. המדריך באנגלית, בתוך האפליקציה (Learn pages → Guide, וכפתורי `?`). מעכשיו כל סבב AG מעדכן את `agents.md` ואת `controls.json` לפי ה-DoD.
 - **‏Phase M, הכסף של ישראל ושמירת הנתונים (`docs/PHASE_M_PLAN.md`, סבבים M0 עד M8):** ‏**M0 (גיבוי ושחזור) ו-M1 (‏E2E על Windows ב-CI) הושלמו (2026-12-03, ‏ADR 0091).** ‏**M2 (ריבית ואינפלציה לאורך זמן ב-Markets) ו-M3 (תרחיש ריבית ואינפלציה ב-Planner) הושלמו ב-session אחד (2026-12-03, ‏ADR 0093), וממתינים לדמו.** ‏**M4 (מס לאורך השנים) ו-M5 (שלושת כלי החיסכון זה מול זה) הושלמו ב-session אחד (2026-12-04, ‏ADR 0096), וממתינים לדמו.** ‏**M6 (פרישה בשני שלבים) הושלם (2026-12-04, ‏ADR 0099), וממתין לדמו.** ‏**M7 (דף לימוד על הריבית הריאלית וסקירה של כל Phase M, `docs/PHASE_M_REVIEW.md`) הושלם (2026-12-04), וממתין לדמו.** ‏**M8 (ההחלטות של המשתמש על הפתוחים של M4 עד M7, ריצות ארוכות ברקע עם אחוזים ו-Cancel, ‏ADR 0102) הושלם (2026-12-04), וממתין לדמו. ‏Phase M גמור.**
 - **פרופיל UX:** `.ux-profile.md` בשורש הריפו מגדיר את ChartLab ככלי צפוף (12–13px, שטח לחיצה של 28px לפחות, תנועה שקטה, הצבעים של TradingView). כל סקיל UX קורא אותו.
@@ -554,6 +554,25 @@
    ```
    צפוי: הכול passed.
 
+**מסלול Phase DEF: ‏DEF2 (תאריכים, שעה ומטבע, ‏ADR 0121)**
+291. ‏[DEF2] ‏**Settings**: ברשימת הסעיפים יש עכשיו **Dates & time** ו-**Currency**. ‏**Time zone** עבר מ-Chart ל-Dates & time, והערך השמור עבר איתו (מסמך ההגדרות בגרסה 2). בלי שינוי, הכול נראה כמו היום: ‏20/11/2026, שעון 24 שעות, השבוע מתחיל ביום ראשון, ‏₪ לפני המספר.
+292. ‏[DEF2] ‏**Date format** = YYYY-MM-DD: התצוגה, ה-Data window, טבלאות ה-trades, ה-crosshair של הגרף (‏2026-11-20 16:30) ושדות התאריך (ה-placeholder ‏YYYY-MM-DD) מתעדכנים מיד. בשדה תאריך אפשר להקליד 20261120 והוא הופך ל-2026-11-20. ‏ISO נקרא תמיד, בכל פורמט.
+293. ‏[DEF2] ‏**Date format** = Month’s name: ‏"20 Nov 2026", וחודש לבד ‏"Nov 2026" (ב-Planner, ‏Rate scenario › Period from). ‏MM/DD/YYYY: ‏11/20/2026, ו-11/20/2026 שמוקלד נקרא נכון.
+294. ‏[DEF2] ‏**Clock** = 12 hours: השעון בשורה התחתונה (‏4:30:05 PM UTC+2), שעות הציר של גרף תוך-יומי וה-crosshair ב-AM/PM. התוויות הקצרות של הציר (שנה, חודש, יום) נשארות כמו שהן.
+295. ‏[DEF2] ‏**Week starts on** = Monday: ה-DatePicker (לחצן היומן ליד שדה תאריך) מתחיל ב-Mo. ב-Backtest על BTC-USD, בטאב Performance, הריבועים היומיים מתחילים ביום שני (ובראשון כשההגדרה היא Sunday). במניה (שני עד שישי) אין שורת ראשון.
+296. ‏[DEF2] ‏**Seconds**: בברירת המחדל, התראה שנורתה ב-14:30:05 מראה את השניות, כמו היום. ‏Clock and every event: כל זמן אירוע עם שניות. ‏Nowhere: השעון בלי שניות, אבל נרות של 1s עד 30s עדיין מראים אותן.
+297. ‏[DEF2] לסמן **Relative times on events**: בהתראות (Alerts), בחדשות, ב-Practice (saved), ב-Recommendations ("made by the scheduled run at") ובביקורות של הסוכן מופיע "3 min ago" עד שבוע, ומעבר לשבוע התאריך. מעבר עם העכבר מראה את הזמן המלא. מתעדכן כל דקה.
+298. ‏[DEF2] ‏**Currency**: ‏**Shekel sign** = ILS נותן ‏ILS 1,234.00 (עם רווח), ו-**Sign’s place** = After נותן ‏1,234.00 ILS ו-‏−1,234.00 ILS. ב-Planner וב-Agents הסכומים מתעדכנים מיד, וכך גם היחידה בתוך שדות הכסף (‏₪ הופך ל-ILS). ‏**Dollar sign** = USD: ‏USD 5.00. הערה חדשה של הסוכן נכתבת באותה צורה.
+299. ‏[DEF2] ‏**Reset section** ב-Dates & time מחזיר גם את ה-Time zone, ו-Undo מחזיר. רענון וניקוי נתוני הדפדפן: ההגדרות נשארות (ב-`app.db`). קובץ שיוצא ב-DEF1 (‏Export…) עדיין נטען ב-Import, וה-Time zone שלו עובר ל-Dates & time. בחיפוש להקליד `zone`: מופיע "Time zone · Dates & time".
+300. ‏[DEF2] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/test_display.py tests/api/test_settings.py tests/unit/test_guide.py; cd ..
+   cd frontend; npx vitest run src/components/dateSettings.test.ts src/components/DatesSettings.test.tsx src/components/formatNumber.test.ts src/components/dayReturns.test.ts src/store/settingsSync.test.ts
+   npm run e2e -- --trace off e2e/dates.spec.ts e2e/digits.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+
 ## כללים קבועים
 הכללים עצמם (שפה, ‏Git ומיזוג `origin/main` לפני push, ה-pipeline אחרי מימוש, סוף סבב ובדיקת ה-CI, ‏Smart App Control, נתונים, ‏Alpaca) נמצאים ב-`CLAUDE.md`, ולא חוזרים כאן (‏V8-8). כאן רק מה שאין שם:
 - **‏Review 3:** לכל ממצא חשוב יש בדיקה שנכשלת לפני התיקון. הממצאים נרשמים ב-`docs/REVIEW3.md`.
@@ -588,6 +607,16 @@
 - **גיבויים (‏M0):** בבדיקות ה-thread כבוי (`backup_thread=False` ב-conftest, ‏`BACKUP_THREAD=0` ב-E2E), ולכן אין אזהרה לפני הגיבוי הראשון.
 
 ## יומן sessions
+### 2026-12-06 — ‏Phase DEF: ‏DEF2, סעיפי Dates & time ו-Currency (‏ADR 0121)
+- **לפני הסבב:** נקראו CLAUDE.md, ‏HANDOFF, ‏`docs/DEF_PLAN.md`, ‏ADR 0079, ‏0119 ו-0120, ה-formatters של התאריך והשעה, ‏`ChartEngine` והתיעוד של `localization.timeFormatter` ו-`tickMarkFormatter` ב-Lightweight Charts 5.3. נשאלו 16 שאלות, והתשובות ב-`docs/DEF_PLAN.md` ("Answers (2026-12-06, before DEF2)").
+- **Backend:** ‏`Dates` (‏format, ‏clock, ‏week_start, ‏seconds, ‏relative, ‏time_zone) ו-`Currency` (‏shekel, ‏dollar, ‏place) ב-`AppSettings`. ‏`SCHEMA_VERSION` = 2, עם `settings_v1_to_v2` שמעביר את `chart.time_zone` ל-`dates`. ‏`app.display.fmt` כותב ₪/ILS/NIS ו-$/USD לפני או אחרי המספר; ‏`use_numbers` הוחלף ב-`use_settings`.
+- **Frontend:** ‏`dateSettings.ts` (ערך מודול, כמו Numbers). ‏`formatDay`, ‏`formatMonth`, ‏`parseDay`, ‏`maskDay`, ‏`weekdays`, ‏`monthCells`, ‏`formatBarTime` ו-`formatClock` קוראים אותו, אז כל הקוראים מתעדכנים בלי שינוי. ‏`EventTime` לאירועים (התראות, חדשות, Practice, ריצת הסוכן, reconciliation, ביקורות), כולל זמן יחסי עד שבוע. בגרף: ‏`timeFormatter` ל-crosshair ו-`tickMarkFormatter` לשעות הציר, עם `refreshTimeLabels()`. ‏`format(…, 'money')` ויחידת המטבע בשדות (‏`moneySign`) לפי Currency. הסעיפים `DatesSettings` ו-`CurrencySettings` עם Preview, ו-`SettingChoice` משותף לשלושת הסעיפים. ייבוא של קובץ מלפני DEF2 משדרג אותו.
+- **בדיקות:** ‏7 וקטורי מטבע ב-`formatVectors.json` (שני הצדדים); ‏`dateSettings.test.ts`, כולל property של `parseDay(formatDay(d)) = d` על 4 שנים בכל פורמט; בדיקות לסעיפים, לסנכרון (מיפוי וייבוא קובץ ישן), ל-`calendarYears` עם ראשון, למיגרציה ב-backend; ‏E2E חדש `e2e/dates.spec.ts`.
+- **מדריך:** חלקי "Dates & time" ו-"Currency" ב-`docs/guide/settings.md`, ‏13 פקדים חדשים ב-`controls.json` (ו-"Settings › Chart › Time zone" הוסר), התמונות `settings-dates.png` ו-`settings-currency.png`.
+- **ניקוי:** ‏ponytail ‏full (‏`MONTHS` ו-`oneOf` אחד, ‏`SettingChoice` במקום שלושה עותקים של select). ‏code-review ‏high על `83c3a58..HEAD`: חמישה ממצאים, כולם תוקנו (‏DayCalendar לא הלך לפי תחילת השבוע; ברירת המחדל של Seconds הורידה שניות מזמני ההתראות; זמני הסוכן לא עברו דרך `EventTime`; ספירות "N min ago" לא עברו דרך `format`; טיימר לכל שורה גם כשהזמן מוחלט). ‏simplify לא רץ: אחרי ponytail לא נשארה כפילות או מורכבות שכדאי להסיר.
+- **שינויים במראה (נרשמו ב-ADR):** תווית ה-crosshair עברה מ-"20 Nov '26 16:30" של הספרייה ל-"20/11/2026 16:30". הריבועים היומיים של מטבע קריפטו מתחילים עכשיו ביום ראשון כברירת מחדל, כמו שאר היומנים. ב-Practice, זמן השמירה מוצג באזור הזמן של התצוגה ולא ב-UTC.
+- **הבא:** ‏DEF3 לפי `docs/DEF_PLAN.md`, או סבב DT ראשון.
+
 ### 2026-12-06 — ‏Phase DEF: ‏DEF1, סעיף Numbers: איך כל מספר נכתב, בשני ה-formatters (‏ADR 0120)
 - **לפני הסבב:** נקראו CLAUDE.md, ‏HANDOFF, ‏`docs/DEF_PLAN.md`, ‏ADR 0105 ו-0119, ה-formatter, ‏`app/display.py`, ‏`e2e/digits.spec.ts` וחוק ה-ESLint. נשאלו 15 שאלות (כולל בקשה מאמצע הסבב: צבע לרווח ולהפסד), והתשובות ב-`docs/DEF_PLAN.md` ("Answers (2026-12-06, before DEF1)").
 - **Backend:** ‏`Numbers` ב-`AppSettings` (ספרות לכל סוג 0 עד 2, ‏stat ו-fx עד 4; מחיר tick או קבוע 0 עד 8; חמישה מצבי עיגול; פסיק, רווח צר או כלום; מינוס, סוגריים או אדום בלבד; "+"; קיצור מ-10K/100K/1M/1B; אפס "0.00" או "0"; צבע לרווח ולהפסד). ‏`app.display.fmt` קורא את הסעיף (נקבע בעלייה ובכל `PUT`/`DELETE`). יישור מול ה-frontend: ‏`quantity` עם 2 ספרות ו-`crypto=True` עם 4 ספרות משמעותיות (היומן של הסוכן מעביר אותו), ו-`volume` חדש. מסמך שלא נקרא (של גרסה חדשה יותר) לא עוצר את העלייה.
@@ -1008,66 +1037,3 @@
   - ‏`tests/unit/planner`, ‏`test_learn_pages` ו-`tests/api/test_learn.py`: ‏826 עברו;
   - ‏ruff, ‏format ו-pyright נקיים על כל ה-backend.
 - **הבא:** ‏ES2 (המניה של המעסיק וטאב Equity ב-Planner) או ES3a (‏`espp_price` ו-Equity compare, עם "From my salary" דרך `added_tax`).
-
-### 2026-12-05 — ‏UX4 (מספרים, תאריכים וצבע) ו-UX5 (דפים ומעטפת), ‏ADR 0105
-- **המסגרת:** שני סבבים ב-session אחד, לבקשת המשתמש. לפני המימוש נשאלו כל השאלות, והתשובות נרשמו ב-`docs/UX_PLAN.md`:
-  - בדיוק 2 ספרות לכל סוג עשרוני, וכסף תמיד 2;
-  - מחיר לפי ה-tick, גם על הציר;
-  - ‏bps עם 2, ‏stat ו-fx עם 3, וחריג כמות רק לקריפטו;
-  - ירוק/אדום תמיד עם סימן, ואפס בצבע הטקסט;
-  - הטקסט של ה-backend מתוקן במקור;
-  - דפים נשארים mounted ומוסתרים;
-  - מינוס אמיתי "−";
-  - ‏Alt+Shift+1–5;
-  - ‏Research נקרא Sectors.
-  הכלל הקבוע נרשם ב-CLAUDE.md §5, ב-UX_PLAN §3, ב-DEF_PLAN וב-ADR 0105.
-- **‏UX4:**
-  - `format(value, kind)` אחד (`components/formatNumber.ts`, טבלת `DIGITS`). כ-195 קריאות `toFixed` ו-20 helpers מקומיים עברו אליו.
-  - ‏ESLint נכשל על `toFixed`, ‏`toLocaleString`, ‏`Intl.NumberFormat` ו-fraction digits מחוץ למודול. ‏`e2e/digits.spec.ts` נכשל על ערך עם יותר מ-2 ספרות מחוץ ל-`[data-digits]`.
-  - ב-backend: `app.display.fmt` עם אותה טבלה.
-  - `formatDay` בכל מקום.
-  - צבעי P&L ב-Kpi (`tone`) ובתאי טבלה (`data-dir`).
-  - מתאם בכחול/כתום.
-  - ה-heatmap עם גוון של 10% עד 40%, ולא נחתך ב-1280×800.
-  - ערכי ה-legend בצבע הטקסט, עם swatch.
-- **‏UX5:**
-  - `PageHeader` בכל תצוגה, ושמות ב-View switch.
-  - דפים מוסתרים ב-`<Activity>`: הם שומרים state, ה-polling נעצר, ומה שישן נטען מחדש כשחוזרים (`activityPolling.test.tsx`).
-  - רוחב מלא.
-  - ה-palette ו-`?` בכל תצוגה, ו-Alt+Shift+1–5.
-  - כפתור Settings, ותצוגה מקדימה לנושאים.
-  - נקודת ה-API בסרגל העליון.
-  - `RootErrorBoundary` עם Try again.
-  - המדריך, `controls.json` והצילומים עודכנו.
-- **מה מוצג עכשיו עם פחות ספרות** (החלטת המשתמש; הערך המלא נשמר בחישוב, ביצוא וב-golden):
-  - דיבידנד 0.2375 מוצג 0.24;
-  - יחס 0.618 מוצג 0.62;
-  - "Independent terms, about 2.46" (היה 2.5);
-  - דרגות ואחוזונים 0–100 הם count.
-- **ניקוי:**
-  - ‏ponytail (`91ffdd9`):
-    - הוסרו האייקונים של ה-View switch וה-props שלהם;
-    - `pct0` אוחד עם `pct2`;
-    - `formatStats.whole` נקרא `money`.
-  - ‏code-review ‏high על `bad7fd7..HEAD` מצא תשעה ממצאים, וכולם תוקנו:
-    1. `fmt` נפל על ערך גדול (1e30, ‏InvalidOperation). עכשיו הוא רץ ב-context רחב, ויש בדיקה.
-    2. יחידות קריפטו עברו ל-2 ספרות. עכשיו `quantity` עם 4 ספרות משמעותיות: ב-`unitsText`, וב-`fmt` של ה-backend (`describe` של הסוכן). מניות מעוגלות ליחידות שלמות ב-engine, כך שרק קריפטו שברי.
-    3. ‏rescale ב-reconcile הוצג "1.00". עכשיו הוא מוצג כשינוי באחוזים, או "less than 0.01%".
-    4. ‏close provisional ו-final יצאו זהים ב-2 ספרות. עכשיו מוצגות כמה ספרות שצריך כדי להבדיל ביניהם.
-    5. ה-pane של אינדיקטור ביחידות מחיר (MACD, ‏ATR) קיבל 2 ספרות על סימול עם tick עדין. עכשיו `paneDecimals`: אוסילטור חסום מקבל 2, ויחידות מחיר מקבלות max(2, tick), גם ב-legend.
-    6. פקודות גרף ב-palette מתצוגה אחרת פעלו על גרף מוסתר. עכשיו הן עוברות קודם לגרף.
-    7. ‏break-even זעיר ב-Research הוצג "0.00%". עכשיו "less than 0.01%".
-    8. ‏Brier בסקירות של Claude הוצג עם 2 ספרות. עכשיו `stat`, כלומר 3.
-    9. רווח לפני `%` ("80 %", "95 %") בטקסטים. הוסר בכל המסכים וב-backend, וה-`schema.ts` נוצר מחדש. דפי ה-learn ב-`docs/` לא שונו.
-  - ‏simplify לא רץ. אחרי ponytail ה-diff הוא בעיקר מעבר מכני ל-`format`, ואין כפילות ששווה הפשטה (שתי שורות "less than 0.01%" ב-backend בשני מודולים).
-- **תיקונים שעלו ב-E2E:**
-  - הסרגל העליון חרג ב-1000px: השמות ב-View switch ונקודת ה-API לוקחים מקום. מתחת ל-1120 ה-View switch צפוף יותר ושם ה-layout מתקצר. תפריט Chart grid נפתח שמאלה.
-  - ה-walk של guide-coverage השאיר את Agents על Reviews, והטאב נשמר עכשיו. ה-walk בוחר Recommendations.
-  - ציפיות ישנות ב-specs עודכנו לפורמט החדש: ‏planner, ‏indicators, ‏news, ‏markets ו-synthetic.
-- **בדיקות:**
-  - ה-backend המלא;
-  - ‏vitest מלא (1580);
-  - ‏eslint, ‏typecheck ו-prettier נקיים;
-  - ‏E2E: הריצה המלאה ואחריה ה-specs שתוקנו, כולל ‏digits, ‏number-fields (1280 ו-1440) ו-guide-coverage;
-  - ‏CI: ראו את ה-commit האחרון.
-- **הבא:** ‏UX6.
