@@ -11,10 +11,10 @@ Tables::
 the provider returned no bars for part of it (weekends, before an IPO), so we never re-request it.
 The cache is disposable: deleting the file is always safe.
 
-Settings > Storage's *Clear the bars cache* (DEF5, ADR 0128) moves every series that can be
-downloaded again into ``cleared_bars`` and ``cleared_coverage`` (the same columns), so it can be
-undone until the next clear or start: a series of Yahoo's intraday bars older than Yahoo still
-serves (``keep``) stays, since nothing could bring it back.
+Settings > Storage's *Clear the bars cache* (DEF5, ADR 0128) renames the tables to
+``cleared_bars`` and ``cleared_coverage`` and brings back only what cannot be downloaded again, so
+it can be undone until the next clear or the app's next start (``drop_cleared``). A series of
+Yahoo's intraday bars older than Yahoo still serves (``keep``) stays: nothing could bring it back.
 """
 
 from __future__ import annotations
@@ -31,32 +31,39 @@ from app.models.bars import BarFrame
 
 SCHEMA_VERSION = 1
 
-_SCHEMA = """
-CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS bars (
+_BARS = """CREATE TABLE IF NOT EXISTS bars (
     symbol TEXT NOT NULL, interval TEXT NOT NULL, ts INTEGER NOT NULL,
     open REAL NOT NULL, high REAL NOT NULL, low REAL NOT NULL, close REAL NOT NULL,
     adj_close REAL NOT NULL, volume REAL NOT NULL, source TEXT NOT NULL,
     PRIMARY KEY (symbol, interval, ts)
-) WITHOUT ROWID;
-CREATE TABLE IF NOT EXISTS coverage (
+) WITHOUT ROWID"""
+_COVERAGE = """CREATE TABLE IF NOT EXISTS coverage (
     symbol TEXT NOT NULL, interval TEXT NOT NULL,
     start_ts INTEGER NOT NULL, end_ts INTEGER NOT NULL,
     fetched_at REAL NOT NULL, source TEXT NOT NULL,
     PRIMARY KEY (symbol, interval)
-);
+)"""
+_SCHEMA = f"""
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+{_BARS};
+{_COVERAGE};
 """
 
 
-#: The side tables of the last clear (they go at the next start).
+#: The side tables of the last clear (the app drops them at its start: ``drop_cleared``).
 _DROP_CLEARED = ("DROP TABLE IF EXISTS cleared_bars", "DROP TABLE IF EXISTS cleared_coverage")
+#: A clear renames the tables aside (no copy of the bars), then brings the kept series back.
 _CLEAR = (
-    "CREATE TABLE cleared_bars AS SELECT * FROM bars"
-    " WHERE (symbol, interval) NOT IN (SELECT symbol, interval FROM kept)",
-    "CREATE TABLE cleared_coverage AS SELECT * FROM coverage"
-    " WHERE (symbol, interval) NOT IN (SELECT symbol, interval FROM kept)",
-    "DELETE FROM bars WHERE (symbol, interval) NOT IN (SELECT symbol, interval FROM kept)",
-    "DELETE FROM coverage WHERE (symbol, interval) NOT IN (SELECT symbol, interval FROM kept)",
+    "ALTER TABLE bars RENAME TO cleared_bars",
+    "ALTER TABLE coverage RENAME TO cleared_coverage",
+    _BARS,
+    _COVERAGE,
+    "INSERT INTO bars SELECT * FROM cleared_bars"
+    " WHERE (symbol, interval) IN (SELECT symbol, interval FROM kept)",
+    "INSERT INTO coverage SELECT * FROM cleared_coverage"
+    " WHERE (symbol, interval) IN (SELECT symbol, interval FROM kept)",
+    "DELETE FROM cleared_bars WHERE (symbol, interval) IN (SELECT symbol, interval FROM kept)",
+    "DELETE FROM cleared_coverage WHERE (symbol, interval) IN (SELECT symbol, interval FROM kept)",
 )
 
 
@@ -76,8 +83,6 @@ class BarCache:
         path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as conn:
             conn.executescript(_SCHEMA)
-            for drop in _DROP_CLEARED:  # the last run's clear can no longer be undone
-                conn.execute(drop)
             conn.execute(
                 "INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', ?)",
                 (str(SCHEMA_VERSION),),
@@ -223,10 +228,11 @@ class BarCache:
             )
 
     def clear(self, keep: dict[str, int]) -> int:
-        """Move every series but the ones ``keep`` protects to the side tables; the bars moved.
+        """Move every series but the ones ``keep`` protects aside; the bars moved.
 
         ``keep`` maps an interval to the oldest time Yahoo still serves it: a series of that
-        interval with a Yahoo bar before it stays. The last clear's side tables go first.
+        interval with a Yahoo bar before it stays. The tables are renamed, not copied (the file
+        does not grow); the last clear's side tables go first.
         """
         with self._connect() as conn:
             for drop in _DROP_CLEARED:
@@ -240,6 +246,13 @@ class BarCache:
             for statement in _CLEAR:
                 conn.execute(statement)
             return int(conn.execute("SELECT COUNT(*) FROM cleared_bars").fetchone()[0])
+
+    def drop_cleared(self) -> None:
+        """Forget the last clear (the app's start: an undo lasts until ChartLab restarts); its
+        space goes to the bars downloaded next."""
+        with self._connect() as conn:
+            for drop in _DROP_CLEARED:
+                conn.execute(drop)
 
     def undo_clear(self) -> int:
         """Put the last clear's bars back (those fetched again meanwhile win); the bars back."""

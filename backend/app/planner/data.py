@@ -25,6 +25,7 @@ CPI, and fills from intraday bars when a deposit has a time of day.
 
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -157,6 +158,14 @@ class FxSeries:
         """The rate of each day: the last one on or before it (NaN before the first)."""
         index = np.searchsorted(self.days, days, side="right") - 1
         return np.where(index >= 0, self.values[np.maximum(index, 0)], np.nan)
+
+
+def rate_on(fx: FxSeries | None, day: int) -> float | None:
+    """The rate of ``day`` (a total's, for Settings' home currency: DEF5); None: none."""
+    if fx is None:
+        return None
+    rate = float(fx.on(np.array([day], dtype=np.int64))[0])
+    return rate if math.isfinite(rate) else None
 
 
 def asset_info(universe: Universe, request: AssetRequest) -> SymbolInfo:

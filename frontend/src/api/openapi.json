@@ -11260,7 +11260,7 @@
               }
             ],
             "title": "History Limit",
-            "description": "The newest decision bars a run sees (Settings > Storage, DEF5); null: 250,000, a run saved before"
+            "description": "The newest decision bars a run sees; null: 250,000 (a run saved before)"
           },
           "start": {
             "anyOf": [
@@ -16440,6 +16440,18 @@
             ],
             "title": "Fx Source",
             "description": "The dollar rate's source this run used (DEF5)"
+          },
+          "usd_ils_last": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usd Ils Last",
+            "description": "The rate on the last bar's day: the totals in dollars (DEF5)"
           }
         },
         "type": "object",
@@ -20863,6 +20875,20 @@
             ],
             "title": "Base",
             "description": "The strategy in the tab, if any"
+          },
+          "history_limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 50000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History Limit",
+            "description": "The newest decision bars a run sees; null: 250,000 (a run saved before)"
           }
         },
         "type": "object",
@@ -24469,6 +24495,18 @@
             ],
             "title": "Fx Source",
             "description": "The dollar rate's source this run used (DEF5); null: no rate was used"
+          },
+          "usd_ils_last": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usd Ils Last",
+            "description": "The rate on the last day: the totals in dollars (DEF5)"
           },
           "summary": {
             "$ref": "#/components/schemas/Summary"
@@ -30371,7 +30409,7 @@
               }
             ],
             "title": "History Limit",
-            "description": "The newest decision bars a run sees (Settings > Storage, DEF5); null: 250,000, a run saved before"
+            "description": "The newest decision bars a run sees; null: 250,000 (a run saved before)"
           },
           "start": {
             "anyOf": [
@@ -30433,6 +30471,11 @@
           "interval": {
             "type": "string",
             "title": "Interval"
+          },
+          "history_limit": {
+            "type": "integer",
+            "title": "History Limit",
+            "default": 250000
           },
           "first": {
             "type": "string",
@@ -34532,6 +34575,20 @@
               0.9,
               0.5
             ]
+          },
+          "history_limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 50000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History Limit",
+            "description": "The newest decision bars a run sees; null: 250,000 (a run saved before)"
           }
         },
         "type": "object",
@@ -35270,7 +35327,7 @@
               }
             ],
             "title": "History Limit",
-            "description": "The newest decision bars a run sees (Settings > Storage, DEF5); null: 250,000, a run saved before"
+            "description": "The newest decision bars a run sees; null: 250,000 (a run saved before)"
           }
         },
         "type": "object",
@@ -38078,7 +38135,7 @@
               }
             ],
             "title": "History Limit",
-            "description": "The newest decision bars a run sees (Settings > Storage, DEF5); null: 250,000, a run saved before"
+            "description": "The newest decision bars a run sees; null: 250,000 (a run saved before)"
           },
           "start": {
             "anyOf": [
@@ -38157,6 +38214,11 @@
           },
           "interval": {
             "$ref": "#/components/schemas/Interval"
+          },
+          "history_limit": {
+            "type": "integer",
+            "title": "History Limit",
+            "description": "The newest decision bars the run saw (DEF5)"
           },
           "first": {
             "type": "string",
@@ -38269,6 +38331,7 @@
         "required": [
           "symbol",
           "interval",
+          "history_limit",
           "first",
           "last",
           "bars",
@@ -42216,7 +42279,7 @@
               }
             ],
             "title": "History Limit",
-            "description": "The newest decision bars a run sees (Settings > Storage, DEF5); null: 250,000, a run saved before"
+            "description": "The newest decision bars a run sees; null: 250,000 (a run saved before)"
           },
           "start": {
             "anyOf": [
@@ -42314,6 +42377,11 @@
           },
           "interval": {
             "$ref": "#/components/schemas/Interval"
+          },
+          "history_limit": {
+            "type": "integer",
+            "title": "History Limit",
+            "description": "The newest decision bars the run saw (DEF5)"
           },
           "metric": {
             "type": "string",
@@ -42424,6 +42492,7 @@
         "required": [
           "symbol",
           "interval",
+          "history_limit",
           "metric",
           "anchored",
           "axes",
@@ -42779,7 +42848,7 @@
               }
             ],
             "title": "History Limit",
-            "description": "The newest decision bars a run sees (Settings > Storage, DEF5); null: 250,000, a run saved before"
+            "description": "The newest decision bars a run sees; null: 250,000 (a run saved before)"
           },
           "start": {
             "anyOf": [

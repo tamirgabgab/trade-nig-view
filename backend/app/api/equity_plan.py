@@ -22,7 +22,15 @@ from app.display import fmt
 from app.errors import ChartLabError, DataUnavailableError
 from app.macro.service import MacroService
 from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray, Interval, date_to_ts
-from app.planner.data import AssetRequest, FxSeries, Macro, PlanError, asset_info, usd_ils
+from app.planner.data import (
+    AssetRequest,
+    FxSeries,
+    Macro,
+    PlanError,
+    asset_info,
+    rate_on,
+    usd_ils,
+)
 from app.planner.equity_lots import (
     SALES,
     EsppPlan,
@@ -229,6 +237,9 @@ class EquityPlanResponse(BaseModel):
     verified: bool
     fx_source: Literal["boi", "yahoo", "official"] | None = Field(
         default=None, description="The dollar rate's source this run used (DEF5)"
+    )
+    usd_ils_last: float | None = Field(
+        default=None, description="The rate on the last bar's day: the totals in dollars (DEF5)"
     )
 
 
@@ -542,4 +553,5 @@ def equity_plan(
         warnings=warnings,
         verified=verified(),
         fx_source=None if fx is None else fx.source,
+        usd_ils_last=rate_on(fx, last // SECONDS_PER_DAY),
     )

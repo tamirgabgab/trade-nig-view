@@ -32,6 +32,7 @@ from app.planner.data import (
     first_day,
     last_day,
     load_asset,
+    rate_on,
     timed_fills,
     usd_ils,
 )
@@ -359,6 +360,9 @@ class MarketResponse(BaseModel):
     fx_source: Literal["boi", "yahoo", "official"] | None = Field(
         default=None,
         description="The dollar rate's source this run used (DEF5); null: no rate was used",
+    )
+    usd_ils_last: float | None = Field(
+        default=None, description="The rate on the last day: the totals in dollars (DEF5)"
     )
     summary: Summary
     deposits: list[DepositOut]
@@ -699,6 +703,7 @@ def _run(
         earliest_start=max(first_day(a) for a in assets),
         fx_market_from=None if fx is None or fx.market_from is None else _to_date(fx.market_from),
         fx_source=None if fx is None else fx.source,
+        usd_ils_last=rate_on(fx, last),
         summary=Summary(
             deposited=result.deposited,
             value=result.value,

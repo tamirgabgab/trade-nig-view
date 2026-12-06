@@ -101,7 +101,7 @@ def _rate(
 ) -> RateOut | None:
     """The dollar now, from Settings' source, with its day and where that day came from."""
     try:
-        fx = usd_ils(service, macro, universe, live.get().market_data.fx_source)
+        fx = usd_ils(service.cache_only(), macro, universe, live.get().market_data.fx_source)
     except ChartLabError:
         return None
     day = int(fx.days[-1])

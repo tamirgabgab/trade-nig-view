@@ -251,6 +251,7 @@ def run_research(
     result = rs.ResearchResult(
         symbol=ev.bars.symbol.symbol,
         interval=ev.interval,
+        history_limit=body.history_limit or HISTORY_LIMIT,
         first=first,
         last=last,
         bars=len(frame) - start,

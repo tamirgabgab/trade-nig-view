@@ -36,7 +36,7 @@ from app.api.deps import (
     get_spread_profiles,
     get_trials,
 )
-from app.api.strategies import signals_of, source_of
+from app.api.strategies import HISTORY_LIMIT, HistoryLimit, signals_of, source_of
 from app.assistant.claude import ERRORS, ClaudeChoice, Turn, Usage, checked
 from app.assistant.ideas import DraftIdea, DraftIdeas, ideas_schema, system
 from app.backtest import holdout
@@ -78,6 +78,7 @@ class IdeasRequest(ClaudeChoice):
     until: date | None = Field(default=None, description="Last bar (inclusive)")
     settings: BacktestSettings = Field(default_factory=BacktestSettings)
     base: Strategy | None = Field(default=None, description="The strategy in the tab, if any")
+    history_limit: HistoryLimit = None
 
     @model_validator(mode="after")
     def _same_profile(self) -> Self:
@@ -269,12 +270,15 @@ def propose_ideas(  # noqa: PLR0915 - one request's steps in order: load, split,
     """Claude's ideas toward ``body.goal``, each tested in and out of sample, and saved; each
     in-sample run is counted among the trials of its rules on the symbol (B4)."""
     profile = PROFILES[body.profile]
-    full, full_source = source_of(body.symbol, profile, body.interval, body.until, service)
+    limit = body.history_limit or HISTORY_LIMIT  # both loads: the same bars in and out
+    full, full_source = source_of(body.symbol, profile, body.interval, body.until, service, limit)
     frame, interval, info = full.frame, full_source.interval, full.symbol
     start = start_of(frame, interval, body.start)
     cut, split = _split(bar_days(frame, interval), start)
     # Loaded up to the day before the split: no out-of-sample bar reaches the in-sample runs.
-    inside, in_source = source_of(info.symbol, profile, interval, split.in_sample_until, service)
+    inside, in_source = source_of(
+        info.symbol, profile, interval, split.in_sample_until, service, limit
+    )
     # Each load keeps its newest bars (HISTORY_LIMIT): the first bar traded is found by its time.
     in_start = int(np.searchsorted(inside.frame.time, int(frame.time[start])))
     assert len(inside.frame) - in_start == split.in_sample_bars  # noqa: S101 - the same bars twice

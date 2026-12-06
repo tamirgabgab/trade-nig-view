@@ -431,9 +431,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
 
     providers = build_providers(settings)  # one rate limit and one priority gate for both
     app.state.live_feed = live_feed = build_live_feed(settings, providers, universe)
+    bar_cache = BarCache(settings.chartlab_data_dir / "bars.db")
+    bar_cache.drop_cleared()  # the last run's Clear the bars cache can no longer be undone
     app.state.bar_service = BarService(
         universe,
-        BarCache(settings.chartlab_data_dir / "bars.db"),
+        bar_cache,
         providers,
         refresh_ttl_s=live_settings.refresh_ttl_s,
         minute_ttl_s=live_settings.minute_ttl_s,

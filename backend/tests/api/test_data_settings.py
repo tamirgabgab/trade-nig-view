@@ -4,17 +4,20 @@ request reads from the document at once."""
 
 from __future__ import annotations
 
+import logging
 import sqlite3
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from app.main import create_app
 from app.models.settings import AppSettings
+from app.storage.documents import DocumentStore
 from tests.api.conftest import E2E_DATA
 from tests.api.test_planner_withdraw_study import refused
 from tests.api.test_strategies import SMA_CROSS
@@ -48,7 +51,10 @@ def save(client: TestClient, **changes: dict[str, Any]) -> Any:
     return client.put("/api/settings", json={"revision": got["revision"], "settings": settings})
 
 
-def test_the_status_says_whether_a_key_is_set_and_never_the_key(keyed: TestClient) -> None:
+def test_the_status_says_whether_a_key_is_set_and_never_the_key(
+    keyed: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
     status = keyed.get("/api/settings/status")
     assert status.status_code == 200
     body = status.json()
@@ -70,6 +76,7 @@ def test_the_status_says_whether_a_key_is_set_and_never_the_key(keyed: TestClien
     for secret in (KEY_ID, SECRET, TIINGO):
         assert all(secret not in text for text in seen)
         assert secret.encode() not in app_db
+        assert secret not in caplog.text
 
 
 def test_a_key_not_in_env_is_not_set(client: TestClient) -> None:
@@ -112,7 +119,14 @@ def test_clear_the_bars_cache_moves_bars_aside_and_undo_puts_them_back(tmp_path:
         assert save(client, storage={"memory_gb": 3}).status_code == 200
         assert client.get("/api/bars", params={"symbol": "AAPL", "interval": "1D"}).is_success
         app_db = settings.chartlab_data_dir / "app.db"
+        state = cast("FastAPI", client.app).state
+        strategies = cast("DocumentStore", state.strategies)
+        agents = cast("DocumentStore", state.agents)
+        strategies.put("mine", 0, {"name": "mine"})  # a strategy and an account to keep
+        agents.put("account", 0, {"definition": {"account": {}}})
         before = _app_tables(app_db)
+        assert before["strategies"]
+        assert before["agents"]
         cleared = client.post("/api/bars-cache/clear").json()
         assert cleared["bars"] > 1000
         assert cleared["can_undo"] is True
@@ -172,3 +186,20 @@ def test_a_run_records_its_history_limit_and_a_saved_one_keeps_250000(api: TestC
     small = api.post("/api/backtest", json={**run, "history_limit": 50_000}).json()
     assert small["history_limit"] == 50_000
     assert api.post("/api/backtest", json={**run, "history_limit": 10}).status_code == 422
+
+
+def test_a_document_from_before_def5_reads_and_imports_with_the_defaults(
+    client: TestClient,
+) -> None:
+    """No structural change (SCHEMA_VERSION stays 3): the new sections and fields are optional,
+    so a saved document and an exported file from before DEF5 take today's behaviour."""
+    old = AppSettings().model_dump(mode="json")
+    del old["market_data"], old["storage"]
+    old["currency"] = {"shekel": "ILS", "dollar": "$", "place": "before"}
+    saved = client.put("/api/settings", json={"revision": 0, "settings": old})
+    assert saved.status_code == 200, saved.text
+    got = client.get("/api/settings").json()["settings"]
+    defaults = AppSettings().model_dump(mode="json")
+    assert got["market_data"] == defaults["market_data"]
+    assert got["storage"] == defaults["storage"]
+    assert got["currency"] == {**defaults["currency"], "shekel": "ILS"}

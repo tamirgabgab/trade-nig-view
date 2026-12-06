@@ -27,7 +27,7 @@ from app.api.deps import (
     get_strategies,
     get_trials,
 )
-from app.api.strategies import bar_times, signals_of, source_of
+from app.api.strategies import HISTORY_LIMIT, HistoryLimit, bar_times, signals_of, source_of
 from app.api.trade_plan import MAX_HORIZON, InvalidPlanError, NotEnoughHistoryError
 from app.backtest.measured import TableSpread
 from app.backtest.profiles import PROFILES
@@ -96,6 +96,7 @@ class SetupHistoryRequest(BaseModel):
         default=(0.9, 0.5),
         description="The stop's quantile of the winners' MAE and the target's of every MFE (DT3)",
     )
+    history_limit: HistoryLimit = None
 
     @model_validator(mode="after")
     def _quantiles(self) -> Self:
@@ -287,10 +288,12 @@ def _bars(
         return frame, result.symbol, None
     strategy = _strategy(ref, body.interval, saved)
     until = None if body.cursor is None else datetime.fromtimestamp(body.cursor, UTC).date()
-    own, source = source_of(body.symbol, PROFILES[strategy.profile], body.interval, until, service)
+    limit = body.history_limit or HISTORY_LIMIT
+    profile = PROFILES[strategy.profile]
+    own, source = source_of(body.symbol, profile, body.interval, until, service, limit)
     signals = signals_of(strategy, source, files)
     entries = signals.long_entry if body.target > body.entry else signals.short_entry
-    # shortcut: the strategy sees its newest HISTORY_LIMIT bars only (about 2.5 years of 1m), so
+    # shortcut: the strategy sees its newest ``limit`` bars only (about 2.5 years of 1m), so
     # older bars are in the baseline but cannot fire; mark them by time if it matters.
     return frame, result.symbol, np.isin(frame.time, own.frame.time[entries])
 

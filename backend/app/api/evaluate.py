@@ -43,7 +43,7 @@ from app.api.deps import (
     get_trials,
 )
 from app.api.ideas import Idea, IdeaOut, Outcome, Split, day_of, save, why
-from app.api.strategies import Evaluated, Times, bar_times, evaluate, signals_of
+from app.api.strategies import HISTORY_LIMIT, Evaluated, Times, bar_times, evaluate, signals_of
 from app.backtest import evaluation as stats
 from app.backtest.engine import Trade
 from app.backtest.holdout import MIN_TRADES, annual_return, decided, pct
@@ -227,6 +227,7 @@ class Cell(BaseModel):
 class SweepResponse(BaseModel):
     symbol: str
     interval: Interval
+    history_limit: int = Field(description="The newest decision bars the run saw (DEF5)")
     first: date
     last: date
     bars: int
@@ -373,6 +374,7 @@ def sweep(
     return SweepResponse(
         symbol=info.symbol,
         interval=interval,
+        history_limit=body.history_limit or HISTORY_LIMIT,
         first=first,
         last=last,
         bars=len(frame) - start,
@@ -420,6 +422,7 @@ class Window(BaseModel):
 class WalkResponse(BaseModel):
     symbol: str
     interval: Interval
+    history_limit: int = Field(description="The newest decision bars the run saw (DEF5)")
     metric: Metric
     anchored: bool
     axes: list[AxisOut]
@@ -664,6 +667,7 @@ def walk_forward(  # noqa: PLR0915 - the windows in order: choose in sample, tra
     return WalkResponse(
         symbol=info.symbol,
         interval=interval,
+        history_limit=body.history_limit or HISTORY_LIMIT,
         metric=body.metric,
         anchored=body.anchored,
         axes=axes,

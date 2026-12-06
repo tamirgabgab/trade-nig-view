@@ -40,6 +40,7 @@ from app.display import fmt
 from app.indicators.catalog import get_spec
 from app.indicators.registry import ParamSpec, ParamValue, resolve_params, resolve_values
 from app.models.bars import FloatArray, IntArray
+from app.models.settings import HISTORY_BARS
 
 from .engine import Trade
 from .metrics import Metrics
@@ -129,6 +130,8 @@ class Luck(BaseModel):
 class ResearchResult(BaseModel):
     symbol: str
     interval: str
+    #: The newest decision bars the run saw (DEF5); a result saved before saw 250,000.
+    history_limit: int = HISTORY_BARS
     first: str = Field(description="First bar traded (as /api/bars gives times)")
     last: str
     bars: int

@@ -16,7 +16,6 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.api import ideas as ideas_api
-from app.api import strategies
 from app.backtest.examples import EXAMPLES
 from app.errors import DataUnavailableError
 from app.storage.documents import DocumentStore
@@ -208,7 +207,7 @@ def test_claude_never_reads_the_symbol_or_a_date_in_an_error(
 def test_a_long_history_trades_the_same_bars_in_sample(
     api: TestClient, claude: Claude, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(strategies, "HISTORY_LIMIT", 1_000)  # each load keeps its newest 1,000
+    monkeypatch.setattr(ideas_api, "HISTORY_LIMIT", 1_000)  # each load keeps its newest 1,000
     claude.answer(THREE)
     first = propose(api)["ideas"][0]["idea"]
     split = first["split"]

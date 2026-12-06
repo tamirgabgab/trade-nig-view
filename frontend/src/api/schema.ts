@@ -4230,7 +4230,7 @@ export interface components {
             until?: string | null;
             /**
              * History Limit
-             * @description The newest decision bars a run sees (Settings > Storage, DEF5); null: 250,000, a run saved before
+             * @description The newest decision bars a run sees; null: 250,000 (a run saved before)
              */
             history_limit?: number | null;
             /**
@@ -6644,6 +6644,11 @@ export interface components {
              * @description The dollar rate's source this run used (DEF5)
              */
             fx_source?: ("boi" | "yahoo" | "official") | null;
+            /**
+             * Usd Ils Last
+             * @description The rate on the last bar's day: the totals in dollars (DEF5)
+             */
+            usd_ils_last?: number | null;
         };
         /** EquityRuleOut */
         EquityRuleOut: {
@@ -8733,6 +8738,11 @@ export interface components {
              * @description The strategy in the tab, if any
              */
             base?: (components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"]) | null;
+            /**
+             * History Limit
+             * @description The newest decision bars a run sees; null: 250,000 (a run saved before)
+             */
+            history_limit?: number | null;
         };
         /** IdeasResponse */
         IdeasResponse: {
@@ -10294,6 +10304,11 @@ export interface components {
              * @description The dollar rate's source this run used (DEF5); null: no rate was used
              */
             fx_source?: ("boi" | "yahoo" | "official") | null;
+            /**
+             * Usd Ils Last
+             * @description The rate on the last day: the totals in dollars (DEF5)
+             */
+            usd_ils_last?: number | null;
             summary: components["schemas"]["Summary"];
             /** Deposits */
             deposits: components["schemas"]["DepositOut"][];
@@ -12890,7 +12905,7 @@ export interface components {
             until?: string | null;
             /**
              * History Limit
-             * @description The newest decision bars a run sees (Settings > Storage, DEF5); null: 250,000, a run saved before
+             * @description The newest decision bars a run sees; null: 250,000 (a run saved before)
              */
             history_limit?: number | null;
             /**
@@ -12916,6 +12931,11 @@ export interface components {
             symbol: string;
             /** Interval */
             interval: string;
+            /**
+             * History Limit
+             * @default 250000
+             */
+            history_limit: number;
             /**
              * First
              * @description First bar traded (as /api/bars gives times)
@@ -14791,6 +14811,11 @@ export interface components {
                 number,
                 number
             ];
+            /**
+             * History Limit
+             * @description The newest decision bars a run sees; null: 250,000 (a run saved before)
+             */
+            history_limit?: number | null;
         };
         /** SetupHistoryResponse */
         SetupHistoryResponse: {
@@ -15150,7 +15175,7 @@ export interface components {
             until?: string | null;
             /**
              * History Limit
-             * @description The newest decision bars a run sees (Settings > Storage, DEF5); null: 250,000, a run saved before
+             * @description The newest decision bars a run sees; null: 250,000 (a run saved before)
              */
             history_limit?: number | null;
         };
@@ -16398,7 +16423,7 @@ export interface components {
             until?: string | null;
             /**
              * History Limit
-             * @description The newest decision bars a run sees (Settings > Storage, DEF5); null: 250,000, a run saved before
+             * @description The newest decision bars a run sees; null: 250,000 (a run saved before)
              */
             history_limit?: number | null;
             /**
@@ -16432,6 +16457,11 @@ export interface components {
             /** Symbol */
             symbol: string;
             interval: components["schemas"]["Interval"];
+            /**
+             * History Limit
+             * @description The newest decision bars the run saw (DEF5)
+             */
+            history_limit: number;
             /**
              * First
              * Format: date
@@ -18181,7 +18211,7 @@ export interface components {
             until?: string | null;
             /**
              * History Limit
-             * @description The newest decision bars a run sees (Settings > Storage, DEF5); null: 250,000, a run saved before
+             * @description The newest decision bars a run sees; null: 250,000 (a run saved before)
              */
             history_limit?: number | null;
             /**
@@ -18234,6 +18264,11 @@ export interface components {
             /** Symbol */
             symbol: string;
             interval: components["schemas"]["Interval"];
+            /**
+             * History Limit
+             * @description The newest decision bars the run saw (DEF5)
+             */
+            history_limit: number;
             /**
              * Metric
              * @enum {string}
@@ -18398,7 +18433,7 @@ export interface components {
             until?: string | null;
             /**
              * History Limit
-             * @description The newest decision bars a run sees (Settings > Storage, DEF5); null: 250,000, a run saved before
+             * @description The newest decision bars a run sees; null: 250,000 (a run saved before)
              */
             history_limit?: number | null;
             /**

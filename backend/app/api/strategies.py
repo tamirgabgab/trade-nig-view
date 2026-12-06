@@ -38,6 +38,15 @@ router = APIRouter(tags=["strategies"])
 #: 19,700 a year, so to mid-2028; then the newest 250,000); the cap bounds a leaderboard's memory
 #: (V1a-1, ADR 0053).
 HISTORY_LIMIT = HISTORY_BARS
+#: A run's own limit, Settings > Storage's (DEF5, ADR 0128); null: 250,000, a run saved before.
+HistoryLimit = Annotated[
+    int | None,
+    Field(
+        ge=HISTORY_BARS_RANGE[0],
+        le=HISTORY_BARS_RANGE[1],
+        description="The newest decision bars a run sees; null: 250,000 (a run saved before)",
+    ),
+]
 _STRATEGY: TypeAdapter[RulesStrategy | PythonStrategy] = TypeAdapter(Strategy)
 _CONFLICT: dict[int | str, dict[str, Any]] = {
     409: {"description": "Saved meanwhile elsewhere: reload (problem+json)"}
@@ -189,13 +198,7 @@ class SignalsRequest(BaseModel):
         default=None, description="A decision interval of the profile; null = its default"
     )
     until: date | None = Field(default=None, description="Replay cursor (inclusive)")
-    history_limit: int | None = Field(
-        default=None,
-        ge=HISTORY_BARS_RANGE[0],
-        le=HISTORY_BARS_RANGE[1],
-        description="The newest decision bars a run sees (Settings > Storage, DEF5); null: "
-        "250,000, a run saved before",
-    )
+    history_limit: HistoryLimit = None
 
 
 Times = list[str] | list[int]
