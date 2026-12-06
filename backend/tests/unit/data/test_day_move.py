@@ -90,3 +90,17 @@ def test_before_the_open_is_not_open_yet() -> None:
 def test_a_closed_day_without_its_bar_is_no_price() -> None:
     m = dm.day_move(BARS, session("2026-12-01"), utc(2026, 12, 2, 12), None)
     assert (m.state, m.move) == ("no_price", None)
+
+
+def test_a_closed_day_without_its_daily_bar_takes_its_last_price() -> None:
+    """Just after the close the daily bar may not be in yet: the session's last price stands in."""
+    k = session("2026-11-30")  # Monday, with no daily bar of its own yet
+    bars = daily({"2026-11-27": 104.0})
+    now = utc(2026, 11, 30, 21, 5)  # 16:05 New York
+    last = (106.08, now - utc(2026, 11, 30, 20, 59))  # the 15:59 minute
+    m = dm.day_move(bars, k, now, last)
+    assert m.state == "closed"
+    assert m.move == pytest.approx(2.0)
+    assert dm.day_move(bars, k, now, None).state == "no_price"
+    before = (106.08, now - utc(2026, 11, 27, 17, 0))  # Friday's price is not Monday's
+    assert dm.day_move(bars, k, now, before).state == "no_price"

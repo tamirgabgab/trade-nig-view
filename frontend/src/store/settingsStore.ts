@@ -56,6 +56,7 @@ import {
   type AlertKnobs,
   type ScanKnobs,
 } from '../components/scanView.ts';
+import { NEWS_DEFAULTS, sanitizeNewsKnobs, type NewsKnobs } from '../components/newsView.ts';
 
 /** 'exchange' = the charted symbol's own exchange time zone. */
 export const TIME_ZONES = [
@@ -173,6 +174,8 @@ interface Persisted extends InterfaceLook {
   marketData: MarketData;
   /** Settings › Storage (DEF5): the backups and the limits. */
   storage: Storage;
+  /** Settings › Day trading (DT8): MOVING's threshold, the tags shown, the days back. */
+  news: NewsKnobs;
 }
 
 export interface SettingsState extends Persisted {
@@ -217,6 +220,7 @@ const DEFAULTS: Persisted = {
   alerts: ALERT_DEFAULTS,
   marketData: MARKET_DATA_DEFAULTS,
   storage: STORAGE_DEFAULTS,
+  news: NEWS_DEFAULTS,
 };
 
 const inRange = (v: unknown, lo: number, hi: number) =>
@@ -273,6 +277,7 @@ export function sanitizePersisted(persisted: unknown): Persisted {
     alerts: sanitizeAlertKnobs(r['alerts']),
     marketData: sanitizeMarketData(r['marketData']),
     storage: sanitizeStorage(r['storage']),
+    news: sanitizeNewsKnobs(r['news']),
   };
 }
 

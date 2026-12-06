@@ -849,7 +849,7 @@ for predicting entries and exits and sizing positions; everything that fits Char
   the entry window (ADR 0126)
 - [x] DT6 — Setups: the five daily rules as strategies and the intraday opening-range scan and trigger (ADR 0127)
 - [x] DT7 — Alerts from the plan (stop, target, flat-by), time and % move rules, the opening bell (ADR 0127)
-- [ ] DT8 — News before the trade: tags, new since you looked, the move, an earnings date inside the trade
+- [x] DT8 — News before the trade: tags, new since you looked, the move, an earnings date inside the trade (ADR 0128)
 - [ ] DT9 — Optional: earnings from SEC filings (a new source)
 - [ ] DT10 — Optional: Congress's disclosed trades (a new source)
 - [ ] DT11 — One calibrated probability from the models and the setup, and conformal ranges for the move

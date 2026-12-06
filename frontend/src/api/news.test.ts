@@ -8,6 +8,8 @@ const HEADLINE = {
   headline: 'Apple beats',
   source: 'benzinga',
   url: 'https://www.benzinga.com/x',
+  tags: ['earnings'],
+  day: '2026-11-20',
 };
 
 describe('parseNews', () => {
@@ -51,6 +53,29 @@ describe('parseNews', () => {
       (url) => parseNews({ bars: [bar(url)] }).bars[0]?.headlines[0]?.url,
     );
     expect(urls).toEqual(['', 'HTTP://a.b/c', '']);
+  });
+
+  it('reads DT8: tags, day, the moves by day and the time seen; an E9 body reads none', () => {
+    const news = parseNews({
+      bars: [{ time: null, count: 1, ratio: null, unusual: false, headlines: [HEADLINE] }],
+      moves: [
+        { day: '2026-11-20', move: 3.5, state: 'closed', age_s: null },
+        { day: '2026-11-23', move: null, state: 'odd', age_s: null },
+      ],
+      seen: 1_763_000_000,
+    });
+    expect(news.bars[0]?.headlines[0]?.tags).toEqual(['earnings']);
+    expect(news.moves['2026-11-20']).toEqual({
+      day: '2026-11-20',
+      move: 3.5,
+      state: 'closed',
+      age_s: null,
+    });
+    expect(news.seen).toBe(1_763_000_000);
+    const e9 = parseNews({ bars: [{ time: null, headlines: [{ ...HEADLINE, tags: undefined }] }] });
+    expect(e9.bars[0]?.headlines[0]?.tags).toEqual([]);
+    expect(e9.moves).toEqual({});
+    expect(e9.seen).toBeNull();
   });
 
   it('rejects a body that is not an object', () => {

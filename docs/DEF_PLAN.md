@@ -432,7 +432,8 @@ Each entry is:
     - **Alerts** [DT7]: re-arm when the price comes back, the % move a day, the opening bell. Built (ADR 0127):
       `day_trading.alerts`, with the flat-by alert's lead.
     - **News** [DT8]: the MOVING mark (3 %), "new since you last looked", the earnings dates' source (asked,
-      question 10).
+      question 10). Built (ADR 0128): `day_trading.news`, with MOVING's %, the tags shown and the days back; the
+      earnings date is entered by hand in the News tab.
     - **Probabilities** [DT11]: the conformal coverages (80 % and 90 %), the calibration method (isotonic, or Platt
       with few points).
     - **The journal** [DT13]: whose decisions are kept (asked, question 20).

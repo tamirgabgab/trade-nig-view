@@ -276,6 +276,14 @@ in $ takes the stricter, and 0 turns a limit off:
 - **Flat-by alert, minutes before** (5): Alert my plan's flat-by alert rings this early.
 - **Opening bell, minutes after the open** (0).
 
+**News** (the [News tab](learn:guide-indicators-and-analysis#news)):
+
+- **MOVING at % from yesterday’s close** (3 %): a headline whose day moved at least this much either way is marked
+  MOVING.
+- **New and earnings headlines, days back** (7): how far back a headline can be New, and the earnings headlines
+  shown under the earnings date.
+- **Tags shown** (all ten): which keyword tags the tab shows beside each headline; hiding one never changes a count.
+
 ## Market data
 
 Where the bars come from and how fresh they are kept. Every field applies at once, except the providers and

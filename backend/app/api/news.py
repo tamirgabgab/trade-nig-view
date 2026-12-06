@@ -10,7 +10,7 @@ newest headline the News tab showed (``POST /api/news/seen``), and the user's ea
 from __future__ import annotations
 
 import math
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from http import HTTPStatus
 from typing import Annotated
 
@@ -33,7 +33,7 @@ from app.data.bar_service import BarService, LiveMinutes
 from app.data.news import Headline, bar_of, ends
 from app.data.news_service import NewsService
 from app.data.news_tags import tags
-from app.errors import ChartLabError
+from app.errors import ChartLabError, RevisionConflictError
 from app.indicators import news as indicator
 from app.indicators.registry import resolve_params
 from app.models.bars import BarFrame, FloatArray, IntArray, Interval, ts_to_iso_dates
@@ -213,12 +213,14 @@ def _moves(
     """The move of each day the listed headlines belong to (``day_move``). In a replay ``now``
     is the cursor's close and the open day's price is the close of the last regular bar up to
     the cursor (``replay``: the interval and the cursor's open)."""
-    times = sorted({h.time for b in bars for h in b.headlines}, reverse=True)
-    sessions = sorted({k for t in times if (k := dm.session_of(t)) is not None}, reverse=True)
+    sessions = {k for b in bars for h in b.headlines if (k := dm.session_of(h.time)) is not None}
     if not sessions:
         return []
+    # The daily bars from the session before the oldest day to today (one a session, with room).
+    today = dm.session_of(int(max(now, datetime.now(UTC).timestamp())))
+    limit = (len(dm.nyse_hours()[2]) if today is None else today) - min(sessions) + 3
     try:
-        daily = dm.unadjusted_daily(service, symbol, limit=1_000_000)
+        daily = dm.unadjusted_daily(service, symbol, limit=limit)
     except ChartLabError:
         return []
     price: tuple[float, float] | None = None
@@ -235,7 +237,7 @@ def _moves(
         if len(last):
             price = float(last.close[-1]), now - float(last.time[-1])
     out: list[NewsMoveOut] = []
-    for k in sessions:
+    for k in sorted(sessions, reverse=True):
         m = dm.day_move(daily, k, now, price)
         out.append(NewsMoveOut(day=m.day, move=m.move, state=m.state, age_s=m.age_s))
     return out
@@ -298,21 +300,22 @@ def get_news(
     with np.errstate(invalid="ignore"):
         picked = np.flatnonzero(frame.time == at) if at is not None else np.flatnonzero(n >= 1)
     picked = picked[picked >= 1][::-1][:limit]
-    if len(picked):
-        found = news.headlines(info.symbol, int(close[picked[-1] - 1]) + 1, int(close[picked[0]]))
-        where = bar_of(close, np.asarray([h.time for h in found], dtype=np.int64)).tolist()
-        ratio: FloatArray = indicator.ratio(n, rule[0])
-        for i in map(int, picked):
-            mine = [h for h, b in zip(found, where, strict=True) if b == i]
-            out.bars.append(
-                NewsBarOut(
-                    time=times[i],
-                    count=int(n[i]) if math.isfinite(n[i]) else None,
-                    ratio=_num(float(ratio[i])),
-                    unusual=bool(hit[i]),
-                    headlines=_headlines(mine),
-                )
+    if not len(picked):
+        return out
+    found = news.headlines(info.symbol, int(close[picked[-1] - 1]) + 1, int(close[picked[0]]))
+    where = bar_of(close, np.asarray([h.time for h in found], dtype=np.int64)).tolist()
+    ratio: FloatArray = indicator.ratio(n, rule[0])
+    for i in map(int, picked):
+        mine = [h for h, b in zip(found, where, strict=True) if b == i]
+        out.bars.append(
+            NewsBarOut(
+                time=times[i],
+                count=int(n[i]) if math.isfinite(n[i]) else None,
+                ratio=_num(float(ratio[i])),
+                unusual=bool(hit[i]),
+                headlines=_headlines(mine),
             )
+        )
     replay = None if origin is None else (interval, origin)
     at_cursor = now_.timestamp() if origin is None else float(close[-1])
     out.moves = _moves(service, live, info.symbol, out.bars, at_cursor, replay)
@@ -376,10 +379,17 @@ def post_news_seen(body: NewsSeenIn, service: Service, seen: Seen) -> NewsSeenOu
     """Record that the News tab showed ``symbol``'s headlines up to ``time``: a later look keeps
     the newest (New since you looked, DT8)."""
     symbol = service.resolve(body.symbol).symbol
+    try:
+        return _keep_newest(seen, symbol, body.time)
+    except RevisionConflictError:  # raced another post: read the newer one and try once more
+        return _keep_newest(seen, symbol, body.time)
+
+
+def _keep_newest(seen: DocumentStore, symbol: str, time: int) -> NewsSeenOut:
     found = _looked(seen, symbol)
-    time = body.time if found is None else max(body.time, found[1])
-    seen.put(symbol, 0 if found is None else found[0], {"time": time})
-    return NewsSeenOut(symbol=symbol, time=time)
+    newest = time if found is None else max(time, found[1])
+    seen.put(symbol, 0 if found is None else found[0], {"time": newest})
+    return NewsSeenOut(symbol=symbol, time=newest)
 
 
 class EarningsOut(BaseModel):

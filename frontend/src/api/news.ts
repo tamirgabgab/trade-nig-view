@@ -1,14 +1,20 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 
 import { useSettingsStore } from '../store/settingsStore.ts';
-import { apiGet, fieldsOf, isRecord, type Schemas } from './client.ts';
+import { apiGet, apiPost, fieldsOf, isRecord, type Schemas } from './client.ts';
 import { keepsPrevious } from './replayPlaceholder.ts';
 
 /**
  * News (E9, ADR 0080): `GET /api/news`, the chart symbol's headlines by bar and its unusual bars
  * for the chart's marks; `GET /api/news/study`, the excess return over SPY around the unusual
  * days. Counts only: a headline carries no sentiment.
+ *
+ * DT8 (ADR 0128) adds each headline's tags by keyword and trading day, each day's move from
+ * yesterday's close, and the newest headline the News tab showed (`POST /api/news/seen`).
  */
+
+export type NewsTag = NonNullable<Schemas['NewsHeadlineOut']['tags']>[number];
+export type NewsMove = Schemas['NewsMoveOut'];
 
 export interface NewsHeadline {
   id: number;
@@ -18,6 +24,9 @@ export interface NewsHeadline {
   source: string;
   /** '' unless http(s): an outside source's link is never a script. */
   url: string;
+  tags: NewsTag[];
+  /** The NYSE trading day it belongs to ('YYYY-MM-DD'): the next session after a close. */
+  day: string | null;
 }
 
 export interface NewsBar {
@@ -44,6 +53,10 @@ export interface News {
   since: string | null;
   bars: NewsBar[];
   unusual: NewsMark[];
+  /** Each headline's day's move from yesterday's close, by day. */
+  moves: Record<string, NewsMove>;
+  /** The newest headline the News tab showed (UTC s); null: never looked. */
+  seen: number | null;
 }
 
 /** Whether a symbol can have news: a US stock or ETF, as the backend's Alpaca rule. */
@@ -72,9 +85,20 @@ function parseBar(item: Record<string, unknown>): NewsBar {
         headline: String(g('headline')),
         source: String(g('source')),
         url: web(g('url')),
+        tags: Array.isArray(g('tags')) ? (g('tags') as NewsTag[]) : [],
+        day: typeof g('day') === 'string' ? (g('day') as string) : null,
       };
     }),
   };
+}
+
+const STATES: readonly NewsMove['state'][] = ['closed', 'live', 'not_open', 'no_price'];
+
+function parseMove(item: Record<string, unknown>): [string, NewsMove] {
+  const g = fieldsOf<NewsMove>(item);
+  const day = String(g('day'));
+  const state = STATES.find((x) => x === g('state')) ?? 'no_price';
+  return [day, { day, move: num(g('move')), state, age_s: num(g('age_s')) }];
 }
 
 export function parseNews(body: unknown): News {
@@ -91,7 +115,18 @@ export function parseNews(body: unknown): News {
       const [t, count] = [time(g('time')), num(g('count'))];
       return t === null || count === null ? [] : [{ time: t, count }];
     }),
+    moves: Object.fromEntries(records(f('moves')).map(parseMove)),
+    seen: num(f('seen')),
   };
+}
+
+/** Record that the News tab showed `symbol`'s headlines up to `time` (the newest is kept). */
+export function useMarkSeen() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { symbol: string; time: number }) => apiPost('/news/seen', body, (b) => b),
+    onSettled: () => client.invalidateQueries({ queryKey: ['news'] }),
+  });
 }
 
 export interface NewsQuery {
