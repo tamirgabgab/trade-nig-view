@@ -31,9 +31,8 @@ from app.api.agents import AgentNotFoundError, Desk, clock, get_desk
 from app.api.deps import LARGEST, get_bar_service, get_live_feed
 from app.backtest.sizing import var99
 from app.data.bar_service import BarService, LiveMinutes
-from app.data.live import live_priced
+from app.data.day_move import FreshPrice, fresh_price
 from app.errors import ChartLabError
-from app.models.bars import Interval
 from app.models.layouts import DocumentName
 from app.models.settings import CheckSettings, SizingSettings
 from app.models.symbols import SymbolInfo
@@ -42,8 +41,6 @@ from app.storage.documents import DocumentStore
 router = APIRouter(tags=["trade-plan"])
 
 Side = Literal["long", "short"]
-#: Intervals a fresh price falls back to when no live minute is in (the newest bar's close).
-FALLBACK = (Interval.MIN1, Interval.MIN5, Interval.H1, Interval.D1)
 #: Today's entries kept: older ones are dropped as the list is read.
 KEEP_DAYS = 7
 
@@ -97,13 +94,6 @@ class SizeRequest(BaseModel):
     model: bool = Field(default=False, description="A model's ticket: no Kelly or ladder row")
     sizing: SizingSettings = Field(default_factory=SizingSettings)
     check: CheckSettings = Field(default_factory=CheckSettings)
-
-
-class FreshPrice(BaseModel):
-    price: float | None
-    age_s: float | None = Field(description="Seconds since it traded (an upper bound)")
-    source: Literal["live", "bar"] | None = Field(description="IEX's live minute, or a bar")
-    fresh: bool = Field(description="Under the maximum age")
 
 
 class LimitRow(BaseModel):
@@ -181,29 +171,6 @@ class SizeResponse(BaseModel):
 
 def _side(entry: float, target: float) -> int:
     return 1 if target > entry else -1
-
-
-def fresh_price(
-    service: BarService, live: LiveMinutes | None, info: SymbolInfo, now: float, max_min: float
-) -> FreshPrice:
-    """IEX's newest live minute, else the newest bar's close of the cached series; its age is
-    from its bar's open, an upper bound on how long ago it traded."""
-    found: tuple[float, float, Literal["live", "bar"]] | None = None
-    if live is not None and live_priced(info):
-        minutes = live.minutes(info.symbol)
-        if minutes:
-            found = minutes[-1].close, now - minutes[-1].time, "live"
-    for base in FALLBACK if found is None else ():  # the newest bar of any cached series
-        cached = service.cached(info, base, tail=1)
-        if cached is not None and len(cached.frame):
-            age = now - float(cached.frame.time[-1])
-            if found is None or age < found[1]:
-                found = float(cached.frame.close[-1]), age, "bar"
-    if found is None:
-        return FreshPrice(price=None, age_s=None, source=None, fresh=False)
-    price, age, source = found
-    age = max(age, 0.0)
-    return FreshPrice(price=price, age_s=age, source=source, fresh=age <= max_min * 60)
 
 
 def _account(
