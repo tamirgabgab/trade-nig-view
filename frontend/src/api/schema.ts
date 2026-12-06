@@ -859,6 +859,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/scan/orb": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Scan Orb
+         * @description Each symbol's ORB state today (module docstring): matched a rule, not advice.
+         */
+        post: operations["scan_orb_api_scan_orb_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/trade-plan/size": {
         parameters: {
             query?: never;
@@ -2637,6 +2657,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/alerts/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Alert My Plan
+         * @description A plan's stop, target and flat-by time as three alerts dated to its day: all or none.
+         */
+        post: operations["alert_my_plan_api_alerts_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alerts/expired": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Expired Alerts
+         * @description Delete every dated alert whose day has passed.
+         */
+        delete: operations["delete_expired_alerts_api_alerts_expired_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/alerts/log": {
         parameters: {
             query?: never;
@@ -3525,14 +3585,25 @@ export interface components {
              * @default once
              * @enum {string}
              */
-            trigger: "once" | "every";
+            trigger: "once" | "every" | "rearm";
             /**
              * Active
              * @default true
              */
             active: boolean;
             /** Rule */
-            rule: components["schemas"]["PriceRule"] | components["schemas"]["IndicatorRule"];
+            rule: components["schemas"]["PriceRule"] | components["schemas"]["IndicatorRule"] | components["schemas"]["TimeRule"] | components["schemas"]["BellRule"] | components["schemas"]["MoveRule"] | components["schemas"]["OrbRule"];
+            /**
+             * Date
+             * @description Watched on this exchange date only
+             */
+            date?: string | null;
+            /**
+             * Rearm Pct
+             * @description rearm: how far back across the level, in %
+             * @default 0.2
+             */
+            rearm_pct: number;
             /** Id */
             id: string;
             /** Created At */
@@ -3555,6 +3626,33 @@ export interface components {
              * @description Indicator: the last closed bar checked (UTC epoch seconds)
              */
             checked?: number | null;
+            /**
+             * Armed At
+             * @description When it was armed last (null: when it was created)
+             */
+            armed_at?: number | null;
+            /**
+             * Day
+             * @description Time, bell, % move, ORB: the exchange date it last rang or was done
+             */
+            day?: string | null;
+            /**
+             * Disarmed
+             * @description rearm: fired, waiting for the price back
+             * @default false
+             */
+            disarmed: boolean;
+            /**
+             * Expired
+             * @description Dated: its day has passed
+             * @default false
+             */
+            expired: boolean;
+            /**
+             * Note
+             * @description Why it is silent today, if it is
+             */
+            note?: string | null;
         };
         /** AlertIn */
         AlertIn: {
@@ -3570,14 +3668,52 @@ export interface components {
              * @default once
              * @enum {string}
              */
-            trigger: "once" | "every";
+            trigger: "once" | "every" | "rearm";
             /**
              * Active
              * @default true
              */
             active: boolean;
             /** Rule */
-            rule: components["schemas"]["PriceRule"] | components["schemas"]["IndicatorRule"];
+            rule: components["schemas"]["PriceRule"] | components["schemas"]["IndicatorRule"] | components["schemas"]["TimeRule"] | components["schemas"]["BellRule"] | components["schemas"]["MoveRule"] | components["schemas"]["OrbRule"];
+            /**
+             * Date
+             * @description Watched on this exchange date only
+             */
+            date?: string | null;
+            /**
+             * Rearm Pct
+             * @description rearm: how far back across the level, in %
+             * @default 0.2
+             */
+            rearm_pct: number;
+        };
+        /**
+         * AlertSettings
+         * @description The alerts of the plan and the clock (DT7, ADR 0127): what a new alert starts with (an
+         *     alert keeps the values it was made with).
+         */
+        AlertSettings: {
+            /**
+             * Rearm Pct
+             * @default 0.2
+             */
+            rearm_pct: number;
+            /**
+             * Move Pct
+             * @default 3
+             */
+            move_pct: number;
+            /**
+             * Flat By Lead Min
+             * @default 5
+             */
+            flat_by_lead_min: number;
+            /**
+             * Bell After Min
+             * @default 0
+             */
+            bell_after_min: number;
         };
         /** Alerts */
         Alerts: {
@@ -3597,6 +3733,11 @@ export interface components {
              * @default 0
              */
             seq: number;
+            /**
+             * Polled
+             * @description Alerts' symbols past the stream's 30: their price is read every 15 s
+             */
+            polled?: string[];
         };
         /** Allocation */
         Allocation: {
@@ -4302,6 +4443,20 @@ export interface components {
             provisional_from: number | null;
             /** Bars */
             bars: components["schemas"]["Bar"][];
+        };
+        /** BellRule */
+        BellRule: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "bell";
+            /**
+             * After Min
+             * @description Minutes after the open
+             * @default 0
+             */
+            after_min: number;
         };
         /** BettermentIn */
         BettermentIn: {
@@ -5204,6 +5359,8 @@ export interface components {
             exits?: components["schemas"]["ExitSettings"];
             sizing?: components["schemas"]["SizingSettings"];
             check?: components["schemas"]["CheckSettings"];
+            scan?: components["schemas"]["ScanSettings"];
+            alerts?: components["schemas"]["AlertSettings"];
         };
         /** DecisionsOut */
         DecisionsOut: {
@@ -5296,6 +5453,11 @@ export interface components {
             scale_mode: "normal" | "log" | "percent";
             /** Indicators */
             indicators?: components["schemas"]["LayoutIndicator"][];
+        };
+        /** Deleted */
+        Deleted: {
+            /** Deleted */
+            deleted: number;
         };
         /** DepositIn */
         DepositIn: {
@@ -7405,9 +7567,9 @@ export interface components {
             time: number;
             /**
              * Price
-             * @description The price that crossed, or the bar's close
+             * @description The price that crossed, or the bar's close (null: a time)
              */
-            price: number;
+            price?: number | null;
             /**
              * Bar
              * @description Indicator: the bar, as /api/bars gives times
@@ -7419,6 +7581,17 @@ export interface components {
              * @default 0
              */
             earlier: number;
+            /**
+             * Due
+             * @description Time, bell: the instant it was due
+             */
+            due?: number | null;
+            /**
+             * Late
+             * @description It rang after the app was closed at its time
+             * @default false
+             */
+            late: boolean;
         };
         /** FlowRequest */
         FlowRequest: {
@@ -9205,6 +9378,13 @@ export interface components {
             /** Markdown */
             markdown: string;
         };
+        /** LeftOut */
+        LeftOut: {
+            /** Symbol */
+            symbol: string;
+            /** Reason */
+            reason: string;
+        };
         /** Level */
         Level: {
             /**
@@ -10140,6 +10320,25 @@ export interface components {
             /** Up */
             up: number | null;
         };
+        /** MoveRule */
+        MoveRule: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "move";
+            /**
+             * Pct
+             * @description The move from yesterday's close, in %
+             */
+            pct: number;
+            /**
+             * Direction
+             * @default either
+             * @enum {string}
+             */
+            direction: "up" | "down" | "either";
+        };
         /**
          * MyDefaults
          * @description The user's own defaults, one entry a form; None = the app's default (nothing saved).
@@ -10622,6 +10821,33 @@ export interface components {
             sharpe: number | null;
             /** Sortino */
             sortino: number | null;
+        };
+        /** OrbRule */
+        OrbRule: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "orb";
+            /**
+             * Minutes
+             * @default 15
+             */
+            minutes: number;
+            /**
+             * Side
+             * @default long
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /** Volume X */
+            volume_x?: number | null;
+            /**
+             * Window End
+             * @description DT5's entry window's end
+             * @default 15:30
+             */
+            window_end: string;
         };
         /** Order */
         Order: {
@@ -11260,6 +11486,71 @@ export interface components {
              */
             limit?: number | null;
         };
+        /** PlanAlerts */
+        PlanAlerts: {
+            /** Alerts */
+            alerts: components["schemas"]["Alert"][];
+            /**
+             * Day
+             * @description The exchange date the three are watched on
+             */
+            day: string;
+            /**
+             * Notes
+             * @description What is already true (silent today)
+             */
+            notes: string[];
+        };
+        /**
+         * PlanAlertsIn
+         * @description Alert my plan (DT7): the drawing's stop and target and its flat-by time.
+         */
+        PlanAlertsIn: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /** Stop */
+            stop: number;
+            /** Target */
+            target: number;
+            /**
+             * Entry Time
+             * @description The drawing's entry point (UTC s): the plan's day
+             */
+            entry_time: number;
+            /**
+             * Flat By
+             * @default close
+             * @enum {string}
+             */
+            flat_by: "close" | "time";
+            /**
+             * Flat By Time
+             * @default 15:55
+             */
+            flat_by_time: string;
+            /**
+             * Lead Min
+             * @description The flat-by alert rings so early
+             * @default 5
+             */
+            lead_min: number;
+            /**
+             * Stop Text
+             * @description The stop as the screen shows it
+             * @default
+             */
+            stop_text: string;
+            /**
+             * Target Text
+             * @default
+             */
+            target_text: string;
+        };
         /** PlanSummary */
         PlanSummary: {
             /**
@@ -11743,6 +12034,12 @@ export interface components {
              * @description Why the file cannot be used (import or SPEC error)
              */
             error: string | null;
+            /**
+             * Builtin
+             * @description A built-in rule (DT6, app/setups): read only, not in strategies/
+             * @default false
+             */
+            builtin: boolean;
         };
         /** PythonParam */
         PythonParam: {
@@ -13339,6 +13636,172 @@ export interface components {
             result: components["schemas"]["ResearchResult"];
             /** Explanation */
             explanation?: string | null;
+        };
+        /** ScanRequest */
+        ScanRequest: {
+            /**
+             * Symbols
+             * @description The open watchlist (ignored with scan.universe)
+             */
+            symbols?: string[];
+            scan?: components["schemas"]["ScanSettings"];
+            /** @description Its entry window: a state expires at its end */
+            check?: components["schemas"]["CheckSettings"];
+        };
+        /** ScanResponse */
+        ScanResponse: {
+            /**
+             * As Of
+             * @description When the scan ran (UTC s)
+             */
+            as_of: number;
+            /**
+             * Session Open
+             * @description The session scanned (UTC s)
+             */
+            session_open: number;
+            /**
+             * Window End
+             * @description Its entry window's end: no trigger counts after it
+             */
+            window_end: number;
+            /**
+             * Rows
+             * @description Most traded first
+             */
+            rows: components["schemas"]["ScanRow"][];
+            /**
+             * Left Out
+             * @description Not a US stock or ETF, or under the liquidity
+             */
+            left_out: components["schemas"]["LeftOut"][];
+            /**
+             * Candidates
+             * @description Rows past stage 1 (closes)
+             */
+            candidates: number;
+            /**
+             * No Data
+             * @description Rows whose bars could not be read: the scan is partial
+             */
+            no_data: number;
+            /**
+             * Survivorship
+             * @default Today's listed symbols only: stocks delisted or bankrupt since are missing from the universe, so a setup looks better on it than it was.
+             */
+            survivorship: string;
+        };
+        /** ScanRow */
+        ScanRow: {
+            /** Symbol */
+            symbol: string;
+            /** Display */
+            display: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "not_open" | "forming" | "waiting" | "triggered" | "expired" | "no_data";
+            /**
+             * Candidate
+             * @description Stage 1: a close after the range at or beyond its closes
+             */
+            candidate: boolean;
+            /**
+             * Level
+             * @description The range's high (long) or low (short)
+             */
+            level: number | null;
+            /**
+             * Last
+             * @description The last closed 5m bar's close
+             */
+            last: number | null;
+            /**
+             * Last Time
+             * @description That bar's open (UTC s)
+             */
+            last_time: number | null;
+            /**
+             * Age S
+             * @description Seconds since that bar closed
+             */
+            age_s: number | null;
+            /**
+             * Distance Pct
+             * @description The move from the last close to the level
+             */
+            distance_pct: number | null;
+            /**
+             * Trigger Time
+             * @description The trigger bar's open (UTC s)
+             */
+            trigger_time: number | null;
+            /**
+             * Trigger Price
+             * @description The trigger bar's close
+             */
+            trigger_price: number | null;
+            /**
+             * Volume Low
+             * @description Closed beyond the range, but its volume fell short
+             */
+            volume_low: boolean;
+            /** Relative Volume */
+            relative_volume: number | null;
+            /**
+             * Dollar Volume
+             * @description Today's, to the last closed bar
+             */
+            dollar_volume: number | null;
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * ScanSettings
+         * @description The ORB scan (DT6, ADR 0127): the range, the volume check, the side, the ranking and the
+         *     symbols scanned.
+         */
+        ScanSettings: {
+            /**
+             * Minutes
+             * @default 15
+             */
+            minutes: number;
+            /** Volume X */
+            volume_x?: number | null;
+            /**
+             * Side
+             * @default long
+             * @enum {string}
+             */
+            side: "long" | "short" | "both";
+            /**
+             * Rank
+             * @default relative_volume
+             * @enum {string}
+             */
+            rank: "relative_volume" | "dollar_volume";
+            /**
+             * Rank Days
+             * @default 20
+             */
+            rank_days: number;
+            /**
+             * Min Dollar Volume
+             * @default 5000000
+             */
+            min_dollar_volume: number | null;
+            /**
+             * Universe
+             * @default false
+             */
+            universe: boolean;
         };
         /**
          * Scenario
@@ -16479,6 +16942,25 @@ export interface components {
              * @description The money lost at the stop; null: no stop
              */
             risk: number | null;
+        };
+        /** TimeRule */
+        TimeRule: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "time";
+            /**
+             * At
+             * @description On the exchange's clock (a coin's: UTC), HH:MM
+             */
+            at: string;
+            /**
+             * Before Close
+             * @description On an early close, keep the time's distance to the close
+             * @default false
+             */
+            before_close: boolean;
         };
         /** TrackIn */
         TrackIn: {
@@ -19750,6 +20232,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SetupHistoryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    scan_orb_api_scan_orb_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanResponse"];
                 };
             };
             /** @description Validation Error */
@@ -23075,6 +23590,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    alert_my_plan_api_alerts_plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanAlertsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanAlerts"];
+                };
+            };
+            /** @description Over the 100 alerts, or no sessions (problem+json) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_expired_alerts_api_alerts_expired_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Deleted"];
                 };
             };
         };

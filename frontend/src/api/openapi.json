@@ -2827,6 +2827,48 @@
         }
       }
     },
+    "/api/scan/orb": {
+      "post": {
+        "tags": [
+          "scan"
+        ],
+        "summary": "Scan Orb",
+        "description": "Each symbol's ORB state today (module docstring): matched a rule, not advice.",
+        "operationId": "scan_orb_api_scan_orb_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/trade-plan/size": {
       "post": {
         "tags": [
@@ -7527,6 +7569,63 @@
         }
       }
     },
+    "/api/alerts/plan": {
+      "post": {
+        "tags": [
+          "alerts"
+        ],
+        "summary": "Alert My Plan",
+        "description": "A plan's stop, target and flat-by time as three alerts dated to its day: all or none.",
+        "operationId": "alert_my_plan_api_alerts_plan_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanAlertsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanAlerts"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Over the 100 alerts, or no sessions (problem+json)"
+          }
+        }
+      }
+    },
+    "/api/alerts/expired": {
+      "delete": {
+        "tags": [
+          "alerts"
+        ],
+        "summary": "Delete Expired Alerts",
+        "description": "Delete every dated alert whose day has passed.",
+        "operationId": "delete_expired_alerts_api_alerts_expired_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/alerts/log": {
       "delete": {
         "tags": [
@@ -9794,7 +9893,8 @@
             "type": "string",
             "enum": [
               "once",
-              "every"
+              "every",
+              "rearm"
             ],
             "title": "Trigger",
             "default": "once"
@@ -9811,16 +9911,53 @@
               },
               {
                 "$ref": "#/components/schemas/IndicatorRule"
+              },
+              {
+                "$ref": "#/components/schemas/TimeRule"
+              },
+              {
+                "$ref": "#/components/schemas/BellRule"
+              },
+              {
+                "$ref": "#/components/schemas/MoveRule"
+              },
+              {
+                "$ref": "#/components/schemas/OrbRule"
               }
             ],
             "title": "Rule",
             "discriminator": {
               "propertyName": "kind",
               "mapping": {
+                "bell": "#/components/schemas/BellRule",
                 "indicator": "#/components/schemas/IndicatorRule",
-                "price": "#/components/schemas/PriceRule"
+                "move": "#/components/schemas/MoveRule",
+                "orb": "#/components/schemas/OrbRule",
+                "price": "#/components/schemas/PriceRule",
+                "time": "#/components/schemas/TimeRule"
               }
             }
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date",
+            "description": "Watched on this exchange date only"
+          },
+          "rearm_pct": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Rearm Pct",
+            "description": "rearm: how far back across the level, in %",
+            "default": 0.2
           },
           "id": {
             "type": "string",
@@ -9874,6 +10011,54 @@
             ],
             "title": "Checked",
             "description": "Indicator: the last closed bar checked (UTC epoch seconds)"
+          },
+          "armed_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Armed At",
+            "description": "When it was armed last (null: when it was created)"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day",
+            "description": "Time, bell, % move, ORB: the exchange date it last rang or was done"
+          },
+          "disarmed": {
+            "type": "boolean",
+            "title": "Disarmed",
+            "description": "rearm: fired, waiting for the price back",
+            "default": false
+          },
+          "expired": {
+            "type": "boolean",
+            "title": "Expired",
+            "description": "Dated: its day has passed",
+            "default": false
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Why it is silent today, if it is"
           }
         },
         "additionalProperties": false,
@@ -9906,7 +10091,8 @@
             "type": "string",
             "enum": [
               "once",
-              "every"
+              "every",
+              "rearm"
             ],
             "title": "Trigger",
             "default": "once"
@@ -9923,16 +10109,53 @@
               },
               {
                 "$ref": "#/components/schemas/IndicatorRule"
+              },
+              {
+                "$ref": "#/components/schemas/TimeRule"
+              },
+              {
+                "$ref": "#/components/schemas/BellRule"
+              },
+              {
+                "$ref": "#/components/schemas/MoveRule"
+              },
+              {
+                "$ref": "#/components/schemas/OrbRule"
               }
             ],
             "title": "Rule",
             "discriminator": {
               "propertyName": "kind",
               "mapping": {
+                "bell": "#/components/schemas/BellRule",
                 "indicator": "#/components/schemas/IndicatorRule",
-                "price": "#/components/schemas/PriceRule"
+                "move": "#/components/schemas/MoveRule",
+                "orb": "#/components/schemas/OrbRule",
+                "price": "#/components/schemas/PriceRule",
+                "time": "#/components/schemas/TimeRule"
               }
             }
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date",
+            "description": "Watched on this exchange date only"
+          },
+          "rearm_pct": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Rearm Pct",
+            "description": "rearm: how far back across the level, in %",
+            "default": 0.2
           }
         },
         "additionalProperties": false,
@@ -9943,6 +10166,42 @@
           "rule"
         ],
         "title": "AlertIn"
+      },
+      "AlertSettings": {
+        "properties": {
+          "rearm_pct": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Rearm Pct",
+            "default": 0.2
+          },
+          "move_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Move Pct",
+            "default": 3.0
+          },
+          "flat_by_lead_min": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 0.0,
+            "title": "Flat By Lead Min",
+            "default": 5
+          },
+          "bell_after_min": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 0.0,
+            "title": "Bell After Min",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AlertSettings",
+        "description": "The alerts of the plan and the clock (DT7, ADR 0127): what a new alert starts with (an\nalert keeps the values it was made with)."
       },
       "Alerts": {
         "properties": {
@@ -9967,6 +10226,14 @@
             "title": "Seq",
             "description": "The newest firing's seq (0: none yet)",
             "default": 0
+          },
+          "polled": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Polled",
+            "description": "Alerts' symbols past the stream's 30: their price is read every 15 s"
           }
         },
         "type": "object",
@@ -11577,6 +11844,29 @@
           "bars"
         ],
         "title": "BarsResponse"
+      },
+      "BellRule": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "bell",
+            "title": "Kind"
+          },
+          "after_min": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 0.0,
+            "title": "After Min",
+            "description": "Minutes after the open",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "BellRule"
       },
       "BettermentIn": {
         "properties": {
@@ -13652,6 +13942,12 @@
           },
           "check": {
             "$ref": "#/components/schemas/CheckSettings"
+          },
+          "scan": {
+            "$ref": "#/components/schemas/ScanSettings"
+          },
+          "alerts": {
+            "$ref": "#/components/schemas/AlertSettings"
           }
         },
         "additionalProperties": false,
@@ -13836,6 +14132,19 @@
         ],
         "title": "DefaultChart",
         "description": "\"Save as default chart\" (DEF4, ADR 0125): what a new chart opens with.\n\nThe indicators keep their full values (as a saved layout does); the frontend drops quietly an\nindicator or a param the registry no longer has, or a value out of its limits."
+      },
+      "Deleted": {
+        "properties": {
+          "deleted": {
+            "type": "integer",
+            "title": "Deleted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "deleted"
+        ],
+        "title": "Deleted"
       },
       "DepositIn": {
         "properties": {
@@ -18253,9 +18562,16 @@
             "description": "When it fired (UTC epoch seconds)"
           },
           "price": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Price",
-            "description": "The price that crossed, or the bar's close"
+            "description": "The price that crossed, or the bar's close (null: a time)"
           },
           "bar": {
             "anyOf": [
@@ -18277,6 +18593,24 @@
             "title": "Earlier",
             "description": "Indicator: bars before it that met the condition while unchecked",
             "default": 0
+          },
+          "due": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due",
+            "description": "Time, bell: the instant it was due"
+          },
+          "late": {
+            "type": "boolean",
+            "title": "Late",
+            "description": "It rang after the app was closed at its time",
+            "default": false
           }
         },
         "type": "object",
@@ -18285,8 +18619,7 @@
           "alert_id",
           "symbol",
           "title",
-          "time",
-          "price"
+          "time"
         ],
         "title": "Fired"
       },
@@ -22130,6 +22463,24 @@
         ],
         "title": "LearnPage"
       },
+      "LeftOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "reason"
+        ],
+        "title": "LeftOut"
+      },
       "Level": {
         "properties": {
           "kind": {
@@ -24325,6 +24676,39 @@
         "title": "MoveOut",
         "description": "One input moved by ``step`` each way: the change of x's end value minus y's."
       },
+      "MoveRule": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "move",
+            "title": "Kind"
+          },
+          "pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Pct",
+            "description": "The move from yesterday's close, in %"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down",
+              "either"
+            ],
+            "title": "Direction",
+            "default": "either"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "pct"
+        ],
+        "title": "MoveRule"
+      },
       "MyDefaults": {
         "properties": {
           "risk": {
@@ -25472,6 +25856,57 @@
           "sortino"
         ],
         "title": "OptionRisk"
+      },
+      "OrbRule": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "orb",
+            "title": "Kind"
+          },
+          "minutes": {
+            "type": "integer",
+            "maximum": 390.0,
+            "minimum": 5.0,
+            "title": "Minutes",
+            "default": 15
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side",
+            "default": "long"
+          },
+          "volume_x": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume X"
+          },
+          "window_end": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "title": "Window End",
+            "description": "DT5's entry window's end",
+            "default": "15:30"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "OrbRule"
       },
       "Order": {
         "properties": {
@@ -26845,6 +27280,117 @@
         ],
         "title": "PendingOut"
       },
+      "PlanAlerts": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/Alert"
+            },
+            "type": "array",
+            "title": "Alerts"
+          },
+          "day": {
+            "type": "string",
+            "title": "Day",
+            "description": "The exchange date the three are watched on"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes",
+            "description": "What is already true (silent today)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "alerts",
+          "day",
+          "notes"
+        ],
+        "title": "PlanAlerts"
+      },
+      "PlanAlertsIn": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side"
+          },
+          "stop": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Stop"
+          },
+          "target": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Target"
+          },
+          "entry_time": {
+            "type": "number",
+            "title": "Entry Time",
+            "description": "The drawing's entry point (UTC s): the plan's day"
+          },
+          "flat_by": {
+            "type": "string",
+            "enum": [
+              "close",
+              "time"
+            ],
+            "title": "Flat By",
+            "default": "close"
+          },
+          "flat_by_time": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "title": "Flat By Time",
+            "default": "15:55"
+          },
+          "lead_min": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 0.0,
+            "title": "Lead Min",
+            "description": "The flat-by alert rings so early",
+            "default": 5
+          },
+          "stop_text": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Stop Text",
+            "description": "The stop as the screen shows it",
+            "default": ""
+          },
+          "target_text": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Target Text",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "symbol",
+          "side",
+          "stop",
+          "target",
+          "entry_time"
+        ],
+        "title": "PlanAlertsIn",
+        "description": "Alert my plan (DT7): the drawing's stop and target and its flat-by time."
+      },
       "PlanSummary": {
         "properties": {
           "paths": {
@@ -27868,6 +28414,12 @@
             ],
             "title": "Error",
             "description": "Why the file cannot be used (import or SPEC error)"
+          },
+          "builtin": {
+            "type": "boolean",
+            "title": "Builtin",
+            "description": "A built-in rule (DT6, app/setups): read only, not in strategies/",
+            "default": false
           }
         },
         "type": "object",
@@ -31558,6 +32110,343 @@
           "result"
         ],
         "title": "SavedResearch"
+      },
+      "ScanRequest": {
+        "properties": {
+          "symbols": {
+            "items": {
+              "type": "string",
+              "maxLength": 20,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Symbols",
+            "description": "The open watchlist (ignored with scan.universe)"
+          },
+          "scan": {
+            "$ref": "#/components/schemas/ScanSettings"
+          },
+          "check": {
+            "$ref": "#/components/schemas/CheckSettings",
+            "description": "Its entry window: a state expires at its end"
+          }
+        },
+        "type": "object",
+        "title": "ScanRequest"
+      },
+      "ScanResponse": {
+        "properties": {
+          "as_of": {
+            "type": "number",
+            "title": "As Of",
+            "description": "When the scan ran (UTC s)"
+          },
+          "session_open": {
+            "type": "integer",
+            "title": "Session Open",
+            "description": "The session scanned (UTC s)"
+          },
+          "window_end": {
+            "type": "integer",
+            "title": "Window End",
+            "description": "Its entry window's end: no trigger counts after it"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ScanRow"
+            },
+            "type": "array",
+            "title": "Rows",
+            "description": "Most traded first"
+          },
+          "left_out": {
+            "items": {
+              "$ref": "#/components/schemas/LeftOut"
+            },
+            "type": "array",
+            "title": "Left Out",
+            "description": "Not a US stock or ETF, or under the liquidity"
+          },
+          "candidates": {
+            "type": "integer",
+            "title": "Candidates",
+            "description": "Rows past stage 1 (closes)"
+          },
+          "no_data": {
+            "type": "integer",
+            "title": "No Data",
+            "description": "Rows whose bars could not be read: the scan is partial"
+          },
+          "survivorship": {
+            "type": "string",
+            "title": "Survivorship",
+            "default": "Today's listed symbols only: stocks delisted or bankrupt since are missing from the universe, so a setup looks better on it than it was."
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "session_open",
+          "window_end",
+          "rows",
+          "left_out",
+          "candidates",
+          "no_data"
+        ],
+        "title": "ScanResponse"
+      },
+      "ScanRow": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "display": {
+            "type": "string",
+            "title": "Display"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "not_open",
+              "forming",
+              "waiting",
+              "triggered",
+              "expired",
+              "no_data"
+            ],
+            "title": "State"
+          },
+          "candidate": {
+            "type": "boolean",
+            "title": "Candidate",
+            "description": "Stage 1: a close after the range at or beyond its closes"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level",
+            "description": "The range's high (long) or low (short)"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last",
+            "description": "The last closed 5m bar's close"
+          },
+          "last_time": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Time",
+            "description": "That bar's open (UTC s)"
+          },
+          "age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age S",
+            "description": "Seconds since that bar closed"
+          },
+          "distance_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Pct",
+            "description": "The move from the last close to the level"
+          },
+          "trigger_time": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger Time",
+            "description": "The trigger bar's open (UTC s)"
+          },
+          "trigger_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger Price",
+            "description": "The trigger bar's close"
+          },
+          "volume_low": {
+            "type": "boolean",
+            "title": "Volume Low",
+            "description": "Closed beyond the range, but its volume fell short"
+          },
+          "relative_volume": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relative Volume"
+          },
+          "dollar_volume": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dollar Volume",
+            "description": "Today's, to the last closed bar"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "display",
+          "side",
+          "state",
+          "candidate",
+          "level",
+          "last",
+          "last_time",
+          "age_s",
+          "distance_pct",
+          "trigger_time",
+          "trigger_price",
+          "volume_low",
+          "relative_volume",
+          "dollar_volume"
+        ],
+        "title": "ScanRow"
+      },
+      "ScanSettings": {
+        "properties": {
+          "minutes": {
+            "type": "integer",
+            "maximum": 390.0,
+            "minimum": 5.0,
+            "title": "Minutes",
+            "default": 15
+          },
+          "volume_x": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume X"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short",
+              "both"
+            ],
+            "title": "Side",
+            "default": "long"
+          },
+          "rank": {
+            "type": "string",
+            "enum": [
+              "relative_volume",
+              "dollar_volume"
+            ],
+            "title": "Rank",
+            "default": "relative_volume"
+          },
+          "rank_days": {
+            "type": "integer",
+            "maximum": 250.0,
+            "minimum": 2.0,
+            "title": "Rank Days",
+            "default": 20
+          },
+          "min_dollar_volume": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Dollar Volume",
+            "default": 5000000.0
+          },
+          "universe": {
+            "type": "boolean",
+            "title": "Universe",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ScanSettings",
+        "description": "The ORB scan (DT6, ADR 0127): the range, the volume check, the side, the ranking and the\nsymbols scanned."
       },
       "Scenario": {
         "type": "string",
@@ -38588,6 +39477,34 @@
           "risk"
         ],
         "title": "TicketSize"
+      },
+      "TimeRule": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "time",
+            "title": "Kind"
+          },
+          "at": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "title": "At",
+            "description": "On the exchange's clock (a coin's: UTC), HH:MM"
+          },
+          "before_close": {
+            "type": "boolean",
+            "title": "Before Close",
+            "description": "On an early close, keep the time's distance to the close",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "at"
+        ],
+        "title": "TimeRule"
       },
       "TrackIn": {
         "properties": {
