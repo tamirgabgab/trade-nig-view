@@ -1,4 +1,4 @@
-"""DEF4 (ADR 0124): the default chart never changes a value an indicator computes.
+"""DEF4 (ADR 0125): the default chart never changes a value an indicator computes.
 
 An indicator kept in ``chart.default_chart`` goes through ``AppSettings`` (JSON in ``app.db``)
 and comes back with the same params, in type and value, so the same params give the same arrays.

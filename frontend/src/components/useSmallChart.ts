@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState } from 'react';
 
+import { SMALL_CHART } from '../store/chartDefaults.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 
 /** Under either size a chart is small (UX11): a one-line legend and no watermark; Settings ›
@@ -7,7 +8,7 @@ import { useSettingsStore } from '../store/settingsStore.ts';
 export function isSmallChart(
   width: number,
   height: number,
-  under: { width: number; height: number } | null = { width: 600, height: 420 },
+  under: { width: number; height: number } | null = SMALL_CHART,
 ): boolean {
   return under !== null && (width < under.width || height < under.height);
 }

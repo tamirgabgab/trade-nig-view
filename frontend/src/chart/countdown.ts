@@ -1,5 +1,5 @@
 /**
- * The countdown to the last bar's close (DEF4, ADR 0124): a second label under the last price's
+ * The countdown to the last bar's close (DEF4, ADR 0125): a second label under the last price's
  * on the price axis, from 1m to 1D, only while the bar is open (none in a closed market; crypto
  * never closes). A series primitive's axis view: drawn by the chart, no DOM on the canvas.
  */

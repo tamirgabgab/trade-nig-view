@@ -1,5 +1,5 @@
 /**
- * Session breaks (DEF4, ADR 0124): a thin dashed line before each day's first bar, one series
+ * Session breaks (DEF4, ADR 0125): a thin dashed line before each day's first bar, one series
  * primitive under the bars. The day is the exchange's (UTC for crypto), so the line sits before
  * the pre-market's first bar when ETH is on.
  */

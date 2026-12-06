@@ -6,7 +6,7 @@ import { useSettingsStore } from '../store/settingsStore.ts';
 
 /**
  * The default chart against the registry once it is read, and again when the default chart
- * changes (DEF4, ADR 0124): an indicator, param or style the registry no longer has, or a value
+ * changes (DEF4, ADR 0125): an indicator, param or style the registry no longer has, or a value
  * out of its limits, is dropped quietly (the user's answer) and the clean one saved.
  */
 export function useDefaultChartCheck(): void {

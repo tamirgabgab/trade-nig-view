@@ -41,10 +41,10 @@ export function resetDefaultChart(): void {
 }
 
 /** The two actions as menu items (Reset only while there is a default chart). */
-export function defaultChartItems(divider = true) {
+export function defaultChartItems() {
   const saved = useSettingsStore.getState().chart.defaultChart !== null;
   return [
-    { label: 'Save as default chart', divider, onSelect: saveDefaultChart },
+    { label: 'Save as default chart', divider: true, onSelect: saveDefaultChart },
     ...(saved ? [{ label: 'Reset default chart', onSelect: resetDefaultChart }] : []),
   ];
 }

@@ -20,7 +20,7 @@ import {
 } from './indicatorStore.ts';
 
 /**
- * Settings › Chart (DEF4, ADR 0124): how every chart looks (at once on every chart, as the
+ * Settings › Chart (DEF4, ADR 0125): how every chart looks (at once on every chart, as the
  * candle colours) and what a new chart opens with (ETH, ADJ and the default chart). Every
  * default is today's look.
  */
@@ -62,6 +62,9 @@ export interface ChartDefaults {
   defaultChart: DefaultChart | null;
 }
 
+/** Under either size a chart of a grid is small (UX11). */
+export const SMALL_CHART = { width: 600, height: 420 };
+
 export const CHART_DEFAULTS: ChartDefaults = {
   grid: 'both',
   crosshair: 'free',
@@ -73,14 +76,14 @@ export const CHART_DEFAULTS: ChartDefaults = {
   extended: false,
   adjusted: true,
   split: { columns: 500, rows: 500 },
-  smallChart: { width: 600, height: 420 },
+  smallChart: SMALL_CHART,
   defaultChart: null,
 };
 
 const whole = (v: unknown, [lo, hi]: readonly [number, number], fallback: number): number =>
   typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi ? v : fallback;
 
-export function sanitizeDefaultChart(value: unknown): DefaultChart | null {
+function sanitizeDefaultChart(value: unknown): DefaultChart | null {
   if (!isRecord(value) || !isInterval(value['interval'])) return null;
   return {
     interval: value['interval'],
@@ -116,8 +119,8 @@ export function sanitizeChartDefaults(value: unknown): ChartDefaults {
         ? null
         : isRecord(small)
           ? {
-              width: whole(small['width'], SMALL_WIDTH, 600),
-              height: whole(small['height'], SMALL_HEIGHT, 420),
+              width: whole(small['width'], SMALL_WIDTH, SMALL_CHART.width),
+              height: whole(small['height'], SMALL_HEIGHT, SMALL_CHART.height),
             }
           : d.smallChart,
     defaultChart: sanitizeDefaultChart(r['defaultChart']),
@@ -254,7 +257,7 @@ export function checkedAgainst(dc: DefaultChart, registry: readonly IndicatorInf
 }
 
 /** The default chart's indicators with new uids after `taken` (unique across the charts). */
-export function freshInstances(
+function freshInstances(
   dc: DefaultChart,
   taken: readonly IndicatorInstance[],
 ): IndicatorInstance[] {

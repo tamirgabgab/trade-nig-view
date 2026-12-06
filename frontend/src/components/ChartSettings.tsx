@@ -30,11 +30,12 @@ const names = <T extends string>(list: readonly { id: T; label: string }[]) =>
 /**
  * Settings › Chart: how every chart looks (the candle colours, the last-price line, the volume,
  * and DEF4's grid, crosshair, legend values, view, session breaks and countdown), the grid of
- * charts, and what a new chart opens with (ETH, ADJ and the default chart, ADR 0124).
+ * charts, and what a new chart opens with (ETH, ADJ and the default chart, ADR 0125).
  */
 export function ChartSettings() {
   const settings = useSettingsStore();
   const chart = settings.chart;
+  const small = chart.smallChart;
   const theme = readChartTheme();
   const edit = (change: Partial<ChartDefaults>) => {
     settings.set({ chart: { ...chart, ...change } });
@@ -219,30 +220,30 @@ export function ChartSettings() {
           />
           Small chart (a one-line legend, no watermark)
         </label>
-        {chart.smallChart !== null && (
+        {small !== null && (
           <>
             <NumberField
               label="Small chart under width (px)"
               kind="count"
-              value={chart.smallChart.width}
+              value={small.width}
               min={SMALL_WIDTH[0]}
               max={SMALL_WIDTH[1]}
               step={10}
               inline
               onCommit={(v) => {
-                edit({ smallChart: { height: 420, ...chart.smallChart, width: Math.round(v) } });
+                edit({ smallChart: { ...small, width: Math.round(v) } });
               }}
             />
             <NumberField
               label="Small chart under height (px)"
               kind="count"
-              value={chart.smallChart.height}
+              value={small.height}
               min={SMALL_HEIGHT[0]}
               max={SMALL_HEIGHT[1]}
               step={10}
               inline
               onCommit={(v) => {
-                edit({ smallChart: { width: 600, ...chart.smallChart, height: Math.round(v) } });
+                edit({ smallChart: { ...small, height: Math.round(v) } });
               }}
             />
           </>

@@ -150,7 +150,7 @@ class General(BaseModel):
 
 
 class DefaultChart(BaseModel):
-    """ "Save as default chart" (DEF4, ADR 0124): what a new chart opens with.
+    """ "Save as default chart" (DEF4, ADR 0125): what a new chart opens with.
 
     The indicators keep their full values (as a saved layout does); the frontend drops quietly an
     indicator or a param the registry no longer has, or a value out of its limits.
@@ -194,7 +194,7 @@ class SmallChart(BaseModel):
 
 class ChartPrefs(BaseModel):
     """What every chart shows (candle colours None = the theme's), at once on every chart; and
-    what a new chart opens with (DEF4, ADR 0124): ETH, ADJ and the default chart."""
+    what a new chart opens with (DEF4, ADR 0125): ETH, ADJ and the default chart."""
 
     model_config = ConfigDict(extra="forbid")
 

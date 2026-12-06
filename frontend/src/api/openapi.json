@@ -12111,7 +12111,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "ChartPrefs",
-        "description": "What every chart shows (candle colours None = the theme's), at once on every chart; and\nwhat a new chart opens with (DEF4, ADR 0124): ETH, ADJ and the default chart."
+        "description": "What every chart shows (candle colours None = the theme's), at once on every chart; and\nwhat a new chart opens with (DEF4, ADR 0125): ETH, ADJ and the default chart."
       },
       "ClaudeChoice": {
         "properties": {
@@ -13049,7 +13049,7 @@
           "scale_mode"
         ],
         "title": "DefaultChart",
-        "description": "\"Save as default chart\" (DEF4, ADR 0124): what a new chart opens with.\n\nThe indicators keep their full values (as a saved layout does); the frontend drops quietly an\nindicator or a param the registry no longer has, or a value out of its limits."
+        "description": "\"Save as default chart\" (DEF4, ADR 0125): what a new chart opens with.\n\nThe indicators keep their full values (as a saved layout does); the frontend drops quietly an\nindicator or a param the registry no longer has, or a value out of its limits."
       },
       "DepositIn": {
         "properties": {
