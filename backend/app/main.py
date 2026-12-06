@@ -354,6 +354,8 @@ def close_stores(app: FastAPI) -> None:
         "ideas",
         "trials",
         "day_entries",
+        "earnings",
+        "news_seen",
         "practice",
         "leaderboard",
         "agents",
