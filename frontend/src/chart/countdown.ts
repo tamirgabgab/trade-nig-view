@@ -28,20 +28,25 @@ function minutesOf(hhmm: string): number {
   return h * 60 + m;
 }
 
-/** Today's close of the symbol's regular session (UTC seconds), from its hours. */
-function closeToday(info: MarketInfo, now: number): number {
+/**
+ * The symbol's trading day (UTC midnight of its date, as a daily bar's time) and its close (UTC
+ * seconds): today's, or tomorrow's from a futures evening session's start.
+ */
+function tradingDay(info: MarketInfo, now: number): { day: number; close: number } {
   const local = now + zoneOffsetSeconds(now, info.timezone);
-  const midnight = Math.floor(local / DAY) * DAY;
-  const friday = new Date(local * 1000).getUTCDay() === 5;
+  let day = Math.floor(local / DAY) * DAY;
+  if (info.sessionStart !== null && local - day >= minutesOf(info.sessionStart) * 60) day += DAY;
+  const friday = new Date(day * 1000).getUTCDay() === 5;
   const hours = (friday ? info.fridayHours : null) ?? info.cashHours ?? null;
   const close = info.sessionStart !== null ? SESSION_CLOSE : (hours?.split('-')[1] ?? US_CLOSE);
-  const at = midnight + minutesOf(close) * 60;
-  return at - zoneOffsetSeconds(at, info.timezone);
+  const at = day + minutesOf(close) * 60;
+  return { day, close: at - zoneOffsetSeconds(at, info.timezone) };
 }
 
 /**
  * When the last bar closes (UTC seconds), or null when it is not counted: a weekly or monthly
- * bar, a closed market, or a bar already over. `lastStart` is the last bar's start (UTC seconds).
+ * bar, a closed market, a daily bar of another day, or a bar already over. `lastStart` is the
+ * last bar's start (UTC seconds; a daily bar's date at 00:00 UTC).
  */
 export function barCloseAt(
   lastStart: number,
@@ -52,14 +57,17 @@ export function barCloseAt(
   const unit = interval.slice(-1);
   if (unit === 'W' || unit === 'M' || !isMarketOpen(info, new Date(now * 1000))) return null;
   const length = intervalSeconds(interval);
-  const end =
+  const { day, close } =
     info.type === 'crypto'
-      ? unit === 'D'
-        ? (Math.floor(now / DAY) + 1) * DAY
-        : lastStart + length
-      : unit === 'D'
-        ? closeToday(info, now)
-        : Math.min(lastStart + length, closeToday(info, now));
+      ? { day: Math.floor(now / DAY) * DAY, close: (Math.floor(now / DAY) + 1) * DAY }
+      : tradingDay(info, now);
+  if (unit === 'D' && lastStart !== day) return null;
+  const end =
+    unit === 'D'
+      ? close
+      : info.type === 'crypto'
+        ? lastStart + length
+        : Math.min(lastStart + length, close);
   return end > now ? end : null;
 }
 

@@ -625,9 +625,12 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   const focus = useMemo<FocusRequest | null>(
     () =>
       rangeRequest !== null && rangeTarget?.covered === true
-        ? { range: logicalRangeFrom(times, rangeTarget.start), seq: rangeRequest.seq }
+        ? {
+            range: logicalRangeFrom(times, rangeTarget.start, look.rightMargin),
+            seq: rangeRequest.seq,
+          }
         : null,
-    [rangeRequest, rangeTarget, times],
+    [rangeRequest, rangeTarget, times, look.rightMargin],
   );
 
   // Indicators are computed over exactly the loaded bars. While another data set loads, the

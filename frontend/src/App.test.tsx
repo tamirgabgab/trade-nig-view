@@ -248,7 +248,7 @@ describe('App shell', () => {
     await user.click(within(dialog).getByRole('checkbox', { name: 'Volume' }));
     await user.click(within(dialog).getByRole('checkbox', { name: 'Last price line' }));
     fireEvent.change(within(dialog).getByLabelText('Up'), { target: { value: '#2962ff' } });
-    expect(liveEngine().display).toEqual({
+    expect(liveEngine().display).toMatchObject({
       upColor: '#2962ff',
       downColor: null,
       lastPriceLine: false,

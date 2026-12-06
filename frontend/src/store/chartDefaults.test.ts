@@ -187,6 +187,8 @@ describe('chart defaults (DEF4)', () => {
     expect(charts[0]).toEqual(open);
     const uids = charts.flatMap((c) => c?.instances.map((i) => i.uid) ?? []);
     expect(new Set(uids).size).toBe(uids.length);
+    // The active chart's next indicator is past the new charts' uids too.
+    expect(uids).not.toContain(useIndicatorStore.getState().add('rsi', {}));
     for (const c of charts.slice(1)) {
       expect(c?.chart).toMatchObject({
         symbol: 'MSFT',

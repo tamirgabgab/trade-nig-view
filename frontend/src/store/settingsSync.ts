@@ -197,6 +197,16 @@ let applying = false;
 /** Whether the change being made comes from app.db (not the user): startPlace applies only it. */
 export const fromServerNow = (): boolean => applying;
 let timer: ReturnType<typeof setTimeout> | null = null;
+/** Settled once app.db's document is read (a change made before it would win over the server's). */
+let loaded: Promise<void>;
+let markLoaded: () => void = () => undefined;
+const resetLoaded = () => {
+  loaded = new Promise((resolve) => {
+    markLoaded = resolve;
+  });
+};
+resetLoaded();
+export const whenSettingsLoaded = (): Promise<void> => loaded;
 let queue: Promise<void> = Promise.resolve();
 
 function fromServer(doc: AppSettings): void {
@@ -259,6 +269,7 @@ async function load(started: AppSettings): Promise<void> {
   const local = currentDocument();
   const changed = changedPaths(started, local);
   if (got.revision > 0) fromServer(overlay(got.settings, local, changed));
+  markLoaded();
   if (
     changed.length > 0 ||
     (got.revision === 0 && OLD_KEYS.some((k) => localStorage.getItem(k) !== null))
@@ -370,4 +381,5 @@ export function resetSettingsSync(): void {
   if (timer !== null) clearTimeout(timer);
   timer = null;
   queue = Promise.resolve();
+  resetLoaded();
 }

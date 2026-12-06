@@ -201,6 +201,11 @@ export function setGrid(grid: Grid): void {
       .concat(useIndicatorStore.getState().instances);
     charts[i] = newChart(defaults, active, state.sync.interval, taken);
   }
+  // The active chart's next indicator gets a uid past the new charts' (unique across the charts).
+  const uids = charts.flatMap((c) => c?.instances ?? []).map((i) => uidSeq(i.uid));
+  withoutRecording(() => {
+    useIndicatorStore.setState((s) => ({ seq: Math.max(s.seq, ...uids) }));
+  });
   useWorkspaceStore.setState({ grid, charts });
   if (state.active >= shown) activateChart(0);
 }

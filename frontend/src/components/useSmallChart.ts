@@ -19,14 +19,14 @@ export function isSmallChart(
  */
 export function useSmallChart() {
   const [element, setElement] = useState<HTMLElement | null>(null);
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const [small, setSmall] = useState(false);
   const under = useSettingsStore((s) => s.chart.smallChart);
   // Before the first paint too: a grid's new chart never shows its full legend for a frame.
   useLayoutEffect(() => {
     if (element === null || typeof ResizeObserver === 'undefined') return;
     const measure = () => {
       const { width, height } = element.getBoundingClientRect();
-      if (width > 0 && height > 0) setSize({ width, height });
+      if (width > 0 && height > 0) setSmall(isSmallChart(width, height, under));
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -34,6 +34,6 @@ export function useSmallChart() {
     return () => {
       observer.disconnect();
     };
-  }, [element]);
-  return [setElement, size !== null && isSmallChart(size.width, size.height, under)] as const;
+  }, [element, under]);
+  return [setElement, small] as const;
 }

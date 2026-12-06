@@ -14,12 +14,14 @@ const COIN = { ...US, type: 'crypto', timezone: 'UTC' };
 /** Wednesday 2026-12-02 14:00 New York (19:00 UTC), the market open. */
 const WED_2PM = Date.UTC(2026, 11, 2, 19, 0, 0) / 1000;
 const CLOSE = Date.UTC(2026, 11, 2, 21, 0, 0) / 1000;
+/** The daily bar of that Wednesday. */
+const WED = Date.UTC(2026, 11, 2) / 1000;
 
 describe('the countdown (DEF4)', () => {
   it('counts to the bar’s end, the session’s close at most', () => {
     expect(barCloseAt(WED_2PM - 120, '5m', US, WED_2PM)).toBe(WED_2PM + 180);
     expect(barCloseAt(WED_2PM - 1800, '4h', US, WED_2PM)).toBe(CLOSE);
-    expect(barCloseAt(0, '1D', US, WED_2PM)).toBe(CLOSE);
+    expect(barCloseAt(WED, '1D', US, WED_2PM)).toBe(CLOSE);
   });
 
   it('none in a closed market, on a bar that is over, or on 1W and 1M', () => {
@@ -28,12 +30,23 @@ describe('the countdown (DEF4)', () => {
     expect(barCloseAt(WED_2PM - 600, '5m', US, WED_2PM)).toBeNull();
     expect(barCloseAt(0, '1W', US, WED_2PM)).toBeNull();
     expect(barCloseAt(0, '1M', COIN, WED_2PM)).toBeNull();
+    // Yesterday's daily bar before today's first trade: not counted.
+    expect(barCloseAt(WED - 86_400, '1D', US, WED_2PM)).toBeNull();
+    expect(barCloseAt(WED - 86_400, '1D', COIN, WED_2PM)).toBeNull();
+  });
+
+  it('a futures evening session counts to the next day’s 17:00', () => {
+    const ES = { ...US, type: 'future', sessionStart: '18:00', cashHours: null };
+    const evening = WED_2PM + 5.5 * 3600; // 19:30 New York
+    expect(barCloseAt(evening - 60, '5m', ES, evening)).toBe(evening + 240);
+    const thu5pm = Date.UTC(2026, 11, 3, 22, 0, 0) / 1000;
+    expect(barCloseAt(WED + 86_400, '1D', ES, evening)).toBe(thu5pm);
   });
 
   it('crypto never closes: its day ends at 00:00 UTC', () => {
     const night = WED_2PM + 6 * 3600;
     expect(barCloseAt(night - 60, '5m', COIN, night)).toBe(night + 240);
-    expect(barCloseAt(0, '1D', COIN, WED_2PM)).toBe(Date.UTC(2026, 11, 3) / 1000);
+    expect(barCloseAt(WED, '1D', COIN, WED_2PM)).toBe(Date.UTC(2026, 11, 3) / 1000);
   });
 
   it('writes mm:ss, and h:mm:ss from an hour', () => {
