@@ -15946,8 +15946,8 @@ export interface components {
         StatusOut: {
             /** Providers */
             providers: components["schemas"]["ProviderOut"][];
-            /** Restart */
-            restart: boolean;
+            /** Started Providers */
+            started_providers: string[];
             /** Offline */
             offline: boolean;
             /** Offline Forced */

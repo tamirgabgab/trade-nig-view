@@ -85,10 +85,9 @@ def test_a_key_not_in_env_is_not_set(client: TestClient) -> None:
 
 
 def test_a_new_provider_order_waits_for_a_restart(client: TestClient) -> None:
-    assert client.get("/api/settings/status").json()["restart"] is False
     assert save(client, market_data={"providers": ["alpaca", "yahoo"]}).status_code == 200
     status = client.get("/api/settings/status").json()
-    assert status["restart"] is True
+    assert status["started_providers"] == ["yahoo", "tiingo"]  # until a restart
     assert status["defaults"]["providers"] == ["yahoo", "tiingo"]  # .env's default chain
 
 

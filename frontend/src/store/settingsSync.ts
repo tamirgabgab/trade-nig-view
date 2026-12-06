@@ -89,6 +89,8 @@ export function documentOf(s: Prefs, theme: Theme, mine: MyDefaults): AppSetting
       scan: s.scan,
       alerts: s.alerts,
     },
+    market_data: s.marketData,
+    storage: s.storage,
     my_defaults: { risk: mine.risk, setup_history: mine.setup_history, exits: mine.exits },
   };
 }
@@ -159,6 +161,8 @@ export function setDocument(doc: AppSettings): void {
       check: sanitizeCheck(doc.day_trading.check),
       scan: sanitizeScan(doc.day_trading.scan),
       alerts: sanitizeAlertKnobs(doc.day_trading.alerts),
+      marketData: doc.market_data,
+      storage: doc.storage,
     }),
   );
   useThemeStore.setState(sanitizeTheme({ theme: a.theme }));
@@ -345,6 +349,42 @@ export function importSettings(file: unknown): Promise<void> {
   if (timer !== null) clearTimeout(timer);
   timer = null;
   const run = queue.then(() => importNow(file));
+  queue = run.catch(() => undefined);
+  return run;
+}
+
+/**
+ * Settings › Storage's second backup folder (DEF5, ADR 0128): the backend checks it against the
+ * disk, so it is saved at once and alone, on top of the server's document. A refused folder (the
+ * 422 says why) never reaches the stores, so it cannot hold up the other settings' saves.
+ */
+export function saveBackupDir(dir: string | null): Promise<void> {
+  const run = queue.then(async () => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (revision === null || synced === null) {
+        const got = await fetchSettings();
+        revision = got.revision;
+        synced = got.settings;
+      }
+      const doc = { ...synced, storage: { ...synced.storage, backup_dir: dir } };
+      try {
+        const saved = await saveSettings(revision, doc);
+        revision = saved.revision;
+        synced = saved.settings;
+        const store = useSettingsStore.getState();
+        applying = true;
+        try {
+          store.set({ storage: { ...store.storage, backup_dir: dir } });
+        } finally {
+          applying = false;
+        }
+        return;
+      } catch (error) {
+        if (!(error instanceof ApiError && error.status === 409)) throw error;
+        revision = null; // read again, then the folder on top of it
+      }
+    }
+  });
   queue = run.catch(() => undefined);
   return run;
 }

@@ -1,7 +1,7 @@
 """Settings > Market data and Storage's read-only facts and actions (DEF5, ADR 0128).
 
 ``GET /api/settings/status``: each provider and whether its key is set (never the key), the chain
-that runs now and whether a restart is pending, the values ``.env`` gives where the document has
+that runs now and the one the app started with, the values ``.env`` gives where the document has
 none, the files' sizes and the dollar rate now. ``POST /api/bars-cache/clear`` and ``/undo``:
 Clear the bars cache (what can be downloaded again) and put it back.
 """
@@ -71,8 +71,9 @@ class RateOut(BaseModel):
 
 class StatusOut(BaseModel):
     providers: list[ProviderOut]
-    #: The document's providers or Offline differ from the ones the app started with.
-    restart: bool
+    #: The provider order and Offline the app started with: a document that differs waits for a
+    #: restart (the screen compares at once).
+    started_providers: list[str]
     offline: bool
     #: ``OFFLINE=1`` in the environment: Offline is on whatever Settings says.
     offline_forced: bool
@@ -141,8 +142,7 @@ def settings_status(
             )
             for pid, command in KEYS.items()
         ],
-        restart=(live.providers(), live.offline())
-        != (list(started.data_providers), started.offline),
+        started_providers=list(started.data_providers),
         offline=started.offline,
         offline_forced=env.offline,
         defaults=DefaultsOut(

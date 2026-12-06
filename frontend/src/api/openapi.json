@@ -36958,9 +36958,12 @@
             "type": "array",
             "title": "Providers"
           },
-          "restart": {
-            "type": "boolean",
-            "title": "Restart"
+          "started_providers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Started Providers"
           },
           "offline": {
             "type": "boolean",
@@ -36994,7 +36997,7 @@
         "type": "object",
         "required": [
           "providers",
-          "restart",
+          "started_providers",
           "offline",
           "offline_forced",
           "defaults",

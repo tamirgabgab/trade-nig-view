@@ -21,6 +21,14 @@ import {
   type NumberSettings,
 } from '../components/formatNumber.ts';
 import { GENERAL_DEFAULTS, sanitizeGeneral, type GeneralSettings } from './generalSettings.ts';
+import {
+  MARKET_DATA_DEFAULTS,
+  STORAGE_DEFAULTS,
+  sanitizeMarketData,
+  sanitizeStorage,
+  type MarketData,
+  type Storage,
+} from './dataSettings.ts';
 import { CHART_DEFAULTS, sanitizeChartDefaults, type ChartDefaults } from './chartDefaults.ts';
 import { KNOB_DEFAULTS, sanitizeKnobs } from '../components/setupHistoryView.ts';
 import {
@@ -161,6 +169,10 @@ interface Persisted extends InterfaceLook {
   scan: ScanKnobs;
   /** Settings › Day trading (DT7): what a new alert of the plan and the clock starts with. */
   alerts: AlertKnobs;
+  /** Settings › Market data (DEF5): providers, refresh times, backfill depth, the dollar. */
+  marketData: MarketData;
+  /** Settings › Storage (DEF5): the backups and the limits. */
+  storage: Storage;
 }
 
 export interface SettingsState extends Persisted {
@@ -203,6 +215,8 @@ const DEFAULTS: Persisted = {
   check: CHECK_DEFAULTS,
   scan: SCAN_DEFAULTS,
   alerts: ALERT_DEFAULTS,
+  marketData: MARKET_DATA_DEFAULTS,
+  storage: STORAGE_DEFAULTS,
 };
 
 const inRange = (v: unknown, lo: number, hi: number) =>
@@ -257,6 +271,8 @@ export function sanitizePersisted(persisted: unknown): Persisted {
     check: sanitizeCheck(r['check']),
     scan: sanitizeScan(r['scan']),
     alerts: sanitizeAlertKnobs(r['alerts']),
+    marketData: sanitizeMarketData(r['marketData']),
+    storage: sanitizeStorage(r['storage']),
   };
 }
 
