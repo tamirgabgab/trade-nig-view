@@ -279,6 +279,12 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
   await history.getByRole('region', { name: 'Headline' }).waitFor({ timeout: 60_000 });
   await history.locator('summary', { hasText: 'Details' }).click();
   await collect('Trade plan History, after a Run');
+  // Size & check (DT4, DT5), with a row in its list.
+  await page.getByRole('tab', { name: 'Size & check' }).click();
+  const size = page.getByRole('tabpanel', { name: 'Size & check' });
+  await size.getByRole('table', { name: 'Sizing limits' }).waitFor({ timeout: 30_000 });
+  await size.getByRole('button', { name: 'Add the drawing' }).click();
+  await collect('Trade plan Size & check');
   await page.getByRole('tab', { name: 'Plan' }).click();
   await undo(page);
   await undo(page);

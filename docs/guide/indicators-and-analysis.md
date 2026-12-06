@@ -417,7 +417,7 @@ What it does not tell you:
 
 ![The Trade plan's History tab after a Run](img/setup-history.png)
 
-The Trade plan tab has two tabs, **Plan** (above) and **History**. History asks whether a setup that fired in the
+The Trade plan tab has three tabs, **Plan** (above), **History** and **Size & check** (below). History asks whether a setup that fired in the
 past paid when traded to this drawing's target, stop and holding time, after costs, and whether it paid more than
 any bar at random. Nothing runs until **Run**.
 
@@ -452,6 +452,40 @@ What it does not tell you:
 - The symbols are today's: their past leaves out the companies that fell away (survivorship).
 - A strategy runs with its parameters' defaults; a short's borrow is not charged.
 - More in [Setup history](learn:setup-history).
+
+### Size and check
+
+![The Trade plan's Size & check tab: the pre-trade check above the limits](img/size-check.png)
+
+The third tab of the Trade plan, **Size & check**, sizes the drawing under your limits and checks it before an
+entry. Paper only: ChartLab sends no order anywhere.
+
+- **Account:** **Settings** (the account of [Day trading](learn:guide-settings#day-trading)) or one of your paper
+  accounts, read at its last run (its dollars, cash and positions), never changed.
+- **Enter now, at the market:** sizes at the newest price (IEX's live minute, else the newest cached bar) when it is
+  younger than the oldest price allowed, the worse of it and the drawing's entry for the side. Off, or during a
+  replay, the drawing's entry is a resting order and keeps its price.
+- **What it shows:**
+  - the size in one line, its loss at the stop ("a plan, not a guarantee") and the limit that binds; the last price
+    with where it came from and how old it is;
+  - **Pre-trade check:** **PASS** or **BLOCK**, then every reason (**Blocks** or **Warning**) with its **Fix**:
+    the stop's side, the max loss, reward to risk, today's risk and trades, the entry window, a second entry on the
+    same symbol and side, a stale price, Kelly, the evidence ladder, correlated positions. The other side of a
+    position held is an exit, only warned. Beside it, today's risk at the stops and what correlates with it;
+  - **Add to today's entries** (a ticket that passed only), then **Add it** or **Cancel**: add it once you took it,
+    so the check counts it in today's risk, trades and duplicates;
+  - the **limits** table: each limit's money and units, the binding one marked; the Kelly line from the History
+    tab's last Run of this drawing (none without one) and the share of firings that hit neither side;
+  - **Evidence:** thin, moderate or strong, with each criterion (firings, interval width, recent hit, PBO) against
+    the two levels; thin evidence risks a quarter of the max loss.
+- **Today's entries:** what you added, each with **Remove**.
+- **Check a list:** **Add the drawing** (then change each row's **Symbol**, **Entry**, **Stop**, **Target** and
+  **Weight**, or **Remove** it), a **Budget**, and **Check the list**: the budget is split by weight (the buffer off
+  the top, each slice at most the position cap, a slice under the minimum dropped) and each row sized at its slice
+  and checked in order, each passed one taken as filled.
+- On an agent's ticket, **Check against my limits** shows the same size and check for the model's order, on request
+  (no Kelly, no ladder); the ticket's own numbers do not change.
+- More in [Sizing a trade and the pre-trade check](learn:trade-sizing).
 
 ### Equity compare
 

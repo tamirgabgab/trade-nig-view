@@ -55,6 +55,7 @@ CONCEPT_PAGES: dict[str, str] = {
     "forecasting": "Forecasting OHLC",
     "trade-plan": "Trade plan",
     "setup-history": "Setup history",
+    "trade-sizing": "Sizing a trade and the pre-trade check",
     # The planner (Phase H, ADR 0025).
     "xirr": "Yearly return (XIRR)",
     "mortgage-tracks": "Mortgage tracks",

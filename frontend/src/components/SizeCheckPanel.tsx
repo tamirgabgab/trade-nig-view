@@ -154,7 +154,7 @@ export function SizeCheckPanel() {
       <p className={`${styles.note} ${styles.section}`}>
         Paper only: ChartLab sends no order. The size is a plan, not a guarantee: a stop can fill
         past its price on a gap, and the history behind Kelly and the ladder may not repeat (
-        <LearnLink target="position-sizing">how it is sized and checked</LearnLink>). Not investment
+        <LearnLink target="trade-sizing">how it is sized and checked</LearnLink>). Not investment
         advice.
       </p>
     </div>

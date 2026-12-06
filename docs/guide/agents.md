@@ -132,6 +132,11 @@ does not tell you.
   the capital buys no unit, or a number the size needs is not known yet (the volatility forecast for a size by
   volatility, the VaR when a VaR cap is on, the stop for a size by risk). A close or a hold has "No new size: the
   order keeps or closes what is held".
+
+  **Check against my limits** (an entry with a stop and a target): the same order sized under your limits of
+  [Day trading](learn:guide-settings#day-trading) and its pre-trade check, PASS or BLOCK with each reason and its
+  fix, as the Trade plan's [Size & check](learn:guide-indicators-and-analysis#size-and-check) (no Kelly and no
+  evidence ladder: a model's ticket). On request only; the ticket's own numbers do not change.
 - **Forecast:** the profile's forecast at the last closed bar ([Forecast probability](learn:forecast-probability)): its **Horizon** in bars
   (Position 5, Long-term 4, Swing 7, Day 12), the **Chance up** and the **Expected return**, a log return in percent.
   - **Expected value after costs:**

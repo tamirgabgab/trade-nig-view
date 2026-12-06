@@ -234,6 +234,24 @@ what it costs are set on the tab itself.
 - **Stop at least × the spread** (3): a stop closer to the entry than this many spreads at that time of day is
   refused.
 
+**Sizing** (the Trade plan's [Size & check](learn:guide-indicators-and-analysis#size-and-check)); a limit in % and
+in $ takes the stricter, and 0 turns a limit off:
+
+- **Account** ($10,000 at first) and **Cash** (0: all of it): what the tab sizes on with Settings as its account.
+- **Max loss a trade** (1 %), **Position cap** (25 %), **Largest order** ($25,000), **Cash buffer** (5 %).
+- **Least reward to risk** (1.5) and **Oldest price to size on** (15 minutes).
+- **Kelly share** (50 %): the share of Kelly at the low end of the hit rate's interval.
+- The evidence ladder: **Moderate** and **Strong** firings (30, 100), widest interval (30 %, 15 %) and highest PBO
+  (50 %, 20 %), **Recent firings to agree** (10), and each level's **share of the max loss** (25 %, 50 %, 100 %).
+  Moderate never asks more than strong.
+- **Correlation, daily returns** (60 days) and **Smallest slice of a list** (2 % and $500).
+
+**Pre-trade check:**
+
+- **Day's risk at the stops** (3 %, and $ off), **Trades a day** (5).
+- **Entries from** and **Entries until** (09:45 and 15:30, HH:MM on the exchange's clock; an early close moves the
+  end as much).
+
 ## My defaults
 
 A form's **Save as my default** keeps its current values as the ones it opens with; **Reset to app default**
