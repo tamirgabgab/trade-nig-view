@@ -1105,6 +1105,6 @@
     "Settings › My defaults › Risk tab › Side": "guide-settings#my-defaults",
     "Settings › My defaults › Risk tab › Confidence": "guide-settings#my-defaults",
     "Settings › My defaults › Risk tab › Delete my default: Risk tab": "guide-settings#my-defaults",
-    "Settings › Search results › (a match: name · section)": "guide-settings#search-reset-export-and-import"
+    "Settings › (the open section) › (a search match: name · section)": "guide-settings#search-reset-export-and-import"
   }
 }

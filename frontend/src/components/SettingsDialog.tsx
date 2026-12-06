@@ -24,21 +24,13 @@ import { usePresence } from './usePresence.ts';
 const SECTIONS = [
   ['appearance', 'Appearance'],
   ['chart', 'Chart'],
-  ['mine', 'My defaults'],
+  ['my-defaults', 'My defaults'],
   ['storage', 'Storage'],
   ['about', 'About'],
 ] as const;
 type Section = (typeof SECTIONS)[number][0];
 
-const ANCHORS: Record<Section, string> = {
-  appearance: 'appearance',
-  chart: 'chart',
-  mine: 'my-defaults',
-  storage: 'storage',
-  about: 'about',
-};
-
-/** What Search finds: each setting's name and its section (shortcut: a fixed list, kept by hand
+/** What Search finds: each setting's name and its section (its id is the guide's anchor) (shortcut: a fixed list, kept by hand
  *  with the sections; a later round may build it from the controls). */
 const INDEX: readonly (readonly [string, Section])[] = [
   ['Theme', 'appearance'],
@@ -54,7 +46,7 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Last price line', 'chart'],
   ['Volume', 'chart'],
   ['Quiet volume', 'chart'],
-  ['Risk tab defaults', 'mine'],
+  ['Risk tab defaults', 'my-defaults'],
   ['Backups', 'storage'],
   ['Back up now', 'storage'],
   ['Chart library attribution', 'about'],
@@ -113,7 +105,7 @@ export function SettingsDialog() {
       key={key}
       title="Settings"
       attrs={attrs}
-      guide={`guide-settings#${ANCHORS[section]}`}
+      guide={`guide-settings#${section}`}
       className={styles.dialog}
       onClose={() => {
         closeModal('settings');
@@ -145,36 +137,13 @@ export function SettingsDialog() {
           className={styles.sections}
           tabClassName={styles.section}
         />
-        {query.trim() === '' ? (
-          <div className={styles.body} {...tabPanel('settings', section)}>
-            {section === 'appearance' ? (
-              <AppearanceSettings />
-            ) : section === 'chart' ? (
-              <ChartSettings />
-            ) : section === 'mine' ? (
-              <MyDefaultsSettings />
-            ) : section === 'storage' ? (
-              <DataSettings />
-            ) : (
-              <AboutSettings />
-            )}
-            {(section === 'appearance' || section === 'chart') && (
-              <Button
-                className={styles.resetSection}
-                onClick={() => {
-                  reset([section], `${names[section] ?? ''} is back to the app’s defaults.`);
-                }}
-              >
-                Reset section
-              </Button>
-            )}
-          </div>
-        ) : (
-          <div className={styles.body} role="region" aria-label="Search results">
-            {found.length === 0 ? (
+        {/* The results take the open section's place, so the tab keeps its panel. */}
+        <div className={styles.body} {...tabPanel('settings', section)}>
+          {query.trim() !== '' ? (
+            found.length === 0 ? (
               <p className={styles.hint}>No setting matches “{query.trim()}”.</p>
             ) : (
-              <ul className={styles.results}>
+              <ul className={styles.results} aria-label="Search results">
                 {found.map(([name, at]) => (
                   <li key={name}>
                     <Button
@@ -189,9 +158,29 @@ export function SettingsDialog() {
                   </li>
                 ))}
               </ul>
-            )}
-          </div>
-        )}
+            )
+          ) : section === 'appearance' ? (
+            <AppearanceSettings />
+          ) : section === 'chart' ? (
+            <ChartSettings />
+          ) : section === 'my-defaults' ? (
+            <MyDefaultsSettings />
+          ) : section === 'storage' ? (
+            <DataSettings />
+          ) : (
+            <AboutSettings />
+          )}
+          {query.trim() === '' && (section === 'appearance' || section === 'chart') && (
+            <Button
+              className={styles.resetSection}
+              onClick={() => {
+                reset([section], `${names[section] ?? ''} is back to the app’s defaults.`);
+              }}
+            >
+              Reset section
+            </Button>
+          )}
+        </div>
       </div>
       <div className={styles.footer}>
         {importError !== null && (
