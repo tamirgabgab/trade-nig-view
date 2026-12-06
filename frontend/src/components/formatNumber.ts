@@ -131,6 +131,51 @@ export function setNumberSettings(next: NumberSettings): void {
   cache.clear();
 }
 
+/** Settings › Currency (DEF2, ADR 0121): how the shekel and the dollar are written, and where. */
+export const SHEKELS = ['₪', 'ILS', 'NIS'] as const;
+export const DOLLARS = ['$', 'USD'] as const;
+export const PLACES = ['before', 'after'] as const;
+export interface CurrencySettings {
+  shekel: (typeof SHEKELS)[number];
+  dollar: (typeof DOLLARS)[number];
+  /** Before the number (₪1,234.00, today's) or after it with a space (1,234.00 ₪). */
+  place: (typeof PLACES)[number];
+}
+export const CURRENCY_DEFAULTS: CurrencySettings = { shekel: '₪', dollar: '$', place: 'before' };
+
+/** Only well-formed currency settings survive (from storage or the server); else the default. */
+export function sanitizeCurrency(raw: unknown): CurrencySettings {
+  const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+  return {
+    shekel: oneOf(SHEKELS, r['shekel'], CURRENCY_DEFAULTS.shekel),
+    dollar: oneOf(DOLLARS, r['dollar'], CURRENCY_DEFAULTS.dollar),
+    place: oneOf(PLACES, r['place'], CURRENCY_DEFAULTS.place),
+  };
+}
+
+let currency: CurrencySettings = CURRENCY_DEFAULTS;
+export function setCurrencySettings(next: CurrencySettings): void {
+  currency = next;
+}
+
+/** A shekel's or dollar's sign as Settings › Currency writes it (a field's unit too); any other
+ *  unit as it is. */
+export function moneySign(given: string): string {
+  return (SHEKELS as readonly string[]).includes(given)
+    ? currency.shekel
+    : (DOLLARS as readonly string[]).includes(given)
+      ? currency.dollar
+      : given;
+}
+
+/** `body` with its currency sign, in the set sign and place (a code is spaced: ILS 1.00). */
+function money(body: string, given: string): string {
+  const sign = moneySign(given);
+  if (sign === '') return body;
+  if (currency.place === 'after') return `${body} ${sign}`;
+  return /^[A-Z]+$/i.test(sign) ? `${sign} ${body}` : `${sign}${body}`;
+}
+
 export interface FormatOptions {
   /** "+" on a positive value (a change, a return, a P&L). */
   signed?: boolean;
@@ -214,8 +259,8 @@ export function format(
   const digits = negative || plus ? text.slice(1) : text;
   const body = numbers.grouping === 'space' ? digits.replaceAll(',', THIN) : digits;
   const unit = kind === 'percent' || kind === 'fraction' ? '%' : kind === 'bps' ? ' bps' : '';
-  const currency = kind === 'money' ? (opts.currency ?? '') : '';
-  const written = `${currency}${body}${unit}`;
+  const written =
+    kind === 'money' ? money(`${body}${unit}`, opts.currency ?? '') : `${body}${unit}`;
   if (negative) return numbers.negative === 'parens' ? `(${written})` : `${MINUS}${written}`;
   return plus ? `+${written}` : written;
 }

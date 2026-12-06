@@ -753,5 +753,93 @@
       "decimals": 2
     },
     "text": "6,910"
+  },
+  {
+    "settings": {},
+    "currency": {
+      "shekel": "ILS"
+    },
+    "value": -1234,
+    "kind": "money",
+    "opts": {
+      "currency": "₪"
+    },
+    "text": "−ILS 1,234.00"
+  },
+  {
+    "settings": {},
+    "currency": {
+      "shekel": "NIS",
+      "place": "after"
+    },
+    "value": 1234,
+    "kind": "money",
+    "opts": {
+      "currency": "₪"
+    },
+    "text": "1,234.00 NIS"
+  },
+  {
+    "settings": {},
+    "currency": {
+      "dollar": "USD"
+    },
+    "value": 5,
+    "kind": "money",
+    "opts": {
+      "currency": "$",
+      "signed": true
+    },
+    "text": "+USD 5.00"
+  },
+  {
+    "settings": {},
+    "currency": {
+      "place": "after"
+    },
+    "value": -1234,
+    "kind": "money",
+    "opts": {
+      "currency": "₪"
+    },
+    "text": "−1,234.00 ₪"
+  },
+  {
+    "settings": {
+      "negative": "parens"
+    },
+    "currency": {
+      "place": "after"
+    },
+    "value": -1234,
+    "kind": "money",
+    "opts": {
+      "currency": "$"
+    },
+    "text": "(1,234.00 $)"
+  },
+  {
+    "settings": {},
+    "currency": {
+      "shekel": "ILS"
+    },
+    "value": 12,
+    "kind": "money",
+    "opts": {
+      "currency": "ILS"
+    },
+    "text": "ILS 12.00"
+  },
+  {
+    "settings": {},
+    "currency": {
+      "dollar": "USD"
+    },
+    "value": 12,
+    "kind": "money",
+    "opts": {
+      "currency": "€"
+    },
+    "text": "€12.00"
   }
 ]

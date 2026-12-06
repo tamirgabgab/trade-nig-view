@@ -12,7 +12,7 @@ from hypothesis import strategies as st
 from app import display
 from app.assistant.review import shown
 from app.display import fmt
-from app.models.settings import Numbers
+from app.models.settings import AppSettings, Currency, Numbers
 
 
 @pytest.mark.parametrize(
@@ -70,7 +70,12 @@ VECTORS = json.loads(
     "vector", VECTORS, ids=lambda v: f"{v['kind']}:{v['value']}:{v['settings']}"
 )
 def test_fmt_passes_the_shared_vectors(vector: dict[str, object]) -> None:
-    display.use_numbers(Numbers.model_validate(vector["settings"]))
+    display.use_settings(
+        AppSettings(
+            numbers=Numbers.model_validate(vector["settings"]),
+            currency=Currency.model_validate(vector.get("currency", {})),
+        )
+    )
     opts: dict[str, object] = vector["opts"]  # type: ignore[assignment]
     assert fmt(vector["value"], vector["kind"], **opts) == vector["text"]  # type: ignore[arg-type]
 
@@ -92,9 +97,8 @@ _MODES = {
 def test_every_rounding_mode_moves_the_value_its_way(value: float, mode: str, digits: int) -> None:
     """Property: the shown number is the decimal a person reads rounded by the mode: within one
     step of it, on the mode's side (ceil up, floor down, trunc toward zero, the halves nearest)."""
-    display.use_numbers(
-        Numbers.model_validate({"rounding": mode, "digits": {"number": digits}, "grouping": "none"})
-    )
+    numbers = {"rounding": mode, "digits": {"number": digits}, "grouping": "none"}
+    display.use_settings(AppSettings(numbers=Numbers.model_validate(numbers)))
     text = fmt(value, "number")
     shown = Decimal(text.replace(display.MINUS, "-"))
     exact = Decimal(repr(value))

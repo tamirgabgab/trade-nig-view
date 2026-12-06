@@ -91,6 +91,11 @@ test('the chart', async ({ page }) => {
   // Settings › Numbers with its preview (DEF1).
   await page.getByRole('tab', { name: 'Numbers' }).click();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-numbers'));
+  // Settings › Dates & time and Currency with their previews (DEF2).
+  await page.getByRole('tab', { name: 'Dates & time' }).click();
+  await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-dates'));
+  await page.getByRole('tab', { name: 'Currency' }).click();
+  await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-currency'));
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: /^Chart grid: / }).click();

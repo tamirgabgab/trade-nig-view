@@ -1,6 +1,7 @@
 /** Pure helpers for the date picker. Days are 'YYYY-MM-DD' strings, which sort as dates. */
 import type { Bar } from '../api/bars.ts';
 import { toZoneSeconds } from '../chart/timeZone.ts';
+import { dateSettings, MONTHS } from './dateSettings.ts';
 
 /**
  * Each day with bars, as the chart shows it (intraday bars in `zone`), and the index of its last
@@ -22,16 +23,44 @@ export function dayEnds(bars: readonly Bar[], zone: string): Map<string, number>
   return ends;
 }
 
-/** 'YYYY-MM-DD' → 'DD/MM/YYYY'. */
+/** 'YYYY-MM-DD' as Settings › Dates & time writes it: DD/MM/YYYY (ADR 0079, the default),
+ *  YYYY-MM-DD, MM/DD/YYYY or "20 Nov 2026" (DEF2). */
 export function formatDay(day: string): string {
-  const [year, month, date] = day.split('-');
-  return `${date ?? ''}/${month ?? ''}/${year ?? ''}`;
+  const [year = '', month = '', date = ''] = day.split('-');
+  switch (dateSettings().format) {
+    case 'iso':
+      return day;
+    case 'mdy':
+      return `${month}/${date}/${year}`;
+    case 'named':
+      return namedDay(day);
+    default:
+      return `${date}/${month}/${year}`;
+  }
 }
 
-/** Every 'YYYY-MM-DD' in `text` as 'DD/MM/YYYY' (the user's order everywhere, ADR 0079); the rest
- *  of the text, and text with no such date, as it is. */
+/** 'YYYY-MM-DD' as "20 Nov 2026". */
+export function namedDay(day: string): string {
+  const [year = '', month = '', date = ''] = day.split('-');
+  return `${String(Number(date))} ${MONTHS[Number(month) - 1] ?? ''} ${year}`;
+}
+
+/** How a typed day is written, for a field's placeholder and its error. */
+export function dayPattern(): string {
+  const f = dateSettings().format;
+  return f === 'iso'
+    ? 'YYYY-MM-DD'
+    : f === 'mdy'
+      ? 'MM/DD/YYYY'
+      : f === 'named'
+        ? 'D Mon YYYY'
+        : 'DD/MM/YYYY';
+}
+
+/** Every 'YYYY-MM-DD' in `text` as `formatDay` writes it; the rest of the text, and text with no
+ *  such date, as it is (the backend's text writes its dates ISO). */
 export function datesIn(text: string): string {
-  return text.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, '$3/$2/$1');
+  return text.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (day) => formatDay(day));
 }
 
 /** The day `count` calendar days after `day` (negative: before). */
@@ -45,9 +74,16 @@ export function addMonths(day: string, count: number): string {
   return new Date(Date.UTC(year, month - 1 + count, 1)).toISOString().slice(0, 10);
 }
 
-/** A month view, Sunday first: `null` for the blanks before the 1st, then each day. */
+/** The week's days from its first (Settings › Dates & time: Sunday or Monday). */
+export function weekdays(): string[] {
+  const days = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+  return dateSettings().weekStart === 'monday' ? [...days.slice(1), 'Su'] : days;
+}
+
+/** A month view from the week's first day: `null` for the blanks before the 1st, then each day. */
 export function monthCells(year: number, month: number): (string | null)[] {
-  const lead = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
+  const shift = dateSettings().weekStart === 'monday' ? 1 : 0;
+  const lead = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() - shift + 7) % 7;
   const count = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const prefix = `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-`;
   return [

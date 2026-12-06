@@ -8,11 +8,18 @@ import {
   type KeyboardEvent,
 } from 'react';
 
-import { addDays, addMonths, formatDay, monthCells, snapDay } from './calendar.ts';
+import {
+  addDays,
+  addMonths,
+  dayPattern,
+  formatDay,
+  monthCells,
+  snapDay,
+  weekdays,
+} from './calendar.ts';
 import styles from './DatePicker.module.css';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const POPUP_WIDTH = 248;
 const MARGIN = 8;
 
@@ -180,7 +187,7 @@ export function DatePicker({
         }}
       >
         <CalendarDays size={iconOnly ? 16 : 14} aria-hidden="true" />
-        {!iconOnly && (value === undefined ? 'DD/MM/YYYY' : formatDay(value))}
+        {!iconOnly && (value === undefined ? dayPattern() : formatDay(value))}
       </button>
       {active !== null && (
         <div
@@ -251,7 +258,7 @@ export function DatePicker({
             aria-label={`${MONTHS[month - 1] ?? ''} ${String(year)}`}
             onKeyDown={onGridKey}
           >
-            {WEEKDAYS.map((name) => (
+            {weekdays().map((name) => (
               <span key={name} className={styles.weekday} aria-hidden="true">
                 {name}
               </span>

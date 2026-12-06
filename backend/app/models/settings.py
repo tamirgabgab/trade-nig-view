@@ -8,14 +8,15 @@ a stored document missing them reads with their defaults.
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Literal, cast
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from app.models.drawings import HexColor
 
-#: The settings document's schema (``DocumentStore`` migration steps go with it).
-SCHEMA_VERSION = 1
+#: The settings document's schema (``DocumentStore`` migration steps go with it: v2, DEF2, moved
+#: the time zone from ``chart`` to ``dates``).
+SCHEMA_VERSION = 2
 
 Theme = Literal["dark", "light", "midnight", "graphite", "amber", "paper"]
 Accent = Literal["blue", "purple", "teal", "amber"]
@@ -68,12 +69,10 @@ class Appearance(BaseModel):
 
 
 class ChartPrefs(BaseModel):
-    """What every chart shows: its time zone, candle colours (None = the theme's), price line and
-    volume."""
+    """What every chart shows: candle colours (None = the theme's), price line and volume."""
 
     model_config = ConfigDict(extra="forbid")
 
-    time_zone: TimeZone = "Asia/Jerusalem"
     up_color: HexColor | None = None
     down_color: HexColor | None = None
     last_price_line: bool = True
@@ -128,6 +127,44 @@ class Numbers(BaseModel):
     color_gains: bool = True
 
 
+class Dates(BaseModel):
+    """How dates and times are written (DEF2, ADR 0121); display only, values stay ISO / UTC."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    #: DD/MM/YYYY, YYYY-MM-DD, MM/DD/YYYY or "20 Nov 2026"; a typed date is read the same way.
+    format: Literal["dmy", "iso", "mdy", "named"] = "dmy"
+    clock: Literal["24h", "12h"] = "24h"
+    week_start: Literal["sunday", "monday"] = "sunday"
+    #: Where seconds show: the bottom bar's clock only (today), also events' times, or nowhere.
+    seconds: Literal["clock", "everywhere", "none"] = "clock"
+    #: Events' times (alerts, news, saves): the date and time, or "3 min ago" up to a week.
+    relative: bool = False
+    #: The display time zone: the chart's axis, the clock and every time of day.
+    time_zone: TimeZone = "Asia/Jerusalem"
+
+
+class Currency(BaseModel):
+    """How an amount's currency is written (DEF2, ADR 0121)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    shekel: Literal["\u20aa", "ILS", "NIS"] = "\u20aa"
+    dollar: Literal["$", "USD"] = "$"
+    #: Before the number (₪1,234.00) or after it with a space (1,234.00 ₪).
+    place: Literal["before", "after"] = "before"
+
+
+def settings_v1_to_v2(document: dict[str, object]) -> dict[str, object]:
+    """DEF2: the time zone moved from ``chart`` to the new ``dates`` section."""
+    chart = document.get("chart")
+    if not isinstance(chart, dict) or "time_zone" not in chart:
+        return document
+    chart = cast("dict[str, object]", chart)
+    rest = {k: v for k, v in chart.items() if k != "time_zone"}
+    return {**document, "chart": rest, "dates": {"time_zone": chart["time_zone"]}}
+
+
 class RiskDefaults(BaseModel):
     """The Risk card's fields as the user saved them ("Save as my default")."""
 
@@ -154,6 +191,8 @@ class AppSettings(BaseModel):
     appearance: Appearance = Field(default_factory=Appearance)
     chart: ChartPrefs = Field(default_factory=ChartPrefs)
     numbers: Numbers = Field(default_factory=Numbers)
+    dates: Dates = Field(default_factory=Dates)
+    currency: Currency = Field(default_factory=Currency)
     my_defaults: MyDefaults = Field(default_factory=MyDefaults)
 
 

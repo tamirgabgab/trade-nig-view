@@ -38,7 +38,6 @@ export function documentOf(s: Prefs, theme: Theme, mine: MyDefaults): AppSetting
       image_blur: s.imageBlur,
     },
     chart: {
-      time_zone: s.timeZone,
       up_color: s.upColor,
       down_color: s.downColor,
       last_price_line: s.lastPriceLine,
@@ -46,6 +45,15 @@ export function documentOf(s: Prefs, theme: Theme, mine: MyDefaults): AppSetting
       quiet_volume: s.quietVolume,
     },
     numbers: { ...numbers, price_digits: priceDigits, color_gains: colorGains },
+    dates: {
+      format: s.dates.format,
+      clock: s.dates.clock,
+      week_start: s.dates.weekStart,
+      seconds: s.dates.seconds,
+      relative: s.dates.relative,
+      time_zone: s.timeZone,
+    },
+    currency: s.currency,
     my_defaults: { risk: mine.risk },
   };
 }
@@ -65,7 +73,7 @@ export function setDocument(doc: AppSettings): void {
   const n = doc.numbers;
   useSettingsStore.getState().set(
     sanitizePersisted({
-      timeZone: c.time_zone,
+      timeZone: doc.dates.time_zone,
       upColor: c.up_color,
       downColor: c.down_color,
       lastPriceLine: c.last_price_line,
@@ -84,6 +92,8 @@ export function setDocument(doc: AppSettings): void {
         priceDigits: n.price_digits,
         colorGains: n.color_gains,
       },
+      dates: { ...doc.dates, weekStart: doc.dates.week_start },
+      currency: doc.currency,
     }),
   );
   useThemeStore.setState(sanitizeTheme({ theme: a.theme }));
@@ -259,10 +269,22 @@ export function importSettings(file: unknown): Promise<void> {
   return run;
 }
 
+/** A file exported before DEF2 keeps its time zone in `chart`: it moves to `dates`, as the
+ *  backend's `settings_v1_to_v2` moves a saved document's. */
+function upgrade(doc: Record<string, unknown>): Record<string, unknown> {
+  const chart = doc['chart'];
+  if (typeof chart !== 'object' || chart === null || !('time_zone' in chart)) return doc;
+  const { time_zone, ...rest } = chart;
+  const dates = typeof doc['dates'] === 'object' && doc['dates'] !== null ? doc['dates'] : {};
+  return { ...doc, chart: rest, dates: { ...dates, time_zone } };
+}
+
 async function importNow(file: unknown): Promise<void> {
-  const doc = (
-    typeof file === 'object' && file !== null && 'settings' in file ? file.settings : file
-  ) as AppSettings;
+  const doc = upgrade(
+    (typeof file === 'object' && file !== null && 'settings' in file
+      ? file.settings
+      : file) as Record<string, unknown>,
+  ) as unknown as AppSettings;
   const current = revision ?? (await fetchSettings()).revision;
   let saved;
   try {

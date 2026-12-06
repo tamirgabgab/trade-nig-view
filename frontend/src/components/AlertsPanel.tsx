@@ -9,6 +9,7 @@ import { useUiStore } from '../store/uiStore.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { EmptyState } from './EmptyState.tsx';
 import panel from './ForecastPanel.module.css';
+import { EventTime } from './EventTime.tsx';
 import { formatBarTime } from './formatClock.ts';
 import { format, plural } from './formatNumber.ts';
 import tree from './ObjectTree.module.css';
@@ -47,8 +48,8 @@ export function AlertsPanel() {
   const status = (a: Alert) => {
     const state = a.active ? 'Active' : a.fired > 0 && a.trigger === 'once' ? 'Fired' : 'Paused';
     const how = a.trigger === 'once' ? 'only once' : 'every time';
-    const last = a.firedAt === null ? '' : `, last ${formatBarTime(Math.round(a.firedAt), zone)}`;
-    return `${state} · ${how}${a.fired > 0 ? ` · fired ${plural(a.fired, 'time')}${last}` : ''}`;
+    const fired = a.fired > 0 ? ` · fired ${plural(a.fired, 'time')}` : '';
+    return `${state} · ${how}${fired}`;
   };
   const data = alerts.data;
 
@@ -107,7 +108,14 @@ export function AlertsPanel() {
                   }}
                 >
                   <span>{a.title}</span>
-                  <span className={styles.meta}>{status(a)}</span>
+                  <span className={styles.meta}>
+                    {status(a)}
+                    {a.fired > 0 && a.firedAt !== null && (
+                      <>
+                        , last <EventTime time={Math.round(a.firedAt)} />
+                      </>
+                    )}
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -170,7 +178,7 @@ export function AlertsPanel() {
                   <span className={styles.text}>
                     <span>{f.title}</span>
                     <span className={styles.meta}>
-                      {formatBarTime(Math.round(f.time), zone)} ·{' '}
+                      <EventTime time={Math.round(f.time)} /> ·{' '}
                       {format(f.price, 'price', {
                         decimals: symbols?.find((s) => s.symbol === f.symbol)?.decimals ?? 2,
                       })}

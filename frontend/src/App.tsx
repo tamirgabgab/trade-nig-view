@@ -82,6 +82,9 @@ export function App() {
   // Settings › Numbers (DEF1): a change re-renders the app from here, so every number is
   // written again at once (`format` reads them); the chart reads its own (ChartArea).
   const colorGains = useSettingsStore((s) => s.numbers).colorGains;
+  // Settings › Dates & time and Currency (DEF2): the same, for every date, time and amount.
+  useSettingsStore((s) => s.dates);
+  useSettingsStore((s) => s.currency);
   const view = useUiStore((s) => s.view);
   // The pages visited so far: each stays mounted from its first visit (UX5).
   const [visited, setVisited] = useState<ReadonlySet<View>>(() => new Set([view]));

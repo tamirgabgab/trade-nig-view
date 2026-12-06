@@ -16,7 +16,7 @@ from pydantic_settings import NoDecode, SettingsConfigDict
 from app import display
 from app.config import Settings
 from app.main import create_app
-from app.models.settings import Numbers
+from app.models.settings import AppSettings
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
@@ -42,11 +42,11 @@ def _is_loopback(address: object) -> bool:
 
 
 @pytest.fixture(autouse=True)
-def _default_numbers() -> Iterator[None]:
-    """Each test starts and ends with the default Settings > Numbers (module state, DEF1)."""
-    display.use_numbers(Numbers())
+def _default_display() -> Iterator[None]:
+    """Each test starts and ends with the default settings of the backend's text (module state)."""
+    display.use_settings(AppSettings())
     yield
-    display.use_numbers(Numbers())
+    display.use_settings(AppSettings())
 
 
 @pytest.fixture(autouse=True)

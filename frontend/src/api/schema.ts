@@ -3524,6 +3524,8 @@ export interface components {
             appearance?: components["schemas"]["Appearance"];
             chart?: components["schemas"]["ChartPrefs"];
             numbers?: components["schemas"]["Numbers"];
+            dates?: components["schemas"]["Dates"];
+            currency?: components["schemas"]["Currency"];
             my_defaults?: components["schemas"]["MyDefaults"];
         };
         /**
@@ -4491,16 +4493,9 @@ export interface components {
         };
         /**
          * ChartPrefs
-         * @description What every chart shows: its time zone, candle colours (None = the theme's), price line and
-         *     volume.
+         * @description What every chart shows: candle colours (None = the theme's), price line and volume.
          */
         ChartPrefs: {
-            /**
-             * Time Zone
-             * @default Asia/Jerusalem
-             * @enum {string}
-             */
-            time_zone: "exchange" | "UTC" | "Asia/Jerusalem" | "America/New_York" | "America/Chicago" | "Europe/London" | "Europe/Berlin" | "Asia/Tokyo" | "Asia/Hong_Kong" | "Australia/Sydney";
             /** Up Color */
             up_color?: string | null;
             /** Down Color */
@@ -4764,6 +4759,30 @@ export interface components {
              */
             proposed?: number | null;
         };
+        /**
+         * Currency
+         * @description How an amount's currency is written (DEF2, ADR 0121).
+         */
+        Currency: {
+            /**
+             * Shekel
+             * @default ₪
+             * @enum {string}
+             */
+            shekel: "₪" | "ILS" | "NIS";
+            /**
+             * Dollar
+             * @default $
+             * @enum {string}
+             */
+            dollar: "$" | "USD";
+            /**
+             * Place
+             * @default before
+             * @enum {string}
+             */
+            place: "before" | "after";
+        };
         /** CurrentJob */
         CurrentJob: {
             /** Symbol */
@@ -4800,6 +4819,47 @@ export interface components {
             floor: number;
             /** Ceiling */
             ceiling: number;
+        };
+        /**
+         * Dates
+         * @description How dates and times are written (DEF2, ADR 0121); display only, values stay ISO / UTC.
+         */
+        Dates: {
+            /**
+             * Format
+             * @default dmy
+             * @enum {string}
+             */
+            format: "dmy" | "iso" | "mdy" | "named";
+            /**
+             * Clock
+             * @default 24h
+             * @enum {string}
+             */
+            clock: "24h" | "12h";
+            /**
+             * Week Start
+             * @default sunday
+             * @enum {string}
+             */
+            week_start: "sunday" | "monday";
+            /**
+             * Seconds
+             * @default clock
+             * @enum {string}
+             */
+            seconds: "clock" | "everywhere" | "none";
+            /**
+             * Relative
+             * @default false
+             */
+            relative: boolean;
+            /**
+             * Time Zone
+             * @default Asia/Jerusalem
+             * @enum {string}
+             */
+            time_zone: "exchange" | "UTC" | "Asia/Jerusalem" | "America/New_York" | "America/Chicago" | "Europe/London" | "Europe/Berlin" | "Asia/Tokyo" | "Asia/Hong_Kong" | "Australia/Sydney";
         };
         /** DecisionsOut */
         DecisionsOut: {

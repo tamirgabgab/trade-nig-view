@@ -9,7 +9,7 @@ import {
 } from 'react';
 
 import fieldStyles from './Field.module.css';
-import { groupThousands, kindWidth, unitRoom, type NumberKind } from './formatNumber.ts';
+import { groupThousands, kindWidth, moneySign, unitRoom, type NumberKind } from './formatNumber.ts';
 import styles from './NumberInput.module.css';
 
 interface NumberInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
@@ -38,8 +38,8 @@ interface NumberInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, '
  */
 export function NumberInput({
   value,
-  unit,
-  kind = unit === '%' ? 'percent' : 'count',
+  unit: given,
+  kind = given === '%' ? 'percent' : 'count',
   boxClassName,
   problem,
   ref,
@@ -48,6 +48,8 @@ export function NumberInput({
   onBlur,
   ...props
 }: NumberInputProps) {
+  // ₪ or $ as Settings › Currency writes them (DEF2).
+  const unit = given === undefined ? undefined : moneySign(given);
   const [editing, setEditing] = useState(false);
   // The grouped value is wider than the field (cut): the title then says it whole.
   const [cut, setCut] = useState(false);

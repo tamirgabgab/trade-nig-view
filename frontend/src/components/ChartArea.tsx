@@ -463,6 +463,12 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   // A price's digits: the symbol's tick, or Settings › Numbers' fixed digits (DEF1); the chart is
   // memoised, so it reads the number settings itself to write its legends again on a change.
   useSettingsStore((s) => s.numbers);
+  // Settings › Dates & time and Currency (DEF2): the legends again, and the chart's time labels.
+  const dates = useSettingsStore((s) => s.dates);
+  useSettingsStore((s) => s.currency);
+  useEffect(() => {
+    engineRef.current?.refreshTimeLabels();
+  }, [dates]);
   const decimals = priceDigits(info?.decimals ?? DEFAULT_DECIMALS);
   const hasVolume = info?.hasVolume ?? true;
   const name = selected?.display ?? symbol;

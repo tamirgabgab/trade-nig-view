@@ -260,6 +260,11 @@ export class FakeChartEngine {
 
   resets = 0;
 
+  timeLabelRefreshes = 0;
+  refreshTimeLabels(): void {
+    this.timeLabelRefreshes += 1;
+  }
+
   resetView(): void {
     this.resets += 1;
   }

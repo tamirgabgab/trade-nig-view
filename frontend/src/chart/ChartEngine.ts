@@ -26,12 +26,14 @@ import {
   type LogicalRange as LwcLogicalRange,
   type MouseEventParams,
   type SeriesType,
+  TickMarkType,
   type Time,
   type UTCTimestamp,
 } from 'lightweight-charts';
 
 import type { Bar } from '../api/bars.ts';
 import type { OutputInfo } from '../api/indicators.ts';
+import { chartTickLabel, chartTimeLabel } from '../components/formatClock.ts';
 import { format as formatNumber } from '../components/formatNumber.ts';
 import { BandFill } from './bandFill.ts';
 import { drawsLine, type ChartType, type LineSource, type ScaleMode } from './chartTypes.ts';
@@ -283,6 +285,13 @@ export type VisibleRangeListener = (range: LogicalRange | null) => void;
 /** Empty bars right of the last one (more while a forecast shows). */
 const RIGHT_OFFSET = 5;
 
+/** A time-of-day tick by Settings › Dates & time's clock; the year, month and day ticks stay the
+ *  chart's own short labels (DEF2). */
+function tickLabel(time: Time, type: TickMarkType): string | null {
+  const seconds = type === TickMarkType.TimeWithSeconds;
+  return chartTickLabel(time, type === TickMarkType.Time || seconds, seconds);
+}
+
 export class ChartEngine {
   private readonly chart: IChartApi;
   private main: ISeriesApi<SeriesType>;
@@ -414,11 +423,16 @@ export class ChartEngine {
         // The licence's attribution and link are in Settings › About and the bottom bar (ADR 0101).
         attributionLogo: false,
       },
-      localization: { locale: 'en-US' },
+      localization: { locale: 'en-US', timeFormatter: chartTimeLabel },
       crosshair: { ...colors.crosshair, mode: CrosshairMode.Normal },
       // The default display: quiet volume (setDisplay switches the margins).
       rightPriceScale: { ...colors.rightPriceScale, scaleMargins: QUIET_MAIN_MARGINS },
-      timeScale: { ...colors.timeScale, rightOffset: RIGHT_OFFSET, secondsVisible: false },
+      timeScale: {
+        ...colors.timeScale,
+        rightOffset: RIGHT_OFFSET,
+        secondsVisible: false,
+        tickMarkFormatter: tickLabel,
+      },
     });
 
     this.volume = this.chart.addSeries(HistogramSeries, {
@@ -849,6 +863,15 @@ export class ChartEngine {
       }
     }
     this.setIndicatorLines(this.lastLines);
+  }
+
+  /** Settings › Dates & time changed (DEF2): the crosshair and the axis write their times again
+   *  (new functions, so the chart sees a change and redraws). */
+  refreshTimeLabels(): void {
+    this.chart.applyOptions({
+      localization: { locale: 'en-US', timeFormatter: (t: Time) => chartTimeLabel(t) },
+      timeScale: { tickMarkFormatter: (t: Time, type: TickMarkType) => tickLabel(t, type) },
+    });
   }
 
   /** The user's chart settings: candle colours, the last-price line, the volume. */

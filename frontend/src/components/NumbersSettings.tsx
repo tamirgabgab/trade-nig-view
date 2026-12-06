@@ -16,6 +16,7 @@ import {
   type NumberSettings,
 } from './formatNumber.ts';
 import panel from './IndicatorSettingsPanel.module.css';
+import { SettingChoice } from './SettingChoice.tsx';
 import styles from './SettingsDialog.module.css';
 
 const KIND_NAMES: Record<DigitKind, string> = {
@@ -88,38 +89,6 @@ export function NumbersSettings() {
     settings.set({ numbers: { ...n, ...patch } });
   };
 
-  function choice<T extends string>(
-    id: string,
-    label: string,
-    value: T,
-    all: readonly T[],
-    names: Record<T, string>,
-    apply: (next: T) => void,
-  ) {
-    return (
-      <div className={`${panel.field} ${styles.wide}`}>
-        <label htmlFor={id} className={panel.label}>
-          {label}
-        </label>
-        <select
-          id={id}
-          className={panel.control}
-          value={value}
-          onChange={(event) => {
-            const next = all.find((a) => a === event.target.value);
-            if (next !== undefined) apply(next);
-          }}
-        >
-          {all.map((a) => (
-            <option key={a} value={a}>
-              {names[a]}
-            </option>
-          ))}
-        </select>
-      </div>
-    );
-  }
-
   return (
     <>
       {/* The samples are exceptions to the 2-digit rule's check: they show what was typed. */}
@@ -180,16 +149,16 @@ export function NumbersSettings() {
           ))}
         </div>
       </fieldset>
-      {choice(
-        'numbers-price',
-        'Prices',
-        n.price,
-        PRICE_MODES,
-        { tick: 'By the symbol’s tick', fixed: 'Fixed digits for every price' },
-        (price) => {
+      <SettingChoice
+        id="numbers-price"
+        label="Prices"
+        value={n.price}
+        all={PRICE_MODES}
+        names={{ tick: 'By the symbol’s tick', fixed: 'Fixed digits for every price' }}
+        onChange={(price) => {
           set({ price });
-        },
-      )}
+        }}
+      />
       {n.price === 'fixed' && (
         <div className={`${panel.field} ${styles.wide}`}>
           <label htmlFor="numbers-price-digits" className={panel.label}>
@@ -211,35 +180,56 @@ export function NumbersSettings() {
           </select>
         </div>
       )}
-      {choice('numbers-rounding', 'Rounding', n.rounding, ROUNDINGS, ROUNDING_NAMES, (rounding) => {
-        set({ rounding });
-      })}
-      {choice(
-        'numbers-grouping',
-        'Thousands separator',
-        n.grouping,
-        GROUPINGS,
-        GROUPING_NAMES,
-        (grouping) => {
+      <SettingChoice
+        id={'numbers-rounding'}
+        label={'Rounding'}
+        value={n.rounding}
+        all={ROUNDINGS}
+        names={ROUNDING_NAMES}
+        onChange={(rounding) => {
+          set({ rounding });
+        }}
+      />
+      <SettingChoice
+        id={'numbers-grouping'}
+        label={'Thousands separator'}
+        value={n.grouping}
+        all={GROUPINGS}
+        names={GROUPING_NAMES}
+        onChange={(grouping) => {
           set({ grouping });
-        },
-      )}
-      {choice(
-        'numbers-negative',
-        'Negative numbers',
-        n.negative,
-        NEGATIVES,
-        NEGATIVE_NAMES,
-        (negative) => {
+        }}
+      />
+      <SettingChoice
+        id={'numbers-negative'}
+        label={'Negative numbers'}
+        value={n.negative}
+        all={NEGATIVES}
+        names={NEGATIVE_NAMES}
+        onChange={(negative) => {
           set({ negative });
-        },
-      )}
-      {choice('numbers-compact', 'Large numbers', n.compact, COMPACTS, COMPACT_NAMES, (compact) => {
-        set({ compact });
-      })}
-      {choice('numbers-zero', 'Zero', n.zero, ZEROS, ZERO_NAMES, (zero) => {
-        set({ zero });
-      })}
+        }}
+      />
+      <SettingChoice
+        id={'numbers-compact'}
+        label={'Large numbers'}
+        value={n.compact}
+        all={COMPACTS}
+        names={COMPACT_NAMES}
+        onChange={(compact) => {
+          set({ compact });
+        }}
+      />
+      <SettingChoice
+        id={'numbers-zero'}
+        label={'Zero'}
+        value={n.zero}
+        all={ZEROS}
+        names={ZERO_NAMES}
+        onChange={(zero) => {
+          set({ zero });
+        }}
+      />
       <label className={panel.check}>
         <input
           type="checkbox"
