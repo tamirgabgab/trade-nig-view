@@ -3523,6 +3523,7 @@ export interface components {
         AppSettings: {
             appearance?: components["schemas"]["Appearance"];
             chart?: components["schemas"]["ChartPrefs"];
+            numbers?: components["schemas"]["Numbers"];
             my_defaults?: components["schemas"]["MyDefaults"];
         };
         /**
@@ -4971,6 +4972,52 @@ export interface components {
             evidence: string;
             journal?: components["schemas"]["JournalRow"] | null;
             final?: components["schemas"]["JournalRow"] | null;
+        };
+        /**
+         * Digits
+         * @description The digits after the point of each kind (``fraction`` follows ``percent``).
+         */
+        Digits: {
+            /**
+             * Percent
+             * @default 2
+             */
+            percent: number;
+            /**
+             * Money
+             * @default 2
+             */
+            money: number;
+            /**
+             * Ratio
+             * @default 2
+             */
+            ratio: number;
+            /**
+             * Number
+             * @default 2
+             */
+            number: number;
+            /**
+             * Bps
+             * @default 2
+             */
+            bps: number;
+            /**
+             * Quantity
+             * @default 2
+             */
+            quantity: number;
+            /**
+             * Stat
+             * @default 3
+             */
+            stat: number;
+            /**
+             * Fx
+             * @default 3
+             */
+            fx: number;
         };
         /** Distribution */
         Distribution: {
@@ -9562,6 +9609,64 @@ export interface components {
             min: number | null;
             /** Max */
             max: number | null;
+        };
+        /**
+         * Numbers
+         * @description How numbers are written (DEF1, ADR 0120); display only, never a computed value.
+         */
+        Numbers: {
+            digits?: components["schemas"]["Digits"];
+            /**
+             * Price
+             * @default tick
+             * @enum {string}
+             */
+            price: "tick" | "fixed";
+            /**
+             * Price Digits
+             * @default 2
+             */
+            price_digits: number;
+            /**
+             * Rounding
+             * @default halfExpand
+             * @enum {string}
+             */
+            rounding: "halfExpand" | "halfEven" | "ceil" | "floor" | "trunc";
+            /**
+             * Grouping
+             * @default comma
+             * @enum {string}
+             */
+            grouping: "comma" | "space" | "none";
+            /**
+             * Negative
+             * @default minus
+             * @enum {string}
+             */
+            negative: "minus" | "parens" | "red";
+            /**
+             * Plus
+             * @default true
+             */
+            plus: boolean;
+            /**
+             * Compact
+             * @default off
+             * @enum {string}
+             */
+            compact: "off" | "10K" | "100K" | "1M" | "1B";
+            /**
+             * Zero
+             * @default digits
+             * @enum {string}
+             */
+            zero: "digits" | "bare";
+            /**
+             * Color Gains
+             * @default true
+             */
+            color_gains: boolean;
         };
         /** NumbersRequest */
         NumbersRequest: {

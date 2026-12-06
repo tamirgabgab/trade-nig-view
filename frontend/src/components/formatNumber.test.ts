@@ -1,5 +1,5 @@
+import vectors from './formatVectors.json';
 import {
-  DIGITS,
   direction,
   format,
   formatChange,
@@ -7,19 +7,48 @@ import {
   formatPrice,
   formatSigned,
   formatVolume,
+  inColor,
+  NUMBER_DEFAULTS,
+  priceDigits,
+  ROUNDINGS,
+  sanitizeNumbers,
+  setNumberSettings,
+  WIDE_KINDS,
+  type FormatKind,
+  type FormatOptions,
+  type NumberSettings,
+  type Rounding,
 } from './formatNumber.ts';
 
+afterEach(() => {
+  setNumberSettings(NUMBER_DEFAULTS);
+});
+
+const use = (patch: Partial<NumberSettings>) => {
+  setNumberSettings({ ...NUMBER_DEFAULTS, ...patch });
+};
+
 /**
- * The scalar model of `format` (UX4): the double's shortest decimal (`String(x)`, what a person
- * reads; ICU rounds it, not the binary value), rounded half away from zero with integers, grouped
- * by hand. |x| in [1e-3, 1e9] has no exponent.
+ * The scalar model of `format` (UX4, DEF1): the double's shortest decimal (`String(x)`, what a
+ * person reads; ICU rounds it, not the binary value), rounded by `mode` with integers, grouped by
+ * hand. |x| in [1e-3, 1e9] has no exponent.
  */
-function model(x: number, digits: number, signed = false): string {
+function model(x: number, digits: number, signed = false, mode: Rounding = 'halfExpand'): string {
   const exact = String(Math.abs(x));
   const [int = '0', frac = ''] = exact.split('.');
   const scaled = BigInt(int + frac.slice(0, digits).padEnd(digits, '0'));
-  const next = Number(frac[digits] ?? '0');
-  const rounded = scaled + (next >= 5 ? 1n : 0n);
+  const rest = frac.slice(digits);
+  const first = Number(rest[0] ?? '0');
+  const more = /[1-9]/.test(rest.slice(1));
+  const odd = scaled % 2n === 1n;
+  const up = {
+    halfExpand: first >= 5,
+    halfEven: first > 5 || (first === 5 && (more || odd)),
+    ceil: x > 0 && /[1-9]/.test(rest),
+    floor: x < 0 && /[1-9]/.test(rest),
+    trunc: false,
+  }[mode];
+  const rounded = scaled + (up ? 1n : 0n);
   const text = rounded.toString().padStart(digits + 1, '0');
   const whole = text.slice(0, text.length - digits);
   const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -68,7 +97,7 @@ describe('format (UX4)', () => {
     expect(format(Infinity, 'ratio')).toBe('—');
   });
 
-  it('matches the scalar model for every digit count and sign', () => {
+  it('matches the scalar model for every digit count, sign and rounding mode', () => {
     // A seeded generator (mulberry32): 5,000 draws over 12 decades, both signs, 0 to 8 digits.
     let seed = 20261205;
     const next = () => {
@@ -77,19 +106,121 @@ describe('format (UX4)', () => {
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
-    for (let i = 0; i < 5000; i += 1) {
-      const x = (next() < 0.5 ? -1 : 1) * 10 ** (next() * 12 - 3);
-      const digits = Math.floor(next() * 9);
-      const signed = next() < 0.5;
-      expect(format(x, 'price', { decimals: digits, signed })).toBe(model(x, digits, signed));
+    for (const mode of ROUNDINGS) {
+      use({ rounding: mode });
+      for (let i = 0; i < 2000; i += 1) {
+        const x = (next() < 0.5 ? -1 : 1) * 10 ** (next() * 12 - 3);
+        // Halves often: a value cut to digits + 1 decimals ending in 5.
+        const sharp = next() < 0.3;
+        const digits = Math.floor(next() * 9);
+        const v = sharp ? Number(`${x.toFixed(digits)}5`) : x; // eslint-disable-line no-restricted-syntax -- builds a test input
+        const signed = next() < 0.5;
+        expect(format(v, 'price', { decimals: digits, signed }), `${mode} ${String(v)}`).toBe(
+          model(v, digits, signed, mode),
+        );
+      }
     }
   });
 
   it('keeps every decimal kind at most 2 digits, but the exceptions', () => {
-    const exceptions = new Set(['stat', 'fx']);
-    for (const [kind, digits] of Object.entries(DIGITS)) {
-      if (!exceptions.has(kind)) expect(digits ?? 0).toBeLessThanOrEqual(2);
+    const wild = sanitizeNumbers({ digits: { percent: 4, money: 3, stat: 4, fx: 5 } });
+    expect(wild.digits.percent).toBe(2);
+    expect(wild.digits.money).toBe(2);
+    expect(wild.digits.stat).toBe(4);
+    expect(wild.digits.fx).toBe(3);
+    for (const [kind, digits] of Object.entries(NUMBER_DEFAULTS.digits)) {
+      if (!WIDE_KINDS.some((k) => k === kind)) expect(digits).toBeLessThanOrEqual(2);
     }
+  });
+});
+
+describe('format with Settings › Numbers (DEF1)', () => {
+  it('passes the vectors the backend passes too', () => {
+    for (const v of vectors) {
+      // The vectors carry the settings document's names (snake_case), as the backend reads them.
+      const doc: Record<string, unknown> = v.settings;
+      setNumberSettings(
+        sanitizeNumbers({
+          ...NUMBER_DEFAULTS,
+          ...doc,
+          priceDigits: doc['price_digits'],
+          colorGains: doc['color_gains'],
+        }),
+      );
+      expect(format(v.value, v.kind as FormatKind, v.opts as FormatOptions), JSON.stringify(v)).toBe(
+        v.text,
+      );
+    }
+  });
+
+  it('writes each kind with its own digits', () => {
+    use({ digits: { ...NUMBER_DEFAULTS.digits, percent: 0, money: 1, stat: 4 } });
+    expect(format(1.9, 'percent')).toBe('2%');
+    expect(format(0.019, 'fraction')).toBe('2%');
+    expect(format(12.25, 'money', { currency: '$' })).toBe('$12.3');
+    expect(format(0.00421, 'stat')).toBe('0.0042');
+    expect(format(1.234, 'ratio')).toBe('1.23');
+  });
+
+  it('writes a price by its tick or with the fixed digits', () => {
+    expect(priceDigits(5)).toBe(5);
+    use({ price: 'fixed', priceDigits: 3 });
+    expect(priceDigits(5)).toBe(3);
+    expect(format(1.308094, 'price', { decimals: 5 })).toBe('1.308');
+    expect(format(12, 'price')).toBe('12.000');
+  });
+
+  it('groups thousands with a comma, a narrow space or nothing', () => {
+    use({ grouping: 'space' });
+    expect(format(1234567.891, 'number')).toBe('1\u202f234\u202f567.89');
+    use({ grouping: 'none' });
+    expect(format(-1234567.891, 'money', { currency: '₪' })).toBe('−₪1234567.89');
+  });
+
+  it('writes a negative number with a minus or brackets; red only drops it where coloured', () => {
+    use({ negative: 'parens' });
+    expect(format(-1234, 'money', { currency: '₪' })).toBe('(₪1,234.00)');
+    expect(format(-1.9, 'percent', { signed: true })).toBe('(1.90%)');
+    expect(format(1.9, 'percent', { signed: true })).toBe('+1.90%');
+    use({ negative: 'red' });
+    expect(format(-1.9, 'percent')).toBe('−1.90%');
+    expect(inColor(format(-1.9, 'percent'))).toBe('1.90%');
+    expect(inColor(format(1.9, 'percent', { signed: true }))).toBe('+1.90%');
+    use({ negative: 'red', colorGains: false });
+    expect(inColor(format(-1.9, 'percent'))).toBe('−1.90%');
+    use({ negative: 'minus' });
+    expect(inColor(format(-1.9, 'percent'))).toBe('−1.90%');
+  });
+
+  it('drops "+" when it is off', () => {
+    use({ plus: false });
+    expect(format(0.77, 'percent', { signed: true })).toBe('0.77%');
+    expect(format(-0.77, 'percent', { signed: true })).toBe('−0.77%');
+  });
+
+  it('writes large money, numbers, quantities and counts compact from the set size', () => {
+    use({ compact: '1M' });
+    expect(format(1_234_567, 'money', { currency: '$' })).toBe('$1.23M');
+    expect(format(999_999, 'count')).toBe('999,999');
+    expect(format(-2_500_000, 'count')).toBe('−2.5M');
+    expect(format(1_234_567, 'percent')).toBe('1,234,567.00%');
+    expect(format(1_234_567, 'quantity', { crypto: true })).toBe('1,235,000');
+    use({ compact: '10K' });
+    expect(format(12_345, 'number')).toBe('12.35K');
+  });
+
+  it('writes zero bare when asked; a value that only rounds to zero keeps its digits', () => {
+    use({ zero: 'bare' });
+    expect(format(0, 'money', { currency: '₪' })).toBe('₪0');
+    expect(format(0, 'fraction')).toBe('0%');
+    expect(format(0.001, 'number')).toBe('0.00');
+  });
+
+  it('keeps only well-formed settings', () => {
+    expect(sanitizeNumbers(undefined)).toEqual(NUMBER_DEFAULTS);
+    expect(sanitizeNumbers({ rounding: 'up', grouping: ';', priceDigits: 9, plus: 0 })).toEqual(
+      NUMBER_DEFAULTS,
+    );
   });
 });
 

@@ -3,6 +3,12 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { isRecord } from '../api/client.ts';
 import { DISPLAY_TIME_ZONE } from '../chart/timeZone.ts';
+import {
+  NUMBER_DEFAULTS,
+  sanitizeNumbers,
+  setNumberSettings,
+  type NumberSettings,
+} from '../components/formatNumber.ts';
 
 /** 'exchange' = the charted symbol's own exchange time zone. */
 export const TIME_ZONES = [
@@ -63,6 +69,8 @@ interface Persisted {
   heatmap: boolean;
   imageDim: number;
   imageBlur: number;
+  /** Settings › Numbers (DEF1): how every number is written. */
+  numbers: NumberSettings;
 }
 
 export interface SettingsState extends Persisted {
@@ -84,6 +92,7 @@ const DEFAULTS: Persisted = {
   heatmap: true,
   imageDim: 0.85,
   imageBlur: 0,
+  numbers: NUMBER_DEFAULTS,
 };
 
 const inRange = (v: unknown, lo: number, hi: number) =>
@@ -108,6 +117,7 @@ export function sanitizePersisted(persisted: unknown): Persisted {
     heatmap: r['heatmap'] !== false,
     imageDim: inRange(r['imageDim'], DIM_RANGE[0], DIM_RANGE[1]) ?? DEFAULTS.imageDim,
     imageBlur: inRange(r['imageBlur'], 0, BLUR_MAX) ?? DEFAULTS.imageBlur,
+    numbers: sanitizeNumbers(r['numbers']),
   };
 }
 
@@ -130,3 +140,9 @@ export const useSettingsStore = create<SettingsState>()(
     },
   ),
 );
+
+// The formatter writes with the store's number settings, from the first render on.
+setNumberSettings(useSettingsStore.getState().numbers);
+useSettingsStore.subscribe((s) => {
+  setNumberSettings(s.numbers);
+});

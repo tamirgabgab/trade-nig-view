@@ -1,16 +1,21 @@
 /**
  * The one number formatter (UX4, ADR 0105): every number the app shows goes through
  * `format(value, kind)`. Display only: stored, sent and computed values keep their full
- * precision. The digits of each kind live in `DIGITS`, the one table (DEF1 makes it a setting).
+ * precision. How it writes them is Settings › Numbers (DEF1, ADR 0120), `NumberSettings`; the
+ * defaults are the look the user decided on 2026-12-05:
  *
- * - Rounding is `Intl`'s half away from zero (`halfExpand`), not `toFixed`'s binary one.
- * - Exactly the kind's digits (12.50, 1.90%); whole kinds have no point.
- * - The minus is the true minus "−" (U+2212); `signed` adds "+" to a positive value; a value that
- *   rounds to zero has no sign.
+ * - The kind's digits (12.50, 1.90%), at most 2 but for the exceptions; whole kinds have no point.
+ * - Rounding by `Intl`'s `roundingMode` (half away from zero by default), not `toFixed`'s binary one.
+ * - The minus is the true minus "−" (U+2212), or brackets; `signed` adds "+" to a positive value
+ *   (unless "+" is off); a value that rounds to zero has no sign. "Red only" writes the minus
+ *   too: `inColor` drops it where the value is coloured.
  * - `%` with no space; the currency sign before the number (−₪1,234.00); units go in headers.
- * - Exceptions (user's decision 2026-12-05): a price shows its symbol's tick (`decimals`), a
- *   crypto quantity up to 4 significant digits, statistics (`stat`) and the ₪/$ rate (`fx`) 3.
- * - A missing or non-finite value is "—".
+ * - Exceptions (user's decision 2026-12-05): a price shows its symbol's tick (`decimals`) or the
+ *   fixed price digits, a crypto quantity up to 4 significant digits, statistics (`stat`) and the
+ *   ₪/$ rate (`fx`) 3 by default. Volume is compact (45.23M); money, numbers, quantities and
+ *   counts too from the set size.
+ * - A missing or non-finite value is "—". The backend's `app/display.py` is the twin; both pass
+ *   `formatVectors.json`.
  */
 export type FormatKind =
   | 'price'
@@ -26,22 +31,104 @@ export type FormatKind =
   | 'count'
   | 'volume';
 
-/** The digits after the point of each kind (null: by the call: a price's tick, a crypto's
- *  significant digits). `fraction` is a fraction shown as a percent (0.019 → 1.90%). */
-export const DIGITS: Record<FormatKind, number | null> = {
-  price: 2,
-  percent: 2,
-  fraction: 2,
-  money: 2,
-  ratio: 2,
-  number: 2,
-  bps: 2,
-  stat: 3,
-  fx: 3,
-  quantity: 2,
-  count: 0,
-  volume: 2,
+/** The kinds whose digits are a setting (`fraction` follows `percent`). */
+export const DIGIT_KINDS = [
+  'percent',
+  'money',
+  'ratio',
+  'number',
+  'bps',
+  'quantity',
+  'stat',
+  'fx',
+] as const;
+export type DigitKind = (typeof DIGIT_KINDS)[number];
+/** The exceptions that may take up to 4 digits; the rest at most 2 (the user's rule). */
+export const WIDE_KINDS: readonly DigitKind[] = ['stat', 'fx'];
+
+export const ROUNDINGS = ['halfExpand', 'halfEven', 'ceil', 'floor', 'trunc'] as const;
+export type Rounding = (typeof ROUNDINGS)[number];
+export const GROUPINGS = ['comma', 'space', 'none'] as const;
+export const NEGATIVES = ['minus', 'parens', 'red'] as const;
+export const COMPACTS = ['off', '10K', '100K', '1M', '1B'] as const;
+export const ZEROS = ['digits', 'bare'] as const;
+export const PRICE_MODES = ['tick', 'fixed'] as const;
+
+/** Settings › Numbers (the settings document's `numbers`, in the stores' names). */
+export interface NumberSettings {
+  digits: Record<DigitKind, number>;
+  price: (typeof PRICE_MODES)[number];
+  priceDigits: number;
+  rounding: Rounding;
+  grouping: (typeof GROUPINGS)[number];
+  negative: (typeof NEGATIVES)[number];
+  plus: boolean;
+  compact: (typeof COMPACTS)[number];
+  zero: (typeof ZEROS)[number];
+  colorGains: boolean;
+}
+
+/** The app's defaults: today's look, so nothing moves until the user changes it. */
+export const NUMBER_DEFAULTS: NumberSettings = {
+  digits: { percent: 2, money: 2, ratio: 2, number: 2, bps: 2, quantity: 2, stat: 3, fx: 3 },
+  price: 'tick',
+  priceDigits: 2,
+  rounding: 'halfExpand',
+  grouping: 'comma',
+  negative: 'minus',
+  plus: true,
+  compact: 'off',
+  zero: 'digits',
+  colorGains: true,
 };
+
+const COMPACT_FROM: Record<NumberSettings['compact'], number> = {
+  off: Infinity,
+  '10K': 1e4,
+  '100K': 1e5,
+  '1M': 1e6,
+  '1B': 1e9,
+};
+
+function whole(v: unknown, high: number, fallback: number): number {
+  return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= high ? v : fallback;
+}
+
+function oneOf<T extends string>(all: readonly T[], v: unknown, fallback: T): T {
+  return all.find((a) => a === v) ?? fallback;
+}
+
+/** Only well-formed number settings survive (from storage or the server); else the default. */
+export function sanitizeNumbers(raw: unknown): NumberSettings {
+  const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+  const d = (typeof r['digits'] === 'object' && r['digits'] !== null ? r['digits'] : {}) as Record<
+    string,
+    unknown
+  >;
+  const D = NUMBER_DEFAULTS;
+  const digits = Object.fromEntries(
+    DIGIT_KINDS.map((k) => [k, whole(d[k], WIDE_KINDS.includes(k) ? 4 : 2, D.digits[k])]),
+  ) as Record<DigitKind, number>;
+  return {
+    digits,
+    price: oneOf(PRICE_MODES, r['price'], D.price),
+    priceDigits: whole(r['priceDigits'], 8, D.priceDigits),
+    rounding: oneOf(ROUNDINGS, r['rounding'], D.rounding),
+    grouping: oneOf(GROUPINGS, r['grouping'], D.grouping),
+    negative: oneOf(NEGATIVES, r['negative'], D.negative),
+    plus: r['plus'] !== false,
+    compact: oneOf(COMPACTS, r['compact'], D.compact),
+    zero: oneOf(ZEROS, r['zero'], D.zero),
+    colorGains: r['colorGains'] !== false,
+  };
+}
+
+/** The settings `format` writes with: set by the settings store (at start and on each change). */
+let numbers: NumberSettings = NUMBER_DEFAULTS;
+
+export function setNumberSettings(next: NumberSettings): void {
+  numbers = next;
+}
 
 export interface FormatOptions {
   /** "+" on a positive value (a change, a return, a P&L). */
@@ -55,30 +142,45 @@ export interface FormatOptions {
 }
 
 const MINUS = '−';
+/** A narrow no-break space: a thousands separator that never breaks a number in two. */
+const THIN = ' ';
 const cache = new Map<string, Intl.NumberFormat>();
 
-function formatter(key: string, options: Intl.NumberFormatOptions): Intl.NumberFormat {
+function formatter(options: Intl.NumberFormatOptions): Intl.NumberFormat {
+  const key = JSON.stringify(options);
   let f = cache.get(key);
   if (f === undefined) {
-    f = new Intl.NumberFormat('en-US', { roundingMode: 'halfExpand', ...options });
+    f = new Intl.NumberFormat('en-US', options);
     cache.set(key, f);
   }
   return f;
 }
 
-function options(kind: FormatKind, opts: FormatOptions): [string, Intl.NumberFormatOptions] {
-  const sign = opts.signed === true ? 'exceptZero' : 'negative';
-  if (kind === 'volume') {
-    return [`v${sign}`, { notation: 'compact', maximumFractionDigits: 2, signDisplay: sign }];
+/** A price's digits: the symbol's tick, or the fixed price digits when Settings says so. */
+export function priceDigits(decimals: number): number {
+  return numbers.price === 'fixed' ? numbers.priceDigits : decimals;
+}
+
+function options(kind: FormatKind, value: number, opts: FormatOptions): Intl.NumberFormatOptions {
+  const n = numbers;
+  const base: Intl.NumberFormatOptions = {
+    roundingMode: n.rounding,
+    signDisplay: opts.signed === true && n.plus ? 'exceptZero' : 'negative',
+    ...(n.grouping === 'none' ? { useGrouping: false } : {}),
+  };
+  const crypto = kind === 'quantity' && opts.crypto === true;
+  const compactKind = kind === 'money' || kind === 'number' || kind === 'quantity' || kind === 'count';
+  if (kind === 'volume' || (compactKind && !crypto && Math.abs(value) >= COMPACT_FROM[n.compact])) {
+    return { ...base, notation: 'compact', maximumFractionDigits: 2 };
   }
-  if (kind === 'quantity' && opts.crypto === true) {
-    return [`q${sign}`, { maximumSignificantDigits: 4, signDisplay: sign }];
-  }
-  const digits = kind === 'price' ? (opts.decimals ?? 2) : (DIGITS[kind] ?? 2);
-  return [
-    `${String(digits)}${sign}`,
-    { minimumFractionDigits: digits, maximumFractionDigits: digits, signDisplay: sign },
-  ];
+  if (crypto) return { ...base, maximumSignificantDigits: 4 };
+  const digits =
+    kind === 'price'
+      ? priceDigits(opts.decimals ?? 2)
+      : kind === 'count'
+        ? 0
+        : n.digits[kind === 'fraction' ? 'percent' : kind];
+  return { ...base, minimumFractionDigits: digits, maximumFractionDigits: digits };
 }
 
 /** A number as the app shows it; see the module's comment. */
@@ -89,14 +191,29 @@ export function format(
 ): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
   const shown = kind === 'fraction' ? value * 100 : value;
-  const text = formatter(...options(kind, opts)).format(shown);
+  const text =
+    value === 0 && numbers.zero === 'bare'
+      ? '0'
+      : formatter(options(kind, value, opts)).format(shown);
   const negative = text.startsWith('-');
   const plus = text.startsWith('+');
-  const body = negative || plus ? text.slice(1) : text;
-  const sign = negative ? MINUS : plus ? '+' : '';
+  const digits = negative || plus ? text.slice(1) : text;
+  const body = numbers.grouping === 'space' ? digits.replaceAll(',', THIN) : digits;
   const unit = kind === 'percent' || kind === 'fraction' ? '%' : kind === 'bps' ? ' bps' : '';
   const currency = kind === 'money' ? (opts.currency ?? '') : '';
-  return `${sign}${currency}${body}${unit}`;
+  const written = `${currency}${body}${unit}`;
+  if (negative) return numbers.negative === 'parens' ? `(${written})` : `${MINUS}${written}`;
+  return plus ? `+${written}` : written;
+}
+
+/**
+ * A gain or a loss as it is shown in its colour (a Kpi's `tone`, a cell's `data-dir`, a change):
+ * with "Red only" and the colours on, its minus is dropped, the colour says it.
+ */
+export function inColor(text: string): string {
+  return numbers.negative === 'red' && numbers.colorGains && text.startsWith(MINUS)
+    ? text.slice(1)
+    : text;
 }
 
 /** A price with its symbol's digits, e.g. (6910.39, 2) -> "6,910.39". */

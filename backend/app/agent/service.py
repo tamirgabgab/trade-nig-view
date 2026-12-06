@@ -97,11 +97,9 @@ def describe(row: JournalRow) -> str:
         long = row.side == 1
         verb = ("bought" if long else "sold short") if row.action == "entry" else None
         verb = verb or ("sold" if long else "bought back")
-        units = (
-            f"{fmt(row.units, 'count' if row.units == int(row.units) else 'quantity')} "
-            if row.units
-            else ""
-        )
+        whole = row.units is not None and row.units == int(row.units)
+        count = fmt(row.units, "count") if whole else fmt(row.units, "quantity", crypto=True)
+        units = f"{count} " if row.units else ""
         return f"{verb} {units}{symbol} at {fmt(row.price, 'price')}{reason}"
     side = {1: "buy", -1: "sell short", 0: "close"}.get(row.side or 0, "")
     what = {

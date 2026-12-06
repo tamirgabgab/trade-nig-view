@@ -9513,6 +9513,9 @@
           "chart": {
             "$ref": "#/components/schemas/ChartPrefs"
           },
+          "numbers": {
+            "$ref": "#/components/schemas/Numbers"
+          },
           "my_defaults": {
             "$ref": "#/components/schemas/MyDefaults"
           }
@@ -12868,6 +12871,70 @@
           "reason"
         ],
         "title": "Difference"
+      },
+      "Digits": {
+        "properties": {
+          "percent": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Percent",
+            "default": 2
+          },
+          "money": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Money",
+            "default": 2
+          },
+          "ratio": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Ratio",
+            "default": 2
+          },
+          "number": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Number",
+            "default": 2
+          },
+          "bps": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Bps",
+            "default": 2
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Quantity",
+            "default": 2
+          },
+          "stat": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 0.0,
+            "title": "Stat",
+            "default": 3
+          },
+          "fx": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 0.0,
+            "title": "Fx",
+            "default": 3
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Digits",
+        "description": "The digits after the point of each kind (``fraction`` follows ``percent``)."
       },
       "Distribution": {
         "properties": {
@@ -22888,6 +22955,96 @@
           "max"
         ],
         "title": "NumberOut"
+      },
+      "Numbers": {
+        "properties": {
+          "digits": {
+            "$ref": "#/components/schemas/Digits"
+          },
+          "price": {
+            "type": "string",
+            "enum": [
+              "tick",
+              "fixed"
+            ],
+            "title": "Price",
+            "default": "tick"
+          },
+          "price_digits": {
+            "type": "integer",
+            "maximum": 8.0,
+            "minimum": 0.0,
+            "title": "Price Digits",
+            "default": 2
+          },
+          "rounding": {
+            "type": "string",
+            "enum": [
+              "halfExpand",
+              "halfEven",
+              "ceil",
+              "floor",
+              "trunc"
+            ],
+            "title": "Rounding",
+            "default": "halfExpand"
+          },
+          "grouping": {
+            "type": "string",
+            "enum": [
+              "comma",
+              "space",
+              "none"
+            ],
+            "title": "Grouping",
+            "default": "comma"
+          },
+          "negative": {
+            "type": "string",
+            "enum": [
+              "minus",
+              "parens",
+              "red"
+            ],
+            "title": "Negative",
+            "default": "minus"
+          },
+          "plus": {
+            "type": "boolean",
+            "title": "Plus",
+            "default": true
+          },
+          "compact": {
+            "type": "string",
+            "enum": [
+              "off",
+              "10K",
+              "100K",
+              "1M",
+              "1B"
+            ],
+            "title": "Compact",
+            "default": "off"
+          },
+          "zero": {
+            "type": "string",
+            "enum": [
+              "digits",
+              "bare"
+            ],
+            "title": "Zero",
+            "default": "digits"
+          },
+          "color_gains": {
+            "type": "boolean",
+            "title": "Color Gains",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Numbers",
+        "description": "How numbers are written (DEF1, ADR 0120); display only, never a computed value."
       },
       "NumbersRequest": {
         "properties": {

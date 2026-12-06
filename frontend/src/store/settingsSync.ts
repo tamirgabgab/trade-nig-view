@@ -44,6 +44,18 @@ export function documentOf(s: Prefs, theme: Theme, mine: MyDefaults): AppSetting
       volume: s.volume,
       quiet_volume: s.quietVolume,
     },
+    numbers: {
+      digits: s.numbers.digits,
+      price: s.numbers.price,
+      price_digits: s.numbers.priceDigits,
+      rounding: s.numbers.rounding,
+      grouping: s.numbers.grouping,
+      negative: s.numbers.negative,
+      plus: s.numbers.plus,
+      compact: s.numbers.compact,
+      zero: s.numbers.zero,
+      color_gains: s.numbers.colorGains,
+    },
     my_defaults: { risk: mine.risk },
   };
 }
@@ -60,6 +72,7 @@ export const currentDocument = (): AppSettings =>
 export function setDocument(doc: AppSettings): void {
   const a = doc.appearance;
   const c = doc.chart;
+  const n = doc.numbers;
   useSettingsStore.getState().set(
     sanitizePersisted({
       timeZone: c.time_zone,
@@ -76,6 +89,11 @@ export function setDocument(doc: AppSettings): void {
       heatmap: a.heatmap,
       imageDim: a.image_dim,
       imageBlur: a.image_blur,
+      numbers: {
+        ...n,
+        priceDigits: n.price_digits,
+        colorGains: n.color_gains,
+      },
     }),
   );
   useThemeStore.setState(sanitizeTheme({ theme: a.theme }));

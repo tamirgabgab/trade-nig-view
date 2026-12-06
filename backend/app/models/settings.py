@@ -81,6 +81,53 @@ class ChartPrefs(BaseModel):
     quiet_volume: bool = True
 
 
+#: Digits after the point of a decimal kind: the user's rule caps them at 2 (ADR 0105).
+Decimals = Annotated[int, Field(ge=0, le=2)]
+#: Digits of an exception (statistics, the ₪/$ rate): up to 4.
+WideDecimals = Annotated[int, Field(ge=0, le=4)]
+#: The rounding modes, by ``Intl.NumberFormat``'s names (Python's ``decimal`` has each).
+Rounding = Literal["halfExpand", "halfEven", "ceil", "floor", "trunc"]
+
+
+class Digits(BaseModel):
+    """The digits after the point of each kind (``fraction`` follows ``percent``)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    percent: Decimals = 2
+    money: Decimals = 2
+    ratio: Decimals = 2
+    number: Decimals = 2
+    bps: Decimals = 2
+    quantity: Decimals = 2
+    stat: WideDecimals = 3
+    fx: WideDecimals = 3
+
+
+class Numbers(BaseModel):
+    """How numbers are written (DEF1, ADR 0120); display only, never a computed value."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    digits: Digits = Field(default_factory=Digits)
+    #: A price by its symbol's tick, or ``price_digits`` for every price.
+    price: Literal["tick", "fixed"] = "tick"
+    price_digits: int = Field(default=2, ge=0, le=8)
+    rounding: Rounding = "halfExpand"
+    #: The thousands separator: a comma, a narrow no-break space, or none.
+    grouping: Literal["comma", "space", "none"] = "comma"
+    #: A negative number: a minus, brackets, or the sign dropped where the value is coloured.
+    negative: Literal["minus", "parens", "red"] = "minus"
+    #: "+" on a positive change (the values that are signed).
+    plus: bool = True
+    #: Money, numbers, quantities and counts compact (1.23M) from this size; volume always.
+    compact: Literal["off", "10K", "100K", "1M", "1B"] = "off"
+    #: Zero with the kind's digits ("0.00") or bare ("0").
+    zero: Literal["digits", "bare"] = "digits"
+    #: A gain or a loss in the up/down colour (else the text colour).
+    color_gains: bool = True
+
+
 class RiskDefaults(BaseModel):
     """The Risk card's fields as the user saved them ("Save as my default")."""
 
@@ -106,6 +153,7 @@ class AppSettings(BaseModel):
 
     appearance: Appearance = Field(default_factory=Appearance)
     chart: ChartPrefs = Field(default_factory=ChartPrefs)
+    numbers: Numbers = Field(default_factory=Numbers)
     my_defaults: MyDefaults = Field(default_factory=MyDefaults)
 
 

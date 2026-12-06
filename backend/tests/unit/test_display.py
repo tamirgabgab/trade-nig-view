@@ -1,11 +1,19 @@
 """The backend's text numbers read as the frontend's ``format`` (UX4, ADR 0105)."""
 
+import json
 import math
+from collections.abc import Iterator
+from decimal import ROUND_CEILING, ROUND_DOWN, ROUND_FLOOR, ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal
+from pathlib import Path
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
+from app import display
 from app.assistant.review import shown
 from app.display import fmt
+from app.models.settings import Numbers
 
 
 @pytest.mark.parametrize(
@@ -23,9 +31,11 @@ from app.display import fmt
         (0.0042, "stat", {}, "0.004"),
         (3.7124, "fx", {}, "3.712"),
         (1234567, "count", {}, "1,234,567"),
-        (0.012345, "quantity", {}, "0.01235"),
-        (12345.6, "quantity", {}, "12,350"),
-        (0.5, "quantity", {}, "0.5"),
+        (0.012345, "quantity", {"crypto": True}, "0.01235"),
+        (12345.6, "quantity", {"crypto": True}, "12,350"),
+        (0.5, "quantity", {"crypto": True}, "0.5"),
+        (47.2895, "quantity", {}, "47.29"),
+        (45_230_000, "volume", {}, "45.23M"),
         (1e30, "money", {"currency": "$"}, "$1" + ",000" * 10 + ".00"),
         (1.005, "number", {}, "1.01"),
         (-2.345, "number", {}, "\u22122.35"),
@@ -44,3 +54,65 @@ def test_a_review_fact_is_shown_by_its_kind() -> None:
     assert shown("rec_a_return_pct", 1.234) == "+1.23%"
     assert shown("brier", 0.2412) == "0.241"  # a statistic: 3 digits
     assert shown("period_trades", 4.0) == "4"
+
+
+# --- Settings > Numbers (DEF1, ADR 0120) ---------------------------------------------------------
+
+
+#: The vectors the frontend's ``format`` passes too: one table, two formatters.
+VECTORS = json.loads(
+    (
+        Path(__file__).parents[3] / "frontend" / "src" / "components" / "formatVectors.json"
+    ).read_text(encoding="utf-8")
+)
+
+
+@pytest.fixture(autouse=True)
+def _default_numbers() -> Iterator[None]:
+    yield
+    display.use_numbers(Numbers())
+
+
+@pytest.mark.parametrize(
+    "vector", VECTORS, ids=lambda v: f"{v['kind']}:{v['value']}:{v['settings']}"
+)
+def test_fmt_passes_the_shared_vectors(vector: dict[str, object]) -> None:
+    display.use_numbers(Numbers.model_validate(vector["settings"]))
+    opts: dict[str, object] = vector["opts"]  # type: ignore[assignment]
+    assert fmt(vector["value"], vector["kind"], **opts) == vector["text"]  # type: ignore[arg-type]
+
+
+_MODES = {
+    "halfExpand": ROUND_HALF_UP,
+    "halfEven": ROUND_HALF_EVEN,
+    "ceil": ROUND_CEILING,
+    "floor": ROUND_FLOOR,
+    "trunc": ROUND_DOWN,
+}
+
+
+@given(
+    value=st.floats(min_value=-1e9, max_value=1e9, allow_nan=False),
+    mode=st.sampled_from(list(_MODES)),
+    digits=st.integers(min_value=0, max_value=2),
+)
+def test_every_rounding_mode_moves_the_value_its_way(value: float, mode: str, digits: int) -> None:
+    """Property: the shown number is the decimal a person reads rounded by the mode: within one
+    step of it, on the mode's side (ceil up, floor down, trunc toward zero, the halves nearest)."""
+    display.use_numbers(
+        Numbers.model_validate({"rounding": mode, "digits": {"number": digits}, "grouping": "none"})
+    )
+    text = fmt(value, "number")
+    shown = Decimal(text.replace(display.MINUS, "-"))
+    exact = Decimal(repr(value))
+    step = Decimal(1).scaleb(-digits)
+    assert abs(shown - exact) <= step
+    if mode == "ceil":
+        assert shown >= exact
+    elif mode == "floor":
+        assert shown <= exact
+    elif mode == "trunc":
+        assert abs(shown) <= abs(exact)
+    else:
+        assert abs(shown - exact) <= step / 2
+    assert shown == exact.quantize(step, rounding=_MODES[mode])

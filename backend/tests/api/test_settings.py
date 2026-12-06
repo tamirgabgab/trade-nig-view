@@ -6,6 +6,7 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
+from app.display import fmt
 from app.models.settings import AppSettings
 
 
@@ -80,3 +81,15 @@ def test_delete_forgets_the_document(client: TestClient) -> None:
     assert client.delete("/api/settings?revision=1").status_code == 204
     body = client.get("/api/settings").json()
     assert (body["revision"], body["settings"]["appearance"]["theme"]) == (0, "dark")
+
+
+def test_the_backend_text_follows_the_saved_numbers(client: TestClient) -> None:
+    """DEF1: a save reaches ``app.display.fmt`` at once; a delete puts the defaults back."""
+    got = client.get("/api/settings").json()
+    settings = got["settings"]
+    settings["numbers"]["negative"] = "parens"
+    saved = client.put("/api/settings", json={"revision": got["revision"], "settings": settings})
+    assert saved.status_code == 200
+    assert fmt(-1.9, "percent") == "(1.90%)"
+    client.delete("/api/settings", params={"revision": saved.json()["revision"]})
+    assert fmt(-1.9, "percent") == "\u22121.90%"

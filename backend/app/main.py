@@ -19,7 +19,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import SecretStr
 
-from app import __version__
+from app import __version__, display
 from app.agent.journal import Journal
 from app.agent.meta_filter import Filters
 from app.agent.reconcile import AlpacaTape
@@ -448,6 +448,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.settings_store = DocumentStore(
         app_db, "settings", settings_api.SettingsNotFoundError
     )  # DEF0
+    display.use_numbers(settings_api.read_settings(app.state.settings_store).settings.numbers)
     seeds = DocumentStore(app_db, "seeds", ChartLabError)  # what was saved once (E0)
     watchlists.seed_sectors(app.state.watchlists, seeds, universe)
     seeds.close()
