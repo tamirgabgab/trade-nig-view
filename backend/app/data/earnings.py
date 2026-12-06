@@ -158,7 +158,9 @@ class TradeSpan(BaseModel):
 def stored(store: DocumentStore, symbol: str) -> EarningsDate | None:
     """The user's date of ``symbol``'s next report, if one is entered."""
     found = store.get(symbol)
-    return None if found is None else EarningsDate.model_validate(found[1])
+    if found is None:
+        return None
+    return EarningsDate.model_validate({k: v for k, v in found[1].items() if k in ("date", "when")})
 
 
 def check(store: DocumentStore, info: SymbolInfo, span: TradeSpan) -> Exposure:

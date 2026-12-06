@@ -131,3 +131,27 @@ def test_a_list_spends_the_cash_of_the_rows_that_passed(api: TestClient) -> None
     assert (got[0]["units"], got[0]["binding"], got[0]["check"]["passed"]) == (21, "cash", True)
     # MSFT: 1,000 - 483 is under the buffer: nothing left
     assert (got[1]["units"], got[1]["binding"]) == (0, "cash")
+
+
+def test_an_earnings_date_inside_the_trade_warns_and_never_blocks(api: TestClient) -> None:
+    """DT8: the drawing's span against the user's date; no span (an agent's ticket) adds nothing."""
+    entry = int(NOW.timestamp()) - 29 * 60  # 15:30 New York, Friday 20 Nov 2026
+    span = {"interval": "5m", "entry_time": entry, "bars": 12}  # into Monday's session
+    plain = size(api)
+    assert [r["code"] for r in plain["check"]["reasons"]] == [
+        r["code"] for r in size(api, trade=None)["check"]["reasons"]
+    ]
+    unknown = size(api, trade=span)["check"]
+    (reason,) = [r for r in unknown["reasons"] if r["code"] == "earnings"]
+    assert reason == {"code": "earnings", "block": False,
+                      "text": "Earnings date unknown: none entered (News tab)",
+                      "fix": "Enter the next report's date in the News tab"}  # fmt: skip
+    assert unknown["passed"] == plain["check"]["passed"]
+    api.put("/api/earnings/AAPL", json={"date": "2026-11-20", "when": "after_close"})
+    inside = size(api, trade=span)["check"]
+    (reason,) = [r for r in inside["reasons"] if r["code"] == "earnings"]
+    assert reason["text"] == "Earnings inside the trade: 2026-11-20, after the close"
+    assert (reason["block"], inside["passed"]) == (False, plain["check"]["passed"])
+    api.put("/api/earnings/AAPL", json={"date": "2026-12-10", "when": "before_open"})
+    outside = size(api, trade=span)["check"]
+    assert "earnings" not in {r["code"] for r in outside["reasons"]}

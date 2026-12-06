@@ -1,12 +1,13 @@
 r"""A headline's tags by keyword (DT8, ADR 0128): what it is about, never whether it is good.
 
-Each tag has a list of words and phrases (``RULES``, shown as they are on the Learn page
-``docs/indicators/news-tags.md``). A headline has a tag when one of its words or phrases occurs in
-it as a whole word, in any letter case: :math:`\text{tag} \in T(h) \iff \exists w \in W_\text{tag}:
-\texttt{\textbackslash b} w \texttt{\textbackslash b} \subseteq h`. A space in a phrase matches any
-run of spaces or hyphens ("class action", "class-action"). A word inside another word does not
-count ("deal" is not in "dealer", "Fed" not in "Federer"). A headline may have several tags, or
-none. No sentiment and no direction: a tag says what the headline names, not what it means.
+Each tag has a list of words and phrases (``RULES``, as the Learn page
+``docs/indicators/news-before-the-trade.md`` lists them). A headline :math:`h` has a tag when one
+of its words or phrases occurs in it between word boundaries, in any letter case:
+:math:`\text{tag} \in T(h) \iff \exists w \in W_\text{tag}` found in :math:`h`. A space in a
+phrase matches any run of spaces or hyphens ("class action", "class-action"). A word inside
+another word does not count ("deal" is not in "dealer", "Fed" not in "Federer"). A headline may
+have several tags, or none. No sentiment and no direction: a tag says what the headline names,
+not what it means.
 """
 
 from __future__ import annotations
