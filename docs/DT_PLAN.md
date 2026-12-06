@@ -1,6 +1,6 @@
 # Phase DT — Ideas from the Day Trader skill pack (plan)
 
-- Status: **planned** (2026-12-05), not started. Asked for by the user on 2026-12-05: read the Day Trader skill pack
+- Status: **in progress**: planned 2026-12-05; DT1 done 2026-12-06 (ADR 0122), after DEF0. Asked for by the user on 2026-12-05: read the Day Trader skill pack
   as inspiration for ChartLab, "mainly for everything about predicting buys and sells and computing optimal
   positions"; then "don't run it: research, build a work plan, call it Phase DT and split into rounds everything that
   can be built into my interface".
@@ -84,7 +84,7 @@ highest model and effort among its rounds.
 
 | Round | What | Status | Model | Session |
 |---|---|---|---|---|
-| DT1 | The setup's own history, by regime and volatility, with MAE/MFE and the verdict against break-even | Future | Opus 5.5, high | S1, alone (the largest; DT2 to DT5, DT11 and DT15 build on it) |
+| DT1 | The setup's own history, by regime and volatility, with MAE/MFE and the verdict against break-even | Done (ADR 0122) | Opus 5.5, high | S1, alone (the largest; DT2 to DT5, DT11 and DT15 build on it) |
 | DT2 | The session clock: paths from the same time of day, ending at flat-by | Future | Opus 5.5, high | S2, with DT3 (both inside the Trade plan) |
 | DT3 | Exit rules in the Trade plan drawing, stops and targets from MAE/MFE, the spread floor | Future | Sonnet 5.5, high | S2, with DT2 |
 | DT4 | Sizing: the binding limit, the fresh-price re-size, Kelly from the lower bound, the evidence ladder, the budget split | Future | Opus 5.5, high | S3, with DT5 (the same limits) |

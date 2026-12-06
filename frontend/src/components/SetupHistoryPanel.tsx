@@ -23,7 +23,6 @@ import styles from './ForecastPanel.module.css';
 import { formatBarTime } from './formatClock.ts';
 import { format } from './formatNumber.ts';
 import { pct2 as pct, rMultiple as r } from './formatStats.ts';
-import panel from './IndicatorSettingsPanel.module.css';
 import { LearnLink } from './LearnLink.tsx';
 import { MyDefaultButtons } from './MyDefaultButtons.tsx';
 import { NumberField } from './NumberField.tsx';
@@ -159,13 +158,9 @@ export function SetupHistoryPanel() {
   return (
     <div className={styles.panel}>
       <div className={styles.settings}>
-        <div className={panel.field}>
-          <label htmlFor="setup-history-kind" className={panel.label}>
-            Setup
-          </label>
+        <label className={styles.field}>
+          Setup
           <select
-            id="setup-history-kind"
-            className={panel.control}
             value={kind}
             onChange={(event) => {
               const setup = SETUPS.find(([k]) => k === event.target.value)?.[0];
@@ -178,7 +173,7 @@ export function SetupHistoryPanel() {
               </option>
             ))}
           </select>
-        </div>
+        </label>
         {kind === 'orb' && (
           <NumberField
             label="Opening range (minutes)"
@@ -206,13 +201,9 @@ export function SetupHistoryPanel() {
           />
         )}
         {kind === 'strategy' && (
-          <div className={panel.field}>
-            <label htmlFor="setup-history-strategy" className={panel.label}>
-              Strategy
-            </label>
+          <label className={styles.field}>
+            Strategy
             <select
-              id="setup-history-strategy"
-              className={panel.control}
               value={picked}
               onChange={(event) => {
                 setStrategy(event.target.value);
@@ -224,7 +215,7 @@ export function SetupHistoryPanel() {
                 </option>
               ))}
             </select>
-          </div>
+          </label>
         )}
         <NumberField
           label="Commission %"
@@ -250,13 +241,9 @@ export function SetupHistoryPanel() {
             edit({ slippage_bps: v });
           }}
         />
-        <div className={panel.field}>
-          <label htmlFor="setup-history-spread" className={panel.label}>
-            Spread
-          </label>
+        <label className={styles.field}>
+          Spread
           <select
-            id="setup-history-spread"
-            className={panel.control}
             value={form.spread}
             onChange={(event) => {
               const spread = SPREADS.find(([k]) => k === event.target.value)?.[0];
@@ -269,7 +256,7 @@ export function SetupHistoryPanel() {
               </option>
             ))}
           </select>
-        </div>
+        </label>
         <MyDefaultButtons form="setup_history" values={form} />
         <Button
           variant="primary"
