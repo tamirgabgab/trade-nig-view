@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 
 import { useChartStore } from '../store/chartStore.ts';
 import { useMyDefaults } from '../store/myDefaultsStore.ts';
@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 describe('Save as my default (DEF0) on the Risk tab', () => {
-  it('opens on the app’s defaults, saves the form, and opens on mine next time', () => {
+  it('opens on the app’s defaults, saves the form, and opens on mine next time', async () => {
     const { unmount } = renderWithQuery(<RiskPanel />);
     expect(screen.getByLabelText('Side')).toHaveValue('long');
     expect(screen.getByRole('button', { name: 'Reset to app default' })).toBeDisabled();
@@ -35,9 +35,22 @@ describe('Save as my default (DEF0) on the Risk tab', () => {
     renderWithQuery(<RiskPanel />);
     expect(screen.getByLabelText('Side')).toHaveValue('short');
     expect(screen.getByLabelText('Confidence')).toHaveValue('0.95');
+    await screen.findByRole('option', { name: 'Week' }); // the horizons come with the data
+    fireEvent.change(screen.getByLabelText('Horizon'), { target: { value: 'week' } });
     fireEvent.click(screen.getByRole('button', { name: 'Reset to app default' }));
     expect(useMyDefaults.getState().risk).toBeNull();
     expect(screen.getByLabelText('Side')).toHaveValue('long');
     expect(screen.getByLabelText('Confidence')).toHaveValue('0.99');
+    expect(screen.getByLabelText('Horizon')).toHaveValue('week'); // not part of my default
+  });
+
+  it('follows my default when it arrives after the tab opened (from the server, from Settings)', () => {
+    renderWithQuery(<RiskPanel />);
+    expect(screen.getByLabelText('Side')).toHaveValue('long');
+    act(() => {
+      useMyDefaults.getState().save('risk', { position: 2500, side: 'short', level: 0.9 });
+    });
+    expect(screen.getByLabelText('Side')).toHaveValue('short');
+    expect(screen.getByLabelText('Confidence')).toHaveValue('0.9');
   });
 });

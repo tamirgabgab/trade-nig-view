@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { useRisk, type RiskQuery } from '../api/risk.ts';
+import type { RiskDefaults } from '../api/settings.ts';
 import { DEFAULT_UNIT_VOLATILITY } from '../api/unitVolatility.ts';
 import { barSeconds } from '../chart/visibleRange.ts';
 import { useChartStore } from '../store/chartStore.ts';
@@ -23,6 +24,10 @@ import { riskVerdict } from './verdicts.ts';
 import { useChartCurrency } from './useChartCurrency.ts';
 
 const DEFAULT_POSITION = 10_000;
+const pickMine = (mine: RiskDefaults | null) => ({
+  side: mine?.side ?? DEFAULT_RISK_VIEW.side,
+  level: mine?.level ?? DEFAULT_RISK_VIEW.level,
+});
 
 /**
  * The Risk tab (P3 R2): VaR and ES of the chart's symbol for the next bar, week and month by four
@@ -40,11 +45,15 @@ export function RiskPanel() {
   const mine = useMyDefaults((s) => s.risk);
   const [position, setPosition] = useState(mine?.position ?? DEFAULT_POSITION);
   const [volatility, setVolatility] = useState(DEFAULT_UNIT_VOLATILITY);
-  const [picked, setView] = useState(
-    mine === null
-      ? DEFAULT_RISK_VIEW
-      : { ...DEFAULT_RISK_VIEW, side: mine.side, level: mine.level },
-  );
+  const [picked, setView] = useState({ ...DEFAULT_RISK_VIEW, ...pickMine(mine) });
+  // My default changed (read from the server, edited in Settings, reset here): the form follows;
+  // the horizon is not part of it and stays.
+  const [seen, setSeen] = useState(mine);
+  if (seen !== mine) {
+    setSeen(mine);
+    setPosition(mine?.position ?? DEFAULT_POSITION);
+    setView((v) => ({ ...v, ...pickMine(mine) }));
+  }
   const query: RiskQuery = {
     symbol,
     interval,
@@ -77,14 +86,7 @@ export function RiskPanel() {
           horizons={risk === undefined ? [view.horizon] : riskHorizons(risk)}
           onChange={setView}
         />
-        <MyDefaultButtons
-          form="risk"
-          values={{ position, side: view.side, level: view.level }}
-          onReset={() => {
-            setPosition(DEFAULT_POSITION);
-            setView(DEFAULT_RISK_VIEW);
-          }}
-        />
+        <MyDefaultButtons form="risk" values={{ position, side: view.side, level: view.level }} />
       </div>
       {result.isError ? (
         <p className={styles.empty} role="alert">

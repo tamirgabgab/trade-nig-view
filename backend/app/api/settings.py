@@ -4,11 +4,13 @@ cleared browser)."""
 
 from __future__ import annotations
 
+from contextlib import suppress
 from http import HTTPStatus
 from typing import Annotated, Any, cast
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 
+from app.errors import ChartLabError
 from app.models.settings import SCHEMA_VERSION, AppSettings, SettingsDocument, SettingsUpdate
 from app.storage.documents import Document, DocumentStore
 
@@ -20,6 +22,13 @@ NAME = "app"
 _CONFLICT: dict[int | str, dict[str, Any]] = {
     409: {"description": "Saved meanwhile in another window: read it again (problem+json)"}
 }
+
+
+class SettingsNotFoundError(ChartLabError):
+    """Never saved (or deleted meanwhile): only ``DELETE`` meets it, and ignores it."""
+
+    status = HTTPStatus.NOT_FOUND
+    code = "settings_not_found"
 
 
 def get_settings_store(request: Request) -> DocumentStore:
@@ -57,6 +66,6 @@ def delete_settings(
     store: Annotated[DocumentStore, Depends(get_settings_store)],
 ) -> None:
     """Forget the saved document: the app reads every default again, as a new install (the E2E's
-    clean start). Never saved: nothing to do."""
-    if store.get(NAME) is not None:
+    clean start). Never saved, or deleted meanwhile: nothing to do."""
+    with suppress(SettingsNotFoundError):
         store.delete(NAME, revision)

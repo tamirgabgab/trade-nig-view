@@ -445,7 +445,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         app_db, "layouts", layouts.LayoutNotFoundError, steps=(layout_v1_to_v2,)
     )
     app.state.watchlists = DocumentStore(app_db, "watchlists", watchlists.WatchlistNotFoundError)
-    app.state.settings_store = DocumentStore(app_db, "settings", ChartLabError)  # DEF0
+    app.state.settings_store = DocumentStore(
+        app_db, "settings", settings_api.SettingsNotFoundError
+    )  # DEF0
     seeds = DocumentStore(app_db, "seeds", ChartLabError)  # what was saved once (E0)
     watchlists.seed_sectors(app.state.watchlists, seeds, universe)
     seeds.close()

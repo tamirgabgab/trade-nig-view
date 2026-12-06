@@ -1,5 +1,5 @@
 import { waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AppSettings } from '../api/settings.ts';
 import { jsonResponse, stubApi } from '../test/render.tsx';
@@ -131,6 +131,51 @@ describe('settings sync (DEF0)', () => {
     expect(server.settings.appearance.theme).toBe('paper');
     expect(server.settings.chart.volume).toBe(false);
     expect(useSettingsStore.getState().volume).toBe(false);
+  });
+
+  it('retries an unreachable backend, and a change made meanwhile wins and is saved', async () => {
+    const server = backend(2, withTheme('midnight'));
+    let down = true;
+    const real = globalThis.fetch;
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+      down ? Promise.reject(new TypeError('Failed to fetch')) : real(url, init),
+    );
+    stop = startSettingsSync([20]);
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    useSettingsStore.getState().set({ volume: false }); // changed while the backend is down
+    down = false;
+    await waitFor(() => {
+      expect(server.revision).toBe(3);
+    });
+    expect(server.settings.chart.volume).toBe(false);
+    expect(server.settings.appearance.theme).toBe('midnight'); // the rest: the server's
+    expect(useThemeStore.getState().theme).toBe('midnight');
+  });
+
+  it('a save that failed is tried again', async () => {
+    const server = backend(1);
+    stop = startSettingsSync();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const real = globalThis.fetch;
+    let fail = 1;
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+      init?.method === 'PUT' && fail-- > 0
+        ? Promise.resolve(new Response('', { status: 503 }))
+        : real(url, init),
+    );
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      useThemeStore.getState().setTheme('paper');
+      await vi.advanceTimersByTimeAsync(400);
+      expect(server.revision).toBe(1);
+      await vi.advanceTimersByTimeAsync(5000);
+      await vi.waitFor(() => {
+        expect(server.revision).toBe(2);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(server.settings.appearance.theme).toBe('paper');
   });
 
   it('imports a file through the same validation', async () => {

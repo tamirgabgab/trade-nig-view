@@ -1,4 +1,5 @@
 import type { RiskTail } from '../api/risk.ts';
+import { format } from './formatNumber.ts';
 import styles from './ForecastPanel.module.css';
 import { RISK_LEVELS, riskHorizonLabel, type RiskView } from './riskView.ts';
 
@@ -52,7 +53,7 @@ export function RiskControls({
         >
           {RISK_LEVELS.map((l) => (
             <option key={l} value={l}>
-              {Math.round(l * 100)}%
+              {format(l, 'fraction')}
             </option>
           ))}
         </select>

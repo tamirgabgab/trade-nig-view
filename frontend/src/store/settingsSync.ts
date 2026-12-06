@@ -7,12 +7,16 @@ import { sanitizePersisted as sanitizeTheme, useThemeStore, type Theme } from '.
 /**
  * The settings' home is one document in `app.db` (DEF0, ADR 0119); the stores keep a local copy
  * (their old localStorage keys), shown at once so nothing flashes. At start the server's document
- * wins; never saved, the local copy is moved in (only when this browser holds one). A change is
- * saved a moment later: re-read on a conflict and merged by field, so two windows that changed
- * different settings both keep theirs (the same field: the last save wins).
+ * wins, except the fields changed here before it arrived (they are saved on top); never saved,
+ * the local copy is moved in (only when this browser holds one). An unreachable backend is
+ * retried. A change is saved a moment later: re-read on a conflict and merged by field, so two
+ * windows that changed different settings both keep theirs (the same field: the last save wins);
+ * a save that failed otherwise is tried again a little later.
  */
 
 export const SAVE_DELAY_MS = 300;
+/** A failed save is tried again after this long (with the changes made meanwhile). */
+const RETRY_SAVE_MS = 5000;
 /** The local copies a first start moves into the document. */
 const OLD_KEYS = ['chartlab.settings', 'chartlab.theme', 'chartlab.myDefaults'];
 
@@ -146,7 +150,7 @@ async function save(keepalive = false): Promise<void> {
       synced = saved.settings;
       return;
     } catch (error) {
-      if (!(error instanceof ApiError && error.status === 409)) return; // kept locally
+      if (!(error instanceof ApiError && error.status === 409)) throw error;
       const latest = await fetchSettings();
       revision = latest.revision;
       synced = latest.settings;
@@ -156,32 +160,61 @@ async function save(keepalive = false): Promise<void> {
 }
 
 function enqueue(keepalive = false): void {
-  queue = queue.then(() => save(keepalive)).catch(() => undefined);
+  // Failed (not a conflict): kept locally, and tried again a little later.
+  queue = queue
+    .then(() => save(keepalive))
+    .catch(() => {
+      later(RETRY_SAVE_MS);
+    });
 }
 
-function schedule(): void {
-  if (applying) return;
+function later(ms: number): void {
   if (timer !== null) clearTimeout(timer);
   timer = setTimeout(() => {
     timer = null;
     enqueue();
-  }, SAVE_DELAY_MS);
+  }, ms);
 }
 
-async function load(): Promise<void> {
-  try {
-    const got = await fetchSettings();
-    revision = got.revision;
-    synced = got.settings;
-    if (got.revision > 0) fromServer(got.settings);
-    else if (OLD_KEYS.some((key) => localStorage.getItem(key) !== null)) enqueue();
-  } catch {
-    // No backend: the app runs on the local copy.
+function schedule(): void {
+  if (!applying) later(SAVE_DELAY_MS);
+}
+
+/** Read the document; the fields changed since `started` (before it arrived) win and are saved. */
+async function load(started: AppSettings): Promise<void> {
+  const got = await fetchSettings();
+  revision = got.revision;
+  synced = got.settings;
+  const local = currentDocument();
+  const changed = changedPaths(started, local);
+  if (got.revision > 0) fromServer(overlay(got.settings, local, changed));
+  if (
+    changed.length > 0 ||
+    (got.revision === 0 && OLD_KEYS.some((k) => localStorage.getItem(k) !== null))
+  ) {
+    enqueue();
   }
 }
 
-/** Load the document, then save every change; returns the stop function (App's effect). */
-export function startSettingsSync(): () => void {
+/**
+ * Load the document (retried while the backend is not up: the app runs on the local copy), then
+ * save every change; returns the stop function (App's effect).
+ */
+export function startSettingsSync(retryMs = [2000, 5000, 10_000, 30_000]): () => void {
+  const started = currentDocument();
+  let stopped = false;
+  let retry: ReturnType<typeof setTimeout> | undefined;
+  const attempt = (n: number): Promise<void> =>
+    load(started).catch(() => {
+      if (!stopped) {
+        retry = setTimeout(
+          () => {
+            queue = queue.then(() => attempt(n + 1));
+          },
+          retryMs[Math.min(n, retryMs.length - 1)],
+        );
+      }
+    });
   const stops = [
     useSettingsStore.subscribe(schedule),
     useThemeStore.subscribe(schedule),
@@ -194,8 +227,10 @@ export function startSettingsSync(): () => void {
     enqueue(true);
   };
   window.addEventListener('pagehide', flush);
-  queue = queue.then(load);
+  queue = queue.then(() => attempt(0));
   return () => {
+    stopped = true;
+    clearTimeout(retry);
     for (const stop of stops) stop();
     window.removeEventListener('pagehide', flush);
     if (timer !== null) clearTimeout(timer);
@@ -205,9 +240,18 @@ export function startSettingsSync(): () => void {
 
 /**
  * Import a settings file (Export's, or a bare document): saved through the same validation as
- * every save (a 422 names the bad value), then put in the stores.
+ * every save (a 422 names the bad value), then put in the stores. In the saves' queue, the change
+ * waiting to be saved dropped: the import replaces it.
  */
-export async function importSettings(file: unknown): Promise<void> {
+export function importSettings(file: unknown): Promise<void> {
+  if (timer !== null) clearTimeout(timer);
+  timer = null;
+  const run = queue.then(() => importNow(file));
+  queue = run.catch(() => undefined);
+  return run;
+}
+
+async function importNow(file: unknown): Promise<void> {
   const doc = (
     typeof file === 'object' && file !== null && 'settings' in file ? file.settings : file
   ) as AppSettings;

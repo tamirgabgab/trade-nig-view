@@ -5,6 +5,7 @@ import { Button } from './Button.tsx';
 import panel from './IndicatorSettingsPanel.module.css';
 import { NumberField } from './NumberField.tsx';
 import { RISK_LEVELS } from './riskView.ts';
+import { format } from './formatNumber.ts';
 import styles from './SettingsDialog.module.css';
 
 /**
@@ -72,7 +73,7 @@ export function MyDefaultsSettings() {
         >
           {RISK_LEVELS.map((l) => (
             <option key={l} value={l}>
-              {Math.round(l * 100)}%
+              {format(l, 'fraction')}
             </option>
           ))}
         </select>

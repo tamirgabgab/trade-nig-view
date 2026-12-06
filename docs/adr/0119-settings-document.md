@@ -16,12 +16,15 @@ unreadable by the backend. The user's answers are in `docs/DEF_PLAN.md`, "Answer
   size, VaR level) are checked by an `AfterValidator` (JSON Schema has no float enum).
 - **The API.** `GET /api/settings` (revision 0 and every default when never saved), `PUT /api/settings` with the
   revision read (a stale one is 409, as layouts and watchlists), and `DELETE /api/settings?revision=` (204; used
-  by the E2E `freshStart`, since every test's browser shares `app.db`).
+  by the E2E `freshStart`, since every test's browser shares `app.db`; nothing saved is not an error).
 - **The stores stay; they are the local copy.** `settingsStore`, `themeStore` and the new `myDefaultsStore` keep
   their localStorage keys and hydrate synchronously, so the theme never flashes. `settingsSync` (started by `App`):
-  - at start the server's document wins (`revision > 0`); never saved, this browser's copy is moved in, only when
-    one of the old keys exists (a clean browser sends nothing);
-  - a change is saved 300 ms later (one queue, one PUT at a time; `pagehide` flushes with `keepalive`);
+  - at start the server's document wins (`revision > 0`), except the fields changed here before it arrived (a
+    click right after a reload), which are saved on top; never saved, this browser's copy is moved in, only when
+    one of the old keys exists (a clean browser sends nothing); an unreachable backend is retried (2, 5, 10, 30 s,
+    as `layoutSync`);
+  - a change is saved 300 ms later (one queue, one PUT at a time, Import in it too; `pagehide` flushes with
+    `keepalive`); a save that failed (not a conflict) is tried again 5 s later;
   - on a 409 the document is re-read and only the fields this window changed are applied on top (paths compared
     leaf by leaf; an entry of `my_defaults` is one leaf), three tries; the same field: the last save wins;
   - with no backend the app runs on the copy.
@@ -29,7 +32,8 @@ unreadable by the backend. The user's answers are in `docs/DEF_PLAN.md`, "Answer
   (its size).
 - **My defaults.** `my_defaults` holds only what was saved, one entry a form (`risk` first: position, side, level),
   `null` for the app's default. The code's and registry's defaults never change; a form opens on
-  address/state → my default → the code's default. One shared control, `MyDefaultButtons` ("Save as my default",
+  address/state → my default → the code's default, and follows its entry when it changes (from the server, from
+  Settings, a reset), keeping the fields that are not part of it. One shared control, `MyDefaultButtons` ("Save as my default",
   "Reset to app default"), and a Settings section that lists, edits and deletes (with Undo) each entry.
 - **The dialog.** Full height on the gear: a search over a fixed index of the settings' names, the sections in a
   vertical tab list (`Tabs` gains `vertical`: ↑/↓, `aria-orientation`), Reset section (Appearance, Chart) and
