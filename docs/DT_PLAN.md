@@ -320,3 +320,36 @@ DEF6 was not in work (DEF0 to DEF2 done, DEF3 next).
 | — | Stop rules' numbers | K = 2 on ATR(14) of the bars up to the entry, 1 % for the % rule (form fields, with Save as my default) |
 | — | Settings | As DT1 (answer l): the analysis knobs (± k, flat-by, the target's R, the percentiles, the spread multiple) in Settings › Day trading; the exit form (the rule, K, %) in `my_defaults` |
 | — | The recent window | `recent_days_intraday` of DT1, shared |
+
+## Answers (before DT4/DT5)
+Asked on 2026-12-06, before DT4 and DT5 were built (one session, S3; the user's brief and the questions the code
+raised). DEF6 was not in work (DEF0 to DEF4 done, DEF5 next). Found in the code first: AG4's `Limits` and `admit`
+gate an agent's entries (kept as they are); the board's `portfolio_of` shares a capital over five tickets but sends a
+cut's excess to cash (no buffer, no redistribution, no minimum slice), so DT4's budget split is new; a ticket's size is
+the engine's (`position_at`); the Trade plan sizes on one limit (Account × Risk %); DT1 already gives the Wilson
+interval widened by Šidák; PBO is computed only by a strategy's sweep (`/api/evaluate`) and stored nowhere; Alpaca's
+free SIP data is 15 minutes and a second behind, IEX's trades are live (A3); the paper accounts' journal is written
+only by the model's deterministic run (AG2, AG3).
+
+| # | Question | Answer |
+|---|---|---|
+| 6 | Limits' units | Both: each limit has a % of the account and a $ field, either may be off, and the stricter decides; the table says which |
+| — | The account and the cash | A size and cash in Settings › Day trading, and optionally a ChartLab paper account (read only: its equity and cash in dollars, its positions and today's fills). The drawing's own Account and Risk % and its line stay as they are |
+| 19 | Kelly | Half Kelly by default (a setting): f = ½ · max(0, p̲ − (1 − p̲)/b), b = W̄ / \|L̄\| net, p̲ the lower bound of DT1's Wilson interval widened by Šidák at DT1's confidence (95 %). Binary on the target and stop exits; a line shows the share of "neither" firings (not in the edge), warned above DT1's 40 % |
+| — | Kelly in the table | A fifth limit row; 0 is "No edge at the lower bound" and DT5 blocks it, with the fix (more firings, or a wider edge). With no History Run the row is "not computed" and the Thin cap applies |
+| — | The ladder | Strong: n ≥ 100, the interval's width ≤ 0.15, agreement, PBO ≤ 20 %; Moderate: n ≥ 30, width ≤ 0.30, agreement, PBO ≤ 50 %; else Thin. Agreement: the recent window's hit rate inside the all-history interval, with at least 10 recent firings. All settings |
+| — | The ladder's caps | A share of the max loss a trade: Thin 25 %, Moderate 50 %, Strong 100 % (settings) |
+| — | No PBO, no Run | No PBO (an ORB, a level, or a strategy with no sweep): the criterion is skipped and the screen says "not measured". No History Run of the drawing: Thin, "no history run" |
+| — | Defaults | Max loss 1 % a trade and 3 % a day; the position cap 25 % of the account; the largest order $25,000; the cash buffer 5 %; reward:risk at least 1.5; 5 trades a day. The $ fields are off except the largest order |
+| — | The fresh price | IEX's live last trade (A3; a coin's quote midpoint), else the newest bar's close in the cache; its source and age always shown; at most 15 minutes old (a setting) |
+| — | The re-size | Only for an immediate entry (at the close): the worse for the side (long: the higher of the plan's entry and the fresh price; short: the lower); refused when reward:risk falls under the minimum ("the move already happened"). A resting order sizes at its own price, with a line when the fresh price is already past it |
+| — | No fresh price | DT4 sizes at the plan's entry with "no fresh price (… old)"; DT5 blocks on the price's age, the fix being to check again when the price is fresh |
+| — | The day's entries | A manual list, "Today's entries", in `app.db` (symbol, side, entry, stop, units); a ticket that passes is added with a confirm. With a paper account chosen, its fills of the day count too, at the engine's stop |
+| — | No stop | An account's position without an engine stop counts its 1-day 99 % VaR (`sizing.var99` on daily bars), marked "no stop: 1-day 99 % VaR" |
+| — | Correlation | The day's risk stays ΣL (the sum of the losses at the stops). The correlated bet of the new ticket, L_new + Σ ρ⁺ · L_open with ρ⁺ = max(0, s_i s_j ρ) on 60 days of daily returns, is checked against the max loss a trade and caps DT4's size (a sixth row). Correlation can only turn PASS into BLOCK |
+| — | The entry window | 09:45–15:30 New York (settings); on an early close the end moves to the close less the same margin (30 minutes: 12:30), from the session clock; a coin has none (stated); futures, forex and Tel Aviv "not checked" (ADR 0124) |
+| — | Duplicates | The same symbol, the same side, the same trading day (the list or the account); the other side is an exit, only warned |
+| 14 | PDT | No guard. FINRA Regulatory Notice 26-10 (published 2026-04-20, effective 2026-06-04, phased in until 2027-10-20) removed the day-trade count and the $25,000 minimum (the Intraday Margin Standard); the Learn page says so |
+| 12 | The ticket's end | "Add to today's entries" with a confirm. The paper accounts are read only: a manual fill cannot enter a model's journal without breaking its hash and reconciliation; a hand-off to an account waits for DT14 |
+| — | The budget split | A new function (`app/analysis/budget_split.py`), only in the Check tool's list: the buffer off the top, weights (equal or typed) renormalised, the position cap with its excess shared out, slices under 2 % of the budget or $500 (the stricter) dropped and shared out. AG4 is not changed |
+| — | Where | A third tab of the Trade plan, "Size & check" (the limits' table, Kelly, the ladder, PASS / BLOCK, Today's entries, the list); BLOCK disables "Add to today's entries" and shows every reason with its fix. The agents' tickets show the deciding limit and the check, read only; AG4 does not change |
