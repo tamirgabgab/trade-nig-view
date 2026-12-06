@@ -4,11 +4,13 @@ import { useRisk, type RiskQuery } from '../api/risk.ts';
 import { DEFAULT_UNIT_VOLATILITY } from '../api/unitVolatility.ts';
 import { barSeconds } from '../chart/visibleRange.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { useMyDefaults } from '../store/myDefaultsStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { Fold } from './Fold.tsx';
 import { formatBarTime } from './formatClock.ts';
 import styles from './ForecastPanel.module.css';
 import { LearnLink } from './LearnLink.tsx';
+import { MyDefaultButtons } from './MyDefaultButtons.tsx';
 import { NumberField } from './NumberField.tsx';
 import { RiskControls } from './RiskControls.tsx';
 import { RiskDetails } from './RiskDetails.tsx';
@@ -20,10 +22,13 @@ import { VerdictCard } from './VerdictCard.tsx';
 import { riskVerdict } from './verdicts.ts';
 import { useChartCurrency } from './useChartCurrency.ts';
 
+const DEFAULT_POSITION = 10_000;
+
 /**
  * The Risk tab (P3 R2): VaR and ES of the chart's symbol for the next bar, week and month by four
  * methods, with the backtests; at the last bar or, while replaying, at the cursor. It opens on the
- * VaR picked (G2), the tables folded under it.
+ * VaR picked (G2), the tables folded under it; position, side and confidence open on my defaults
+ * (DEF0) when saved.
  */
 export function RiskPanel() {
   const zone = useDisplayTimeZone();
@@ -32,9 +37,14 @@ export function RiskPanel() {
   const adjusted = useChartStore((s) => s.adjusted);
   const replaying = useReplayStore((s) => s.mode === 'on' && s.symbol === symbol);
   const cursor = useReplayStore((s) => s.cursor);
-  const [position, setPosition] = useState(10_000);
+  const mine = useMyDefaults((s) => s.risk);
+  const [position, setPosition] = useState(mine?.position ?? DEFAULT_POSITION);
   const [volatility, setVolatility] = useState(DEFAULT_UNIT_VOLATILITY);
-  const [picked, setView] = useState(DEFAULT_RISK_VIEW);
+  const [picked, setView] = useState(
+    mine === null
+      ? DEFAULT_RISK_VIEW
+      : { ...DEFAULT_RISK_VIEW, side: mine.side, level: mine.level },
+  );
   const query: RiskQuery = {
     symbol,
     interval,
@@ -66,6 +76,14 @@ export function RiskPanel() {
           view={view}
           horizons={risk === undefined ? [view.horizon] : riskHorizons(risk)}
           onChange={setView}
+        />
+        <MyDefaultButtons
+          form="risk"
+          values={{ position, side: view.side, level: view.level }}
+          onReset={() => {
+            setPosition(DEFAULT_POSITION);
+            setView(DEFAULT_RISK_VIEW);
+          }}
         />
       </div>
       {result.isError ? (
