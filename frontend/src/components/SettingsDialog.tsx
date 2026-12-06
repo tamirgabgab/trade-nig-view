@@ -13,6 +13,7 @@ import { AppearanceSettings } from './AppearanceSettings.tsx';
 import { Button } from './Button.tsx';
 import { ChartSettings } from './ChartSettings.tsx';
 import { DataSettings } from './DataSettings.tsx';
+import { downloadBlob } from './downloadBlob.ts';
 import panel from './IndicatorSettingsPanel.module.css';
 import { ModalShell } from './ModalShell.tsx';
 import { MyDefaultsSettings } from './MyDefaultsSettings.tsx';
@@ -57,19 +58,10 @@ const RESETTABLE = ['appearance', 'chart'] as const;
 
 function download(settings: AppSettings) {
   const file = { app: 'ChartLab settings', schema_version: 1, settings };
-  const url = URL.createObjectURL(
+  downloadBlob(
     new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }),
+    'chartlab-settings.json',
   );
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'chartlab-settings.json';
-  // In the page for the click, and the URL kept until the browser has taken it (as CsvButton).
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => {
-    URL.revokeObjectURL(url);
-  }, 1000);
 }
 
 /**

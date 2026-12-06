@@ -1,4 +1,5 @@
 import { Button } from '../components/Button.tsx';
+import { downloadBlob } from '../components/downloadBlob.ts';
 import { toCsv, type CsvCell } from './csv.ts';
 
 interface CsvButtonProps {
@@ -12,20 +13,10 @@ interface CsvButtonProps {
 /** Saves a table of the results as `<name>.csv`. */
 export function CsvButton({ name, headers, rows }: CsvButtonProps) {
   const download = () => {
-    const url = URL.createObjectURL(
+    downloadBlob(
       new Blob([toCsv(headers, rows())], { type: 'text/csv;charset=utf-8' }),
+      `${name}.csv`,
     );
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${name}.csv`;
-    // In the page for the click, and the URL kept until the browser has taken it: some
-    // browsers start the download after this handler returns.
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => {
-      URL.revokeObjectURL(url);
-    }, 1000);
   };
   return (
     <Button aria-label={`Download CSV: ${name}`} onClick={download}>

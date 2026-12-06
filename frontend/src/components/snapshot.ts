@@ -1,4 +1,5 @@
 import type { ChartTheme } from '../chart/theme.ts';
+import { downloadBlob } from './downloadBlob.ts';
 
 /** Height of the title band above the chart, in CSS pixels. */
 const BAND = 40;
@@ -57,16 +58,5 @@ export async function copyImage(canvas: HTMLCanvasElement): Promise<void> {
 
 /** Save the image as a PNG file in the browser's downloads. */
 export async function downloadImage(canvas: HTMLCanvasElement, fileName: string): Promise<void> {
-  const url = URL.createObjectURL(await toBlob(canvas));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  // Some browsers (Firefox) only download from an anchor in the document, and read the blob
-  // after the click returns: attach it, and free the URL a moment later.
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => {
-    URL.revokeObjectURL(url);
-  }, 1000);
+  downloadBlob(await toBlob(canvas), fileName);
 }
