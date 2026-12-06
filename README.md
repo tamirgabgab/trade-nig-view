@@ -37,7 +37,7 @@ user's machine.
   line in the guide.
 
 **Settings and my defaults**
-- One Settings dialog on the gear: its sections in a list (Appearance, Chart, Numbers, My defaults, Storage, About), a search
+- One Settings dialog on the gear: its sections in a list (Appearance, Chart, Numbers, Day trading, My defaults, Storage, About), a search
   over every setting, Reset section and Reset all with Undo, and Export/Import of a JSON file. The settings live in
   `app.db` (in the backup, kept through a cleared browser), with a copy in the browser so the theme never flashes;
   two windows keep each other's changes.
@@ -97,6 +97,10 @@ user's machine.
 **Research tools**
 - OHLC forecast as probabilities, validated walk-forward against a naive benchmark, with calibration and
   forecast-vs-actual; volatility cone and HAR forecast; trade-plan probabilities (target first, stop first, Kelly).
+- **A setup's own history** (the Trade plan's History tab, ADR 0121): every past firing of an opening-range
+  breakout, a level cross or a strategy's entries played to the drawing's target, stop and horizon, R gross and net
+  of the engine's costs side by side, the hit rate against its net break-even by a Wilson interval widened for
+  every configuration tried (Šidák), the lift over a random bar, the regime x volatility cells and MAE/MFE.
 - VaR and ES by four methods with their backtests (Kupiec, Christoffersen, Acerbi-Szekely); market-regime tests
   (variance ratio, Hurst by DFA, multifractal spectrum).
 - Each of these tabs opens on a verdict card: the answer in words, one key number with its interval or test, and

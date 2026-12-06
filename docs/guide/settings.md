@@ -19,9 +19,9 @@ The background picture of **My image** stays in this browser only (it is large).
 
 - **Search settings:** type part of a setting's name; each match shows its name and section, and a click opens
   that section.
-- **The sections**, down the left: **Appearance**, **Chart**, **Numbers**, **My defaults**, **Storage** and **About** (↑ and ↓
+- **The sections**, down the left: **Appearance**, **Chart**, **Numbers**, **Day trading**, **My defaults**, **Storage** and **About** (↑ and ↓
   move between them). The header's `?` opens the section of this chapter that is shown.
-- **Reset section** (Appearance, Chart and Numbers): that section's settings back to the app's defaults. **Undo** in the
+- **Reset section** (Appearance, Chart, Numbers and Day trading): that section's settings back to the app's defaults. **Undo** in the
   message puts them back.
 - **Reset all:** every setting back to the app's defaults, with **Undo**. My defaults are kept: each has its own
   **Delete**.
@@ -87,6 +87,20 @@ what is computed, saved, sent and exported keeps its full precision. The default
 - **Color gains and losses:** a gain in green and a loss in red (the theme's up and down text colours), in the
   tables, the cards, the watchlist, the legend and Markets; off, they are in the text colour.
 
+## Day trading
+
+How the Trade plan's [History tab](learn:guide-indicators-and-analysis#setup-history) reads a setup's past. What
+the setup is and what it costs are set on the tab itself.
+
+- **Interval confidence:** the Wilson interval of the hit rate, 80 % to 99.9999 % (95 % at first). It is widened
+  further by the number of configurations tried on the symbol (Šidák).
+- **Recent window, intraday (days)** (60 at first) and **Recent window, daily (days)** (365): the recent sample the
+  tab sets beside all the history.
+- **Near the break-even (points)** (5) and **Well above or below (points)** (15): how the distance between the hit
+  rate and the break-even is graded.
+- **Firings a cell needs** (20): a regime and volatility cell with fewer shows only its count.
+- **Warn when neither exceeds** (40 %): the share of firings that hit neither level above which the tab warns.
+
 ## My defaults
 
 A form's **Save as my default** keeps its current values as the ones it opens with; **Reset to app default**
@@ -95,6 +109,8 @@ them, checked against the same limits. This section lists what you saved, to rea
 **Undo**); with nothing saved it says where to start.
 
 - **Risk tab** ([Risk](learn:guide-indicators-and-analysis#risk)): **Position**, **Side** and **Confidence**.
+- **Setup history** ([the History tab](learn:guide-indicators-and-analysis#setup-history)): **Setup**,
+  **Opening range (minutes)**, **Commission %**, **Slippage (bps)** and **Spread**.
 
 Later rounds add the other forms, the indicators and the drawing tools.
 
