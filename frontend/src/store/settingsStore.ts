@@ -32,6 +32,14 @@ import {
   type ExitKnobs,
 } from '../components/exitRulesView.ts';
 import type { SetupKnobs } from '../api/setupHistory.ts';
+import {
+  CHECK_DEFAULTS,
+  SIZING_DEFAULTS,
+  sanitizeCheck,
+  sanitizeSizing,
+  type CheckKnobs,
+  type SizingKnobs,
+} from '../components/sizingView.ts';
 
 /** 'exchange' = the charted symbol's own exchange time zone. */
 export const TIME_ZONES = [
@@ -137,6 +145,10 @@ interface Persisted extends InterfaceLook {
   sessionClock: ClockKnobs;
   /** Settings › Day trading (DT3): the Trade plan's exit rules. */
   exits: ExitKnobs;
+  /** Settings › Day trading (DT4): sizing's account, limits, Kelly and evidence ladder. */
+  sizing: SizingKnobs;
+  /** Settings › Day trading (DT5): the pre-trade check's day limits and entry window. */
+  check: CheckKnobs;
 }
 
 export interface SettingsState extends Persisted {
@@ -175,6 +187,8 @@ const DEFAULTS: Persisted = {
   chart: CHART_DEFAULTS,
   sessionClock: CLOCK_DEFAULTS,
   exits: EXIT_KNOB_DEFAULTS,
+  sizing: SIZING_DEFAULTS,
+  check: CHECK_DEFAULTS,
 };
 
 const inRange = (v: unknown, lo: number, hi: number) =>
@@ -225,6 +239,8 @@ export function sanitizePersisted(persisted: unknown): Persisted {
     chart: sanitizeChartDefaults(r['chart']),
     sessionClock: sanitizeClock(r['sessionClock']),
     exits: sanitizeExitKnobs(r['exits']),
+    sizing: sanitizeSizing(r['sizing']),
+    check: sanitizeCheck(r['check']),
   };
 }
 

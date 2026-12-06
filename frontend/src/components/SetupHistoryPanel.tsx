@@ -29,6 +29,7 @@ import { LearnLink } from './LearnLink.tsx';
 import { MyDefaultButtons } from './MyDefaultButtons.tsx';
 import { NumberField } from './NumberField.tsx';
 import { SETUP_DEFAULTS, SETUPS, SPREADS, setupHistoryVerdict } from './setupHistoryView.ts';
+import { edgeOf } from './sizingView.ts';
 import { Skeleton } from './Skeleton.tsx';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 import { useDrawnPlan } from './useDrawnPlan.ts';
@@ -115,6 +116,7 @@ export function SetupHistoryPanel() {
         stop: sent.stop,
         target: sent.target,
         levels: data.exit_levels,
+        edge: edgeOf(data),
       });
     },
   });

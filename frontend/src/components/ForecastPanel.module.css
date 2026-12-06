@@ -168,3 +168,18 @@
   stroke-width: 1;
   stroke-dasharray: 3 2;
 }
+
+/* The pre-trade check's reasons (DT5): one a line, the fix after it. */
+.reasons {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+  color: var(--color-text);
+}
+
+.reasons li + li {
+  margin-top: var(--space-1);
+}
+
+.fix {
+  color: var(--color-text-muted);
+}

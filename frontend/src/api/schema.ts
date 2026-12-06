@@ -14612,6 +14612,11 @@ export interface components {
              * @enum {string}
              */
             side: "long" | "short";
+            /**
+             * Day
+             * @description Its trading day on the exchange's clock (today's entries')
+             */
+            day: string;
             fresh: components["schemas"]["FreshPrice"];
             /**
              * Price

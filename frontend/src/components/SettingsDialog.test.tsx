@@ -165,6 +165,44 @@ describe('SettingsDialog (DEF0)', () => {
     });
   });
 
+  it('Day trading sets sizing and the pre-trade check; 0 turns a limit off (DT4, DT5)', () => {
+    renderWithQuery(<SettingsDialog />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Day trading' }));
+    const loss = screen.getByLabelText('Max loss a trade $');
+    fireEvent.change(loss, { target: { value: '80' } });
+    fireEvent.blur(loss);
+    const cap = screen.getByLabelText('Position cap %');
+    fireEvent.change(cap, { target: { value: '0' } });
+    fireEvent.blur(cap);
+    const kelly = screen.getByLabelText('Kelly share %');
+    fireEvent.change(kelly, { target: { value: '25' } });
+    fireEvent.blur(kelly);
+    expect(useSettingsStore.getState().sizing).toMatchObject({
+      max_loss_usd: 80,
+      position_cap_pct: null,
+      kelly_fraction: 0.25,
+    });
+    // The ladder stays in order: moderate cannot ask for more firings than strong.
+    const moderate = screen.getByLabelText('Moderate: firings');
+    fireEvent.change(moderate, { target: { value: '200' } });
+    fireEvent.blur(moderate);
+    expect(useSettingsStore.getState().sizing.moderate_n).toBe(30);
+    const end = screen.getByLabelText('Entries until (exchange clock, HH:MM)');
+    fireEvent.change(end, { target: { value: '09:00' } });
+    expect(end).toHaveAttribute('aria-invalid', 'true'); // before the start
+    fireEvent.change(end, { target: { value: '15:45' } });
+    fireEvent.blur(end);
+    const trades = screen.getByLabelText('Trades a day');
+    fireEvent.change(trades, { target: { value: '0' } });
+    fireEvent.blur(trades);
+    expect(useSettingsStore.getState().check).toMatchObject({
+      window_end: '15:45',
+      trades_a_day: null,
+    });
+    expect(appDefaults().day_trading.sizing).toMatchObject({ account: 10_000, max_loss_pct: 1 });
+    expect(appDefaults().day_trading.check).toMatchObject({ day_loss_pct: 3, trades_a_day: 5 });
+  });
+
   it('My defaults edits and deletes the exit form’s entry', () => {
     renderWithQuery(<SettingsDialog />);
     fireEvent.click(screen.getByRole('tab', { name: 'My defaults' }));

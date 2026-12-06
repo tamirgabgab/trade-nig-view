@@ -161,6 +161,7 @@ class AccountOut(BaseModel):
 
 class SizeResponse(BaseModel):
     side: Side
+    day: str = Field(description="Its trading day on the exchange's clock (today's entries')")
     fresh: FreshPrice
     price: float = Field(description="What it is sized at")
     resized: bool = Field(description="The fresh price moved it (the worse for the side)")
@@ -341,6 +342,7 @@ def post_size(
     sides = None if edge is None else edge.sides + edge.neither
     return SizeResponse(
         side="long" if side == 1 else "short",
+        day=today,
         fresh=fresh,
         price=sized.price,
         resized=sized.resized,

@@ -1,0 +1,331 @@
+import { useQuery } from '@tanstack/react-query';
+import { unitsNumber } from '../agents/ticketText.ts';
+import { Scale } from 'lucide-react';
+import { useState } from 'react';
+
+import { useAccounts } from '../api/accounts.ts';
+import { errorText } from '../api/client.ts';
+import {
+  postSize,
+  useDayEntries,
+  useDayEntryActions,
+  type SizeRequest,
+  type SizeResponse,
+} from '../api/tradeSize.ts';
+import { useChartDataStore } from '../store/chartDataStore.ts';
+import { useChartStore } from '../store/chartStore.ts';
+import { useDrawingStore } from '../store/drawingStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
+import { useSetupRun } from '../store/setupRunStore.ts';
+import { Badge } from './Badge.tsx';
+import { Button } from './Button.tsx';
+import { CheckListSection } from './CheckListSection.tsx';
+import { DayEntriesList } from './DayEntriesList.tsx';
+import { EmptyState } from './EmptyState.tsx';
+import styles from './ForecastPanel.module.css';
+import { format } from './formatNumber.ts';
+import { useDebounced } from './lab/useDebounced.ts';
+import { LearnLink } from './LearnLink.tsx';
+import { CRITERIA, freshText, LEVELS, LIMITS } from './sizingView.ts';
+import { Skeleton } from './Skeleton.tsx';
+import { useDrawnPlan } from './useDrawnPlan.ts';
+import { VerdictReasons } from './VerdictReasons.tsx';
+
+const REFRESH_MS = 30_000; // the fresh price's age moves on
+
+/**
+ * The Trade plan's Size & check tab (DT4, DT5, ADR 0126): the drawing's size under every limit at
+ * a fresh price (the binding one marked), Kelly from the History Run's lower bound and the
+ * evidence ladder, then the pre-trade check's PASS or BLOCK with every reason and its fix. A
+ * ticket that passed can be added to today's entries; nothing is sent anywhere.
+ */
+export function SizeCheckPanel() {
+  const symbol = useChartStore((s) => s.symbol);
+  const decimals = useChartDataStore((s) => s.data?.decimals ?? 2);
+  const sizing = useSettingsStore((s) => s.sizing);
+  const check = useSettingsStore((s) => s.check);
+  const { drawn, entry, target, stop, cursor } = useDrawnPlan();
+  const run = useSetupRun((s) => (drawn === undefined ? undefined : s.runs[drawn.id]));
+  const accounts = (useAccounts().data ?? []).filter((a) => a.status !== 'retired');
+  const [accountId, setAccountId] = useState('');
+  const [market, setMarket] = useState(true);
+  const entries = useDayEntries();
+  const request = useDebounced<SizeRequest | null>(
+    entry === undefined || target === undefined || stop === undefined
+      ? null
+      : {
+          symbol,
+          entry: entry.price,
+          stop: stop.price,
+          target: target.price,
+          // A replay's entry is in the past: a fresh price says nothing about it.
+          immediate: market && cursor === null,
+          model: false,
+          account_id: accountId === '' ? null : accountId,
+          // The History Run's numbers only while the drawing is the one it ran on.
+          edge:
+            run?.edge !== undefined &&
+            run.symbol === symbol &&
+            run.entry === entry.price &&
+            run.stop === stop.price &&
+            run.target === target.price
+              ? run.edge
+              : null,
+          sizing,
+          check,
+        },
+    300,
+  );
+  const sized = useQuery({
+    // Today's entries count in the check: a change to them asks again.
+    queryKey: ['trade-size', request, entries.dataUpdatedAt],
+    queryFn: () => postSize(request as SizeRequest),
+    enabled: request !== null,
+    refetchInterval: REFRESH_MS,
+    placeholderData: (previous) => previous,
+  });
+
+  if (drawn === undefined || entry === undefined || target === undefined || stop === undefined) {
+    return (
+      <EmptyState
+        icon={<Scale size={20} />}
+        action={{
+          label: 'Pick the Trade plan tool',
+          onClick: () => {
+            useDrawingStore.getState().setTool('trade_plan', 'measure-tools');
+          },
+        }}
+      >
+        Draw a Trade plan first: its entry and stop set the risk a share, its target the reward.
+      </EmptyState>
+    );
+  }
+  return (
+    <div className={styles.panel}>
+      <div className={styles.settings}>
+        <label className={styles.field}>
+          Account
+          <select
+            value={accountId}
+            onChange={(event) => {
+              setAccountId(event.target.value);
+            }}
+          >
+            <option value="">
+              Settings ({format(sizing.account, 'money', { currency: '$' })})
+            </option>
+            {accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                Paper: {a.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label
+          className={styles.check}
+          title={cursor === null ? undefined : 'A replay’s entry is in the past'}
+        >
+          <input
+            type="checkbox"
+            checked={market && cursor === null}
+            disabled={cursor !== null}
+            onChange={(event) => {
+              setMarket(event.target.checked);
+            }}
+          />
+          Enter now, at the market
+        </label>
+      </div>
+      {sized.isError ? (
+        <p className={styles.empty} role="alert">
+          No size: {errorText(sized.error)}
+        </p>
+      ) : sized.data === undefined ? (
+        <Skeleton label="Sizing against your limits…" />
+      ) : (
+        <Sized s={sized.data} symbol={symbol} stop={stop.price} decimals={decimals} />
+      )}
+      <DayEntriesList day={sized.data?.day ?? null} />
+      <CheckListSection
+        symbol={symbol}
+        entry={entry.price}
+        stop={stop.price}
+        target={target.price}
+        accountId={accountId === '' ? null : accountId}
+      />
+      <p className={`${styles.note} ${styles.section}`}>
+        Paper only: ChartLab sends no order. The size is a plan, not a guarantee: a stop can fill
+        past its price on a gap, and the history behind Kelly and the ladder may not repeat (
+        <LearnLink target="position-sizing">how it is sized and checked</LearnLink>). Not investment
+        advice.
+      </p>
+    </div>
+  );
+}
+
+function Sized({
+  s,
+  symbol,
+  stop,
+  decimals,
+}: {
+  s: SizeResponse;
+  symbol: string;
+  stop: number;
+  decimals: number;
+}) {
+  const { add } = useDayEntryActions();
+  const [confirm, setConfirm] = useState(false);
+  const side = s.side === 'long' ? 'Long' : 'Short';
+  const loss = s.units * Math.abs(s.price - stop);
+  const price = (x: number) => format(x, 'price', { decimals });
+  const money = (x: number | null) => format(x, 'money', { currency: '$' });
+  const blocked = !s.check.passed || s.units <= 0;
+  return (
+    <>
+      <section className={styles.section} aria-label="Size">
+        <p className={styles.summary}>
+          {side} {unitsNumber(s.units)} at {price(s.price)}: {money(-loss)} at the stop (a plan, not
+          a guarantee)
+          {s.binding !== null && <>, bound by {LIMITS[s.binding].toLowerCase()}</>}.
+          {s.refused === 'stop_side' && ' The stop is on the wrong side of the entry.'}
+          {s.refused === 'reward_risk' &&
+            ` Reward to risk ${format(s.reward_risk, 'ratio')} is under your minimum: the move may already have happened.`}
+        </p>
+        <p className={styles.note}>
+          Last price: {freshText(s.fresh, decimals)}
+          {!s.fresh.fresh && s.fresh.price !== null && ' (too old to size on)'}.
+          {s.resized && ` Sized at it, the worse price for a ${s.side}.`} Account:{' '}
+          {s.account.source === 'paper' ? `paper account ${s.account.name ?? ''}` : 'Settings'},{' '}
+          {money(s.account.equity)}, cash {money(s.account.cash)}.
+        </p>
+        <table className={styles.table} aria-label="Sizing limits">
+          <thead>
+            <tr>
+              <th scope="col">Limit</th>
+              <th scope="col">Allows</th>
+              <th scope="col">Units</th>
+            </tr>
+          </thead>
+          <tbody>
+            {s.rows.map((r) => (
+              <tr key={r.id} aria-current={r.id === s.binding ? 'true' : undefined}>
+                <th scope="row">
+                  {LIMITS[r.id]}
+                  {r.id === s.binding && ' (binding)'}
+                </th>
+                <td>{r.money === null ? 'Off' : money(r.money)}</td>
+                <td>{r.units === null ? '—' : unitsNumber(r.units)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className={styles.note}>
+          {s.kelly === null
+            ? 'Kelly: no History Run on this drawing (Run it in the History tab), so the ladder reads it as thin.'
+            : `Kelly at the hit rate's lower bound: ${format(s.kelly, 'fraction')} of the account at risk.`}
+          {s.neither !== null &&
+            ` ${format(s.neither, 'fraction')} of the firings hit neither side: Kelly reads only the target and stop exits.`}
+        </p>
+      </section>
+      <section className={styles.section} aria-label="Evidence ladder">
+        <h3 className={styles.heading}>
+          Evidence: <Badge>{LEVELS[s.ladder.level]}</Badge> (up to{' '}
+          {format(s.ladder.cap, 'fraction')} of the max loss a trade)
+        </h3>
+        {s.ladder.criteria.length > 0 && (
+          <table className={styles.table} aria-label="Evidence criteria">
+            <thead>
+              <tr>
+                <th scope="col">Criterion</th>
+                <th scope="col">Value</th>
+                <th scope="col">Moderate</th>
+                <th scope="col">Strong</th>
+              </tr>
+            </thead>
+            <tbody>
+              {s.ladder.criteria.map((c) => (
+                <tr key={c.name}>
+                  <th scope="row">{CRITERIA[c.name]}</th>
+                  <td>
+                    {c.value === null
+                      ? 'Not measured'
+                      : format(c.value, c.name === 'firings' ? 'count' : 'fraction')}
+                  </td>
+                  <td>{c.moderate === null ? 'Skipped' : c.moderate ? 'Yes' : 'No'}</td>
+                  <td>{c.strong === null ? 'Skipped' : c.strong ? 'Yes' : 'No'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+      <section className={styles.section} aria-label="Check">
+        <h3 className={styles.heading}>Pre-trade check</h3>
+        <VerdictReasons verdict={s.check} />
+        <p className={styles.note}>
+          Today at the stops with this one: {money(-s.check.day_risk)}; with what correlates with
+          it: {money(-s.check.correlated)}.
+          {s.counted.length > 0 &&
+            ` Counted: ${s.counted
+              .map(
+                (c) =>
+                  `${c.symbol} ${c.side} ${money(-c.loss)}${c.no_stop ? ' (no stop: 1-day 99% VaR)' : ''}${
+                    c.rho === null ? '' : `, ρ ${format(c.rho, 'ratio')}`
+                  }`,
+              )
+              .join('; ')}.`}
+        </p>
+        {confirm ? (
+          <div className={styles.summary} role="group" aria-label="Confirm the entry">
+            Add {side.toLowerCase()} {unitsNumber(s.units)} at {price(s.price)}, stop {price(stop)},
+            to today’s entries? Only if you took it: it counts in today’s risk, trades and
+            duplicates.{' '}
+            <Button
+              size="sm"
+              variant="primary"
+              disabled={add.isPending}
+              onClick={() => {
+                add.mutate(
+                  { symbol, side: s.side, entry: s.price, stop, units: s.units },
+                  {
+                    onSuccess: () => {
+                      setConfirm(false);
+                    },
+                  },
+                );
+              }}
+            >
+              Add it
+            </Button>{' '}
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setConfirm(false);
+              }}
+            >
+              Cancel
+            </Button>
+          </div>
+        ) : (
+          <Button
+            size="sm"
+            disabled={blocked}
+            title={blocked ? 'Only a ticket that passed, with a size, can be added' : undefined}
+            onClick={() => {
+              setConfirm(true);
+            }}
+          >
+            Add to today’s entries
+          </Button>
+        )}
+        {add.isError && (
+          <p className={styles.empty} role="alert">
+            Not added: {errorText(add.error)}
+          </p>
+        )}
+      </section>
+    </>
+  );
+}

@@ -2,7 +2,8 @@ import { create } from 'zustand';
 
 import type { Schemas } from '../api/client.ts';
 
-/** A History tab Run's exit levels (DT3), with the drawing it ran on: its R is that drawing's. */
+/** A History tab Run's exit levels (DT3) and its numbers for Kelly and the evidence ladder (DT4),
+ *  with the drawing it ran on: its R is that drawing's. */
 export interface SetupRun {
   symbol: string;
   interval: string;
@@ -10,6 +11,8 @@ export interface SetupRun {
   stop: number;
   target: number;
   levels: Schemas['ExitLevels'];
+  /** Undefined: a Run before DT4 kept none (tests). */
+  edge?: Schemas['EdgeIn'];
 }
 
 interface SetupRunState {
@@ -21,7 +24,8 @@ interface SetupRunState {
   setRun: (id: string, run: SetupRun) => void;
 }
 
-/** What the Plan tab's exit rules read from the History tab (DT3, ADR 0124); not stored. */
+/** What the Plan tab's exit rules (DT3, ADR 0124) and the Size & check tab (DT4, ADR 0126) read
+ *  from the History tab; not stored. */
 export const useSetupRun = create<SetupRunState>()((set) => ({
   minutes: null,
   runs: {},

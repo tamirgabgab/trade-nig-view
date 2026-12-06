@@ -34306,6 +34306,11 @@
             ],
             "title": "Side"
           },
+          "day": {
+            "type": "string",
+            "title": "Day",
+            "description": "Its trading day on the exchange's clock (today's entries')"
+          },
           "fresh": {
             "$ref": "#/components/schemas/FreshPrice"
           },
@@ -34420,6 +34425,7 @@
         "type": "object",
         "required": [
           "side",
+          "day",
           "fresh",
           "price",
           "resized",

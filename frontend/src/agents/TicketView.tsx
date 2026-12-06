@@ -7,6 +7,7 @@ import { formatDay } from '../components/calendar.ts';
 import { formatBarTime } from '../components/formatClock.ts';
 import { format, formatPrice } from '../components/formatNumber.ts';
 import styles from './Agents.module.css';
+import { TicketCheck } from './TicketCheck.tsx';
 import { TicketWhy } from './TicketWhy.tsx';
 import {
   actionTone,
@@ -220,6 +221,7 @@ export function TicketView({
                   : 'No new size: the order keeps or closes what is held.'}
               </p>
             )}
+            <TicketCheck ticket={t} />
           </section>
           <section aria-labelledby="ticket-forecast">
             <h3 id="ticket-forecast">Forecast</h3>

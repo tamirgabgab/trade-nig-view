@@ -1,3 +1,4 @@
+import { sanitizeCheck, sanitizeSizing } from '../components/sizingView.ts';
 import { ApiError } from '../api/client.ts';
 import { fetchSettings, saveSettings, type AppSettings } from '../api/settings.ts';
 import { chartDefaultsDoc, chartDefaultsOf } from './chartDefaults.ts';
@@ -78,7 +79,13 @@ export function documentOf(s: Prefs, theme: Theme, mine: MyDefaults): AppSetting
       time_zone: s.timeZone,
     },
     currency: s.currency,
-    day_trading: { setup_history: s.setupHistory, session_clock: s.sessionClock, exits: s.exits },
+    day_trading: {
+      setup_history: s.setupHistory,
+      session_clock: s.sessionClock,
+      exits: s.exits,
+      sizing: s.sizing,
+      check: s.check,
+    },
     my_defaults: { risk: mine.risk, setup_history: mine.setup_history, exits: mine.exits },
   };
 }
@@ -145,6 +152,8 @@ export function setDocument(doc: AppSettings): void {
       chart: chartDefaultsOf(c),
       sessionClock: doc.day_trading.session_clock,
       exits: doc.day_trading.exits,
+      sizing: sanitizeSizing(doc.day_trading.sizing),
+      check: sanitizeCheck(doc.day_trading.check),
     }),
   );
   useThemeStore.setState(sanitizeTheme({ theme: a.theme }));
