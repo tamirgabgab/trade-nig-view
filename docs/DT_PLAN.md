@@ -296,3 +296,27 @@ Asked on 2026-12-06, before DT1 was built (questions a to l of the user's brief,
 | k | Multiple comparisons | A count kept in `app.db` per symbol, added to only by Run: each distinct configuration (setup, its params, side, levels, horizon, interval) once. The Wilson interval is widened by Šidák for the m configurations tried, and m is shown. B4's Deflated Sharpe and PBO work on Sharpes and on a matrix of configurations, so they do not apply to one setup's hit rate |
 | l | Settings | By kind: the analysis knobs (recent windows, the confidence, the 5 and 15 points, a cell's minimum, the 40 % "neither" line) in Settings › Day trading (section 18); the History form (the setup, its params, the costs) gets Save as my default and Reset to app default (`my_defaults`) |
 | — | The random bar | Every eligible bar (the same hours and side) through the same engine: the same exits, costs, tie rule and horizon; the lift is the difference of the mean net R, with its t-statistic |
+
+## Answers (before DT2/DT3)
+Asked on 2026-12-06, before DT2 and DT3 were built (one session, S2; the user's brief and four the code raised).
+DEF6 was not in work (DEF0 to DEF2 done, DEF3 next).
+
+| # | Question | Answer |
+|---|---|---|
+| 8 | Sampling | Deterministic: every window of the same time of day once, no random draws (the standing rule, ADR 0012) |
+| — | ± k | ± 2 bars around the entry's time of day (a setting); about 41 × 5 ≈ 205 paths in a 60-day window, against the plan's minimum of 100 |
+| — | Flat-by | The exchange's close from its calendar, early closes included (default); or a time of the user's own on the exchange's clock (New York), the earlier of it and an early close (a setting) |
+| — | Where | A "Same time of day" mode inside the Plan tab; off, no number changes; "Still open at flat-by" and the fan show only when it is on |
+| — | History and my flat-by | Yes: the History tab also exits at the user's flat-by, and no entry in the 15 minutes before it. With the close as flat-by the History tab's numbers and its trial key are unchanged |
+| — | The horizon in the mode | The earlier of the box's width (h bars) and flat-by, as History does; "Still open at flat-by" counts the paths flat-by stopped before h |
+| — | The fan | Over the paths still open at flat-by, as % from the entry and as prices, in a table on the Plan tab (no drawing on the chart) |
+| — | Heat map and calibration | The heat map follows the mode (the same paths as the chances); the calibration stays as today, with a note |
+| — | A rule in the drawing | Moves the stop and target points once (an Apply button); nothing new is stored in the drawing |
+| — | Default rule | Manual, as today (a new drawing changes no number); when a stop rule is chosen the target is offered at 2 R (a setting) |
+| — | MAE/MFE percentiles | Stop beyond the winners' 90th MAE percentile, target at all firings' 50th MFE percentile (settings); from the History tab's last Run on the same drawing (no new trial), marked in-sample with its n |
+| — | Spread floor | 3 × the measured spread at that time of day (A2b), blocking, with the reason and the nearest stop that passes (a setting); "not checked" without a table or on daily bars |
+| — | Opening-range stop on daily bars | Disabled with "intraday bars only"; the %, K × ATR and price rules work on every interval |
+| — | Opening range's length | The History tab's Minutes (15 by default); an entry before the range ends is refused with the reason; a short's stop is the range's mid or high |
+| — | Stop rules' numbers | K = 2 on ATR(14) of the bars up to the entry, 1 % for the % rule (form fields, with Save as my default) |
+| — | Settings | As DT1 (answer l): the analysis knobs (± k, flat-by, the target's R, the percentiles, the spread multiple) in Settings › Day trading; the exit form (the rule, K, %) in `my_defaults` |
+| — | The recent window | `recent_days_intraday` of DT1, shared |
