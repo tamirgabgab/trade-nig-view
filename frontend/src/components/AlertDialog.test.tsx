@@ -133,7 +133,7 @@ describe('AlertDialog', () => {
     });
   });
 
-  it('offers price alerts only on bars under a minute', () => {
+  it('offers no indicator alerts on bars under a minute', () => {
     useChartStore.setState({ interval: '5s' });
     renderWithQuery(<AlertDialog />);
     const watch = screen.getByRole('combobox', { name: 'Watch' });
