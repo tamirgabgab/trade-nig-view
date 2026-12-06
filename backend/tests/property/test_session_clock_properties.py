@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import fields
 
 import numpy as np
-from hypothesis import HealthCheck, given, settings
+from hypothesis import HealthCheck, example, given, settings
 from hypothesis import strategies as st
 
 from app.analysis import exit_rules as er
@@ -41,7 +41,10 @@ def clock(f: BarFrame, origin: int, k: int, mine: str | None) -> tp.Clock:
 def plan(f: BarFrame, origin: int, k: int, mine: str | None) -> tp.Plan | None:
     c = float(f.close[origin])
     sigma = np.full(len(f), 0.0015)
-    return tp.plan(f, origin, c, c * 1.004, c * 0.997, 24, sigma, clock(f, origin, k, mine))
+    try:
+        return tp.plan(f, origin, c, c * 1.004, c * 0.997, 24, sigma, clock(f, origin, k, mine))
+    except tp.EntryAfterFlatError:
+        return None  # an origin on flat-by's last bar is refused, whatever comes after it
 
 
 def summary_of(p: tp.Plan | None) -> str:
@@ -51,6 +54,7 @@ def summary_of(p: tp.Plan | None) -> str:
 
 @SLOW
 @given(st.integers(0, 10_000), st.integers(1, 200), st.sampled_from([None, "14:30"]))
+@example(1758, 1, None)  # the origin is flat-by's last bar: refused before and after
 def test_the_plan_reads_no_bar_after_its_origin(seed: int, extra: int, mine: str | None) -> None:
     f = frame(seed)
     origin = len(f) - 300

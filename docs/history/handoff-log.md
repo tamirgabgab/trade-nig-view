@@ -4925,3 +4925,37 @@
   - ‏backend: ‏541 עברו (`tests/api/test_planner_income_tax.py`, ‏`tests/unit/planner`, ‏`test_guide`); ‏ruff ו-pyright נקיים;
   - ‏E2E: הבדיקה של ES2 ב-`planner.spec.ts` ו-`guide-coverage.spec.ts` עוברות.
 - **הבא:** ‏ES3a (‏`espp_price` ו-Equity compare).
+
+### 2026-12-05 — ‏UX6 (מילים וזרימות) ו-UX7 (ה-Planner), ‏ADR 0108
+- **המסגרת:** שני סבבים ב-session אחד, לבקשת המשתמש. לפני המימוש נשאלו כל השאלות, בעברית ועם המלצה, והתשובות נרשמו ב-`docs/UX_PLAN.md` ("Answers (before UX6 and UX7)").
+- **‏UX6:**
+  - **מילה אחת לכל דבר:** ‏Models ו-My strategies, ‏Recommendations, ‏Track record, ‏Capital split, ‏All symbols together, ‏Rate path. המדריך, הכותרות וה-anchors עודכנו.
+  - **אחרי Save ב-leaderboard:** ‏See its recommendations, ‏Start an account (מושבת עם הסיבה) ו-Open in the tab. הפירוט של שורה נפתח מתחתיה.
+  - **intents ב-`uiStore`:** ‏`agentsGo`, ‏`pageGo`, ‏`settingsTab` ו-`sectorFocus`, עם `seq` ממונה אחד (`goSeq`).
+  - ‏Agents נפתח על הפרופיל של המודל החדש ביותר. במסכים ריקים יש כפתור שעושה את הפעולה. פעולה חסומה מושבתת, עם הסיבה כשורה וכ-tooltip.
+  - ‏`useEscape` בפאנלים הצדדיים.
+  - קישור לסקטור פותח את השורה שלו ב-Sectors.
+  - **ריצות ארוכות:** ‏`jobStore` ו-`RunStatus` מציגים chip בסרגל העליון, והודעה עם Show כשהריצה נגמרת במסך אחר. ריצת Planner לא נעצרת כשהדף מוסתר. ‏`StrategySummary.model` חדש ב-API (‏`schema.ts` נוצר מחדש).
+- **‏UX7:**
+  - `Card` במקום fieldset, וכל מסלול משכנתא הוא group עם `h3`.
+  - **שגיאות שמובילות לשדה:**
+    - ב-backend: ‏`home_start`, ‏`home_end`, ‏`home_equity`, ‏`home_tracks` ו-`contents`, ושל אפשרות B עם `b.`. ‏`compare_error` מעביר הלאה רק את אלה.
+    - ב-frontend: ‏`PROBLEM_FIELDS` עם הטאב, ו-`goToField` מעביר טאב ואפשרות, גולל ונותן פוקוס.
+  - Undo ל-Reset inputs ול-Load scenario (`plannerSnapshot`, ‏`undoable`).
+  - ‏`PlannerCompareSummary` (שורה לכל אפשרות, ו-"N inputs differ" עם טבלה), ו-Load as option B (`applyAsOptionB`).
+  - הערות קצרות.
+- **ניקוי:**
+  - ‏ponytail הסיר ענף שלא מגיעים אליו ב-`shownValue`.
+  - ‏code-review ‏high על `1933df4..HEAD` מצא שמונה ממצאים, וכולם תוקנו:
+    1. ‏Esc סגר גם פאנל של Agents כשהדף מוסתר.
+    2. הפאנל Start an account נשאר עם המודל הקודם. עכשיו יש לו key לפי פרופיל ומודל.
+    3. ה-chip של ה-leaderboard נתקע על הפרופיל הראשון כשריצה התחילה בפרופיל אחר.
+    4. ‏Withdraw מתוכנית קיבל שדות `home_*` שהוא לא מכיר.
+    5. ב-Agents, הבחירה האוטומטית של הפרופיל דרסה intent שהגיע.
+    6. ‏"Compare done" הופיע לפני שכל הריצה נגמרה. עכשיו `useJob.finish(ok)`.
+    7. ה-backfill נבדק כל 5 שניות גם כשלא רץ כלום. עכשיו כל 30 שניות, ו-5 רק כשיש ריצה.
+    8. ספירות ב-`compare.ts` לא עברו דרך `format`.
+  - ‏simplify לא רץ: הכפילות היחידה היא תבנית של 4 שורות שלוקחת intent, ובכל מקום היא מפעילה פעולה אחרת.
+- **תיקונים שעלו ב-E2E ובצילומים:** ב-guide-coverage, תשעה פקדים ששמם השתנה עודכנו ב-`controls.json`. ב-guide-shots, שני אזורים נקראו "With and without the rate path", ולכן הטבלה נקראת עכשיו "Results with and without the rate path", ובחיפוש יש `exact: true`. נשמרו רק צילומים עם שינוי אמיתי, בלי צילומים שרק השעון זז בהם. ב-E2E המלא, שלושה specs עודכנו להתנהגות החדשה: ‏number-fields (‏Start an account מושבת עם הסיבה כשאין מודל עם edge), ‏planner (הבוחר "Saved scenario" נמצא לפי ה-role, כי גם הכרטיס "Saved scenarios" מתאים לשם) ו-strategy (הפירוט הוא שורה בטבלה). ‏`workspace.spec:59` נכשל פעם אחת ועבר בהרצה חוזרת (flake ידוע).
+- **בדיקות:** ה-backend המלא, ‏vitest מלא, ‏eslint, ‏typecheck ו-prettier. ב-E2E: ‏agents, ‏strategy, ‏markets, ‏sectors, ‏planner, ‏guide-coverage, ‏a11y, ‏digits ו-multichart (הסרגל העליון ב-960, ‏1000, ‏1100 ו-1280, עם ה-chip). ‏CI: ראו את ה-commit האחרון.
+- **הבא:** ‏UX8.
