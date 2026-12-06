@@ -104,10 +104,10 @@ NAMED_IN = {"planner/data.py", "macro/series.py", "api/markets.py", "api/sectors
 
 
 def test_no_copy_of_the_rates_names_is_left() -> None:
-    found = []
-    for path in APP.rglob("*.py"):
-        where = path.relative_to(APP).as_posix()
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if isinstance(node, ast.Constant) and node.value in (USD_ILS, USD_ILS_BOI):
-                found.append(where)
-    assert set(found) <= NAMED_IN, sorted(set(found) - NAMED_IN)
+    found = {
+        path.relative_to(APP).as_posix()
+        for path in APP.rglob("*.py")
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        if isinstance(node, ast.Constant) and node.value in (USD_ILS, USD_ILS_BOI)
+    }
+    assert found <= NAMED_IN, sorted(found - NAMED_IN)
