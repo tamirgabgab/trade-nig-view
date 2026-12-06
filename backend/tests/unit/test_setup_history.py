@@ -1,0 +1,173 @@
+"""Hand-computed vectors for ``app.analysis.setup_history`` (DT1)."""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Sequence
+from statistics import NormalDist
+
+import numpy as np
+import pytest
+
+from app.analysis import setup_history as sh
+from app.models.bars import BarFrame
+
+SIGMA = 0.01
+UNIT = 1 - math.exp(-0.01)  # the planned risk of a 1-sigma stop, per unit of entry
+
+
+def frame_of(
+    rows: Sequence[tuple[float, float, float, float]], session: list[int] | None = None
+) -> BarFrame:
+    o, h, lo, c = (np.array(col, dtype=np.float64) for col in zip(*rows, strict=True))
+    t = np.arange(len(rows), dtype=np.int64) * (300 if session else 86_400)
+    f = BarFrame.from_columns(t, o, h, lo, c)
+    return f if session is None else f.with_session(np.array(session, dtype=np.int64))
+
+
+def one(
+    rows: Sequence[tuple[float, float, float, float]], h: int = 5, costs: sh.Costs | None = None
+) -> sh.Played:
+    frame = frame_of(rows)
+    sigma = np.full(len(rows), SIGMA)
+    return sh.play(frame, sigma, np.array([0]), 2.0, 1.0, h, "long", costs or sh.Costs())
+
+
+def test_a_target_hit_is_its_r_with_the_excursions_held() -> None:
+    p = one([(100, 100, 100, 100), (100, 101, 99.5, 100.5), (100.5, 102.5, 100, 102)])
+    assert p.code.tolist() == [sh.TARGET]
+    assert p.exit.tolist() == [2]
+    assert p.r_gross[0] == pytest.approx(2.0302515071109313, rel=1e-12)
+    assert p.mfe[0] == pytest.approx(2.0302515071109313, rel=1e-12)  # the target, not the high
+    assert p.mae[0] == pytest.approx(0.005 / UNIT, rel=1e-12)  # bar 1's low, 99.5
+    assert p.r_net[0] == pytest.approx(p.r_gross[0], rel=1e-12)  # no costs
+
+
+def test_a_gap_through_the_stop_exits_at_the_open() -> None:
+    p = one([(100, 100, 100, 100), (100, 100.2, 99.8, 100), (98, 98.5, 97, 98)])
+    assert p.code.tolist() == [sh.STOP]
+    assert p.r_gross[0] == pytest.approx(-2.0100166666389017, rel=1e-12)
+    assert p.mae[0] == pytest.approx(2.0100166666389017, rel=1e-12)
+
+
+def test_a_bar_touching_both_levels_is_the_stop_and_the_bridge_splits_it() -> None:
+    p = one([(100, 100, 100, 100), (100, 103, 98, 100.5)])
+    assert p.code.tolist() == [sh.BOTH]
+    assert p.r_gross[0] == pytest.approx(-1.0, rel=1e-12)
+    assert 0 < p.p_up[0] < 1
+    assert p.r_net_target[0] == pytest.approx(2.0302515071109313, rel=1e-12)
+
+
+def test_neither_exits_at_the_horizon_close_and_a_short_window_is_open() -> None:
+    rows = [(100, 100, 100, 100), (100, 100.5, 99.5, 100.2), (100.2, 100.6, 99.6, 100.4)]
+    p = one(rows, h=2)
+    assert p.code.tolist() == [sh.NEITHER]
+    assert p.r_gross[0] == pytest.approx((1.004 - 1) / UNIT, rel=1e-12)
+    assert one(rows, h=3).code.tolist() == [sh.OPEN]  # bar 3 is not there yet
+
+
+def test_costs_follow_the_engine() -> None:
+    rows = [(100, 100, 100, 100), (100, 101, 99.5, 100.5), (100.5, 102.5, 100, 102)]
+    half = np.full(3, 1e-4)
+    p = one(
+        rows, costs=sh.Costs(commission=0.001, slippage=0.0005, half_open=half, half_close=half)
+    )
+    entry = 100 * (1 + 0.0005 + 1e-4)
+    out = 100 * math.exp(0.02) * (1 - 0.0005 - 1e-4)
+    want = (out - entry - 0.001 * (entry + out)) / (100 * UNIT)
+    assert p.r_net[0] == pytest.approx(want, rel=1e-12)
+    assert p.r_net[0] < p.r_gross[0]
+
+
+def test_a_short_mirrors_the_levels() -> None:
+    frame = frame_of([(100, 100, 100, 100), (100, 100.5, 97, 98)])
+    p = sh.play(frame, np.full(2, SIGMA), np.array([0]), 2.0, 1.0, 5, "short", sh.Costs())
+    assert p.code.tolist() == [sh.TARGET]
+    # A short's R: (E - X) / (S - E) with X = E e^{-0.02}, S = E e^{0.01}.
+    assert p.r_gross[0] == pytest.approx((1 - math.exp(-0.02)) / (math.exp(0.01) - 1), rel=1e-12)
+
+
+def test_a_firing_counts_only_once_the_previous_one_exited() -> None:
+    p = sh.Played(
+        bar=np.array([0, 1, 2, 5]),
+        code=np.array([sh.TARGET, sh.STOP, sh.STOP, sh.OPEN]),
+        exit=np.array([2, 3, 4, 9]),
+        r_gross=np.zeros(4),
+        r_net=np.zeros(4),
+        p_up=np.zeros(4),
+        r_net_target=np.zeros(4),
+        mae=np.zeros(4),
+        mfe=np.zeros(4),
+    )
+    kept, still_open = sh.counted(p)
+    assert kept.bar.tolist() == [0, 2]  # 1 starts before 0's exit; 2 on it
+    assert still_open == 1
+
+
+def played(codes: list[int], nets: list[float]) -> sh.Played:
+    n = len(codes)
+    z = np.zeros(n)
+    return sh.Played(
+        np.arange(n), np.array(codes), np.arange(n), np.array(nets), np.array(nets), z,
+        np.array(nets), z, z,
+    )  # fmt: skip
+
+
+def test_the_verdict_reads_the_net_break_even_and_wilson() -> None:
+    s = sh.summarise(played([0, 0, 1, 1, 1], [2, 2, -1, -1, -1]), sh.sidak_z(0.95, 1), 0.1)
+    assert s.break_even == pytest.approx(1 / 3)
+    assert s.hit == pytest.approx(0.4)
+    assert s.ci == pytest.approx((0.11762077423264794, 0.769275718723987))
+    assert s.verdict == "unclear"
+    assert s.points == pytest.approx(100 * (0.4 - 1 / 3))
+    assert s.mean_net == pytest.approx(0.2)
+    assert s.lift == pytest.approx(0.1)
+
+
+@pytest.mark.parametrize(
+    ("codes", "nets", "verdict"),
+    [
+        ([0] * 40 + [1] * 10, [1.0] * 40 + [-1.0] * 10, "above"),
+        ([0] * 10 + [1] * 40, [1.0] * 10 + [-1.0] * 40, "below"),
+        ([1, 1, 2], [-1.0, -1.0, -1.0], "costs"),
+        ([0, 1], [-0.1, -1.0], "costs"),  # the target's net R is a loss: no break-even
+        ([3, 3], [0.1, 0.2], "none"),
+    ],
+)
+def test_the_verdict_cases(codes: list[int], nets: list[float], verdict: str) -> None:
+    assert sh.summarise(played(codes, nets), sh.sidak_z(0.95, 1), 0.0).verdict == verdict
+
+
+def test_sidak_widens_with_the_configurations_tried() -> None:
+    assert sh.sidak_z(0.95, 1) == pytest.approx(NormalDist().inv_cdf(0.975))
+    assert sh.sidak_z(0.95, 1) < sh.sidak_z(0.95, 10) < sh.sidak_z(0.95, 100)
+    assert math.isfinite(sh.sidak_z(0.999999, 10_000))
+
+
+def test_orb_fires_once_a_session_on_the_first_close_beyond_the_range() -> None:
+    rows = [
+        (100, 101, 99, 100),  # the range: bars 0 and 1 (10 minutes of 5m bars)
+        (100, 100.5, 99.5, 100),
+        (100, 101.5, 100, 101.2),  # the first close above 101
+        (101.2, 102, 101, 101.8),  # still above: not again
+        (101.8, 102, 100, 100.2),
+    ]
+    frame = frame_of(rows + rows, [1] * 5 + [2] * 5)
+    assert np.flatnonzero(sh.orb_firings(frame, 10, "long")).tolist() == [2, 7]
+    assert not sh.orb_firings(frame, 10, "short").any()
+    assert not sh.orb_firings(frame_of(rows), 10, "long").any()  # no sessions: daily bars
+
+
+def test_a_level_fires_on_the_cross() -> None:
+    frame = frame_of([(1, 1, 1, c) for c in (9, 10, 11, 12, 9, 11)])
+    assert np.flatnonzero(sh.level_firings(frame, 10, "long")).tolist() == [2, 5]
+    assert np.flatnonzero(sh.level_firings(frame, 10, "short")).tolist() == [4]
+
+
+def test_no_entry_in_the_last_15_minutes_or_into_the_next_session() -> None:
+    # A session of 12 5m bars (an hour): the bars entering at 45 minutes or later are out.
+    frame = frame_of([(100, 100, 100, 100)] * 24, [1] * 12 + [2] * 12)
+    closes = np.array([3600] * 12 + [7200] * 12)
+    ok = sh.eligible(frame, np.full(24, SIGMA), closes)
+    # Bar t enters at bar t + 1's open, (t + 1) * 5 minutes in; the close is at 60.
+    assert np.flatnonzero(ok).tolist() == [*range(8), *range(12, 20)]
