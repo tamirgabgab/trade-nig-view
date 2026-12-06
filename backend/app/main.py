@@ -83,6 +83,9 @@ from app.api import (
     withdraw_retire,
     withdraw_study,
 )
+from app.api import (
+    settings as settings_api,
+)
 from app.api.deps import LARGEST
 from app.backtest.python_loader import PythonStrategies
 from app.config import Settings, get_settings
@@ -331,6 +334,7 @@ def close_stores(app: FastAPI) -> None:
     stores = (
         "drawings",
         "layouts",
+        "settings_store",
         "watchlists",
         "scenarios",
         "strategies",
@@ -441,6 +445,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         app_db, "layouts", layouts.LayoutNotFoundError, steps=(layout_v1_to_v2,)
     )
     app.state.watchlists = DocumentStore(app_db, "watchlists", watchlists.WatchlistNotFoundError)
+    app.state.settings_store = DocumentStore(app_db, "settings", ChartLabError)  # DEF0
     seeds = DocumentStore(app_db, "seeds", ChartLabError)  # what was saved once (E0)
     watchlists.seed_sectors(app.state.watchlists, seeds, universe)
     seeds.close()
@@ -577,6 +582,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         withdraw.router,
         withdraw_study.router,
         withdraw_retire.router,
+        settings_api.router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     return app

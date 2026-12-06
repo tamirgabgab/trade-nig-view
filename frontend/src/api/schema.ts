@@ -3005,6 +3005,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Settings
+         * @description The settings; never saved yet: revision 0 and every default.
+         */
+        get: operations["get_settings_api_settings_get"];
+        /**
+         * Put Settings
+         * @description Save the whole document on top of ``revision`` (0 the first time); a stale one is a 409.
+         */
+        put: operations["put_settings_api_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3486,6 +3510,69 @@ export interface components {
              * @description The limit that cut it
              */
             cut: ("daily_loss" | "max_positions" | "max_symbol" | "max_exposure") | null;
+        };
+        /**
+         * AppSettings
+         * @description The whole settings document: display settings and the user's own defaults.
+         */
+        AppSettings: {
+            appearance?: components["schemas"]["Appearance"];
+            chart?: components["schemas"]["ChartPrefs"];
+            my_defaults?: components["schemas"]["MyDefaults"];
+        };
+        /**
+         * Appearance
+         * @description The look: theme, accent, text size and what is drawn behind the chart.
+         */
+        Appearance: {
+            /**
+             * Theme
+             * @default dark
+             * @enum {string}
+             */
+            theme: "dark" | "light" | "midnight" | "graphite" | "amber" | "paper";
+            /**
+             * Accent
+             * @default blue
+             * @enum {string}
+             */
+            accent: "blue" | "purple" | "teal" | "amber";
+            /**
+             * Text Scale
+             * @default 1
+             */
+            text_scale: number;
+            /**
+             * Backdrop
+             * @default solid
+             * @enum {string}
+             */
+            backdrop: "solid" | "gradient" | "topo" | "ghost" | "image" | "candles" | "ticker" | "aurora";
+            /**
+             * Watermark
+             * @default true
+             */
+            watermark: boolean;
+            /**
+             * Pulse
+             * @default true
+             */
+            pulse: boolean;
+            /**
+             * Heatmap
+             * @default true
+             */
+            heatmap: boolean;
+            /**
+             * Image Dim
+             * @default 0.85
+             */
+            image_dim: number;
+            /**
+             * Image Blur
+             * @default 0
+             */
+            image_blur: number;
         };
         /** AssetDepth */
         AssetDepth: {
@@ -4395,6 +4482,38 @@ export interface components {
             metrics: components["schemas"]["Metrics"] | null;
             /** Error */
             error: string | null;
+        };
+        /**
+         * ChartPrefs
+         * @description What every chart shows: its time zone, candle colours (None = the theme's), price line and
+         *     volume.
+         */
+        ChartPrefs: {
+            /**
+             * Time Zone
+             * @default Asia/Jerusalem
+             * @enum {string}
+             */
+            time_zone: "exchange" | "UTC" | "Asia/Jerusalem" | "America/New_York" | "America/Chicago" | "Europe/London" | "Europe/Berlin" | "Asia/Tokyo" | "Asia/Hong_Kong" | "Australia/Sydney";
+            /** Up Color */
+            up_color?: string | null;
+            /** Down Color */
+            down_color?: string | null;
+            /**
+             * Last Price Line
+             * @default true
+             */
+            last_price_line: boolean;
+            /**
+             * Volume
+             * @default true
+             */
+            volume: boolean;
+            /**
+             * Quiet Volume
+             * @default true
+             */
+            quiet_volume: boolean;
         };
         /**
          * ClaudeChoice
@@ -9203,6 +9322,13 @@ export interface components {
             /** Up */
             up: number | null;
         };
+        /**
+         * MyDefaults
+         * @description The user's own defaults, one entry a form; None = the app's default (nothing saved).
+         */
+        MyDefaults: {
+            risk?: components["schemas"]["RiskDefaults"] | null;
+        };
         /** Named */
         Named: {
             /** Symbol */
@@ -11695,6 +11821,21 @@ export interface components {
              */
             z2_p: number;
         };
+        /**
+         * RiskDefaults
+         * @description The Risk card's fields as the user saved them ("Save as my default").
+         */
+        RiskDefaults: {
+            /** Position */
+            position: number;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /** Level */
+            level: number;
+        };
         /** RiskEstimate */
         RiskEstimate: {
             /**
@@ -12696,6 +12837,35 @@ export interface components {
             /** Revision */
             revision: number;
             session: components["schemas"]["Session"];
+        };
+        /**
+         * SettingsDocument
+         * @description ``GET``/``PUT /api/settings``: the document and its revision (0 = never saved).
+         */
+        SettingsDocument: {
+            /**
+             * Revision
+             * @description Revision to save on top of (0 = never saved)
+             */
+            revision: number;
+            /**
+             * Updated At
+             * @description When it was saved (UTC), if ever
+             */
+            updated_at?: string | null;
+            settings: components["schemas"]["AppSettings"];
+        };
+        /**
+         * SettingsUpdate
+         * @description ``PUT /api/settings`` body: the whole document on top of ``revision``.
+         */
+        SettingsUpdate: {
+            /**
+             * Revision
+             * @description The revision this window read (0 = never saved)
+             */
+            revision: number;
+            settings: components["schemas"]["AppSettings"];
         };
         /** SharpeOut */
         SharpeOut: {
@@ -21901,6 +22071,66 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["WithdrawManyResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_api_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsDocument"];
+                };
+            };
+        };
+    };
+    put_settings_api_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsDocument"];
+                };
+            };
+            /** @description Saved meanwhile in another window: read it again (problem+json) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

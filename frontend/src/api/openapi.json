@@ -8341,6 +8341,71 @@
           }
         }
       }
+    },
+    "/api/settings": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Get Settings",
+        "description": "The settings; never saved yet: revision 0 and every default.",
+        "operationId": "get_settings_api_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsDocument"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Put Settings",
+        "description": "Save the whole document on top of ``revision`` (0 the first time); a stale one is a 409.",
+        "operationId": "put_settings_api_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsDocument"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Saved meanwhile in another window: read it again (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -9399,6 +9464,104 @@
           "cut"
         ],
         "title": "Allocation"
+      },
+      "AppSettings": {
+        "properties": {
+          "appearance": {
+            "$ref": "#/components/schemas/Appearance"
+          },
+          "chart": {
+            "$ref": "#/components/schemas/ChartPrefs"
+          },
+          "my_defaults": {
+            "$ref": "#/components/schemas/MyDefaults"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AppSettings",
+        "description": "The whole settings document: display settings and the user's own defaults."
+      },
+      "Appearance": {
+        "properties": {
+          "theme": {
+            "type": "string",
+            "enum": [
+              "dark",
+              "light",
+              "midnight",
+              "graphite",
+              "amber",
+              "paper"
+            ],
+            "title": "Theme",
+            "default": "dark"
+          },
+          "accent": {
+            "type": "string",
+            "enum": [
+              "blue",
+              "purple",
+              "teal",
+              "amber"
+            ],
+            "title": "Accent",
+            "default": "blue"
+          },
+          "text_scale": {
+            "type": "number",
+            "title": "Text Scale",
+            "default": 1
+          },
+          "backdrop": {
+            "type": "string",
+            "enum": [
+              "solid",
+              "gradient",
+              "topo",
+              "ghost",
+              "image",
+              "candles",
+              "ticker",
+              "aurora"
+            ],
+            "title": "Backdrop",
+            "default": "solid"
+          },
+          "watermark": {
+            "type": "boolean",
+            "title": "Watermark",
+            "default": true
+          },
+          "pulse": {
+            "type": "boolean",
+            "title": "Pulse",
+            "default": true
+          },
+          "heatmap": {
+            "type": "boolean",
+            "title": "Heatmap",
+            "default": true
+          },
+          "image_dim": {
+            "type": "number",
+            "maximum": 0.95,
+            "minimum": 0.7,
+            "title": "Image Dim",
+            "default": 0.85
+          },
+          "image_blur": {
+            "type": "number",
+            "maximum": 12.0,
+            "minimum": 0.0,
+            "title": "Image Blur",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Appearance",
+        "description": "The look: theme, accent, text size and what is drawn behind the chart."
       },
       "AssetDepth": {
         "properties": {
@@ -11618,6 +11781,70 @@
           "error"
         ],
         "title": "Cell"
+      },
+      "ChartPrefs": {
+        "properties": {
+          "time_zone": {
+            "type": "string",
+            "enum": [
+              "exchange",
+              "UTC",
+              "Asia/Jerusalem",
+              "America/New_York",
+              "America/Chicago",
+              "Europe/London",
+              "Europe/Berlin",
+              "Asia/Tokyo",
+              "Asia/Hong_Kong",
+              "Australia/Sydney"
+            ],
+            "title": "Time Zone",
+            "default": "Asia/Jerusalem"
+          },
+          "up_color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Up Color"
+          },
+          "down_color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Down Color"
+          },
+          "last_price_line": {
+            "type": "boolean",
+            "title": "Last Price Line",
+            "default": true
+          },
+          "volume": {
+            "type": "boolean",
+            "title": "Volume",
+            "default": true
+          },
+          "quiet_volume": {
+            "type": "boolean",
+            "title": "Quiet Volume",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ChartPrefs",
+        "description": "What every chart shows: its time zone, candle colours (None = the theme's), price line and\nvolume."
       },
       "ClaudeChoice": {
         "properties": {
@@ -22036,6 +22263,24 @@
         "title": "MoveOut",
         "description": "One input moved by ``step`` each way: the change of x's end value minus y's."
       },
+      "MyDefaults": {
+        "properties": {
+          "risk": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RiskDefaults"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "MyDefaults",
+        "description": "The user's own defaults, one entry a form; None = the app's default (nothing saved)."
+      },
       "Named": {
         "properties": {
           "symbol": {
@@ -27733,6 +27978,37 @@
         ],
         "title": "RiskBacktest"
       },
+      "RiskDefaults": {
+        "properties": {
+          "position": {
+            "type": "number",
+            "maximum": 1000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Position"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side"
+          },
+          "level": {
+            "type": "number",
+            "title": "Level"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "position",
+          "side",
+          "level"
+        ],
+        "title": "RiskDefaults",
+        "description": "The Risk card's fields as the user saved them (\"Save as my default\")."
+      },
       "RiskEstimate": {
         "properties": {
           "horizon": {
@@ -29948,6 +30224,59 @@
           "session"
         ],
         "title": "SessionOut"
+      },
+      "SettingsDocument": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision",
+            "description": "Revision to save on top of (0 = never saved)"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At",
+            "description": "When it was saved (UTC), if ever"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/AppSettings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "revision",
+          "settings"
+        ],
+        "title": "SettingsDocument",
+        "description": "``GET``/``PUT /api/settings``: the document and its revision (0 = never saved)."
+      },
+      "SettingsUpdate": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision",
+            "description": "The revision this window read (0 = never saved)"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/AppSettings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revision",
+          "settings"
+        ],
+        "title": "SettingsUpdate",
+        "description": "``PUT /api/settings`` body: the whole document on top of ``revision``."
       },
       "SharpeOut": {
         "properties": {

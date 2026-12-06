@@ -1,0 +1,48 @@
+"""``/api/settings`` - the app's one settings document (DEF0, ADR 0119): the display settings and
+the user's own defaults, stored in ``app.db`` (so they are in the daily backup and survive a
+cleared browser)."""
+
+from __future__ import annotations
+
+from typing import Annotated, Any, cast
+
+from fastapi import APIRouter, Depends, Request
+
+from app.models.settings import SCHEMA_VERSION, AppSettings, SettingsDocument, SettingsUpdate
+from app.storage.documents import Document, DocumentStore
+
+router = APIRouter(tags=["settings"])
+
+#: The one document's name in its table.
+NAME = "app"
+
+_CONFLICT: dict[int | str, dict[str, Any]] = {
+    409: {"description": "Saved meanwhile in another window: read it again (problem+json)"}
+}
+
+
+def get_settings_store(request: Request) -> DocumentStore:
+    return cast("DocumentStore", request.app.state.settings_store)
+
+
+@router.get("/settings", response_model=SettingsDocument)
+def get_settings(store: Annotated[DocumentStore, Depends(get_settings_store)]) -> SettingsDocument:
+    """The settings; never saved yet: revision 0 and every default."""
+    found = store.get(NAME)
+    if found is None:
+        return SettingsDocument(revision=0, settings=AppSettings())
+    revision, document, updated_at = found
+    stored = {k: v for k, v in document.items() if k != "schema_version"}
+    return SettingsDocument(
+        revision=revision, updated_at=updated_at, settings=AppSettings.model_validate(stored)
+    )
+
+
+@router.put("/settings", response_model=SettingsDocument, responses=_CONFLICT)
+def put_settings(
+    body: SettingsUpdate, store: Annotated[DocumentStore, Depends(get_settings_store)]
+) -> SettingsDocument:
+    """Save the whole document on top of ``revision`` (0 the first time); a stale one is a 409."""
+    document: Document = {"schema_version": SCHEMA_VERSION, **body.settings.model_dump(mode="json")}
+    revision, updated_at = store.put(NAME, body.revision, document)
+    return SettingsDocument(revision=revision, updated_at=updated_at, settings=body.settings)
