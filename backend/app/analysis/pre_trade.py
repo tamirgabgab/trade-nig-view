@@ -123,8 +123,14 @@ def window(info: SymbolInfo, now: float, s: CheckSettings) -> tuple[float, float
     session = nyse_session_at(now)
     if session is None:
         return "closed"
+    return session_window(session[0], session[1], s)
+
+
+def session_window(opens: float, closes: float, s: CheckSettings) -> tuple[float, float]:
+    """The entry window (UTC s) of the NYSE session opening at ``opens`` and closing at
+    ``closes``: an early close moves its end to the close less the regular margin."""
     zone = ZoneInfo(TIMEZONES["nyse"])
-    day = datetime.fromtimestamp(session[0], zone).date()
+    day = datetime.fromtimestamp(opens, zone).date()
 
     def at(hhmm: time) -> float:
         return datetime.combine(day, hhmm, zone).timestamp()
@@ -132,7 +138,7 @@ def window(info: SymbolInfo, now: float, s: CheckSettings) -> tuple[float, float
     start = at(time(*parse_time(s.window_start)))
     end = at(time(*parse_time(s.window_end)))
     margin = at(REGULAR_CLOSE) - end
-    return start, min(end, session[1] - margin)
+    return start, min(end, closes - margin)
 
 
 def trading_day(info: SymbolInfo, at: float) -> str:

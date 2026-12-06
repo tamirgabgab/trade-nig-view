@@ -504,6 +504,43 @@ class CheckSettings(BaseModel):
         return self
 
 
+class ScanSettings(BaseModel):
+    """The ORB scan (DT6, ADR 0127): the range, the volume check, the side, the ranking and the
+    symbols scanned."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    #: The opening range's length, on 5m bars.
+    minutes: int = Field(default=15, ge=5, le=390)
+    #: The trigger bar's volume at least this multiple of the range bars' mean (null: off).
+    volume_x: float | None = Field(default=None, gt=0, le=100)
+    side: Literal["long", "short", "both"] = "long"
+    #: Most traded first: relative volume (today's volume to now over the same window's mean of
+    #: ``rank_days`` sessions) or today's dollar volume.
+    rank: Literal["relative_volume", "dollar_volume"] = "relative_volume"
+    rank_days: int = Field(default=20, ge=2, le=250)
+    #: Left out under this mean daily dollar volume over ``rank_days`` sessions (null: off).
+    min_dollar_volume: DollarLimit = 5_000_000.0
+    #: The universe's US stocks and ETFs, rather than the open watchlist.
+    universe: bool = False
+
+
+class AlertSettings(BaseModel):
+    """The alerts of the plan and the clock (DT7, ADR 0127): what a new alert starts with (an
+    alert keeps the values it was made with)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    #: A re-arming price alert arms again once the price is back this far across its level (%).
+    rearm_pct: float = Field(default=0.2, ge=0, le=20)
+    #: A % move alert's move from yesterday's close.
+    move_pct: float = Field(default=3.0, gt=0, le=100)
+    #: Alert my plan: the flat-by alert rings this many minutes before the plan's flat-by.
+    flat_by_lead_min: int = Field(default=5, ge=0, le=120)
+    #: The opening bell rings this many minutes after the open (0: at the open).
+    bell_after_min: int = Field(default=0, ge=0, le=120)
+
+
 class DayTrading(BaseModel):
     """Section 18, Day trading (``docs/DEF_PLAN.md``): each DT round adds its own part."""
 
@@ -514,6 +551,8 @@ class DayTrading(BaseModel):
     exits: ExitSettings = Field(default_factory=ExitSettings)
     sizing: SizingSettings = Field(default_factory=SizingSettings)
     check: CheckSettings = Field(default_factory=CheckSettings)
+    scan: ScanSettings = Field(default_factory=ScanSettings)
+    alerts: AlertSettings = Field(default_factory=AlertSettings)
 
 
 class AppSettings(BaseModel):
