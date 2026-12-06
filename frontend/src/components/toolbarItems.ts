@@ -1,6 +1,7 @@
 import { saveLayoutNow } from '../store/layoutSync.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import type { MenuItem } from './ActionMenu.tsx';
+import { defaultChartItems } from './defaultChartActions.ts';
 
 /** The widths under which the chart's buttons leave the top bar (Toolbar.module.css) for the
  *  More menu (UX11). */
@@ -73,5 +74,6 @@ export function layoutItems(status?: string): MenuItem[] {
         openModal('layouts');
       },
     },
+    ...defaultChartItems(),
   ];
 }

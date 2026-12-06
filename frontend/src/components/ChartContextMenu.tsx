@@ -5,6 +5,7 @@ import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { useStructureStore } from '../store/structureStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { ActionMenu, type MenuItem } from './ActionMenu.tsx';
+import { defaultChartItems } from './defaultChartActions.ts';
 import { formatPrice } from './formatNumber.ts';
 import { usePastOrigin } from './useChartForecast.ts';
 import type { OverlayAttrs } from './usePresence.ts';
@@ -121,6 +122,7 @@ export function ChartContextMenu({
         toggleScaleMode('percent');
       },
     },
+    ...defaultChartItems(),
   );
   if (indicatorCount > 0) {
     items.push({

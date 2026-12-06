@@ -1,9 +1,11 @@
 import { fireEvent, screen } from '@testing-library/react';
 
 import { useSettingsStore } from '../store/settingsStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import { renderWithQuery } from '../test/render.tsx';
 import { ChartContextMenu } from './ChartContextMenu.tsx';
 import { NUMBER_DEFAULTS } from './formatNumber.ts';
+import { layoutItems } from './toolbarItems.ts';
 
 afterEach(() => {
   useSettingsStore.setState(useSettingsStore.getInitialState());
@@ -26,5 +28,33 @@ describe('ChartContextMenu', () => {
     );
     fireEvent.click(screen.getByRole('menuitem', { name: 'Copy price 6 910.39' }));
     expect(writeText).toHaveBeenCalledWith('6910.39');
+  });
+
+  it('saves the chart as the default chart, and resets it once saved (DEF4)', () => {
+    const menu = () =>
+      renderWithQuery(
+        <ChartContextMenu
+          at={{ x: 10, y: 10, price: null }}
+          decimals={2}
+          forecastBar={null}
+          attrs={{ 'data-closing': undefined, inert: false }}
+          onClose={() => undefined}
+          onResetView={() => undefined}
+        />,
+      );
+    const { unmount } = menu();
+    expect(screen.queryByRole('menuitem', { name: 'Reset default chart' })).toBeNull();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Save as default chart' }));
+    expect(useSettingsStore.getState().chart.defaultChart).not.toBeNull();
+    expect(useUiStore.getState().toast?.action?.label).toBe('Undo');
+    unmount();
+    menu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Reset default chart' }));
+    expect(useSettingsStore.getState().chart.defaultChart).toBeNull();
+    // The Layout menu has both too.
+    useUiStore.getState().toast?.action?.run();
+    expect(layoutItems().map((i) => i.label)).toEqual(
+      expect.arrayContaining(['Save as default chart', 'Reset default chart']),
+    );
   });
 });

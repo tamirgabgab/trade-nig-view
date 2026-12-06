@@ -69,6 +69,7 @@ describe('MoreMenu', () => {
       'Rename…',
       'Make a copy…',
       'Open layout…',
+      'Save as default chart',
     ]);
   });
 

@@ -3,7 +3,9 @@ import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { useChartStore } from '../store/chartStore.ts';
+import { CHART_DEFAULTS } from '../store/chartDefaults.ts';
 import { GENERAL_DEFAULTS } from '../store/generalSettings.ts';
+import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { useLayoutStore } from '../store/layoutStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -20,6 +22,7 @@ beforeEach(() => {
   localStorage.clear();
   useChartStore.setState(useChartStore.getInitialState());
   useWorkspaceStore.setState(useWorkspaceStore.getInitialState());
+  useIndicatorStore.setState(useIndicatorStore.getInitialState());
   useUiStore.setState(useUiStore.getInitialState());
   useLayoutStore.setState({ status: 'saved' });
   stubApi({ '/api/symbols': { body: SYMBOLS } });
@@ -78,5 +81,38 @@ describe('useSessionStart (DEF3)', () => {
     });
     expect(useChartStore.getState().symbol).toBe('AAPL');
     expect(useUiStore.getState().toast?.message).toMatch(/^GONE is no longer available/);
+  });
+
+  it('Restore off with a default chart: it opens on the start-up symbol and interval (DEF4)', async () => {
+    useSettingsStore.setState({
+      general: {
+        ...GENERAL_DEFAULTS,
+        restoreSession: false,
+        startSymbol: second?.symbol ?? '',
+        startInterval: '1h',
+      },
+      chart: {
+        ...CHART_DEFAULTS,
+        defaultChart: {
+          interval: '1W',
+          chartType: 'line',
+          lineSource: 'close',
+          scaleMode: 'log',
+          indicators: [{ uid: 'rsi-1', id: 'rsi', params: {}, styles: {}, visible: true }],
+        },
+      },
+    });
+    useChartStore.getState().setSymbol(first?.symbol ?? '');
+    useIndicatorStore.getState().add('ema', {});
+    renderHook(useSessionStart, { wrapper });
+    await waitFor(() => {
+      expect(useChartStore.getState().symbol).toBe(second?.symbol);
+    });
+    expect(useChartStore.getState()).toMatchObject({
+      interval: '1h',
+      chartType: 'line',
+      scaleMode: 'log',
+    });
+    expect(useIndicatorStore.getState().instances.map((i) => i.id)).toEqual(['rsi']);
   });
 });
