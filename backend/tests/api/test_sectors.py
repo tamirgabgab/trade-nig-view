@@ -20,7 +20,7 @@ from app.data.universe import Universe
 from app.main import create_app
 from app.models.symbols import Sector
 from tests.api.conftest import E2E_DATA
-from tests.api.test_backfill import online, wait_for
+from tests.api.test_backfill import TODAY, online, wait_for
 from tests.conftest import IsolatedSettings
 
 __all__ = ["online"]  # the fixture: the app with a working queue, on fake providers
@@ -403,5 +403,5 @@ def test_with_the_queue_nothing_downloads_here_and_missing_symbols_are_named(
     assert group(body, "Financials")["benchmark"]["returns"]["1W"] is None
     assert (
         group(body, "Financials")["benchmark"]["last"]
-        == (date.today() - timedelta(days=1)).isoformat()
+        == (TODAY - timedelta(days=1)).isoformat()  # the fake bars: no race at midnight
     )

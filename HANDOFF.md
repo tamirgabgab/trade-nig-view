@@ -593,6 +593,7 @@
   - ‏`test_guide.py` עבר (25 בדיקות).
   - ‏E2E מלא, כולל guide-coverage וצילומי המדריך.
   - ה-backend ו-`schema.ts` לא השתנו.
+- **‏CI על `21b572c`:** ארבעת הג'ובים ירוקים בריצה של `main`. בריצה של ענף ה-claude, על אותו sha, נכשל ‏Quality gates (windows) ב-`test_sectors.py` (‏`test_with_the_queue…`). הסיבה: מרוץ על חצות UTC. הבדיקה השוותה את התאריך של הנרות המדומים ל-`date.today()`, שהתקדם בינתיים. תוקן: הבדיקה משווה ל-`TODAY` של הספק המדומה. ה-flakes הידועים, ‏workspace.spec:59 ו-test_reviews.py, לא חזרו.
 - **הבא:** ‏Phase UX גמור. הדמו המשותף ממתין (מסלול UX, צעדים 244–270, ואחריו 1–243). אחר כך Phase DEF.
 
 ### 2026-12-05 — ‏Phase ES: ‏ES6, דפי Learn, המדריך, סקירה של השלב והדמו המשותף (‏ADR 0118)
