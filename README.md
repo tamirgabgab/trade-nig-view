@@ -111,6 +111,11 @@ user's machine.
   breakout, a level cross or a strategy's entries played to the drawing's target, stop and horizon, R gross and net
   of the engine's costs side by side, the hit rate against its net break-even by a Wilson interval widened for
   every configuration tried (Šidák), the lift over a random bar, the regime x volatility cells and MAE/MFE.
+- **The session clock and exit rules** (the Trade plan's Plan tab, ADR 0124): Same time of day reads only the past
+  paths that started within ± k bars of the entry's place in its session, each closed at its session's flat-by (the
+  close, early closes included, or your time), with the share still open at flat-by, its price fan and the recent
+  window beside all history; stops by the opening range, %, K × ATR or the History Run's MAE, targets as R or its
+  MFE, on the symbol's tick, applied to the drawing once, with every refusal's fix and a spread floor.
 - VaR and ES by four methods with their backtests (Kupiec, Christoffersen, Acerbi-Szekely); market-regime tests
   (variance ratio, Hurst by DFA, multifractal spectrum).
 - Each of these tabs opens on a verdict card: the answer in words, one key number with its interval or test, and

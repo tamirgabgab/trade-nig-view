@@ -53,7 +53,7 @@ export const flatByOf = (clock: ClockKnobs): string | null =>
 
 /** The stop rules of the exit form, in its order. */
 export const RULES: readonly (readonly [ExitFormRule, string])[] = [
-  ['manual', 'Manual (as drawn)'],
+  ['manual', 'Manual'],
   ['range_mid', 'Opening range: mid'],
   ['range_edge', 'Opening range: low (long) / high (short)'],
   ['percent', '% from the entry'],

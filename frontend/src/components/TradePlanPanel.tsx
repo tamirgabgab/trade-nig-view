@@ -139,7 +139,7 @@ export function TradePlanPanel() {
         />
         <UnitVolatilitySelect value={volatility} onChange={setVolatility} />
         <label
-          className={styles.field}
+          className={styles.check}
           title={intraday ? undefined : 'Intraday bars only: a session has a time of day'}
         >
           <input
@@ -238,10 +238,6 @@ export function TradePlanPanel() {
               </section>
             )}
           </Fold>
-          <p className={`${styles.note} ${styles.section}`}>
-            From past bars only (<LearnLink target="trade-plan">how it is measured</LearnLink>). A
-            research tool, not investment advice.
-          </p>
         </>
       )}
       <ExitRulesForm
@@ -255,6 +251,12 @@ export function TradePlanPanel() {
         cursor={cursor}
         decimals={decimals}
       />
+      {plan !== undefined && !result.isError && (
+        <p className={`${styles.note} ${styles.section}`}>
+          From past bars only (<LearnLink target="trade-plan">how it is measured</LearnLink>). A
+          research tool, not investment advice.
+        </p>
+      )}
     </div>
   );
 }
