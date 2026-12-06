@@ -205,13 +205,17 @@ def fresh_price(
     return FreshPrice(price=price, age_s=age, source=source, fresh=age <= max_min * 60)
 
 
-def _book(desk: Desk, account_id: str | None) -> Book | None:
+def _account(
+    desk: Desk, account_id: str | None, s: SizingSettings
+) -> tuple[Book | None, AccountOut]:
+    """The chosen paper account's book and dollars, else the Settings' account and cash."""
     if account_id is None:
-        return None
+        return None, AccountOut(source="settings", name=None, equity=s.account,
+                                cash=s.cash or s.account)  # fmt: skip
     book = account_book(desk, account_id)
     if book is None:
         raise AgentNotFoundError(f"The account {account_id!r} has no run to read (or retired)")
-    return book
+    return book, AccountOut(source="paper", name=book.name, equity=book.equity, cash=book.cash)
 
 
 def _entries(
@@ -296,9 +300,8 @@ def post_size(
     info = service.resolve(body.symbol)
     side = _side(body.entry, body.target)
     fresh = fresh_price(service, live, info, now, body.sizing.quote_max_age_min)
-    book = _book(desk, body.account_id)
-    account = body.sizing.account if book is None else book.equity
-    cash = (body.sizing.cash or account) if book is None else book.cash
+    book, acct = _account(desk, body.account_id, body.sizing)
+    account, cash = acct.equity, acct.cash
     today = pt.trading_day(info, now)
     entries, counted = _entries(store, book, service, today, now)
     days = body.sizing.correlation_days
@@ -361,12 +364,7 @@ def post_size(
             ],
         ),
         refused=sized.refused,
-        account=AccountOut(
-            source="settings" if book is None else "paper",
-            name=None if book is None else book.name,
-            equity=account,
-            cash=cash,
-        ),
+        account=acct,
         counted=counted,
         check=_verdict(verdict),
     )
@@ -419,9 +417,8 @@ def post_check_list(
     thin), then the list checked in order as if each passed row had filled."""
     now = now_.timestamp()
     s = body.sizing
-    book = _book(desk, body.account_id)
-    account = s.account if book is None else book.equity
-    cash = (s.cash or account) if book is None else book.cash
+    book, acct = _account(desk, body.account_id, s)
+    account, cash = acct.equity, acct.cash
     infos = [service.resolve(r.symbol) for r in body.rows]
     today = pt.trading_day(infos[0], now)
     entries, _ = _entries(store, book, service, today, now)
@@ -475,12 +472,7 @@ def post_check_list(
                 tickets, split.slices, out, verdicts, strict=True
             )
         ],
-        account=AccountOut(
-            source="settings" if book is None else "paper",
-            name=None if book is None else book.name,
-            equity=account,
-            cash=cash,
-        ),
+        account=acct,
     )
 
 
