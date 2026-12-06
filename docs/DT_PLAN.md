@@ -388,3 +388,27 @@ the screener, the backtester, the agents and DT1 all use; `AlertService` with pr
 | — | A time alert on an early close | A "Before the close" box, as the pack: the alert keeps its distance to the close (15:55 → 12:55); without it, a time after the early close rings at the close and an earlier one stays. The box starts ticked for a time after 15:00 |
 | — | The volume multiple fails | A later bar may trigger: the trigger is the first closed bar beyond the range that also passes the volume; the row says "closed beyond, volume too low" until then |
 | — | Already true when created | The alert is made and stays silent that day (history never fires); the toast says so ("already past today: from the next trading day", "the price is already beyond the stop") |
+
+## Answers (before DT8)
+Asked on 2026-12-06, before DT8 was built (one session, S5; the user's brief and the questions the code raised).
+DEF5 and DEF8 were not in work. Found in the code first: yesterday's close of DT7's % move alert is
+`AlertService._reference` (the last unadjusted daily close dated before the day), the fresh price and its age are
+DT4's `fresh_price`; DT5's reasons carry `block` (a warning is a reason that does not block); the Trade plan drawing
+ends at the h-th bar (the box's width) or at DT2's flat-by, the earlier; it has no time stop of its own. Alpaca's
+corporate actions have **no earnings type** (the types are splits, dividends, mergers, spin-offs, name changes,
+redemptions, worthless removals, rights distributions, reorganizations and partial calls; the user's recording of
+A4b has dividends and splits only), so they cannot give an earnings date.
+
+| # | Question | Answer |
+|---|---|---|
+| 9 | New sources | Later: no SEC EDGAR, no 8-K filings, no House Clerk. DT9 and DT10 are not in this round and stay optional |
+| — | The headlines' source | Only what E9 already collects from Alpaca; no new provider and no new heavy dependency |
+| 10 | Earnings dates | A manual date per symbol in `app.db`. None, or a date already past, is "unknown", never a silent pass; the latest headlines tagged earnings are shown beside it as context only |
+| — | The time of the report | A field: before the open, after the close, or unknown (the default). An unknown time on the entry's or the exit's day warns (conservative) |
+| — | Tags | By keyword, whole words, any case, several a headline: earnings, analyst, legal, deal, capital, people, risk, halt, regulatory, macro. No sentiment, no "good" or "bad"; the rules are on the Learn page |
+| — | Where | The News tab (tags, a filter, New, the move and the price's age, MOVING, the earnings date) and the Trade plan (the warning in the Plan tab and a reason in Size & check). Not on the Scan rows |
+| — | DT5 | A warning, never a block: an earnings date inside the trade, or "unknown", is a visible reason that does not turn PASS into BLOCK |
+| — | New since you looked | By symbol, in `app.db`: the newest headline shown when the News tab showed the symbol. New stays until the next time the tab opens on it; a replay never updates it; Mark all seen |
+| — | The move | Of the headline's trading day, from the close before it (unadjusted, DT7's one implementation): today's at the fresh price with its age, an earlier day's at its own close; in a replay only up to the cursor. MOVING at 3 % either way (a setting) |
+| — | Before the open | As DT7: regular hours only; before the open today's move is "not open yet", with no MOVING |
+| — | Agents' tickets | Nothing: the new fields are optional, a ticket without an exit time gets no earnings row, and AG4 and the agents do not change (DT14 may add it) |
