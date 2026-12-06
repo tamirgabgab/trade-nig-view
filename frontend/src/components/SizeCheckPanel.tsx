@@ -141,7 +141,18 @@ export function SizeCheckPanel() {
       ) : sized.data === undefined ? (
         <Skeleton label="Sizing against your limits…" />
       ) : (
-        <Sized s={sized.data} symbol={symbol} stop={stop.price} decimals={decimals} />
+        <Sized
+          // A new drawing, account or entry closes an open confirm.
+          key={JSON.stringify(request)}
+          s={sized.data}
+          stale={sized.isPlaceholderData}
+          // A resting order today; a replay's entry is in the past.
+          resting={!market && cursor === null}
+          symbol={symbol}
+          entry={entry.price}
+          stop={stop.price}
+          decimals={decimals}
+        />
       )}
       <DayEntriesList day={sized.data?.day ?? null} />
       <CheckListSection
@@ -163,22 +174,36 @@ export function SizeCheckPanel() {
 
 function Sized({
   s,
+  stale,
+  resting,
   symbol,
+  entry,
   stop,
   decimals,
 }: {
   s: SizeResponse;
+  stale: boolean;
+  resting: boolean;
   symbol: string;
+  entry: number;
   stop: number;
   decimals: number;
 }) {
   const { add } = useDayEntryActions();
+  const neitherWarn = useSettingsStore((x) => x.setupHistory.neither_warn);
   const [confirm, setConfirm] = useState(false);
   const side = s.side === 'long' ? 'Long' : 'Short';
   const loss = s.units * Math.abs(s.price - stop);
   const price = (x: number) => format(x, 'price', { decimals });
   const money = (x: number | null) => format(x, 'money', { currency: '$' });
-  const blocked = !s.check.passed || s.units <= 0;
+  const blocked = !s.check.passed || s.units <= 0 || stale;
+  const fresh = s.fresh.price;
+  // A resting order the price has already gone past would fill at once.
+  const past =
+    resting &&
+    fresh !== null &&
+    s.fresh.fresh &&
+    (s.side === 'long' ? fresh < entry : fresh > entry);
   return (
     <>
       <section className={styles.section} aria-label="Size">
@@ -193,7 +218,10 @@ function Sized({
         <p className={styles.note}>
           Last price: {freshText(s.fresh, decimals)}
           {!s.fresh.fresh && s.fresh.price !== null && ' (too old to size on)'}.
-          {s.resized && ` Sized at it, the worse price for a ${s.side}.`} Account:{' '}
+          {s.resized && ` Sized at it, the worse price for a ${s.side}.`}
+          {past &&
+            ` A resting order at ${price(entry)} is already past it: it would fill at once, at about the last price.`}{' '}
+          Account:{' '}
           {s.account.source === 'paper' ? `paper account ${s.account.name ?? ''}` : 'Settings'},{' '}
           {money(s.account.equity)}, cash {money(s.account.cash)}.
         </p>
@@ -222,7 +250,7 @@ function Sized({
             <Button
               size="sm"
               variant="primary"
-              disabled={add.isPending}
+              disabled={add.isPending || blocked}
               onClick={() => {
                 add.mutate(
                   { symbol, side: s.side, entry: s.price, stop, units: s.units },
@@ -280,7 +308,13 @@ function Sized({
                   {LIMITS[r.id]}
                   {r.id === s.binding && ' (binding)'}
                 </th>
-                <td>{r.money === null ? 'Off' : money(r.money)}</td>
+                <td>
+                  {r.money !== null
+                    ? money(r.money)
+                    : r.id === 'kelly' && s.kelly === null
+                      ? 'Not computed'
+                      : 'Off'}
+                </td>
                 <td>{r.units === null ? '—' : unitsNumber(r.units)}</td>
               </tr>
             ))}
@@ -292,6 +326,9 @@ function Sized({
             : `Kelly at the hit rate's lower bound: ${format(s.kelly, 'fraction')} of the account at risk.`}
           {s.neither !== null &&
             ` ${format(s.neither, 'fraction')} of the firings hit neither side: Kelly reads only the target and stop exits.`}
+          {s.neither !== null &&
+            s.neither > neitherWarn &&
+            ` That is over your ${format(neitherWarn, 'fraction')} line (Settings, Day trading): the target or the stop may be too far for the horizon.`}
         </p>
       </section>
       <section className={styles.section} aria-label="Evidence ladder">

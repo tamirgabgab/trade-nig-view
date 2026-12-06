@@ -72,6 +72,7 @@ class Entry:
     units: float
     today: bool  # entered today (counts in the day's risk and trades)
     loss: float  # at the stop (a position without one: its 1-day 99% VaR)
+    held: bool = False  # a position the account holds: only it makes the other side an exit
 
 
 @dataclass(frozen=True, slots=True)
@@ -172,7 +173,10 @@ def check(  # noqa: PLR0912, PLR0915 - one ticket's every rule, each a few lines
     out: list[Reason] = []
     risk = (ticket.entry - ticket.stop) * ticket.side
     loss = ticket.loss
-    opposite = [e for e in entries if e.symbol == ticket.symbol and e.side == -ticket.side]
+    # Today's list records entries, not closes: only a held position makes this an exit.
+    opposite = [
+        e for e in entries if e.held and e.symbol == ticket.symbol and e.side == -ticket.side
+    ]
     is_exit = bool(opposite)
     if is_exit:
         out.append(
@@ -343,28 +347,3 @@ def check(  # noqa: PLR0912, PLR0915 - one ticket's every rule, each a few lines
         day_risk=day_risk,
         correlated=corr,
     )
-
-
-def check_list(
-    tickets: Sequence[Ticket],
-    infos: Sequence[SymbolInfo],
-    entries: Sequence[Entry],
-    rho: Sequence[Sequence[float]],
-    now: float,
-    account: float,
-    sizing: SizingSettings,
-    s: CheckSettings,
-) -> list[Verdict]:
-    """Each ticket in order, those before it that passed taken as filled today; ``rho[i][j]``:
-    ticket i's correlation to entry j, then to the tickets before it."""
-    held = list(entries)
-    out: list[Verdict] = []
-    for i, (t, info) in enumerate(zip(tickets, infos, strict=True)):
-        r = tuple(rho[i][: len(entries)]) + tuple(
-            rho[i][len(entries) + j] for j, v in enumerate(out) if v.passed and not v.exit
-        )
-        v = check(replace(t, rho=r), held, info, now, account, sizing, s)
-        out.append(v)
-        if v.passed and not v.exit:
-            held.append(Entry(t.symbol, t.side, t.entry, t.stop, t.units, True, v.loss))
-    return out

@@ -91,7 +91,7 @@ it('sizes the drawing, marks the binding limit and shows the price’s age', asy
   });
   const binding = within(table).getByRole('row', { name: /Evidence ladder \(binding\)/ });
   expect(binding).toHaveAttribute('aria-current', 'true');
-  expect(within(table).getByRole('row', { name: /Kelly/ })).toHaveTextContent('Off');
+  expect(within(table).getByRole('row', { name: /Kelly/ })).toHaveTextContent('Not computed');
   expect(screen.getByText(/IEX live minute, 30 s old/)).toBeInTheDocument();
   expect(screen.getByLabelText('Size')).toHaveTextContent('(a plan, not a guarantee)');
   expect(screen.getByText('PASS')).toBeInTheDocument();
@@ -160,4 +160,25 @@ it('does not ask for a fresh price on a replay', async () => {
   await screen.findByRole('table', { name: 'Sizing limits' });
   expect(sized[0]).toMatchObject({ immediate: false });
   expect(screen.getByLabelText('Enter now, at the market')).toBeDisabled();
+});
+
+it('closes an open confirm when the drawing moves', async () => {
+  renderWithQuery(<SizeCheckPanel />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Add to today’s entries' }));
+  expect(screen.getByRole('group', { name: 'Confirm the entry' })).toBeInTheDocument();
+  const points = [PLAN.points[0], PLAN.points[1], { time: 100 * DAY, price: 97 }];
+  act(() => {
+    useDrawingStore.setState({ drawings: [{ ...PLAN, points } as Drawing] });
+  });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(400);
+  });
+  expect(screen.queryByRole('group', { name: 'Confirm the entry' })).not.toBeInTheDocument();
+});
+
+it('says when a resting order’s price is already past', async () => {
+  renderWithQuery(<SizeCheckPanel />);
+  fireEvent.click(await screen.findByLabelText('Enter now, at the market'));
+  // a long at 100 and the last price 99.5: a limit buy would fill at once
+  expect(await screen.findByText(/already past it/)).toBeInTheDocument();
 });

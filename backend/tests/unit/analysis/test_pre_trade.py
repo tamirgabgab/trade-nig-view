@@ -111,11 +111,16 @@ def test_duplicates_and_exits() -> None:
     today = [pt.Entry("AAPL", 1, 99, 97, 10, True, 20.0)]
     assert codes(run(ticket(), today)) == ["duplicate"]
     # the other side of a position held: an exit, every reason only a warning
-    held = [pt.Entry("AAPL", -1, 99, 101, 10, False, 20.0)]
+    held = [pt.Entry("AAPL", -1, 99, 101, 10, False, 20.0, held=True)]
     v = run(ticket(units=60, price_age=None), held)
     assert v.passed
     assert v.exit
     assert {r.code for r in v.reasons} == {"exit", "max_loss", "no_price"}
+    # the other side of a list entry is no exit: the list records entries, not closes
+    listed = [pt.Entry("AAPL", -1, 99, 101, 10, True, 20.0)]
+    v = run(ticket(units=60, price_age=None), listed)
+    assert not v.passed
+    assert not v.exit
 
 
 def test_correlated_entries_are_one_bet() -> None:
@@ -125,18 +130,3 @@ def test_correlated_entries_are_one_bet() -> None:
     assert codes(v) == ["correlated"]
     assert v.correlated == pytest.approx(104)
     assert codes(run(ticket(rho=(-0.9,)), held)) == []  # a hedge adds nothing
-
-
-def test_a_list_fills_each_passed_ticket() -> None:
-    a = ticket(symbol="A", units=50)  # 100
-    b = ticket(symbol="B", units=50)
-    c = ticket(symbol="C", units=40)  # 280
-    d = ticket(symbol="A", units=10)  # A again, the same side: a duplicate (300 is in the day)
-    rho = [[0.0] * 4 for _ in range(4)]
-    infos = [make(symbol=x) for x in "ABCA"]
-    got = pt.check_list([a, b, c, d], infos, [], rho, NOW, 10_000, SIZING, CHECK)
-    assert [v.passed for v in got] == [True, True, True, False]
-    assert codes(got[3]) == ["duplicate"]
-    blocked = pt.check_list([a, b, c, ticket(symbol="E", units=50)], [*infos[:3], make(symbol="E")],
-                            [], rho, NOW, 10_000, SIZING, CHECK)  # fmt: skip
-    assert codes(blocked[3]) == ["day_risk"]  # 380 > 300

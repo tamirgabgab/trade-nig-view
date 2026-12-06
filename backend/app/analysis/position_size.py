@@ -71,6 +71,13 @@ def stricter(pct: float | None, usd: float | None, account: float) -> float | No
     return min(values) if values else None
 
 
+def stricter_floor(pct: float | None, usd: float | None, base: float) -> float | None:
+    """The stricter of two minimums, a % of ``base`` and a $ amount: the larger; None when both
+    are off."""
+    values = [v for v in (None if pct is None else pct / 100 * base, usd) if v is not None]
+    return max(values) if values else None
+
+
 def whole(units: float, fractional: bool) -> float:
     """Whole units (a ratio within 1e-12 of a whole number is that number), or as they are."""
     if fractional or not math.isfinite(units):
@@ -266,7 +273,13 @@ def size(
     if open_ and max_loss is not None:
         money.append(("correlated", max(0.0, max_loss - correlated_loss(side, open_, rho)), True))
     rows = tuple(
-        Row(i, m, None if m is None else whole(m / (risk if per_risk else price), fractional))
+        Row(
+            i,
+            m,
+            None
+            if m is None or (per_risk and not risk > 0)
+            else whole(m / (risk if per_risk else price), fractional),
+        )
         for i, m, per_risk in money
     )
     if not risk > 0:

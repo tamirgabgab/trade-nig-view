@@ -62,11 +62,12 @@ PASS or BLOCK, each reason with how to fix it: the stop on the wrong side, a los
 the minimum (1.5), today's risk at the stops over its limit (3 %), more trades than a day allows (5), outside the
 entry window (09:45 to 15:30 New York; an early close moves the end as much; coins have none; futures and forex are
 not checked), a second entry on the same symbol and side today, a stale or missing price, no edge at Kelly's lower
-bound, the ladder's cap, the correlated bet. Selling what you hold is an exit: never blocked, only warned.
+bound, the ladder's cap, the correlated bet. Selling what a paper account holds is an exit: never blocked, only warned (today's list records entries, not
+closes, so its other side is not one).
 
 **Today's entries** are what you add by hand once you took a ticket (on paper); a paper account you choose adds its
 positions. **Check a list** splits a budget by weight (the buffer off the top, each slice at most the position cap,
-a slice under the minimum dropped and shared out) and checks the rows in order, each passed one taken as filled.
+a slice under the minimum dropped and shared out) and sizes and checks the rows in order, each passed one taken as filled (its risk and cash count for the next).
 
 ## The pattern day trader rule
 FINRA's Regulatory Notice 26-10 (published 2026-04-20, effective 2026-06-04, phased in to 2027-10-20) replaces the

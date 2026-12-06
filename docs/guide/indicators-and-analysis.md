@@ -471,18 +471,21 @@ entry. Paper only: ChartLab sends no order anywhere.
   - **Pre-trade check:** **PASS** or **BLOCK**, then every reason (**Blocks** or **Warning**) with its **Fix**:
     the stop's side, the max loss, reward to risk, today's risk and trades, the entry window, a second entry on the
     same symbol and side, a stale price, Kelly, the evidence ladder, correlated positions. The other side of a
-    position held is an exit, only warned. Beside it, today's risk at the stops and what correlates with it;
+    position a paper account holds is an exit, only warned. Beside it, today's risk at the stops and what
+    correlates with it;
   - **Add to today's entries** (a ticket that passed only), then **Add it** or **Cancel**: add it once you took it,
     so the check counts it in today's risk, trades and duplicates;
   - the **limits** table: each limit's money and units, the binding one marked; the Kelly line from the History
-    tab's last Run of this drawing (none without one) and the share of firings that hit neither side;
+    tab's last Run of this drawing (**Not computed** without one) and the share of firings that hit neither side,
+    warned above your line in Settings › Day trading; a resting order (not **Enter now**) whose price the market
+    has already passed gets a line: it would fill at once;
   - **Evidence:** thin, moderate or strong, with each criterion (firings, interval width, recent hit, PBO) against
     the two levels; thin evidence risks a quarter of the max loss.
 - **Today's entries:** what you added, each with **Remove**.
 - **Check a list:** **Add the drawing** (then change each row's **Symbol**, **Entry**, **Stop**, **Target** and
   **Weight**, or **Remove** it), a **Budget**, and **Check the list**: the budget is split by weight (the buffer off
   the top, each slice at most the position cap, a slice under the minimum dropped) and each row sized at its slice
-  and checked in order, each passed one taken as filled.
+  and checked in order, each passed one taken as filled (its risk and cash count for the next rows).
 - On an agent's ticket, **Check against my limits** shows the same size and check for the model's order, on request
   (no Kelly, no ladder); the ticket's own numbers do not change.
 - More in [Sizing a trade and the pre-trade check](learn:trade-sizing).

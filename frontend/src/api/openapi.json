@@ -2875,7 +2875,7 @@
           "trade-plan"
         ],
         "summary": "Post Check List",
-        "description": "The budget split over the rows, each sized at its slice and the limits (no History Run:\nthin), then the list checked in order as if each passed row had filled.",
+        "description": "The budget split over the rows, each sized at its slice and the limits (no History Run:\nthin), then checked in order: each passed row is taken as filled, so it counts in the next\nrows' open risk, cash, day's risk, trades and duplicates.",
         "operationId": "post_check_list_api_trade_plan_check_list_post",
         "requestBody": {
           "content": {

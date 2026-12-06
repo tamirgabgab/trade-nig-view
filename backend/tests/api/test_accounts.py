@@ -581,6 +581,12 @@ def test_sizing_reads_an_accounts_dollars_and_positions_and_writes_nothing(
     assert mine  # the model holds something by the 20th
     assert [m[:2] for m in mine] == [t[:2] for t in theirs]
     np.testing.assert_allclose([m[2] for m in mine], [t[2] for t in theirs], rtol=1e-9)
+    # the trades it closed lately: today's count in the day's trades and risk
+    closed = [t["symbol"] for t in view["trades"] if not t["open"]]
+    assert book.closed  # the model closed some in its last days
+    assert {c.symbol for c in book.closed} <= set(closed)
+    assert len(book.closed) <= len(closed)
+    assert all(c.loss >= 0 for c in book.closed)
     body = {"symbol": "AAPL", "entry": 100.0, "stop": 98.0, "target": 104.0, "immediate": False,
             "account_id": account}  # fmt: skip
     r = api.post("/api/trade-plan/size", json=body)
@@ -588,5 +594,6 @@ def test_sizing_reads_an_accounts_dollars_and_positions_and_writes_nothing(
     got = r.json()
     assert got["account"]["source"] == "paper"
     np.testing.assert_allclose(got["account"]["equity"], book.equity, rtol=RTOL)
-    assert [c["source"] for c in got["counted"]] == ["account"] * len(book.positions)
+    assert {c["source"] for c in got["counted"]} == {"account"}
+    assert len(got["counted"]) >= len(book.positions)
     assert _journal(api, account) == rows  # nothing written

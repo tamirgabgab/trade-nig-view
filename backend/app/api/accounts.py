@@ -632,6 +632,18 @@ class BookPosition:
 
 
 @dataclass(frozen=True, slots=True)
+class BookClosed:
+    """A trade the account closed in its last days (DT5): it counts in the day's trades, its
+    loss in the day's risk."""
+
+    symbol: str
+    side: int
+    entry_price: float
+    entry_time: int
+    loss: float  # its realised loss in the account's dollars (0 for a gain)
+
+
+@dataclass(frozen=True, slots=True)
 class Book:
     """An account as sizing reads it (DT4, DT5, ADR 0126): dollars at its last run, read only."""
 
@@ -639,6 +651,10 @@ class Book:
     equity: float
     cash: float
     positions: list[BookPosition]
+    closed: list[BookClosed]
+
+
+RECENT_S = 4 * 86_400  # the closed trades a book keeps: today's, wherever its calendar
 
 
 def account_book(desk: Desk, agent_id: str) -> Book | None:
@@ -662,8 +678,18 @@ def account_book(desk: Desk, agent_id: str) -> Book | None:
     )
     equity = float(ran.account.equity[-1])
     held: list[BookPosition] = []
+    closed: list[BookClosed] = []
     for i, r in enumerate(ran.sleeves):
         result, scale = r.traded.result, float(ran.account.scale[i][-1])
+        since = int(r.frame.time[-1]) - RECENT_S
+        done = result.trades[:-1] if result.open_at_end else result.trades
+        # shortcut: a closed trade's pnl at the sleeve's last scale; exact enough for one day.
+        closed += [
+            BookClosed(r.info.symbol, t.side, t.entry_price, int(r.frame.time[t.entry_index]),
+                       max(-t.pnl * scale, 0.0))
+            for t in done
+            if int(r.frame.time[t.entry_index]) >= since
+        ]  # fmt: skip
         position = result.held
         if position is None or scale <= 0:
             continue
@@ -678,4 +704,4 @@ def account_book(desk: Desk, agent_id: str) -> Book | None:
                 price=float(r.frame.close[-1]),
             )
         )
-    return Book(name, equity, equity - float(ran.account.values.sum()), held)
+    return Book(name, equity, equity - float(ran.account.values.sum()), held, closed)

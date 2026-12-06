@@ -64,6 +64,8 @@ def test_a_stale_price_and_a_closed_window_block_with_their_fixes(api: TestClien
     stale = size(api, sizing={"quote_max_age_min": 0.1})  # 6 s
     assert not stale["fresh"]["fresh"]
     assert "price_age" in {r["code"] for r in stale["check"]["reasons"]}
+    flat = size(api, stop=23.0)  # the stop on the entry: refused, not an error
+    assert (flat["refused"], flat["units"]) == ("stop_side", 0)
 
 
 def test_kelly_and_the_ladder_from_a_history_run(api: TestClient) -> None:
@@ -114,3 +116,18 @@ def test_a_list_splits_the_budget_and_checks_in_order(api: TestClient) -> None:
     assert [x["check"]["passed"] for x in got["rows"]] == [True, False, False]
     assert "price_age" in {c["code"] for c in got["rows"][1]["check"]["reasons"]}
     assert "duplicate" in {c["code"] for c in got["rows"][2]["check"]["reasons"]}
+
+
+def test_a_list_spends_the_cash_of_the_rows_that_passed(api: TestClient) -> None:
+    rows = [
+        {"symbol": "AAPL", "entry": 23.0, "stop": 22.5, "target": 24.0},
+        {"symbol": "MSFT", "entry": 100.0, "stop": 98.0, "target": 104.0},
+    ]
+    body = {"rows": rows, "budget": 5_000, "check": LATE, "sizing": {"cash": 1_000}}
+    r = api.post("/api/trade-plan/check-list", json=body)
+    assert r.status_code == 200, r.text
+    got = r.json()["rows"]
+    # AAPL: (1,000 - the 500 buffer) / 23 = 21; it passes, so 483 of the cash is spent
+    assert (got[0]["units"], got[0]["binding"], got[0]["check"]["passed"]) == (21, "cash", True)
+    # MSFT: 1,000 - 483 is under the buffer: nothing left
+    assert (got[1]["units"], got[1]["binding"]) == (0, "cash")

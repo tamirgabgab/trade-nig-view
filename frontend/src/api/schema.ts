@@ -891,7 +891,8 @@ export interface paths {
         /**
          * Post Check List
          * @description The budget split over the rows, each sized at its slice and the limits (no History Run:
-         *     thin), then the list checked in order as if each passed row had filled.
+         *     thin), then checked in order: each passed row is taken as filled, so it counts in the next
+         *     rows' open risk, cash, day's risk, trades and duplicates.
          */
         post: operations["post_check_list_api_trade_plan_check_list_post"];
         delete?: never;

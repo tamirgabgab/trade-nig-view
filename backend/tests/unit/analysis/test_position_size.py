@@ -115,6 +115,16 @@ def test_the_fresh_price_is_the_worse_for_the_side() -> None:
 
 def test_a_stop_on_the_wrong_side_is_refused() -> None:
     assert sized(stop=101.0).refused == "stop_side"
+    at = sized(stop=100.0)  # no risk a unit: refused, not a division by zero
+    assert (at.refused, at.units) == ("stop_side", 0)
+    assert {r.id for r in at.rows if r.units is None} >= {"max_loss", "ladder"}
+
+
+def test_the_stricter_of_two_minimums_is_the_larger() -> None:
+    assert ps.stricter_floor(2, 500, 10_000) == 500
+    assert ps.stricter_floor(2, 500, 50_000) == 1_000
+    assert ps.stricter_floor(2, None, 10_000) == 200
+    assert ps.stricter_floor(None, None, 10_000) is None
 
 
 def test_the_correlated_bet_only_shrinks() -> None:

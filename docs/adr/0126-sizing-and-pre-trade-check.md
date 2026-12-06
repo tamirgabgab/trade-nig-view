@@ -32,7 +32,10 @@ setup, and needs a last check before an entry: today's risk and trades, the time
   max loss, reward to risk (1.5), today's risk at the stops (3 %), trades a day (5), the entry window (09:45 to 15:30
   New York, the end moved by an early close; a coin always; other calendars "not checked"), a duplicate (same symbol,
   side and day), a stale or missing price, Kelly 0, the ladder's cap, the correlated bet. The other side of a
-  position held is an exit: every reason only a warning. A list is checked in order, each passed one taken as filled.
+  position a paper account holds is an exit: every reason only a warning (today's list records entries, not closes, so
+  its other side is no exit). A paper account's trades closed today count in the day's trades and, at their realised
+  loss, in its risk. A list is sized and checked in order, each passed one taken as filled: it counts in the next
+  rows' open risk, cash, day's risk, trades and duplicates.
 - **Today's entries**: a list in `app.db` (`day_entries`, kept 7 days), added by hand with a confirm, only for a
   ticket that passed. A chosen paper account is read (its equity, cash and positions at its last run), never written:
   its journal is a deterministic model run. No order is sent anywhere.

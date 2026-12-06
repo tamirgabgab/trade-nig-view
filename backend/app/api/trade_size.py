@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import math
 import uuid
+from contextlib import suppress
 from datetime import datetime
 from http import HTTPStatus
 from typing import Annotated, Literal, cast
@@ -232,16 +233,23 @@ def _entries(
         entries.append(pt.Entry(e.symbol, side, e.entry, e.stop, e.units, True, loss))
         counted.append(Counted(symbol=e.symbol, side=e.side, loss=loss, today=True,
                                source="list", no_stop=False, rho=None))  # fmt: skip
+    for c in [] if book is None else book.closed:
+        if pt.trading_day(service.resolve(c.symbol), c.entry_time) != today:
+            continue
+        side = "long" if c.side == 1 else "short"
+        entries.append(pt.Entry(c.symbol, c.side, c.entry_price, None, 0.0, True, c.loss))
+        counted.append(Counted(symbol=c.symbol, side=side, loss=c.loss, today=True,
+                               source="account", no_stop=False, rho=None))  # fmt: skip
     for p in [] if book is None else book.positions:
         info = service.resolve(p.symbol)
         if p.stop is not None:
             loss = p.units * max((p.entry_price - p.stop) * p.side, 0.0)
         else:
-            long_, short = var99(service.daily(info).frame)
-            q = float((long_ if p.side == 1 else short)[-1])
-            loss = p.units * p.price * (q if math.isfinite(q) else 1.0)
+            loss = p.units * p.price * _var99(service, info, p.side)
         on_day = pt.trading_day(info, p.entry_time) == today
-        entries.append(pt.Entry(p.symbol, p.side, p.entry_price, p.stop, p.units, on_day, loss))
+        entries.append(
+            pt.Entry(p.symbol, p.side, p.entry_price, p.stop, p.units, on_day, loss, held=True)
+        )
         counted.append(
             Counted(
                 symbol=p.symbol,
@@ -254,6 +262,16 @@ def _entries(
             )
         )
     return entries, counted
+
+
+def _var99(service: BarService, info: SymbolInfo, side: int) -> float:
+    """A position's 1-day 99% VaR as a share of its value; 1 (all of it) without daily bars."""
+    try:
+        long_, short = var99(service.daily(info).frame)
+        q = float((long_ if side == 1 else short)[-1])
+    except (ChartLabError, ValueError, IndexError):
+        return 1.0
+    return q if math.isfinite(q) else 1.0
 
 
 def _rho(service: BarService, a: str, b: str, days: int, now: float) -> float:
@@ -414,66 +432,64 @@ def post_check_list(
     now_: Annotated[datetime, Depends(clock)],
 ) -> ListResponse:
     """The budget split over the rows, each sized at its slice and the limits (no History Run:
-    thin), then the list checked in order as if each passed row had filled."""
+    thin), then checked in order: each passed row is taken as filled, so it counts in the next
+    rows' open risk, cash, day's risk, trades and duplicates."""
     now = now_.timestamp()
     s = body.sizing
     book, acct = _account(desk, body.account_id, s)
-    account, cash = acct.equity, acct.cash
-    infos = [service.resolve(r.symbol) for r in body.rows]
-    today = pt.trading_day(infos[0], now)
-    entries, _ = _entries(store, book, service, today, now)
-    minimum = ps.stricter(s.min_slice_pct, s.min_slice_usd, body.budget)
+    account = acct.equity
+    minimum = ps.stricter_floor(s.min_slice_pct, s.min_slice_usd, body.budget)
     cap = ps.stricter(s.position_cap_pct, s.position_cap_usd, account)
     split = bs.split(body.budget, [r.weight for r in body.rows], s.cash_buffer_pct, cap, minimum)
-    symbols = [e.symbol for e in entries] + [r.symbol for r in body.rows]
-    tickets: list[pt.Ticket] = []
-    out: list[tuple[FreshPrice, float, ps.LimitId | Literal["slice"] | None]] = []
-    rho: list[list[float]] = []
-    for row, info, part in zip(body.rows, infos, split.slices, strict=True):
+    by_day: dict[str, list[pt.Entry]] = {}  # today's entries on each row's own calendar
+    filled: list[pt.Entry] = []
+    spent = 0.0
+    out: list[ListRowOut] = []
+    for row, part in zip(body.rows, split.slices, strict=True):
+        info = service.resolve(row.symbol)
+        today = pt.trading_day(info, now)
+        if today not in by_day:
+            by_day[today] = _entries(store, book, service, today, now)[0]
+        held = by_day[today] + filled
+        rho = [_rho(service, row.symbol, h.symbol, s.correlation_days, now) for h in held]
         side = _side(row.entry, row.target)
         fresh = fresh_price(service, live, info, now, s.quote_max_age_min)
         sized = ps.size(side=side, entry=row.entry, stop=row.stop, target=row.target, fresh=None,
-                        immediate=False, account=account, cash=cash, s=s, edge=None,
-                        fractional=info.always_open)  # fmt: skip
+                        immediate=False, account=account, cash=max(acct.cash - spent, 0.0), s=s,
+                        edge=None, open_=[ps.OpenRisk(h.symbol, h.side, h.loss) for h in held],
+                        rho=rho, fractional=info.always_open)  # fmt: skip
         by_slice = ps.whole(part.amount / row.entry, info.always_open)
         units = min(sized.units, by_slice)
-        binding = "slice" if by_slice < sized.units else sized.binding
-        out.append((fresh, units, binding))
-        rho.append([_rho(service, row.symbol, x, s.correlation_days, now) for x in symbols])
-        tickets.append(
-            pt.Ticket(
-                row.symbol,
-                side,
-                row.entry,
-                row.stop,
-                row.target,
-                units,
-                fresh.age_s,
-                cap=sized.ladder.cap,
-                level=sized.ladder.level,
-            )
+        ticket = pt.Ticket(
+            row.symbol,
+            side,
+            row.entry,
+            row.stop,
+            row.target,
+            units,
+            fresh.age_s,
+            cap=sized.ladder.cap,
+            level=sized.ladder.level,
+            rho=tuple(rho),
         )
-    verdicts = pt.check_list(tickets, infos, entries, rho, now, account, s, body.check)
-    return ListResponse(
-        room=split.room,
-        unspent=split.unspent,
-        rows=[
+        verdict = pt.check(ticket, held, info, now, account, s, body.check)
+        if verdict.passed and not verdict.exit:
+            filled.append(pt.Entry(row.symbol, side, row.entry, row.stop, units, True,
+                                   verdict.loss))  # fmt: skip
+            spent += units * row.entry
+        out.append(
             ListRowOut(
-                symbol=t.symbol,
-                side="long" if t.side == 1 else "short",
+                symbol=row.symbol,
+                side="long" if side == 1 else "short",
                 slice=part.amount,
                 why=part.why,
                 fresh=fresh,
                 units=units,
-                binding=binding,
-                check=_verdict(v),
+                binding="slice" if by_slice < sized.units else sized.binding,
+                check=_verdict(verdict),
             )
-            for t, part, (fresh, units, binding), v in zip(
-                tickets, split.slices, out, verdicts, strict=True
-            )
-        ],
-        account=acct,
-    )
+        )
+    return ListResponse(room=split.room, unspent=split.unspent, rows=out, account=acct)
 
 
 def day_entries(store: DocumentStore, now: float) -> list[DayEntry]:
@@ -482,7 +498,8 @@ def day_entries(store: DocumentStore, now: float) -> list[DayEntry]:
     for name, revision, _, document in store.list():
         entry = DayEntry.model_validate(document)
         if now - entry.time > KEEP_DAYS * 86_400:
-            store.delete(name, revision)
+            with suppress(ChartLabError):  # a request at the same moment pruned it first
+                store.delete(name, revision)
         else:
             out.append(entry)
     return sorted(out, key=lambda e: e.time)
