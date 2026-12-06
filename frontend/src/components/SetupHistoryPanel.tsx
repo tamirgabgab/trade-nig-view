@@ -66,7 +66,7 @@ function Row({ name, g }: { name: string; g: SetupGroup }) {
 }
 
 /**
- * The Trade plan's History tab (DT1, ADR 0121): every past firing of a setup (an opening-range
+ * The Trade plan's History tab (DT1, ADR 0122): every past firing of a setup (an opening-range
  * breakout, a close crossing a level, a strategy's entries) played to the drawing's target, stop
  * and horizon, in R gross and net of costs; the verdict reads the net R against its break-even and
  * against a random bar. Run adds the configuration to the symbol's count of tries.

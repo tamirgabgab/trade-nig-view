@@ -9,7 +9,7 @@ const TABS = [
   ['history', 'History'],
 ] as const;
 
-/** The Trade plan tab: the drawing's plan (P3 T1) and its setup's own history (DT1, ADR 0121);
+/** The Trade plan tab: the drawing's plan (P3 T1) and its setup's own history (DT1, ADR 0122);
  *  both stay mounted, so a Run's result survives a look at the plan. */
 export function TradePlanTabs() {
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('plan');

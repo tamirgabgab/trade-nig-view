@@ -1,4 +1,4 @@
-"""``POST /api/setup-history`` - the setup's own history (DT1, ADR 0121,
+"""``POST /api/setup-history`` - the setup's own history (DT1, ADR 0122,
 ``app.analysis.setup_history``): every past firing of a setup played to the Trade plan drawing's
 target, stop and horizon, gross and net of costs, against every eligible bar. A Run is a POST: it
 adds its configuration to the symbol's count of configurations tried. A research tool, not advice.

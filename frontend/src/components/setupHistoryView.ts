@@ -4,7 +4,7 @@ import { format } from './formatNumber.ts';
 import { rMultiple as r } from './formatStats.ts';
 import type { Verdict } from './verdicts.ts';
 
-/** Settings › Day trading › Setup history (DT1, ADR 0121): the analysis' knobs, as the backend's
+/** Settings › Day trading › Setup history (DT1, ADR 0122): the analysis' knobs, as the backend's
  *  `SetupHistorySettings` (its defaults and bounds). */
 export const KNOB_DEFAULTS: SetupKnobs = {
   recent_days_intraday: 60,

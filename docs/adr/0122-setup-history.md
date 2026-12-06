@@ -1,4 +1,4 @@
-# ADR 0121 — The setup's own history: past firings played to the plan's exits, net of costs (DT1)
+# ADR 0122 — The setup's own history: past firings played to the plan's exits, net of costs (DT1)
 
 - Status: Accepted (2026-12-06). Round DT1 of `docs/DT_PLAN.md`; the user's answers are in "Answers (before
   DT1)". Builds on ADR 0012 (the Trade plan), the backtest engine's costs (B3) and measured spread (A4b), B4's

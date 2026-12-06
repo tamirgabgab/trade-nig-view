@@ -5,7 +5,7 @@ import { NumberField } from './NumberField.tsx';
 import styles from './SettingsDialog.module.css';
 
 /**
- * Settings › Day trading (DT1, ADR 0121): the knobs of the Trade plan's History tab. What a setup
+ * Settings › Day trading (DT1, ADR 0122): the knobs of the Trade plan's History tab. What a setup
  * is and what it costs belong to the tab (and its Save as my default); how the history is read
  * belongs here.
  */

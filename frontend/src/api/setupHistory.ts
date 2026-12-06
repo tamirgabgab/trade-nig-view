@@ -1,7 +1,7 @@
 import { apiPost, isRecord, type Schemas } from './client.ts';
 
 /**
- * The setup's own history (DT1, ADR 0121): every past firing of a setup played to the Trade plan
+ * The setup's own history (DT1, ADR 0122): every past firing of a setup played to the Trade plan
  * drawing's target, stop and horizon, in R gross and net of costs, against every eligible bar.
  * A Run is a POST: it adds its configuration to the symbol's count (the interval's widening).
  */

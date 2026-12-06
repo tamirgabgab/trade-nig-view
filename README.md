@@ -97,7 +97,7 @@ user's machine.
 **Research tools**
 - OHLC forecast as probabilities, validated walk-forward against a naive benchmark, with calibration and
   forecast-vs-actual; volatility cone and HAR forecast; trade-plan probabilities (target first, stop first, Kelly).
-- **A setup's own history** (the Trade plan's History tab, ADR 0121): every past firing of an opening-range
+- **A setup's own history** (the Trade plan's History tab, ADR 0122): every past firing of an opening-range
   breakout, a level cross or a strategy's entries played to the drawing's target, stop and horizon, R gross and net
   of the engine's costs side by side, the hit rate against its net break-even by a Wilson interval widened for
   every configuration tried (Šidák), the lift over a random bar, the regime x volatility cells and MAE/MFE.

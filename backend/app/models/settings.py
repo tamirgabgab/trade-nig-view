@@ -164,7 +164,7 @@ class MyDefaults(BaseModel):
 
 
 class SetupHistorySettings(BaseModel):
-    """The setup's history (DT1, ADR 0121): its windows and the verdict's knobs."""
+    """The setup's history (DT1, ADR 0122): its windows and the verdict's knobs."""
 
     model_config = ConfigDict(extra="forbid")
 

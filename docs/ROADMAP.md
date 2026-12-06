@@ -836,7 +836,7 @@ new runs only and are recorded in each run.
 Asked for by the user on 2026-12-05 ([DT_PLAN.md](DT_PLAN.md)): the Day Trader skill pack (MIT) read as inspiration
 for predicting entries and exits and sizing positions; everything that fits ChartLab, paper only, never a broker.
 - [x] DT1 — The setup's own history (every past firing to target, stop or neither), by regime and volatility, with
-  MAE/MFE, R gross and net of costs, the survivorship limit stated, and a verdict against break-even (ADR 0121)
+  MAE/MFE, R gross and net of costs, the survivorship limit stated, and a verdict against break-even (ADR 0122)
 - [ ] DT2 — The session clock: the Trade plan's paths from the same time of day, ending at a flat-by time
 - [ ] DT3 — Exit rules in the Trade plan drawing: opening-range, %, ATR and price stops, R targets, stops and targets
   from MAE/MFE, a spread floor

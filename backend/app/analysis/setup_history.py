@@ -1,4 +1,4 @@
-r"""The setup's own history (DT1, ADR 0121): every past bar where a setup fired, played to the Trade
+r"""The setup's own history (DT1, ADR 0122): every past bar where a setup fired, played to the Trade
 plan drawing's target, stop or horizon, in R gross and net of costs, against every eligible bar.
 
 **Firings.** A setup marks bars :math:`f` (an ORB: the first close of a session beyond its opening
