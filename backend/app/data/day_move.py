@@ -117,6 +117,8 @@ def day_move(daily: BarFrame, k: int, now: float, price: tuple[float, float] | N
         return DayMove(day, None, "not_open", None)
     if now >= closes[k]:
         value, age = close_on(daily, day), None
+        if value is None and price is not None and opens[k] <= now - price[1] < closes[k]:
+            value = price[0]  # the daily bar is not in yet: the session's last price
         state: MoveState = "closed"
     elif price is not None and now - price[1] >= opens[k]:
         (value, age), state = price, "live"

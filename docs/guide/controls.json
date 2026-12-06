@@ -1133,7 +1133,23 @@
     "Settings › Day trading › Alerts › Re-arm when the price is back by %": "guide-settings#day-trading",
     "Settings › Day trading › Alerts › % move from yesterday's close": "guide-settings#day-trading",
     "Settings › Day trading › Alerts › Flat-by alert, minutes before": "guide-settings#day-trading",
-    "Settings › Day trading › Alerts › Opening bell, minutes after the open": "guide-settings#day-trading"
+    "Settings › Day trading › Alerts › Opening bell, minutes after the open": "guide-settings#day-trading",
+    "Settings › Day trading › News › MOVING at % from yesterday’s close": "guide-settings#day-trading",
+    "Settings › Day trading › News › New and earnings headlines, days back": "guide-settings#day-trading",
+    "Settings › Day trading › News › Tags shown › earnings": "guide-settings#day-trading",
+    "Settings › Day trading › News › Tags shown › analyst": "guide-settings#day-trading",
+    "Settings › Day trading › News › Tags shown › legal": "guide-settings#day-trading",
+    "Settings › Day trading › News › Tags shown › deal": "guide-settings#day-trading",
+    "Settings › Day trading › News › Tags shown › capital": "guide-settings#day-trading",
+    "Settings › Day trading › News › Tags shown › people": "guide-settings#day-trading",
+    "Settings › Day trading › News › Tags shown › risk": "guide-settings#day-trading",
+    "Settings › Day trading › News › Tags shown › halt": "guide-settings#day-trading",
+    "Settings › Day trading › News › Tags shown › regulatory": "guide-settings#day-trading",
+    "Settings › Day trading › News › Tags shown › macro": "guide-settings#day-trading",
+    "Watchlist and details › News › Earnings date › Next earnings › Next earnings": "guide-indicators-and-analysis#news",
+    "Watchlist and details › News › Earnings date › Next earnings › Choose Next earnings on a calendar": "guide-indicators-and-analysis#news",
+    "Watchlist and details › News › Earnings date › Next earnings › When": "guide-indicators-and-analysis#news",
+    "Watchlist and details › News › Earnings date › Next earnings › Save date": "guide-indicators-and-analysis#news"
   },
   "manual": {
     "Planner › Compare › Cancel (while Simulate runs)": "guide-planner#compare",
@@ -1297,6 +1313,8 @@
     "Watchlist and details › Trade plan › Size & check › Today's entries › Remove (an entry added today)": "guide-indicators-and-analysis#size-and-check",
     "Watchlist and details › Trade plan › Size & check › Pick the Trade plan tool (no plan drawn)": "guide-indicators-and-analysis#size-and-check",
     "Agents › Recommendations › Size › Check against my limits (an entry with a stop and a target)": "guide-agents#reading-a-recommendation",
-    "Watchlist and details › Alerts › Your alerts › Delete expired (an expired alert)": "guide-chart#alerts"
+    "Watchlist and details › Alerts › Your alerts › Delete expired (an expired alert)": "guide-chart#alerts",
+    "Watchlist and details › News › Earnings date › Next earnings › Clear date (a date saved)": "guide-indicators-and-analysis#news",
+    "Watchlist and details › News › Mark all seen (N new) (headlines new since the last look)": "guide-indicators-and-analysis#news"
   }
 }

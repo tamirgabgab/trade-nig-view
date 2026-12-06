@@ -34,8 +34,15 @@ export function EarningsDateForm({ symbol }: { symbol: string }) {
       onSubmit={(event) => {
         event.preventDefault();
         if (shown.date === '') return;
-        save.mutate({ date: shown.date, when: shown.when });
-        setDraft(null);
+        // The draft stays until the date is read back, so the old one does not flash.
+        save.mutate(
+          { date: shown.date, when: shown.when },
+          {
+            onSettled: () => {
+              setDraft(null);
+            },
+          },
+        );
       }}
     >
       <DateField
@@ -69,8 +76,11 @@ export function EarningsDateForm({ symbol }: { symbol: string }) {
           type="button"
           disabled={clear.isPending}
           onClick={() => {
-            clear.mutate();
-            setDraft(null);
+            clear.mutate(undefined, {
+              onSettled: () => {
+                setDraft(null);
+              },
+            });
           }}
         >
           Clear date

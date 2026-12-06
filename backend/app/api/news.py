@@ -10,7 +10,7 @@ newest headline the News tab showed (``POST /api/news/seen``), and the user's ea
 from __future__ import annotations
 
 import math
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from http import HTTPStatus
 from typing import Annotated
 
@@ -33,7 +33,7 @@ from app.data.bar_service import BarService, LiveMinutes
 from app.data.news import Headline, bar_of, ends
 from app.data.news_service import NewsService
 from app.data.news_tags import tags
-from app.errors import ChartLabError
+from app.errors import ChartLabError, RevisionConflictError
 from app.indicators import news as indicator
 from app.indicators.registry import resolve_params
 from app.models.bars import BarFrame, FloatArray, IntArray, Interval, ts_to_iso_dates
@@ -216,8 +216,11 @@ def _moves(
     sessions = {k for b in bars for h in b.headlines if (k := dm.session_of(h.time)) is not None}
     if not sessions:
         return []
+    # The daily bars from the session before the oldest day to today (one a session, with room).
+    today = dm.session_of(int(max(now, datetime.now(UTC).timestamp())))
+    limit = (len(dm.nyse_hours()[2]) if today is None else today) - min(sessions) + 3
     try:
-        daily = dm.unadjusted_daily(service, symbol, limit=1_000_000)
+        daily = dm.unadjusted_daily(service, symbol, limit=limit)
     except ChartLabError:
         return []
     price: tuple[float, float] | None = None
@@ -376,10 +379,17 @@ def post_news_seen(body: NewsSeenIn, service: Service, seen: Seen) -> NewsSeenOu
     """Record that the News tab showed ``symbol``'s headlines up to ``time``: a later look keeps
     the newest (New since you looked, DT8)."""
     symbol = service.resolve(body.symbol).symbol
+    try:
+        return _keep_newest(seen, symbol, body.time)
+    except RevisionConflictError:  # raced another post: read the newer one and try once more
+        return _keep_newest(seen, symbol, body.time)
+
+
+def _keep_newest(seen: DocumentStore, symbol: str, time: int) -> NewsSeenOut:
     found = _looked(seen, symbol)
-    time = body.time if found is None else max(body.time, found[1])
-    seen.put(symbol, 0 if found is None else found[0], {"time": time})
-    return NewsSeenOut(symbol=symbol, time=time)
+    newest = time if found is None else max(time, found[1])
+    seen.put(symbol, 0 if found is None else found[0], {"time": newest})
+    return NewsSeenOut(symbol=symbol, time=newest)
 
 
 class EarningsOut(BaseModel):

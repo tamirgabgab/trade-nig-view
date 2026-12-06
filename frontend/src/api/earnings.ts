@@ -30,7 +30,11 @@ export const useEarnings = (symbol: string) =>
 /** Enter or forget a symbol's date; each refreshes the date and every check of it. */
 export function useEarningsActions(symbol: string) {
   const client = useQueryClient();
-  const settle = () => client.invalidateQueries({ queryKey: ['earnings'] });
+  // The pre-trade check (Size & check) lists the earnings warning too.
+  const settle = () =>
+    Promise.all(
+      [['earnings'], ['trade-size']].map((queryKey) => client.invalidateQueries({ queryKey })),
+    );
   const path = `/earnings/${encodeURIComponent(symbol)}`;
   const save = useMutation({
     mutationFn: (report: EarningsDate) => apiPut(path, report, parseOut),
