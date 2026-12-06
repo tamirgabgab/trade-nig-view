@@ -11870,48 +11870,6 @@
         ],
         "title": "Cell"
       },
-      "CellOut": {
-        "properties": {
-          "regime": {
-            "type": "integer",
-            "enum": [
-              -1,
-              0,
-              1
-            ],
-            "title": "Regime",
-            "description": "1 trend, 0 random, -1 reversion (G1)"
-          },
-          "high_vol": {
-            "type": "boolean",
-            "title": "High Vol",
-            "description": "The volatility's percentile at the firing from 50"
-          },
-          "n": {
-            "type": "integer",
-            "title": "N"
-          },
-          "summary": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Group"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Null below the cell's minimum"
-          }
-        },
-        "type": "object",
-        "required": [
-          "regime",
-          "high_vol",
-          "n",
-          "summary"
-        ],
-        "title": "CellOut"
-      },
       "ChartPrefs": {
         "properties": {
           "time_zone": {
@@ -15907,41 +15865,6 @@
         ],
         "title": "EvidenceOut"
       },
-      "Excursion": {
-        "properties": {
-          "group": {
-            "type": "string",
-            "enum": [
-              "all",
-              "winners",
-              "losers"
-            ],
-            "title": "Group"
-          },
-          "mae": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "Mae",
-            "description": "MAE in R at each quantile (empty: no firing)"
-          },
-          "mfe": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "Mfe"
-          }
-        },
-        "type": "object",
-        "required": [
-          "group",
-          "mae",
-          "mfe"
-        ],
-        "title": "Excursion"
-      },
       "Exits": {
         "properties": {
           "on_opposite": {
@@ -16908,58 +16831,6 @@
         ],
         "title": "Fired"
       },
-      "Firing": {
-        "properties": {
-          "time": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "integer"
-              }
-            ],
-            "title": "Time",
-            "description": "The firing bar, as in /api/bars"
-          },
-          "outcome": {
-            "type": "string",
-            "enum": [
-              "target",
-              "stop",
-              "both",
-              "neither"
-            ],
-            "title": "Outcome"
-          },
-          "r_gross": {
-            "type": "number",
-            "title": "R Gross"
-          },
-          "r_net": {
-            "type": "number",
-            "title": "R Net"
-          },
-          "mae": {
-            "type": "number",
-            "title": "Mae"
-          },
-          "mfe": {
-            "type": "number",
-            "title": "Mfe"
-          }
-        },
-        "type": "object",
-        "required": [
-          "time",
-          "outcome",
-          "r_gross",
-          "r_net",
-          "mae",
-          "mfe"
-        ],
-        "title": "Firing"
-      },
       "FlowRequest": {
         "properties": {
           "symbol": {
@@ -17326,209 +17197,6 @@
           "fine"
         ],
         "title": "Granularity"
-      },
-      "Group": {
-        "properties": {
-          "n": {
-            "type": "integer",
-            "title": "N"
-          },
-          "target": {
-            "type": "integer",
-            "title": "Target"
-          },
-          "stop": {
-            "type": "integer",
-            "title": "Stop",
-            "description": "Stop exits, the bars that touched both levels included"
-          },
-          "both": {
-            "type": "integer",
-            "title": "Both"
-          },
-          "neither": {
-            "type": "integer",
-            "title": "Neither"
-          },
-          "mean_gross": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Mean Gross"
-          },
-          "mean_net": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Mean Net"
-          },
-          "win_net": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Win Net",
-            "description": "Mean net R of the target exits"
-          },
-          "loss_net": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Loss Net",
-            "description": "Mean net R of the stop exits"
-          },
-          "break_even": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Break Even",
-            "description": "p*: the hit rate that breaks even, net"
-          },
-          "hit": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Hit",
-            "description": "Targets over the firings that hit a side"
-          },
-          "ci": {
-            "items": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "type": "array",
-            "title": "Ci",
-            "description": "Wilson interval of hit, widened (Sidak)"
-          },
-          "verdict": {
-            "type": "string",
-            "enum": [
-              "none",
-              "costs",
-              "above",
-              "below",
-              "unclear"
-            ],
-            "title": "Verdict"
-          },
-          "points": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Points",
-            "description": "100 (hit - break_even)"
-          },
-          "bridge_hit": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Bridge Hit",
-            "description": "hit with each two-level bar split (bridge)"
-          },
-          "bridge_mean_net": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Bridge Mean Net"
-          },
-          "lift": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Lift",
-            "description": "mean_net minus the random bar's"
-          },
-          "t": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "T",
-            "description": "lift over the standard error of mean_net"
-          }
-        },
-        "type": "object",
-        "required": [
-          "n",
-          "target",
-          "stop",
-          "both",
-          "neither",
-          "mean_gross",
-          "mean_net",
-          "win_net",
-          "loss_net",
-          "break_even",
-          "hit",
-          "ci",
-          "verdict",
-          "points",
-          "bridge_hit",
-          "bridge_mean_net",
-          "lift",
-          "t"
-        ],
-        "title": "Group",
-        "description": "One sample of firings (or of random bars): counts, R and the verdict's numbers."
       },
       "HTTPValidationError": {
         "properties": {
@@ -30873,55 +30541,337 @@
         "title": "SettingsUpdate",
         "description": "``PUT /api/settings`` body: the whole document on top of ``revision``."
       },
-      "Setup": {
+      "SetupCell": {
         "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "orb",
-              "level",
-              "strategy"
-            ],
-            "title": "Kind"
-          },
-          "minutes": {
+          "regime": {
             "type": "integer",
-            "maximum": 390.0,
-            "minimum": 1.0,
-            "title": "Minutes",
-            "description": "The opening range's length",
-            "default": 30
+            "enum": [
+              -1,
+              0,
+              1
+            ],
+            "title": "Regime",
+            "description": "1 trend, 0 random, -1 reversion (G1)"
           },
-          "level": {
+          "high_vol": {
+            "type": "boolean",
+            "title": "High Vol",
+            "description": "The volatility's percentile at the firing from 50"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "summary": {
             "anyOf": [
               {
-                "type": "number",
-                "maximum": 1000000000000000.0,
-                "exclusiveMinimum": 0.0
+                "$ref": "#/components/schemas/SetupGroup"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Level",
-            "description": "The level's price"
-          },
-          "strategy": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/StrategyRef"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "description": "Null below the cell's minimum"
           }
         },
         "type": "object",
         "required": [
-          "kind"
+          "regime",
+          "high_vol",
+          "n",
+          "summary"
         ],
-        "title": "Setup"
+        "title": "SetupCell"
+      },
+      "SetupExcursion": {
+        "properties": {
+          "group": {
+            "type": "string",
+            "enum": [
+              "all",
+              "winners",
+              "losers"
+            ],
+            "title": "Group"
+          },
+          "mae": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Mae",
+            "description": "MAE in R at each quantile (empty: no firing)"
+          },
+          "mfe": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Mfe"
+          }
+        },
+        "type": "object",
+        "required": [
+          "group",
+          "mae",
+          "mfe"
+        ],
+        "title": "SetupExcursion"
+      },
+      "SetupFiring": {
+        "properties": {
+          "time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Time",
+            "description": "The firing bar, as in /api/bars"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "target",
+              "stop",
+              "both",
+              "neither"
+            ],
+            "title": "Outcome"
+          },
+          "r_gross": {
+            "type": "number",
+            "title": "R Gross"
+          },
+          "r_net": {
+            "type": "number",
+            "title": "R Net"
+          },
+          "mae": {
+            "type": "number",
+            "title": "Mae"
+          },
+          "mfe": {
+            "type": "number",
+            "title": "Mfe"
+          }
+        },
+        "type": "object",
+        "required": [
+          "time",
+          "outcome",
+          "r_gross",
+          "r_net",
+          "mae",
+          "mfe"
+        ],
+        "title": "SetupFiring"
+      },
+      "SetupGroup": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "target": {
+            "type": "integer",
+            "title": "Target"
+          },
+          "stop": {
+            "type": "integer",
+            "title": "Stop",
+            "description": "Stop exits, the bars that touched both levels included"
+          },
+          "both": {
+            "type": "integer",
+            "title": "Both"
+          },
+          "neither": {
+            "type": "integer",
+            "title": "Neither"
+          },
+          "mean_gross": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Gross"
+          },
+          "mean_net": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Net"
+          },
+          "win_net": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Net",
+            "description": "Mean net R of the target exits"
+          },
+          "loss_net": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loss Net",
+            "description": "Mean net R of the stop exits"
+          },
+          "break_even": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Break Even",
+            "description": "p*: the hit rate that breaks even, net"
+          },
+          "hit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hit",
+            "description": "Targets over the firings that hit a side"
+          },
+          "ci": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Ci",
+            "description": "Wilson interval of hit, widened (Sidak)"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "none",
+              "costs",
+              "above",
+              "below",
+              "unclear"
+            ],
+            "title": "Verdict"
+          },
+          "points": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Points",
+            "description": "100 (hit - break_even)"
+          },
+          "bridge_hit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bridge Hit",
+            "description": "hit with each two-level bar split (bridge)"
+          },
+          "bridge_mean_net": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bridge Mean Net"
+          },
+          "lift": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lift",
+            "description": "mean_net minus the random bar's"
+          },
+          "t": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "T",
+            "description": "lift over the standard error of mean_net"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n",
+          "target",
+          "stop",
+          "both",
+          "neither",
+          "mean_gross",
+          "mean_net",
+          "win_net",
+          "loss_net",
+          "break_even",
+          "hit",
+          "ci",
+          "verdict",
+          "points",
+          "bridge_hit",
+          "bridge_mean_net",
+          "lift",
+          "t"
+        ],
+        "title": "SetupGroup",
+        "description": "One sample of firings (or of random bars): counts, R and the verdict's numbers."
       },
       "SetupHistoryDefaults": {
         "properties": {
@@ -31036,7 +30986,7 @@
             "description": "Replay cursor (UTC s): no later bar"
           },
           "setup": {
-            "$ref": "#/components/schemas/Setup"
+            "$ref": "#/components/schemas/SetupSpec"
           },
           "cost_pct": {
             "type": "number",
@@ -31140,21 +31090,21 @@
             "title": "Stop Sigmas"
           },
           "all": {
-            "$ref": "#/components/schemas/Group"
+            "$ref": "#/components/schemas/SetupGroup"
           },
           "recent": {
-            "$ref": "#/components/schemas/Group"
+            "$ref": "#/components/schemas/SetupGroup"
           },
           "baseline": {
-            "$ref": "#/components/schemas/Group",
+            "$ref": "#/components/schemas/SetupGroup",
             "description": "Every eligible bar through the same exits and costs"
           },
           "baseline_recent": {
-            "$ref": "#/components/schemas/Group"
+            "$ref": "#/components/schemas/SetupGroup"
           },
           "cells": {
             "items": {
-              "$ref": "#/components/schemas/CellOut"
+              "$ref": "#/components/schemas/SetupCell"
             },
             "type": "array",
             "title": "Cells"
@@ -31168,14 +31118,14 @@
           },
           "excursions": {
             "items": {
-              "$ref": "#/components/schemas/Excursion"
+              "$ref": "#/components/schemas/SetupExcursion"
             },
             "type": "array",
             "title": "Excursions"
           },
           "firings": {
             "items": {
-              "$ref": "#/components/schemas/Firing"
+              "$ref": "#/components/schemas/SetupFiring"
             },
             "type": "array",
             "title": "Firings",
@@ -31311,6 +31261,81 @@
         "type": "object",
         "title": "SetupHistorySettings",
         "description": "The setup's history (DT1, ADR 0121): its windows and the verdict's knobs."
+      },
+      "SetupSpec": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "orb",
+              "level",
+              "strategy"
+            ],
+            "title": "Kind"
+          },
+          "minutes": {
+            "type": "integer",
+            "maximum": 390.0,
+            "minimum": 1.0,
+            "title": "Minutes",
+            "description": "The opening range's length",
+            "default": 30
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level",
+            "description": "The level's price"
+          },
+          "strategy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SetupStrategy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "SetupSpec"
+      },
+      "SetupStrategy": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "saved",
+              "python"
+            ],
+            "title": "Source",
+            "description": "A saved strategy or a Python file"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "name"
+        ],
+        "title": "SetupStrategy"
       },
       "SharpeOut": {
         "properties": {
@@ -33035,31 +33060,6 @@
           "id"
         ],
         "title": "StrategyIndicator"
-      },
-      "StrategyRef": {
-        "properties": {
-          "source": {
-            "type": "string",
-            "enum": [
-              "saved",
-              "python"
-            ],
-            "title": "Source",
-            "description": "A saved strategy or a Python file"
-          },
-          "name": {
-            "type": "string",
-            "maxLength": 64,
-            "minLength": 1,
-            "title": "Name"
-          }
-        },
-        "type": "object",
-        "required": [
-          "source",
-          "name"
-        ],
-        "title": "StrategyRef"
       },
       "StrategySummary": {
         "properties": {

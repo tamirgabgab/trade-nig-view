@@ -42,7 +42,7 @@ import { RegimePanel } from './RegimePanel.tsx';
 import { useSidePanelWidth } from '../store/panelWidthStore.ts';
 import { ResizeHandle } from './ResizeHandle.tsx';
 import { RiskPanel } from './RiskPanel.tsx';
-import { TradePlanPanel } from './TradePlanPanel.tsx';
+import { TradePlanTabs } from './TradePlanTabs.tsx';
 import { VolatilityPanel } from './VolatilityPanel.tsx';
 import { Watchlist } from './Watchlist.tsx';
 
@@ -233,7 +233,7 @@ export function RightSidebar({ className }: RightSidebarProps) {
             {panel.shown === 'stats' && <StatisticsPanel />}
             {panel.shown === 'forecast' && <ForecastPanel />}
             {panel.shown === 'volatility' && <VolatilityPanel />}
-            {panel.shown === 'tradeplan' && <TradePlanPanel />}
+            {panel.shown === 'tradeplan' && <TradePlanTabs />}
             {panel.shown === 'equity' && <EquityComparePanel />}
             {panel.shown === 'risk' && <RiskPanel />}
             {panel.shown === 'regime' && <RegimePanel />}

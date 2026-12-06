@@ -51,16 +51,16 @@ LISTED = 20
 _STRATEGY: TypeAdapter[Strategy] = TypeAdapter(Strategy)
 
 
-class StrategyRef(BaseModel):
+class SetupStrategy(BaseModel):
     source: Literal["saved", "python"] = Field(description="A saved strategy or a Python file")
     name: Annotated[str, Field(min_length=1, max_length=64)]
 
 
-class Setup(BaseModel):
+class SetupSpec(BaseModel):
     kind: Literal["orb", "level", "strategy"]
     minutes: int = Field(default=30, ge=1, le=390, description="The opening range's length")
     level: float | None = Field(default=None, gt=0, le=LARGEST, description="The level's price")
-    strategy: StrategyRef | None = None
+    strategy: SetupStrategy | None = None
 
     @model_validator(mode="after")
     def _complete(self) -> Self:
@@ -81,14 +81,14 @@ class SetupHistoryRequest(BaseModel):
     stop: float = Field(gt=0, le=LARGEST)
     h: int = Field(ge=1, le=MAX_HORIZON, description="Bars to hold at most")
     cursor: int | None = Field(default=None, description="Replay cursor (UTC s): no later bar")
-    setup: Setup
+    setup: SetupSpec
     cost_pct: float = Field(default=DEFAULT_COST_PCT, ge=0, le=5, description="Commission, %")
     slippage_bps: float = Field(default=0, ge=0, le=1000, description="Slippage, bps")
     spread: SpreadMode = Field(default="paid", description="The measured spread (intraday)")
     settings: SetupHistorySettings = Field(default_factory=SetupHistorySettings)
 
 
-class Group(BaseModel):
+class SetupGroup(BaseModel):
     """One sample of firings (or of random bars): counts, R and the verdict's numbers."""
 
     n: int
@@ -111,14 +111,14 @@ class Group(BaseModel):
     t: float | None = Field(description="lift over the standard error of mean_net")
 
 
-class CellOut(BaseModel):
+class SetupCell(BaseModel):
     regime: Literal[-1, 0, 1] = Field(description="1 trend, 0 random, -1 reversion (G1)")
     high_vol: bool = Field(description="The volatility's percentile at the firing from 50")
     n: int
-    summary: Group | None = Field(description="Null below the cell's minimum")
+    summary: SetupGroup | None = Field(description="Null below the cell's minimum")
 
 
-class Excursion(BaseModel):
+class SetupExcursion(BaseModel):
     group: Literal["all", "winners", "losers"]
     mae: list[float] = Field(description="MAE in R at each quantile (empty: no firing)")
     mfe: list[float]
@@ -127,7 +127,7 @@ class Excursion(BaseModel):
 Outcome = Literal["target", "stop", "both", "neither"]
 
 
-class Firing(BaseModel):
+class SetupFiring(BaseModel):
     time: str | int = Field(description="The firing bar, as in /api/bars")
     outcome: Outcome
     r_gross: float
@@ -146,14 +146,14 @@ class SetupHistoryResponse(BaseModel):
     sigma: float = Field(description="The plan's per-bar volatility (Yang-Zhang, a month)")
     target_sigmas: float = Field(description="The target's distance in sigmas")
     stop_sigmas: float
-    all: Group
-    recent: Group
-    baseline: Group = Field(description="Every eligible bar through the same exits and costs")
-    baseline_recent: Group
-    cells: list[CellOut]
+    all: SetupGroup
+    recent: SetupGroup
+    baseline: SetupGroup = Field(description="Every eligible bar through the same exits and costs")
+    baseline_recent: SetupGroup
+    cells: list[SetupCell]
     quantiles: list[float]
-    excursions: list[Excursion]
-    firings: list[Firing] = Field(description="The newest counted firings, newest last")
+    excursions: list[SetupExcursion]
+    firings: list[SetupFiring] = Field(description="The newest counted firings, newest last")
     skipped: int = Field(description="Firings that could not enter (no volatility, too late)")
     open: int = Field(description="A firing still running at the origin (not counted)")
     trials: int = Field(description="Configurations tried on the symbol (this one included)")
@@ -167,8 +167,8 @@ def _num(x: float) -> float | None:
     return x if math.isfinite(x) else None
 
 
-def _group(s: sh.Summary) -> Group:
-    return Group(
+def _group(s: sh.Summary) -> SetupGroup:
+    return SetupGroup(
         n=s.n,
         target=s.target,
         stop=s.stop,
@@ -206,7 +206,7 @@ def count_trial(store: DocumentStore, symbol: str, config: dict[str, Any]) -> in
         return len(configs)
 
 
-def _strategy(ref: StrategyRef, interval: Interval, saved: DocumentStore) -> Strategy:
+def _strategy(ref: SetupStrategy, interval: Interval, saved: DocumentStore) -> Strategy:
     if ref.source == "saved":
         found = saved.get(TypeAdapter(DocumentName).validate_python(ref.name))
         if found is None:
@@ -344,7 +344,7 @@ def post_setup_history(
         baseline=_group(result.baseline),
         baseline_recent=_group(result.baseline_recent),
         cells=[
-            CellOut(
+            SetupCell(
                 regime=cast("Literal[-1, 0, 1]", c.regime),
                 high_vol=c.high_vol,
                 n=c.n,
@@ -354,13 +354,13 @@ def post_setup_history(
         ],
         quantiles=list(sh.QUANTILES),
         excursions=[
-            Excursion(
+            SetupExcursion(
                 group=cast("Literal['all', 'winners', 'losers']", g), mae=list(a), mfe=list(b)
             )
             for g, (a, b) in result.excursions.items()
         ],
         firings=[
-            Firing(
+            SetupFiring(
                 time=t,
                 outcome=outcome[int(code)],
                 r_gross=float(g),

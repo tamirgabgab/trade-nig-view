@@ -13,6 +13,7 @@ import { AppearanceSettings } from './AppearanceSettings.tsx';
 import { Button } from './Button.tsx';
 import { ChartSettings } from './ChartSettings.tsx';
 import { DataSettings } from './DataSettings.tsx';
+import { DayTradingSettings } from './DayTradingSettings.tsx';
 import { downloadBlob } from './downloadBlob.ts';
 import panel from './IndicatorSettingsPanel.module.css';
 import { ModalShell } from './ModalShell.tsx';
@@ -27,6 +28,7 @@ const SECTIONS = [
   ['appearance', 'Appearance'],
   ['chart', 'Chart'],
   ['numbers', 'Numbers'],
+  ['day-trading', 'Day trading'],
   ['my-defaults', 'My defaults'],
   ['storage', 'Storage'],
   ['about', 'About'],
@@ -59,14 +61,20 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Plus sign on gains', 'numbers'],
   ['Color gains and losses', 'numbers'],
   ['Number preview', 'numbers'],
+  ['Interval confidence', 'day-trading'],
+  ['Recent window', 'day-trading'],
+  ['Near the break-even', 'day-trading'],
+  ['Firings a cell needs', 'day-trading'],
+  ['Neither warning', 'day-trading'],
   ['Risk tab defaults', 'my-defaults'],
+  ['Setup history defaults', 'my-defaults'],
   ['Backups', 'storage'],
   ['Back up now', 'storage'],
   ['Chart library attribution', 'about'],
 ];
 
 /** The sections Reset section and Reset all put back (my defaults keep their own Delete). */
-const RESETTABLE = ['appearance', 'chart', 'numbers'] as const;
+const RESETTABLE = ['appearance', 'chart', 'numbers', 'day_trading'] as const;
 
 function download(settings: AppSettings) {
   const file = { app: 'ChartLab settings', schema_version: 1, settings };
@@ -91,7 +99,7 @@ export function SettingsDialog() {
   const { shown, attrs, key } = usePresence(open ? true : null);
   if (shown === null) return null;
 
-  const resettable = RESETTABLE.find((s) => s === section);
+  const resettable = RESETTABLE.find((s) => s === section.replace('-', '_'));
   const found = INDEX.filter(([name]) => name.toLowerCase().includes(query.trim().toLowerCase()));
   const names = Object.fromEntries(SECTIONS);
   const reset = (parts: readonly (typeof RESETTABLE)[number][], message: string) => {
@@ -170,6 +178,8 @@ export function SettingsDialog() {
             <ChartSettings />
           ) : section === 'numbers' ? (
             <NumbersSettings />
+          ) : section === 'day-trading' ? (
+            <DayTradingSettings />
           ) : section === 'my-defaults' ? (
             <MyDefaultsSettings />
           ) : section === 'storage' ? (

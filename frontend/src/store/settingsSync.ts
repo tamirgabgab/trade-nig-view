@@ -46,7 +46,8 @@ export function documentOf(s: Prefs, theme: Theme, mine: MyDefaults): AppSetting
       quiet_volume: s.quietVolume,
     },
     numbers: { ...numbers, price_digits: priceDigits, color_gains: colorGains },
-    my_defaults: { risk: mine.risk },
+    day_trading: { setup_history: s.setupHistory },
+    my_defaults: { risk: mine.risk, setup_history: mine.setup_history },
   };
 }
 
@@ -84,6 +85,7 @@ export function setDocument(doc: AppSettings): void {
         priceDigits: n.price_digits,
         colorGains: n.color_gains,
       },
+      setupHistory: doc.day_trading.setup_history,
     }),
   );
   useThemeStore.setState(sanitizeTheme({ theme: a.theme }));

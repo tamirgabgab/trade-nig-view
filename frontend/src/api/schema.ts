@@ -4512,24 +4512,6 @@ export interface components {
             /** Error */
             error: string | null;
         };
-        /** CellOut */
-        CellOut: {
-            /**
-             * Regime
-             * @description 1 trend, 0 random, -1 reversion (G1)
-             * @enum {integer}
-             */
-            regime: -1 | 0 | 1;
-            /**
-             * High Vol
-             * @description The volatility's percentile at the firing from 50
-             */
-            high_vol: boolean;
-            /** N */
-            n: number;
-            /** @description Null below the cell's minimum */
-            summary: components["schemas"]["Group"] | null;
-        };
         /**
          * ChartPrefs
          * @description What every chart shows: its time zone, candle colours (None = the theme's), price line and
@@ -6464,21 +6446,6 @@ export interface components {
              */
             term_months?: number | null;
         };
-        /** Excursion */
-        Excursion: {
-            /**
-             * Group
-             * @enum {string}
-             */
-            group: "all" | "winners" | "losers";
-            /**
-             * Mae
-             * @description MAE in R at each quantile (empty: no firing)
-             */
-            mae: number[];
-            /** Mfe */
-            mfe: number[];
-        };
         /** Exits */
         Exits: {
             /**
@@ -6898,27 +6865,6 @@ export interface components {
              */
             earlier: number;
         };
-        /** Firing */
-        Firing: {
-            /**
-             * Time
-             * @description The firing bar, as in /api/bars
-             */
-            time: string | number;
-            /**
-             * Outcome
-             * @enum {string}
-             */
-            outcome: "target" | "stop" | "both" | "neither";
-            /** R Gross */
-            r_gross: number;
-            /** R Net */
-            r_net: number;
-            /** Mae */
-            mae: number;
-            /** Mfe */
-            mfe: number;
-        };
         /** FlowRequest */
         FlowRequest: {
             /** Symbol */
@@ -7087,81 +7033,6 @@ export interface components {
          * @enum {string}
          */
         Granularity: "coarse" | "medium" | "fine";
-        /**
-         * Group
-         * @description One sample of firings (or of random bars): counts, R and the verdict's numbers.
-         */
-        Group: {
-            /** N */
-            n: number;
-            /** Target */
-            target: number;
-            /**
-             * Stop
-             * @description Stop exits, the bars that touched both levels included
-             */
-            stop: number;
-            /** Both */
-            both: number;
-            /** Neither */
-            neither: number;
-            /** Mean Gross */
-            mean_gross: number | null;
-            /** Mean Net */
-            mean_net: number | null;
-            /**
-             * Win Net
-             * @description Mean net R of the target exits
-             */
-            win_net: number | null;
-            /**
-             * Loss Net
-             * @description Mean net R of the stop exits
-             */
-            loss_net: number | null;
-            /**
-             * Break Even
-             * @description p*: the hit rate that breaks even, net
-             */
-            break_even: number | null;
-            /**
-             * Hit
-             * @description Targets over the firings that hit a side
-             */
-            hit: number | null;
-            /**
-             * Ci
-             * @description Wilson interval of hit, widened (Sidak)
-             */
-            ci: (number | null)[];
-            /**
-             * Verdict
-             * @enum {string}
-             */
-            verdict: "none" | "costs" | "above" | "below" | "unclear";
-            /**
-             * Points
-             * @description 100 (hit - break_even)
-             */
-            points: number | null;
-            /**
-             * Bridge Hit
-             * @description hit with each two-level bar split (bridge)
-             */
-            bridge_hit: number | null;
-            /** Bridge Mean Net */
-            bridge_mean_net: number | null;
-            /**
-             * Lift
-             * @description mean_net minus the random bar's
-             */
-            lift: number | null;
-            /**
-             * T
-             * @description lift over the standard error of mean_net
-             */
-            t: number | null;
-        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -13137,25 +13008,134 @@ export interface components {
             revision: number;
             settings: components["schemas"]["AppSettings"];
         };
-        /** Setup */
-        Setup: {
+        /** SetupCell */
+        SetupCell: {
             /**
-             * Kind
+             * Regime
+             * @description 1 trend, 0 random, -1 reversion (G1)
+             * @enum {integer}
+             */
+            regime: -1 | 0 | 1;
+            /**
+             * High Vol
+             * @description The volatility's percentile at the firing from 50
+             */
+            high_vol: boolean;
+            /** N */
+            n: number;
+            /** @description Null below the cell's minimum */
+            summary: components["schemas"]["SetupGroup"] | null;
+        };
+        /** SetupExcursion */
+        SetupExcursion: {
+            /**
+             * Group
              * @enum {string}
              */
-            kind: "orb" | "level" | "strategy";
+            group: "all" | "winners" | "losers";
             /**
-             * Minutes
-             * @description The opening range's length
-             * @default 30
+             * Mae
+             * @description MAE in R at each quantile (empty: no firing)
              */
-            minutes: number;
+            mae: number[];
+            /** Mfe */
+            mfe: number[];
+        };
+        /** SetupFiring */
+        SetupFiring: {
             /**
-             * Level
-             * @description The level's price
+             * Time
+             * @description The firing bar, as in /api/bars
              */
-            level?: number | null;
-            strategy?: components["schemas"]["StrategyRef"] | null;
+            time: string | number;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "target" | "stop" | "both" | "neither";
+            /** R Gross */
+            r_gross: number;
+            /** R Net */
+            r_net: number;
+            /** Mae */
+            mae: number;
+            /** Mfe */
+            mfe: number;
+        };
+        /**
+         * SetupGroup
+         * @description One sample of firings (or of random bars): counts, R and the verdict's numbers.
+         */
+        SetupGroup: {
+            /** N */
+            n: number;
+            /** Target */
+            target: number;
+            /**
+             * Stop
+             * @description Stop exits, the bars that touched both levels included
+             */
+            stop: number;
+            /** Both */
+            both: number;
+            /** Neither */
+            neither: number;
+            /** Mean Gross */
+            mean_gross: number | null;
+            /** Mean Net */
+            mean_net: number | null;
+            /**
+             * Win Net
+             * @description Mean net R of the target exits
+             */
+            win_net: number | null;
+            /**
+             * Loss Net
+             * @description Mean net R of the stop exits
+             */
+            loss_net: number | null;
+            /**
+             * Break Even
+             * @description p*: the hit rate that breaks even, net
+             */
+            break_even: number | null;
+            /**
+             * Hit
+             * @description Targets over the firings that hit a side
+             */
+            hit: number | null;
+            /**
+             * Ci
+             * @description Wilson interval of hit, widened (Sidak)
+             */
+            ci: (number | null)[];
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "none" | "costs" | "above" | "below" | "unclear";
+            /**
+             * Points
+             * @description 100 (hit - break_even)
+             */
+            points: number | null;
+            /**
+             * Bridge Hit
+             * @description hit with each two-level bar split (bridge)
+             */
+            bridge_hit: number | null;
+            /** Bridge Mean Net */
+            bridge_mean_net: number | null;
+            /**
+             * Lift
+             * @description mean_net minus the random bar's
+             */
+            lift: number | null;
+            /**
+             * T
+             * @description lift over the standard error of mean_net
+             */
+            t: number | null;
         };
         /**
          * SetupHistoryDefaults
@@ -13217,7 +13197,7 @@ export interface components {
              * @description Replay cursor (UTC s): no later bar
              */
             cursor?: number | null;
-            setup: components["schemas"]["Setup"];
+            setup: components["schemas"]["SetupSpec"];
             /**
              * Cost Pct
              * @description Commission, %
@@ -13270,22 +13250,22 @@ export interface components {
             target_sigmas: number;
             /** Stop Sigmas */
             stop_sigmas: number;
-            all: components["schemas"]["Group"];
-            recent: components["schemas"]["Group"];
+            all: components["schemas"]["SetupGroup"];
+            recent: components["schemas"]["SetupGroup"];
             /** @description Every eligible bar through the same exits and costs */
-            baseline: components["schemas"]["Group"];
-            baseline_recent: components["schemas"]["Group"];
+            baseline: components["schemas"]["SetupGroup"];
+            baseline_recent: components["schemas"]["SetupGroup"];
             /** Cells */
-            cells: components["schemas"]["CellOut"][];
+            cells: components["schemas"]["SetupCell"][];
             /** Quantiles */
             quantiles: number[];
             /** Excursions */
-            excursions: components["schemas"]["Excursion"][];
+            excursions: components["schemas"]["SetupExcursion"][];
             /**
              * Firings
              * @description The newest counted firings, newest last
              */
-            firings: components["schemas"]["Firing"][];
+            firings: components["schemas"]["SetupFiring"][];
             /**
              * Skipped
              * @description Firings that could not enter (no volatility, too late)
@@ -13356,6 +13336,37 @@ export interface components {
              * @default 0.4
              */
             neither_warn: number;
+        };
+        /** SetupSpec */
+        SetupSpec: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "orb" | "level" | "strategy";
+            /**
+             * Minutes
+             * @description The opening range's length
+             * @default 30
+             */
+            minutes: number;
+            /**
+             * Level
+             * @description The level's price
+             */
+            level?: number | null;
+            strategy?: components["schemas"]["SetupStrategy"] | null;
+        };
+        /** SetupStrategy */
+        SetupStrategy: {
+            /**
+             * Source
+             * @description A saved strategy or a Python file
+             * @enum {string}
+             */
+            source: "saved" | "python";
+            /** Name */
+            name: string;
         };
         /** SharpeOut */
         SharpeOut: {
@@ -14147,17 +14158,6 @@ export interface components {
             };
             /** @description Null: the decision interval; else one of the profile's context intervals (its value reaches a decision bar once that context bar has closed) */
             interval?: components["schemas"]["Interval"] | null;
-        };
-        /** StrategyRef */
-        StrategyRef: {
-            /**
-             * Source
-             * @description A saved strategy or a Python file
-             * @enum {string}
-             */
-            source: "saved" | "python";
-            /** Name */
-            name: string;
         };
         /** StrategySummary */
         StrategySummary: {

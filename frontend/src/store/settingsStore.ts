@@ -9,6 +9,8 @@ import {
   setNumberSettings,
   type NumberSettings,
 } from '../components/formatNumber.ts';
+import { KNOB_DEFAULTS, sanitizeKnobs } from '../components/setupHistoryView.ts';
+import type { SetupKnobs } from '../api/setupHistory.ts';
 
 /** 'exchange' = the charted symbol's own exchange time zone. */
 export const TIME_ZONES = [
@@ -71,6 +73,8 @@ interface Persisted {
   imageBlur: number;
   /** Settings › Numbers (DEF1): how every number is written. */
   numbers: NumberSettings;
+  /** Settings › Day trading (DT1): the setup history's knobs. */
+  setupHistory: SetupKnobs;
 }
 
 export interface SettingsState extends Persisted {
@@ -93,6 +97,7 @@ const DEFAULTS: Persisted = {
   imageDim: 0.85,
   imageBlur: 0,
   numbers: NUMBER_DEFAULTS,
+  setupHistory: KNOB_DEFAULTS,
 };
 
 const inRange = (v: unknown, lo: number, hi: number) =>
@@ -118,6 +123,7 @@ export function sanitizePersisted(persisted: unknown): Persisted {
     imageDim: inRange(r['imageDim'], DIM_RANGE[0], DIM_RANGE[1]) ?? DEFAULTS.imageDim,
     imageBlur: inRange(r['imageBlur'], 0, BLUR_MAX) ?? DEFAULTS.imageBlur,
     numbers: sanitizeNumbers(r['numbers']),
+    setupHistory: sanitizeKnobs(r['setupHistory']),
   };
 }
 
