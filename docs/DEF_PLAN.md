@@ -600,3 +600,22 @@ all of Phase DEF (DEF0 to DEF9). DEF1's move to the one formatter therefore cove
 | 18 | The correlation pair | Blue/orange (default, today) or Purple/teal |
 | 19 | The gain/loss text tone | Normal (today) or Bold (weight 600, the same colour: the contrast does not drop) |
 | 20 | Heatmap strength (from 17) | Subtle, Normal (today, 10-40 %) or Strong (20-60 %), its contrast checked |
+
+### Answers (2026-12-06, before DEF4)
+| # | Question | Answer |
+|---|---|---|
+| 1 | The look's settings (candle colours, last price line, volume, quiet volume, background, watermark, market pulse, and the new grid, crosshair, legend values, session breaks, countdown) | Global and at once, as today: a change applies to every chart open; only what belongs to a chart (type, scale, interval, ETH, ADJ, indicators) is a new chart's default |
+| 2 | What "Save as default chart" keeps | The indicators (their params, styles and visibility), the chart type, the line source, the scale (linear, log, %) and the interval. No compare, no ETH/ADJ (they have their own defaults), no drawings (they belong to a symbol) |
+| 3 | How many default charts | One, with its interval |
+| 4 | Chart type and price scale in Settings › Chart | The default chart's own fields: one source. Settings › Chart shows the default chart (interval, type, scale, indicators); Save as default chart overwrites them all |
+| 5 | Restore the last session off | Opens the default chart on the start-up symbol; the start-up interval wins over the default chart's; the last session's indicators are replaced |
+| 6 | The default chart against DEF11's my defaults | The default chart wins: it keeps each indicator's full values, as a saved layout does; my defaults apply to an indicator added from Indicators. The order: what the chart holds, then my default, then the registry |
+| 7 | An indicator the registry changed | Dropped quietly: an indicator removed from the registry is left out; a param that no longer exists or is out of its min/max is dropped and the registry's default is used. Nothing is guessed, no toast |
+| 8 | The values | Grid: Both (today), Horizontal, Vertical, Off. Crosshair: Free (today), Magnet to close, Magnet to OHLC. Legend values: O H L C and change (today), OHLC only, change only. Bars at opening: 50-1000, 150 (today). Right margin: 0-50 bars, 5 (today); a forecast still widens it when it needs to |
+| 9 | Countdown | A second line under the last price's label on the price axis (mm:ss, hh:mm:ss from an hour), from 1m to 1D, only while the last bar is still open: none in a closed market, always on for crypto (24/7). Off by default |
+| 10 | Session breaks | A thin dashed line in the grid's colour before each day's first bar, on minute and hour intervals (up to 4h); the day by the exchange's time zone, 00:00 UTC for crypto; with ETH at the day's first bar (pre-market). A primitive; off by default |
+| 11 | The grid split and the small chart | Both in Settings. The default split of columns and rows (25-75 %, 50 % today) applies on a double-click of a grid line and to a line never dragged; a dragged line stays. Small chart: width 400-1000 px (600), height 300-800 px (420), or Off (never small) |
+| 12 | ETH and ADJ by default | A new chart only: it opens with ETH off and ADJ on (today) or as set; a chart open keeps its own toggles |
+| 13 | A new chart of the grid | The symbol from the active chart; the interval, type, source, scale and indicators from the default chart (without one: today's behaviour). With Sync interval on, the active chart's interval wins |
+| 14 | Where the buttons are | Save as default chart and Reset to app default in the chart's right-click menu, in the Layout menu and in Settings › Chart (with the default chart's summary); both with Undo |
+| 15 | Reset section (Chart) and Reset all | Reset the default chart too, with Undo; Ask before (DEF3) applies |
