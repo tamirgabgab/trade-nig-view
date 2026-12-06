@@ -13,12 +13,10 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 from app import display
 from app.errors import ChartLabError
 from app.models.settings import SCHEMA_VERSION, AppSettings, SettingsDocument, SettingsUpdate
+from app.settings_live import NAME, read_settings
 from app.storage.documents import Document, DocumentStore
 
 router = APIRouter(tags=["settings"])
-
-#: The one document's name in its table.
-NAME = "app"
 
 _CONFLICT: dict[int | str, dict[str, Any]] = {
     409: {"description": "Saved meanwhile in another window: read it again (problem+json)"}
@@ -34,18 +32,6 @@ class SettingsNotFoundError(ChartLabError):
 
 def get_settings_store(request: Request) -> DocumentStore:
     return cast("DocumentStore", request.app.state.settings_store)
-
-
-def read_settings(store: DocumentStore) -> SettingsDocument:
-    """The saved document, or revision 0 and every default when never saved."""
-    found = store.get(NAME)
-    if found is None:
-        return SettingsDocument(revision=0, settings=AppSettings())
-    revision, document, updated_at = found
-    stored = {k: v for k, v in document.items() if k != "schema_version"}
-    return SettingsDocument(
-        revision=revision, updated_at=updated_at, settings=AppSettings.model_validate(stored)
-    )
 
 
 @router.get("/settings", response_model=SettingsDocument)

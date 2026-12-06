@@ -113,6 +113,11 @@ class AccountIn(BaseModel):
 
     assets: list[AssetIn] = Field(default_factory=list[AssetIn], max_length=60)
     use_fx: bool = Field(default=True, description="Convert dollar assets by the USD/ILS rate")
+    fx_source: Literal["boi", "yahoo"] | None = Field(
+        default=None,
+        description="The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last "
+        "day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move",
+    )
     fees: FeesIn = FeesIn()
     taxes: TaxesIn = TaxesIn()
 
@@ -449,6 +454,7 @@ def account_of(
     option = MarketOptionIn(
         assets=account.assets or [AssetIn(symbol="RETURN")],
         use_fx=account.use_fx,
+        fx_source=account.fx_source,
         fees=account.fees,
         taxes=account.taxes,
     )

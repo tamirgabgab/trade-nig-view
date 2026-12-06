@@ -10,6 +10,7 @@ import json
 import logging
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager, nullcontext
+from datetime import date
 from functools import partial
 from http import HTTPStatus
 from typing import cast
@@ -17,7 +18,7 @@ from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import SecretStr, ValidationError
+from pydantic import SecretStr
 
 from app import __version__, display
 from app.agent.journal import Journal
@@ -121,10 +122,10 @@ from app.errors import ChartLabError, problem, register_error_handlers
 from app.macro.boi import BoiSource
 from app.macro.fixtures import MacroFixtureSource
 from app.macro.service import MacroCache, MacroService
-from app.models.bars import BarFrame
+from app.models.bars import BarFrame, Interval
 from app.models.layouts import layout_v1_to_v2
-from app.models.settings import AppSettings, settings_v1_to_v2, settings_v2_to_v3
 from app.models.synthetic import is_synthetic
+from app.settings_live import LiveSettings, settings_store
 from app.storage.backup import BackupService
 from app.storage.documents import DocumentStore
 from app.storage.drawings import DrawingsRepository
@@ -215,6 +216,7 @@ def build_backfill(
     universe: Universe,
     actions: CorporateActions | None,
     news_service: NewsService,
+    back_to: Callable[[Interval], date],
 ) -> BackfillQueue:
     """The backfill queue (E1), working unless OFFLINE=1 (fixtures need no queue: every reader
     loads them itself). Its Alpaca calls are background calls behind the chart's. The order flow
@@ -235,6 +237,7 @@ def build_backfill(
         auctions=auctions,
         news=news_service,
         background=nullcontext if alpaca is None else alpaca.background,
+        back_to=back_to,
     )
     if not settings.offline:
         queue.open()
@@ -242,13 +245,16 @@ def build_backfill(
 
 
 def build_news_poll(
-    providers: list[DataProvider], universe: Universe, news_service: NewsService
+    providers: list[DataProvider],
+    universe: Universe,
+    news_service: NewsService,
+    every_s: Callable[[], float],
 ) -> NewsPoller | None:
     """Every five minutes, the new headlines of the universe's US stocks and ETFs (E9), when
     Alpaca is among ``providers``; started here."""
     if not any(isinstance(p, AlpacaProvider) for p in providers):
         return None
-    poll = NewsPoller(news_service, [i for i in universe.symbols if serves(i)])
+    poll = NewsPoller(news_service, [i for i in universe.symbols if serves(i)], every_s)
     poll.start()
     return poll
 
@@ -383,7 +389,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         redoc_url=None,
         lifespan=_lifespan,
     )
-    app.dependency_overrides[get_settings] = lambda: settings
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.chartlab_cors_origins,
@@ -398,13 +403,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     register_error_handlers(app)
 
     app_db = settings.chartlab_data_dir / "app.db"
+    # DEF0's one settings document; DEF5: read by revision whenever a value is needed (live),
+    # and the start-up values (providers, Offline) taken from it once, here (ADR 0128).
+    app.state.settings_store = settings_store(app_db, settings_api.SettingsNotFoundError)
+    app.state.live = live_settings = LiveSettings(app.state.settings_store, settings)
+    settings = settings.model_copy(
+        update={"offline": live_settings.offline(), "data_providers": live_settings.providers()}
+    )  # as ``app.settings_live.started`` (the scripts' side)
+    app.dependency_overrides[get_settings] = lambda: settings
     app.state.synthetic = synthetic_symbols = SyntheticSymbols(app_db)
     universe = Universe.load(settings.universe_file).with_extra(synthetic_symbols)
     app.state.universe = universe
     app.state.macro_service = macro_service = MacroService(
         MacroCache(settings.chartlab_data_dir / "bars.db"),
         [MacroFixtureSource(settings.fixtures_dir)] if settings.offline else [BoiSource()],
-        ttl_s=settings.macro_ttl_s,
+        ttl_s=live_settings.macro_ttl_s,
     )
 
     def source_daily(symbol: str) -> tuple[BarFrame, bool, tuple[str, ...]]:
@@ -421,7 +434,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         universe,
         BarCache(settings.chartlab_data_dir / "bars.db"),
         providers,
-        refresh_ttl_s=settings.refresh_ttl_s,
+        refresh_ttl_s=live_settings.refresh_ttl_s,
+        minute_ttl_s=live_settings.minute_ttl_s,
         provider_limits=not settings.offline,
         synthetic=SyntheticProvider(synthetic_symbols.definition, macro_service.get, source_daily),
         live=live_feed,
@@ -441,8 +455,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         universe,
         app.state.corporate_actions,
         news_service,
+        live_settings.back_to,
     )
-    app.state.news_poll = build_news_poll(providers, universe, news_service)
+    app.state.news_poll = build_news_poll(
+        providers, universe, news_service, live_settings.news_poll_s
+    )
     spread_cache = SpreadCache(settings.chartlab_data_dir / "bars.db")
     app.state.spread_service = spread_service = SpreadService(providers, spread_cache)
     app.state.spread_profiles = SpreadProfiles(spread_service.source, spread_cache)
@@ -451,18 +468,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         app_db, "layouts", layouts.LayoutNotFoundError, steps=(layout_v1_to_v2,)
     )
     app.state.watchlists = DocumentStore(app_db, "watchlists", watchlists.WatchlistNotFoundError)
-    app.state.settings_store = DocumentStore(
-        app_db,
-        "settings",
-        settings_api.SettingsNotFoundError,
-        steps=(settings_v1_to_v2, settings_v2_to_v3),
-    )  # DEF0; v2 (DEF2) moved the time zone; v3 (DEF3) made the heatmap a strength
-    try:  # a document this version cannot read (a newer one's) must not stop the app (DEF1)
-        saved = settings_api.read_settings(app.state.settings_store).settings
-    except (ValidationError, ValueError):
-        logger.warning("The saved settings could not be read; the text uses the defaults")
-        saved = AppSettings()
-    display.use_settings(saved)
+    display.use_settings(live_settings.get())  # the backend's text (DEF1)
     seeds = DocumentStore(app_db, "seeds", ChartLabError)  # what was saved once (E0)
     watchlists.seed_sectors(app.state.watchlists, seeds, universe)
     seeds.close()
@@ -528,7 +534,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         desk, app.state.agent_notes, app.state.agent_boards, thread=settings.agent_thread
     )
     app.state.backups = BackupService(
-        settings.chartlab_data_dir, settings.backup_dir, thread=settings.backup_thread
+        settings.chartlab_data_dir,
+        settings.backup_dir,
+        thread=settings.backup_thread,
+        policy=live_settings.backup_policy,
     )
     app.state.secrets = tuple(
         v.get_secret_value()

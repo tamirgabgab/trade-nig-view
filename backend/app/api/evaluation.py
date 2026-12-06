@@ -52,6 +52,7 @@ from app.errors import ChartLabError
 from app.macro.service import MacroService
 from app.models.bars import FloatArray
 from app.models.layouts import DocumentName
+from app.planner.data import USD_ILS_BOI
 from app.storage.documents import DocumentStore
 
 router = APIRouter(tags=["evaluation"])
@@ -72,7 +73,7 @@ def _rates(definition: AgentDefinition, ran: AgentRun, macro: MacroService) -> F
         return None
     times = ran.account.times.astype(np.int64)
     try:
-        series = macro.get("usd_ils_boi").data
+        series = macro.get(USD_ILS_BOI).data
     except ChartLabError:  # no rate yet: its start's
         return np.full(len(times), shekels.rate)
     return rates_at(series, times, shekels.rate)

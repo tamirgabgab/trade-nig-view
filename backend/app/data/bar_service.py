@@ -323,8 +323,8 @@ class BarService:
         *,
         clock: Callable[[], float] = time.time,
         today: Callable[[], date] = _utc_today,
-        refresh_ttl_s: float = 900.0,
-        minute_ttl_s: float = 60.0,
+        refresh_ttl_s: float | Callable[[], float] = 900.0,
+        minute_ttl_s: float | Callable[[], float] = 60.0,
         tail_days: int = 10,
         hourly_tail_days: int = 5,
         minute_tail_days: int = 2,
@@ -341,14 +341,11 @@ class BarService:
         self._synthetic = synthetic
         self._clock = clock
         self._today = today
-        self._ttl_s: dict[Interval, float] = {
-            Interval.SEC1: minute_ttl_s,
-            Interval.MIN1: minute_ttl_s,
-            Interval.MIN5: minute_ttl_s,
-        }
+        # A number, or a reader of Settings > Market data (DEF5: each request reads it).
+        self._minute_ttl = minute_ttl_s if callable(minute_ttl_s) else lambda: minute_ttl_s
+        self._refresh_ttl = refresh_ttl_s if callable(refresh_ttl_s) else lambda: refresh_ttl_s
         # Off for OFFLINE=1: a fixture snapshot has no "last N days" (they would age out).
         self._provider_limits = provider_limits
-        self._refresh_ttl_s = refresh_ttl_s
         self._tail_days = {
             Interval.D1: tail_days,
             Interval.H1: hourly_tail_days,
@@ -370,6 +367,11 @@ class BarService:
         #: Gives the bars their news headline counts (E9, ``app.data.news_service``); set by the
         #: app.
         self.news: FlowReader | None = None
+
+    def _ttl(self, base: Interval) -> float:
+        """How long a series of ``base`` is served from the cache."""
+        minute = base in (Interval.SEC1, Interval.MIN1, Interval.MIN5)
+        return self._minute_ttl() if minute else self._refresh_ttl()
 
     @property
     def provider_ids(self) -> tuple[str, ...]:
@@ -403,7 +405,7 @@ class BarService:
         coverage = self._cache.coverage(info.symbol, key)
         if coverage is None:
             return None
-        ttl = self._ttl_s.get(base, self._refresh_ttl_s)
+        ttl = self._ttl(base)
         return CachedBars(
             self._cache.read(info.symbol, key, tail),
             coverage.source,
@@ -500,7 +502,7 @@ class BarService:
             if coverage is None:
                 continue
             bars, first, last = self._cache.stats(info.symbol, key)
-            ttl = self._ttl_s.get(base, self._refresh_ttl_s)
+            ttl = self._ttl(base)
             limited = base in INTRADAY_MAX_DAYS and coverage.source != AlpacaProvider.id
             out.append(
                 SeriesStatus(
@@ -596,7 +598,7 @@ class BarService:
         """
         coverage = self._cache.coverage(info.symbol, Interval.SEC1)
         now = self._clock()
-        if coverage is not None and now - coverage.fetched_at < self._ttl_s[Interval.SEC1]:
+        if coverage is not None and now - coverage.fetched_at < self._minute_ttl():
             return CachedBars(
                 self._cache.read(info.symbol, Interval.SEC1),
                 coverage.source,
@@ -747,7 +749,7 @@ class BarService:
         key = series_key(base, ext)
         coverage = self._cache.coverage(info.symbol, key)
         now = self._clock()
-        ttl = self._ttl_s.get(base, self._refresh_ttl_s)
+        ttl = self._ttl(base)
         if (
             coverage is not None
             and now - coverage.fetched_at < ttl
@@ -1235,7 +1237,7 @@ class BarService:
         with self._lock_for(f"{key}|tail"):
             now = self._clock()
             hit = self._tails.get(key)
-            if hit is None or now - hit[0] >= self._ttl_s[Interval.MIN1]:
+            if hit is None or now - hit[0] >= self._minute_ttl():
                 today = self._today()
                 try:
                     frame = validate_bars(
@@ -1354,7 +1356,7 @@ class BarService:
             stale=daily.stale,
             pending=read is not None
             and not daily.stale
-            and self._clock() - daily.fetched_at >= self._refresh_ttl_s,
+            and self._clock() - daily.fetched_at >= self._refresh_ttl(),
             spark=tuple(float(c) for c in frame.close[-SPARK_BARS:]),
             day_low=float(frame.low[-1]),
             day_high=float(frame.high[-1]),

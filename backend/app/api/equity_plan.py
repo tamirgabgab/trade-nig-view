@@ -107,6 +107,11 @@ class EquityPlanRequest(BaseModel):
         default=True, description="National Insurance and health on the work-income part"
     )
     index_symbol: Annotated[str, Field(min_length=1, max_length=20)] = "SPY"
+    fx_source: Literal["boi", "yahoo"] | None = Field(
+        default=None,
+        description="The dollar rate's source (DEF5); null: before DEF5 (the Bank of Israel's, "
+        "Yahoo's only when it is missing), so a saved plan does not move",
+    )
 
     @model_validator(mode="after")
     def _a_plan(self) -> Self:
@@ -222,6 +227,9 @@ class EquityPlanResponse(BaseModel):
     )
     warnings: list[str]
     verified: bool
+    fx_source: Literal["boi", "yahoo", "official"] | None = Field(
+        default=None, description="The dollar rate's source this run used (DEF5)"
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -242,20 +250,21 @@ def _rate(time: IntArray, currency: str, fx: FxSeries | None) -> FloatArray:
 
 
 def boi_rate(
-    service: BarService, macro: Macro, universe: Universe, warnings: list[str]
+    body: EquityPlanRequest,
+    service: BarService,
+    macro: Macro,
+    universe: Universe,
+    warnings: list[str],
 ) -> FxSeries | None:
-    """The Bank of Israel's official dollar (the user's answer), Yahoo's when it is missing."""
+    """The plan's dollar rate (DEF5): its source, or before DEF5 the Bank of Israel's official
+    rate, Yahoo's when it is missing (the user's answer)."""
     try:
-        cached = macro.get("usd_ils_boi")
-        warnings.extend(cached.warnings)
-        return FxSeries(cached.data.days, cached.data.values, None)
-    except DataUnavailableError as exc:
-        warnings.append(f"Bank of Israel USD/ILS unavailable, Yahoo's rate is used: {exc.detail}")
-    try:
-        return usd_ils(service, macro, universe)
+        fx = usd_ils(service, macro, universe, body.fx_source or "official")
     except DataUnavailableError as exc:
         warnings.append(str(exc.detail))
         return None
+    warnings.extend(fx.warnings)
+    return fx
 
 
 def load_stock(symbol: str, service: BarService, universe: Universe, fx: FxSeries | None) -> _Bars:
@@ -448,7 +457,7 @@ def equity_plan(
     """The plans' lots, years, summary, every sale rule side by side, and the value curve: the
     ESPP's, the RSU's, or both taxed together."""
     warnings = ["Dividends are not modelled: the prices are split-adjusted only"]
-    fx = boi_rate(service, macro, universe, warnings)
+    fx = boi_rate(body, service, macro, universe, warnings)
     salary = salary_of(body)
     idx = load_stock(body.index_symbol, service, universe, fx)
     plans: list[_Plan] = []
@@ -532,4 +541,5 @@ def equity_plan(
         skipped=sum(p.skipped for p in plans),
         warnings=warnings,
         verified=verified(),
+        fx_source=None if fx is None else fx.source,
     )

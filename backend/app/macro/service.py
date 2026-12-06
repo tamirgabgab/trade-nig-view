@@ -117,13 +117,14 @@ class MacroService:
         sources: Sequence[MacroSource],
         *,
         clock: Callable[[], float] = time.time,
-        ttl_s: float = 6 * 3600.0,
+        ttl_s: float | Callable[[], float] = 6 * 3600.0,
         retry_sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self._cache = cache
         self._sources = tuple(sources)
         self._clock = clock
-        self._ttl_s = ttl_s
+        # A number, or a reader of Settings > Market data (DEF5: each request reads it).
+        self._ttl_s = ttl_s if callable(ttl_s) else lambda: ttl_s
         self._retry_sleep = retry_sleep
         # Per source and series: one broken series (a renamed code) must not pause the others.
         self._breakers = {
@@ -143,7 +144,7 @@ class MacroService:
         now = self._clock()
         # A copy from a source not in use (cached before OFFLINE changed) is never fresh.
         own = cached is not None and cached[2] in {s.id for s in self._sources}
-        if cached is not None and own and now - cached[1] < self._ttl_s:
+        if cached is not None and own and now - cached[1] < self._ttl_s():
             return CachedSeries(spec, cached[0], cached[2], stale=False, fetched_at=cached[1])
         errors: list[str] = []
         for source in self._sources:

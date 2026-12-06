@@ -6,9 +6,14 @@ CPI, and fills from intraday bars when a deposit has a time of day.
   shekels, Jerusalem time, the exchange's hours. Yahoo quotes Tel Aviv shares in agorot; they
   are read in shekels (``app.data.providers.yahoo.in_agorot``), and the unit cancels between
   buying and selling anyway.
-* **USD/ILS.** Yahoo's market rate (``ILS=X``, daily closes); before its first bar, or when it
-  cannot be loaded, the Bank of Israel's official rate. A bar's rate is the last one on or before
-  its day.
+* **USD/ILS** (:func:`usd_ils`, the app's one source of the dollar rate, DEF5, ADR 0128): the
+  Bank of Israel's official rate, with Yahoo's market rate (``ILS=X``, daily closes) only on the
+  days after its last one (today, before it is published) or all along when it cannot be read
+  (``boi``, the default); Yahoo's with the Bank of Israel's before Yahoo's first day (``yahoo``,
+  the Market plan's before DEF5); or the Bank of Israel's alone, Yahoo's only when it cannot be
+  read (``official``: the Equity tab's before DEF5, and the paper accounts' rate,
+  :func:`official_usd_ils`). Either way the series is the Bank of Israel's before ``market_from``
+  and Yahoo's from it. A bar's rate is the last one on or before its day.
 * **A deposit with a time** is bought on the exchange's date of that instant (23:00 in
   Honolulu is the next day in New York), or on the next one when it is after that day's close,
   and filled from the finest intraday bar that contains it (1m, then 5m, then 1h; the fill model
@@ -45,6 +50,8 @@ from app.planner.rates_path import RateScenario, scenario_path
 
 TICKER = re.compile(r"^[A-Za-z0-9.^=\-]{1,20}$")
 USD_ILS = "ILS=X"
+#: The Bank of Israel's official rate, a macro series (``app.macro.series``).
+USD_ILS_BOI = "usd_ils_boi"
 US_CASH_HOURS = "09:30-16:00"
 #: Tel Aviv: approximate, from secondary sources (see ``config/universe.toml``).
 TASE_HOURS = {"cash_hours": "09:59-17:14", "friday_hours": "10:00-14:00"}
@@ -133,6 +140,10 @@ class LoadedAsset:
     has_dividends: bool
 
 
+#: The dollar rate's sources (``usd_ils``); a request's ``None`` is its screen's before DEF5.
+FxSource = Literal["boi", "yahoo", "official"]
+
+
 @dataclass(frozen=True, slots=True)
 class FxSeries:
     days: IntArray
@@ -140,6 +151,7 @@ class FxSeries:
     #: The first day served by Yahoo's market rate (None: the Bank of Israel all along).
     market_from: int | None
     warnings: tuple[str, ...] = ()
+    source: FxSource = "boi"
 
     def on(self, days: IntArray) -> FloatArray:
         """The rate of each day: the last one on or before it (NaN before the first)."""
@@ -173,14 +185,26 @@ def asset_info(universe: Universe, request: AssetRequest) -> SymbolInfo:
     return info
 
 
-def usd_ils(service: BarService, macro: Macro, universe: Universe) -> FxSeries:
-    """Shekels per dollar by day: the BoI official rate, then Yahoo's market rate."""
+def official_usd_ils(macro: Macro) -> FxSeries:
+    """The Bank of Israel's official shekels per dollar alone (an account's rate, ADR 0081)."""
+    official = macro.get(USD_ILS_BOI).data
+    return FxSeries(official.days, official.values, None, (), "official")
+
+
+def usd_ils(
+    service: BarService, macro: Macro, universe: Universe, source: FxSource = "boi"
+) -> FxSeries:
+    """Shekels per dollar by day, from ``source`` (module docstring)."""
     warnings: list[str] = []
     official = market = None
     try:
-        official = macro.get("usd_ils_boi").data
+        cached = macro.get(USD_ILS_BOI)
+        official = cached.data
+        warnings.extend(cached.warnings)
     except DataUnavailableError as exc:
-        warnings.append(f"Bank of Israel USD/ILS unavailable: {exc.detail}")
+        warnings.append(f"Bank of Israel USD/ILS unavailable, Yahoo's rate is used: {exc.detail}")
+    if official is not None and source == "official":
+        return FxSeries(official.days, official.values, None, tuple(warnings), source)
     try:
         info = asset_info(universe, AssetRequest(USD_ILS, currency="ILS"))
         market = service.daily(info).frame
@@ -189,16 +213,21 @@ def usd_ils(service: BarService, macro: Macro, universe: Universe) -> FxSeries:
     if market is None or len(market) == 0:
         if official is None:
             raise DataUnavailableError("No USD/ILS rate: " + "; ".join(warnings))
-        return FxSeries(official.days, official.values, None, tuple(warnings))
+        return FxSeries(official.days, official.values, None, tuple(warnings), source)
     market_days = market.time // SECONDS_PER_DAY
-    if official is None:
-        return FxSeries(market_days, market.close, int(market_days[0]), tuple(warnings))
-    before = official.days < market_days[0]
+    if official is None or len(official.days) == 0:
+        return FxSeries(market_days, market.close, int(market_days[0]), tuple(warnings), source)
+    # The day from which Yahoo serves: its first (``yahoo``), or the first after the Bank of
+    # Israel's last (``boi``).
+    switch = int(market_days[0]) if source == "yahoo" else int(official.days[-1]) + 1
+    before, after = official.days < switch, market_days >= switch
+    first = int(market_days[after][0]) if after.any() else None
     return FxSeries(
-        np.concatenate((official.days[before], market_days)),
-        np.concatenate((official.values[before], market.close)),
-        int(market_days[0]),
+        np.concatenate((official.days[before], market_days[after])),
+        np.concatenate((official.values[before], market.close[after])),
+        first,
         tuple(warnings),
+        source,
     )
 
 

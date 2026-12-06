@@ -93,6 +93,19 @@ def test_dollar_assets_use_the_bank_of_israel_rate_when_yahoo_has_none(client: T
     assert any("Bank of Israel rate is used" in w for w in body["warnings"])
 
 
+def test_a_plan_records_its_dollar_source_and_a_saved_one_keeps_its_numbers(
+    client: TestClient,
+) -> None:
+    """DEF5 (ADR 0128): a plan saved before it has no ``fx_source`` and keeps Yahoo's rule; a new
+    one asks for the Bank of Israel's. Without ``ILS=X`` both read the official rate alone."""
+    saved = run(client, use_fx=True)
+    new = run(client, use_fx=True, fx_source="boi")
+    assert (saved["fx_source"], new["fx_source"]) == ("yahoo", "boi")
+    assert saved["summary"] == new["summary"]
+    assert saved["deposits"] == new["deposits"]
+    assert run(client)["fx_source"] is None  # no dollar: no rate read
+
+
 def test_recurring_deposits_and_the_real_result(client: TestClient) -> None:
     body = run(
         client,

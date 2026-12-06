@@ -92,6 +92,7 @@ from app.macro.series import MacroSeries
 from app.macro.service import MacroService
 from app.models.bars import SECONDS_PER_DAY, Interval
 from app.models.layouts import DocumentName
+from app.planner.data import USD_ILS_BOI
 
 router = APIRouter(tags=["accounts"])
 
@@ -201,7 +202,7 @@ class PaperAccountView(PaperAccountOut):
 
 
 def _usd_ils(macro: MacroService) -> MacroSeries:
-    return macro.get("usd_ils_boi").data
+    return macro.get(USD_ILS_BOI).data
 
 
 Account = tuple[str, AgentDefinition, Shekels, list[JournalRow], list[Frozen], Spreads]

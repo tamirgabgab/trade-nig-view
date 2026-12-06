@@ -191,6 +191,11 @@ class MarketOptionIn(AssetsRequest):
     """A market account: its mix, its deposits and its costs."""
 
     use_fx: bool = Field(default=True, description="Convert dollar assets by the USD/ILS rate")
+    fx_source: Literal["boi", "yahoo"] | None = Field(
+        default=None,
+        description="The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last "
+        "day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move",
+    )
     deposits: list[DepositIn] = Field(default_factory=list[DepositIn], max_length=MAX_DEPOSITS)
     recurring: list[RecurringIn] = Field(default_factory=list[RecurringIn], max_length=20)
     fees: FeesIn = FeesIn()
@@ -350,6 +355,10 @@ class MarketResponse(BaseModel):
     fx_market_from: dt.date | None = Field(
         description="USD/ILS: Yahoo's rate from this day, the Bank of Israel's before; null when "
         "only the Bank of Israel's rate (or none) is used"
+    )
+    fx_source: Literal["boi", "yahoo", "official"] | None = Field(
+        default=None,
+        description="The dollar rate's source this run used (DEF5); null: no rate was used",
     )
     summary: Summary
     deposits: list[DepositOut]
@@ -526,13 +535,19 @@ def vehicles_of(body: MarketRequest, ran: Accumulated, macro: Macro) -> list[Veh
 
 
 def official_rate_note(fx: FxSeries | None, first: int) -> list[str]:
-    """A warning when a plan that starts on day ``first`` runs before Yahoo's market rate."""
-    if fx is None or fx.market_from is None or first >= fx.market_from:
+    """Where a plan that starts on day ``first`` mixes the two rates: before Yahoo's market rate
+    (its source Yahoo), or after the Bank of Israel's last day (its source the Bank of Israel;
+    ``first`` does not matter: a plan runs to today)."""
+    if fx is None or fx.market_from is None:
         return []
-    return [
-        f"USD/ILS before {_to_date(fx.market_from)} is the Bank of Israel's official rate, "
-        "not Yahoo's market rate"
-    ]
+    day = _to_date(fx.market_from)
+    if fx.source == "yahoo":
+        if first >= fx.market_from:
+            return []
+        return [f"USD/ILS before {day} is the Bank of Israel's official rate, not Yahoo's"]
+    if fx.days[0] >= fx.market_from:  # no Bank of Israel day: its warning says why
+        return []
+    return [f"USD/ILS from {day} is Yahoo's market rate: the Bank of Israel's is not out yet"]
 
 
 def load_mix(
@@ -547,7 +562,8 @@ def load_mix(
     warnings: list[str] = []
     requests = [_request(a) for a in body.assets]
     dollars = any(asset_info(universe, r).currency == "USD" for r in requests)
-    fx = usd_ils(service, macro, universe) if body.use_fx and dollars else None
+    source = body.fx_source or "yahoo"
+    fx = usd_ils(service, macro, universe, source) if body.use_fx and dollars else None
     assets = [load_asset(service, universe, r, fx) for r in requests]
     if fx is not None:
         warnings.extend(fx.warnings)
@@ -682,6 +698,7 @@ def _run(
         assets=[_depth(a, last) for a in assets],
         earliest_start=max(first_day(a) for a in assets),
         fx_market_from=None if fx is None or fx.market_from is None else _to_date(fx.market_from),
+        fx_source=None if fx is None else fx.source,
         summary=Summary(
             deposited=result.deposited,
             value=result.value,

@@ -10,7 +10,7 @@ from app import display
 from app.config import Settings
 from app.display import fmt
 from app.main import create_app
-from app.models.settings import AppSettings
+from app.models.settings import AppSettings, Currency
 from app.storage.documents import DocumentStore
 
 
@@ -129,7 +129,7 @@ def test_a_saved_v1_document_moves_its_time_zone_to_dates(client: TestClient) ->
     got = client.get("/api/settings").json()["settings"]
     assert got["dates"]["time_zone"] == "America/New_York"
     assert "time_zone" not in got["chart"]
-    assert got["currency"] == {"shekel": "₪", "dollar": "$", "place": "before"}
+    assert got["currency"] == Currency().model_dump(mode="json")
     assert got["appearance"]["heatmap"] == "off"  # and v3 (DEF3) moved it on
 
 

@@ -8,6 +8,7 @@ a stored document missing them reads with their defaults.
 
 from __future__ import annotations
 
+import datetime as dt
 from typing import Annotated, Literal, cast
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
@@ -299,6 +300,89 @@ class Currency(BaseModel):
     dollar: Literal["$", "USD"] = "$"
     #: Before the number (₪1,234.00) or after it with a space (1,234.00 ₪).
     place: Literal["before", "after"] = "before"
+    #: DEF5 (ADR 0128): the euro's and the pound's sign (a price in GBp is written in pence).
+    euro: Literal["\u20ac", "EUR"] = "\u20ac"
+    pound: Literal["\u00a3", "GBP"] = "\u00a3"
+    #: The currency of the totals kept in shekels (accounts, the Planner's results): shown in
+    #: dollars at each value's day's rate with USD; display only.
+    home: Literal["ILS", "USD"] = "ILS"
+    #: The other currency in brackets after a total, on the KPI cards.
+    brackets: bool = False
+
+
+ProviderId = Literal["yahoo", "alpaca", "tiingo"]
+#: The first year Alpaca serves intraday bars (the backfill's floor).
+BACKFILL_FIRST_YEAR = 2016
+
+
+def _not_future(year: int) -> int:
+    if year > dt.datetime.now(dt.UTC).year:
+        raise ValueError("must not be after this year")
+    return year
+
+
+BackfillYear = Annotated[int, Field(ge=BACKFILL_FIRST_YEAR, le=2100), AfterValidator(_not_future)]
+
+
+class BackfillFrom(BaseModel):
+    """The year each intraday series is backfilled back to."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    h1: BackfillYear = BACKFILL_FIRST_YEAR
+    m5: BackfillYear = BACKFILL_FIRST_YEAR
+    m1: BackfillYear = BACKFILL_FIRST_YEAR
+
+
+class MarketData(BaseModel):
+    """Where the bars come from and how fresh they are kept (DEF5, ADR 0128). ``None``: the
+    value of ``.env`` (as before DEF5). The providers and Offline apply after a restart."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    providers: list[ProviderId] | None = Field(default=None, min_length=1, max_length=3)
+    #: Fixtures only (``OFFLINE=1`` in the environment always wins).
+    offline: bool = False
+    #: How often the screen asks for the watchlist's prices.
+    quotes_s: Literal[3, 5, 10, 15, 30, 60] = 60
+    #: How long 1s, 1m and 5m bars are served from the cache.
+    minute_cache_s: int = Field(default=60, ge=10, le=300)
+    #: How long other bars are served from the cache (``REFRESH_TTL_S``).
+    bars_cache_min: int | None = Field(default=None, ge=1, le=60)
+    #: How long the Bank of Israel's series are kept (``MACRO_TTL_S``).
+    macro_hours: int | None = Field(default=None, ge=1, le=24)
+    #: How often the headlines are asked for (the backend's poll and the screen).
+    news_min: int = Field(default=5, ge=1, le=60)
+    backfill_from: BackfillFrom = Field(default_factory=BackfillFrom)
+    #: The dollar rate of a new plan or account: the Bank of Israel's (Yahoo after its last
+    #: day), or Yahoo's (the Bank of Israel's before Yahoo's first day).
+    fx_source: Literal["boi", "yahoo"] = "boi"
+
+    @model_validator(mode="after")
+    def _unique(self) -> MarketData:
+        if self.providers is not None and len(set(self.providers)) != len(self.providers):
+            raise ValueError("each provider at most once")
+        return self
+
+
+class Storage(BaseModel):
+    """Backups and limits (DEF5, ADR 0128); at once."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    #: ``app.db``'s backup: when a day old (None), or once a day from this hour (local time).
+    backup_hour: int | None = Field(default=None, ge=0, le=23)
+    keep_daily: int = Field(default=7, ge=1, le=30)
+    keep_weekly: int = Field(default=4, ge=0, le=12)
+    keep_monthly: int = Field(default=12, ge=0, le=36)
+    bars_every: Literal["daily", "weekly", "monthly", "never"] = "weekly"
+    bars_keep: int = Field(default=2, ge=1, le=5)
+    #: A second folder for ``app.db``'s backups (None: ``BACKUP_DIR``); checked on save.
+    backup_dir: str | None = Field(default=None, min_length=1, max_length=1024)
+    #: The memory a request may need before it is refused.
+    memory_gb: float = Field(default=2, ge=0.5, le=16)
+    #: The newest bars a new strategy run reads (recorded in its result).
+    history_bars: int = Field(default=250_000, ge=50_000, le=1_000_000)
 
 
 def settings_v1_to_v2(document: dict[str, object]) -> dict[str, object]:
@@ -566,6 +650,8 @@ class AppSettings(BaseModel):
     numbers: Numbers = Field(default_factory=Numbers)
     dates: Dates = Field(default_factory=Dates)
     currency: Currency = Field(default_factory=Currency)
+    market_data: MarketData = Field(default_factory=MarketData)
+    storage: Storage = Field(default_factory=Storage)
     day_trading: DayTrading = Field(default_factory=DayTrading)
     my_defaults: MyDefaults = Field(default_factory=MyDefaults)
 

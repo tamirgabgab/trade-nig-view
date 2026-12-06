@@ -125,6 +125,11 @@ class DocumentStore:
                 )
             self._conn.execute(f"DELETE FROM {self._table} WHERE name = ?", (name,))  # noqa: S608 - table is an identifier
 
+    def revision(self, name: str) -> int:
+        """The stored revision of ``name`` (0 = not stored): a cheap check before a read."""
+        with self._lock:
+            return self._revision(name)
+
     def list(self) -> list[tuple[str, int, str, Document]]:
         """``(name, revision, updated_at, document)`` of every document, newest first."""
         with self._lock:

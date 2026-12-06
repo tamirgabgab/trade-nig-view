@@ -361,7 +361,13 @@ def _pooled[R: ManyRequest](
     held = handed_over(body, body.plan, service, macro, universe)
     value = held.value
     plan = body.plan
-    market = AccountIn(assets=plan.assets, use_fx=plan.use_fx, fees=plan.fees, taxes=plan.taxes)
+    market = AccountIn(
+        assets=plan.assets,
+        use_fx=plan.use_fx,
+        fx_source=plan.fx_source,
+        fees=plan.fees,
+        taxes=plan.taxes,
+    )
     share = min(max(held.cost_share, 0.0), 1.0)
     changed = {"plan": None, "capital": value, "cost_share_pct": 100 * share}
     notes = [

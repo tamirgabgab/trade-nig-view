@@ -236,6 +236,7 @@ class BackfillQueue:
         auctions: AuctionService | None = None,
         news: NewsService | None = None,
         background: Callable[[], AbstractContextManager[None]] = nullcontext,
+        back_to: Callable[[Interval], date] = lambda _: HISTORY_START,
         always: bool = False,
         clock: Callable[[], float] = time.time,
         today: Callable[[], date] = _utc_today,
@@ -252,6 +253,9 @@ class BackfillQueue:
         self._auctions = auctions
         self._news = news
         self._background = background
+        # Settings > Market data's backfill depth (DEF5): the day each intraday series is taken
+        # back to, read at each plan; a chart's scroll still reaches 2016.
+        self._back_to = back_to
         self._always = always  # scripts/backfill: intraday whatever the stored "running" says
         self._clock = clock
         self._today = today
@@ -362,7 +366,6 @@ class BackfillQueue:
         running = bool(state.get("running"))
         current = self._current
         depths = self._service.depths()
-        span = (today - HISTORY_START).days
         done_days = total_days = 0
         flow_whole, flow_sessions = ({}, 0) if self._flow is None else self._flow.progress()
         auction_depths = {} if self._auctions is None else self._auctions.depths()
@@ -378,6 +381,7 @@ class BackfillQueue:
             targets = self._targets(info, marked=info.symbol in marked)
             for base in targets:
                 depth = intraday[base]
+                span = (today - self._back_to(base)).days
                 total_days += span
                 if depth is not None:
                     reached = span if depth.complete else (today - depth.covered_from).days
@@ -432,7 +436,8 @@ class BackfillQueue:
                 minute = intraday[Interval.MIN1]
                 until = today if minute is None else minute.covered_from
                 complete = minute is not None and minute.complete
-                left = 0 if complete else minute_bars(info, HISTORY_START, until) * BYTES_PER_BAR
+                start = self._back_to(Interval.MIN1)
+                left = 0 if complete else minute_bars(info, start, until) * BYTES_PER_BAR
             rows.append(
                 Row(
                     info=info,
@@ -639,7 +644,7 @@ class BackfillQueue:
         depths = self._service.depths()
         for order, (info, base) in enumerate(series):
             coverage, _ = depths.get((info.symbol, base.value), (None, None))
-            if coverage is not None and self._service.extendable(coverage):
+            if coverage is not None and self._older(coverage, base):
                 older.append((-coverage.start_ts, order, Job("extend", info.symbol, base)))
         yield from (job for _, _, job in sorted(older))
 
@@ -663,7 +668,7 @@ class BackfillQueue:
                 # Not grown and still extendable never comes: an error, so it is not spun on.
                 # (Not extendable any more: a chart's scroll reached 2016 since the plan.)
                 grew = self._service.extend_back(info, job.base)
-                left = self._service.extendable(self._service.coverage(info, job.base))
+                left = self._older(self._service.coverage(info, job.base), job.base)
                 return "no older bars came" if left and not grew else None
         except (DataUnavailableError, ProviderError) as exc:
             return str(exc)  # (the order flow's calls go to the provider directly)
@@ -738,7 +743,16 @@ class BackfillQueue:
             first=None if first is None else ts_to_date(first),
             source=coverage.source,
             complete=not base.is_intraday
-            or (coverage.source == AlpacaProvider.id and not self._service.extendable(coverage)),
+            or (coverage.source == AlpacaProvider.id and not self._older(coverage, base)),
+        )
+
+    def _older(self, coverage: Coverage | None, base: Interval) -> bool:
+        """Whether the queue still takes a series further back: it can be, and it has not reached
+        the depth set for ``base``."""
+        return (
+            coverage is not None
+            and self._service.extendable(coverage)
+            and ts_to_date(coverage.start_ts) > self._back_to(base)
         )
 
     def _touch(self) -> None:
@@ -826,7 +840,7 @@ def announce_flow(queue: BackfillQueue) -> None:
             )
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:  # noqa: PLR0915 - the wiring, a line each
     """``python -m app.data.backfill [--minute SYMBOL ...] [--flow SYMBOL ...]``
     (``scripts/backfill``): the queue without the app, until nothing is left. ``--minute`` adds
     symbols to those marked for 1m, ``--flow`` to those marked for the order flow."""
@@ -835,9 +849,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     from app.data.cache.bar_cache import BarCache  # noqa: PLC0415
     from app.data.cache.flow_cache import FlowCache  # noqa: PLC0415
     from app.main import build_corporate_actions, build_providers  # noqa: PLC0415
+    from app.settings_live import started  # noqa: PLC0415
 
     args = list(sys.argv[1:] if argv is None else argv)
-    settings = get_settings()
+    live, settings = started(get_settings())  # Settings > Market data, as the app's (DEF5)
     if settings.offline:
         print("OFFLINE=1 serves fixtures only: nothing to backfill.")
         return 1
@@ -852,7 +867,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         universe,
         BarCache(settings.chartlab_data_dir / "bars.db"),
         providers,
-        refresh_ttl_s=settings.refresh_ttl_s,
+        refresh_ttl_s=live.refresh_ttl_s,
+        minute_ttl_s=live.minute_ttl_s,
     )
     store = DocumentStore(settings.chartlab_data_dir / "app.db", "backfill", ChartLabError)
 
@@ -878,6 +894,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         auctions=AuctionService(providers, AuctionCache(settings.chartlab_data_dir / "bars.db")),
         news=NewsService(providers, NewsCache(settings.chartlab_data_dir / "bars.db")),
         background=nullcontext if alpaca is None else alpaca.background,
+        back_to=live.back_to,
         always=True,
         on_job=report,
     )

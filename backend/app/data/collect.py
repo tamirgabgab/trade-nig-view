@@ -29,6 +29,7 @@ from app.data.universe import Universe
 from app.errors import DataUnavailableError
 from app.main import build_providers
 from app.models.bars import Interval, ts_to_date
+from app.settings_live import started
 from app.storage.documents import DocumentStore
 
 COLLECTED = (Interval.MIN1, Interval.MIN5, Interval.H1)
@@ -37,7 +38,7 @@ COLLECTED = (Interval.MIN1, Interval.MIN5, Interval.H1)
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
-    settings = get_settings()
+    _, settings = started(get_settings())  # the providers and Offline as the app's (DEF5)
     if settings.offline:
         print("OFFLINE=1 serves fixtures only: nothing to collect.")
         return 1

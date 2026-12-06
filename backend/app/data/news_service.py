@@ -145,8 +145,14 @@ class NewsPoller:
     small (one request chain every five minutes) and goes on while ``scripts/backfill`` runs; its
     writes and the script's merge in the cache (a span only grows, a headline is keyed by id)."""
 
-    def __init__(self, service: NewsService, symbols: Sequence[SymbolInfo]) -> None:
+    def __init__(
+        self,
+        service: NewsService,
+        symbols: Sequence[SymbolInfo],
+        every_s: Callable[[], float] = lambda: POLL_S,
+    ) -> None:
         self._service, self._symbols = service, list(symbols)
+        self._every_s = every_s  # Settings > Market data's news (DEF5), read before each wait
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, name="news-poll", daemon=True)
 
@@ -158,7 +164,7 @@ class NewsPoller:
         self._thread.join(timeout=5.0)
 
     def _run(self) -> None:
-        while not self._stop.wait(POLL_S):
+        while not self._stop.wait(self._every_s()):
             try:
                 self._service.poll(self._symbols)
             except Exception:  # a failed poll is retried at the next one

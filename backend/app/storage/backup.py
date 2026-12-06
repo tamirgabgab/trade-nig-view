@@ -10,10 +10,13 @@ kept, the order flow of past sessions).
   (``PRAGMA integrity_check``) and only then renamed ``<kind>-YYYYMMDDTHHMMSSZ.db`` (UTC): a copy
   killed half-way stays a part file, never a backup, and is deleted at the next start.
 - **When**: the backend's thread looks every hour; ``app.db`` is due when its newest backup is a
-  day old (``APP_EVERY``), ``bars.db`` when a week old (``BARS_EVERY``). Due is read from the files,
+  day old (``APP_EVERY``), or, with a backup hour set, once a local day from that hour; ``bars.db``
+  when a week old (``BARS_EVERY``; daily, monthly or never as set). Due is read from the files,
   so a backend started ten times a day backs up once.
 - **Kept**: ``app.db``, the newest of each of the last 7 days, 4 weeks and 12 months that have one
   (``keep``); ``bars.db``, the newest 2. Pruned only after a new copy is checked.
+- **Settings > Storage** (DEF5, ADR 0128) sets the hour, the tiers, ``bars.db``'s period and kept
+  copies, and the second folder (``Policy``), read before each pass.
 - **A second copy** of each ``app.db`` backup goes to ``BACKUP_DIR`` (``.env``; a synced folder,
   e.g. OneDrive), kept the same way. Its failure is reported apart and does not fail the backup.
   ``bars.db`` is not copied there (its size).
@@ -139,18 +142,39 @@ def take(source: Path, folder: Path, kind: Kind, now: datetime) -> Backup:
     return Backup(kind, final, now.astimezone(UTC).replace(microsecond=0), final.stat().st_size)
 
 
-def keep(found: list[Backup], kind: Kind) -> set[Path]:
+#: ``bars.db``'s periods (None: never backed up by the thread).
+BARS_PERIODS: dict[str, timedelta | None] = {
+    "daily": timedelta(days=1),
+    "weekly": BARS_EVERY,
+    "monthly": timedelta(days=30),
+    "never": None,
+}
+
+
+@dataclass(frozen=True)
+class Policy:
+    """When backups are made, how many are kept and where the second copy goes."""
+
+    hour: int | None = None  # app.db once a local day from this hour; None: when a day old
+    tiers: tuple[int, int, int] = TIERS
+    bars_every: timedelta | None = BARS_EVERY
+    bars_keep: int = BARS_KEEP
+    mirror: Path | None = None
+
+
+def keep(found: list[Backup], kind: Kind, policy: Policy | None = None) -> set[Path]:
     """The backups of ``kind`` to keep (module docstring); ``found`` newest first."""
+    policy = policy or Policy()
     mine = [b for b in found if b.kind == kind]
     if kind == "bars":
-        return {b.path for b in mine[:BARS_KEEP]}
+        return {b.path for b in mine[: policy.bars_keep]}
     kept: set[Path] = {b.path for b in mine[:1]}
     periods: list[Callable[[datetime], object]] = [
         lambda t: t.date(),
         lambda t: t.isocalendar()[:2],
         lambda t: (t.year, t.month),
     ]
-    for count, period in zip(TIERS, periods, strict=True):
+    for count, period in zip(policy.tiers, periods, strict=True):
         seen: set[object] = set()
         for backup in mine:
             key = period(backup.at)
@@ -160,10 +184,10 @@ def keep(found: list[Backup], kind: Kind) -> set[Path]:
     return kept
 
 
-def prune(folder: Path, kind: Kind) -> None:
+def prune(folder: Path, kind: Kind, policy: Policy | None = None) -> None:
     """Delete the backups of ``kind`` that ``keep`` drops."""
     found = backups(folder)
-    kept = keep(found, kind)
+    kept = keep(found, kind, policy)
     for backup in found:
         if backup.kind == kind and backup.path not in kept:
             # Gone (another process pruned it) or held (OneDrive, an antivirus): the next prune.
@@ -180,7 +204,7 @@ def clear_parts(folder: Path, now: datetime) -> None:
                     part.unlink()
 
 
-def mirror(backup: Backup, folder: Path) -> None:
+def mirror(backup: Backup, folder: Path, policy: Policy | None = None) -> None:
     """Copy a checked backup to the second folder, under the same name, and prune it there."""
     folder.mkdir(parents=True, exist_ok=True)
     part = folder / f".{backup.kind}-{uuid.uuid4().hex}.part"
@@ -189,7 +213,7 @@ def mirror(backup: Backup, folder: Path) -> None:
         part.replace(folder / backup.path.name)
     finally:
         part.unlink(missing_ok=True)
-    prune(folder, backup.kind)
+    prune(folder, backup.kind, policy)
 
 
 def summary(path: Path) -> str:
@@ -266,9 +290,13 @@ class BackupService:
         *,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         thread: bool = True,
+        policy: Callable[[], Policy] | None = None,
     ) -> None:
-        self.data_dir, self.folder, self.mirror_dir = data_dir, data_dir / "backups", mirror_dir
+        self.data_dir, self.folder = data_dir, data_dir / "backups"
         self._clock = clock
+        # Settings > Storage (DEF5), read before each pass; the mirror folder falls back to
+        # ``mirror_dir`` (BACKUP_DIR).
+        self._policy = policy or (lambda: Policy(mirror=mirror_dir))
         # One lock a kind: Back up now never waits behind a long bars.db copy.
         self._locks = {"app": threading.Lock(), "bars": threading.Lock()}
         self._looked = threading.Event()  # the thread's first pass is done
@@ -285,21 +313,36 @@ class BackupService:
         if self._thread is not None:
             self._thread.join(timeout)
 
+    @property
+    def mirror_dir(self) -> Path | None:
+        return self._policy().mirror
+
     def due(self, now: datetime) -> list[Kind]:
-        """The kinds whose newest backup is older than their period (or that have none)."""
+        """The kinds whose newest backup is older than their period (or that have none); with a
+        backup hour, ``app.db`` once a local day from that hour."""
+        policy = self._policy()
         found = backups(self.folder)
-        periods: tuple[tuple[Kind, timedelta], ...] = (("app", APP_EVERY), ("bars", BARS_EVERY))
         out: list[Kind] = []
-        for kind, every in periods:
+        for kind in ("app", "bars"):
             newest = next((b.at for b in found if b.kind == kind), None)
-            exists = (self.data_dir / f"{kind}.db").is_file()
-            if exists and (newest is None or now - newest >= every):
+            if not (self.data_dir / f"{kind}.db").is_file():
+                continue
+            if kind == "app" and policy.hour is not None:
+                local = now.astimezone()
+                if local.hour >= policy.hour and (
+                    newest is None or newest.astimezone().date() < local.date()
+                ):
+                    out.append(kind)
+                continue
+            every = APP_EVERY if kind == "app" else policy.bars_every
+            if every is not None and (newest is None or now - newest >= every):
                 out.append(kind)
         return out
 
     def run(self, kind: Kind) -> Backup:
         """Back ``kind`` up now, prune, and copy an ``app.db`` backup to the second folder."""
         with self._locks[kind]:
+            policy = self._policy()
             now = self._clock()
             try:
                 made = take(self.data_dir / f"{kind}.db", self.folder, kind, now)
@@ -307,10 +350,10 @@ class BackupService:
                 self._errors[kind] = str(exc)
                 raise
             self._errors[kind] = None
-            prune(self.folder, kind)
-            if kind == "app" and self.mirror_dir is not None:
+            prune(self.folder, kind, policy)
+            if kind == "app" and policy.mirror is not None:
                 try:
-                    mirror(made, self.mirror_dir)
+                    mirror(made, policy.mirror, policy)
                     self._errors["mirror"] = None
                 except OSError as exc:
                     self._errors["mirror"] = str(exc)
@@ -332,7 +375,7 @@ class BackupService:
         return Status(self.folder, self.mirror_dir, found, warning)
 
     def _loop(self) -> None:
-        for folder in (self.folder, self.mirror_dir):
+        for folder in (self.folder, self._policy().mirror):
             if folder is not None:
                 clear_parts(folder, self._clock())
         wait = FIRST_S
@@ -367,8 +410,13 @@ def _cli(argv: list[str] | None = None) -> int:
     restore_cmd.add_argument("--yes", action="store_true", help="do not ask to confirm")
     args = parser.parse_args(argv)
 
+    from app.settings_live import live_settings  # noqa: PLC0415 - it imports this module
+
     settings = get_settings()
-    service = BackupService(settings.chartlab_data_dir, settings.backup_dir, thread=False)
+    live = live_settings(settings)
+    service = BackupService(
+        settings.chartlab_data_dir, settings.backup_dir, thread=False, policy=live.backup_policy
+    )
     found = backups(service.folder)
     try:
         if args.command == "now":

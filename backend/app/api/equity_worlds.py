@@ -145,6 +145,8 @@ class EquityWorldsResponse(BaseModel):
     seconds: float
     warnings: list[str]
     verified: bool
+    #: Where the dollar came from (DEF5, ADR 0128); null: no dollar.
+    fx_source: Literal["boi", "yahoo", "official"] | None = None
 
 
 def _date(day: int) -> dt.date:
@@ -182,7 +184,7 @@ def plans_of(
 ) -> tuple[Terms, dict[str, Bars], FxSeries | None]:  # fmt: skip
     """The plans' terms of ``body``, their stocks' bars and the dollar (the Equity tab's
     loaders)."""
-    fx = boi_rate(service, macro, universe, warnings)
+    fx = boi_rate(body, service, macro, universe, warnings)
     plans: list[PlanTerms] = []
     stocks: dict[str, Bars] = {}
 
@@ -201,8 +203,8 @@ def plans_of(
 def history_of(
     body: EquityPlanRequest, service: BarService, macro: Macro, universe: Universe,
     warnings: list[str],
-) -> tuple[History, Terms]:  # fmt: skip
-    """The real series and the plans' terms of ``body``."""
+) -> tuple[History, Terms, FxSeries | None]:  # fmt: skip
+    """The real series, the plans' terms of ``body`` and the dollar."""
     terms, stocks, fx = plans_of(body, service, macro, universe, warnings)
     idx = load_stock(body.index_symbol, service, universe, fx)
     try:
@@ -216,7 +218,7 @@ def history_of(
         (fx.days, fx.values) if fx is not None and dollar else None,
         cpi,
     )
-    return history, terms
+    return history, terms, fx
 
 
 class EquityDepositOut(BaseModel):
@@ -248,7 +250,7 @@ def run_worlds(
 ) -> EquityWorldsResponse:  # fmt: skip
     started = time.perf_counter()
     warnings = ["Dividends are not modelled: the prices are split-adjusted only"]
-    history, terms = history_of(body, service, macro, universe, warnings)
+    history, terms, fx = history_of(body, service, macro, universe, warnings)
     terms = replace(terms, years=body.years, savings=body.savings)
     model_out: ModelOut | None = None
     splice: dt.date | None = None
@@ -298,7 +300,7 @@ def run_worlds(
         history_from=_date(int(p.months[0])), history_to=_date(int(p.months[-1])),
         splice=splice, first_start=first_start, last_start=last_start,
         index_symbol=body.index_symbol.upper(), seconds=time.perf_counter() - started,
-        warnings=warnings, verified=verified(),
+        warnings=warnings, verified=verified(), fx_source=None if fx is None else fx.source,
     )  # fmt: skip
 
 
