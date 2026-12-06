@@ -19,9 +19,9 @@ The background picture of **My image** stays in this browser only (it is large).
 
 - **Search settings:** type part of a setting's name; each match shows its name and section, and a click opens
   that section.
-- **The sections**, down the left: **Appearance**, **Chart**, **My defaults**, **Storage** and **About** (↑ and ↓
+- **The sections**, down the left: **Appearance**, **Chart**, **Numbers**, **My defaults**, **Storage** and **About** (↑ and ↓
   move between them). The header's `?` opens the section of this chapter that is shown.
-- **Reset section** (Appearance and Chart): that section's settings back to the app's defaults. **Undo** in the
+- **Reset section** (Appearance, Chart and Numbers): that section's settings back to the app's defaults. **Undo** in the
   message puts them back.
 - **Reset all:** every setting back to the app's defaults, with **Undo**. My defaults are kept: each has its own
   **Delete**.
@@ -54,6 +54,38 @@ The background picture of **My image** stays in this browser only (it is large).
 - **Last price line:** the dotted line and label at the last price.
 - **Volume:** the volume histogram under the price. **Quiet volume (lower and fainter)** draws it in the bottom
   15 % instead of 20 %, fainter.
+
+## Numbers
+
+How every number on the screen is written, and the numbers in the notes the backend writes (an agent's journal,
+the Planner's and Sectors' notes); a note already written stays as it is. Only how a number is shown changes:
+what is computed, saved, sent and exported keeps its full precision. The defaults are the app's usual look.
+
+![Settings › Numbers with its preview](img/settings-numbers.png)
+
+- **Preview**, at the top: a table of every kind with 2.345, −2.345, 1,234,567.891 and 0, written as the settings
+  say; it changes as you change them, and so does the rest of the app.
+- **Digits after the point** of each kind: **Percent** (returns, changes and fractions shown as a percent),
+  **Money**, **Ratio** (Sharpe and the like), **Number**, **Basis points** and **Quantity**: 0, 1 or 2 (2 at
+  first; the screen never shows more). **Statistic** (p, Brier, R², QLIKE) and **₪/$ rate**: 0 to 4 (3 at first).
+  A count is always whole; a crypto quantity keeps 4 significant digits and volume is compact (45.23M).
+- **Prices:** **By the symbol’s tick** (at first: a price has the digits its symbol trades in) or **Fixed digits
+  for every price**, with **Price digits** 0 to 8, on the chart's axis, crosshair and legend too.
+- **Rounding:** **Half away from zero** at first (2.345 → 2.35), **Half to even (banker’s)** (2.345 → 2.34),
+  **Up (ceiling)**, **Down (floor)** or **Toward zero (truncate)**. It rounds the decimal you would read, so 1.005
+  is 1.01, not the 1.00 of a binary float. A value that rounds to zero has no sign.
+- **Thousands separator:** **Comma (1,234)**, **Narrow space (1 234)** or **None (1234)**. The decimal point is
+  always ".".
+- **Negative numbers:** **Minus (−1.23)**, **Brackets ((1.23))**, or **Red only, where coloured**: a gain or a
+  loss in its colour drops the minus (the colour says it); every other negative number keeps it, and so does the
+  backend's text.
+- **Large numbers:** **In full** at first, or **Compact from 10K**, **100K**, **1M** or **1B**: money, numbers,
+  quantities and counts from that size are written as 1.23M. Prices, percents and statistics are always in full.
+- **Zero:** **With digits (0.00)** or **Bare (0)**. Only a value that is exactly zero is bare; one that rounds to
+  zero keeps its digits. A missing value is always "—".
+- **Plus sign on gains (+1.23%):** the "+" before a positive change, return or P&L.
+- **Color gains and losses:** a gain in green and a loss in red (the theme's up and down text colours), in the
+  tables, the cards, the watchlist, the legend and Markets; off, they are in the text colour.
 
 ## My defaults
 

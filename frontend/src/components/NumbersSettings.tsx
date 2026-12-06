@@ -29,8 +29,8 @@ const KIND_NAMES: Record<DigitKind, string> = {
 };
 
 const ROUNDING_NAMES: Record<NumberSettings['rounding'], string> = {
-  halfExpand: 'Half away from zero (2.345 → 2.35)',
-  halfEven: 'Half to even (2.345 → 2.34)',
+  halfExpand: 'Half away from zero',
+  halfEven: 'Half to even (banker’s)',
   ceil: 'Up (ceiling)',
   floor: 'Down (floor)',
   trunc: 'Toward zero (truncate)',
@@ -121,6 +121,38 @@ export function NumbersSettings() {
 
   return (
     <>
+      {/* The samples are exceptions to the 2-digit rule's check: they show what was typed. */}
+      <table className={styles.numbers} data-digits="">
+        <caption className={panel.label}>Preview</caption>
+        <thead>
+          <tr>
+            <th scope="col">Kind</th>
+            {SAMPLE_NAMES.map((s) => (
+              <th key={s} scope="col">
+                {s}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {PREVIEW.map(([name, kind, opts, gain]) => (
+            <tr key={name}>
+              <th scope="row">{name}</th>
+              {SAMPLES.map((value) => {
+                const text = format(value, kind, opts);
+                const dir = value > 0 ? 'up' : value < 0 ? 'down' : undefined;
+                return gain ? (
+                  <td key={value} data-dir={dir}>
+                    {inColor(text)}
+                  </td>
+                ) : (
+                  <td key={value}>{text}</td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
       <fieldset className={styles.group}>
         <legend className={panel.label}>Digits after the point</legend>
         <div className={styles.digits}>
@@ -129,6 +161,7 @@ export function NumbersSettings() {
               {KIND_NAMES[kind]}
               <select
                 className={panel.control}
+                aria-label={KIND_NAMES[kind]}
                 value={n.digits[kind]}
                 onChange={(event) => {
                   set({ digits: { ...n.digits, [kind]: Number(event.target.value) } });
@@ -226,38 +259,6 @@ export function NumbersSettings() {
         />
         Color gains and losses
       </label>
-      {/* The samples are exceptions to the 2-digit rule's check: they show what was typed. */}
-      <table className={styles.numbers} data-digits="">
-        <caption className={panel.label}>Preview</caption>
-        <thead>
-          <tr>
-            <th scope="col">Kind</th>
-            {SAMPLE_NAMES.map((s) => (
-              <th key={s} scope="col">
-                {s}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {PREVIEW.map(([name, kind, opts, gain]) => (
-            <tr key={name}>
-              <th scope="row">{name}</th>
-              {SAMPLES.map((value) => {
-                const text = format(value, kind, opts);
-                const dir = value > 0 ? 'up' : value < 0 ? 'down' : undefined;
-                return gain ? (
-                  <td key={value} data-dir={dir}>
-                    {inColor(text)}
-                  </td>
-                ) : (
-                  <td key={value}>{text}</td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </>
   );
 }

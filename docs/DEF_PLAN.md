@@ -61,7 +61,7 @@ once, with no Save.
 `app.db`. There is no backend settings document, and no export of preferences.
 
 ### Numbers
-*(Stale since UX4, ADR 0105: kept as the record of what UX4 replaced.)* Today `formatNumber.ts` is the one
+*(Done in DEF1, ADR 0120. Stale since UX4, ADR 0105: kept as the record of what UX4 replaced.)* Today `formatNumber.ts` is the one
 formatter, the other modules delegate to it, `toFixed` is left on 22 lines of chart geometry, three `'en-US'` remain
 (the formatter, `ChartEngine`, `timeZone`), and every rounding is `halfExpand`. Before UX4 there was no single
 formatter:

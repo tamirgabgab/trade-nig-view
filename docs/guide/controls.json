@@ -966,7 +966,25 @@
     "App toolbar › More › Download PNG": "guide-chart#the-top-toolbar",
     "App toolbar › More › Rename…": "guide-chart#the-top-toolbar",
     "App toolbar › More › Make a copy…": "guide-chart#the-top-toolbar",
-    "App toolbar › More › Open layout…": "guide-chart#the-top-toolbar"
+    "App toolbar › More › Open layout…": "guide-chart#the-top-toolbar",
+    "Settings › Settings sections › Numbers": "guide-settings#search-reset-export-and-import",
+    "Settings › Numbers › Reset section": "guide-settings#search-reset-export-and-import",
+    "Settings › Numbers › Percent": "guide-settings#numbers",
+    "Settings › Numbers › Money": "guide-settings#numbers",
+    "Settings › Numbers › Ratio": "guide-settings#numbers",
+    "Settings › Numbers › Number": "guide-settings#numbers",
+    "Settings › Numbers › Basis points": "guide-settings#numbers",
+    "Settings › Numbers › Quantity": "guide-settings#numbers",
+    "Settings › Numbers › Statistic": "guide-settings#numbers",
+    "Settings › Numbers › ₪/$ rate": "guide-settings#numbers",
+    "Settings › Numbers › Prices": "guide-settings#numbers",
+    "Settings › Numbers › Rounding": "guide-settings#numbers",
+    "Settings › Numbers › Thousands separator": "guide-settings#numbers",
+    "Settings › Numbers › Negative numbers": "guide-settings#numbers",
+    "Settings › Numbers › Large numbers": "guide-settings#numbers",
+    "Settings › Numbers › Zero": "guide-settings#numbers",
+    "Settings › Numbers › Plus sign on gains (+1.23%)": "guide-settings#numbers",
+    "Settings › Numbers › Color gains and losses": "guide-settings#numbers"
   },
   "manual": {
     "Planner › Compare › Cancel (while Simulate runs)": "guide-planner#compare",
@@ -1105,6 +1123,7 @@
     "Settings › My defaults › Risk tab › Side": "guide-settings#my-defaults",
     "Settings › My defaults › Risk tab › Confidence": "guide-settings#my-defaults",
     "Settings › My defaults › Risk tab › Delete my default: Risk tab": "guide-settings#my-defaults",
-    "Settings › (the open section) › (a search match: name · section)": "guide-settings#search-reset-export-and-import"
+    "Settings › (the open section) › (a search match: name · section)": "guide-settings#search-reset-export-and-import",
+    "Settings › Numbers › Price digits (when Prices is Fixed)": "guide-settings#numbers"
   }
 }

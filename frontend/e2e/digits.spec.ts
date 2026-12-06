@@ -6,7 +6,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 
-import { freshStart, openDetails } from './fixtures.ts';
+import { freshStart, openDetails, reload } from './fixtures.ts';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -72,4 +72,57 @@ test('the Planner and the Agents show at most 2 decimals', async ({ page }) => {
     await agents.getByRole('tab', { name: tab }).click();
     await expect.poll(() => overlong(page), { message: tab }).toEqual([]);
   }
+});
+
+/** Settings › Numbers (DEF1): open it on the gear. */
+async function numbers(page: Page) {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  await dialog.getByRole('tab', { name: 'Numbers' }).click();
+  return dialog;
+}
+
+test('Settings › Numbers: the preview and the app change at once, and app.db keeps it', async ({
+  page,
+}) => {
+  const dialog = await numbers(page);
+  const row = dialog.getByRole('row', { name: /^Number / });
+  await expect(row).toContainText('−2.35');
+  await dialog.getByRole('combobox', { name: 'Negative numbers' }).selectOption('parens');
+  await expect(row).toContainText('(2.35)');
+  await dialog.getByRole('combobox', { name: 'Prices' }).selectOption('fixed');
+  await dialog.getByRole('combobox', { name: 'Price digits' }).selectOption('4');
+  await page.keyboard.press('Escape');
+  // The chart's legend writes its prices with 4 digits now, without a reload.
+  await expect(page.getByLabel('Price legend')).toContainText(/\d\.\d{4}(?!\d)/);
+  await expect
+    .poll(async () => {
+      const doc = (await (await page.request.get('/api/settings')).json()) as {
+        settings: { numbers: { negative: string; price_digits: number } };
+      };
+      return [doc.settings.numbers.negative, doc.settings.numbers.price_digits];
+    })
+    .toEqual(['parens', 4]);
+  // A browser with nothing stored opens on the saved settings.
+  await page.evaluate(() => {
+    localStorage.clear();
+  });
+  await reload(page);
+  await expect(page.getByLabel('Price legend')).toContainText(/\d\.\d{4}(?!\d)/);
+  await expect((await numbers(page)).getByRole('row', { name: /^Number / })).toContainText(
+    '(2.35)',
+  );
+});
+
+test('the 2-digit rule holds whatever the number settings', async ({ page }) => {
+  const dialog = await numbers(page);
+  await dialog.getByRole('combobox', { name: 'Rounding' }).selectOption('trunc');
+  await dialog.getByRole('combobox', { name: 'Thousands separator' }).selectOption('space');
+  await dialog.getByRole('combobox', { name: 'Large numbers' }).selectOption('10K');
+  await dialog.getByRole('combobox', { name: 'Zero' }).selectOption('bare');
+  await dialog.getByRole('combobox', { name: 'Negative numbers' }).selectOption('red');
+  await page.keyboard.press('Escape');
+  await expect.poll(() => overlong(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Show statistics' }).click();
+  await expect.poll(() => overlong(page), { message: 'Statistics' }).toEqual([]);
 });

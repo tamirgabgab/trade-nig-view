@@ -82,7 +82,7 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
   (`Clock.tsx` + `clock.ts` breaks TypeScript/ESLint on Windows' case-insensitive file system).
 - **Numbers on screen (user's decision 2026-12-05, ADR 0105):** every displayed number goes through
   `format(value, kind)` only (`frontend/src/components/formatNumber.ts`; the backend's text through `app.display.fmt`),
-  with at most 2 decimals (the digits per kind in the module's one table, `DIGITS`, until DEF1 makes them a setting);
+  with at most 2 decimals (the digits per kind are Settings › Numbers, `NumberSettings`, DEF1, ADR 0120, capped at 2);
   display only: stored, sent and computed values, exports and golden tests keep full precision. Exactly 2 for every
   decimal kind (12.50, 1.90%, ₪12,345.00), none for counts; the minus "−"; `%` with no space; the currency before
   the number. Exceptions: a price (and the chart's axis, and a legend value on the price scale) shows its symbol's

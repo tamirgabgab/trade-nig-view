@@ -88,6 +88,9 @@ test('the chart', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings'));
+  // Settings › Numbers with its preview (DEF1).
+  await page.getByRole('tab', { name: 'Numbers' }).click();
+  await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-numbers'));
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: /^Chart grid: / }).click();

@@ -818,7 +818,9 @@ defaults, agents, Claude's models, the Planner. Display settings never move a nu
 new runs only and are recorded in each run.
 - [x] DEF0 — The frame: `AppSettings` in `app.db` with `/api/settings`, one store, sections, search, reset, export and
   import; today's four tabs moved in; My defaults and Save as my default on the Risk tab (ADR 0119)
-- [ ] DEF1 — Numbers: digits per kind and the rounding mode (`Intl` `roundingMode`), one `format(value, kind)`
+- [x] DEF1 — Numbers: digits per kind and the rounding mode (`Intl` `roundingMode`), one `format(value, kind)`;
+  separator, negative style, "+", compact, zero, prices by tick or fixed, coloured gains, a live preview; the
+  backend's text alike (ADR 0120)
 - [ ] DEF2 — Dates, time and currency: date format, 12/24 h, week start, currency sign and home currency
 - [ ] DEF3 — The interface: start-up view, toasts, sounds, notifications, confirmations, density, motion, P&L colours
 - [ ] DEF4 — Chart defaults for a new chart, and a default chart (its indicators, type, scale, interval)

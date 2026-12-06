@@ -37,10 +37,14 @@ user's machine.
   line in the guide.
 
 **Settings and my defaults**
-- One Settings dialog on the gear: its sections in a list (Appearance, Chart, My defaults, Storage, About), a search
+- One Settings dialog on the gear: its sections in a list (Appearance, Chart, Numbers, My defaults, Storage, About), a search
   over every setting, Reset section and Reset all with Undo, and Export/Import of a JSON file. The settings live in
   `app.db` (in the backup, kept through a cleared browser), with a copy in the browser so the theme never flashes;
   two windows keep each other's changes.
+- **Settings › Numbers** (ADR 0120): the digits of each kind (0 to 2, statistics and the ₪/$ rate up to 4), prices
+  by tick or fixed, five rounding modes, the thousands separator, negatives as −1.23, (1.23) or red only, "+" on
+  gains, compact large numbers, a bare zero, and gains and losses coloured or not, with a live preview. The screen
+  and the backend's notes follow at once; computed, saved and exported values keep their full precision.
 - **Save as my default** on a form (the Risk tab first) keeps its values as the ones it opens with; **Reset to app
   default** forgets them. Settings › My defaults lists, edits and deletes them. The app's own defaults never change.
 
