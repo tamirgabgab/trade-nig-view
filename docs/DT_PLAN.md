@@ -255,17 +255,17 @@ the area's tests, the guide and a demo line in `HANDOFF.md`.
     conformal ranges, the "why" card), the guide and its screenshots, a review against the rules, one combined demo.
 
 ## Questions still open (asked before DT1)
-5. **Sides:** long only, like the pack, or long and short, like the Trade plan?
+5. **Sides** (answered before DT1, below): long only, like the pack, or long and short, like the Trade plan?
 6. **Limits' units:** in dollars (the pack's $50 a trade, $150 a day), in % of the account, or both?
-7. **The verdict's thresholds:** the pack's 5 and 15 points from break-even, or a confidence interval on the hit rate
+7. **The verdict's thresholds** (answered before DT1, below): the pack's 5 and 15 points from break-even, or a confidence interval on the hit rate
    from the number of firings (a small n says "too few")?
 8. **Sampling:** keep the Trade plan deterministic (every window once), or add the pack's random replays with a seed?
 9. **New sources:** SEC EDGAR (8-K filings, earnings facts) and the House Clerk: yes, no, or later? DT9 and DT10 stay
    optional until answered.
 10. **Earnings dates:** from where (Alpaca's corporate actions, the news, a manual date per symbol)?
-11. **Where the tools live:** inside the Trade plan drawing and the Research tab, or a new Day-trade view (DT14) only?
+11. **Where the tools live** (answered for DT1, below): inside the Trade plan drawing and the Research tab, or a new Day-trade view (DT14) only?
 12. **The ticket's end:** to ChartLab's own paper account with a confirm, or no hand-off at all?
-13. **A bar that touches both levels:** the stop, like the pack (conservative), or the Trade plan's bridge?
+13. **A bar that touches both levels** (answered before DT1, below): the stop, like the pack (conservative), or the Trade plan's bridge?
 14. **The PDT guard:** the pack says FINRA removed the $25,000 pattern-day-trader minimum (Regulatory Notice 26-10,
     effective 2026-06-04, phased in until 2027-10-20). Keep an optional guard, off by default, after checking the
     notice, or leave it out?
@@ -275,3 +275,24 @@ the area's tests, the guide and a demo line in `HANDOFF.md`.
 18. **The skills' scope:** the eight of DT15a, or fewer (for example plan, scan and brief first)?
 19. **Kelly's fraction and the ladder's caps:** half Kelly by default, and which caps for thin, moderate and strong?
 20. **The journal's scope:** the user's own decisions only, the models' too, or both side by side?
+
+## Answers (before DT1)
+Asked on 2026-12-06, before DT1 was built (questions a to l of the user's brief, and three the code raised).
+
+| # | Question | Answer |
+|---|---|---|
+| a | Which setups | An ORB (the first closed bar beyond the opening range), a close crossing a typed level, and a strategy's entries (Python files and the Strategy tab's rule strategies; only its entries count, the exit is the drawing's stop, target and horizon). The five daily rules wait for DT6, which builds them as strategies (one implementation); DT1 then reads them as strategies |
+| — | The drawing's levels on a past firing | As multiples of the volatility, like the Trade plan's paths: the drawing's distances in units of today's per-bar volatility, applied at each firing in units of the volatility of its own bar |
+| — | The entry price | The next bar's open (the engine's `next_open`, ADR 0038): the firing is seen at its close and bought after it |
+| b (5) | Sides | Long and short, from the drawing as in the Trade plan (a short ORB breaks the range's low; a strategy's short side is its `short_entry`); a short's borrow is not charged, and the screen says so |
+| c (7) | The verdict | Both: the Wilson interval of the hit rate against the **net** break-even decides (significant above, below, or cannot tell; a small n gives a wide interval), and the pack's 5 and 15 points from break-even grade it (near, above, well above). The confidence is a setting, 95 % by default, from 80 % to 99.9999 % (the user's addition) |
+| d (13) | A bar that touches both levels | The stop in the verdict (conservative, as the pack); beside it the same numbers with the Trade plan's Brownian bridge splitting those bars, and how many there were |
+| e | Overlapping firings | A firing counts only once the previous one is closed (as a trader and the engine would; it keeps the firings independent for the Wilson interval) |
+| f | The exit when neither side is hit | At the close of the drawing's h-th bar on every interval; on intraday bars also at the session's close (an early close included), whichever comes first, and no firing in the last 15 minutes (the Day profile). A flat-by time of the user's own is DT2 |
+| g | The recent window | 60 days on intraday bars and a year on daily and longer bars, both settings |
+| h | Costs | The engine's own cost model (B3): commission (the backtest's default) and slippage, and the measured spread by time of day (A2b, `paid` by default) once the symbol's table is ready; the three are fields of the History tab. With no table (or on daily bars) the screen says the spread is not charged, never an invented number |
+| i | The split | G1's map: three regimes by the volatility's percentile above or below 50 (3 × 2); a cell needs 20 firings before it shows numbers, else n only (a setting) |
+| j (11) | Where | A History tab inside the Trade plan panel, beside the plan (the Research tab is cross-symbol) |
+| k | Multiple comparisons | A count kept in `app.db` per symbol, added to only by Run: each distinct configuration (setup, its params, side, levels, horizon, interval) once. The Wilson interval is widened by Šidák for the m configurations tried, and m is shown. B4's Deflated Sharpe and PBO work on Sharpes and on a matrix of configurations, so they do not apply to one setup's hit rate |
+| l | Settings | By kind: the analysis knobs (recent windows, the confidence, the 5 and 15 points, a cell's minimum, the 40 % "neither" line) in Settings › Day trading (section 18); the History form (the setup, its params, the costs) gets Save as my default and Reset to app default (`my_defaults`) |
+| — | The random bar | Every eligible bar (the same hours and side) through the same engine: the same exits, costs, tie rule and horizon; the lift is the difference of the mean net R, with its t-statistic |
