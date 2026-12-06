@@ -77,4 +77,21 @@ describe('Settings › Market data (DEF5)', () => {
     expect(offline).toBeDisabled();
     expect(screen.getByText(/is set in the environment/)).toBeVisible();
   });
+
+  it('reads the rate again from the source chosen, before it is saved', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      '/api/settings/status': (url) => {
+        const yahoo = url.searchParams.get('fx_source') === 'yahoo';
+        const usd_ils = yahoo
+          ? { day: '2026-12-05', rate: 3.7, source: 'yahoo' }
+          : SETTINGS_STATUS.usd_ils;
+        return Promise.resolve(Response.json({ ...SETTINGS_STATUS, usd_ils }));
+      },
+    });
+    renderWithQuery(<MarketDataSettings />);
+    await screen.findByText(/\(Bank of Israel\)/);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Dollar rate source' }), 'yahoo');
+    expect(await screen.findByText(/USD\/ILS 3\.700 .*\(Yahoo\)/)).toBeInTheDocument();
+  });
 });

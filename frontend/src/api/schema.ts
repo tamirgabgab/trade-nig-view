@@ -25479,7 +25479,10 @@ export interface operations {
     };
     settings_status_api_settings_status_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The rate's source (the screen's, before it is saved); null: Settings' */
+                fx_source?: ("boi" | "yahoo") | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -25493,6 +25496,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

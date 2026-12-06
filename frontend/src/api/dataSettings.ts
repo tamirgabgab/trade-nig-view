@@ -1,6 +1,7 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { PROVIDERS, type MarketData, type ProviderId } from '../store/dataSettings.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { apiGet, apiPost, isRecord, type Schemas } from './client.ts';
 
 /**
@@ -28,11 +29,15 @@ function parseCleared(body: unknown): Cleared {
   return body as Cleared;
 }
 
-export const useSettingsStatus = () =>
-  useQuery({
-    queryKey: STATUS_KEY,
-    queryFn: ({ signal }) => apiGet('/settings/status', parse, { signal }),
+/** Read with the screen's dollar source, so the rate's line follows it before it is saved. */
+export function useSettingsStatus() {
+  const fx = useSettingsStore((s) => s.marketData.fx_source);
+  return useQuery({
+    queryKey: [...STATUS_KEY, fx],
+    queryFn: ({ signal }) => apiGet(`/settings/status?fx_source=${fx}`, parse, { signal }),
+    placeholderData: keepPreviousData,
   });
+}
 
 /** Clear the bars cache, or put the last clear back; the status (sizes, Undo) is read again. */
 export function useBarsCache(): { clear: () => Promise<Cleared>; undo: () => Promise<Cleared> } {

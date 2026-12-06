@@ -22,7 +22,7 @@ export function PlannerSummary({
   const card = (value: number) => cardShekels(value, rate);
   const fees = summary.deposit_fees + summary.commissions + summary.account_fees;
   const label = end === undefined ? 'Net value' : `Net value on ${formatDay(end)}`;
-  const note = fxSourceNote(fxSource);
+  const note = fxSourceNote(fxSource, rate);
   const lead: PlannerCard =
     note === undefined ? [label, card(summary.net_value)] : [label, card(summary.net_value), note];
   const beside: PlannerCard[] = [

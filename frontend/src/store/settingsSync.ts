@@ -4,6 +4,7 @@ import { sanitizeCheck, sanitizeSizing } from '../components/sizingView.ts';
 import { ApiError } from '../api/client.ts';
 import { fetchSettings, saveSettings, type AppSettings } from '../api/settings.ts';
 import { chartDefaultsDoc, chartDefaultsOf } from './chartDefaults.ts';
+import { sanitizeMarketData, sanitizeStorage } from './dataSettings.ts';
 import { sanitizeMyDefaults, useMyDefaults, type MyDefaults } from './myDefaultsStore.ts';
 import { sanitizePersisted, useSettingsStore, type SettingsState } from './settingsStore.ts';
 import { sanitizePersisted as sanitizeTheme, useThemeStore, type Theme } from './themeStore.ts';
@@ -163,8 +164,8 @@ export function setDocument(doc: AppSettings): void {
       check: sanitizeCheck(doc.day_trading.check),
       scan: sanitizeScan(doc.day_trading.scan),
       alerts: sanitizeAlertKnobs(doc.day_trading.alerts),
-      marketData: doc.market_data,
-      storage: doc.storage,
+      marketData: sanitizeMarketData(doc.market_data),
+      storage: sanitizeStorage(doc.storage),
       news: sanitizeNewsKnobs(doc.day_trading.news),
     }),
   );

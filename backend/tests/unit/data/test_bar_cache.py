@@ -203,3 +203,19 @@ def test_clear_keeps_only_what_cannot_be_downloaded_again_and_undo_restores(
     assert len(cache.read("CCC", "5m")) == 3
     assert cache.coverage("BBB", "1h") is not None
     assert cache.undo_clear() == 0
+
+
+def test_a_clear_that_fails_halfway_leaves_every_bar_where_it_was(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """DEF5: the renames and creates are one transaction with the copies: nothing half done."""
+    cache = BarCache(tmp_path / "bars.db")
+    frame = bars(DAYS, [1.0, 2.0, 3.0])
+    cache.store("AAA", "1D", frame, covered_start_ts=date_to_ts(DAYS[0]),
+                covered_end_ts=date_to_ts(DAYS[-1]), fetched_at=1.0, source="yahoo")  # fmt: skip
+    monkeypatch.setattr(bar_cache, "_CLEAR", (*bar_cache._CLEAR, "SELECT * FROM no_such_table"))  # pyright: ignore[reportPrivateUsage]
+    with pytest.raises(sqlite3.OperationalError):
+        cache.clear({})
+    assert len(cache.read("AAA", "1D")) == 3
+    assert cache.coverage("AAA", "1D") is not None
+    assert not cache.can_undo()

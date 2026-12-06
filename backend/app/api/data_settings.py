@@ -12,7 +12,7 @@ import datetime as dt
 from pathlib import Path
 from typing import Annotated, Literal, cast
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 
 from app.api.deps import get_backups, get_bar_service, get_macro_service, get_universe
@@ -22,7 +22,7 @@ from app.data.universe import Universe
 from app.errors import ChartLabError
 from app.macro.service import MacroService
 from app.models.settings import ProviderId
-from app.planner.data import usd_ils
+from app.planner.data import FxSource, usd_ils
 from app.settings_live import LiveSettings
 from app.storage.backup import BackupService
 
@@ -98,11 +98,11 @@ def _size(path: Path) -> int:
 
 
 def _rate(
-    live: LiveSettings, service: BarService, macro: MacroService, universe: Universe
+    source: FxSource, service: BarService, macro: MacroService, universe: Universe
 ) -> RateOut | None:
-    """The dollar now, from Settings' source, with its day and where that day came from."""
+    """The dollar now, from ``source``, with its day and where that day came from."""
     try:
-        fx = usd_ils(service.cache_only(), macro, universe, live.get().market_data.fx_source)
+        fx = usd_ils(service.cache_only(), macro, universe, source)
     except ChartLabError:
         return None
     day = int(fx.days[-1])
@@ -122,6 +122,10 @@ def settings_status(
     backups: Annotated[BackupService, Depends(get_backups)],
     macro: Annotated[MacroService, Depends(get_macro_service)],
     universe: Annotated[Universe, Depends(get_universe)],
+    fx_source: Annotated[
+        Literal["boi", "yahoo"] | None,
+        Query(description="The rate's source (the screen's, before it is saved); null: Settings'"),
+    ] = None,
 ) -> StatusOut:
     """What Settings shows beside the fields; read-only, and never a key."""
     env = live.env
@@ -156,7 +160,7 @@ def settings_status(
             bars_db=_size(data / "bars.db"),
             backups=sum(b.size for b in status.found),
         ),
-        usd_ils=_rate(live, service, macro, universe),
+        usd_ils=_rate(fx_source or live.get().market_data.fx_source, service, macro, universe),
         can_undo_clear=service.can_undo_clear(),
     )
 

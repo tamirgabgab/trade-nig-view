@@ -159,6 +159,15 @@ describe('sanitizePersisted', () => {
     usePlannerStore.setState({ form: DEFAULT_FORM });
   });
 
+  it('an edit of the withdrawals alone takes the dollar source too (DEF5)', () => {
+    usePlannerStore.setState({ form: DEFAULT_FORM });
+    useSettingsStore.setState({ marketData: { ...MARKET_DATA_DEFAULTS, fx_source: 'yahoo' } });
+    usePlannerStore.getState().setWithdraw({});
+    useSettingsStore.setState({ marketData: MARKET_DATA_DEFAULTS });
+    expect(usePlannerStore.getState().form.fxSource).toBe('yahoo');
+    usePlannerStore.setState({ form: DEFAULT_FORM });
+  });
+
   it('moves a provident fund saved at the old default ceiling to the official one', () => {
     const at = (ceiling: number) => {
       const provident = { ...DEFAULT_FORM.vehicles.provident, ceiling };

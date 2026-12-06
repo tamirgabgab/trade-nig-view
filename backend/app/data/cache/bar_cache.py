@@ -235,6 +235,9 @@ class BarCache:
         does not grow); the last clear's side tables go first.
         """
         with self._connect() as conn:
+            # One transaction, DDL included (sqlite3 opens one only before DML): no reader sees
+            # the tables half renamed, and a crash leaves them as they were.
+            conn.execute("BEGIN IMMEDIATE")
             for drop in _DROP_CLEARED:
                 conn.execute(drop)
             conn.execute("CREATE TEMP TABLE kept (symbol TEXT, interval TEXT)")
@@ -257,6 +260,7 @@ class BarCache:
     def undo_clear(self) -> int:
         """Put the last clear's bars back (those fetched again meanwhile win); the bars back."""
         with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")  # the rows back and the side tables gone, at once
             if not self._cleared(conn):
                 return 0
             back = conn.execute("INSERT OR IGNORE INTO bars SELECT * FROM cleared_bars").rowcount

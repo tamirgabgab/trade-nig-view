@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { BacktestQuery } from './backtest.ts';
 import { apiPost, isRecord, type Schemas } from './client.ts';
 import type { Strategy } from './strategies.ts';
-import { withHistory } from './historyLimit.ts';
+import { historyKey, useHistoryBars, withHistory } from './historyLimit.ts';
 
 /**
  * The Evaluate section (P4 B4, ADR 0047): a sweep of one or two numbers, a walk-forward and the
@@ -51,7 +51,12 @@ export const useNumbers = (strategy: Strategy) =>
   });
 
 /** The cache key of a posted run (a Watchlist click drops it to run again: new bars). */
-export const postedKey = (path: string, query: object | null) => ['posted', path, query];
+export const postedKey = (path: string, query: object | null, history = false) => [
+  'posted',
+  path,
+  query,
+  ...(history ? historyKey() : []),
+];
 
 /**
  * One run of the Evaluate or Watchlist sections (null: not asked yet), once per query for the
@@ -67,8 +72,9 @@ export function usePosted<T>(
   history = false,
 ) {
   const client = useQueryClient();
+  useHistoryBars();
   return useQuery({
-    queryKey: postedKey(path, query),
+    queryKey: postedKey(path, query, history),
     enabled: query !== null,
     staleTime: Infinity,
     gcTime: Infinity,
@@ -88,9 +94,9 @@ const SWEEP = '/evaluate/sweep';
 const WALK = '/evaluate/walk-forward';
 const LUCK = '/evaluate/luck';
 /** The cache keys of the three evaluations (for `retryFailed`). */
-export const sweepKey = (query: SweepQuery) => postedKey(SWEEP, query);
-export const walkKey = (query: WalkQuery) => postedKey(WALK, query);
-export const luckKey = (query: BacktestQuery) => postedKey(LUCK, query);
+export const sweepKey = (query: SweepQuery) => postedKey(SWEEP, query, true);
+export const walkKey = (query: WalkQuery) => postedKey(WALK, query, true);
+export const luckKey = (query: BacktestQuery) => postedKey(LUCK, query, true);
 
 /** Seconds: every point on the run's bars. */
 export const useSweep = (query: SweepQuery | null) =>

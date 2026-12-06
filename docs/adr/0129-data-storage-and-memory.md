@@ -36,11 +36,12 @@ Yahoo's first day), the Equity tab and the paper accounts the Bank of Israel's. 
     opened), whatever Settings' source; Sectors keeps Yahoo's market rate (close-to-close returns).
 - **The history limit.** `storage.history_bars` (50,000–1,000,000, 250,000) is sent as `history_limit` by a new run
   from the screen (Strategy, Research, Ideas, Setup history, sweep, walk-forward, luck) only when it differs from
-  250,000, and each result records the number it used; saved models, leaderboard rows and accounts keep 250,000. The
+  250,000 (and then also in the query key, so a new limit runs again), and each result records the number it used; saved models, leaderboard rows and accounts keep 250,000. The
   chart's strategy signals keep the default (sending it there would have tied the routes to the settings store).
   Memory (`memory_gb`, 0.5–16, 2) applies at once. Both are validated by the API (422).
 - **Clear the bars cache** (`POST /api/bars-cache/clear`, `/undo`) moves what can be downloaded again (the bars and
-  their coverage, except Yahoo's intraday bars older than Yahoo serves) to a side table in `bars.db`; the toast's
+  their coverage, except Yahoo's intraday bars older than Yahoo serves) to a side table in `bars.db`, in one
+  transaction (`BEGIN IMMEDIATE`: the renames included); the toast's
   Undo puts them back; the next start drops the side table. Strategies, accounts, settings, order flow, spreads,
   auctions, news, halts and the Bank of Israel's series are untouched (a test). It asks first under Ask before.
 - **Backups:** the hour (or when a day old, today), daily, weekly and monthly kept, `bars.db`'s period and count, and
@@ -48,7 +49,8 @@ Yahoo's first day), the Equity tab and the paper accounts the Bank of Israel's. 
   beside the field; a refused folder never holds up the rest of a save).
 - **The home currency** (₪ by default, or $) and **the other currency in brackets** (off) apply to the totals' KPI
   cards only (the Market plan, Equity, the paper accounts), at the run's or account's last rate: display only. The
-  caller converts; the formatters look no rate up. `€`/`EUR`, `£`/`GBP` and `GBp` prices (`1,234.50p`) are in both
+  caller converts; the formatters look no rate up. Shortcut, stated: every card converts at the last day's rate
+  (the Market plan's lead card says which), not at each value's own day. `€`/`EUR`, `£`/`GBP` and `GBp` prices (`1,234.50p`) are in both
   formatters with the shared vectors.
 - **This browser:** the `chartlab.*` keys and their sizes, and "Forget local layout state" (panel widths, folds and
   the last Equity worlds result; with Undo and Ask before). Narrower than DEF_PLAN's row 16: drafts stay, since they

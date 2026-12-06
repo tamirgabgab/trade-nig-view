@@ -728,7 +728,11 @@ export const usePlannerStore = create<PlannerState>()(
         set((s) => ({ compare: { ...s.compare, ...changes } }));
       },
       setWithdraw: (changes) => {
-        set((s) => ({ withdraw: { ...s.withdraw, ...changes } }));
+        // Editing the plan's withdrawals is editing the plan: its dollar source is its own now.
+        set((s) => ({
+          withdraw: { ...s.withdraw, ...changes },
+          form: { ...s.form, fxSource: fxNow(s.form.fxSource) },
+        }));
       },
     }),
     {

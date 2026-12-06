@@ -2,7 +2,7 @@ import { hashKey, useQuery, type QueryClient, type QueryKey } from '@tanstack/re
 
 import { apiPost, fieldsOf, isRecord, type Schemas } from './client.ts';
 import { list, type Strategy } from './strategies.ts';
-import { withHistory } from './historyLimit.ts';
+import { historyKey, useHistoryBars, withHistory } from './historyLimit.ts';
 
 /** A strategy run on the chart's symbol (P4 B1, ADR 0037; the results panel of B2). */
 
@@ -186,7 +186,7 @@ export interface BacktestQuery {
   cursor?: string | number;
 }
 
-export const backtestKey = (query: BacktestQuery | null) => ['backtest', query];
+export const backtestKey = (query: BacktestQuery | null) => ['backtest', query, ...historyKey()];
 
 /**
  * Before a run is asked for again: a failed one runs again. A failed query with `staleTime:
@@ -213,6 +213,7 @@ export function earlierCut(previous: BacktestQuery | null, next: BacktestQuery):
 /** Runs once per distinct query (null: not asked yet); `keep`: during a replay, an earlier cut
  * shows while the next loads (`earlierCut`). */
 export function useBacktest(query: BacktestQuery | null, keep = false) {
+  useHistoryBars();
   return useQuery({
     queryKey: backtestKey(query),
     enabled: query !== null,

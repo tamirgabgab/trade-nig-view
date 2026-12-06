@@ -10,3 +10,13 @@ export function withHistory<T extends object>(body: T): T | (T & { history_limit
   const bars = useSettingsStore.getState().storage.history_bars;
   return bars === STORAGE_DEFAULTS.history_bars ? body : { ...body, history_limit: bars };
 }
+
+/** The query key's part of the limit: none at the default, so a saved run's key stays as it was;
+ *  another limit runs again rather than show a cached run of the old one. */
+export function historyKey(): number[] {
+  const bars = useSettingsStore.getState().storage.history_bars;
+  return bars === STORAGE_DEFAULTS.history_bars ? [] : [bars];
+}
+
+/** Subscribes a run's hook to the limit, so its key follows it. */
+export const useHistoryBars = (): number => useSettingsStore((s) => s.storage.history_bars);

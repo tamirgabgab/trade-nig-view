@@ -9331,6 +9331,30 @@
         "summary": "Settings Status",
         "description": "What Settings shows beside the fields; read-only, and never a key.",
         "operationId": "settings_status_api_settings_status_get",
+        "parameters": [
+          {
+            "name": "fx_source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "boi",
+                    "yahoo"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The rate's source (the screen's, before it is saved); null: Settings'",
+              "title": "Fx Source"
+            },
+            "description": "The rate's source (the screen's, before it is saved); null: Settings'"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -9338,6 +9362,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }

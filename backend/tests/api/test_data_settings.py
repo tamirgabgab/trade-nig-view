@@ -99,6 +99,9 @@ def test_the_status_gives_the_sizes_and_the_dollar_now(client: TestClient) -> No
     assert status["usd_ils"]["source"] == "boi"
     assert status["usd_ils"]["rate"] > 3
     assert status["can_undo_clear"] is False
+    # The screen's source before it is saved (no ILS=X fixture: still the Bank of Israel's).
+    assert client.get("/api/settings/status?fx_source=yahoo").json()["usd_ils"] == status["usd_ils"]
+    assert client.get("/api/settings/status?fx_source=ecb").status_code == 422
 
 
 def _app_tables(path: Path) -> dict[str, list[tuple[Any, ...]]]:
