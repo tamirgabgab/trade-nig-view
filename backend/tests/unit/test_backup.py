@@ -378,7 +378,7 @@ def test_summary_reads_a_path_with_a_hash_and_a_space(tmp_path: Path) -> None:
 
 
 def test_settings_policy_sets_the_hour_the_tiers_the_bars_and_the_folder(tmp_path: Path) -> None:
-    """DEF5 (ADR 0128): Settings > Storage, read before each pass."""
+    """DEF5 (ADR 0129): Settings > Storage, read before each pass."""
     data, second = tmp_path / "data", tmp_path / "usb"
     _db(data / "app.db")
     _db(data / "bars.db")

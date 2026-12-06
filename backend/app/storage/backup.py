@@ -15,7 +15,7 @@ kept, the order flow of past sessions).
   so a backend started ten times a day backs up once.
 - **Kept**: ``app.db``, the newest of each of the last 7 days, 4 weeks and 12 months that have one
   (``keep``); ``bars.db``, the newest 2. Pruned only after a new copy is checked.
-- **Settings > Storage** (DEF5, ADR 0128) sets the hour, the tiers, ``bars.db``'s period and kept
+- **Settings > Storage** (DEF5, ADR 0129) sets the hour, the tiers, ``bars.db``'s period and kept
   copies, and the second folder (``Policy``), read before each pass.
 - **A second copy** of each ``app.db`` backup goes to ``BACKUP_DIR`` (``.env``; a synced folder,
   e.g. OneDrive), kept the same way. Its failure is reported apart and does not fail the backup.

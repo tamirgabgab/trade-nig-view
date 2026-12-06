@@ -4,7 +4,7 @@ import { PROVIDERS, type MarketData, type ProviderId } from '../store/dataSettin
 import { apiGet, apiPost, isRecord, type Schemas } from './client.ts';
 
 /**
- * Settings › Market data and Storage's facts and actions (DEF5, ADR 0128): `/settings/status`
+ * Settings › Market data and Storage's facts and actions (DEF5, ADR 0129): `/settings/status`
  * (each provider's key set or not, never the key; a pending restart; `.env`'s values; the
  * files' sizes; the dollar now) and Clear the bars cache with its Undo.
  */

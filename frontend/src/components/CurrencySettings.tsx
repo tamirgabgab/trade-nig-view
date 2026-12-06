@@ -34,7 +34,7 @@ const PLACE_NAMES: Record<Currency['place'], string> = {
   after: 'After the number (1,234.00 ₪)',
 };
 
-/** Settings › Currency (DEF2, ADR 0121; DEF5, ADR 0128): how each currency is written and
+/** Settings › Currency (DEF2, ADR 0121; DEF5, ADR 0129): how each currency is written and
  *  where, and the home currency the plans' and accounts' shekel totals are shown in. */
 export function CurrencySettings() {
   const settings = useSettingsStore();

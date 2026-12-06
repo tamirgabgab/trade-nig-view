@@ -1,4 +1,4 @@
-"""One USD/ILS for the whole app (DEF5, ADR 0128): the Bank of Israel's official rate, Yahoo's
+"""One USD/ILS for the whole app (DEF5, ADR 0129): the Bank of Israel's official rate, Yahoo's
 market rate only where the official one is missing (``boi``); the Market plan's before DEF5
 (``yahoo``); the Bank of Israel's alone (``official``); and no copy of the series' names left."""
 

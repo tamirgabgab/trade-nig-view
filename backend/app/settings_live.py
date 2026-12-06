@@ -1,4 +1,4 @@
-"""The settings document as the backend uses it at once (DEF5, ADR 0128).
+"""The settings document as the backend uses it at once (DEF5, ADR 0129).
 
 Every reader asks :class:`LiveSettings` when it needs a value: the document is read again only
 when its revision changed (one indexed ``SELECT`` a call), so a value saved in Settings applies to

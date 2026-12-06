@@ -2778,6 +2778,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/news/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post News Seen
+         * @description Record that the News tab showed ``symbol``'s headlines up to ``time``: a later look keeps
+         *     the newest (New since you looked, DT8).
+         */
+        post: operations["post_news_seen_api_news_seen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/earnings/{symbol}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Earnings Date
+         * @description The user's date of ``symbol``'s next report (DT8).
+         */
+        get: operations["get_earnings_date_api_earnings__symbol__get"];
+        /**
+         * Put Earnings Date
+         * @description Enter (or replace) the date of ``symbol``'s next report.
+         */
+        put: operations["put_earnings_date_api_earnings__symbol__put"];
+        post?: never;
+        /**
+         * Delete Earnings Date
+         * @description Forget ``symbol``'s date (none is "unknown" again).
+         */
+        delete: operations["delete_earnings_date_api_earnings__symbol__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/earnings/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Earnings Check
+         * @description Whether the planned trade holds the symbol's next report (``app.data.earnings``).
+         */
+        post: operations["post_earnings_check_api_earnings_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/practice/run": {
         parameters: {
             query?: never;
@@ -5494,6 +5563,7 @@ export interface components {
             check?: components["schemas"]["CheckSettings"];
             scan?: components["schemas"]["ScanSettings"];
             alerts?: components["schemas"]["AlertSettings"];
+            news?: components["schemas"]["NewsSettings"];
         };
         /** DecisionsOut */
         DecisionsOut: {
@@ -6096,6 +6166,70 @@ export interface components {
              * @default 2
              */
             lag_months: number;
+        };
+        /** EarningsCheckIn */
+        EarningsCheckIn: {
+            interval: components["schemas"]["Interval"];
+            /**
+             * Entry Time
+             * @description The entry's bar (UTC epoch s of its open)
+             */
+            entry_time: number;
+            /**
+             * Bars
+             * @description The holding time in bars (the box's width)
+             */
+            bars: number;
+            /**
+             * Flat By
+             * @description DT2's flat-by when Same time of day is on ('close' or 'HH:MM'), else null
+             */
+            flat_by?: string | null;
+            /** Symbol */
+            symbol: string;
+        };
+        /** EarningsCheckOut */
+        EarningsCheckOut: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "inside" | "outside" | "unknown" | "none";
+            /**
+             * Text
+             * @description What it means, in one line
+             */
+            text: string;
+            /**
+             * End
+             * @description When the trade ends (UTC s); null: not modelled
+             */
+            end: number | null;
+            report: components["schemas"]["EarningsDate"] | null;
+        };
+        /**
+         * EarningsDate
+         * @description The user's date of a symbol's next report.
+         */
+        EarningsDate: {
+            /**
+             * Date
+             * @description The report's day (exchange's)
+             */
+            date: string;
+            /**
+             * When
+             * @default unknown
+             * @enum {string}
+             */
+            when: "before_open" | "after_close" | "unknown";
+        };
+        /** EarningsOut */
+        EarningsOut: {
+            /** Symbol */
+            symbol: string;
+            /** @description Null: no date entered */
+            report: components["schemas"]["EarningsDate"] | null;
         };
         /**
          * EdgeIn
@@ -10056,7 +10190,7 @@ export interface components {
         };
         /**
          * MarketData
-         * @description Where the bars come from and how fresh they are kept (DEF5, ADR 0128). ``None``: the
+         * @description Where the bars come from and how fresh they are kept (DEF5, ADR 0129). ``None``: the
          *     value of ``.env`` (as before DEF5). The providers and Offline apply after a restart.
          */
         MarketData: {
@@ -10642,6 +10776,16 @@ export interface components {
             source: string;
             /** Url */
             url: string;
+            /**
+             * Tags
+             * @description Its tags by keyword (DT8)
+             */
+            tags?: ("earnings" | "analyst" | "legal" | "deal" | "capital" | "people" | "risk" | "halt" | "regulatory" | "macro")[];
+            /**
+             * Day
+             * @description The NYSE trading day it belongs to: the next session after a close (DT8)
+             */
+            day?: string | null;
         };
         /** NewsMark */
         NewsMark: {
@@ -10649,6 +10793,27 @@ export interface components {
             time: string | number;
             /** Count */
             count: number;
+        };
+        /** NewsMoveOut */
+        NewsMoveOut: {
+            /** Day */
+            day: string;
+            /**
+             * Move
+             * @description % from yesterday's close, unadjusted
+             */
+            move: number | null;
+            /**
+             * State
+             * @description closed: its own close; live: the fresh price; not_open; no_price
+             * @enum {string}
+             */
+            state: "closed" | "live" | "not_open" | "no_price";
+            /**
+             * Age S
+             * @description The live price's age in seconds
+             */
+            age_s: number | null;
         };
         /** NewsResponse */
         NewsResponse: {
@@ -10675,6 +10840,16 @@ export interface components {
              * @description Every unusual bar, for the chart's marks
              */
             unusual: components["schemas"]["NewsMark"][];
+            /**
+             * Moves
+             * @description The move of each headline's day (DT8)
+             */
+            moves?: components["schemas"]["NewsMoveOut"][];
+            /**
+             * Seen
+             * @description The newest headline the News tab showed (UTC s; DT8)
+             */
+            seen?: number | null;
         };
         /** NewsRow */
         NewsRow: {
@@ -10691,6 +10866,44 @@ export interface components {
             ratio: number | null;
             /** Unusual */
             unusual: boolean;
+        };
+        /** NewsSeenIn */
+        NewsSeenIn: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Time
+             * @description The newest headline shown (UTC s)
+             */
+            time: number;
+        };
+        /** NewsSeenOut */
+        NewsSeenOut: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Time
+             * @description The newest headline shown so far (UTC s)
+             */
+            time: number;
+        };
+        /**
+         * NewsSettings
+         * @description News before the trade (DT8, ADR 0128): what the News tab marks and shows.
+         */
+        NewsSettings: {
+            /**
+             * Moving Pct
+             * @default 3
+             */
+            moving_pct: number;
+            /** Tags */
+            tags?: ("earnings" | "analyst" | "legal" | "deal" | "capital" | "people" | "risk" | "halt" | "regulatory" | "macro")[];
+            /**
+             * Days Back
+             * @default 7
+             */
+            days_back: number;
         };
         /** NewsStudyResponse */
         NewsStudyResponse: {
@@ -12588,7 +12801,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "stop_side" | "size" | "max_loss" | "reward_risk" | "day_risk" | "trades" | "window" | "closed" | "duplicate" | "exit" | "price_age" | "no_price" | "kelly" | "ladder" | "correlated" | "window_unchecked";
+            code: "stop_side" | "size" | "max_loss" | "reward_risk" | "day_risk" | "trades" | "window" | "closed" | "duplicate" | "exit" | "price_age" | "no_price" | "kelly" | "ladder" | "correlated" | "window_unchecked" | "earnings";
             /** Block */
             block: boolean;
             /** Text */
@@ -15355,6 +15568,8 @@ export interface components {
             model: boolean;
             sizing?: components["schemas"]["SizingSettings"];
             check?: components["schemas"]["CheckSettings"];
+            /** @description The drawing's span, for the earnings warning (DT8); null: none */
+            trade?: components["schemas"]["TradeSpan"] | null;
         };
         /** SizeResponse */
         SizeResponse: {
@@ -16021,7 +16236,7 @@ export interface components {
         };
         /**
          * Storage
-         * @description Backups and limits (DEF5, ADR 0128); at once.
+         * @description Backups and limits (DEF5, ADR 0129); at once.
          */
         Storage: {
             /** Backup Hour */
@@ -17467,6 +17682,28 @@ export interface components {
             actual_r: number | null;
             /** @description The session clock's window and flat-by (null when off) */
             clock?: components["schemas"]["SessionClock"] | null;
+        };
+        /**
+         * TradeSpan
+         * @description A planned trade's span: the Trade plan drawing's entry and its holding time.
+         */
+        TradeSpan: {
+            interval: components["schemas"]["Interval"];
+            /**
+             * Entry Time
+             * @description The entry's bar (UTC epoch s of its open)
+             */
+            entry_time: number;
+            /**
+             * Bars
+             * @description The holding time in bars (the box's width)
+             */
+            bars: number;
+            /**
+             * Flat By
+             * @description DT2's flat-by when Same time of day is on ('close' or 'HH:MM'), else null
+             */
+            flat_by?: string | null;
         };
         /**
          * TradeStats
@@ -24199,6 +24436,167 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NewsStudyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_news_seen_api_news_seen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewsSeenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewsSeenOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_earnings_date_api_earnings__symbol__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EarningsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_earnings_date_api_earnings__symbol__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EarningsDate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EarningsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_earnings_date_api_earnings__symbol__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_earnings_check_api_earnings_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EarningsCheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EarningsCheckOut"];
                 };
             };
             /** @description Validation Error */

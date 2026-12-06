@@ -1,4 +1,4 @@
-"""Settings > Market data and Storage's read-only facts and actions (DEF5, ADR 0128).
+"""Settings > Market data and Storage's read-only facts and actions (DEF5, ADR 0129).
 
 ``GET /api/settings/status``: each provider and whether its key is set (never the key), the chain
 that runs now and the one the app started with, the values ``.env`` gives where the document has

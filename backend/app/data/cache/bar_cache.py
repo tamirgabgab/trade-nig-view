@@ -11,7 +11,7 @@ Tables::
 the provider returned no bars for part of it (weekends, before an IPO), so we never re-request it.
 The cache is disposable: deleting the file is always safe.
 
-Settings > Storage's *Clear the bars cache* (DEF5, ADR 0128) renames the tables to
+Settings > Storage's *Clear the bars cache* (DEF5, ADR 0129) renames the tables to
 ``cleared_bars`` and ``cleared_coverage`` and brings back only what cannot be downloaded again, so
 it can be undone until the next clear or the app's next start (``drop_cleared``). A series of
 Yahoo's intraday bars older than Yahoo still serves (``keep``) stays: nothing could bring it back.

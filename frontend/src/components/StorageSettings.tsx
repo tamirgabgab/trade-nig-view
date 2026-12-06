@@ -30,7 +30,7 @@ const EVERY_NAMES: Record<Storage['bars_every'], string> = {
 };
 
 /**
- * Settings › Storage (DEF5, ADR 0128), under the backups: what the files take, Clear the bars
+ * Settings › Storage (DEF5, ADR 0129), under the backups: what the files take, Clear the bars
  * cache (with Undo), when backups are made and how many kept, the second folder, the limits of a
  * request, and what this browser keeps. Every field applies at once.
  */

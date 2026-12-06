@@ -1,4 +1,4 @@
-"""Settings > Market data and Storage (DEF5, ADR 0128): the read-only status (a key's state, never
+"""Settings > Market data and Storage (DEF5, ADR 0129): the read-only status (a key's state, never
 the key), Clear the bars cache and its undo, the second backup folder's checks, and the limits a
 request reads from the document at once."""
 

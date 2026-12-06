@@ -2,7 +2,7 @@ import { isRecord, type Schemas } from '../api/client.ts';
 import { oneOf } from '../components/formatNumber.ts';
 
 /**
- * Settings › Market data and Storage (DEF5, ADR 0128), in the settings document's own names. A
+ * Settings › Market data and Storage (DEF5, ADR 0129), in the settings document's own names. A
  * null field is `.env`'s value (shown beside it); every default is the app's behaviour before
  * DEF5. The sanitizers keep exactly what the backend accepts (`app.models.settings`), so a save
  * is never refused for a value of these sections (the second backup folder is checked on its

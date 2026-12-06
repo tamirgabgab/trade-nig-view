@@ -300,7 +300,7 @@ class Currency(BaseModel):
     dollar: Literal["$", "USD"] = "$"
     #: Before the number (₪1,234.00) or after it with a space (1,234.00 ₪).
     place: Literal["before", "after"] = "before"
-    #: DEF5 (ADR 0128): the euro's and the pound's sign (a price in GBp is written in pence).
+    #: DEF5 (ADR 0129): the euro's and the pound's sign (a price in GBp is written in pence).
     euro: Literal["\u20ac", "EUR"] = "\u20ac"
     pound: Literal["\u00a3", "GBP"] = "\u00a3"
     #: The currency of the totals kept in shekels (accounts, the Planner's results): shown in
@@ -339,7 +339,7 @@ class BackfillFrom(BaseModel):
 
 
 class MarketData(BaseModel):
-    """Where the bars come from and how fresh they are kept (DEF5, ADR 0128). ``None``: the
+    """Where the bars come from and how fresh they are kept (DEF5, ADR 0129). ``None``: the
     value of ``.env`` (as before DEF5). The providers and Offline apply after a restart."""
 
     model_config = ConfigDict(extra="forbid")
@@ -370,7 +370,7 @@ class MarketData(BaseModel):
 
 
 class Storage(BaseModel):
-    """Backups and limits (DEF5, ADR 0128); at once."""
+    """Backups and limits (DEF5, ADR 0129); at once."""
 
     model_config = ConfigDict(extra="forbid")
 

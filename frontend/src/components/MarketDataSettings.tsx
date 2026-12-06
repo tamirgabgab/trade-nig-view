@@ -27,7 +27,7 @@ const FX_NAMES: Record<MarketData['fx_source'], string> = {
 const SOURCE_NAMES = { boi: 'Bank of Israel', yahoo: 'Yahoo' } as const;
 
 /**
- * Settings › Market data (DEF5, ADR 0128): where the bars come from and how fresh they are
+ * Settings › Market data (DEF5, ADR 0129): where the bars come from and how fresh they are
  * kept. Each provider's key is shown as set or not (never the key); one without a key stays off.
  * The providers and Offline apply after a restart, every other field at once.
  */

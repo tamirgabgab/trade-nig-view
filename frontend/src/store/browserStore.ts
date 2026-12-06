@@ -2,7 +2,7 @@ import { useFoldStore } from './foldStore.ts';
 import { usePanelWidthStore } from './panelWidthStore.ts';
 
 /**
- * Settings › Storage › The browser's store (DEF5, ADR 0128): what ChartLab keeps in this
+ * Settings › Storage › The browser's store (DEF5, ADR 0129): what ChartLab keeps in this
  * browser's localStorage, and Forget local layout state, which forgets only the working state of
  * the screen (panel widths, folds, the last Equity worlds result): never the settings, the
  * layouts or `app.db`.

@@ -38,7 +38,7 @@ router = APIRouter(tags=["strategies"])
 #: 19,700 a year, so to mid-2028; then the newest 250,000); the cap bounds a leaderboard's memory
 #: (V1a-1, ADR 0053).
 HISTORY_LIMIT = HISTORY_BARS
-#: A run's own limit, Settings > Storage's (DEF5, ADR 0128); null: 250,000, a run saved before.
+#: A run's own limit, Settings > Storage's (DEF5, ADR 0129); null: 250,000, a run saved before.
 HistoryLimit = Annotated[
     int | None,
     Field(

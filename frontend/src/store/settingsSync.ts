@@ -354,7 +354,7 @@ export function importSettings(file: unknown): Promise<void> {
 }
 
 /**
- * Settings › Storage's second backup folder (DEF5, ADR 0128): the backend checks it against the
+ * Settings › Storage's second backup folder (DEF5, ADR 0129): the backend checks it against the
  * disk, so it is saved at once and alone, on top of the server's document. A refused folder (the
  * 422 says why) never reaches the stores, so it cannot hold up the other settings' saves.
  */

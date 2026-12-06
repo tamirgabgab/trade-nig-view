@@ -132,7 +132,7 @@ export function setNumberSettings(next: NumberSettings): void {
   cache.clear();
 }
 
-/** Settings › Currency (DEF2, ADR 0121; DEF5, ADR 0128): how each currency is written, where,
+/** Settings › Currency (DEF2, ADR 0121; DEF5, ADR 0129): how each currency is written, where,
  *  and the currency of the totals kept in shekels. */
 export const SHEKELS = ['₪', 'ILS', 'NIS'] as const;
 export const DOLLARS = ['$', 'USD'] as const;

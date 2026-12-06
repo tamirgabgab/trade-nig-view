@@ -96,7 +96,7 @@ def test_dollar_assets_use_the_bank_of_israel_rate_when_yahoo_has_none(client: T
 def test_a_plan_records_its_dollar_source_and_a_saved_one_keeps_its_numbers(
     client: TestClient,
 ) -> None:
-    """DEF5 (ADR 0128): a plan saved before it has no ``fx_source`` and keeps Yahoo's rule; a new
+    """DEF5 (ADR 0129): a plan saved before it has no ``fx_source`` and keeps Yahoo's rule; a new
     one asks for the Bank of Israel's. Without ``ILS=X`` both read the official rate alone."""
     saved = run(client, use_fx=True)
     new = run(client, use_fx=True, fx_source="boi")

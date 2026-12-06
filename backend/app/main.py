@@ -405,7 +405,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
 
     app_db = settings.chartlab_data_dir / "app.db"
     # DEF0's one settings document; DEF5: read by revision whenever a value is needed (live),
-    # and the start-up values (providers, Offline) taken from it once, here (ADR 0128).
+    # and the start-up values (providers, Offline) taken from it once, here (ADR 0129).
     app.state.settings_store = settings_store(app_db, settings_api.SettingsNotFoundError)
     app.state.live = live_settings = LiveSettings(app.state.settings_store, settings)
     settings = settings.model_copy(

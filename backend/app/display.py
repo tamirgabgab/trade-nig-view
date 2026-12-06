@@ -18,7 +18,7 @@ vectors (``frontend/src/components/formatVectors.json``).
 - ``volume`` is compact (45.23M); money, numbers, quantities and counts too from the set size.
 - The euro and the pound as Settings > Currency writes them; ``GBp`` (a London price) in pence,
   "1,234.50p". A shekel total with its day's ``rate`` (the caller's: no rate is looked up) is
-  written in the home currency, and with ``brackets`` the other one after it (DEF5, ADR 0128).
+  written in the home currency, and with ``brackets`` the other one after it (DEF5, ADR 0129).
 """
 
 from __future__ import annotations

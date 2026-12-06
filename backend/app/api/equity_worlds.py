@@ -145,7 +145,7 @@ class EquityWorldsResponse(BaseModel):
     seconds: float
     warnings: list[str]
     verified: bool
-    #: Where the dollar came from (DEF5, ADR 0128); null: no dollar.
+    #: Where the dollar came from (DEF5, ADR 0129); null: no dollar.
     fx_source: Literal["boi", "yahoo", "official"] | None = None
 
 

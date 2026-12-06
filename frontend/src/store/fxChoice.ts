@@ -2,7 +2,7 @@ import type { MarketData } from './dataSettings.ts';
 import { useSettingsStore } from './settingsStore.ts';
 
 /**
- * A plan's dollar-rate source (DEF5, ADR 0128): 'settings' while the plan was never edited (it
+ * A plan's dollar-rate source (DEF5, ADR 0129): 'settings' while the plan was never edited (it
  * follows Settings › Market data), the source it took on its first edit after that, or null for
  * a plan saved before DEF5 (the backend's old source for its screen, so its numbers stay).
  */

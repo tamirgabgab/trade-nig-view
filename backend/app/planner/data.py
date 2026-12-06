@@ -6,7 +6,7 @@ CPI, and fills from intraday bars when a deposit has a time of day.
   shekels, Jerusalem time, the exchange's hours. Yahoo quotes Tel Aviv shares in agorot; they
   are read in shekels (``app.data.providers.yahoo.in_agorot``), and the unit cancels between
   buying and selling anyway.
-* **USD/ILS** (:func:`usd_ils`, the app's one source of the dollar rate, DEF5, ADR 0128): the
+* **USD/ILS** (:func:`usd_ils`, the app's one source of the dollar rate, DEF5, ADR 0129): the
   Bank of Israel's official rate, with Yahoo's market rate (``ILS=X``, daily closes) only on the
   days after its last one (today, before it is published) or all along when it cannot be read
   (``boi``, the default); Yahoo's with the Bank of Israel's before Yahoo's first day (``yahoo``,

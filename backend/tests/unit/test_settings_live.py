@@ -1,4 +1,4 @@
-"""The settings the backend reads live (DEF5, ADR 0128): a field left empty is ``.env``'s, a change
+"""The settings the backend reads live (DEF5, ADR 0129): a field left empty is ``.env``'s, a change
 applies at the next read without a restart, ``OFFLINE=1`` wins, and a broken document falls back
 to the defaults."""
 
