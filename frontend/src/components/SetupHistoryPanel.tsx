@@ -86,6 +86,12 @@ export function SetupHistoryPanel() {
     setForm(mine ?? SETUP_DEFAULTS);
   }
   const [level, setLevel] = useState<number | null>(null);
+  const [levelOf, setLevelOf] = useState(symbol);
+  if (levelOf !== symbol) {
+    // A level is a price on one symbol: another symbol starts again from its drawing's entry.
+    setLevelOf(symbol);
+    setLevel(null);
+  }
   const [strategy, setStrategy] = useState('');
   const run = useMutation({ mutationFn: runSetupHistory });
 

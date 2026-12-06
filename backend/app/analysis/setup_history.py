@@ -223,8 +223,9 @@ def play(
     costs: Costs,
 ) -> Played:
     """Play the firings at ``bars`` (eligible ones) to their exits; vectorised, in chunks."""
+    last = session_last(frame)
     parts = [
-        _play(frame, sigma, chunk, target_sigmas, stop_sigmas, h, side, costs)
+        _play(frame, sigma, chunk, target_sigmas, stop_sigmas, h, side, costs, last)
         for chunk in np.array_split(bars, max(1, len(bars) * h // CHUNK_CELLS + 1))
     ]
     return Played(*(np.concatenate([getattr(p, f) for p in parts]) for f in Played.__slots__))
@@ -239,6 +240,7 @@ def _play(
     h: int,
     side: Side,
     costs: Costs,
+    last: Ints,
 ) -> Played:
     n, rows = len(frame), len(f)
     sign = 1 if side == "long" else -1
@@ -246,7 +248,6 @@ def _play(
     entry = frame.open[e]
     up = target_sigmas * sigma[f]
     down = -stop_sigmas * sigma[f]
-    last = session_last(frame)
     intraday = frame.session is not None
     end = np.minimum(f + h, last[e]) if intraday else f + h
     complete = (f + h <= n - 1) | (intraday & (last[e] < n - 1))

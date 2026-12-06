@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
@@ -109,4 +109,18 @@ it('saves the setup and costs as my default, and follows a reset', async () => {
   // The app's default is the opening range, which daily bars stand in for with the level.
   expect(screen.getByLabelText('Setup')).toHaveValue('level');
   expect(screen.getByRole('option', { name: /Opening-range breakout/ })).toBeDisabled();
+});
+
+it('starts the level again from the entry on another symbol', async () => {
+  renderWithQuery(<SetupHistoryPanel />);
+  fireEvent.change(screen.getByLabelText('Setup'), { target: { value: 'level' } });
+  const level = screen.getByLabelText('Level');
+  fireEvent.change(level, { target: { value: '90' } });
+  fireEvent.blur(level);
+  act(() => {
+    useChartStore.setState({ symbol: 'SPY' });
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+  await screen.findByRole('region', { name: 'Headline' });
+  expect(posted[0]).toMatchObject({ symbol: 'SPY', setup: { kind: 'level', level: 100 } });
 });

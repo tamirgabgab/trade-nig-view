@@ -133,6 +133,8 @@ stands out is a question for more data, not an answer.
   behaves, not as a second test.
 - **One bar, one price.** Fills at the next open assume you could trade it; a thin open or a halt says otherwise.
 - **A short's borrow** is not charged.
+- **A strategy's reach:** it is computed on its newest 250,000 bars (about two and a half years of 1-minute
+  bars), so on a longer history its firings start later than the random bars they are compared to.
 - **Parameters:** a strategy runs with its defaults; searching its parameters here would be trying many
   configurations without counting them.
 

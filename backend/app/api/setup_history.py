@@ -195,7 +195,10 @@ def count_trial(store: DocumentStore, symbol: str, config: dict[str, Any]) -> in
     while True:  # another request saved meanwhile: read again
         found = store.get(name)
         revision, document = (0, {}) if found is None else found[:2]
-        configs = {**cast("dict[str, Any]", document.get("configs") or {}), key: 1}
+        tried = cast("dict[str, Any]", document.get("configs") or {})
+        if key in tried:
+            return len(tried)
+        configs = {**tried, key: 1}
         try:
             store.put(name, revision, {"schema_version": SCHEMA_VERSION, "configs": configs})
         except RevisionConflictError:
@@ -255,6 +258,8 @@ def _bars(
     own, source = source_of(body.symbol, PROFILES[strategy.profile], body.interval, until, service)
     signals = signals_of(strategy, source, files)
     entries = signals.long_entry if body.target > body.entry else signals.short_entry
+    # shortcut: the strategy sees its newest HISTORY_LIMIT bars only (about 2.5 years of 1m), so
+    # older bars are in the baseline but cannot fire; mark them by time if it matters.
     return frame, result.symbol, np.isin(frame.time, own.frame.time[entries])
 
 
