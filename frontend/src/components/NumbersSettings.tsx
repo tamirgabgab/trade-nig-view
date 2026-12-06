@@ -6,6 +6,7 @@ import {
   GROUPINGS,
   inColor,
   NEGATIVES,
+  PRICE_MODES,
   ROUNDINGS,
   WIDE_KINDS,
   ZEROS,
@@ -183,7 +184,7 @@ export function NumbersSettings() {
         'numbers-price',
         'Prices',
         n.price,
-        ['tick', 'fixed'] as const,
+        PRICE_MODES,
         { tick: 'By the symbol’s tick', fixed: 'Fixed digits for every price' },
         (price) => {
           set({ price });

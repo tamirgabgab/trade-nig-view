@@ -24,6 +24,7 @@ type Prefs = Omit<SettingsState, 'set'>;
 
 /** The document of these values (the stores' fields in the API's names). */
 export function documentOf(s: Prefs, theme: Theme, mine: MyDefaults): AppSettings {
+  const { priceDigits, colorGains, ...numbers } = s.numbers;
   return {
     appearance: {
       theme,
@@ -44,18 +45,7 @@ export function documentOf(s: Prefs, theme: Theme, mine: MyDefaults): AppSetting
       volume: s.volume,
       quiet_volume: s.quietVolume,
     },
-    numbers: {
-      digits: s.numbers.digits,
-      price: s.numbers.price,
-      price_digits: s.numbers.priceDigits,
-      rounding: s.numbers.rounding,
-      grouping: s.numbers.grouping,
-      negative: s.numbers.negative,
-      plus: s.numbers.plus,
-      compact: s.numbers.compact,
-      zero: s.numbers.zero,
-      color_gains: s.numbers.colorGains,
-    },
+    numbers: { ...numbers, price_digits: priceDigits, color_gains: colorGains },
     my_defaults: { risk: mine.risk },
   };
 }
