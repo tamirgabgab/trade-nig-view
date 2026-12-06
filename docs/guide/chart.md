@@ -151,8 +151,9 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
 ![Four charts, with the crosshair and the time range in sync](img/several-charts.png)
 
 - **Chart grid** menu (at the bar's right end, after the API dot): **One chart**, **Two charts side by side**, **Two charts stacked**, **Four charts**. A chart
-  shown for the first time copies the active chart's symbol, interval and type, without its indicators; a chart a
-  smaller grid hides keeps its state.
+  shown for the first time takes the active chart's symbol and the rest from the default chart (Settings ›
+  Chart; without one, the active chart's interval and type, without its indicators); a chart a smaller grid hides
+  keeps its state.
 - **Sync symbol**, **Sync interval** (off at first): the other charts take the active chart's symbol or interval,
   now and on every change.
 - **Sync crosshair**, **Sync time range** (on at first): the other charts show the crosshair's time as a vertical
@@ -160,9 +161,9 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
 - **The active chart** has the outlined frame. A click in a chart, or `Alt+1` to `Alt+4`, makes it active; the
   toolbar, the sidebar, the shortcuts, undo and replay act on it.
 - **Resize the chart columns** and **Resize the chart rows:** drag the line between the charts (or `←` `→`, `↑` `↓`
-  on it) to give one chart more room, from a quarter to three quarters of the grid; a double-click halves it again.
-  The split is remembered.
-- **A small chart** of a grid (narrower than 600 px or lower than 420 px) has a one-line legend: the symbol,
+  on it) to give one chart more room, from a quarter to three quarters of the grid; a double-click puts it back at
+  Settings › Chart's split (half at first). The split is remembered.
+- **A small chart** of a grid (narrower than 600 px or lower than 420 px, or Settings › Chart's sizes) has a one-line legend: the symbol,
   interval, market dot, close and change (its tooltip names the symbol in full), the bar's open, high, low and
   close while the pointer is on the chart, and no watermark. The lines over the price fold into one button
   (**1 indicator**, **2 indicators, 1 compared**) that opens them. One chart alone always has the full legend.
@@ -176,6 +177,9 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
   - **Make a copy…**: saves a copy (`<name> copy` unless you change it) and opens it.
   - **Open layout…**: every layout with its symbol, interval and number of charts. Opening one saves the current
     one first, ends a replay and clears undo. **Delete layout** asks first, and is off for the open layout.
+  - **Save as default chart:** the active chart's interval, type, line source, scale and indicators become what a
+    new chart opens with (Settings › Chart); **Undo** in the message takes it back. **Reset default chart** (once
+    one is saved) goes back to the app's default.
 - **What a layout holds:** the grid, the active chart and the sync options; for each chart its symbol, interval,
   type, scales (%, log, auto, ADJ), compared symbols, indicators with their settings, pane heights and visible
   range. Not the drawings (kept per symbol), ETH and SPR, Gaps and Forecast, the theme or the settings.
@@ -205,8 +209,9 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
 
 ## Chart settings
 
-The gear (**Settings**) holds every chart's time zone, candle colours, last-price line and volume, the theme and
-the chart background: see [Settings](learn:guide-settings).
+The gear (**Settings**) holds every chart's time zone, candle colours, last-price line and volume, grid lines,
+crosshair, legend values, view, session breaks and countdown, the default chart, the theme and the chart
+background: see [Settings](learn:guide-settings#chart).
 
 ## The drawing toolbar
 
@@ -267,7 +272,8 @@ the chart background: see [Settings](learn:guide-settings).
 - **Right-click** anywhere on a chart: **Reset chart view**, **Add indicator**, **Forecast from this bar** (the
   fan as it would have been drawn on that past bar, to compare with what followed), **Forecast from the last bar**
   (once a past bar's forecast is shown), **Copy price** (with the price under the pointer), **Copy chart image**,
-  the logarithmic and percent scales, and **Remove all indicators…**.
+  the logarithmic and percent scales, **Save as default chart** and **Reset default chart** (see
+  [Layouts](#layouts)), and **Remove all indicators…**.
 - **The notes under the legend** on intraday bars: how far back the bars go and where older ones come from (a
   click opens the Data quality tab); and, for the last bars, that they are **provisional** (drawn faded): Yahoo's
   bars and the live price fill the time until the SIP's bars arrive 15 minutes later, a coin's until Alpaca's

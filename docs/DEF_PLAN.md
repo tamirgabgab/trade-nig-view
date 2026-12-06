@@ -282,7 +282,7 @@ Each entry is:
      - Text size: more steps (90 %, 100 % today, 110 %, 125 %, 140 %), and the chart's own text (axis, legend on
        the canvas, today a fixed 12 px) following it or set apart (10 to 16 px), with the chart's font from the
        text font (`layout.fontFamily`/`fontSize` in `ChartEngine`).
-6. **Chart** [DEF4]. These are the defaults a new chart opens with; a chart already open keeps its own:
+6. **Chart** [DEF4] *(done in DEF4, ADR 0125; the look is global, the user's answer 1)*. These are the defaults a new chart opens with; a chart already open keeps its own:
    - Moved from today: up and down colours, last price line, volume, quiet volume, background, watermark, market pulse.
    - New:
      - Chart type and price scale (linear, log, %).

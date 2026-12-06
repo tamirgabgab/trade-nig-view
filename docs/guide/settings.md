@@ -93,10 +93,45 @@ The background picture of **My image** stays in this browser only (it is large).
 
 ## Chart
 
+![Settings › Chart](img/settings-chart.png)
+
 - **Candles: Up** and **Down** colours; **Reset colors** returns to the theme's.
 - **Last price line:** the dotted line and label at the last price.
 - **Volume:** the volume histogram under the price. **Quiet volume (lower and fainter)** draws it in the bottom
   15 % instead of 20 %, fainter.
+- **Grid lines:** **Both** (the default), **Horizontal**, **Vertical** or **Off**.
+- **Crosshair:** **Free** (the default), **Magnet to close** (it sticks to the bar's close) or **Magnet to OHLC**
+  (to the nearest of its open, high, low and close).
+- **Legend values:** **Prices and change** (the default), **Prices only** (O H L C) or **Change only**.
+- **Bars at opening:** how many bars a chart shows when it opens or resets its view (50 to 1,000; 150).
+- **Right margin (bars):** the empty room after the last bar (0 to 50; 5). A forecast still widens it.
+- **Session breaks (intraday):** a thin dashed line, in the grid's colour, before each day's first bar on
+  intraday intervals (up to 4h). The day is the exchange's (crypto: UTC); with ETH the line is at the pre-market.
+  Off at first.
+- **Countdown to the bar's close:** a second label under the last price on the price axis, `mm:ss` or `h:mm:ss`
+  until the bar closes, from 1m to 1D, while the market is open (crypto: always). Off at first.
+- Every one of these applies at once to every open chart, as the candle colours do.
+
+**Grid of charts** (see [Several charts](learn:guide-chart#several-charts)):
+
+- **Split, columns** and **Split, rows:** where the line between the charts sits (25 % to 75 %; 50 %), for a line
+  never dragged and after a double-click on it.
+- **Small chart (a one-line legend, no watermark):** on, a chart of a grid under **Small chart under width (px)**
+  (400 to 1,000; 600) or **Small chart under height (px)** (300 to 800; 420) is small; off, never.
+
+**New chart:** what a chart opens with when it is shown for the first time (a new chart of the grid, or the chart
+at start-up with **Restore the last session** off). An open chart and a saved layout do not change.
+
+- **Extended hours (ETH)** (off) and **Adjusted for dividends (ADJ)** (on).
+- **Default chart:** its interval, type, line source, scale and indicators (with their settings), saved from a chart
+  with **Save as default chart** (here, in the chart's right-click menu or the Layout menu). A new chart takes the
+  active chart's symbol and the rest from it (with **Sync interval** on, the active chart's interval); at start-up
+  it opens on the start-up symbol and interval. Its fields can be edited here (**Default chart interval**, **Chart
+  type**, **Line source**, **Scale**) and an indicator removed from it (**Remove**). An indicator the app no longer
+  has, or a setting out of its limits, is dropped quietly. Without one, a new chart copies the active chart's
+  interval and type, with no indicators.
+- **Reset default chart:** no default chart again (it asks first under **Ask before: Always**); **Undo** in the
+  message puts it back. **Reset section** and **Reset all** reset it too.
 
 ## Numbers
 

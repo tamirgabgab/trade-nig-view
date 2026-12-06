@@ -55,6 +55,10 @@ user's machine.
   notifications by kind; density, motion, the gain/loss colours (green/red, reversed, blue/orange) everywhere at
   once, a bold focus ring, the text and numbers fonts, five text sizes and the chart's own, the correlation pair,
   bold gain/loss text and the heatmap's strength.
+- **Settings › Chart and the default chart** (ADR 0125): grid lines, a crosshair that sticks to the close or the
+  OHLC, the legend's values, the bars at opening and the right margin, dashed session breaks and a countdown to the
+  bar's close on the price axis, the grid's split and small-chart size, and **Save as default chart**: a new chart
+  of the grid (and the start-up chart) opens with its indicators, type, scale and interval.
 - **Save as my default** on a form (the Risk tab first) keeps its values as the ones it opens with; **Reset to app
   default** forgets them. Settings › My defaults lists, edits and deletes them. The app's own defaults never change.
 

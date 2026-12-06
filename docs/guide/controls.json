@@ -1045,7 +1045,25 @@
     "Settings › Appearance › Focus ring": "guide-settings#appearance",
     "Settings › Appearance › Gain and loss colors": "guide-settings#appearance",
     "Settings › Appearance › Gain and loss text": "guide-settings#appearance",
-    "Settings › Appearance › Correlation colors": "guide-settings#appearance"
+    "Settings › Appearance › Correlation colors": "guide-settings#appearance",
+    "Settings › Chart › Grid lines": "guide-settings#chart",
+    "Settings › Chart › Crosshair": "guide-settings#chart",
+    "Settings › Chart › Legend values": "guide-settings#chart",
+    "Settings › Chart › Bars at opening": "guide-settings#chart",
+    "Settings › Chart › Right margin (bars)": "guide-settings#chart",
+    "Settings › Chart › Session breaks (intraday)": "guide-settings#chart",
+    "Settings › Chart › Countdown to the bar’s close": "guide-settings#chart",
+    "Settings › Chart › Split, columns %": "guide-settings#chart",
+    "Settings › Chart › Split, rows %": "guide-settings#chart",
+    "Settings › Chart › Small chart (a one-line legend, no watermark)": "guide-settings#chart",
+    "Settings › Chart › Small chart under width (px)": "guide-settings#chart",
+    "Settings › Chart › Small chart under height (px)": "guide-settings#chart",
+    "Settings › Chart › Extended hours (ETH)": "guide-settings#chart",
+    "Settings › Chart › Adjusted for dividends (ADJ)": "guide-settings#chart",
+    "Settings › Chart › Save as default chart": "guide-settings#chart",
+    "Settings › Chart › Reset default chart": "guide-settings#chart",
+    "App toolbar › Layout › Save as default chart": "guide-chart#layouts",
+    "App toolbar › More › Save as default chart": "guide-chart#the-top-toolbar"
   },
   "manual": {
     "Planner › Compare › Cancel (while Simulate runs)": "guide-planner#compare",
@@ -1192,6 +1210,14 @@
     "Watchlist and details › Trade plan › History › Opening range (minutes) (intraday bars)": "guide-indicators-and-analysis#setup-history",
     "Watchlist and details › Trade plan › History › Strategy (when the setup is a strategy's entries)": "guide-indicators-and-analysis#setup-history",
     "Watchlist and details › Trade plan › History › Pick the Trade plan tool (no plan drawn)": "guide-indicators-and-analysis#setup-history",
-    "Settings › My defaults › Setup history › (Setup, Opening range (minutes), Commission %, Slippage (bps), Spread, Delete my default: Setup history)": "guide-settings#my-defaults"
+    "Settings › My defaults › Setup history › (Setup, Opening range (minutes), Commission %, Slippage (bps), Spread, Delete my default: Setup history)": "guide-settings#my-defaults",
+    "Chart menu (right-click) › Save as default chart": "guide-chart#the-chart-area",
+    "Chart menu (right-click) › Reset default chart": "guide-chart#the-chart-area",
+    "App toolbar › Layout › Reset default chart": "guide-chart#layouts",
+    "Settings › Chart › Default chart interval": "guide-settings#chart",
+    "Settings › Chart › Chart type": "guide-settings#chart",
+    "Settings › Chart › Line source": "guide-settings#chart",
+    "Settings › Chart › Scale": "guide-settings#chart",
+    "Settings › Chart › Remove (an indicator of the default chart)": "guide-settings#chart"
   }
 }

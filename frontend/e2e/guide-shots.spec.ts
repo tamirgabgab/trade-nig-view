@@ -91,6 +91,9 @@ test('the chart', async ({ page }) => {
   // Settings › Appearance with the interface's look (DEF3).
   await page.getByRole('tab', { name: 'Appearance' }).click();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-appearance'));
+  // Settings › Chart: the look of every chart and the default chart (DEF4).
+  await page.getByRole('tab', { name: 'Chart' }).click();
+  await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-chart'));
   // Settings › Numbers with its preview (DEF1).
   await page.getByRole('tab', { name: 'Numbers' }).click();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-numbers'));

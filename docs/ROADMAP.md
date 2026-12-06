@@ -825,7 +825,7 @@ new runs only and are recorded in each run.
   shekel's and dollar's sign and its place (the home currency moved to DEF5) (ADR 0121)
 - [x] DEF3 — The interface: start-up view, toasts, sounds, notifications, confirmations, density, motion, P&L colours,
   focus ring, fonts, text and chart text sizes (ADR 0123)
-- [ ] DEF4 — Chart defaults for a new chart, and a default chart (its indicators, type, scale, interval)
+- [x] DEF4 — Chart defaults for a new chart, and a default chart (its indicators, type, scale, interval) (ADR 0125)
 - [ ] DEF5 — Data, storage and memory: providers, refresh times, backfill, cache size, backups, limits, one dollar-rate source
 - [ ] DEF6 — Calculations and backtest defaults: annualisation, risk-free rate, VaR, σ, resampling, capital and costs
 - [ ] DEF7 — Agents and Claude: account and kill-switch defaults, model and effort per task, a monthly budget
