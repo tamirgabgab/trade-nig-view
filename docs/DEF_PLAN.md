@@ -146,6 +146,22 @@ The gear opens a full-height **Settings** dialog. It has:
 The gear's label is already "Settings" (UX5). Settings that belong to one chart (its symbol, indicators,
 drawings) stay on the chart. Settings is for what holds everywhere.
 
+### My defaults (the user's intent, 2026-12-06)
+The point of the phase, in the user's words: Settings holds **defaults and properties the user sets once**, so that
+whatever they open (an indicator, a new chart, a form, a drawing tool) opens the way they want, and they can still change
+it there. So every default has two places, one value:
+- **Where it is used:** "Save as my default" and "Reset to app default" on the indicator's settings panel, on each
+  form (Backtest, Trade plan, Risk, the Planner's tabs, Equity) and on each drawing tool's style. Saving takes the
+  form's current values; resetting forgets them.
+- **In Settings:** the same values, listed by section, to read, edit or delete, with "Reset section" and "Reset all".
+- **The app's defaults never change:** an indicator's registry default, the golden models and the code's defaults
+  stay as they are. "My defaults" is a layer above them, stored only as the differences (as an indicator on the chart
+  already stores only its `params` and `styles` overrides), and validated against the same limits (`IndicatorSpec`
+  min and max, the pydantic models). A value the registry no longer has (a removed param, a new version) is dropped
+  with a one-line note, never guessed.
+- **DEF0 builds the mechanism once** (the `my_defaults` part of `AppSettings`, the two buttons as one shared
+  component, the Settings list); each round adds the buttons to the forms of its sections.
+
 ### One store
 A `settings` document in `app.db`, through the existing `DocumentStore`, with a version and migration steps:
 - `GET /api/settings` and `PUT /api/settings`, with a revision for optimistic locking.
@@ -176,7 +192,7 @@ the single source:
 - **Calculation defaults:** the next new run. The run records them.
 
 ### Precedence
-The address, then a field on a form, then the setting, then the code's default. For example, a backtest's Capital
+The address, then a field on a form (or a value on the chart), then my default, then the code's default. For example, a backtest's Capital
 field still wins: the setting only fills it when it opens. A restored draft (the Strategy tab, ADR 0110) counts as
 the field: the setting fills a new draft only.
 
@@ -273,6 +289,10 @@ Each entry is:
      - Extended hours by default.
      - Adjusted prices by default.
      - The line source of a Line or Area chart: open, high, low or close (today close; ADR 0117).
+     - **The default chart** (the user's answer, 2026-12-06): "Save as default chart" keeps the current chart's
+       indicators (with their params and styles), type, scale and interval; every new chart, and every new cell of
+       the grid, opens with them. A saved layout still opens as it was saved. "Reset to app default" goes back to an
+       empty chart.
      - The grid of several charts: the default split (today half and half) and the small chart's threshold, under
        which a chart shows a one-line legend and no watermark (today 600 × 420 px).
 7. **Market data** [DEF5]:
@@ -409,10 +429,21 @@ Each entry is:
     - **New sources** [DT9, DT10]: SEC EDGAR and the House Clerk on or off (asked, question 9); SEC's User-Agent
       name and email live in `.env`, shown only as set or not set (section 15).
 
+19. **My indicators and drawings** [DEF11] (the user's answer, 2026-12-06):
+    - **Each indicator:** its params and its outputs' styles (colour, width, line style, visibility) as my default,
+      from "Save as my default" on its settings panel; an indicator added afterwards opens with them. Settings lists
+      every indicator with my defaults, each with the values that differ from the app's, Edit, and Delete.
+    - **The indicator dialog:** the favourites (today `chartlab.picks`) move in, so they survive a cleared browser.
+    - **Each drawing tool:** its colour, width, line style, fill and text size as my default (today every tool opens
+      with its fixed style); the magnet and "stay in drawing" move in from `chartlab.drawingTools`.
+    - Strategies keep their own `SPEC` defaults (ADR 0036): a strategy's params on a form follow the forms' rule
+      above (DEF6).
+
 **Not offered**, on purpose:
 - Language. The app is English: CLAUDE.md §1.
 - Order routing or anything live. CLAUDE.md §10.
-- Each indicator's defaults. They live in the indicator panel, and their ids and defaults are fixed by the tests.
+- Changing an indicator's registry defaults. Its ids and defaults are fixed by the tests and the golden models; my
+  defaults (section 19) are a layer above them and never change a computed value for the same params.
 - Hosts, CORS and folders as editable fields. They are security settings and start-up values.
 - The layout's widths: the top bar's fold points (1439, 1159, 1119, 959 px), the side panel's dock (1024 px) and its
   280 px cap below 1100 px, the learn drawer over the chart below 1100 px (ADR 0115). They fit the screen, not a
@@ -422,7 +453,7 @@ Each entry is:
 
 | Round | Content | Sections | Size | Model |
 |---|---|---|---|---|
-| DEF0 | **The frame.** Built on today's dialog:<ul><li>`AppSettings` (pydantic, versioned) in `app.db`, with `GET`/`PUT /api/settings`.</li><li>One frontend store, with the old localStorage keys moved in.</li><li>The new dialog: sections, search, reset section and all, export and import JSON.</li><li>The four current tabs moved in as General, Appearance, Chart and Storage, with About.</li><li>The guide chapter `settings.md`.</li><li>An ADR.</li></ul> | 1 (part), 5 (moved), 6 (moved), 16 | L | Opus 5.5, high |
+| DEF0 | **The frame.** Built on today's dialog:<ul><li>`AppSettings` (pydantic, versioned) in `app.db`, with `GET`/`PUT /api/settings`.</li><li>One frontend store, with the old localStorage keys moved in.</li><li>The new dialog: sections, search, reset section and all, export and import JSON.</li><li>The four current tabs moved in as General, Appearance, Chart and Storage, with About.</li><li>"My defaults": the `my_defaults` part of the document, the shared Save as my default / Reset to app default control, and the Settings list.</li><li>The guide chapter `settings.md`.</li><li>An ADR.</li></ul> | 1 (part), 5 (moved), 6 (moved), 16 | L | Opus 5.5, high |
 | DEF1 | **Numbers.** Extends UX4's formatter module (ADR 0105; the `toFixed` calls and local helpers already moved to it):<ul><li>`DIGITS` and the rounding mode as Settings values (within the 2-decimal rule).</li><li>The other number settings of section 2.</li><li>The live preview.</li><li>The property test extended to every rounding mode.</li></ul> | 2 | M | Opus 5.5, high |
 | DEF2 | **Dates, time and currency:**<ul><li>The date format, the 12/24 h clock, the first day of the week (DatePicker, calendars).</li><li>Seconds and relative times.</li><li>The currency sign and its place, and the home currency.</li></ul> | 3, 4 | M | Sonnet 5.5, high |
 | DEF3 | **The interface:**<ul><li>The start-up view and symbol.</li><li>Restore the session.</li><li>Toast duration.</li><li>Sounds.</li><li>Notifications by kind.</li><li>Reversible confirmations.</li><li>Density tokens.</li><li>App-level reduced motion.</li><li>The P&L colour pairs.</li><li>The focus ring.</li></ul> | 1, 5 | M | Sonnet 5.5, high |
@@ -433,12 +464,16 @@ Each entry is:
 | DEF8 | **Planner, alerts and news:**<ul><li>The worlds and seed.</li><li>The inflation source.</li><li>A new plan's defaults.</li><li>The background threshold.</li><li>The alert and news timings and counts.</li></ul> | 13, 14 | M | Sonnet 5.5, high |
 | DEF9 | **Keys, privacy and the close:**<ul><li>The key status.</li><li>What leaves the machine.</li><li>The log level.</li><li>The diagnostics.</li><li>The guide read whole.</li><li>Every screenshot retaken.</li><li>The combined demo.</li></ul> | 15, 16 | M | Sonnet 5.5, medium |
 | DEF10 | **Employer equity:** section 17's defaults of a new Equity plan, one constant for each value now copied (the tax rates, the ESPP defaults, the worlds and seed, the block), and the Market plan's dollar rate from section 7 if DEF5 has not moved it yet. An ADR for every default that moves a number. | 17 | M | Opus 5.5, high |
+| DEF11 | **My indicators and drawings:** section 19. Save as my default and Reset on the indicator panel and on each drawing tool's style, the Settings list with edit and delete, the favourites and the drawing options moved in, an indicator added with my defaults (a property test: my defaults never change a value computed for the same params). | 19 | M | Opus 5.5, high |
 
 ### Order
 - DEF0 comes first, because every round adds to its frame.
 - DEF1 extends the formatter UX4 built (2026-12-05, ADR 0105): one module, its table made a setting.
 - DEF6 and DEF7 need DEF0's backend document.
-- DEF2 to DEF5, DEF8 and DEF10 may run in any order. DEF10 before DEF9, which closes the phase.
+- DEF2 to DEF5, DEF8, DEF10 and DEF11 may run in any order. DEF4 brings the default chart, which uses DEF11's
+  indicator defaults if DEF11 is in (otherwise the chart's own values).
+- Each round adds "Save as my default" to the forms of its sections (DEF6: Backtest and Trade plan; DEF8: the
+  Planner; DEF10: Equity; and so on). DEF10 before DEF9, which closes the phase.
 - Phase DT may start once DEF0 is in (the user's decision, 2026-12-06): each DT round puts its settings in
   section 18. Rounds that change the same code (for example DEF6 and DT4 on sizing and costs) do not run at the same
   time.
@@ -478,3 +513,7 @@ all of Phase DEF (DEF0 to DEF9). DEF1's move to the one formatter therefore cove
 | 3 | The dollar rate's two sources | One setting in DEF5, the Bank of Israel by default (moves the Market plan: ADR, new runs only) |
 | 4 | The layout's widths | Not settings; documented under "Not offered" |
 | 5 | Phase DT's settings | Listed now as section 18; each DT round adds its own to the DEF frame when it is built |
+| 6 | What Settings is for | Defaults the user sets once, "my defaults", above the app's own, which never change |
+| 7 | Indicators | Save as my default on the panel, and a list in Settings to edit and delete (section 19, DEF11) |
+| 8 | A new chart | A default chart: its indicators, type, scale and interval (section 6, DEF4) |
+| 9 | Forms and drawing tools | Save as my default on each form and tool, and the same values in Settings |

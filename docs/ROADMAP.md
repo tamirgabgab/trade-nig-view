@@ -821,12 +821,13 @@ new runs only and are recorded in each run.
 - [ ] DEF1 — Numbers: digits per kind and the rounding mode (`Intl` `roundingMode`), one `format(value, kind)`
 - [ ] DEF2 — Dates, time and currency: date format, 12/24 h, week start, currency sign and home currency
 - [ ] DEF3 — The interface: start-up view, toasts, sounds, notifications, confirmations, density, motion, P&L colours
-- [ ] DEF4 — Chart defaults for a new chart
+- [ ] DEF4 — Chart defaults for a new chart, and a default chart (its indicators, type, scale, interval)
 - [ ] DEF5 — Data, storage and memory: providers, refresh times, backfill, cache size, backups, limits, one dollar-rate source
 - [ ] DEF6 — Calculations and backtest defaults: annualisation, risk-free rate, VaR, σ, resampling, capital and costs
 - [ ] DEF7 — Agents and Claude: account and kill-switch defaults, model and effort per task, a monthly budget
 - [ ] DEF8 — Planner, alerts and news defaults
 - [ ] DEF10 — Employer equity: the defaults of a new Equity plan (ESPP, RSU, Worlds, Compare, Sweep), each copied value one constant first (added 2026-12-06)
+- [ ] DEF11 — My indicators and drawings: Save as my default on the indicator panel and drawing tools, listed in Settings (added 2026-12-06)
 - [ ] DEF9 — Keys, privacy, diagnostics and the close
 
 ### Phase DT — Ideas from the Day Trader skill pack (planned 2026-12-05, after DEF)
