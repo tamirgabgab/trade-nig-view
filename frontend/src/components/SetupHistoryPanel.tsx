@@ -11,6 +11,7 @@ import {
 } from '../api/setupHistory.ts';
 import { isIntraday } from '../api/bars.ts';
 import { useStrategyCatalog } from '../api/strategies.ts';
+import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useMyDefaults } from '../store/myDefaultsStore.ts';
@@ -75,6 +76,7 @@ export function SetupHistoryPanel() {
   const interval = useChartStore((s) => s.interval);
   const adjusted = useChartStore((s) => s.adjusted);
   const knobs = useSettingsStore((s) => s.setupHistory);
+  const decimals = useChartDataStore((s) => s.data?.decimals ?? 2);
   const { entry, target, stop, h, cursor } = useDrawnPlan();
   const catalog = useStrategyCatalog().data;
   const mine = useMyDefaults((s) => s.setup_history);
@@ -111,6 +113,9 @@ export function SetupHistoryPanel() {
       </EmptyState>
     );
   }
+  // The level starts at the drawing's entry, on the symbol's tick.
+  const tick = 10 ** decimals;
+  const levelAt = level ?? Math.round(entry.price * tick) / tick;
   const edit = (change: Partial<SetupDefaults>) => {
     setForm((f) => ({ ...f, ...change }));
   };
@@ -136,7 +141,7 @@ export function SetupHistoryPanel() {
     setup: {
       kind,
       minutes: form.minutes,
-      level: kind === 'level' ? (level ?? entry.price) : null,
+      level: kind === 'level' ? levelAt : null,
       strategy:
         kind === 'strategy' && name !== undefined && name !== ''
           ? { source: source === 'python' ? 'python' : 'saved', name }
@@ -193,7 +198,7 @@ export function SetupHistoryPanel() {
           <NumberField
             label="Level"
             kind="price"
-            value={level ?? entry.price}
+            value={levelAt}
             above={0}
             max={1e15}
             step={0.01}
