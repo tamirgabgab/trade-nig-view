@@ -437,3 +437,32 @@ DEF5, so DT11's is 0130.
 | 9 | DT1 as an input | Two values a bar: the History form's setup fired here, and the hit rate of its counted firings closed by then, shrunk by Laplace ((wins + 1) / (n + 2)); causal, and not a new trial for Šidák |
 | 10 | The ranges' centre | F1's expected return at the horizon, with a zero centre (a random walk) beside it; the calibration residuals exclude the last h bars before each window |
 | 11 | The walk | Refits by the calendar: every week on intraday bars, every month on daily; expanding, on rows whose label was known h bars before the window starts (purged and embargoed, as AG6); the calibrator learns only from earlier windows' out-of-sample stacked predictions |
+
+## Answers (before DT12)
+Asked on 2026-12-07, before DT12 was built (one session, S7; the user's brief and the questions the code raised).
+No DEF round was in work (DEF6 done, DEF7 not started); the round starts at `2d45144`. Decided before asking: DT13 is
+not in this round; no new data source and no new dependency; paper only; DT12 only reads and shows: no number of F1,
+G1, AG6, AG7, DT1, DT2, DT4, DT5 or DT11 moves; every number on the card comes from the computation, never from
+Claude (AG7's words stay apart). Found in the code first: DT11's model is a logistic regression on standardised
+columns with an unknown flag per source, so its log-odds split exactly into terms; the drawing's exits are kept in
+sigmas of the origin bar's volatility (`kt`, `ks`), so a hypothetical last bar would move every label: the what-if
+keeps the exits in sigmas, the fitted model and the calibration map as they are (none of them reads the last bar,
+whose label is not known by then), and recomputes only the last bar's inputs; F1's fit reads the last bar's close
+only when that bar is itself a refit origin, and then that one fit is redone; DT5's `check` returns only the rules
+that failed; every risk row of DT4 is money over the risk a unit and every other row money over the price, so the
+stop where the binding limit changes is closed-form. ADR 0132 is the next free number.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | The threshold | Break-even before costs, 1 / (1 + R), the number the Odds tab already shows; p at or above it "reaches" it (one rule in the card, the solver and the tests) |
+| 2 | Where | A "Why" section inside the Odds tab and inside the Size & check tab, on the same Run and the same request (no fifth tab, no new endpoint) |
+| 3 | The hypothetical last bar | Its open stays; its high and low stretch to hold the new close (high = max(high, close'), low = min(low, close')) |
+| 4 | Volatility | The last bar's range: its wicks beyond the open and the close times k (k from 0 to a limit), the open and the close kept |
+| 5 | The search's range and tolerance | Settings of section 18 (`day_trading.why`), each with a guide line: the close within ± k σ √h of the close (σ the bar's Yang–Zhang), to one tick; the range's k from 0 to a limit, to 0.01; a grid out from the actual value on each side, then bisection on the nearest bracket |
+| 6 | The setup's flag in the search | Recomputed on the hypothetical bar for every setup, a strategy included (rerun on the bars up to the origin) |
+| 7 | The stop where the binding limit changes | As the screen would size it after the stop moves: the History Run no longer applies, so no Kelly row and the ladder thin |
+| 8 | The check's card | Every rule, passed ones included: its value, its threshold, the margin and its state (passed, blocks, warns, not checked); plus the stop at which reward:risk falls under the minimum |
+| 9 | A model that does not beat the constant | The card is shown, with DT11's warning (read it as the base rate, not an edge) |
+| 10 | Close and range | Searched apart (two rows), no joint map |
+| 11 | DT13 | Not in this round |
+| 12 | Agents' tickets | Out of the round: the tickets, AG4 and their hashes do not change |
