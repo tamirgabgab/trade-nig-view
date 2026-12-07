@@ -25,7 +25,8 @@ from app.analysis import session_clock as sc
 from app.analysis import setup_history as sh
 from app.analysis.walk import known_at
 from app.api.deps import get_bar_service, get_python_strategies, get_strategies
-from app.api.setup_history import Drawn, DrawnPlanRequest, SetupSpec, drawn
+from app.api.odds_why import OddsExplain, explain
+from app.api.setup_history import Drawn, DrawnPlanRequest, SetupSpec, drawn, strategy_entry
 from app.api.strategies import bar_times
 from app.backtest.evaluation import reliability
 from app.backtest.python_loader import PythonStrategies
@@ -36,7 +37,7 @@ from app.display import fmt
 from app.indicators.catalog import CATALOG
 from app.indicators.forecast_signal import refit_spans
 from app.models.bars import FloatArray, Interval
-from app.models.settings import ProbabilitySettings
+from app.models.settings import ProbabilitySettings, WhySettings
 from app.storage.documents import DocumentStore
 
 router = APIRouter(tags=["trade-plan"])
@@ -69,6 +70,9 @@ class OddsRequest(DrawnPlanRequest):
         default=None, max_length=64, description="A saved model whose meta-label (AG6) is read"
     )
     settings: ProbabilitySettings = Field(default_factory=ProbabilitySettings)
+    what_if: WhySettings = Field(
+        default_factory=WhySettings, description="The why card's search (DT12)"
+    )
 
 
 class OddsSource(BaseModel):
@@ -131,6 +135,10 @@ class OddsResponse(BaseModel):
     sources: list[OddsSource]
     reliability: list[OddsBin]
     ranges: list[OddsRange]
+    explain: OddsExplain | None = Field(
+        description="The why card (DT12): the terms, the map, the threshold and what would "
+        "change the decision; null with no probability now"
+    )
 
 
 def _num(x: float) -> float | None:
@@ -341,6 +349,11 @@ def post_odds(
         )
     bins = reliability(walked.combined[scored], y, BINS) if scored.any() else None
     reward = abs(body.target - body.entry) / abs(body.entry - body.stop)
+    enters = None
+    if math.isfinite(current.p):
+        origin_time = int(d.past.time[-1])
+        enters = strategy_entry(body, body.setup, service, saved, files, origin_time)
+    card = explain(d, h, raw[origin], current, 1 / (1 + reward), body.what_if, enters, body.setup)
     no_p = None
     if not math.isfinite(current.p):
         no_p = current.refit.why or "no calibration yet: too few out-of-sample predictions"
@@ -374,4 +387,5 @@ def post_odds(
             for f, o, c in zip(bins.forecast, bins.observed, bins.count, strict=True)
         ],
         ranges=_ranges(d, h, expected, firsts, cfg),
+        explain=card,
     )

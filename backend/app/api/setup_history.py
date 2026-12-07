@@ -9,7 +9,8 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal, Self, cast
 
@@ -306,6 +307,49 @@ def _bars(
     # shortcut: the strategy sees its newest ``limit`` bars only (about 2.5 years of 1m), so
     # older bars are in the baseline but cannot fire; mark them by time if it matters.
     return frame, result.symbol, np.isin(frame.time, own.frame.time[entries])
+
+
+def strategy_entry(
+    body: DrawnPlanRequest,
+    setup: SetupSpec | None,
+    service: BarService,
+    saved: DocumentStore,
+    files: PythonStrategies,
+    origin_time: int,
+) -> Callable[[BarFrame, BarFrame], bool] | None:
+    """For DT12's what-if: whether the History form's strategy enters on the last bar of a
+    (hypothetical) frame ending at the origin, rerun on its decision bars up to that bar, the last
+    one moved by the same ratios as the frame's. None with no strategy, or when its decision bars
+    do not end on the origin bar (its flag is then kept). Its context bars are not moved."""
+    ref = None if setup is None else setup.strategy
+    if setup is None or setup.kind != "strategy" or ref is None:
+        return None
+    strategy = _strategy(ref, body.interval, saved)
+    until = None if body.cursor is None else datetime.fromtimestamp(body.cursor, UTC).date()
+    profile = PROFILES[strategy.profile]
+    limit = body.history_limit or HISTORY_LIMIT
+    own, source = source_of(body.symbol, profile, body.interval, until, service, limit)
+    n = int(np.searchsorted(own.frame.time, origin_time, side="right"))
+    if n == 0 or int(own.frame.time[n - 1]) != origin_time:
+        return None
+    base = source.prefix(n)
+    entries_of = "long_entry" if body.target > body.entry else "short_entry"
+
+    def enters(moved: BarFrame, actual: BarFrame) -> bool:
+        """``moved``'s last bar against ``actual``'s, as ratios on the strategy's own bar."""
+        frame = base.frame
+        columns = {
+            k: np.concatenate(
+                (getattr(frame, k)[:-1], [getattr(frame, k)[-1] * getattr(moved, k)[-1]
+                                          / getattr(actual, k)[-1]])
+            )
+            for k in ("open", "high", "low", "close")
+        }  # fmt: skip
+        out = base.prefix(n)  # its own, empty cache of the decision bars' outputs
+        out.frame = replace(frame, **columns)
+        return bool(getattr(signals_of(strategy, out, files), entries_of)[-1])
+
+    return enters
 
 
 @dataclass(frozen=True, slots=True)

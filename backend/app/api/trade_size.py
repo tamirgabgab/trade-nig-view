@@ -26,6 +26,7 @@ from pydantic import BaseModel, Field
 from app.analysis import budget_split as bs
 from app.analysis import position_size as ps
 from app.analysis import pre_trade as pt
+from app.api import size_why
 from app.api.accounts import Book, account_book
 from app.api.agents import AgentNotFoundError, Desk, clock, get_desk
 from app.api.deps import LARGEST, get_bar_service, get_earnings, get_live_feed
@@ -171,6 +172,10 @@ class SizeResponse(BaseModel):
     account: AccountOut
     counted: list[Counted]
     check: VerdictOut
+    explain: size_why.SizeExplain = Field(
+        description="The why card (DT12): each limit's arithmetic, the "
+        "stop where another limit binds, every rule of the check"
+    )
 
 
 def _side(entry: float, target: float) -> int:
@@ -332,6 +337,55 @@ def post_size(
     )
     verdict = pt.check(ticket, entries, info, now, account, body.sizing, body.check)
     lad = sized.ladder
+    checked = _with_earnings(_verdict(verdict), earnings, info, body.trade)
+    card = size_why.explain(
+        sized=sized,
+        # As the screen sizes it once the stop moves: the History Run no longer applies.
+        screen=ps.size(
+            side=side,
+            entry=body.entry,
+            stop=body.stop,
+            target=body.target,
+            fresh=fresh.price if fresh.fresh and body.immediate else None,
+            immediate=body.immediate,
+            account=account,
+            cash=cash,
+            s=body.sizing,
+            edge=None,
+            open_=[ps.OpenRisk(e.symbol, e.side, e.loss) for e in entries],
+            rho=rho,
+            fractional=info.always_open,
+            kelly_rows=not body.model,
+        ),
+        stop=body.stop,
+        target=body.target,
+        side=side,
+        s=body.sizing,
+        check=body.check,
+        account=account,
+        cash=cash,
+        edge=None if body.model else edge,
+        open_=[ps.OpenRisk(e.symbol, e.side, e.loss) for e in entries],
+        rho=rho,
+        ticket=ticket,
+        entries=entries,
+        window=pt.window(info, now, body.check),
+        verdict=verdict,
+    )
+    late = [r for r in checked.reasons if r.code == "earnings"]
+    if late:
+        card.rules.append(
+            size_why.RuleOut(
+                code="earnings",
+                state="warn",
+                value=None,
+                threshold=None,
+                op="==",
+                kind="none",
+                margin=None,
+                note=late[0].text,
+            )
+        )
     sides = None if edge is None else edge.sides + edge.neither
     return SizeResponse(
         side="long" if side == 1 else "short",
@@ -356,7 +410,8 @@ def post_size(
         refused=sized.refused,
         account=acct,
         counted=counted,
-        check=_with_earnings(_verdict(verdict), earnings, info, body.trade),
+        check=checked,
+        explain=card,
     )
 
 

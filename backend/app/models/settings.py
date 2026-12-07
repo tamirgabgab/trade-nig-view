@@ -738,6 +738,22 @@ class ProbabilitySettings(BaseModel):
         return self
 
 
+class WhySettings(BaseModel):
+    """What would change the decision (DT12, ADR 0132): how far and how finely the last bar's
+    close and range are searched for the nearest flip."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    #: The close is searched within ± this many σ√h of the last close (σ: the bar's Yang-Zhang).
+    close_sigmas: float = Field(default=4.0, ge=0.5, le=20)
+    #: The last bar's wicks are searched from 0 to this multiple of their actual length.
+    range_max: float = Field(default=4.0, ge=1.5, le=20)
+    #: The range's multiple is found to this tolerance (the close to one tick).
+    range_tolerance: float = Field(default=0.01, ge=0.001, le=0.5)
+    #: Grid points on each side before the bisection.
+    steps: int = Field(default=40, ge=4, le=200)
+
+
 class DayTrading(BaseModel):
     """Section 18, Day trading (``docs/DEF_PLAN.md``): each DT round adds its own part."""
 
@@ -752,6 +768,7 @@ class DayTrading(BaseModel):
     alerts: AlertSettings = Field(default_factory=AlertSettings)
     news: NewsSettings = Field(default_factory=NewsSettings)
     probabilities: ProbabilitySettings = Field(default_factory=ProbabilitySettings)
+    why: WhySettings = Field(default_factory=WhySettings)
 
 
 class AppSettings(BaseModel):
