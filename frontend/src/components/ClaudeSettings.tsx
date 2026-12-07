@@ -1,6 +1,5 @@
 import { useAssistantInfo, useClaudeMonth, type ClaudeMonth } from '../api/assistant.ts';
 import {
-  CLAUDE_DEFAULTS,
   CLAUDE_RANGES,
   CLAUDE_TASKS,
   type ClaudeSettings as Claude,
@@ -115,7 +114,7 @@ export function ClaudeSettings() {
             type="checkbox"
             checked={c.budget_usd !== null}
             onChange={(event) => {
-              set({ budget_usd: event.target.checked ? BUDGET : CLAUDE_DEFAULTS.budget_usd });
+              set({ budget_usd: event.target.checked ? BUDGET : null });
             }}
           />
           Stop Claude above a monthly budget
