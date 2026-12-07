@@ -122,5 +122,6 @@ export function mapText(m: Schemas['MapOut']): string {
     return `Platt: p = sigmoid(a · logit(s) + b), a = ${format(m.a, 'ratio')}, b = ${format(m.b, 'ratio')}`;
   }
   if (m.s0 === m.s1) return `Isotonic: flat at ${f(m.g0)} beyond its knots`;
+  if (m.g0 === m.g1) return `Isotonic: flat at ${f(m.g0)} on this step`;
   return `Isotonic: linear between (${f(m.s0)}, ${f(m.g0)}) and (${f(m.s1)}, ${f(m.g1)})`;
 }
