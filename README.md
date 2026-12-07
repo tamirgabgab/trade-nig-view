@@ -65,6 +65,12 @@ user's machine.
   keeps once edited; the files' sizes, **Clear the bars cache** with Undo, when backups are made and how many kept, a
   second backup folder, the memory and bars a run may use, and what this browser keeps. Settings › Currency adds
   the home currency (₪ or $), the other currency in brackets on the summary cards, and € and £.
+- **Settings › Calculations and Backtests** (ADR 0131): how a run's volatility, Sharpe and Sortino are annualised
+  (measured, 365 or 252 days), a risk-free rate and the sample or population σ, the Risk card's VaR levels, the luck
+  check's draws and seed, the share held out and the trades a leaderboard row needs; the capital and costs the run
+  forms open with, a new strategy's sizing and the profile at start-up. A change applies to new runs only, each run
+  records what it used, and a result computed with other values says so. Save as my default on the Backtest form
+  writes them; the Trade plan's Account and Risk % are a my default too.
 - **Save as my default** on a form (the Risk tab first) keeps its values as the ones it opens with; **Reset to app
   default** forgets them. Settings › My defaults lists, edits and deletes them. The app's own defaults never change.
 

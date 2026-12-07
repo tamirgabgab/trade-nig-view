@@ -320,7 +320,7 @@ Each entry is:
      - How often `bars.db` is backed up.
    - **Limits:** the memory a run may take (today 2 GB) and the bars a strategy run reads (today 250,000).
    - **The browser's store:** what is kept locally and its size, with "Forget local layout state".
-9. **Calculations** [DEF6]. These are defaults for new runs; each run records them:
+9. **Calculations** [DEF6] *(done in DEF6, ADR 0131; a fixed risk-free rate only, no macro series; precision of results not offered, the user's answers 3 and 7)*. These are defaults for new runs; each run records them:
    - **The year:**
      - The days of a year for annualising: measured from the bars (today's backtest), 252 trading days, 365 or 365.25.
      - The risk-free rate in Sharpe and Sortino: 0 % (today), a fixed %, or the Bank of Israel rate or the US
@@ -333,7 +333,7 @@ Each entry is:
    - **The leaderboard:** the minimum trades a row needs (today 30).
    - **Precision of results:** the money kept to the agora (today) or to the shekel. This is storage, not display: a
      decision, not a default.
-10. **Backtests and strategies** [DEF6]:
+10. **Backtests and strategies** [DEF6] *(done in DEF6, ADR 0131; the capital in the symbol's currency; the leaderboard, saved models and accounts keep the code's values, answer 13)*:
     - **Money:**
       - The default capital, one value in place of today's 5.
       - Its currency.

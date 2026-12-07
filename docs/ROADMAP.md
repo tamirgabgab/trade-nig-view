@@ -828,7 +828,8 @@ new runs only and are recorded in each run.
 - [x] DEF4 — Chart defaults for a new chart, and a default chart (its indicators, type, scale, interval) (ADR 0125)
 - [x] DEF5 — Data, storage and memory: providers, refresh times, backfill, cache size, backups, limits, one dollar-rate
   source; the home currency, the other in brackets, € and £ (ADR 0129)
-- [ ] DEF6 — Calculations and backtest defaults: annualisation, risk-free rate, VaR, σ, resampling, capital and costs
+- [x] DEF6 — Calculations and backtest defaults: annualisation, risk-free rate, VaR, σ, resampling, capital and costs
+  (ADR 0131)
 - [ ] DEF7 — Agents and Claude: account and kill-switch defaults, model and effort per task, a monthly budget
 - [ ] DEF8 — Planner, alerts and news defaults
 - [ ] DEF10 — Employer equity: the defaults of a new Equity plan (ESPP, RSU, Worlds, Compare, Sweep), each copied value one constant first (added 2026-12-06)
