@@ -164,6 +164,12 @@ test('indicators and analysis', async ({ page }) => {
   await page.getByRole('table', { name: 'Sizing limits' }).waitFor({ timeout: 30_000 });
   await page.waitForTimeout(500);
   await page.screenshot(shot('size-check'));
+  await page.getByRole('tab', { name: 'Odds' }).click();
+  const odds = page.getByRole('tabpanel', { name: 'Odds' });
+  await odds.getByRole('button', { name: 'Run' }).click();
+  await odds.getByRole('table', { name: 'Odds ranges' }).waitFor({ timeout: 120_000 });
+  await page.waitForTimeout(500);
+  await page.screenshot(shot('odds'));
   await page.getByRole('tab', { name: 'Plan' }).click();
   await undo(page);
 

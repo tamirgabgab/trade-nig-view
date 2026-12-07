@@ -197,6 +197,41 @@ test('Trade plan tool: entry, target and stop open the tab with the chances', as
     .toBe(2);
 });
 
+test('DT11: the Odds tab shows a model that does not beat the constant, and its ranges', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const box = await page.getByTestId('chart-canvas').boundingBox();
+  if (box === null) throw new Error('no chart');
+  await pickMeasureTool(page, 'Trade plan');
+  await page.mouse.click(box.x + 300, box.y + 300);
+  await page.mouse.move(box.x + 420, box.y + 220, { steps: 4 });
+  await page.mouse.click(box.x + 420, box.y + 220);
+  await page.mouse.move(box.x + 420, box.y + 350, { steps: 4 });
+  await page.mouse.click(box.x + 420, box.y + 350);
+  await expect
+    .poll(async () => (await saved(page)).drawings.map((d) => d.type))
+    .toEqual(['trade_plan']);
+  await page.getByRole('tab', { name: 'Odds' }).click();
+  const odds = page.getByRole('tabpanel', { name: 'Odds' });
+  await expect(odds.getByLabel('Meta-label model')).toHaveValue('');
+  await odds.getByRole('button', { name: 'Run' }).click();
+  // The e2e bars are a random walk: no source helps, and the tab says so.
+  const card = odds.getByRole('region', { name: 'Headline' });
+  await expect(card).toContainText('Does not beat the constant', { timeout: 120_000 });
+  await expect(card).toContainText('P(target before stop), calibrated');
+  const brier = odds.getByRole('table', { name: 'Odds Brier scores' });
+  await expect(
+    brier.getByRole('row', { name: /^Constant \(the base rate\) 0\.\d{3}/ }),
+  ).toBeVisible();
+  const sources = odds.getByRole('table', { name: 'Odds sources' });
+  await expect(sources).toContainText('Left out: intraday bars only');
+  await expect(odds.getByRole('img', { name: /Reliability/ })).toBeVisible();
+  const ranges = odds.getByRole('table', { name: 'Odds ranges' });
+  await expect(ranges.getByRole('row')).toHaveCount(9); // the header and 8 ranges
+  await expect(ranges).toContainText('Normalised by volatility');
+});
+
 test('U3: patterns, icons, the eraser and the zoom-in box', async ({ page }) => {
   const box = await page.getByTestId('chart-canvas').boundingBox();
   if (box === null) throw new Error('no chart');
