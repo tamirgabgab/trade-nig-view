@@ -254,3 +254,22 @@ def test_risk_parity_sizes_by_the_volatility_forecast(saved: TestClient) -> None
 def test_weights_that_do_not_add_up_are_refused(saved: TestClient, change: dict[str, Any]) -> None:
     body = {"name": "x", "definition": _single(["AAPL"]) | change}
     assert saved.post("/api/agents", json=body).status_code == 422
+
+
+def test_a_definition_with_a_calc_hashes_apart_and_at_the_default_as_before() -> None:
+    """DEF6: ``settings.calc`` at today's values is left out of the hash."""
+    frozen = [
+        Frozen(
+            name="cross",
+            strategy=RulesStrategy.model_validate(SMA_CROSS),
+            data_until=date(2026, 6, 1),
+        )
+    ]
+    base = _single(["AAPL", "SPY"]) | {"start": "2020-01-02"}
+    plain = AgentDefinition.model_validate(base)
+    named = AgentDefinition.model_validate(
+        base | {"settings": {"calc": {"annualisation": "measured", "sigma": "sample"}}}
+    )
+    other = AgentDefinition.model_validate(base | {"settings": {"calc": {"risk_free_pct": 4}}})
+    assert digest(named, frozen) == digest(plain, frozen)
+    assert digest(other, frozen) != digest(plain, frozen)

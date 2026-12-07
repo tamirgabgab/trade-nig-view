@@ -13,10 +13,17 @@ from types import SimpleNamespace
 from typing import Any
 
 import numpy as np
+import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 
+from app.api.backtest import BacktestSettings
+from app.api.leaderboard import LeaderboardConfig
+from app.assistant.ideas import system as ideas_system
 from app.backtest.holdout import split
 from app.backtest.leaderboard import holdout_start
+from app.models.calc import Calc
+from app.models.settings import SCHEMA_VERSION, AppSettings
 from tests.api.test_research import CROSS
 from tests.api.test_strategies import SMA_CROSS
 
@@ -80,3 +87,168 @@ BEFORE: dict[str, Any] = {
     "ideas_split": 705,
     "leaderboard_holdout": 1489968000,
 }
+
+
+# --- Each value: recorded, applied, validated ---------------------------------------------------
+
+RUN = {"symbol": "AAPL", "strategy": SMA_CROSS}
+
+
+def _settings(**calc: Any) -> dict[str, Any]:
+    return {"settings": {"calc": calc}}
+
+
+def test_a_run_records_the_calc_it_used(api: TestClient) -> None:
+    plain = _ok(api.post("/api/backtest", json=RUN))
+    assert plain["calc"] == {"annualisation": "measured", "risk_free_pct": 0, "sigma": "sample"}
+    other = {"annualisation": "trading_252", "risk_free_pct": 4.0, "sigma": "population"}
+    body = _ok(api.post("/api/backtest", json=RUN | _settings(**other)))
+    assert body["calc"] == other
+    # Only the metrics move: the trades and the equity are the same run's.
+    assert body["equity"] == plain["equity"]
+    assert body["trades"] == plain["trades"]
+    assert body["strategy"]["net_profit"] == plain["strategy"]["net_profit"]
+    assert body["strategy"]["cagr"] == plain["strategy"]["cagr"]
+    assert body["strategy"]["sharpe"] != plain["strategy"]["sharpe"]
+    # Buy-and-hold is measured the same way as the strategy beside it.
+    assert body["buy_and_hold"]["sharpe"] != plain["buy_and_hold"]["sharpe"]
+
+
+def test_a_risk_free_rate_lowers_the_sharpe_and_the_sortino(api: TestClient) -> None:
+    plain = _ok(api.post("/api/backtest", json=RUN))["strategy"]
+    rf = _ok(api.post("/api/backtest", json=RUN | _settings(risk_free_pct=5)))["strategy"]
+    assert rf["sharpe"] < plain["sharpe"]
+    assert rf["sortino"] < plain["sortino"]
+    assert rf["volatility"] == pytest.approx(plain["volatility"], rel=1e-12)
+
+
+def test_the_trials_keep_today_s_sharpe(api: TestClient) -> None:
+    """A run with another sigma counts in the trials as today's would: the DSR compares them."""
+    other = _ok(api.post("/api/backtest", json=RUN | _settings(sigma="population")))
+    plain = _ok(api.post("/api/backtest", json=RUN))
+    luck = _ok(api.post("/api/evaluate/luck", json=RUN))
+    assert luck["trials"] == 1  # the same configuration, counted once with one Sharpe
+    assert other["strategy"]["sharpe"] != plain["strategy"]["sharpe"]
+
+
+def test_research_and_the_evaluations_record_the_calc(api: TestClient) -> None:
+    calc = {"annualisation": "calendar_365", "risk_free_pct": 0, "sigma": "sample"}
+    body = _ok(
+        api.post(
+            "/api/research/run", json={"symbol": "AAPL", "strategy": CROSS} | _settings(**calc)
+        )
+    )
+    assert body["calc"] == calc
+
+
+def test_the_luck_check_s_draws_and_seed(api: TestClient) -> None:
+    first = _ok(api.post("/api/evaluate/luck", json=RUN | {"seed": 7, "draws": 200}))
+    again = _ok(api.post("/api/evaluate/luck", json=RUN | {"seed": 7, "draws": 200}))
+    other = _ok(api.post("/api/evaluate/luck", json=RUN | {"seed": 8, "draws": 200}))
+    assert first["seed"] == 7
+    assert first["by_bar"]["draws"] == 200
+    assert first["by_bar"] == again["by_bar"]  # the same seed, the same draws
+    assert first["by_bar"] != other["by_bar"]
+    assert _ok(api.post("/api/evaluate/luck", json=RUN))["seed"] == 0
+
+
+def test_the_risk_card_s_levels(e2e_client: TestClient) -> None:
+    body = _ok(e2e_client.get("/api/risk", params={"symbol": "AAPL", "level": [0.8, 0.975]}))
+    assert {e["level"] for e in body["estimates"]} == {0.8, 0.975}
+    assert {b["level"] for b in body["backtests"]} == {0.8, 0.975}
+    full = _ok(e2e_client.get("/api/risk", params={"symbol": "AAPL"}))
+    # A level asked alone reads as it does among today's three.
+    alone = _ok(e2e_client.get("/api/risk", params={"symbol": "AAPL", "level": [0.99]}))
+    at_99 = [e for e in full["estimates"] if e["level"] == 0.99]
+    assert alone["estimates"] == at_99
+
+
+@pytest.mark.parametrize("levels", [[0.85], [0.8, 0.9, 0.95, 0.99], [0.9, 0.9], [1.5]])
+def test_bad_levels_are_422(e2e_client: TestClient, levels: list[float]) -> None:
+    r = e2e_client.get("/api/risk", params={"symbol": "AAPL", "level": levels})
+    assert r.status_code == 422, r.text
+
+
+@pytest.mark.parametrize(
+    ("path", "body"),
+    [
+        ("/api/backtest", _settings(risk_free_pct=21)),
+        ("/api/backtest", _settings(risk_free_pct=-1)),
+        ("/api/backtest", _settings(annualisation="360")),
+        ("/api/backtest", _settings(sigma="median")),
+        ("/api/evaluate/luck", {"draws": 300}),
+        ("/api/evaluate/luck", {"seed": -1}),
+        ("/api/evaluate/luck", {"seed": 2**31}),
+    ],
+)
+def test_out_of_range_values_are_422(api: TestClient, path: str, body: dict[str, Any]) -> None:
+    assert api.post(path, json=RUN | body).status_code == 422
+
+
+def test_the_settings_document_validates_the_new_sections(client: TestClient) -> None:
+    good = AppSettings().model_dump(mode="json")
+    cases: tuple[tuple[str, dict[str, Any]], ...] = (
+        ("calculations", {"holdout_pct": 60}),
+        ("calculations", {"min_trades": 5}),
+        ("calculations", {"draws": 999}),
+        ("calculations", {"var_levels": []}),
+        ("backtests", {"capital": 0}),
+        ("backtests", {"cost_pct": 6}),
+        ("backtests", {"slippage_bps": 1001}),
+        ("backtests", {"profile": "scalper"}),
+        ("backtests", {"sizing": {"kind": "equity", "value": 150}}),
+    )
+    for section, bad in cases:
+        doc: dict[str, Any] = {**good, section: {**good[section], **bad}}
+        r = client.put("/api/settings", json={"revision": 0, "settings": doc})
+        assert r.status_code == 422, (section, bad)
+
+
+def test_a_document_from_before_def6_reads_whole_with_today_s_values(client: TestClient) -> None:
+    """No structural change (SCHEMA_VERSION stays 3): a document saved before DEF6, with a Risk
+    card default, reads with every DEF6 default."""
+    old = AppSettings().model_dump(mode="json")
+    del old["calculations"], old["backtests"]
+    del old["my_defaults"]["trade_plan"]
+    old["my_defaults"]["risk"] = {"position": 10_000, "side": "long", "level": 0.99}
+    assert SCHEMA_VERSION == 3
+    saved = client.put("/api/settings", json={"revision": 0, "settings": old})
+    assert saved.status_code == 200, saved.text
+    got = client.get("/api/settings").json()["settings"]
+    defaults = AppSettings().model_dump(mode="json")
+    assert got["calculations"] == defaults["calculations"]
+    assert got["backtests"] == defaults["backtests"]
+    assert got["calculations"]["var_levels"] == [0.9, 0.95, 0.99]
+    assert got["backtests"]["capital"] == 100_000
+    assert got["my_defaults"]["risk"]["level"] == 0.99
+
+
+def test_a_saved_research_from_before_def6_reads_today_s_calc() -> None:
+    from app.backtest.research import ResearchResult  # noqa: PLC0415 - only here
+
+    fields = ResearchResult.model_fields
+    assert fields["calc"].default == Calc()
+
+
+def test_ideas_hold_out_the_share_asked_for() -> None:
+    days = np.arange(1_000) // 3
+    for pct in (10, 30, 50):
+        cut = split(days, 10, pct)
+        n = len(days) - 10
+        assert cut - 10 >= n * (100 - pct) // 100  # in sample: at least the share asked
+        assert days[cut] != days[cut - 1]  # whole days on each side
+    assert ideas_system(30) == ideas_system()
+    assert "first 80% of one market" in ideas_system(20)
+    assert "last 20%" in ideas_system(20)
+
+
+def test_the_leaderboard_s_holdout_and_minimum() -> None:
+    spans = [SimpleNamespace(frame=SimpleNamespace(time=np.array(t))) for t in SPANS]
+    later = holdout_start(spans, 10)  # pyright: ignore[reportArgumentType]
+    assert later > holdout_start(spans)  # pyright: ignore[reportArgumentType]
+    config = LeaderboardConfig(
+        symbols=["SPY"], settings=BacktestSettings(), in_sample_years=1, out_of_sample_years=1
+    )
+    assert (config.holdout_pct, config.min_trades) == (30, 30)
+    with pytest.raises(ValidationError):
+        LeaderboardConfig(**(config.model_dump() | {"min_trades": 201}))  # pyright: ignore[reportArgumentType]

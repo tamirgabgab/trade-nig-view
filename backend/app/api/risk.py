@@ -5,11 +5,13 @@ advice."""
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from http import HTTPStatus
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
+from fastapi.exceptions import RequestValidationError
+from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
 from app.analysis import risk as rk
 from app.api.deps import get_bar_service
@@ -17,6 +19,7 @@ from app.api.realized import UnitVolatility, realized_variance, shortfall, unit_
 from app.data.bar_service import BarService
 from app.errors import ChartLabError
 from app.models.bars import BarFrame, FloatArray, Interval, ts_to_iso_dates
+from app.models.calc import VAR_LEVELS, VarLevels
 
 router = APIRouter(tags=["risk"])
 
@@ -27,6 +30,19 @@ Tail = Literal["long", "short"]
 class NotEnoughHistoryError(ChartLabError):
     status = HTTPStatus.UNPROCESSABLE_ENTITY
     code = "not_enough_history"
+
+
+_LEVELS = TypeAdapter(VarLevels)
+
+
+def var_levels(level: list[float]) -> list[float]:
+    """The levels asked for, checked as Settings checks them (a 422 otherwise)."""
+    try:
+        return _LEVELS.validate_python(level)
+    except ValidationError as e:
+        raise RequestValidationError(
+            [{**err, "loc": ("query", "level", *err["loc"])} for err in e.errors()]
+        ) from e
 
 
 def _num(x: float) -> float | None:
@@ -81,10 +97,11 @@ def risk_response(
     symbol: str,
     sigma: FloatArray | None = None,
     short: str | None = None,
+    levels: Sequence[float] = VAR_LEVELS,
 ) -> RiskResponse:
     """``sigma``: the per-bar volatility in place of Yang-Zhang's; ``short``: what its history
     lacks, for the message when there is no report."""
-    r = rk.report(frame, sigma)
+    r = rk.report(frame, sigma, levels)
     if r is None:
         short = short or f"{len(frame)} bars are too few for VaR and ES"
         raise NotEnoughHistoryError(f"{symbol}: {short}")
@@ -142,11 +159,16 @@ def get_risk(
     volatility: Annotated[
         UnitVolatility, Query(description="What a bar's volatility is measured by")
     ] = "yang_zhang",
+    level: Annotated[
+        list[float] | None,
+        Query(description="DEF6: up to three VaR levels (Settings); none: 0.9, 0.95 and 0.99"),
+    ] = None,
 ) -> RiskResponse:
     """VaR and ES at the last bar (``origin`` in replay) from the whole history up to it.
 
     ``volatility``: Yang-Zhang over a month, or (daily bars of a symbol with 5m bars) the realized
     volatility of the last month or the HAR-RV forecast of the next day."""
+    levels = VAR_LEVELS if level is None else var_levels(level)
     result = service.get_bars(symbol, interval, adjusted=adjusted, limit=1_000_000_000)
     frame = result.frame
     if origin is not None:
@@ -156,4 +178,4 @@ def get_risk(
         rv = realized_variance(service, result.symbol, frame, interval, adjusted)
         sigma = unit_volatility(rv, frame, volatility)
         short = shortfall(rv, frame)
-    return risk_response(frame, interval, result.symbol.symbol, sigma, short)
+    return risk_response(frame, interval, result.symbol.symbol, sigma, short, levels)

@@ -50,6 +50,7 @@ from app.data.bar_service import BarService
 from app.data.spread_profile import SpreadProfiles
 from app.errors import ChartLabError
 from app.models.bars import Interval
+from app.models.calc import CAPITAL
 from app.storage.documents import DocumentStore
 
 router = APIRouter(tags=["recommendations"])
@@ -141,7 +142,7 @@ def get_recommendations(
     profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
     now: Annotated[datetime, Depends(clock)],
     model: Annotated[str | None, Query(description="A saved model; null: the newest")] = None,
-    capital: Annotated[float, Query(gt=0, le=1e12)] = 100_000,
+    capital: Annotated[float, Query(gt=0, le=1e12)] = CAPITAL,
     as_of: Annotated[
         date | None, Query(description="A past day (all of it); null: the last closed bar now")
     ] = None,

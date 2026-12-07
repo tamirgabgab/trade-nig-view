@@ -15,6 +15,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.models.calc import HOLDOUT_PCT
+
 from .prompt import rules
 from .translate import DraftRules
 
@@ -23,10 +25,11 @@ You propose trading-strategy ideas for ChartLab, a personal app that backtests s
 data. It is paper research: nothing here trades real money.
 
 The user gives a goal, a trader profile and maybe the strategy they have now, with its results and \
-buy-and-hold's on the in-sample bars: the first 70% of one market's history. You are told neither \
-the market nor the dates. The app tests each idea on those bars and on the last 30%, which you \
-never see: an idea fitted to the in-sample numbers fails there. Prefer simple rules with few \
-numbers, round values and the indicators' defaults; never tune a number to the results.
+buy-and-hold's on the in-sample bars: the first {inside}% of one market's history. You are told \
+neither the market nor the dates. The app tests each idea on those bars and on the last \
+{outside}%, which you never see: an idea fitted to the in-sample numbers fails there. Prefer \
+simple rules with few numbers, round values and the indicators' defaults; never tune a number \
+to the results.
 
 Answer with the JSON object of the schema: `ideas`, exactly as many as asked, each with
 - name: a short name (at most 60 characters, no slashes).
@@ -60,9 +63,10 @@ class DraftIdeas(BaseModel):
 
 
 @cache
-def system() -> str:
-    """The cached block: the same for every request of this version of the app."""
-    return INTRO + rules()
+def system(holdout_pct: int = HOLDOUT_PCT) -> str:
+    """The cached block: the same for every request of this version of the app with the same
+    holdout (DEF6)."""
+    return INTRO.format(inside=100 - holdout_pct, outside=holdout_pct) + rules()
 
 
 @cache

@@ -50,6 +50,7 @@ from app.data.bar_service import BarService
 from app.data.spread_profile import SpreadProfiles
 from app.errors import ChartLabError
 from app.models.bars import IntArray, Interval
+from app.models.calc import HOLDOUT_PCT, HoldoutPct
 from app.models.layouts import DocumentName, saveable_name
 from app.models.symbols import SymbolInfo
 from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
@@ -79,6 +80,9 @@ class IdeasRequest(ClaudeChoice):
     settings: BacktestSettings = Field(default_factory=BacktestSettings)
     base: Strategy | None = Field(default=None, description="The strategy in the tab, if any")
     history_limit: HistoryLimit = None
+    holdout_pct: HoldoutPct = Field(
+        default=HOLDOUT_PCT, description="The share of the bars held out, % (DEF6)"
+    )
 
     @model_validator(mode="after")
     def _same_profile(self) -> Self:
@@ -94,6 +98,7 @@ class Split(BaseModel):
     last: date
     in_sample_bars: int
     out_of_sample_bars: int
+    holdout_pct: int = Field(default=HOLDOUT_PCT, description="The share held out, % (DEF6)")
 
 
 class Outcome(BaseModel):
@@ -170,9 +175,9 @@ def day_of(number: int) -> date:
     return date(1970, 1, 1) + timedelta(days=number)
 
 
-def _split(days: IntArray, start: int) -> tuple[int, Split]:
+def _split(days: IntArray, start: int, holdout_pct: int) -> tuple[int, Split]:
     """The first out-of-sample bar, and the split's days (``days``: each bar's day number)."""
-    cut = holdout.split(days, start)
+    cut = holdout.split(days, start, holdout_pct)
     return cut, Split(
         first=day_of(int(days[start])),
         in_sample_until=day_of(int(days[cut]) - 1),
@@ -180,6 +185,7 @@ def _split(days: IntArray, start: int) -> tuple[int, Split]:
         last=day_of(int(days[-1])),
         in_sample_bars=cut - start,
         out_of_sample_bars=len(days) - cut,
+        holdout_pct=holdout_pct,
     )
 
 
@@ -274,7 +280,7 @@ def propose_ideas(  # noqa: PLR0915 - one request's steps in order: load, split,
     full, full_source = source_of(body.symbol, profile, body.interval, body.until, service, limit)
     frame, interval, info = full.frame, full_source.interval, full.symbol
     start = start_of(frame, interval, body.start)
-    cut, split = _split(bar_days(frame, interval), start)
+    cut, split = _split(bar_days(frame, interval), start, body.holdout_pct)
     # Loaded up to the day before the split: no out-of-sample bar reaches the in-sample runs.
     inside, in_source = source_of(
         info.symbol, profile, interval, split.in_sample_until, service, limit
@@ -340,7 +346,7 @@ def propose_ideas(  # noqa: PLR0915 - one request's steps in order: load, split,
         "strategy_in_sample": None if base is None else asdict(run_in(base).metrics),
     }
     blocks: list[BetaTextBlockParam] = [
-        {"type": "text", "text": system(), "cache_control": {"type": "ephemeral"}}
+        {"type": "text", "text": system(split.holdout_pct), "cache_control": {"type": "ephemeral"}}
     ]
     turns = [Turn(role="user", text=json.dumps(facts))]
     claude = cast("anthropic.Anthropic", client)

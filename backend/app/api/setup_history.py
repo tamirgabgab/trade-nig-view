@@ -33,7 +33,6 @@ from app.api.trade_plan import MAX_HORIZON, InvalidPlanError, NotEnoughHistoryEr
 from app.backtest.measured import TableSpread
 from app.backtest.profiles import PROFILES
 from app.backtest.python_loader import PythonStrategies
-from app.backtest.runs import DEFAULT_COST_PCT
 from app.backtest.strategy import PythonStrategy, Strategy
 from app.data.bar_service import BarService
 from app.data.spread_profile import SpreadProfiles
@@ -41,8 +40,9 @@ from app.data.trading_calendar import hours_of
 from app.errors import RevisionConflictError
 from app.indicators.catalog import CATALOG
 from app.models.bars import BarFrame, FloatArray, Interval
+from app.models.calc import COST_PCT, SpreadMode
 from app.models.layouts import DocumentName
-from app.models.settings import HHMM, SetupHistorySettings, SpreadMode
+from app.models.settings import HHMM, SetupHistorySettings
 from app.models.symbols import SymbolInfo
 from app.storage.documents import SCHEMA_VERSION, DocumentStore
 
@@ -95,7 +95,7 @@ class DrawnPlanRequest(BaseModel):
 
 class SetupHistoryRequest(DrawnPlanRequest):
     setup: SetupSpec
-    cost_pct: float = Field(default=DEFAULT_COST_PCT, ge=0, le=5, description="Commission, %")
+    cost_pct: float = Field(default=COST_PCT, ge=0, le=5, description="Commission, %")
     slippage_bps: float = Field(default=0, ge=0, le=1000, description="Slippage, bps")
     spread: SpreadMode = Field(default="paid", description="The measured spread (intraday)")
     settings: SetupHistorySettings = Field(default_factory=SetupHistorySettings)

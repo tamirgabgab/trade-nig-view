@@ -32,7 +32,7 @@ negative if it is too small), its p-value from 500 simulations of the model itse
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from statistics import NormalDist
 from typing import Literal
@@ -43,12 +43,12 @@ import numpy.typing as npt
 from app.analysis.volatility import horizon_bars, unit_volatility
 from app.indicators import hv
 from app.models.bars import BarFrame, FloatArray
+from app.models.calc import VAR_LEVELS
 
 Method = Literal["normal", "cornish_fisher", "fhs", "evt"]
 Tail = Literal["long", "short"]
 Horizon = Literal["bar", "week", "month"]
 METHODS: tuple[Method, ...] = ("normal", "cornish_fisher", "fhs", "evt")
-LEVELS: tuple[float, ...] = (0.90, 0.95, 0.99)
 TAILS: tuple[Tail, ...] = ("long", "short")
 THRESHOLD = 0.90  # EVT: exceedances over this quantile of the losses
 EVALUATE = 1000
@@ -290,7 +290,9 @@ class Backtest:
     z2_p: float
 
 
-def backtests(z1: FloatArray, origin: int, tail: Tail) -> list[Backtest]:
+def backtests(
+    z1: FloatArray, origin: int, tail: Tail, levels: Sequence[float] = VAR_LEVELS
+) -> list[Backtest]:
     """1-bar walk-forward over the last EVALUATE origins s (the outcome z1[s], from s to s + 1,
     known by ``origin``), every method and level.
     The sample is refitted every REFIT origins on the standardised returns known by then."""
@@ -299,7 +301,7 @@ def backtests(z1: FloatArray, origin: int, tail: Tail) -> list[Backtest]:
     if len(origins) < MIN_SAMPLE // 5:
         return []
     rng = np.random.default_rng(0)
-    keys: list[tuple[Method, float]] = [(m, lv) for m in METHODS for lv in LEVELS]
+    keys: list[tuple[Method, float]] = [(m, lv) for m in METHODS for lv in levels]
     var = {k: np.full(len(origins), np.nan) for k in keys}
     es = {k: np.full(len(origins), np.nan) for k in keys}
     sims = {m: np.full((SIMULATIONS, len(origins)), np.nan) for m in METHODS}
@@ -316,7 +318,7 @@ def backtests(z1: FloatArray, origin: int, tail: Tail) -> list[Backtest]:
             if q is None:
                 continue
             sims[method][:, block] = q(u)
-            for level in LEVELS:
+            for level in levels:
                 fitted = var_es(x, method, level)
                 if fitted is not None:
                     var[(method, level)][block], es[(method, level)][block] = fitted
@@ -398,13 +400,20 @@ def to_price(loss: FloatArray, unit: float, tail: Tail) -> FloatArray:
         return 1 - np.exp(-x) if tail == "long" else np.exp(x) - 1
 
 
-def price_estimates(x: Sample, label: Horizon, h: int, unit: float, tail: Tail) -> list[Estimate]:
+def price_estimates(
+    x: Sample,
+    label: Horizon,
+    h: int,
+    unit: float,
+    tail: Tail,
+    levels: Sequence[float] = VAR_LEVELS,
+) -> list[Estimate]:
     """Every method and level in price terms. The ES is the mean of the price losses beyond the
     VaR (not the price of the mean loss: the exponential is convex)."""
     out: list[Estimate] = []
     for method in METHODS:
         q = quantile_function(x, method)
-        for level in LEVELS:
+        for level in levels:
             got = var_es(x, method, level)
             if got is None or q is None:
                 continue
@@ -430,10 +439,13 @@ def _horizons(frame: BarFrame) -> list[tuple[Horizon, int]]:
     return out
 
 
-def report(frame: BarFrame, sigma: FloatArray | None = None) -> Report | None:
-    """VaR and ES at the last bar for 1 bar, a week and a month, every method, level and tail;
-    the 1-bar backtests. None if the history is too short. ``sigma``: the per-bar volatility
-    known at each bar, in place of Yang-Zhang's over a month (``app.analysis.realized``)."""
+def report(
+    frame: BarFrame, sigma: FloatArray | None = None, levels: Sequence[float] = VAR_LEVELS
+) -> Report | None:
+    """VaR and ES at the last bar for 1 bar, a week and a month, every method, level (Settings >
+    Calculations, DEF6) and tail; the 1-bar backtests. None if the history is too short.
+    ``sigma``: the per-bar volatility known at each bar, in place of Yang-Zhang's over a month
+    (``app.analysis.realized``)."""
     if len(frame) < MIN_SAMPLE:
         return None
     if sigma is None:
@@ -455,9 +467,9 @@ def report(frame: BarFrame, sigma: FloatArray | None = None) -> Report | None:
             if h == 1 and x.gpd is not None:
                 g = x.gpd
                 tails.append(TailFit(tail, g.u, g.xi, g.beta, round(g.share * len(z))))
-            estimates += price_estimates(x, label, h, now * math.sqrt(h), tail)
+            estimates += price_estimates(x, label, h, now * math.sqrt(h), tail, levels)
     if not estimates:
         return None
     z1 = standardised(frame, sigma, 1)
-    scores = [b for tail in TAILS for b in backtests(z1, len(frame) - 1, tail)]
+    scores = [b for tail in TAILS for b in backtests(z1, len(frame) - 1, tail, levels)]
     return Report(now, tuple(estimates), tuple(tails), tuple(scores))

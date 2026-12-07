@@ -13,7 +13,29 @@ from typing import Annotated, Literal, cast, get_args
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
+from app.backtest.strategy import Sizing
 from app.models.bars import Interval
+from app.models.calc import (
+    CAPITAL,
+    COST_PCT,
+    CRYPTO_COST_PCT,
+    DRAWS,
+    FORM_SPREAD,
+    HOLDOUT_PCT,
+    MIN_TRADES,
+    PROFILE,
+    SEED,
+    VAR_LEVEL_CHOICES,
+    VAR_LEVELS,
+    Calc,
+    Draws,
+    HoldoutPct,
+    MinTrades,
+    ProfileId,
+    Seed,
+    SpreadMode,
+    VarLevels,
+)
 from app.models.drawings import HexColor
 from app.models.layouts import MAX_INDICATORS, ChartType, LayoutIndicator, LineSource, ScaleMode
 
@@ -38,8 +60,8 @@ def _one_of(*allowed: float) -> AfterValidator:
 
 #: Text size: a factor on every text token.
 TextScale = Annotated[float, _one_of(0.9, 1, 1.1, 1.25, 1.4)]
-#: A VaR confidence level the Risk card offers.
-RiskLevel = Annotated[float, _one_of(0.9, 0.95, 0.99)]
+#: A VaR confidence level the Risk card offers (one of Settings > Calculations' choices).
+RiskLevel = Annotated[float, _one_of(*VAR_LEVEL_CHOICES)]
 Backdrop = Literal["solid", "gradient", "topo", "ghost", "image", "candles", "ticker", "aurora"]
 TimeZone = Literal[
     "exchange",
@@ -423,10 +445,6 @@ class RiskDefaults(BaseModel):
     level: RiskLevel
 
 
-#: The measured spread a fill pays (A4b): none, the bid-ask gap, or what trades paid.
-SpreadMode = Literal["off", "quoted", "paid"]
-
-
 class SetupHistoryDefaults(BaseModel):
     """The Trade plan's History form as the user saved it (DT1): the setup and the costs."""
 
@@ -453,14 +471,60 @@ class ExitDefaults(BaseModel):
     k: float = Field(gt=0, le=20, description="The ATR rule's multiple of ATR(14)")
 
 
+class TradePlanDefaults(BaseModel):
+    """The Trade plan's Plan tab as the user saved it (DEF6): the account and the risk a trade."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    account: float = Field(gt=0, le=1e12)
+    risk_pct: float = Field(gt=0, le=100)
+
+
 class MyDefaults(BaseModel):
     """The user's own defaults, one entry a form; None = the app's default (nothing saved)."""
 
     model_config = ConfigDict(extra="forbid")
 
     risk: RiskDefaults | None = None
+    trade_plan: TradePlanDefaults | None = None
     setup_history: SetupHistoryDefaults | None = None
     exits: ExitDefaults | None = None
+
+
+class Calculations(Calc):
+    """Settings > Calculations (DEF6, ADR 0131): defaults of a new run from the screen; each run
+    records what it used (``app.models.calc``)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=False)
+
+    var_levels: VarLevels = Field(default=list(VAR_LEVELS))
+    draws: Draws = DRAWS
+    seed: Seed = SEED
+    holdout_pct: HoldoutPct = HOLDOUT_PCT
+    min_trades: MinTrades = MIN_TRADES
+
+
+class Backtests(BaseModel):
+    """Settings > Backtests (DEF6, ADR 0131): what the user's run forms (Strategy, Practice, a
+    new agent) open with, and a new strategy's sizing. A form's own field still wins."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    #: In the symbol's currency (100,000 of a run in dollars or in shekels).
+    capital: float = Field(default=CAPITAL, gt=0, le=1e12)
+    cost_pct: float = Field(default=COST_PCT, ge=0, le=5, description="Commission a fill, %")
+    crypto_cost_pct: float = Field(
+        default=CRYPTO_COST_PCT, ge=0, le=5, description="A coin's commission a fill, %"
+    )
+    per_unit: float = Field(default=0, ge=0, le=1000, description="Commission a unit")
+    per_fill: float = Field(default=0, ge=0, le=1e6, description="Commission a fill")
+    slippage_bps: float = Field(default=0, ge=0, le=1000)
+    spread: SpreadMode = FORM_SPREAD
+    auction_fills: bool = False
+    #: A new strategy's sizing (a saved one and a Python file keep their own).
+    sizing: Sizing = Field(default_factory=Sizing)
+    #: The trader profile Strategy and the shared profile open on (an address wins).
+    profile: ProfileId | Literal["last"] = PROFILE
 
 
 class SetupHistorySettings(BaseModel):
@@ -703,6 +767,8 @@ class AppSettings(BaseModel):
     currency: Currency = Field(default_factory=Currency)
     market_data: MarketData = Field(default_factory=MarketData)
     storage: Storage = Field(default_factory=Storage)
+    calculations: Calculations = Field(default_factory=Calculations)
+    backtests: Backtests = Field(default_factory=Backtests)
     day_trading: DayTrading = Field(default_factory=DayTrading)
     my_defaults: MyDefaults = Field(default_factory=MyDefaults)
 

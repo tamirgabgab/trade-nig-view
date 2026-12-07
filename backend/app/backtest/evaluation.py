@@ -47,13 +47,12 @@ from statistics import NormalDist
 import numpy as np
 
 from app.models.bars import FloatArray, IntArray
+from app.models.calc import DRAWS, SEED
 
 EULER = 0.5772156649015329
 NORMAL = NormalDist()
 BLOCKS = 10
-DRAWS = 1_000
 CHUNK = 100  # resamples at a time (memory: CHUNK x bars)
-SEED = 0
 #: AG5's band: blocks of a month of sessions on average (B4's month, answer 78).
 BAND_BLOCK = 21
 
@@ -172,24 +171,26 @@ def _summarise(paths: FloatArray, years: float) -> Resampled:
     )
 
 
-def bootstrap_trades(returns: FloatArray, years: float, draws: int = DRAWS) -> Resampled | None:
+def bootstrap_trades(
+    returns: FloatArray, years: float, draws: int = DRAWS, seed: int = SEED
+) -> Resampled | None:
     """The trades' returns on the equity, drawn with replacement in a new order."""
     if len(returns) == 0:
         return None
-    rng = np.random.default_rng(SEED)
+    rng = np.random.default_rng(seed)
     picks = rng.integers(0, len(returns), size=(draws, len(returns)))
     return _summarise(np.cumprod(1 + returns[picks], axis=1), years)
 
 
 def bootstrap_bars(
-    returns: FloatArray, years: float, block: int, draws: int = DRAWS
+    returns: FloatArray, years: float, block: int, draws: int = DRAWS, seed: int = SEED
 ) -> Resampled | None:
     """The bar returns by a stationary block bootstrap: a block starts anywhere and ends with a
     chance of ``1 / block`` at each bar (it wraps around the end)."""
     t = len(returns)
     if t < 2:  # noqa: PLR2004
         return None
-    rng = np.random.default_rng(SEED)
+    rng = np.random.default_rng(seed)
     rows = [
         np.cumprod(1 + returns[stationary_index(rng, min(CHUNK, draws - done), t, block)], axis=1)
         for done in range(0, draws, CHUNK)

@@ -144,6 +144,7 @@ import numpy.typing as npt
 
 from app.data.halts import AFTER, BEFORE, FROZEN, HELD_CLOSE
 from app.models.bars import BarFrame, FloatArray, IntArray, Interval
+from app.models.calc import CAPITAL, COST_PCT, DEFAULT_CALC, Calc
 from app.models.symbols import SymbolInfo
 
 from .signals import SIGNAL_NAMES, Signals
@@ -219,8 +220,8 @@ class RealizedForecast(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class Settings:
-    capital: float = 100_000.0
-    cost: float = 0.0005  # commission, a fraction of each fill's traded value
+    capital: float = CAPITAL
+    cost: float = COST_PCT / 100  # commission, a fraction of each fill's traded value
     decide_after: int = 5
     reversal_window: int = 20
     per_unit: float = 0.0  # commission a unit, each fill
@@ -234,6 +235,8 @@ class Settings:
     realized: RealizedForecast | None = field(default=None, compare=False)
     # A session's open and close fill at its official auctions where stored (E7).
     auction_fills: bool = False
+    # How the run's metrics are annualised and measured (DEF6); the engine itself never reads it.
+    calc: Calc = DEFAULT_CALC
 
     @property
     def rate(self) -> float:

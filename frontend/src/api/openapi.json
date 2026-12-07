@@ -3170,6 +3170,27 @@
               "title": "Volatility"
             },
             "description": "What a bar's volatility is measured by"
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "DEF6: up to three VaR levels (Settings); none: 0.9, 0.95 and 0.99",
+              "title": "Level"
+            },
+            "description": "DEF6: up to three VaR levels (Settings); none: 0.9, 0.95 and 0.99"
           }
         ],
         "responses": {
@@ -5875,7 +5896,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/WholeHistoryRequest"
+                "$ref": "#/components/schemas/LuckRequest"
               }
             }
           },
@@ -7172,7 +7193,7 @@
               "type": "number",
               "maximum": 1000000000000.0,
               "exclusiveMinimum": 0,
-              "default": 100000,
+              "default": 100000.0,
               "title": "Capital"
             }
           },
@@ -10698,6 +10719,12 @@
           "storage": {
             "$ref": "#/components/schemas/Storage"
           },
+          "calculations": {
+            "$ref": "#/components/schemas/Calculations"
+          },
+          "backtests": {
+            "$ref": "#/components/schemas/Backtests"
+          },
           "day_trading": {
             "$ref": "#/components/schemas/DayTrading"
           },
@@ -11620,6 +11647,10 @@
             "title": "History Limit",
             "description": "The newest decision bars the run saw (DEF5)"
           },
+          "calc": {
+            "$ref": "#/components/schemas/Calc",
+            "description": "How its metrics were annualised and measured (DEF6)"
+          },
           "max_trades": {
             "type": "integer",
             "title": "Max Trades"
@@ -11757,6 +11788,7 @@
           "bars",
           "source",
           "history_limit",
+          "calc",
           "max_trades",
           "reversal_window",
           "strategy",
@@ -11782,7 +11814,7 @@
             "exclusiveMinimum": 0.0,
             "title": "Capital",
             "description": "Starting equity",
-            "default": 100000
+            "default": 100000.0
           },
           "cost_pct": {
             "type": "number",
@@ -11870,10 +11902,110 @@
             ],
             "title": "Reversal Window",
             "description": "H in decision bars; null = the profile's"
+          },
+          "calc": {
+            "$ref": "#/components/schemas/Calc",
+            "description": "DEF6: how the metrics are annualised and measured (null: today's way)",
+            "default": {
+              "annualisation": "measured",
+              "risk_free_pct": 0.0,
+              "sigma": "sample"
+            }
           }
         },
         "type": "object",
         "title": "BacktestSettings"
+      },
+      "Backtests": {
+        "properties": {
+          "capital": {
+            "type": "number",
+            "maximum": 1000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Capital",
+            "default": 100000.0
+          },
+          "cost_pct": {
+            "type": "number",
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Cost Pct",
+            "description": "Commission a fill, %",
+            "default": 0.05
+          },
+          "crypto_cost_pct": {
+            "type": "number",
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Crypto Cost Pct",
+            "description": "A coin's commission a fill, %",
+            "default": 0.25
+          },
+          "per_unit": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Per Unit",
+            "description": "Commission a unit",
+            "default": 0
+          },
+          "per_fill": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Per Fill",
+            "description": "Commission a fill",
+            "default": 0
+          },
+          "slippage_bps": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Slippage Bps",
+            "default": 0
+          },
+          "spread": {
+            "type": "string",
+            "enum": [
+              "off",
+              "quoted",
+              "paid"
+            ],
+            "title": "Spread",
+            "default": "quoted"
+          },
+          "auction_fills": {
+            "type": "boolean",
+            "title": "Auction Fills",
+            "default": false
+          },
+          "sizing": {
+            "$ref": "#/components/schemas/Sizing"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "day",
+                  "swing",
+                  "position",
+                  "long_term"
+                ]
+              },
+              {
+                "type": "string",
+                "const": "last"
+              }
+            ],
+            "title": "Profile",
+            "default": "position"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Backtests",
+        "description": "Settings > Backtests (DEF6, ADR 0131): what the user's run forms (Strategy, Practice, a\nnew agent) open with, and a new strategy's sizing. A form's own field still wins."
       },
       "BackupOut": {
         "properties": {
@@ -12966,6 +13098,116 @@
           "annual_net"
         ],
         "title": "BuyerResponse"
+      },
+      "Calc": {
+        "properties": {
+          "annualisation": {
+            "type": "string",
+            "enum": [
+              "measured",
+              "calendar_365",
+              "trading_252"
+            ],
+            "title": "Annualisation",
+            "default": "measured"
+          },
+          "risk_free_pct": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Risk Free Pct",
+            "description": "A year, %",
+            "default": 0
+          },
+          "sigma": {
+            "type": "string",
+            "enum": [
+              "sample",
+              "population"
+            ],
+            "title": "Sigma",
+            "default": "sample"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Calc",
+        "description": "How a run's metrics are annualised and measured (the module docstring)."
+      },
+      "Calculations": {
+        "properties": {
+          "annualisation": {
+            "type": "string",
+            "enum": [
+              "measured",
+              "calendar_365",
+              "trading_252"
+            ],
+            "title": "Annualisation",
+            "default": "measured"
+          },
+          "risk_free_pct": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Risk Free Pct",
+            "description": "A year, %",
+            "default": 0
+          },
+          "sigma": {
+            "type": "string",
+            "enum": [
+              "sample",
+              "population"
+            ],
+            "title": "Sigma",
+            "default": "sample"
+          },
+          "var_levels": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Var Levels",
+            "default": [
+              0.9,
+              0.95,
+              0.99
+            ]
+          },
+          "draws": {
+            "type": "integer",
+            "title": "Draws",
+            "default": 1000
+          },
+          "seed": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "default": 0
+          },
+          "holdout_pct": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 10.0,
+            "title": "Holdout Pct",
+            "default": 30
+          },
+          "min_trades": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 10.0,
+            "title": "Min Trades",
+            "default": 30
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Calculations",
+        "description": "Settings > Calculations (DEF6, ADR 0131): defaults of a new run from the screen; each run\nrecords what it used (``app.models.calc``)."
       },
       "Calibration": {
         "properties": {
@@ -21337,6 +21579,14 @@
             ],
             "title": "History Limit",
             "description": "The newest decision bars a run sees; null: 250,000 (a run saved before)"
+          },
+          "holdout_pct": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 10.0,
+            "title": "Holdout Pct",
+            "description": "The share of the bars held out, % (DEF6)",
+            "default": 30
           }
         },
         "type": "object",
@@ -23037,6 +23287,22 @@
             "title": "Short Only",
             "description": "Walk each family short only too (AG2): a half more trials, every row held to a higher bar",
             "default": false
+          },
+          "holdout_pct": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 10.0,
+            "title": "Holdout Pct",
+            "description": "The share of the span held out, % (DEF6)",
+            "default": 30
+          },
+          "min_trades": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 10.0,
+            "title": "Min Trades",
+            "description": "The out-of-sample trades a row needs (DEF6)",
+            "default": 30
           }
         },
         "type": "object",
@@ -23861,6 +24127,124 @@
         ],
         "title": "Luck"
       },
+      "LuckRequest": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "strategy": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RulesStrategy"
+              },
+              {
+                "$ref": "#/components/schemas/PythonStrategy"
+              }
+            ],
+            "title": "Strategy",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "python": "#/components/schemas/PythonStrategy",
+                "rules": "#/components/schemas/RulesStrategy"
+              }
+            }
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interval"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A decision interval of the profile; null = its default"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until",
+            "description": "Replay cursor (inclusive)"
+          },
+          "history_limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 50000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History Limit",
+            "description": "The newest decision bars a run sees; null: 250,000 (a run saved before)"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start",
+            "description": "First bar traded (inclusive)"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/BacktestSettings"
+          },
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor",
+            "description": "Replay (B6): the last bar shown, as /api/bars gives times: the run as if the data ended there (not counted among the trials)"
+          },
+          "draws": {
+            "type": "integer",
+            "title": "Draws",
+            "description": "The resamples of each bootstrap (DEF6)",
+            "default": 1000
+          },
+          "seed": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "description": "Their random generator's seed (DEF6)",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "strategy"
+        ],
+        "title": "LuckRequest"
+      },
       "LuckResponse": {
         "properties": {
           "symbol": {
@@ -23873,6 +24257,11 @@
           "bars": {
             "type": "integer",
             "title": "Bars"
+          },
+          "seed": {
+            "type": "integer",
+            "title": "Seed",
+            "description": "The bootstraps' seed (DEF6)"
           },
           "by_trade": {
             "anyOf": [
@@ -23934,6 +24323,7 @@
           "symbol",
           "interval",
           "bars",
+          "seed",
           "by_trade",
           "by_bar",
           "block_bars",
@@ -25634,6 +26024,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/RiskDefaults"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trade_plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TradePlanDefaults"
               },
               {
                 "type": "null"
@@ -31752,6 +32152,14 @@
             "title": "History Limit",
             "default": 250000
           },
+          "calc": {
+            "$ref": "#/components/schemas/Calc",
+            "default": {
+              "annualisation": "measured",
+              "risk_free_pct": 0.0,
+              "sigma": "sample"
+            }
+          },
           "first": {
             "type": "string",
             "title": "First",
@@ -37666,6 +38074,12 @@
           "out_of_sample_bars": {
             "type": "integer",
             "title": "Out Of Sample Bars"
+          },
+          "holdout_pct": {
+            "type": "integer",
+            "title": "Holdout Pct",
+            "description": "The share held out, % (DEF6)",
+            "default": 30
           }
         },
         "type": "object",
@@ -39509,6 +39923,10 @@
             "title": "History Limit",
             "description": "The newest decision bars the run saw (DEF5)"
           },
+          "calc": {
+            "$ref": "#/components/schemas/Calc",
+            "description": "How its metrics were annualised and measured (DEF6)"
+          },
           "first": {
             "type": "string",
             "format": "date",
@@ -39621,6 +40039,7 @@
           "symbol",
           "interval",
           "history_limit",
+          "calc",
           "first",
           "last",
           "bars",
@@ -41727,6 +42146,30 @@
         ],
         "title": "TradeOut"
       },
+      "TradePlanDefaults": {
+        "properties": {
+          "account": {
+            "type": "number",
+            "maximum": 1000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Account"
+          },
+          "risk_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Risk Pct"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "account",
+          "risk_pct"
+        ],
+        "title": "TradePlanDefaults",
+        "description": "The Trade plan's Plan tab as the user saved it (DEF6): the account and the risk a trade."
+      },
       "TradePlanResponse": {
         "properties": {
           "symbol": {
@@ -43713,6 +44156,10 @@
             "title": "History Limit",
             "description": "The newest decision bars the run saw (DEF5)"
           },
+          "calc": {
+            "$ref": "#/components/schemas/Calc",
+            "description": "How its metrics were annualised and measured (DEF6)"
+          },
           "metric": {
             "type": "string",
             "enum": [
@@ -43823,6 +44270,7 @@
           "symbol",
           "interval",
           "history_limit",
+          "calc",
           "metric",
           "anchored",
           "axes",
@@ -44115,111 +44563,6 @@
         ],
         "title": "WayOut",
         "description": "Hold's or diversify's over every realization."
-      },
-      "WholeHistoryRequest": {
-        "properties": {
-          "symbol": {
-            "type": "string",
-            "maxLength": 20,
-            "minLength": 1,
-            "title": "Symbol"
-          },
-          "strategy": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/RulesStrategy"
-              },
-              {
-                "$ref": "#/components/schemas/PythonStrategy"
-              }
-            ],
-            "title": "Strategy",
-            "discriminator": {
-              "propertyName": "kind",
-              "mapping": {
-                "python": "#/components/schemas/PythonStrategy",
-                "rules": "#/components/schemas/RulesStrategy"
-              }
-            }
-          },
-          "interval": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Interval"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "A decision interval of the profile; null = its default"
-          },
-          "until": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Until",
-            "description": "Replay cursor (inclusive)"
-          },
-          "history_limit": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 1000000.0,
-                "minimum": 50000.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "History Limit",
-            "description": "The newest decision bars a run sees; null: 250,000 (a run saved before)"
-          },
-          "start": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Start",
-            "description": "First bar traded (inclusive)"
-          },
-          "settings": {
-            "$ref": "#/components/schemas/BacktestSettings"
-          },
-          "cursor": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Cursor",
-            "description": "Replay (B6): the last bar shown, as /api/bars gives times: the run as if the data ended there (not counted among the trials)"
-          }
-        },
-        "type": "object",
-        "required": [
-          "symbol",
-          "strategy"
-        ],
-        "title": "WholeHistoryRequest",
-        "description": "A run on the whole history up to ``until`` (a research, a sweep, a walk-forward, a luck\ncheck): a replay's ``cursor`` is ``/backtest``'s, refused here rather than ignored (V1a-9)."
       },
       "WhyOut": {
         "properties": {

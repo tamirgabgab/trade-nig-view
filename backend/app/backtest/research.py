@@ -40,6 +40,7 @@ from app.display import fmt
 from app.indicators.catalog import get_spec
 from app.indicators.registry import ParamSpec, ParamValue, resolve_params, resolve_values
 from app.models.bars import FloatArray, IntArray
+from app.models.calc import DEFAULT_CALC, Calc
 from app.models.settings import HISTORY_BARS
 
 from .engine import Trade
@@ -132,6 +133,8 @@ class ResearchResult(BaseModel):
     interval: str
     #: The newest decision bars the run saw (DEF5); a result saved before saw 250,000.
     history_limit: int = HISTORY_BARS
+    #: How its metrics were annualised and measured (DEF6); a result saved before: today's way.
+    calc: Calc = DEFAULT_CALC
     first: str = Field(description="First bar traded (as /api/bars gives times)")
     last: str
     bars: int

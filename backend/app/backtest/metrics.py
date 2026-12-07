@@ -8,9 +8,13 @@ capital, so the first bar's fills and move count), bar returns :math:`r_t = E_t 
   CAGR :math:`(E_N / E_0)^{1/Y_N} - 1` (the net annual return), over the :math:`N` bars the
   returns span, :math:`Y_N = Y \cdot N / (N - 1)`: :math:`Y` spans only :math:`N - 1` of them
   (one bar's length added, ADR 0054);
-* volatility :math:`\sigma \sqrt{B}`, :math:`\sigma` the sample deviation of :math:`r_t`;
-* Sharpe :math:`\bar r / \sigma \cdot \sqrt{B}` (risk-free rate 0, the user's choice);
-  Sortino :math:`\bar r / \sqrt{\overline{\min(r_t, 0)^2}} \cdot \sqrt{B}`;
+* volatility :math:`\sigma \sqrt{B}`, :math:`\sigma` the sample deviation of :math:`r_t` (or the
+  population one, ``Calc.sigma``);
+* with the excess returns :math:`x_t = r_t - r_{f,b}` (:math:`r_{f,b}` a bar's risk-free rate, 0
+  by default, ``app.models.calc``): Sharpe :math:`\bar x / \sigma \cdot \sqrt{B}`;
+  Sortino :math:`\bar x / \sqrt{\overline{\min(x_t, 0)^2}} \cdot \sqrt{B}`;
+* :math:`B` for those three is ``Calc.annualisation``'s (:func:`metric_bars`; by default the
+  measured bars a year, the CAGR's and the engine's);
 * drawdown :math:`D_t = E_t / \max_{s \le t} E_s - 1` (the capital a peak too); max drawdown
   :math:`\min_t D_t`; its length: the longest run of bars under a previous peak; Calmar: CAGR over
   :math:`|\min D|`;
@@ -33,7 +37,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from app.models.bars import FloatArray
+from app.models.bars import BarFrame, FloatArray
+from app.models.calc import DEFAULT_CALC, Calc
 
 from .engine import BoolArray, Settings, Trade, annual
 
@@ -87,6 +92,34 @@ def bar_returns(equity: FloatArray, capital: float) -> FloatArray:
     return np.where(curve[:-1] > 0, r, 0.0)
 
 
+#: A day of bars this many days apart or more is a week's bar, a month's.
+WEEK_GAP, MONTH_GAP = 5, 25
+
+
+def bars_a_day(frame: BarFrame, start: int, crypto: bool) -> float:
+    """The bars a trading day from ``start``: an intraday frame's bars over its sessions; a daily
+    bar 1; a week's 1/5 (a coin's 1/7) and a month's 1/21 (a coin's 12/365)."""
+    if frame.session is not None and len(frame) > start:
+        return (len(frame) - start) / len(np.unique(frame.session[start:]))
+    t = frame.time[start:]
+    gap = float(np.median(np.diff(t))) / 86_400 if len(t) > 1 else 1.0
+    if gap >= MONTH_GAP:
+        return 12 / 365 if crypto else 1 / 21
+    if gap >= WEEK_GAP:
+        return 1 / 7 if crypto else 1 / 5
+    return 1.0
+
+
+def metric_bars(calc: Calc, measured: float, frame: BarFrame, start: int, crypto: bool) -> float:
+    """The bars a year :math:`B` a run's volatility, Sharpe and Sortino are scaled by
+    (``app.models.calc``); ``measured``: the bars over the 365.25-day years they span."""
+    if calc.annualisation == "measured":
+        return measured
+    if calc.annualisation == "calendar_365":
+        return measured * 365 / 365.25
+    return (365.0 if crypto else 252.0) * bars_a_day(frame, start, crypto)
+
+
 def compute(
     equity: FloatArray,
     trades: Sequence[Trade],
@@ -94,11 +127,17 @@ def compute(
     years: float,
     bars_per_year: float,
     capital: float,
+    calc: Calc = DEFAULT_CALC,
 ) -> Metrics:
+    """The metrics of a run (the module docstring); ``bars_per_year``: the volatility's, the
+    Sharpe's and the Sortino's :math:`B` (:func:`metric_bars`)."""
     e0, en = capital, float(equity[-1])
     curve = np.concatenate(([capital], equity))
     r = bar_returns(equity, capital)
-    sd = float(np.std(r, ddof=1)) if len(r) > 1 else math.nan
+    ddof = 1 if calc.sigma == "sample" else 0
+    sd = float(np.std(r, ddof=ddof)) if len(r) > 1 else math.nan
+    if calc.risk_free_pct and bars_per_year > 0:
+        r = r - ((1 + calc.risk_free_pct / 100) ** (1 / bars_per_year) - 1)
     mean = float(np.mean(r)) if len(r) else math.nan
     down = float(np.sqrt(np.mean(np.minimum(r, 0.0) ** 2))) if len(r) else math.nan
     root = math.sqrt(bars_per_year) if bars_per_year > 0 else math.nan

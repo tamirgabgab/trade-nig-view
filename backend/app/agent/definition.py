@@ -31,7 +31,7 @@ import hashlib
 import json
 from collections.abc import Mapping
 from datetime import date
-from typing import Annotated, Literal, Self
+from typing import Annotated, Literal, Self, cast
 
 import numpy as np
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -42,6 +42,7 @@ from app.backtest.profiles import ProfileId
 from app.backtest.strategy import Strategy, stable_json
 from app.data.spread_profile import Column, SpreadCurve
 from app.models.bars import Interval
+from app.models.calc import DEFAULT_CALC
 from app.models.layouts import DocumentName
 
 Symbol = Annotated[str, Field(min_length=1, max_length=20)]
@@ -181,6 +182,7 @@ def digest(definition: AgentDefinition, frozen: list[Frozen], spreads: Spreads =
         _drop(s, weight=None)
     if dumped.get("account") is not None:
         _drop(dumped["account"], portfolio=False)
+    _drop(cast("dict[str, object]", dumped["settings"]), calc=DEFAULT_CALC.model_dump(mode="json"))
     hashed: dict[str, object] = {
         "agent": 1,
         "definition": dumped,

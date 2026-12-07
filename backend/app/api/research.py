@@ -49,7 +49,7 @@ from app.assistant.claude import ERRORS, ClaudeChoice, Tally, Turn, Usage, call,
 from app.backtest import research as rs
 from app.backtest.engine import Settings
 from app.backtest.python_loader import PythonStrategies
-from app.backtest.runs import DEFAULT_COST_PCT, Traded, fills_of, hold, start_of, trade
+from app.backtest.runs import Traded, fills_of, hold, start_of, trade
 from app.backtest.signals import IndicatorSource
 from app.backtest.sizing import har_volatility
 from app.backtest.strategy import Strategy
@@ -59,6 +59,7 @@ from app.data.spread_profile import SpreadProfiles
 from app.data.synthetic_shuffle import shuffled
 from app.errors import ChartLabError, DataUnavailableError
 from app.models.bars import Interval, ts_to_iso_dates
+from app.models.calc import COST_PCT
 from app.models.layouts import DocumentName
 from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
 
@@ -102,7 +103,7 @@ def _costs(
     ev: Evaluated, body: ResearchRequest, settings: Settings, start: int
 ) -> list[rs.CostRow]:
     go = _runner(ev, start)
-    unit = body.settings.cost_pct or DEFAULT_COST_PCT  # a run without costs still tries some
+    unit = body.settings.cost_pct or COST_PCT  # a run without costs still tries some
     rows: list[rs.CostRow] = []
     for pct in sorted({unit * m for m in rs.COST_MULTIPLES}):
         t = go(ev.signals, body.strategy, replace(settings, cost=pct / 100))
@@ -252,6 +253,7 @@ def run_research(
         symbol=ev.bars.symbol.symbol,
         interval=ev.interval,
         history_limit=body.history_limit or HISTORY_LIMIT,
+        calc=body.settings.calc,
         first=first,
         last=last,
         bars=len(frame) - start,

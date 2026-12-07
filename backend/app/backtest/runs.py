@@ -18,14 +18,13 @@ from app.models.symbols import SymbolInfo
 
 from .engine import Entry, Fills, Run, Settings, Trade, run
 from .market import YEAR_SECONDS, Market, build_market, first_bar, whole_units
-from .metrics import Metrics, buy_and_hold, compute
+from .metrics import Metrics, buy_and_hold, compute, metric_bars
 from .profiles import TraderProfile
 from .signals import Signals
 from .strategy import Level, RulesStrategy, Strategy
 
 #: A fill's cost (%) when none is given: the request's default, and the cost sweep's unit for a
 #: run without costs (C2).
-DEFAULT_COST_PCT = 0.05
 
 
 class TooFewBarsError(ChartLabError):
@@ -161,10 +160,21 @@ def trade(
         result.trades,
         result.in_market,
         years,
-        market.bars_per_year,
+        metric_bars(settings.calc, market.bars_per_year, frame, start, info.always_open),
         settings.capital,
+        settings.calc,
     )
     return Traded(result, metrics, market, max_trades, years)
+
+
+def plain_metrics(traded: Traded, capital: float) -> Metrics:
+    """``traded``'s metrics the way they were before DEF6 (the measured bars a year, no risk-free
+    rate, the sample deviation): what the trials and the Deflated Sharpe count, whatever the
+    run's own."""
+    r = traded.result
+    return compute(
+        r.equity, r.trades, r.in_market, traded.years, traded.market.bars_per_year, capital
+    )
 
 
 def _years(frame: BarFrame, start: int) -> float:
@@ -221,4 +231,6 @@ def hold(
     in_market = np.ones(len(equity), dtype=np.bool_)
     years = _years(frame, start)
     per_year = (len(frame) - start - 1) / years if years > 0 else float("nan")  # as build_market
-    return equity, compute(equity, [held], in_market, years, per_year, settings.capital)
+    per_year = metric_bars(settings.calc, per_year, frame, start, info.always_open)
+    metrics = compute(equity, [held], in_market, years, per_year, settings.capital, settings.calc)
+    return equity, metrics

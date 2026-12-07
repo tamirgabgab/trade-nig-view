@@ -76,6 +76,7 @@ from app.backtest.signals import IndicatorSource, bar_days
 from app.data.bar_service import BarService
 from app.data.spread_profile import SpreadProfiles
 from app.models.bars import FloatArray, IntArray
+from app.models.calc import DRAWS, SEED
 from app.models.symbols import SymbolInfo
 from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
 
@@ -98,8 +99,6 @@ _READS = (
     ("news", "count"),
     ("order_flow", "imbalance"),
 )
-DRAWS = 1_000
-SEED = 0
 ALPHA = 0.05
 POINTS = 25  # a curve's points: quantiles of the training values
 SHOWN = 200  # the newest trades the API returns

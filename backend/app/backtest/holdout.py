@@ -16,12 +16,12 @@ from collections.abc import Sequence
 
 from app.display import fmt
 from app.models.bars import IntArray
+from app.models.calc import HOLDOUT_PCT
 
 from .engine import Trade
 from .metrics import Metrics
 from .runs import TooFewBarsError
 
-IN_SAMPLE_PCT = 70
 #: Fewer out-of-sample trades than this say little either way.
 MIN_TRADES = 5
 
@@ -33,17 +33,18 @@ def decided(trades: Sequence[Trade]) -> int:
     return sum(t.reason != "end" for t in trades)
 
 
-def split(days: IntArray, start: int) -> int:
-    """The first out-of-sample bar: 70% of the bars from ``start`` stay in, the split moved on to
-    the first bar of a new day so each side holds whole days (``days``: each bar's day number)."""
+def split(days: IntArray, start: int, holdout_pct: int = HOLDOUT_PCT) -> int:
+    """The first out-of-sample bar: all but the last ``holdout_pct`` % of the bars from ``start``
+    stay in (70 % by default), the split moved on to the first bar of a new day so each side holds
+    whole days (``days``: each bar's day number)."""
     n = len(days) - start
-    cut = start + n * IN_SAMPLE_PCT // 100
+    cut = start + n * (100 - holdout_pct) // 100
     while start < cut < len(days) and days[cut] == days[cut - 1]:
         cut += 1
     if cut - start < 2 or len(days) - cut < 2:  # noqa: PLR2004 - a return needs two bars
         raise TooFewBarsError(
             f"{n} bars from the first bar traded: too few to hold out the last "
-            f"{100 - IN_SAMPLE_PCT}% (two bars on each side at least)"
+            f"{holdout_pct}% (two bars on each side at least)"
         )
     return cut
 

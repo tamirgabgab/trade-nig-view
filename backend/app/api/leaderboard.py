@@ -6,9 +6,10 @@ short (and short only when asked, AG2), forward on the profile's symbols togethe
 stopped midway resumes where it stopped. A family's rank is the median over the symbols of its
 out-of-sample Deflated Sharpe, deflated by every configuration of every family of the profile tried
 on the symbol (the conservative count); beside it, on how many symbols it beat buy-and-hold after
-costs. A family needs ``MIN_TRADES`` out of sample over all the symbols to be ranked. The top row,
-and any row saved, is then run once on the holdout no choice has seen; Save stores it as the
-strategy "<Profile> — vN · <side>", marked when it does not beat buy-and-hold after costs.
+costs. A family needs ``min_trades`` (30 by default) out of sample over all the symbols to be
+ranked. The top row, and any row saved, is then run once on the holdout no choice has seen; Save
+stores it as the strategy "<Profile> — vN · <side>", marked when it does not beat buy-and-hold
+after costs.
 """
 
 from __future__ import annotations
@@ -64,6 +65,7 @@ from app.data.spread_profile import SpreadProfiles
 from app.data.universe import Universe
 from app.display import fmt
 from app.errors import ChartLabError, RevisionConflictError
+from app.models.calc import HOLDOUT_PCT, MIN_TRADES, HoldoutPct, MinTrades
 from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
 
 if TYPE_CHECKING:
@@ -74,7 +76,6 @@ router = APIRouter(tags=["leaderboard"])
 logger = logging.getLogger(__name__)
 
 #: Out-of-sample trades over all the symbols before a family is ranked (the plan's 30).
-MIN_TRADES = 30
 _LARGE = ["SPY", "QQQ", "IWM", "DIA", "AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META"]
 _BUSY: dict[int | str, dict[str, Any]] = {409: {"description": "A leaderboard is running"}}
 
@@ -105,6 +106,12 @@ class LeaderboardConfig(BaseModel):
         default=False,
         description="Walk each family short only too (AG2): a half more trials, every row held "
         "to a higher bar",
+    )
+    holdout_pct: HoldoutPct = Field(
+        default=HOLDOUT_PCT, description="The share of the span held out, % (DEF6)"
+    )
+    min_trades: MinTrades = Field(
+        default=MIN_TRADES, description="The out-of-sample trades a row needs (DEF6)"
     )
 
     @property
@@ -361,7 +368,9 @@ def _over(symbols: list[SymbolOut]) -> dict[str, Any]:
     }
 
 
-def deflate(row: RowOut, trials: Callable[[str], tr.Trials]) -> RowOut:
+def deflate(
+    row: RowOut, trials: Callable[[str], tr.Trials], min_trades: int = MIN_TRADES
+) -> RowOut:
     """``row`` with each symbol's Deflated Sharpe among its ``trials`` (all the profile's so far),
     their median and the note that keeps it out of the ranking."""
     symbols: list[SymbolOut] = []
@@ -378,8 +387,8 @@ def deflate(row: RowOut, trials: Callable[[str], tr.Trials]) -> RowOut:
     note = None
     if not row.scored:
         note = "No symbol has the history of one window"
-    elif row.trades < MIN_TRADES:
-        note = f"Not enough trades: {row.trades} out of sample ({MIN_TRADES} needed)"
+    elif row.trades < min_trades:
+        note = f"Not enough trades: {row.trades} out of sample ({min_trades} needed)"
     elif median_dsr is None:
         note = "No Deflated Sharpe: no symbol's returns vary"
     return row.model_copy(update={"symbols": symbols, "median_dsr": median_dsr, "note": note})
@@ -736,14 +745,20 @@ def run_job(  # noqa: PLR0915 - one run in order: load, walk each family, deflat
         document["done"], document["total"] = job.done, job.total
         revision = write_run(store, profile, revision, document)
 
+    min_trades = MIN_TRADES
     try:
         config = LeaderboardConfig.model_validate(document["config"])
+        min_trades = config.min_trades
         listings, skipped = _run_listings(profile, document, service)
         if not listings:
             raise LeaderboardError("No symbol could be loaded")
         if "loaded" not in document:
             document["loaded"], document["skipped"] = [x.info.symbol for x in listings], skipped
-        holdout = int(cast("int", document.get("holdout_ts") or lb.holdout_start(listings)))
+        holdout = int(
+            cast(
+                "int", document.get("holdout_ts") or lb.holdout_start(listings, config.holdout_pct)
+            )
+        )
         document["holdout_ts"] = holdout
         prof = PROFILES[profile]
         interval = listings[0].source.interval
@@ -780,9 +795,10 @@ def run_job(  # noqa: PLR0915 - one run in order: load, walk each family, deflat
             for run in walked.runs:
                 tr.record(trials, structure, run.info.symbol, run.sharpes)  # B4's rules counter
                 tr.record(trials, f"leaderboard:{profile}", run.info.symbol, run.sharpes)
-            rows[name] = deflate(row_of(family, side, walked, settings.capital), tried)
+            row = row_of(family, side, walked, settings.capital)
+            rows[name] = deflate(row, tried, min_trades)
             save()
-        rows = {k: deflate(r, tried) for k, r in rows.items()}
+        rows = {k: deflate(r, tried, min_trades) for k, r in rows.items()}
         top = next((r for r in ranked(list(rows.values())) if r.rank == 1), None)
         if top is not None and top.holdout is None:
             rows[f"{top.family}:{top.side}"] = with_holdout(
@@ -798,7 +814,7 @@ def run_job(  # noqa: PLR0915 - one run in order: load, walk each family, deflat
         document["status"], document["error"] = "failed", why(e)
     try:
         # A stopped or failed run is ranked too: deflate the first families by the later trials.
-        rows = {k: deflate(r, tried) for k, r in rows.items()}
+        rows = {k: deflate(r, tried, min_trades) for k, r in rows.items()}
         save()
     except Exception:
         logger.exception("Leaderboard %s: the run's end could not be saved", profile)

@@ -48,17 +48,18 @@ from app.backtest import evaluation as stats
 from app.backtest.engine import Trade
 from app.backtest.holdout import MIN_TRADES, annual_return, decided, pct
 from app.backtest.market import YEAR_SECONDS
-from app.backtest.metrics import Metrics, bar_returns, compute, span_years
+from app.backtest.metrics import Metrics, bar_returns, compute, metric_bars, span_years
 from app.backtest.profiles import PROFILES
 from app.backtest.python_loader import PythonStrategies
 from app.backtest.research import moved, numbers, with_number
-from app.backtest.runs import TooFewBarsError, Traded, hold, start_of, trade
+from app.backtest.runs import TooFewBarsError, Traded, hold, plain_metrics, start_of, trade
 from app.backtest.signals import Signals, bar_days, session_opening
 from app.backtest.strategy import Strategy
 from app.data.bar_service import BarService
 from app.data.spread_profile import SpreadProfiles
 from app.errors import ChartLabError
 from app.models.bars import IntArray, Interval
+from app.models.calc import DRAWS, SEED, Calc, Draws, Seed
 from app.storage.documents import DocumentStore
 
 router = APIRouter(tags=["evaluate"])
@@ -228,6 +229,7 @@ class SweepResponse(BaseModel):
     symbol: str
     interval: Interval
     history_limit: int = Field(description="The newest decision bars the run saw (DEF5)")
+    calc: Calc = Field(description="How its metrics were annualised and measured (DEF6)")
     first: date
     last: date
     bars: int
@@ -314,7 +316,7 @@ def sweep(
     python = tr.params_of(body.strategy, files)
     ran = [i for i, t in enumerate(runs) if t is not None]
     sharpes = {
-        tr.config(p.strategy, interval, python)[1]: t.metrics.sharpe or 0.0
+        tr.config(p.strategy, interval, python)[1]: plain_metrics(t, settings.capital).sharpe or 0.0
         for p, t in zip(points, runs, strict=True)
         if t is not None
     }
@@ -375,6 +377,7 @@ def sweep(
         symbol=info.symbol,
         interval=interval,
         history_limit=body.history_limit or HISTORY_LIMIT,
+        calc=body.settings.calc,
         first=first,
         last=last,
         bars=len(frame) - start,
@@ -423,6 +426,7 @@ class WalkResponse(BaseModel):
     symbol: str
     interval: Interval
     history_limit: int = Field(description="The newest decision bars the run saw (DEF5)")
+    calc: Calc = Field(description="How its metrics were annualised and measured (DEF6)")
     metric: Metric
     anchored: bool
     axes: list[AxisOut]
@@ -564,7 +568,8 @@ def walk_forward(  # noqa: PLR0915 - the windows in order: choose in sample, tra
             except (ChartLabError, ValueError):
                 continue  # this point cannot run on these bars: not tried here
             key = tr.config(p.strategy, interval, python)[1]
-            sharpes[f"{key}:{int(days[first])}-{int(days[begin])}"] = t.metrics.sharpe or 0.0
+            plain = plain_metrics(t, settings.capital).sharpe or 0.0
+            sharpes[f"{key}:{int(days[first])}-{int(days[begin])}"] = plain
             value = score(t.metrics, body.metric)
             if best is None or value > best[0]:
                 best = (value, p, s, t)
@@ -616,8 +621,9 @@ def walk_forward(  # noqa: PLR0915 - the windows in order: choose in sample, tra
         traded,
         np.asarray(in_market, dtype=np.bool_),
         years,
-        per_year,
+        metric_bars(settings.calc, per_year, frame, begin0, info.always_open),
         settings.capital,
+        settings.calc,
     )
     held_equity, held = hold(frame, begin0, settings, info)
     # The last window ends at the last bar: a position open there counts, as in a backtest.
@@ -668,6 +674,7 @@ def walk_forward(  # noqa: PLR0915 - the windows in order: choose in sample, tra
         symbol=info.symbol,
         interval=interval,
         history_limit=body.history_limit or HISTORY_LIMIT,
+        calc=body.settings.calc,
         metric=body.metric,
         anchored=body.anchored,
         axes=axes,
@@ -688,10 +695,16 @@ def walk_forward(  # noqa: PLR0915 - the windows in order: choose in sample, tra
 # --- Luck -----------------------------------------------------------------------------------------
 
 
+class LuckRequest(WholeHistoryRequest):
+    draws: Draws = Field(default=DRAWS, description="The resamples of each bootstrap (DEF6)")
+    seed: Seed = Field(default=SEED, description="Their random generator's seed (DEF6)")
+
+
 class LuckResponse(BaseModel):
     symbol: str
     interval: Interval
     bars: int
+    seed: int = Field(description="The bootstraps' seed (DEF6)")
     by_trade: stats.Resampled | None = Field(
         description="The trades' returns on the equity, redrawn; null: no trades"
     )
@@ -706,7 +719,7 @@ class LuckResponse(BaseModel):
 
 @router.post("/evaluate/luck", response_model=LuckResponse)
 def luck(
-    body: WholeHistoryRequest,
+    body: LuckRequest,
     service: Annotated[BarService, Depends(get_bar_service)],
     profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
     files: Annotated[PythonStrategies, Depends(get_python_strategies)],
@@ -720,8 +733,11 @@ def luck(
     require_forecast(settings, body.strategy, info, frame, ev.interval)
     t = trade(frame, ev.interval, ev.profile, info, ev.signals, body.strategy, settings, start)
     python = tr.params_of(body.strategy, files)
-    tried = tr.record_run(trials, body.strategy, info.symbol, ev.interval, t.metrics, python)
-    equity, capital = t.result.equity, settings.capital
+    capital = settings.capital
+    tried = tr.record_run(
+        trials, body.strategy, info.symbol, ev.interval, plain_metrics(t, capital), python
+    )
+    equity = t.result.equity
     # Each trade on the equity at the close before its entry (the capital for the first bar).
     before = [
         capital if x.entry_index <= start else float(equity[x.entry_index - start - 1])
@@ -736,8 +752,9 @@ def luck(
         symbol=info.symbol,
         interval=ev.interval,
         bars=len(frame) - start,
-        by_trade=stats.bootstrap_trades(rets, span_years(t.years, len(r))),
-        by_bar=stats.bootstrap_bars(r, span_years(t.years, len(r)), block),
+        seed=body.seed,
+        by_trade=stats.bootstrap_trades(rets, span_years(t.years, len(r)), body.draws, body.seed),
+        by_bar=stats.bootstrap_bars(r, span_years(t.years, len(r)), block, body.draws, body.seed),
         block_bars=block,
         probabilistic_sharpe=psr if math.isfinite(psr) else None,
         deflated_sharpe=tr.deflated(equity, capital, tried, per_year),

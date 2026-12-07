@@ -41,11 +41,12 @@ from app.backtest.metrics import Metrics, TradeStats, trade_stats
 from app.backtest.profiles import TraderProfile
 from app.backtest.python_loader import PythonStrategies
 from app.backtest.research import MonthRow, by_month
-from app.backtest.runs import DEFAULT_COST_PCT, Traded, hold, start_of, trade
+from app.backtest.runs import Traded, hold, plain_metrics, start_of, trade
 from app.backtest.strategy import Strategy
 from app.data.bar_service import BarService
 from app.data.spread_profile import SpreadCurve, SpreadProfiles
 from app.models.bars import BarFrame, FloatArray, Interval
+from app.models.calc import CAPITAL, COST_PCT, DEFAULT_CALC, Calc, SpreadMode
 from app.models.symbols import SymbolInfo
 from app.storage.documents import DocumentStore
 
@@ -53,9 +54,9 @@ router = APIRouter(tags=["backtest"])
 
 
 class BacktestSettings(BaseModel):
-    capital: float = Field(default=100_000, gt=0, le=1e12, description="Starting equity")
+    capital: float = Field(default=CAPITAL, gt=0, le=1e12, description="Starting equity")
     cost_pct: float = Field(
-        default=DEFAULT_COST_PCT,
+        default=COST_PCT,
         ge=0,
         le=5,
         description="Commission a fill, % of the traded value",
@@ -77,7 +78,7 @@ class BacktestSettings(BaseModel):
     borrow_pct: float = Field(
         default=0, ge=0, le=100, description="A short's borrow, % of its value a year"
     )
-    spread: Literal["off", "quoted", "paid"] = Field(
+    spread: SpreadMode = Field(
         default="off",
         description="The measured bid-ask spread (A4b): each fill on an intraday bar pays half of "
         "the symbol's spread at its time of day, scaled to its year, once the symbol's table is "
@@ -100,6 +101,10 @@ class BacktestSettings(BaseModel):
     )
     reversal_window: int | None = Field(
         default=None, ge=1, le=10_000, description="H in decision bars; null = the profile's"
+    )
+    calc: Calc = Field(
+        default=DEFAULT_CALC,
+        description="DEF6: how the metrics are annualised and measured (null: today's way)",
     )
 
 
@@ -195,6 +200,7 @@ class BacktestResponse(BaseModel):
     bars: int = Field(description="Bars traded, from `start`")
     source: str = Field(description="Where the bars came from: 'alpaca' (SIP), 'yahoo', ...")
     history_limit: int = Field(description="The newest decision bars the run saw (DEF5)")
+    calc: Calc = Field(description="How its metrics were annualised and measured (DEF6)")
     max_trades: int
     reversal_window: int
     strategy: Metrics
@@ -318,6 +324,7 @@ def engine_settings(
         slippage_range=s.slippage_range_pct / 100,
         borrow=s.borrow_pct / 100,
         auction_fills=s.auction_fills,
+        calc=s.calc,
     )
 
 
@@ -394,7 +401,9 @@ def backtest(
     main = trade(*args)
     if body.cursor is None:  # a replay's view is the same configuration, partly
         python = tr.params_of(strategy, files)
-        tr.record_run(trials, strategy, ev.bars.symbol.symbol, ev.interval, main.metrics, python)
+        # The trials keep today's Sharpe whatever the run's own (DEF6): the DSR compares them.
+        counted = plain_metrics(main, settings.capital)
+        tr.record_run(trials, strategy, ev.bars.symbol.symbol, ev.interval, counted, python)
     top = trade(*args, hindsight=True).metrics
     result = main.result
     hold_equity, hold_metrics = hold(frame, start, settings, ev.bars.symbol)
@@ -407,6 +416,7 @@ def backtest(
         bars=len(frame) - start,
         source=ev.bars.source,
         history_limit=body.history_limit or HISTORY_LIMIT,
+        calc=settings.calc,
         max_trades=main.max_trades,
         reversal_window=settings.reversal_window,
         strategy=main.metrics,

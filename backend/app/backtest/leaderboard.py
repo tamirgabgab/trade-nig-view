@@ -1,9 +1,9 @@
 r"""A family walked forward on a profile's symbols together (B7, ADR 0050).
 
-**The holdout** starts on one date for every symbol, at 70% of the span from the set's earliest bar
-to its last (C3's split, in calendar time):
+**The holdout** starts on one date for every symbol, the last :math:`h` of the span from the set's
+earliest bar to its last (30 % by default, Settings > Calculations; C3's split, in calendar time):
 
-.. math:: T_h = T_0 + 0.7\,(T_1 - T_0)
+.. math:: T_h = T_0 + (1 - h)\,(T_1 - T_0)
 
 so no symbol's later bars inform a choice that is checked on another symbol's holdout.
 
@@ -33,6 +33,7 @@ import numpy as np
 
 from app.errors import ChartLabError
 from app.models.bars import BarFrame, FloatArray, Interval
+from app.models.calc import HOLDOUT_PCT
 from app.models.symbols import SymbolInfo
 
 from .engine import Settings, Trade
@@ -45,7 +46,6 @@ from .signals import IndicatorSource, Signals, rule_signals, session_opening
 from .strategy import RulesStrategy
 
 #: The share of the span kept for the final check (C3's 30%).
-HOLDOUT_SHARE = 0.3
 #: A symbol's first bar may come this long after a window's in-sample start.
 JOIN_SLACK = 31 * 86_400
 MAX_WINDOWS = 200
@@ -85,11 +85,11 @@ def midnight(ts: int) -> int:
     return ts // 86_400 * 86_400
 
 
-def holdout_start(listings: Sequence[Listing]) -> int:
-    """:math:`T_h`, epoch seconds."""
+def holdout_start(listings: Sequence[Listing], holdout_pct: int = HOLDOUT_PCT) -> int:
+    """:math:`T_h`, epoch seconds (``holdout_pct``: the share held out, 30 % by default)."""
     first = min(int(x.frame.time[0]) for x in listings)
     last = max(int(x.frame.time[-1]) for x in listings)
-    return midnight(first + round((1 - HOLDOUT_SHARE) * (last - first)))
+    return midnight(first + round((1 - holdout_pct / 100) * (last - first)))
 
 
 def windows(first: int, end: int, inside: float, outside: float) -> list[tuple[int, int, int]]:

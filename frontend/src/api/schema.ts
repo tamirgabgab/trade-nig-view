@@ -3933,6 +3933,8 @@ export interface components {
             currency?: components["schemas"]["Currency"];
             market_data?: components["schemas"]["MarketData"];
             storage?: components["schemas"]["Storage"];
+            calculations?: components["schemas"]["Calculations"];
+            backtests?: components["schemas"]["Backtests"];
             day_trading?: components["schemas"]["DayTrading"];
             my_defaults?: components["schemas"]["MyDefaults"];
         };
@@ -4354,6 +4356,8 @@ export interface components {
              * @description The newest decision bars the run saw (DEF5)
              */
             history_limit: number;
+            /** @description How its metrics were annualised and measured (DEF6) */
+            calc: components["schemas"]["Calc"];
             /** Max Trades */
             max_trades: number;
             /** Reversal Window */
@@ -4470,6 +4474,73 @@ export interface components {
              * @description H in decision bars; null = the profile's
              */
             reversal_window?: number | null;
+            /**
+             * @description DEF6: how the metrics are annualised and measured (null: today's way)
+             * @default {
+             *       "annualisation": "measured",
+             *       "risk_free_pct": 0,
+             *       "sigma": "sample"
+             *     }
+             */
+            calc: components["schemas"]["Calc"];
+        };
+        /**
+         * Backtests
+         * @description Settings > Backtests (DEF6, ADR 0131): what the user's run forms (Strategy, Practice, a
+         *     new agent) open with, and a new strategy's sizing. A form's own field still wins.
+         */
+        Backtests: {
+            /**
+             * Capital
+             * @default 100000
+             */
+            capital: number;
+            /**
+             * Cost Pct
+             * @description Commission a fill, %
+             * @default 0.05
+             */
+            cost_pct: number;
+            /**
+             * Crypto Cost Pct
+             * @description A coin's commission a fill, %
+             * @default 0.25
+             */
+            crypto_cost_pct: number;
+            /**
+             * Per Unit
+             * @description Commission a unit
+             * @default 0
+             */
+            per_unit: number;
+            /**
+             * Per Fill
+             * @description Commission a fill
+             * @default 0
+             */
+            per_fill: number;
+            /**
+             * Slippage Bps
+             * @default 0
+             */
+            slippage_bps: number;
+            /**
+             * Spread
+             * @default quoted
+             * @enum {string}
+             */
+            spread: "off" | "quoted" | "paid";
+            /**
+             * Auction Fills
+             * @default false
+             */
+            auction_fills: boolean;
+            sizing?: components["schemas"]["Sizing"];
+            /**
+             * Profile
+             * @default position
+             */
+            profile: ("day" | "swing" | "position" | "long_term") | "last";
         };
         /** BackupOut */
         BackupOut: {
@@ -4925,6 +4996,84 @@ export interface components {
             annual_gross: (number | null)[];
             /** Annual Net */
             annual_net: (number | null)[];
+        };
+        /**
+         * Calc
+         * @description How a run's metrics are annualised and measured (the module docstring).
+         */
+        Calc: {
+            /**
+             * Annualisation
+             * @default measured
+             * @enum {string}
+             */
+            annualisation: "measured" | "calendar_365" | "trading_252";
+            /**
+             * Risk Free Pct
+             * @description A year, %
+             * @default 0
+             */
+            risk_free_pct: number;
+            /**
+             * Sigma
+             * @default sample
+             * @enum {string}
+             */
+            sigma: "sample" | "population";
+        };
+        /**
+         * Calculations
+         * @description Settings > Calculations (DEF6, ADR 0131): defaults of a new run from the screen; each run
+         *     records what it used (``app.models.calc``).
+         */
+        Calculations: {
+            /**
+             * Annualisation
+             * @default measured
+             * @enum {string}
+             */
+            annualisation: "measured" | "calendar_365" | "trading_252";
+            /**
+             * Risk Free Pct
+             * @description A year, %
+             * @default 0
+             */
+            risk_free_pct: number;
+            /**
+             * Sigma
+             * @default sample
+             * @enum {string}
+             */
+            sigma: "sample" | "population";
+            /**
+             * Var Levels
+             * @default [
+             *       0.9,
+             *       0.95,
+             *       0.99
+             *     ]
+             */
+            var_levels: number[];
+            /**
+             * Draws
+             * @default 1000
+             */
+            draws: number;
+            /**
+             * Seed
+             * @default 0
+             */
+            seed: number;
+            /**
+             * Holdout Pct
+             * @default 30
+             */
+            holdout_pct: number;
+            /**
+             * Min Trades
+             * @default 30
+             */
+            min_trades: number;
         };
         /** Calibration */
         Calibration: {
@@ -8898,6 +9047,12 @@ export interface components {
              * @description The newest decision bars a run sees; null: 250,000 (a run saved before)
              */
             history_limit?: number | null;
+            /**
+             * Holdout Pct
+             * @description The share of the bars held out, % (DEF6)
+             * @default 30
+             */
+            holdout_pct: number;
         };
         /** IdeasResponse */
         IdeasResponse: {
@@ -9643,6 +9798,18 @@ export interface components {
              * @default false
              */
             short_only: boolean;
+            /**
+             * Holdout Pct
+             * @description The share of the span held out, % (DEF6)
+             * @default 30
+             */
+            holdout_pct: number;
+            /**
+             * Min Trades
+             * @description The out-of-sample trades a row needs (DEF6)
+             * @default 30
+             */
+            min_trades: number;
         };
         /** LeaderboardOut */
         LeaderboardOut: {
@@ -9977,6 +10144,48 @@ export interface components {
              */
             better_than: number;
         };
+        /** LuckRequest */
+        LuckRequest: {
+            /** Symbol */
+            symbol: string;
+            /** Strategy */
+            strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
+            /** @description A decision interval of the profile; null = its default */
+            interval?: components["schemas"]["Interval"] | null;
+            /**
+             * Until
+             * @description Replay cursor (inclusive)
+             */
+            until?: string | null;
+            /**
+             * History Limit
+             * @description The newest decision bars a run sees; null: 250,000 (a run saved before)
+             */
+            history_limit?: number | null;
+            /**
+             * Start
+             * @description First bar traded (inclusive)
+             */
+            start?: string | null;
+            settings?: components["schemas"]["BacktestSettings"];
+            /**
+             * Cursor
+             * @description Replay (B6): the last bar shown, as /api/bars gives times: the run as if the data ended there (not counted among the trials)
+             */
+            cursor?: string | number | null;
+            /**
+             * Draws
+             * @description The resamples of each bootstrap (DEF6)
+             * @default 1000
+             */
+            draws: number;
+            /**
+             * Seed
+             * @description Their random generator's seed (DEF6)
+             * @default 0
+             */
+            seed: number;
+        };
         /** LuckResponse */
         LuckResponse: {
             /** Symbol */
@@ -9984,6 +10193,11 @@ export interface components {
             interval: components["schemas"]["Interval"];
             /** Bars */
             bars: number;
+            /**
+             * Seed
+             * @description The bootstraps' seed (DEF6)
+             */
+            seed: number;
             /** @description The trades' returns on the equity, redrawn; null: no trades */
             by_trade: components["schemas"]["Resampled"] | null;
             /** @description The bar returns in blocks of `block_bars` on average, redrawn */
@@ -10735,6 +10949,7 @@ export interface components {
          */
         MyDefaults: {
             risk?: components["schemas"]["RiskDefaults"] | null;
+            trade_plan?: components["schemas"]["TradePlanDefaults"] | null;
             setup_history?: components["schemas"]["SetupHistoryDefaults"] | null;
             exits?: components["schemas"]["ExitDefaults"] | null;
         };
@@ -13438,6 +13653,14 @@ export interface components {
              * @default 250000
              */
             history_limit: number;
+            /**
+             * @default {
+             *       "annualisation": "measured",
+             *       "risk_free_pct": 0,
+             *       "sigma": "sample"
+             *     }
+             */
+            calc: components["schemas"]["Calc"];
             /**
              * First
              * @description First bar traded (as /api/bars gives times)
@@ -16182,6 +16405,12 @@ export interface components {
             in_sample_bars: number;
             /** Out Of Sample Bars */
             out_of_sample_bars: number;
+            /**
+             * Holdout Pct
+             * @description The share held out, % (DEF6)
+             * @default 30
+             */
+            holdout_pct: number;
         };
         /**
          * SplitOut
@@ -16966,6 +17195,8 @@ export interface components {
              * @description The newest decision bars the run saw (DEF5)
              */
             history_limit: number;
+            /** @description How its metrics were annualised and measured (DEF6) */
+            calc: components["schemas"]["Calc"];
             /**
              * First
              * Format: date
@@ -17920,6 +18151,16 @@ export interface components {
             /** Mfe */
             mfe: number;
         };
+        /**
+         * TradePlanDefaults
+         * @description The Trade plan's Plan tab as the user saved it (DEF6): the account and the risk a trade.
+         */
+        TradePlanDefaults: {
+            /** Account */
+            account: number;
+            /** Risk Pct */
+            risk_pct: number;
+        };
         /** TradePlanResponse */
         TradePlanResponse: {
             /** Symbol */
@@ -18795,6 +19036,8 @@ export interface components {
              * @description The newest decision bars the run saw (DEF5)
              */
             history_limit: number;
+            /** @description How its metrics were annualised and measured (DEF6) */
+            calc: components["schemas"]["Calc"];
             /**
              * Metric
              * @enum {string}
@@ -18939,40 +19182,6 @@ export interface components {
             end_real: number[];
             stats: components["schemas"]["StatsOut"];
             stats_real: components["schemas"]["StatsOut"];
-        };
-        /**
-         * WholeHistoryRequest
-         * @description A run on the whole history up to ``until`` (a research, a sweep, a walk-forward, a luck
-         *     check): a replay's ``cursor`` is ``/backtest``'s, refused here rather than ignored (V1a-9).
-         */
-        WholeHistoryRequest: {
-            /** Symbol */
-            symbol: string;
-            /** Strategy */
-            strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
-            /** @description A decision interval of the profile; null = its default */
-            interval?: components["schemas"]["Interval"] | null;
-            /**
-             * Until
-             * @description Replay cursor (inclusive)
-             */
-            until?: string | null;
-            /**
-             * History Limit
-             * @description The newest decision bars a run sees; null: 250,000 (a run saved before)
-             */
-            history_limit?: number | null;
-            /**
-             * Start
-             * @description First bar traded (inclusive)
-             */
-            start?: string | null;
-            settings?: components["schemas"]["BacktestSettings"];
-            /**
-             * Cursor
-             * @description Replay (B6): the last bar shown, as /api/bars gives times: the run as if the data ended there (not counted among the trials)
-             */
-            cursor?: string | number | null;
         };
         /** WhyOut */
         WhyOut: {
@@ -21381,6 +21590,8 @@ export interface operations {
                 origin?: number | null;
                 /** @description What a bar's volatility is measured by */
                 volatility?: "yang_zhang" | "realized_5m" | "har_rv";
+                /** @description DEF6: up to three VaR levels (Settings); none: 0.9, 0.95 and 0.99 */
+                level?: number[] | null;
             };
             header?: never;
             path?: never;
@@ -23312,7 +23523,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["WholeHistoryRequest"];
+                "application/json": components["schemas"]["LuckRequest"];
             };
         };
         responses: {
