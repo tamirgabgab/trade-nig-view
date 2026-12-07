@@ -4959,3 +4959,31 @@
 - **תיקונים שעלו ב-E2E ובצילומים:** ב-guide-coverage, תשעה פקדים ששמם השתנה עודכנו ב-`controls.json`. ב-guide-shots, שני אזורים נקראו "With and without the rate path", ולכן הטבלה נקראת עכשיו "Results with and without the rate path", ובחיפוש יש `exact: true`. נשמרו רק צילומים עם שינוי אמיתי, בלי צילומים שרק השעון זז בהם. ב-E2E המלא, שלושה specs עודכנו להתנהגות החדשה: ‏number-fields (‏Start an account מושבת עם הסיבה כשאין מודל עם edge), ‏planner (הבוחר "Saved scenario" נמצא לפי ה-role, כי גם הכרטיס "Saved scenarios" מתאים לשם) ו-strategy (הפירוט הוא שורה בטבלה). ‏`workspace.spec:59` נכשל פעם אחת ועבר בהרצה חוזרת (flake ידוע).
 - **בדיקות:** ה-backend המלא, ‏vitest מלא, ‏eslint, ‏typecheck ו-prettier. ב-E2E: ‏agents, ‏strategy, ‏markets, ‏sectors, ‏planner, ‏guide-coverage, ‏a11y, ‏digits ו-multichart (הסרגל העליון ב-960, ‏1000, ‏1100 ו-1280, עם ה-chip). ‏CI: ראו את ה-commit האחרון.
 - **הבא:** ‏UX8.
+
+### 2026-12-05 — ‏Phase ES: ‏ES3a, האינדיקטור `espp_price` ופאנל Equity compare על הגרף (‏ADR 0109)
+- **המסגרת:** לפני המימוש נשאלו חמש שאלות, והתשובות נרשמו ב-`docs/ES_PLAN.md` ("Answers (2026-12-05, before ES3a implementation)"): כל ההיסטוריה של הגרף; ‏"From my salary" לפי השנה הנוכחית; מצב הפאנל נשמר ב-layout של הגרף; הכול בסשן אחד; לפאנל שדות משלו (לא של האינדיקטור).
+- **מה נבנה:**
+  - **האינדיקטור (`0fba5e5`):** ‏`espp_price` ב-`backend/app/indicators/espp_price.py`: ‏$P_t=(1-d)\min(S_{t-L},S_t)$, ‏$L$ חודשים קלנדריים לפי `datetime64[M]`, ארבעה sources, רצועה צבועה, ‏`effective` ב-legend בלבד, וקו RSU אופציונלי (ממוצע 30 הימים שלפני היום). ערוץ יומי חדש ב-registry: ‏`with_daily`, ‏`run(frame, params, daily)` ו-`needs_daily(params)`. סגנונות פלט גנריים: `line_style`, ‏`display` ו-`format: 'fraction'`. ‏golden סקלרי, ‏properties כולל `check_no_lookahead`, ודף לימוד.
+  - **החישוב (`d4db6e8`):** ‏`backend/app/planner/equity_compare.py`, פונקציה טהורה: Regular, ‏ESPP ו-RSU מנר $t_0$, ברוטו ונטו לפי סעיף 102 (‏`verified=False` עד ES7), למניה או לאותו סכום, אחוז שנתי, ו-break-even. ‏`POST /api/planner/equity-compare` מריץ את `espp_price` על הנרות האמיתיים של הגרף (ADJ ו-extended hours, לעולם לא Heikin Ashi).
+  - **המצב (`43c8371`):** ‏`LayoutChart.equity_compare` ב-`chartStore`, נשמר עם ה-layout, בלי שינוי סכמה.
+  - **הגרף והפאנל (`95169b9`):** ‏`chart/equityLayer.ts` (series primitive: ‏Buy, ‏Vest, ‏Capital track, חלון ה-lookback, טבעת המינימום והרמות), ‏pane הרווח מ-`IndicatorLine` בקבוצה `equity` עם `EquityLegend`, ‏`EquityComparePanel` (‏Pick on chart, ‏Esc, ‏DateField, המתגים, ‏From my salary, ‏Add to chart והכרטיס), ו-`useEquityCompareChart`.
+  - **המדריך (`fd3e13f`):** הסעיף Equity compare ב-`docs/guide/indicators-and-analysis.md`, שורת ESPP Price, ‏`controls.json`, והצילום `equity-compare.png`. ‏ADR 0109 (`5a285e8`).
+- **ניקוי:**
+  - ‏ponytail (‏full, ‏`4680384`): חישוב source אחד, helper אחד למספרי הימים, והשדה `effective_discount` שלא היה בשימוש יצא מהתשובה.
+  - ‏code-review (‏high, ‏`0a04e4d..HEAD`) מצא שמונה ממצאים, וכולם תוקנו (`9e1f6c0`):
+    1. על נר לפני $t_0$ הכרטיס קפץ לנר האחרון. עכשיו הוא מציג את יום הקנייה.
+    2. ב-replay הכרטיס הציג נרות עתידיים. עכשיו הוא קורא את הנר האחרון שמוצג בגרף.
+    3. טבעת המינימום צוירה על `bars[0]` כשהנר לא נמצא. עכשיו היא לא מצוירת.
+    4. האינדיקטור טען נרות יומיים גם בלי `rsu_line`. עכשיו `needs_daily` מונע את זה (עם בדיקה).
+    5. ה-extended hours של הגרף לא הועברו ל-endpoint. עכשיו כן.
+    6. ב-Heikin Ashi טבעת המינימום צוירה על מחיר של נר HA. עכשיו התשובה מחזירה `min_price` (המחיר האמיתי), והטבעת עליו; המדריך מסביר.
+    7. בלי נרות יומיים (בדיקות, ‏backtester, התראות) האינדיקטור מקבץ לפי יום, ועל נרות שבועיים זה נר אחר נר. זה מתועד עכשיו ב-docstring וב-ADR.
+    8. הערת תיעוד ב-`ChartEngine.ts` שזזה ממקומה הוחזרה.
+  - ‏simplify לא רץ: אחרי ponytail והתיקונים לא נשארה כפילות או מורכבות להסיר.
+- **בדיקות:**
+  - ‏frontend, אחרי המיזוג: כל vitest (‏217 קבצים, ‏1616 בדיקות); ‏lint, ‏typecheck ו-format נקיים;
+  - ‏backend: האזורים שהשתנו (‏indicators, ‏planner, ‏api, ‏golden, ‏property) עוברים (‏1279 בדיקות); ‏ruff ו-pyright נקיים אחרי המיזוג; הסוויטה המלאה (ה-registry משותף) רצה ב-CI;
+  - ‏E2E: ‏`equity-compare.spec.ts`, ‏`guide-coverage.spec.ts` וצעד ה-guideWalk עוברים.
+- **מיזוג:** ‏`origin/main` (‏UX6 ו-UX7) מוזג לפני ה-push. הקונפליקט ב-`uiStore.ts` נפתר (שני הצדדים נשמרו). ‏UX6/UX7 לקחו את ADR 0108 ואת צעדי הדמו 190 עד 202, ולכן ה-ADR של ES3a הוא **0109** (הנושא של הקומיט `5a285e8` עדיין אומר 0108), וצעדי הדמו שלו הם 203 עד 215. ‏AG7, הסשן הישן ביותר, עבר ל-`docs/history/handoff-log.md`.
+- **‏CI:** הריצה הראשונה של ה-E2E על ubuntu נכשלה בשני מקומות. ‏`indicators.spec.ts` ציפה ל-42 אינדיקטורים, ועכשיו יש 43. ב-`a11y.spec.ts` הכפתורים של הפאנל היו `<button>` רגיל עם ניגודיות חלשה, ועכשיו הם הרכיב `Button` של UX3. הצילום `equity-compare.png` צולם מחדש.
+- **הבא:** ‏ES3c (ה-sweep). ‏ES3b בוטל בהחלטת המשתמש אחרי הסבב, והמנוע של ה-sweep על יום הקנייה עבר ל-ES3c (‏`docs/ES_PLAN.md`, ‏"Answers (2026-12-05, after ES3a)").
