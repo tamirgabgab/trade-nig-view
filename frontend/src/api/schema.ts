@@ -5946,6 +5946,11 @@ export interface components {
              * @description The price then: a resting order's limit or stop
              */
             reference: number;
+            /**
+             * Decimals
+             * @description The symbol's price precision, for the display
+             */
+            decimals: number;
             /** Entered */
             entered: boolean;
             /** Confidence */

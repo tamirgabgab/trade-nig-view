@@ -302,9 +302,7 @@ test('DT13: a decision recorded in Size & check, with the Odds Run, in the Journ
   await expect(item).toContainText('Open'); // the e2e bars end before now
   // Under the minimums: no number.
   const briers = journal.getByRole('table', { name: 'Brier scores' });
-  await expect(briers.getByRole('row', { name: /^You, every closed decision/ })).toContainText(
-    'Not enough yet',
-  );
+  await expect(briers.getByRole('row', { name: /^You, all/ })).toContainText('Not enough yet');
   await expect(journal.getByRole('img', { name: /Your reliability/ })).toBeVisible();
   await expect(journal.getByRole('table', { name: 'Decisions by the rules' })).toBeVisible();
   // Void keeps it listed, with its reason; a note adds a line.

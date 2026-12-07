@@ -151,6 +151,7 @@ class DecisionRecord(BaseModel):
     flat_by: str | None
     immediate: bool
     reference: float = Field(description="The price then: a resting order's limit or stop")
+    decimals: int = Field(description="The symbol's price precision, for the display")
     entered: bool
     confidence: int
     units: float
@@ -223,11 +224,13 @@ def post_decision(
     got = service.get_bars(body.size.symbol, body.interval, adjusted=body.adjusted, limit=5000)
     info = got.symbol
     past = _closed(got.frame, body.interval, info, now)
-    reference = sized.fresh.price
-    if reference is None:
-        if len(past) == 0:
-            raise InvalidDecisionError(f"{body.size.symbol}: no price at the decision")
+    # A stale price would misclass a resting order (limit or stop): the last close then.
+    reference = sized.fresh.price if sized.fresh.fresh else None
+    if reference is None and len(past) > 0:
         reference = float(past.close[-1])
+    reference = reference if reference is not None else sized.fresh.price
+    if reference is None:
+        raise InvalidDecisionError(f"{body.size.symbol}: no price at the decision")
     units = sized.units if body.units is None else body.units
     broke: list[Literal["block", "size"]] = []
     if body.entered and not sized.check.passed:
@@ -247,6 +250,7 @@ def post_decision(
         flat_by=body.flat_by if body.interval.is_intraday else None,
         immediate=body.size.immediate,
         reference=reference,
+        decimals=info.decimals,
         entered=body.entered,
         confidence=body.confidence,
         units=units,
@@ -389,16 +393,18 @@ def _outcome(
     service: BarService,
     frozen: DecisionRecord,
     now: float,
-    frames: dict[tuple[str, str, bool], tuple[BarFrame, SymbolInfo] | None],
+    frames: dict[tuple[str, str], tuple[BarFrame, SymbolInfo] | None],
 ) -> dc.Outcome | None:
     """The decision's outcome on the bars closed by now; None while it is open (or its bars
     cannot be read now)."""
-    key = (frozen.symbol, frozen.interval.value, frozen.adjusted)
+    key = (frozen.symbol, frozen.interval.value)
     if key not in frames:
         start = datetime.fromtimestamp(frozen.time, UTC).date() - timedelta(days=1)
         try:
+            # Raw prices: a split or a dividend later must not rescale the bars under the levels
+            # (drawn at the newest bar, where adjusted and raw prices are the same).
             got = service.get_bars(
-                frozen.symbol, frozen.interval, adjusted=frozen.adjusted, start=start, limit=10**9
+                frozen.symbol, frozen.interval, adjusted=False, start=start, limit=10**9
             )
             frames[key] = (got.frame, got.symbol)
         except ChartLabError:
@@ -454,7 +460,7 @@ def get_journal(
     """Every decision with its outcome (joined once closed), the calibration and the rules."""
     now = now_.timestamp()
     rows = decisions.rows()
-    frames: dict[tuple[str, str, bool], tuple[BarFrame, SymbolInfo] | None] = {}
+    frames: dict[tuple[str, str], tuple[BarFrame, SymbolInfo] | None] = {}
     entries: list[JournalEntry] = []
     by: dict[str, list[Row]] = {}
     for r in rows:

@@ -21,7 +21,7 @@ class Gold:
     exit_price: float = math.nan
 
 
-def golden_outcome(  # noqa: PLR0912, PLR0915 - a scalar model, one step a line
+def golden_outcome(  # noqa: PLR0911, PLR0912, PLR0915 - a scalar model, one step a line
     time: Sequence[int],
     opens: Sequence[int],
     closes: Sequence[int],
@@ -56,6 +56,8 @@ def golden_outcome(  # noqa: PLR0912, PLR0915 - a scalar model, one step a line
         complete = complete or last < n - 1
         end = min(end, last)
     end = min(end, n - 1)
+    if end < e:
+        return Gold("not_filled", closes[e])
     fill, price = -1, math.nan
     if immediate:
         fill, price = e, o[e]
@@ -86,6 +88,8 @@ def golden_outcome(  # noqa: PLR0912, PLR0915 - a scalar model, one step a line
     code, x_exit, k, both = "", x(c[end]), end, False
     for j in range(fill, end + 1):
         top = x(hi[j] if s == 1 else lo[j])
+        if j == fill and price != o[fill]:  # a fill inside the bar: its best is the close's
+            top = max(0.0, x(c[j]))
         bottom = x(lo[j] if s == 1 else hi[j])
         if top < up and bottom > down:
             continue

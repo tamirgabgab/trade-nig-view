@@ -118,6 +118,18 @@ it('freezes no odds after a new bar, and says why', async () => {
   });
 });
 
+it('records nothing on a seconds chart', () => {
+  useChartStore.setState({ interval: '10s' });
+  view();
+  fireEvent.change(screen.getByLabelText(/Your P\(target before stop\)/), {
+    target: { value: '60' },
+  });
+  expect(screen.getByRole('button', { name: 'Record as entered' })).toHaveAttribute(
+    'title',
+    expect.stringMatching(/seconds chart/),
+  );
+});
+
 it('records nothing in a Bar Replay', () => {
   view(true);
   fireEvent.change(screen.getByLabelText(/Your P\(target before stop\)/), {

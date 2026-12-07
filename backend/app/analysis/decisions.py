@@ -8,8 +8,12 @@ fills at :math:`O_e` (DT1's next-bar open). A *resting* order is a limit when it
 better price than the one at the decision (a long's entry below it, a short's above) and a stop
 entry otherwise; it fills on the first bar of the window that reaches it, at its price or at the
 bar's open when the open is already past it (a limit gets the better open, a stop the worse).
-No fill by the window's end: *not filled*. A fill already at or past a level (a gap) is that
-level's outcome at the fill, with no R.
+No fill by the window's end: *not filled*; a window already past its flat-by when its first bar
+opens is *not filled* at that bar. A fill already at or past a level (a gap) is that level's outcome
+at the fill, with no R. A fill inside a bar (not at its open) cannot tell what of the bar came
+before it: on that bar the favourable extreme is taken as the fill or the close, whichever is
+further (the close comes after the fill), and the adverse extreme as it is: the conservative side,
+as DT1 counts a bar touching both levels as the stop.
 
 **The exit** is DT1's own walk (``setup_history.walk``), not a copy: from the fill bar to the
 window's end, the levels as oriented log ratios to the fill, :math:`x_T = s\ln(T/P)`,
@@ -30,7 +34,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 import numpy as np
@@ -86,7 +90,7 @@ def _fill(frame: BarFrame, o: Order, e: int, end: int) -> tuple[int, float] | No
     return None
 
 
-def outcome(
+def outcome(  # noqa: PLR0911 - one return a case of the module docstring
     frame: BarFrame,
     opens: IntArray,
     closes: IntArray,
@@ -106,6 +110,8 @@ def outcome(
         complete = complete or int(last[e]) < n - 1
         end = min(end, int(last[e]))
     end = min(end, n - 1)
+    if end < e:  # the first bar after the decision is past the flat-by: nothing to fill in
+        return Outcome("not_filled", False, None, None, None, None, None, int(closes[e]))
     found = _fill(frame, o, e, end)
     if found is None:
         if not complete:
@@ -118,13 +124,23 @@ def outcome(
     if up <= 0 or down >= 0:  # filled at or past a level: that level, at the fill
         code: Code = "target" if up <= 0 else "stop"
         return Outcome(code, False, t_fill, price, t_fill, price, None, int(closes[j]))
+    window = frame.take(slice(j, end + 1))
+    if price != float(frame.open[j]):  # filled inside the bar (module docstring)
+        if sign == 1:
+            high = window.high.copy()
+            high[0] = max(price, float(frame.close[j]))
+            window = replace(window, high=high)
+        else:
+            low = window.low.copy()
+            low[0] = min(price, float(frame.close[j]))
+            window = replace(window, low=low)
     p = sh.walk(
-        frame,
-        np.array([j]),
+        window,
+        np.array([0]),
         np.array([price]),
         np.array([up]),
         np.array([down]),
-        np.array([end]),
+        np.array([end - j]),
         np.array([complete]),
         end - j + 1,
         o.side,
@@ -133,7 +149,7 @@ def outcome(
     c = int(p.code[0])
     if c == sh.OPEN:
         return None
-    x = int(p.exit[0])
+    x = int(p.exit[0]) + j
     r = float(p.r_gross[0])
     named: Code = "target" if c == sh.TARGET else "neither" if c == sh.NEITHER else "stop"
     return Outcome(

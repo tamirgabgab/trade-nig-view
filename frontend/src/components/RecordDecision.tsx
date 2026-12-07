@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { isIntraday } from '../api/bars.ts';
+import { isIntraday, isSecondInterval } from '../api/bars.ts';
 import { errorText } from '../api/client.ts';
 import { useJournalActions } from '../api/journal.ts';
 import type { SizeRequest } from '../api/tradeSize.ts';
@@ -61,13 +61,15 @@ export function RecordDecision({
   });
   const why = replay
     ? 'A Bar Replay is in the past: a decision is recorded only live'
-    : !okP
-      ? 'Type your probability first, a whole percent from 1 to 99'
-      : !okUnits
-        ? 'Units taken: a number above 0, or empty for the size above'
-        : stale
-          ? 'Wait for the size of this drawing'
-          : undefined;
+    : isSecondInterval(interval)
+      ? 'A seconds chart is not kept: record it on 1m or longer'
+      : !okP
+        ? 'Type your probability first, a whole percent from 1 to 99'
+        : !okUnits
+          ? 'Units taken: a number above 0, or empty for the size above'
+          : stale
+            ? 'Wait for the size of this drawing'
+            : undefined;
   const send = (entered: boolean) => {
     setDone(null);
     record.mutate(

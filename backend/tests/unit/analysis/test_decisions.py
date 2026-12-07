@@ -182,3 +182,28 @@ def test_a_group_counts_every_outcome() -> None:
     assert empty.low is None
     assert empty.mean_r is None
     assert not math.isnan(g.low or 0)
+
+
+def test_a_limit_filled_inside_a_bar_does_not_count_the_high_before_it() -> None:
+    # Code review: O=100, H=106, L=94, C=96: the high most likely came before the drop to 95.
+    got = run(bars([(100, 106, 94, 96)]), immediate=False, entry=95.0, stop=90.0, target=105.0,
+              h=1)  # fmt: skip
+    assert got is not None
+    assert (got.code, got.fill_price) == ("neither", 95)
+    assert got.r == pytest.approx(1 / 5)  # closed at 96, risk 5
+
+
+def test_a_fill_inside_a_bar_closing_past_the_target_is_the_target() -> None:
+    got = run(bars([(100, 106, 94, 105.5)]), immediate=False, entry=95.0, stop=90.0,
+              target=105.0, h=1)  # fmt: skip
+    assert got is not None
+    assert got.code == "target"
+
+
+def test_a_window_past_its_flat_by_is_not_filled_at_its_first_bar() -> None:
+    frame = bars([FLAT, FLAT, FLAT], session=True)
+    last = np.array([0, 0, 0])  # the flat-by holds only the first bar of the session
+    order = dc.Order(T0 + 30, "long", 100.0, 98.0, 104.0, 3, True, 100.0)
+    got = dc.outcome(frame, frame.time, frame.time + 59, last, order)
+    assert got is not None
+    assert (got.code, got.known_at, got.fill_time) == ("not_filled", T0 + 60 + 59, None)

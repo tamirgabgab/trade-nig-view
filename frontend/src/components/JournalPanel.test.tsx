@@ -38,6 +38,7 @@ function entry(id: string, symbol: string, change: Partial<JournalEntry> = {}): 
       flat_by: null,
       immediate: true,
       reference: 100,
+      decimals: 2,
       entered: true,
       confidence: 70,
       units: 40,
@@ -120,18 +121,16 @@ it('reads the journal by the settings and shows Not enough yet under the minimum
   renderWithQuery(<JournalPanel />);
   const briers = await screen.findByRole('table', { name: 'Brier scores' });
   expect(calls[0]?.url).toMatch(/\/journal\?bins=10&min_bin=6&min_brier=30&confidence=0\.95$/);
-  expect(within(briers).getByRole('row', { name: /You, every closed/ })).toHaveTextContent(
+  expect(within(briers).getByRole('row', { name: /^You, all/ })).toHaveTextContent(
     /25\s*0\.180\s*0\.250/,
   );
-  expect(within(briers).getByRole('row', { name: /DT11, the same/ })).toHaveTextContent(
-    'Not enough yet',
-  );
+  expect(within(briers).getByRole('row', { name: /^DT11 / })).toHaveTextContent('Not enough yet');
   const bins = screen.getByRole('table', { name: 'Reliability bins' });
-  expect(within(bins).getByRole('row', { name: /70\.00% to 80\.00%/ })).toHaveTextContent(
-    '50.00% (19.00% to 81.00%)',
+  expect(within(bins).getByRole('row', { name: /^70 to 80%/ })).toHaveTextContent(
+    '6: 50.00% (19.00% to 81.00%)',
   );
-  expect(within(bins).getByRole('row', { name: /0\.00% to 10\.00%/ })).toHaveTextContent(
-    'Not enough yet',
+  expect(within(bins).getByRole('row', { name: /^0 to 10%/ })).toHaveTextContent(
+    '0: not enough yet',
   );
   expect(screen.getByRole('img', { name: /Your reliability/ })).toBeInTheDocument();
   expect(screen.getByRole('img', { name: /DT11's reliability/ })).toBeInTheDocument();

@@ -126,7 +126,8 @@ def test_a_resting_order_never_reached_is_not_filled(api: TestClient) -> None:
     record(api, size={"entry": 20.0, "stop": 19.5, "target": 21.0, "immediate": False})
     at(api, NOW)
     entry = journal(api)["entries"][0]
-    assert entry["decision"]["reference"] == 22.92
+    assert entry["decision"]["reference"] == 22.92  # the last close (no fresh price)
+    assert entry["decision"]["decimals"] == 2
     assert entry["outcome"]["code"] == "not_filled"
 
 

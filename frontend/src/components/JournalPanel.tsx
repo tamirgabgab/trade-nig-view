@@ -15,6 +15,7 @@ import { Button } from './Button.tsx';
 import { EmptyState } from './EmptyState.tsx';
 import { EventTime } from './EventTime.tsx';
 import styles from './ForecastPanel.module.css';
+import own from './JournalPanel.module.css';
 import { format } from './formatNumber.ts';
 import { BROKE, calibrationOf, OUTCOMES } from './journalView.ts';
 import { LearnLink } from './LearnLink.tsx';
@@ -64,15 +65,15 @@ export function JournalPanel() {
             <LearnLink target="decision-journal">how it is scored</LearnLink>
           </span>
         </h3>
-        <div className={styles.settings}>
-          <figure className={styles.field}>
+        <div className={own.diagrams}>
+          <figure className={own.diagram}>
             <figcaption>You, {format(j.user.n, 'count')} closed</figcaption>
             <ReliabilityChart
               calibration={calibrationOf(j.user)}
               label="Your reliability: your probability against how often the target came first"
             />
           </figure>
-          <figure className={styles.field}>
+          <figure className={own.diagram}>
             <figcaption>DT11, the same {format(j.model.n, 'count')}</figcaption>
             <ReliabilityChart
               calibration={calibrationOf(j.model)}
@@ -118,19 +119,19 @@ function Briers({
 }) {
   const brier = (x: number | null) => (x === null ? NOT_YET : format(x, 'stat'));
   const rows = [
-    ['You, every closed decision', j.user],
-    ['You, the ones with DT11', j.paired_user],
-    ['DT11, the same ones', j.model],
+    ['You, all', j.user],
+    ['You, with DT11', j.paired_user],
+    ['DT11', j.model],
   ] as const;
   return (
     <div className={styles.scroll}>
-      <table className={styles.table} aria-label="Brier scores">
+      <table className={`${styles.table} ${own.wrap}`} aria-label="Brier scores">
         <thead>
           <tr>
+            <th scope="col">Brier score</th>
+            <th scope="col">n</th>
             <th scope="col">Forecast</th>
-            <th scope="col">Decisions</th>
-            <th scope="col">Brier</th>
-            <th scope="col">Constant’s</th>
+            <th scope="col">Constant</th>
           </tr>
         </thead>
         <tbody>
@@ -150,38 +151,33 @@ function Briers({
 
 function Bins({ user, model }: { user: JournalDiagram; model: JournalDiagram }) {
   const k = user.bins.length;
+  const whole = (x: number) => format((100 * x) / k, 'count');
   const cell = (d: JournalDiagram, i: number) => {
     const b = d.bins[i];
-    if (b === undefined) return <td colSpan={2}>—</td>;
-    return (
-      <>
-        <td>{format(b.count, 'count')}</td>
-        <td>
-          {b.observed === null ? NOT_YET : `${pct(b.observed)} (${pct(b.low)} to ${pct(b.high)})`}
-        </td>
-      </>
-    );
+    if (b === undefined) return '—';
+    const n = format(b.count, 'count');
+    return b.observed === null
+      ? `${n}: not enough yet`
+      : `${n}: ${pct(b.observed)} (${pct(b.low)} to ${pct(b.high)})`;
   };
   return (
     <div className={styles.scroll}>
-      <table className={styles.table} aria-label="Reliability bins">
+      <table className={`${styles.table} ${own.wrap}`} aria-label="Reliability bins">
         <thead>
           <tr>
-            <th scope="col">Forecast bin</th>
-            <th scope="col">You, n</th>
-            <th scope="col">You, right</th>
-            <th scope="col">DT11, n</th>
-            <th scope="col">DT11, right</th>
+            <th scope="col">Bin</th>
+            <th scope="col">You: n, hit</th>
+            <th scope="col">DT11: n, hit</th>
           </tr>
         </thead>
         <tbody>
           {user.bins.map((_, i) => (
             <tr key={i}>
               <th scope="row">
-                {pct(i / k)} to {pct((i + 1) / k)}
+                {whole(i)} to {whole(i + 1)}%
               </th>
-              {cell(user, i)}
-              {cell(model, i)}
+              <td>{cell(user, i)}</td>
+              <td>{cell(model, i)}</td>
             </tr>
           ))}
         </tbody>
@@ -246,7 +242,7 @@ function Decision({ e }: { e: JournalEntry }) {
   const [line, setLine] = useState<'note' | 'void' | null>(null);
   const [text, setText] = useState('');
   const act = line === 'void' ? actions.void : actions.note;
-  const price = (x: number | null) => format(x, 'price');
+  const price = (x: number | null) => format(x, 'price', { decimals: d.decimals });
   return (
     <li aria-label={`${d.symbol} ${d.side}`}>
       <p className={styles.summary}>

@@ -15258,6 +15258,11 @@
             "title": "Reference",
             "description": "The price then: a resting order's limit or stop"
           },
+          "decimals": {
+            "type": "integer",
+            "title": "Decimals",
+            "description": "The symbol's price precision, for the display"
+          },
           "entered": {
             "type": "boolean",
             "title": "Entered"
@@ -15355,6 +15360,7 @@
           "flat_by",
           "immediate",
           "reference",
+          "decimals",
           "entered",
           "confidence",
           "units",
