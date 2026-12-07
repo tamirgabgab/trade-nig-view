@@ -90,6 +90,9 @@ from app.api import (
     withdraw_study,
 )
 from app.api import (
+    odds as odds_api,
+)
+from app.api import (
     settings as settings_api,
 )
 from app.api.deps import LARGEST
@@ -581,6 +584,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         setup_history.router,
         scan.router,
         trade_size.router,
+        odds_api.router,
         risk.router,
         regime.router,
         macro.router,

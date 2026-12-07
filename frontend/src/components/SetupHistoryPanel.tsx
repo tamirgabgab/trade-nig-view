@@ -8,6 +8,7 @@ import {
   type SetupGroup,
   type SetupHistory,
   type SetupHistoryRequest,
+  type SetupSpec,
 } from '../api/setupHistory.ts';
 import { isIntraday } from '../api/bars.ts';
 import { useStrategyCatalog } from '../api/strategies.ts';
@@ -104,6 +105,32 @@ export function SetupHistoryPanel() {
     // The Plan tab's opening-range stop reads this form's range (DT3).
     setMinutes(form.minutes);
   }, [form.minutes, setMinutes]);
+  // The level starts at the drawing's entry, on the symbol's tick.
+  const tick = 10 ** decimals;
+  const levelAt = level ?? Math.round((entry?.price ?? 0) * tick) / tick;
+  // An opening range needs sessions: on daily and longer bars the level stands in for it.
+  const intraday = isIntraday(interval);
+  const kind = form.setup === 'orb' && !intraday ? 'level' : form.setup;
+  const strategies = [
+    ...(catalog?.saved ?? []).map((s) => [`saved:${s.name}`, s.name] as const),
+    ...(catalog?.python ?? []).map((p) => [`python:${p.module}`, `${p.module}.py`] as const),
+  ];
+  const picked = strategy === '' ? (strategies[0]?.[0] ?? '') : strategy;
+  const [source, name] = picked.split(/:(.*)/s);
+  const setup: SetupSpec = {
+    kind,
+    minutes: form.minutes,
+    level: kind === 'level' ? levelAt : null,
+    strategy:
+      kind === 'strategy' && name !== undefined && name !== ''
+        ? { source: source === 'python' ? 'python' : 'saved', name }
+        : null,
+  };
+  const setupKey = JSON.stringify(setup);
+  useEffect(() => {
+    // The Odds tab's setup input reads this form's setup (DT11).
+    useSetupRun.getState().setSetup(JSON.parse(setupKey) as SetupSpec);
+  }, [setupKey]);
   const run = useMutation({
     // The drawing the Run was sent for, whichever is selected when it answers.
     mutationFn: ({ request }: { id: string; request: SetupHistoryRequest }) =>
@@ -137,21 +164,9 @@ export function SetupHistoryPanel() {
       </EmptyState>
     );
   }
-  // The level starts at the drawing's entry, on the symbol's tick.
-  const tick = 10 ** decimals;
-  const levelAt = level ?? Math.round(entry.price * tick) / tick;
   const edit = (change: Partial<SetupDefaults>) => {
     setForm((f) => ({ ...f, ...change }));
   };
-  // An opening range needs sessions: on daily and longer bars the level stands in for it.
-  const intraday = isIntraday(interval);
-  const kind = form.setup === 'orb' && !intraday ? 'level' : form.setup;
-  const strategies = [
-    ...(catalog?.saved ?? []).map((s) => [`saved:${s.name}`, s.name] as const),
-    ...(catalog?.python ?? []).map((p) => [`python:${p.module}`, `${p.module}.py`] as const),
-  ];
-  const picked = strategy === '' ? (strategies[0]?.[0] ?? '') : strategy;
-  const [source, name] = picked.split(/:(.*)/s);
   const request: SetupHistoryRequest = {
     symbol,
     interval,
@@ -162,15 +177,7 @@ export function SetupHistoryPanel() {
     stop: stop.price,
     h,
     cursor,
-    setup: {
-      kind,
-      minutes: form.minutes,
-      level: kind === 'level' ? levelAt : null,
-      strategy:
-        kind === 'strategy' && name !== undefined && name !== ''
-          ? { source: source === 'python' ? 'python' : 'saved', name }
-          : null,
-    },
+    setup,
     cost_pct: form.cost_pct,
     slippage_bps: form.slippage_bps,
     spread: form.spread,

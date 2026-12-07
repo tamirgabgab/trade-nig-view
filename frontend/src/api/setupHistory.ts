@@ -11,6 +11,7 @@ export type SetupHistory = Schemas['SetupHistoryResponse'];
 export type SetupGroup = Schemas['SetupGroup'];
 export type SetupKnobs = Schemas['SetupHistorySettings'];
 export type SetupDefaults = Schemas['SetupHistoryDefaults'];
+export type SetupSpec = Schemas['SetupSpec'];
 
 /** The shape only (the numbers are the backend's, shown through `format`). */
 function parse(body: unknown): SetupHistory {

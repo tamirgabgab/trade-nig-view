@@ -424,7 +424,7 @@ What it does not tell you:
 
 ![The Trade plan's History tab after a Run](img/setup-history.png)
 
-The Trade plan tab has three tabs, **Plan** (above), **History** and **Size & check** (below). History asks whether a setup that fired in the
+The Trade plan tab has four tabs, **Plan** (above), **History**, **Size & check** and **Odds** (below). History asks whether a setup that fired in the
 past paid when traded to this drawing's target, stop and holding time, after costs, and whether it paid more than
 any bar at random. Nothing runs until **Run**.
 
@@ -497,6 +497,39 @@ entry. Paper only: ChartLab sends no order anywhere.
 - On an agent's ticket, **Check against my limits** shows the same size and check for the model's order, on request
   (no Kelly, no ladder); the ticket's own numbers do not change.
 - More in [Sizing a trade and the pre-trade check](learn:trade-sizing).
+
+### Odds
+
+![The Trade plan's Odds tab after a Run](img/odds.png)
+
+The fourth tab of the Trade plan, **Odds**, puts one calibrated probability on the drawing: that its target comes
+before its stop within its holding time. It stacks five sources, judges the result out of sample against the
+plain base rate, and adds conformal ranges for the move over the holding time. A probability is information, not a
+recommendation.
+
+- **Meta-label model:** **None**, or a saved model whose meta-label (its walked chance to earn, from the
+  [Meta-label filter](learn:meta-labeling) card) is one of the sources; a model not walked yet is left out, with
+  the reason.
+- The setup source is the **History** tab's form (its setup, level or strategy), shown under the fields.
+- **Run:** labels every past bar by whether this drawing's target or stop (as multiples of the volatility) came
+  first, refits weekly (intraday) or monthly (daily) on the earlier bars whose label was known an embargo before,
+  and calibrates each refit on earlier windows only (isotonic, or Platt with few points; Settings › Day trading ›
+  Probabilities).
+- **What it shows:**
+  - the probability now, the break-even hit rate (before costs) and whether the combined model **beats the
+    constant** (the base rate) by its Brier score out of sample; a model that does not is said so, and its number
+    is the base rate's;
+  - **Out of sample:** the Brier score (lower is better) of the combined model, of each source alone and of the
+    constant, on the same bars, and the reliability diagram (calibrated forecast against the share that hit);
+  - **The sources now:** each one **Kept** (with its weights), **Weight 0: adds nothing** (removed because the model
+    did as well without it), or **Left out** (why: intraday only, beyond the forecast's horizon, no model chosen),
+    and the share of the refits that kept it;
+  - **conformal ranges** of the move over the holding time, around the forecast (F1) and around zero, split and
+    normalised by volatility, at the two coverages of Settings: the range now in % and in prices, and the coverage
+    **measured** out of sample beside the stated one. Too few residuals: how many are missing, and no range.
+- **How to use it:** read the probability against the break-even, and only when the model beats the constant; a
+  range is right on average over many trades, not on each one.
+- More in [Odds](learn:odds).
 
 ### Equity compare
 

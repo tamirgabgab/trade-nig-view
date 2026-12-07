@@ -285,6 +285,12 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
   await size.getByRole('table', { name: 'Sizing limits' }).waitFor({ timeout: 30_000 });
   await size.getByRole('button', { name: 'Add the drawing' }).click();
   await collect('Trade plan Size & check');
+  // Odds (DT11), after a Run.
+  await page.getByRole('tab', { name: 'Odds' }).click();
+  const odds = page.getByRole('tabpanel', { name: 'Odds' });
+  await odds.getByRole('button', { name: 'Run' }).click();
+  await odds.getByRole('table', { name: 'Odds ranges' }).waitFor({ timeout: 120_000 });
+  await collect('Trade plan Odds');
   await page.getByRole('tab', { name: 'Plan' }).click();
   await undo(page);
   await undo(page);

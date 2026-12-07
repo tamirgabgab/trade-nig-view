@@ -141,6 +141,12 @@ user's machine.
   Learn page), New since you last looked (kept in `app.db`), its day's move from yesterday's close with a MOVING
   mark, and a stock's next earnings date, entered by hand, with a warning in the Trade plan and the pre-trade check
   when a planned trade holds it ("unknown" with no date).
+- **Odds** (ADR 0130; paper only): one calibrated probability that a Trade plan's target comes before its stop,
+  stacked from the forecast, a saved model's meta-label, the regime, the setup and the session clock, walked forward
+  with purging and an embargo, calibrated (isotonic or Platt) on earlier windows only, and judged by its Brier score
+  against the base rate (a source that adds nothing gets weight zero, and a model that does not beat the base rate
+  says so); conformal ranges for the move over the holding time, split and normalised by volatility, with their
+  measured coverage beside the stated one.
 - VaR and ES by four methods with their backtests (Kupiec, Christoffersen, Acerbi-Szekely); market-regime tests
   (variance ratio, Hurst by DFA, multifractal spectrum).
 - Each of these tabs opens on a verdict card: the answer in words, one key number with its interval or test, and

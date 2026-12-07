@@ -66,6 +66,7 @@ from app.agent.evaluate import (
 from app.agent.recommend import TicketFilter
 from app.agent.record import Adjust, Background, ModelWalk, record_of, walk_model
 from app.analysis import meta_models as mm
+from app.analysis.walk import NEVER, known_at, trainable
 from app.api import trials as tr
 from app.backtest import evaluation as stats
 from app.backtest.engine import Trade
@@ -97,7 +98,6 @@ _READS = (
     ("news", "count"),
     ("order_flow", "imbalance"),
 )
-NEVER = np.iinfo(np.int64).max  # a label not known by the record's end
 DRAWS = 1_000
 SEED = 0
 ALPHA = 0.05
@@ -251,15 +251,14 @@ def rows_of(walk: ModelWalk, spread: Spread) -> Rows:
         mine = [(t, ho) for t, ho in mine if t.entry_index >= 1]
         if not mine:
             continue
-        frame, n = x.frame, len(x.frame)
+        frame = x.frame
         at = np.array([t.entry_index - 1 for t, _ in mine])
         raw = features(x.source, walk.profile.value, spread(x.info), at)
         days = bar_days(frame, walk.interval)
+        known = known_at(np.array([t.exit_index for t, _ in mine]), h, frame.time)
         for k, (t, ho) in enumerate(mine):
-            e = t.exit_index + h
-            known = int(frame.time[e]) if e < n else int(NEVER)
             start = int(frame.time[t.entry_index])
-            parts.append((x.info.symbol, t, ho, int(days[at[k]]), start, known, raw[k]))
+            parts.append((x.info.symbol, t, ho, int(days[at[k]]), start, int(known[k]), raw[k]))
             ends.append(int(frame.time[t.exit_index]))
     order = sorted(range(len(parts)), key=lambda i: (parts[i][4], parts[i][0]))
     start = np.array([parts[i][4] for i in order], dtype=np.int64)
@@ -304,7 +303,7 @@ def walk_filter(
     refits: list[mm.Refit] = []
     previous: mm.Choice | None = None
     for k, first in enumerate(firsts):
-        train = known < first
+        train = trainable(known, first)
         r = mm.refit(raw[train], y[train], w[train], ret[train], previous)
         refits.append(r)
         previous = r.choice

@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal, Self, cast
 
@@ -39,7 +40,7 @@ from app.data.spread_profile import SpreadProfiles
 from app.data.trading_calendar import hours_of
 from app.errors import RevisionConflictError
 from app.indicators.catalog import CATALOG
-from app.models.bars import BarFrame, Interval
+from app.models.bars import BarFrame, FloatArray, Interval
 from app.models.layouts import DocumentName
 from app.models.settings import HHMM, SetupHistorySettings, SpreadMode
 from app.models.symbols import SymbolInfo
@@ -72,7 +73,9 @@ class SetupSpec(BaseModel):
         return self
 
 
-class SetupHistoryRequest(BaseModel):
+class DrawnPlanRequest(BaseModel):
+    """A Trade plan drawing on a symbol's bars: what DT1's History and DT11's Odds read."""
+
     symbol: Annotated[str, Field(min_length=1, max_length=20)]
     interval: Interval = Interval.D1
     adjusted: bool = True
@@ -82,21 +85,24 @@ class SetupHistoryRequest(BaseModel):
     stop: float = Field(gt=0, le=LARGEST)
     h: int = Field(ge=1, le=MAX_HORIZON, description="Bars to hold at most")
     cursor: int | None = Field(default=None, description="Replay cursor (UTC s): no later bar")
-    setup: SetupSpec
-    cost_pct: float = Field(default=DEFAULT_COST_PCT, ge=0, le=5, description="Commission, %")
-    slippage_bps: float = Field(default=0, ge=0, le=1000, description="Slippage, bps")
-    spread: SpreadMode = Field(default="paid", description="The measured spread (intraday)")
-    settings: SetupHistorySettings = Field(default_factory=SetupHistorySettings)
     flat_by: str | None = Field(
         default=None,
         pattern=HHMM,
         description="Flat-by of the user's own on the exchange's clock (intraday; null: the close)",
     )
+    history_limit: HistoryLimit = None
+
+
+class SetupHistoryRequest(DrawnPlanRequest):
+    setup: SetupSpec
+    cost_pct: float = Field(default=DEFAULT_COST_PCT, ge=0, le=5, description="Commission, %")
+    slippage_bps: float = Field(default=0, ge=0, le=1000, description="Slippage, bps")
+    spread: SpreadMode = Field(default="paid", description="The measured spread (intraday)")
+    settings: SetupHistorySettings = Field(default_factory=SetupHistorySettings)
     exit_quantiles: tuple[float, float] = Field(
         default=(0.9, 0.5),
         description="The stop's quantile of the winners' MAE and the target's of every MFE (DT3)",
     )
-    history_limit: HistoryLimit = None
 
     @model_validator(mode="after")
     def _quantiles(self) -> Self:
@@ -272,7 +278,11 @@ def _configuration(body: SetupHistoryRequest, side: sh.Side, flat_by: str | None
 
 
 def _bars(
-    body: SetupHistoryRequest, service: BarService, saved: DocumentStore, files: PythonStrategies
+    body: DrawnPlanRequest,
+    setup: SetupSpec | None,
+    service: BarService,
+    saved: DocumentStore,
+    files: PythonStrategies,
 ) -> tuple[BarFrame, SymbolInfo, sh.Bools | None]:
     """The bars up to the replay cursor, and a strategy's entries on them: the strategy runs on
     its own decision bars (as the Strategy tab), its entries are marked on these by time, so every
@@ -283,8 +293,8 @@ def _bars(
     frame = result.frame
     if body.cursor is not None:
         frame = frame.take(frame.time <= body.cursor)
-    ref = body.setup.strategy
-    if body.setup.kind != "strategy" or ref is None:
+    ref = None if setup is None else setup.strategy
+    if setup is None or setup.kind != "strategy" or ref is None:
         return frame, result.symbol, None
     strategy = _strategy(ref, body.interval, saved)
     until = None if body.cursor is None else datetime.fromtimestamp(body.cursor, UTC).date()
@@ -298,26 +308,41 @@ def _bars(
     return frame, result.symbol, np.isin(frame.time, own.frame.time[entries])
 
 
-@router.post("/setup-history", response_model=SetupHistoryResponse)
-def post_setup_history(
-    body: SetupHistoryRequest,
-    service: Annotated[BarService, Depends(get_bar_service)],
-    saved: Annotated[DocumentStore, Depends(get_strategies)],
-    files: Annotated[PythonStrategies, Depends(get_python_strategies)],
-    profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
-    trials: Annotated[DocumentStore, Depends(get_trials)],
-) -> SetupHistoryResponse:
-    """The setup's firings up to the drawing's entry bar (the origin), each entered at the next
-    open and played to the drawing's target and stop (in sigmas of its own bar) or its horizon
-    (intraday: the session's close at the latest); long when the target is above the entry."""
+@dataclass(frozen=True, slots=True)
+class Drawn:
+    """The drawing read on its bars up to the origin: the side, the per-bar volatility, the
+    levels in sigmas, the setup's firings, each bar's session close (or flat-by) and last bar."""
+
+    past: BarFrame
+    info: SymbolInfo
+    side: sh.Side
+    sigma: FloatArray
+    sigma0: float
+    kt: float
+    ks: float
+    fired: sh.Bools | None  # None: no setup
+    closes: sh.Ints | None
+    last: sh.Ints | None
+    flat_by: str | None
+
+
+def drawn(
+    body: DrawnPlanRequest,
+    setup: SetupSpec | None,
+    service: BarService,
+    saved: DocumentStore,
+    files: PythonStrategies,
+) -> Drawn:
+    """The drawing's levels and its setup's firings up to its entry bar (the origin); long when
+    the target is above the entry."""
     if not (min(body.target, body.stop) < body.entry < max(body.target, body.stop)):
         raise InvalidPlanError("the entry must lie between the target and the stop")
-    if body.setup.kind == "orb" and not body.interval.is_intraday:
+    if setup is not None and setup.kind == "orb" and not body.interval.is_intraday:
         raise InvalidPlanError("an opening-range breakout needs intraday bars")
     side: sh.Side = "long" if body.target > body.entry else "short"
     if body.cursor is not None and body.time > body.cursor:
         raise InvalidPlanError("the entry is after the replay cursor: step the replay to it")
-    frame, info, fired_all = _bars(body, service, saved, files)
+    frame, info, fired_all = _bars(body, setup, service, saved, files)
     origin = int((frame.time <= body.time).sum()) - 1
     if origin < 1:
         raise NotEnoughHistoryError(f"{body.symbol}: no history before the entry")
@@ -328,9 +353,10 @@ def post_setup_history(
         raise NotEnoughHistoryError(f"{body.symbol}: no volatility at the entry yet (a month)")
     kt = abs(math.log(body.target / body.entry)) / sigma0
     ks = abs(math.log(body.stop / body.entry)) / sigma0
-    setup = body.setup
     if fired_all is not None:
         fired = fired_all[: origin + 1]
+    elif setup is None:
+        fired = None
     elif setup.kind == "orb":
         fired = sh.orb_firings(past, setup.minutes, side)
     else:  # a level (the request's validator holds it)
@@ -347,6 +373,26 @@ def post_setup_history(
             closes = flats[day]
             bar_end = sc.bar_ends(past.time, sc.step_of(past.time), ends, day)
             last = sc.last_inside(past.session, bar_end, closes)
+    return Drawn(past, info, side, sigma, sigma0, kt, ks, fired, closes, last, flat_by)
+
+
+@router.post("/setup-history", response_model=SetupHistoryResponse)
+def post_setup_history(
+    body: SetupHistoryRequest,
+    service: Annotated[BarService, Depends(get_bar_service)],
+    saved: Annotated[DocumentStore, Depends(get_strategies)],
+    files: Annotated[PythonStrategies, Depends(get_python_strategies)],
+    profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
+    trials: Annotated[DocumentStore, Depends(get_trials)],
+) -> SetupHistoryResponse:
+    """The setup's firings up to the drawing's entry bar (the origin), each entered at the next
+    open and played to the drawing's target and stop (in sigmas of its own bar) or its horizon
+    (intraday: the session's close at the latest); long when the target is above the entry."""
+    d = drawn(body, body.setup, service, saved, files)
+    past, info, side, sigma, sigma0 = d.past, d.info, d.side, d.sigma, d.sigma0
+    kt, ks, closes, last, flat_by = d.kt, d.ks, d.closes, d.last, d.flat_by
+    fired = cast("sh.Bools", d.fired)
+    origin = len(past) - 1
     costs, spread, note = _costs(body, profiles, info, past)
     m = count_trial(trials, info.symbol, _configuration(body, side, flat_by))
     cfg = body.settings

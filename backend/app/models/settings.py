@@ -650,6 +650,30 @@ class NewsSettings(BaseModel):
     days_back: int = Field(default=7, ge=1, le=90)
 
 
+class ProbabilitySettings(BaseModel):
+    """One calibrated probability and conformal ranges (DT11, ADR 0130): the ranges' coverages,
+    the calibration and the minimums under which no number is shown."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    #: The two coverages of the conformal ranges (a share).
+    coverage_low: float = Field(default=0.8, ge=0.5, le=0.99)
+    coverage_high: float = Field(default=0.9, ge=0.5, le=0.995)
+    #: Isotonic, Platt, or auto: isotonic from ``platt_below`` calibration points, Platt under it.
+    calibration: Literal["auto", "isotonic", "platt"] = "auto"
+    platt_below: int = Field(default=500, ge=10, le=100_000)
+    #: Events of the smaller class (target or stop) a refit and a calibration need.
+    min_events: int = Field(default=50, ge=5, le=10_000)
+    #: Residuals a range needs.
+    min_residuals: int = Field(default=100, ge=10, le=100_000)
+
+    @model_validator(mode="after")
+    def _low_below_high(self) -> ProbabilitySettings:
+        if self.coverage_low >= self.coverage_high:
+            raise ValueError("coverage_low must be below coverage_high")
+        return self
+
+
 class DayTrading(BaseModel):
     """Section 18, Day trading (``docs/DEF_PLAN.md``): each DT round adds its own part."""
 
@@ -663,6 +687,7 @@ class DayTrading(BaseModel):
     scan: ScanSettings = Field(default_factory=ScanSettings)
     alerts: AlertSettings = Field(default_factory=AlertSettings)
     news: NewsSettings = Field(default_factory=NewsSettings)
+    probabilities: ProbabilitySettings = Field(default_factory=ProbabilitySettings)
 
 
 class AppSettings(BaseModel):

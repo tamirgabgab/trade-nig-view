@@ -376,7 +376,7 @@ def evaluate(
         means.append(scale * loc[:, 1])
         # PIT of the return: the share of scenarios scale * (loc + e) at or below it.
         e = np.sort(f.residuals[:, 1])
-        z = d.y[h][block, 1] / scale - loc[:, 1]
+        z: FloatArray = d.y[h][block, 1] / scale - loc[:, 1]  # typed: searchsorted needs it
         pit: FloatArray = np.searchsorted(e, z, side="right") / len(e)
         pits.append(pit)
     if not outcomes:

@@ -1,0 +1,377 @@
+"""``POST /api/odds`` - one calibrated probability and conformal ranges for a Trade plan drawing
+(DT11, ADR 0130; ``app.analysis.odds``, ``calibration`` and ``conformal``).
+
+The probability that the drawing's target comes before its stop, from five sources stacked and
+calibrated out of sample: the forecast's P(up) (F1), a saved model's meta-label (AG6), the regime
+(G1), the History form's setup (DT1) and the session clock (DT2). Each source is read as it is: no
+number of theirs moves. A Run counts no trial. Information, not a recommendation.
+"""
+
+from __future__ import annotations
+
+import math
+from datetime import date
+from typing import Annotated, Literal
+
+import numpy as np
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel, Field
+
+from app.agent.meta_filter import Filters, MetaFilter
+from app.analysis import calibration as cb
+from app.analysis import conformal as cf
+from app.analysis import odds
+from app.analysis import session_clock as sc
+from app.analysis import setup_history as sh
+from app.analysis.walk import known_at
+from app.api.deps import get_bar_service, get_python_strategies, get_strategies
+from app.api.setup_history import Drawn, DrawnPlanRequest, SetupSpec, drawn
+from app.api.strategies import bar_times
+from app.backtest.evaluation import reliability
+from app.backtest.python_loader import PythonStrategies
+from app.backtest.signals import bar_days
+from app.data.bar_service import BarService
+from app.data.trading_calendar import hours_of
+from app.display import fmt
+from app.indicators.catalog import CATALOG
+from app.indicators.forecast_signal import refit_spans
+from app.models.bars import FloatArray, Interval
+from app.models.settings import ProbabilitySettings
+from app.storage.documents import DocumentStore
+
+router = APIRouter(tags=["trade-plan"])
+
+SourceId = Literal["forecast", "meta_label", "regime", "setup", "session"]
+#: The sources and their raw columns, in this order.
+SOURCES: tuple[tuple[SourceId, str, int], ...] = (
+    ("forecast", "Forecast P(up) (F1)", 1),
+    ("meta_label", "Meta-label (AG6)", 1),
+    ("regime", "Regime (G1)", 2),
+    ("setup", "Setup history (DT1)", 2),
+    ("session", "Session clock (DT2)", 2),
+)
+COLUMNS = tuple(
+    np.arange(sum(n for *_, n in SOURCES[:k]), sum(n for *_, n in SOURCES[: k + 1]))
+    for k in range(len(SOURCES))
+)
+#: The forecast indicator's longest horizon (``forecast``'s param).
+FORECAST_MAX_H = 60
+BINS = 10
+
+
+def get_filters_or_none(request: Request) -> Filters | None:
+    return getattr(request.app.state, "filters", None)
+
+
+class OddsRequest(DrawnPlanRequest):
+    setup: SetupSpec | None = Field(default=None, description="The History form's setup (DT1)")
+    meta_model: str | None = Field(
+        default=None, max_length=64, description="A saved model whose meta-label (AG6) is read"
+    )
+    settings: ProbabilitySettings = Field(default_factory=ProbabilitySettings)
+
+
+class OddsSource(BaseModel):
+    id: SourceId
+    name: str
+    status: Literal["kept", "zero", "left_out"] = Field(
+        description="Kept with its weights, weight 0 (adds nothing), or left out (why)"
+    )
+    why: str | None
+    weights: list[float] = Field(description="Its slopes on standardised columns (kept only)")
+    kept_share: float | None = Field(description="Share of the walk's fitted refits keeping it")
+    brier: float | None = Field(description="Out of sample, alone and calibrated")
+    n: int = Field(description="Rows its Brier is on")
+
+
+class OddsBin(BaseModel):
+    forecast: float | None
+    observed: float | None
+    count: int
+
+
+class OddsRange(BaseModel):
+    centre: Literal["forecast", "zero"]
+    method: Literal["split", "normalised"]
+    coverage: float = Field(description="Stated")
+    measured: float | None = Field(description="Out of sample (null: no range tested yet)")
+    tested: int
+    low_pct: float | None = Field(description="Now, the move's range in % (null: not enough)")
+    high_pct: float | None
+    low: float | None = Field(description="Now, as prices from the origin's close")
+    high: float | None
+    residuals: int = Field(description="Calibration residuals behind the range now")
+    why: str | None
+
+
+class OddsResponse(BaseModel):
+    symbol: str
+    interval: Interval
+    side: Literal["long", "short"]
+    h: int
+    origin_time: str | int
+    origin_close: float
+    p: float | None = Field(description="Now: the calibrated P(target before stop)")
+    p_raw: float | None = Field(description="Now: the stacked model's, before calibration")
+    why: str | None = Field(description="No probability now: why")
+    calibration: Literal["isotonic", "platt"] | None
+    break_even: float = Field(
+        description="1 / (1 + R): the hit rate that breaks even, before costs"
+    )
+    labelled: int = Field(description="Bars with a label (target or stop)")
+    neither: int = Field(description="Bars that hit neither side by the horizon")
+    events: int = Field(description="Now: the smaller class in the training rows")
+    refits: int
+    fitted: int = Field(description="Refits with a model")
+    scored: int = Field(description="Rows with a calibrated out-of-sample probability")
+    brier: float | None
+    brier_constant: float | None = Field(description="The training base rate's, on the same rows")
+    skill: float | None = Field(description="1 - brier / brier_constant")
+    beats_constant: bool | None
+    sources: list[OddsSource]
+    reliability: list[OddsBin]
+    ranges: list[OddsRange]
+
+
+def _num(x: float) -> float | None:
+    return float(x) if math.isfinite(x) else None
+
+
+def _meta_label(
+    d: Drawn, interval: Interval, name: str | None, filters: Filters | None
+) -> tuple[FloatArray, str | None]:
+    """The model's walked P(earn) on this symbol and side: on a daily bar of its decision day, on
+    a weekly or monthly bar the one holding that day (known by its close), on intraday bars the
+    session after it (known by then); NaN elsewhere."""
+    out = np.full(len(d.past), np.nan)
+    if name is None:
+        return out, "no saved model chosen"
+    document = None if filters is None else filters.stored(name)
+    if document is None:
+        return out, "not computed yet: open the model's Meta-label filter card"
+    f = MetaFilter.model_validate(document["filter"])
+    sign = 1 if d.side == "long" else -1
+    epoch = date(1970, 1, 1)
+    trades = [
+        ((t.day - epoch).days, t.p)
+        for t in f.trades
+        if t.symbol == d.info.symbol and t.side == sign and t.p is not None
+    ]
+    if not trades:
+        return out, "the model has no walked trade on this symbol and side"
+    days = bar_days(d.past, interval)
+    unique = np.unique(days)
+    for day, p in trades:
+        if interval.is_intraday:
+            nxt = int(np.searchsorted(unique, day, side="right"))
+            if nxt == len(unique):
+                continue
+            out[days == int(unique[nxt])] = p
+        elif interval is Interval.D1:
+            out[days == day] = p
+        else:  # the week or month bar starting on or before the day
+            at = int(np.searchsorted(days, day, side="right")) - 1
+            if at >= 0:
+                out[at] = p
+    return out, None
+
+
+def _session(d: Drawn) -> tuple[FloatArray, FloatArray, str | None]:
+    n = len(d.past)
+    if d.past.session is None:
+        return np.full(n, np.nan), np.full(n, np.nan), "intraday bars only"
+    if not sc.supported(d.info):
+        return np.full(n, np.nan), np.full(n, np.nan), "not checked on this exchange's calendar"
+    _, opens, closes = hours_of(d.info)
+    day = sc.session_index(d.past.time, opens)
+    ends = sc.bar_ends(d.past.time, sc.step_of(d.past.time), closes, day)
+    frac = odds.session_fraction(d.past.time, ends, opens[day], closes[day])
+    return frac, (frac - 0.5) ** 2, None
+
+
+def features(
+    d: Drawn, body: OddsRequest, filters: Filters | None
+) -> tuple[FloatArray, FloatArray, dict[int, str]]:
+    """Every bar's raw columns (``SOURCES``), F1's expected log move, and why a source is out."""
+    n, h = len(d.past), body.h
+    raw = np.full((n, sum(c for *_, c in SOURCES)), np.nan)
+    why: dict[int, str] = {}
+    expected = np.full(n, np.nan)
+    if h <= FORECAST_MAX_H:
+        f1 = CATALOG["forecast"].run(d.past, {"horizon": h})
+        raw[:, 0] = cb.logit(f1["p_up"] / 100)
+        expected = f1["expected"] / 100
+    else:
+        why[0] = f"the forecast's horizon is {fmt(FORECAST_MAX_H, 'count')} bars at most"
+    raw[:, 1], missing = _meta_label(d, body.interval, body.meta_model, filters)
+    if missing is not None:
+        why[1] = missing
+    raw[:, 1] = cb.logit(raw[:, 1])
+    raw[:, 2] = CATALOG["variance_ratio"].run(d.past)["z"]
+    raw[:, 3] = CATALOG["hv_percentile"].run(d.past)["rank"] / 100
+    if d.fired is None:
+        why[3] = "no setup in the History form"
+    else:
+        ok = sh.eligible(d.past, d.sigma, d.closes, d.last)
+        bars = np.flatnonzero(d.fired & ok)
+        played = sh.play(d.past, d.sigma, bars, d.kt, d.ks, h, d.side, sh.Costs(), d.last)
+        played, _ = sh.counted(played)
+        hit = (played.code == sh.TARGET) | (played.code == sh.STOP) | (played.code == sh.BOTH)
+        played = played.take(hit)
+        raw[:, 4] = d.fired.astype(np.float64)
+        raw[:, 5] = odds.setup_rate(n, played.exit, (played.code == sh.TARGET).astype(np.float64))
+    raw[:, 6], raw[:, 7], missing = _session(d)
+    if missing is not None:
+        why[4] = missing
+    return raw, expected, why
+
+
+def _ranges(
+    d: Drawn, h: int, expected: FloatArray, firsts: np.ndarray, cfg: ProbabilitySettings
+) -> list[OddsRange]:
+    n, close = len(d.past), d.past.close
+    y = np.full(n, np.nan)
+    if h < n:  # else no move is known yet
+        y[: n - h] = np.log(close[h:] / close[: n - h])
+    known = known_at(np.arange(n) + h, h, np.arange(n))
+    scale = np.where(d.sigma > 0, d.sigma, np.nan) * math.sqrt(h)
+    have_f1 = bool(np.isfinite(expected).any())
+    rows = np.isfinite(scale) & (np.isfinite(expected) if have_f1 else True)
+    y = np.where(rows, y, np.nan)
+    out: list[OddsRange] = []
+    centres: list[tuple[Literal["forecast", "zero"], FloatArray]] = [("zero", np.zeros(n))]
+    if have_f1:
+        centres.insert(0, ("forecast", np.nan_to_num(expected, nan=0.0)))
+    for name, centre in centres:
+        for method in ("split", "normalised"):
+            s = None if method == "split" else scale
+            for coverage in (cfg.coverage_low, cfg.coverage_high):
+                w = cf.walk(y, centre, s, known, firsts, coverage, cfg.min_residuals, odds.CAP)
+                inside, tested = cf.covered(y, w.lo, w.hi)
+                lo, hi, used = cf.now(
+                    y, centre, s, known, n - 1, coverage, cfg.min_residuals, odds.CAP
+                )
+                # The coverage's rank needs n >= c / (1 - c) scores, beside the setting's least.
+                need = max(cfg.min_residuals, math.ceil(coverage / (1 - coverage) - 1e-9))
+                why = f"Not enough yet ({fmt(used, 'count')} of {fmt(need, 'count')} residuals)"
+                if name == "forecast" and not math.isfinite(expected[-1]):
+                    lo = hi = math.nan
+                    why = "the forecast has no value at the origin"
+                enough = math.isfinite(lo)
+                out.append(
+                    OddsRange(
+                        centre=name,
+                        method=method,
+                        coverage=coverage,
+                        measured=inside / tested if tested else None,
+                        tested=tested,
+                        low_pct=100 * math.expm1(lo) if enough else None,
+                        high_pct=100 * math.expm1(hi) if enough else None,
+                        low=float(close[-1] * math.exp(lo)) if enough else None,
+                        high=float(close[-1] * math.exp(hi)) if enough else None,
+                        residuals=used,
+                        why=None if enough else why,
+                    )
+                )
+    return out
+
+
+@router.post("/odds", response_model=OddsResponse)
+def post_odds(
+    body: OddsRequest,
+    service: Annotated[BarService, Depends(get_bar_service)],
+    saved: Annotated[DocumentStore, Depends(get_strategies)],
+    files: Annotated[PythonStrategies, Depends(get_python_strategies)],
+    filters: Annotated[Filters | None, Depends(get_filters_or_none)],
+) -> OddsResponse:
+    """The drawing's calibrated odds and its move's ranges (module docstring)."""
+    d = drawn(body, body.setup, service, saved, files)
+    cfg, h, n = body.settings, body.h, len(d.past)
+    origin = n - 1
+    raw, expected, why = features(d, body, filters)
+    ok = sh.eligible(d.past, d.sigma, d.closes, d.last)
+    played = sh.play(d.past, d.sigma, np.flatnonzero(ok), d.kt, d.ks, h, d.side, sh.Costs(), d.last)
+    hit = (played.code == sh.TARGET) | (played.code == sh.STOP) | (played.code == sh.BOTH)
+    labelled = played.take(hit)
+    rows = odds.Rows(
+        start=labelled.bar,
+        known=known_at(labelled.exit, h, np.arange(n)),
+        y=(labelled.code == sh.TARGET).astype(np.float64),
+        raw=raw[labelled.bar],
+    )
+    period = "week" if body.interval.is_intraday else "month"
+    firsts = np.array([s for s, _ in refit_spans(d.past, period)], dtype=np.int64)
+    method, below, events = cfg.calibration, cfg.platt_below, cfg.min_events
+    walked = odds.walk(rows, COLUMNS, firsts, method, below, events)
+    current = odds.now(
+        rows, walked, COLUMNS, origin, raw[origin : origin + 1], method, below, events
+    )
+
+    scored = np.isfinite(walked.combined)
+    y = rows.y[scored]
+    b = cb.brier(walked.combined[scored], y)
+    b0 = cb.brier(walked.constant[scored], y)
+    fitted = [r for r in walked.refits if r.stack is not None]
+    sources: list[OddsSource] = []
+    weights = current.refit.stack.weights() if current.refit.stack is not None else []
+    for k, (sid, name, _) in enumerate(SOURCES):
+        alone = walked.alone[k]
+        both = scored & np.isfinite(alone)
+        if k in current.refit.kept:
+            status, reason = "kept", None
+            w = [float(v) for v in weights[current.refit.kept.index(k)]]
+        elif k in current.refit.usable:
+            status, reason, w = "zero", "adds nothing: weight 0", []
+        else:
+            status, w = "left_out", []
+            reason = why.get(k) or (
+                current.refit.why or "known on under 30% of the training rows, or constant"
+            )
+        sources.append(
+            OddsSource(
+                id=sid,
+                name=name,
+                status=status,
+                why=reason,
+                weights=w,
+                kept_share=sum(k in r.kept for r in fitted) / len(fitted) if fitted else None,
+                brier=_num(cb.brier(alone[both], rows.y[both])),
+                n=int(both.sum()),
+            )
+        )
+    bins = reliability(walked.combined[scored], y, BINS) if scored.any() else None
+    reward = abs(body.target - body.entry) / abs(body.entry - body.stop)
+    no_p = None
+    if not math.isfinite(current.p):
+        no_p = current.refit.why or "no calibration yet: too few out-of-sample predictions"
+    return OddsResponse(
+        symbol=d.info.symbol,
+        interval=body.interval,
+        side=d.side,
+        h=h,
+        origin_time=bar_times(d.past.time[-1:], body.interval)[0],
+        origin_close=float(d.past.close[-1]),
+        p=_num(current.p),
+        p_raw=_num(current.raw),
+        why=no_p,
+        calibration=None if current.calibrator is None else current.calibrator.kind,
+        break_even=1 / (1 + reward),
+        labelled=len(rows.y),
+        neither=int(np.count_nonzero(played.code == sh.NEITHER)),
+        events=current.refit.events,
+        refits=len(walked.refits),
+        fitted=len(fitted),
+        scored=int(scored.sum()),
+        brier=_num(b),
+        brier_constant=_num(b0),
+        skill=_num(1 - b / b0) if b0 > 0 else None,
+        beats_constant=bool(b < b0) if math.isfinite(b) and math.isfinite(b0) else None,
+        sources=sources,
+        reliability=[]
+        if bins is None
+        else [
+            OddsBin(forecast=_num(f), observed=_num(o), count=c)
+            for f, o, c in zip(bins.forecast, bins.observed, bins.count, strict=True)
+        ],
+        ranges=_ranges(d, h, expected, firsts, cfg),
+    )

@@ -66,6 +66,8 @@ CONCEPT_PAGES: dict[str, str] = {
     "plan-alerts": "Alerts of the plan and the clock",
     # News before the trade (DT8, ADR 0128).
     "news-before-the-trade": "News before the trade",
+    # One calibrated probability and conformal ranges (DT11, ADR 0130).
+    "odds": "Odds: a calibrated probability and conformal ranges",
     # The planner (Phase H, ADR 0025).
     "xirr": "Yearly return (XIRR)",
     "mortgage-tracks": "Mortgage tracks",

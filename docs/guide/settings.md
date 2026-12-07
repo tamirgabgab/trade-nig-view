@@ -284,6 +284,16 @@ in $ takes the stricter, and 0 turns a limit off:
   shown under the earnings date.
 - **Tags shown** (all ten): which keyword tags the tab shows beside each headline; hiding one never changes a count.
 
+**Probabilities** (the [Odds tab](learn:guide-indicators-and-analysis#odds)):
+
+- **Range coverage, lower %** (80 %) and **Range coverage, higher %** (90 %): the two coverages of the conformal
+  ranges; the lower stays under the higher.
+- **Calibration** (**Auto (Platt on few points)**): **Isotonic**, **Platt**, or Auto: Platt under **Platt below,
+  calibration points** (500), isotonic from there.
+- **Least events (target or stop) for a probability** (50): fewer of the rarer outcome and the tab says how many
+  are missing, with no probability.
+- **Least residuals for a range** (100): the same for a conformal range.
+
 ## Market data
 
 Where the bars come from and how fresh they are kept. Every field applies at once, except the providers and

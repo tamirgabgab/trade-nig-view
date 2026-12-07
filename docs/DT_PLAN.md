@@ -94,7 +94,7 @@ highest model and effort among its rounds.
 | DT8 | News before the trade: tags, new since you looked, earnings inside the trade | Done (ADR 0128) | Sonnet 5.5, high | S5, alone (question 9: later, no SEC) |
 | DT9 | Optional: earnings from SEC filings (a new source) | Future, waits for question 9 | Opus 5.5, high | S5 with DT8, or alone |
 | DT10 | Optional: Congress's disclosed trades (a new source) | Future, waits for question 9 | Sonnet 5.5, high | Alone (a new source and a PDF dependency) |
-| DT11 | One calibrated probability and conformal ranges | Future | Opus 5.5, high | S6, alone (walk-forward with purging, the heaviest statistics) |
+| DT11 | One calibrated probability and conformal ranges | Done (ADR 0130) | Opus 5.5, high | S6, alone (walk-forward with purging, the heaviest statistics) |
 | DT12 | The "why" card and what would change the decision | Future | Opus 5.5, high | S7, with DT13 |
 | DT13 | The decision journal and the calibration of the user's own confidence | Future | Sonnet 5.5, high | S7, with DT12 |
 | DT14 | The day-trade desk: one screen through the steps | Future | Opus 5.5, high | S8, alone (it needs DT1 to DT13) |
@@ -412,3 +412,28 @@ A4b has dividends and splits only), so they cannot give an earnings date.
 | — | The move | Of the headline's trading day, from the close before it (unadjusted, DT7's one implementation): today's at the fresh price with its age, an earlier day's at its own close; in a replay only up to the cursor. MOVING at 3 % either way (a setting) |
 | — | Before the open | As DT7: regular hours only; before the open today's move is "not open yet", with no MOVING |
 | — | Agents' tickets | Nothing: the new fields are optional, a ticket without an exit time gets no earnings row, and AG4 and the agents do not change (DT14 may add it) |
+
+## Answers (before DT11)
+Asked on 2026-12-07, before DT11 was built (one session, S6; the user's brief and the questions the code raised).
+No DEF round was in work. Decided before asking: DT9 and DT10 are not in this round; no new data source and no new
+dependency (scipy is not in the project, so isotonic, Platt, the logistic stacking and the conformal quantiles are
+numpy only); paper only; F1, G1, AG6, DT1 and DT2 are read, never changed. Found in the code first: F1's P(up) and
+expected return are a causal indicator (`forecast`), G1's regime too (`variance_ratio`, `hv_percentile`); AG6's
+P(earn) exists only on a saved model's own trades (`Filters`, by the model's name, on its leaderboard symbols);
+DT1's History tab gives one full-sample hit rate per Run (a constant or a lookahead as a feature); IRLS
+(`meta_models.irls`) and the reliability diagram (`evaluation.reliability`) already exist. ADR 0129 was taken by
+DEF5, so DT11's is 0130.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | The label | Target before stop on every eligible bar, played through the drawing's exits in its own volatility (DT1's random bar): 1 at the target, 0 at the stop (a bar touching both is the stop, as DT1's verdict); "neither" is not trained on and its share is shown |
+| 2 | Where | A fourth tab of the Trade plan, Odds, on the same drawing, with a Run button as History |
+| 3 | Minimums | 50 events of the smaller class (target or stop) in a refit's training rows, 100 residuals for a range; Platt instead of isotonic under 500 calibration points; all settings. Under them: "Not enough yet (x of 50 events)", never a number |
+| 4 | The adaptive range | Normalised by the volatility: the score is the residual over the bar's per-bar volatility (Yang-Zhang, as DT1), the range its quantile times that volatility; the finite-sample guarantee holds under exchangeability of the scores |
+| 5 | A missing input | One model with an "unknown" flag (as AG6: 0 and a flag column); an input known on under 30 % of a refit's training rows is left out, and the screen says why. AG6 enters only when a saved model is chosen, and only its walked (out-of-sample) P(earn) |
+| 6 | DT5 | Out of the round: Size & check does not change (DT14 may connect it) |
+| 7 | Agents' tickets | Out of the round: the tickets, AG4, the agents and their hashes do not change |
+| 8 | Weight zero | Backward elimination by Brier inside each refit's training window (forward-chained, purged folds): a source whose removal does not worsen the cross-validated Brier gets weight 0 exactly, and the screen says "adds nothing: weight 0" |
+| 9 | DT1 as an input | Two values a bar: the History form's setup fired here, and the hit rate of its counted firings closed by then, shrunk by Laplace ((wins + 1) / (n + 2)); causal, and not a new trial for Šidák |
+| 10 | The ranges' centre | F1's expected return at the horizon, with a zero centre (a random walk) beside it; the calibration residuals exclude the last h bars before each window |
+| 11 | The walk | Refits by the calendar: every week on intraday bars, every month on daily; expanding, on rows whose label was known h bars before the window starts (purged and embargoed, as AG6); the calibrator learns only from earlier windows' out-of-sample stacked predictions |
