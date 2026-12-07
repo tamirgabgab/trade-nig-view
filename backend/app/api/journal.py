@@ -1,0 +1,500 @@
+"""``/api/journal`` - the decision journal (DT13, ADR 0133). Paper only: nothing is sent anywhere.
+
+* ``POST /api/journal``: record a decision (entered or skipped) with the user's confidence. The
+  server stamps the time and freezes every input at that moment: DT4's size and evidence level and
+  DT5's verdict, computed again by ``/trade-plan/size``'s own code from the Size & check request;
+  DT11's calibrated probability from the Odds tab's last Run (null with its reason otherwise); G1's
+  regime and volatility rank on the last closed bar; DT2's place in the session; the History
+  form's setup. A decision that entered against a BLOCK, or larger than DT4's size, is marked as
+  breaking the rules. Today's entries (DT5) is never touched, and DT5 never reads the journal.
+* ``GET /api/journal``: every decision, newest first, each outcome joined once its exit or window
+  has closed (``app.analysis.decisions``, DT1's rule) and appended, never recomputed; the
+  calibration of the user's confidence against DT11's and a constant; the rules' table.
+* ``POST /api/journal/{id}/note`` and ``/void``: a line added later; a mistake marked out of the
+  scores. Nothing is ever changed or deleted (``app.storage.decisions``).
+"""
+
+from __future__ import annotations
+
+import math
+import uuid
+from dataclasses import asdict
+from datetime import UTC, date, datetime, timedelta
+from http import HTTPStatus
+from statistics import NormalDist
+from typing import Annotated, Literal, cast
+
+import numpy as np
+from fastapi import APIRouter, Depends, Query, Request
+from pydantic import BaseModel, Field
+
+from app.analysis import decisions as dc
+from app.analysis import session_clock as sc
+from app.analysis import setup_history as sh
+from app.api.agents import Desk, clock, get_desk
+from app.api.deps import get_bar_service, get_earnings, get_live_feed
+from app.api.setup_history import SetupSpec, flat_last
+from app.api.trade_size import EdgeIn, SizeRequest, get_day_entries, post_size
+from app.backtest.market import close_times, open_times
+from app.data.bar_service import BarService, LiveMinutes
+from app.errors import ChartLabError
+from app.indicators.catalog import CATALOG
+from app.models.bars import BarFrame, Interval
+from app.models.settings import HHMM, JournalSettings
+from app.models.symbols import SymbolInfo
+from app.storage.decisions import Decisions
+from app.storage.documents import DocumentStore
+
+router = APIRouter(tags=["journal"])
+
+DecisionId = Annotated[str, Field(pattern=r"^[0-9a-f]{12}$")]
+
+
+class DecisionNotFoundError(ChartLabError):
+    status = HTTPStatus.NOT_FOUND
+    code = "decision_not_found"
+
+
+class InvalidDecisionError(ChartLabError):
+    status = HTTPStatus.UNPROCESSABLE_ENTITY
+    code = "invalid_decision"
+
+
+def get_decisions(request: Request) -> Decisions:
+    return cast("Decisions", request.app.state.decisions)
+
+
+# --- recording ----------------------------------------------------------------------------------
+
+
+class OddsIn(BaseModel):
+    """DT11's numbers from the Odds tab's last Run on this drawing and this last bar."""
+
+    p: float | None = Field(ge=0, le=1, description="The calibrated P(target before stop)")
+    why: str | None = Field(default=None, max_length=300, description="No p: why")
+    origin_time: str | int = Field(description="The bar it was computed on")
+    beats_constant: bool | None = None
+    brier: float | None = None
+    brier_constant: float | None = None
+
+
+class DecisionIn(BaseModel):
+    size: SizeRequest = Field(description="The Size & check request: DT4 and DT5 run on it again")
+    interval: Interval
+    adjusted: bool = True
+    h: int = Field(ge=1, le=250, description="The window in bars (the drawing's width)")
+    flat_by: str | None = Field(default=None, pattern=HHMM)
+    entered: bool
+    confidence: int = Field(ge=1, le=99, description="P(target before stop), in percent")
+    units: float | None = Field(
+        default=None, gt=0, le=1e12, description="The size taken; null: DT4's"
+    )
+    note: str = Field(default="", max_length=500)
+    odds: OddsIn | None = None
+    odds_missing: str | None = Field(
+        default=None, max_length=120, description="No Odds: why (not run, a new bar since)"
+    )
+    setup: SetupSpec | None = Field(default=None, description="The History form's setup")
+
+
+class Sized(BaseModel):
+    """DT4 at the moment of the decision."""
+
+    price: float
+    units: float
+    binding: str | None
+    kelly: float | None
+    reward_risk: float | None
+    level: str
+    cap: float
+    fresh_price: float | None
+    fresh_age_s: float | None
+
+
+class Reason(BaseModel):
+    code: str
+    block: bool
+    text: str
+
+
+class Checked(BaseModel):
+    """DT5 at the moment of the decision."""
+
+    passed: bool
+    reasons: list[Reason]
+
+
+class Regime(BaseModel):
+    regime: int | None = Field(description="1 trend, 0 random, -1 reversion (G1); null: none yet")
+    hv_rank: float | None = Field(description="The volatility's percentile (G1)")
+
+
+class Session(BaseModel):
+    minutes_in: float | None = Field(description="Since the session's open; null: outside it")
+    minutes_left: float | None
+    note: str | None
+
+
+class Frozen(BaseModel):
+    """A decision and every input as they were when it was made: never changed afterwards."""
+
+    time: int = Field(description="When it was recorded (UTC s, the server's clock)")
+    symbol: str
+    interval: Interval
+    adjusted: bool
+    side: Literal["long", "short"]
+    entry: float
+    stop: float
+    target: float
+    h: int
+    flat_by: str | None
+    immediate: bool
+    reference: float = Field(description="The price then: a resting order's limit or stop")
+    entered: bool
+    confidence: int
+    units: float
+    note: str
+    odds: OddsIn | None
+    odds_missing: str | None
+    size: Sized
+    check: Checked
+    regime: Regime
+    session: Session
+    setup: SetupSpec | None
+    history: EdgeIn | None = Field(description="DT1's numbers the size used; null: no Run")
+    broke: list[Literal["block", "size"]] = Field(
+        description="Entered against a BLOCK, or larger than DT4's size"
+    )
+
+
+def _num(x: float) -> float | None:
+    return x if math.isfinite(x) else None
+
+
+def _closed(frame: BarFrame, interval: Interval, info: SymbolInfo, now: float) -> BarFrame:
+    return frame.take(close_times(frame.time, interval, info) <= now)
+
+
+def _regime(past: BarFrame) -> Regime:
+    if len(past) == 0:
+        return Regime(regime=None, hv_rank=None)
+    reg = float(CATALOG["regime"].run(past)["regime"][-1])
+    rank = float(CATALOG["hv_percentile"].run(past)["rank"][-1])
+    return Regime(regime=int(reg) if math.isfinite(reg) else None, hv_rank=_num(rank))
+
+
+def _session(info: SymbolInfo, now: int) -> Session:
+    if not sc.supported(info):
+        return Session(minutes_in=None, minutes_left=None, note="not checked on this calendar")
+    opens, closes, _ = sc.hours(info, None)
+    i = int(sc.session_index(np.array([now]), opens)[0])
+    if not opens[i] <= now < closes[i]:
+        return Session(minutes_in=None, minutes_left=None, note="outside the session")
+    return Session(
+        minutes_in=(now - int(opens[i])) / 60, minutes_left=(int(closes[i]) - now) / 60, note=None
+    )
+
+
+def _origin_seconds(origin: str | int) -> int:
+    if isinstance(origin, int):
+        return origin
+    return int(datetime.combine(date.fromisoformat(origin), datetime.min.time(), UTC).timestamp())
+
+
+@router.post("/journal", response_model=Frozen)
+def post_decision(
+    body: DecisionIn,
+    decisions: Annotated[Decisions, Depends(get_decisions)],
+    service: Annotated[BarService, Depends(get_bar_service)],
+    live: Annotated[LiveMinutes | None, Depends(get_live_feed)],
+    desk: Annotated[Desk, Depends(get_desk)],
+    entries: Annotated[DocumentStore, Depends(get_day_entries)],
+    earnings: Annotated[DocumentStore, Depends(get_earnings)],
+    now_: Annotated[datetime, Depends(clock)],
+) -> Frozen:
+    """Record a decision with every input frozen (module docstring)."""
+    now = int(now_.timestamp())
+    if body.odds is not None and _origin_seconds(body.odds.origin_time) > now:
+        raise InvalidDecisionError("The Odds Run is of a bar after now")
+    sized = post_size(body.size, service, live, desk, entries, earnings, now_)
+    got = service.get_bars(body.size.symbol, body.interval, adjusted=body.adjusted, limit=5000)
+    info = got.symbol
+    past = _closed(got.frame, body.interval, info, now)
+    reference = sized.fresh.price
+    if reference is None:
+        if len(past) == 0:
+            raise InvalidDecisionError(f"{body.size.symbol}: no price at the decision")
+        reference = float(past.close[-1])
+    units = sized.units if body.units is None else body.units
+    broke: list[Literal["block", "size"]] = []
+    if body.entered and not sized.check.passed:
+        broke.append("block")
+    if body.entered and units > sized.units:
+        broke.append("size")
+    frozen = Frozen(
+        time=now,
+        symbol=info.symbol,
+        interval=body.interval,
+        adjusted=body.adjusted,
+        side=sized.side,
+        entry=body.size.entry,
+        stop=body.size.stop,
+        target=body.size.target,
+        h=body.h,
+        flat_by=body.flat_by if body.interval.is_intraday else None,
+        immediate=body.size.immediate,
+        reference=reference,
+        entered=body.entered,
+        confidence=body.confidence,
+        units=units,
+        note=body.note,
+        odds=body.odds,
+        odds_missing=None if body.odds is not None else body.odds_missing or "not run",
+        size=Sized(
+            price=sized.price,
+            units=sized.units,
+            binding=sized.binding,
+            kelly=sized.kelly,
+            reward_risk=sized.reward_risk,
+            level=sized.ladder.level,
+            cap=sized.ladder.cap,
+            fresh_price=sized.fresh.price,
+            fresh_age_s=sized.fresh.age_s,
+        ),
+        check=Checked(
+            passed=sized.check.passed,
+            reasons=[Reason(code=r.code, block=r.block, text=r.text) for r in sized.check.reasons],
+        ),
+        regime=_regime(past),
+        session=_session(info, now),
+        setup=body.setup,
+        history=body.size.edge,
+        broke=broke,
+    )
+    decisions.append(uuid.uuid4().hex[:12], "decision", now, frozen.model_dump(mode="json"))
+    return frozen
+
+
+class NoteIn(BaseModel):
+    text: str = Field(min_length=1, max_length=500)
+
+
+def _known(decisions: Decisions, decision_id: str) -> None:
+    if not any(r.decision == decision_id and r.kind == "decision" for r in decisions.rows()):
+        raise DecisionNotFoundError(f"No decision {decision_id!r} in the journal")
+
+
+@router.post("/journal/{decision_id}/note", status_code=HTTPStatus.NO_CONTENT)
+def post_note(
+    decision_id: DecisionId,
+    body: NoteIn,
+    decisions: Annotated[Decisions, Depends(get_decisions)],
+    now_: Annotated[datetime, Depends(clock)],
+) -> None:
+    """Add a line to a decision; what it recorded does not change."""
+    _known(decisions, decision_id)
+    decisions.append(decision_id, "note", int(now_.timestamp()), {"text": body.text})
+
+
+@router.post("/journal/{decision_id}/void", status_code=HTTPStatus.NO_CONTENT)
+def post_void(
+    decision_id: DecisionId,
+    body: NoteIn,
+    decisions: Annotated[Decisions, Depends(get_decisions)],
+    now_: Annotated[datetime, Depends(clock)],
+) -> None:
+    """Mark a decision a mistake, with its reason: it stays in the list and leaves the scores."""
+    _known(decisions, decision_id)
+    if not decisions.append(decision_id, "void", int(now_.timestamp()), {"text": body.text}):
+        raise InvalidDecisionError("This decision is already void")
+
+
+# --- reading ------------------------------------------------------------------------------------
+
+
+class OutcomeOut(BaseModel):
+    code: dc.Code
+    both: bool = Field(description="The exit bar touched both levels (counted as the stop)")
+    fill_time: int | None
+    fill_price: float | None
+    exit_time: int | None
+    exit_price: float | None
+    r: float | None = Field(description="Gross R at the fill; null: no fill, or past a level")
+    known_at: int
+
+
+class NoteOut(BaseModel):
+    time: int
+    text: str
+
+
+class Entry(BaseModel):
+    id: str
+    decision: Frozen
+    outcome: OutcomeOut | None = Field(description="Null: still open")
+    notes: list[NoteOut]
+    void: NoteOut | None
+
+
+class BinOut(BaseModel):
+    count: int
+    forecast: float | None = Field(description="Null: under the minimum")
+    observed: float | None
+    low: float | None
+    high: float | None
+
+
+class DiagramOut(BaseModel):
+    n: int
+    brier: float | None = Field(description="Null: under the minimum")
+    brier_constant: float | None
+    bins: list[BinOut]
+
+
+class GroupOut(BaseModel):
+    decisions: int
+    target: int
+    stop: int
+    neither: int
+    not_filled: int
+    open: int
+    hit: float | None
+    low: float | None
+    high: float | None
+    mean_r: float | None
+
+
+class JournalResponse(BaseModel):
+    entries: list[Entry] = Field(description="Newest first")
+    user: DiagramOut = Field(description="The user's confidence on every closed decision")
+    paired_user: DiagramOut = Field(description="The user's on the decisions with DT11's")
+    model: DiagramOut = Field(description="DT11's on the same decisions")
+    broke: GroupOut = Field(description="Entered against a BLOCK or over DT4's size")
+    kept: GroupOut = Field(description="The other entered decisions")
+    skipped: GroupOut
+
+
+class JournalQuery(JournalSettings):
+    """Section 18's journal settings, and DT1's confidence for the bins' Wilson intervals."""
+
+    confidence: float = Field(default=0.95, ge=0.8, le=0.999999)
+
+
+def _outcome(
+    service: BarService, frozen: Frozen, now: float, frames: dict[tuple[str, str, bool], object]
+) -> dc.Outcome | None:
+    """The decision's outcome on the bars closed by now; None while it is open (or its bars
+    cannot be read now)."""
+    key = (frozen.symbol, frozen.interval.value, frozen.adjusted)
+    if key not in frames:
+        start = datetime.fromtimestamp(frozen.time, UTC).date() - timedelta(days=1)
+        try:
+            got = service.get_bars(
+                frozen.symbol, frozen.interval, adjusted=frozen.adjusted, start=start, limit=10**9
+            )
+            frames[key] = (got.frame, got.symbol)
+        except ChartLabError:
+            frames[key] = None
+    found = frames[key]
+    if found is None:
+        return None
+    frame, info = cast("tuple[BarFrame, SymbolInfo]", found)
+    frame = _closed(frame, frozen.interval, info, now)
+    last = None
+    if frame.session is not None:
+        last = (
+            flat_last(frame, info, frozen.flat_by)[1]
+            if frozen.flat_by is not None and sc.supported(info)
+            else sh.session_last(frame)
+        )
+    order = dc.Order(
+        time=frozen.time,
+        side=frozen.side,
+        entry=frozen.entry,
+        stop=frozen.stop,
+        target=frozen.target,
+        h=frozen.h,
+        immediate=frozen.immediate,
+        reference=frozen.reference,
+    )
+    opens = open_times(frame.time, frozen.interval, info)
+    return dc.outcome(frame, opens, close_times(frame.time, frozen.interval, info), last, order)
+
+
+def _group(entries: list[Entry], z: float) -> GroupOut:
+    codes: list[dc.Code | None] = [None if e.outcome is None else e.outcome.code for e in entries]
+    rs = [None if e.outcome is None else e.outcome.r for e in entries]
+    return GroupOut(**asdict(dc.group(codes, rs, z)))
+
+
+def _diagram(d: dc.Diagram) -> DiagramOut:
+    return DiagramOut(
+        n=d.n,
+        brier=d.brier,
+        brier_constant=d.brier_constant,
+        bins=[BinOut(**asdict(b)) for b in d.bins],
+    )
+
+
+@router.get("/journal", response_model=JournalResponse)
+def get_journal(
+    decisions: Annotated[Decisions, Depends(get_decisions)],
+    service: Annotated[BarService, Depends(get_bar_service)],
+    now_: Annotated[datetime, Depends(clock)],
+    settings: Annotated[JournalQuery, Query()],
+) -> JournalResponse:
+    """Every decision with its outcome (joined once closed), the calibration and the rules."""
+    now = now_.timestamp()
+    rows = decisions.rows()
+    frames: dict[tuple[str, str, bool], object] = {}
+    entries: list[Entry] = []
+    for row in rows:
+        if row.kind != "decision":
+            continue
+        mine = [r for r in rows if r.decision == row.decision]
+        frozen = Frozen.model_validate(row.body)
+        void = next((r for r in mine if r.kind == "void"), None)
+        got = next((r for r in mine if r.kind == "outcome"), None)
+        outcome = None if got is None else OutcomeOut.model_validate(got.body)
+        if outcome is None and void is None:
+            joined = _outcome(service, frozen, now, frames)
+            if joined is not None:
+                body = asdict(joined)
+                decisions.append(row.decision, "outcome", int(now), body)  # once: never again
+                outcome = OutcomeOut.model_validate(body)
+        entries.append(
+            Entry(
+                id=row.decision,
+                decision=frozen,
+                outcome=outcome,
+                notes=[NoteOut(time=r.wall, text=r.body["text"]) for r in mine if r.kind == "note"],
+                void=None if void is None else NoteOut(time=void.wall, text=void.body["text"]),
+            )
+        )
+    z = NormalDist().inv_cdf(1 - (1 - settings.confidence) / 2)
+    live = [e for e in entries if e.void is None]
+    scored = sorted(
+        (
+            dc.Scored(
+                time=e.decision.time,
+                known_at=e.outcome.known_at,
+                user=e.decision.confidence / 100,
+                model=None if e.decision.odds is None else e.decision.odds.p,
+                hit=int(e.outcome.code == "target"),
+            )
+            for e in live
+            if e.outcome is not None and e.outcome.code in ("target", "stop")
+        ),
+        key=lambda r: r.time,
+    )
+    s = dc.scores(scored, settings.bins, settings.min_bin, settings.min_brier, z)
+    entered = [e for e in live if e.decision.entered]
+    return JournalResponse(
+        entries=entries[::-1],
+        user=_diagram(s.user),
+        paired_user=_diagram(s.paired_user),
+        model=_diagram(s.model),
+        broke=_group([e for e in entered if e.decision.broke], z),
+        kept=_group([e for e in entered if not e.decision.broke], z),
+        skipped=_group([e for e in live if not e.decision.entered], z),
+    )

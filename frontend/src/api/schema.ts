@@ -962,6 +962,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/journal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Journal
+         * @description Every decision with its outcome (joined once closed), the calibration and the rules.
+         */
+        get: operations["get_journal_api_journal_get"];
+        put?: never;
+        /**
+         * Post Decision
+         * @description Record a decision with every input frozen (module docstring).
+         */
+        post: operations["post_decision_api_journal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/{decision_id}/note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Note
+         * @description Add a line to a decision; what it recorded does not change.
+         */
+        post: operations["post_note_api_journal__decision_id__note_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/{decision_id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Void
+         * @description Mark a decision a mistake, with its reason: it stays in the list and leaves the scores.
+         */
+        post: operations["post_void_api_journal__decision_id__void_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/odds": {
         parameters: {
             query?: never;
@@ -3609,7 +3673,7 @@ export interface components {
              * Frozen
              * @description Its strategies as its first run copied them
              */
-            frozen?: components["schemas"]["Frozen"][] | null;
+            frozen?: components["schemas"]["app__agent__definition__Frozen"][] | null;
         };
         /** AgentRunResponse */
         AgentRunResponse: {
@@ -4764,6 +4828,22 @@ export interface components {
             note: string;
             spec: components["schemas"]["BettermentIn"];
         };
+        /** BinOut */
+        BinOut: {
+            /** Count */
+            count: number;
+            /**
+             * Forecast
+             * @description Null: under the minimum
+             */
+            forecast: number | null;
+            /** Observed */
+            observed: number | null;
+            /** Low */
+            low: number | null;
+            /** High */
+            high: number | null;
+        };
         /** BoardCalibration */
         BoardCalibration: {
             /** Model */
@@ -5261,6 +5341,16 @@ export interface components {
             window_end: string;
         };
         /**
+         * Checked
+         * @description DT5 at the moment of the decision.
+         */
+        Checked: {
+            /** Passed */
+            passed: boolean;
+            /** Reasons */
+            reasons: components["schemas"]["Reason"][];
+        };
+        /**
          * ClaudeChoice
          * @description The model and the effort chosen in the tab.
          */
@@ -5746,6 +5836,50 @@ export interface components {
             news?: components["schemas"]["NewsSettings"];
             probabilities?: components["schemas"]["ProbabilitySettings"];
             why?: components["schemas"]["WhySettings"];
+            journal?: components["schemas"]["JournalSettings"];
+        };
+        /** DecisionIn */
+        DecisionIn: {
+            /** @description The Size & check request: DT4 and DT5 run on it again */
+            size: components["schemas"]["SizeRequest"];
+            interval: components["schemas"]["Interval"];
+            /**
+             * Adjusted
+             * @default true
+             */
+            adjusted: boolean;
+            /**
+             * H
+             * @description The window in bars (the drawing's width)
+             */
+            h: number;
+            /** Flat By */
+            flat_by?: string | null;
+            /** Entered */
+            entered: boolean;
+            /**
+             * Confidence
+             * @description P(target before stop), in percent
+             */
+            confidence: number;
+            /**
+             * Units
+             * @description The size taken; null: DT4's
+             */
+            units?: number | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            odds?: components["schemas"]["OddsIn"] | null;
+            /**
+             * Odds Missing
+             * @description No Odds: why (not run, a new bar since)
+             */
+            odds_missing?: string | null;
+            /** @description The History form's setup */
+            setup?: components["schemas"]["SetupSpec"] | null;
         };
         /** DecisionsOut */
         DecisionsOut: {
@@ -5930,6 +6064,20 @@ export interface components {
              * @description Nothing older is left to download
              */
             complete: boolean;
+        };
+        /** DiagramOut */
+        DiagramOut: {
+            /** N */
+            n: number;
+            /**
+             * Brier
+             * @description Null: under the minimum
+             */
+            brier: number | null;
+            /** Brier Constant */
+            brier_constant: number | null;
+            /** Bins */
+            bins: components["schemas"]["BinOut"][];
         };
         /** Difference */
         Difference: {
@@ -6462,6 +6610,17 @@ export interface components {
             need: number;
             /** Ok */
             ok: boolean;
+        };
+        /** Entry */
+        Entry: {
+            /** Id */
+            id: string;
+            decision: components["schemas"]["app__api__journal__Frozen"];
+            /** @description Null: still open */
+            outcome: components["schemas"]["OutcomeOut"] | null;
+            /** Notes */
+            notes: components["schemas"]["NoteOut"][];
+            void: components["schemas"]["NoteOut"] | null;
         };
         /**
          * EntryOrder
@@ -8215,27 +8374,6 @@ export interface components {
              */
             fresh: boolean;
         };
-        /**
-         * Frozen
-         * @description A strategy as the agent froze it.
-         */
-        Frozen: {
-            /** Name */
-            name: string;
-            /** Strategy */
-            strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
-            /**
-             * Data Until
-             * Format: date
-             * @description The last day of the data it was made on: in-sample
-             */
-            data_until: string;
-            /**
-             * Source Sha256
-             * @description A Python strategy's file
-             */
-            source_sha256?: string | null;
-        };
         /** GapInfo */
         GapInfo: {
             /**
@@ -8354,6 +8492,29 @@ export interface components {
              * @default 500
              */
             rows: number;
+        };
+        /** GroupOut */
+        GroupOut: {
+            /** Decisions */
+            decisions: number;
+            /** Target */
+            target: number;
+            /** Stop */
+            stop: number;
+            /** Neither */
+            neither: number;
+            /** Not Filled */
+            not_filled: number;
+            /** Open */
+            open: number;
+            /** Hit */
+            hit: number | null;
+            /** Low */
+            low: number | null;
+            /** High */
+            high: number | null;
+            /** Mean R */
+            mean_r: number | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -9375,6 +9536,25 @@ export interface components {
              */
             left_seconds: number | null;
         };
+        /** JournalResponse */
+        JournalResponse: {
+            /**
+             * Entries
+             * @description Newest first
+             */
+            entries: components["schemas"]["Entry"][];
+            /** @description The user's confidence on every closed decision */
+            user: components["schemas"]["DiagramOut"];
+            /** @description The user's on the decisions with DT11's */
+            paired_user: components["schemas"]["DiagramOut"];
+            /** @description DT11's on the same decisions */
+            model: components["schemas"]["DiagramOut"];
+            /** @description Entered against a BLOCK or over DT4's size */
+            broke: components["schemas"]["GroupOut"];
+            /** @description The other entered decisions */
+            kept: components["schemas"]["GroupOut"];
+            skipped: components["schemas"]["GroupOut"];
+        };
         /** JournalRow */
         JournalRow: {
             /**
@@ -9460,6 +9640,28 @@ export interface components {
             detail?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /**
+         * JournalSettings
+         * @description The decision journal (DT13, ADR 0133): the reliability diagram's bins and the least
+         *     decisions under which a bin or a Brier score shows no number.
+         */
+        JournalSettings: {
+            /**
+             * Bins
+             * @default 10
+             */
+            bins: number;
+            /**
+             * Min Bin
+             * @default 5
+             */
+            min_bin: number;
+            /**
+             * Min Brier
+             * @default 20
+             */
+            min_brier: number;
         };
         /**
          * Kind
@@ -11381,6 +11583,18 @@ export interface components {
             /** Body */
             body: string;
         };
+        /** NoteIn */
+        NoteIn: {
+            /** Text */
+            text: string;
+        };
+        /** NoteOut */
+        NoteOut: {
+            /** Time */
+            time: number;
+            /** Text */
+            text: string;
+        };
         /** Notes */
         Notes: {
             /**
@@ -11549,6 +11763,33 @@ export interface components {
             inputs: components["schemas"]["InputOut"][];
             /** Searches */
             searches: components["schemas"]["SearchOut"][];
+        };
+        /**
+         * OddsIn
+         * @description DT11's numbers from the Odds tab's last Run on this drawing and this last bar.
+         */
+        OddsIn: {
+            /**
+             * P
+             * @description The calibrated P(target before stop)
+             */
+            p: number | null;
+            /**
+             * Why
+             * @description No p: why
+             */
+            why?: string | null;
+            /**
+             * Origin Time
+             * @description The bar it was computed on
+             */
+            origin_time: string | number;
+            /** Beats Constant */
+            beats_constant?: boolean | null;
+            /** Brier */
+            brier?: number | null;
+            /** Brier Constant */
+            brier_constant?: number | null;
         };
         /** OddsRange */
         OddsRange: {
@@ -11992,6 +12233,34 @@ export interface components {
         Outcome: {
             strategy: components["schemas"]["Metrics"];
             buy_and_hold: components["schemas"]["Metrics"];
+        };
+        /** OutcomeOut */
+        OutcomeOut: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "target" | "stop" | "neither" | "not_filled";
+            /**
+             * Both
+             * @description The exit bar touched both levels (counted as the stop)
+             */
+            both: boolean;
+            /** Fill Time */
+            fill_time: number | null;
+            /** Fill Price */
+            fill_price: number | null;
+            /** Exit Time */
+            exit_time: number | null;
+            /** Exit Price */
+            exit_price: number | null;
+            /**
+             * R
+             * @description Gross R at the fill; null: no fill, or past a level
+             */
+            r: number | null;
+            /** Known At */
+            known_at: number;
         };
         /** OutputInfo */
         OutputInfo: {
@@ -13494,6 +13763,15 @@ export interface components {
              */
             switch_value?: number | null;
         };
+        /** Reason */
+        Reason: {
+            /** Code */
+            code: string;
+            /** Block */
+            block: boolean;
+            /** Text */
+            text: string;
+        };
         /** ReasonOut */
         ReasonOut: {
             /**
@@ -13538,6 +13816,19 @@ export interface components {
             indexed: boolean;
             /** Time */
             time?: string | null;
+        };
+        /** Regime */
+        Regime: {
+            /**
+             * Regime
+             * @description 1 trend, 0 random, -1 reversion (G1); null: none yet
+             */
+            regime: number | null;
+            /**
+             * Hv Rank
+             * @description The volatility's percentile (G1)
+             */
+            hv_rank: number | null;
         };
         /** RegimeCell */
         RegimeCell: {
@@ -15469,19 +15760,6 @@ export interface components {
              */
             more_on_scroll: boolean;
         };
-        /** Session */
-        Session: {
-            request: components["schemas"]["PracticeRequest"];
-            /** Saved At */
-            saved_at: string;
-            you: components["schemas"]["Metrics"];
-            strategy: components["schemas"]["Metrics"];
-            buy_and_hold: components["schemas"]["Metrics"];
-            /** First */
-            first: string | number;
-            /** Last */
-            last: string | number;
-        };
         /**
          * SessionClock
          * @description The session clock (DT2): paths from the same time of day, each to its flat-by.
@@ -15540,7 +15818,7 @@ export interface components {
             id: string;
             /** Revision */
             revision: number;
-            session: components["schemas"]["Session"];
+            session: components["schemas"]["app__api__practice__Session"];
         };
         /**
          * SettingsDocument
@@ -16417,6 +16695,30 @@ export interface components {
             check: components["schemas"]["VerdictOut"];
             /** @description The why card (DT12): each limit's arithmetic, the stop where another limit binds, every rule of the check */
             explain: components["schemas"]["SizeExplain"];
+        };
+        /**
+         * Sized
+         * @description DT4 at the moment of the decision.
+         */
+        Sized: {
+            /** Price */
+            price: number;
+            /** Units */
+            units: number;
+            /** Binding */
+            binding: string | null;
+            /** Kelly */
+            kelly: number | null;
+            /** Reward Risk */
+            reward_risk: number | null;
+            /** Level */
+            level: string;
+            /** Cap */
+            cap: number;
+            /** Fresh Price */
+            fresh_price: number | null;
+            /** Fresh Age S */
+            fresh_age_s: number | null;
         };
         /**
          * SizesOut
@@ -20006,6 +20308,27 @@ export interface components {
              */
             trades: number;
         };
+        /**
+         * Frozen
+         * @description A strategy as the agent froze it.
+         */
+        app__agent__definition__Frozen: {
+            /** Name */
+            name: string;
+            /** Strategy */
+            strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
+            /**
+             * Data Until
+             * Format: date
+             * @description The last day of the data it was made on: in-sample
+             */
+            data_until: string;
+            /**
+             * Source Sha256
+             * @description A Python strategy's file
+             */
+            source_sha256?: string | null;
+        };
         /** TrackOut */
         app__agent__evaluate__TrackOut: {
             /**
@@ -20065,6 +20388,79 @@ export interface components {
             /** Total Linkage */
             total_linkage: number;
         };
+        /**
+         * Frozen
+         * @description A decision and every input as they were when it was made: never changed afterwards.
+         */
+        app__api__journal__Frozen: {
+            /**
+             * Time
+             * @description When it was recorded (UTC s, the server's clock)
+             */
+            time: number;
+            /** Symbol */
+            symbol: string;
+            interval: components["schemas"]["Interval"];
+            /** Adjusted */
+            adjusted: boolean;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /** Entry */
+            entry: number;
+            /** Stop */
+            stop: number;
+            /** Target */
+            target: number;
+            /** H */
+            h: number;
+            /** Flat By */
+            flat_by: string | null;
+            /** Immediate */
+            immediate: boolean;
+            /**
+             * Reference
+             * @description The price then: a resting order's limit or stop
+             */
+            reference: number;
+            /** Entered */
+            entered: boolean;
+            /** Confidence */
+            confidence: number;
+            /** Units */
+            units: number;
+            /** Note */
+            note: string;
+            odds: components["schemas"]["OddsIn"] | null;
+            /** Odds Missing */
+            odds_missing: string | null;
+            size: components["schemas"]["Sized"];
+            check: components["schemas"]["Checked"];
+            regime: components["schemas"]["Regime"];
+            session: components["schemas"]["app__api__journal__Session"];
+            setup: components["schemas"]["SetupSpec"] | null;
+            /** @description DT1's numbers the size used; null: no Run */
+            history: components["schemas"]["EdgeIn"] | null;
+            /**
+             * Broke
+             * @description Entered against a BLOCK, or larger than DT4's size
+             */
+            broke: ("block" | "size")[];
+        };
+        /** Session */
+        app__api__journal__Session: {
+            /**
+             * Minutes In
+             * @description Since the session's open; null: outside it
+             */
+            minutes_in: number | null;
+            /** Minutes Left */
+            minutes_left: number | null;
+            /** Note */
+            note: string | null;
+        };
         /** AxisOut */
         app__api__leaderboard__AxisOut: {
             /** What */
@@ -20094,6 +20490,19 @@ export interface components {
              * @description Symbols that took part in the choice
              */
             symbols: number;
+        };
+        /** Session */
+        app__api__practice__Session: {
+            request: components["schemas"]["PracticeRequest"];
+            /** Saved At */
+            saved_at: string;
+            you: components["schemas"]["Metrics"];
+            strategy: components["schemas"]["Metrics"];
+            buy_and_hold: components["schemas"]["Metrics"];
+            /** First */
+            first: string | number;
+            /** Last */
+            last: string | number;
         };
         /** AccountOut */
         app__api__scenario__AccountOut: {
@@ -21891,6 +22300,139 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_journal_api_journal_get: {
+        parameters: {
+            query?: {
+                bins?: number;
+                min_bin?: number;
+                min_brier?: number;
+                confidence?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_decision_api_journal_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__api__journal__Frozen"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_note_api_journal__decision_id__note_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                decision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_void_api_journal__decision_id__void_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                decision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

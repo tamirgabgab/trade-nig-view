@@ -414,12 +414,18 @@ def drawn(
         _, opens, ends = hours_of(info)
         closes = sh.session_closes(past, opens, ends)
         if flat_by is not None:
-            opens, ends, flats = sc.hours(info, flat_by)
-            day = sc.session_index(past.time, opens)
-            closes = flats[day]
-            bar_end = sc.bar_ends(past.time, sc.step_of(past.time), ends, day)
-            last = sc.last_inside(past.session, bar_end, closes)
+            closes, last = flat_last(past, info, flat_by)
     return Drawn(past, info, side, sigma, sigma0, kt, ks, fired, closes, last, flat_by)
+
+
+def flat_last(frame: BarFrame, info: SymbolInfo, flat_by: str) -> tuple[sh.Ints, sh.Ints]:
+    """DT2: each intraday bar's session flat-by (UTC s) and the last bar of its session that ends
+    by it (``session_clock.last_inside``)."""
+    opens, ends, flats = sc.hours(info, flat_by)
+    day = sc.session_index(frame.time, opens)
+    bar_end = sc.bar_ends(frame.time, sc.step_of(frame.time), ends, day)
+    session = cast("sh.Ints", frame.session)
+    return flats[day], sc.last_inside(session, bar_end, flats[day])
 
 
 @router.post("/setup-history", response_model=SetupHistoryResponse)

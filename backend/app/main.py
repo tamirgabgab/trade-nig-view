@@ -52,6 +52,7 @@ from app.api import (
     income_tax,
     indicators,
     jobs,
+    journal,
     layouts,
     leaderboard,
     learn,
@@ -131,6 +132,7 @@ from app.models.layouts import layout_v1_to_v2
 from app.models.synthetic import is_synthetic
 from app.settings_live import LiveSettings, settings_store
 from app.storage.backup import BackupService
+from app.storage.decisions import Decisions
 from app.storage.documents import DocumentStore
 from app.storage.drawings import DrawingsRepository
 from app.storage.synthetic import SyntheticSymbols
@@ -363,6 +365,7 @@ def close_stores(app: FastAPI) -> None:
         "leaderboard",
         "agents",
         "agent_journal",
+        "decisions",
         "agent_notes",
         "agent_boards",
         "explanations",
@@ -492,6 +495,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.leaderboard = DocumentStore(app_db, "leaderboard", leaderboard.RowNotFoundError)
     app.state.agents = DocumentStore(app_db, "agents", agents.AgentNotFoundError)
     app.state.agent_journal = Journal(app_db)  # after "agents": its triggers name it
+    app.state.decisions = Decisions(app_db)  # DT13: the user's decision journal
     app.state.leaderboard_jobs = leaderboard.Jobs()
     app.state.planner_jobs = jobs.Jobs()
     app.state.leaderboard_jobs.resume = partial(
@@ -584,6 +588,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         setup_history.router,
         scan.router,
         trade_size.router,
+        journal.router,
         odds_api.router,
         risk.router,
         regime.router,

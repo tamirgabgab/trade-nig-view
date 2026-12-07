@@ -252,16 +252,34 @@ def _play(
     costs: Costs,
     last: Ints,
 ) -> Played:
-    n, rows = len(frame), len(f)
-    sign = 1 if side == "long" else -1
+    n = len(frame)
     e = f + 1
-    entry = frame.open[e]
-    up = target_sigmas * sigma[f]
-    down = -stop_sigmas * sigma[f]
     intraday = frame.session is not None
     end = np.minimum(f + h, last[e]) if intraday else f + h
     complete = (f + h <= n - 1) | (intraday & (last[e] < n - 1))
-    end = np.minimum(end, n - 1)
+    up = target_sigmas * sigma[f]
+    down = -stop_sigmas * sigma[f]
+    return walk(frame, e, frame.open[e], up, down, np.minimum(end, n - 1), complete, h, side, costs)
+
+
+def walk(
+    frame: BarFrame,
+    e: Ints,
+    entry: FloatArray,
+    up: FloatArray,
+    down: FloatArray,
+    end: Ints,
+    complete: Bools,
+    h: int,
+    side: Side,
+    costs: Costs,
+) -> Played:
+    """The exit rule itself: each row enters at ``entry`` on bar ``e`` (``up`` > 0 > ``down``, the
+    levels as oriented log ratios to the entry) and holds to bar ``end`` (at most ``h`` bars); a
+    row with no exit by then is *neither* when ``complete``, else *open*. DT1 enters at the next
+    bar's open; DT13's journal at its own fill (``app.analysis.decisions``)."""
+    n, rows = len(frame), len(e)
+    sign = 1 if side == "long" else -1
     idx = e[:, None] + np.arange(h)[None, :]
     valid = idx <= end[:, None]
     safe = np.minimum(idx, n - 1)
@@ -314,7 +332,7 @@ def _play(
 
     r_net = net(x_exit)
     return Played(
-        bar=f.astype(np.int64),
+        bar=(e - 1).astype(np.int64),
         code=code,
         exit=x_bar.astype(np.int64),
         r_gross=r_of(x_exit),

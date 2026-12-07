@@ -755,6 +755,19 @@ class WhySettings(BaseModel):
     steps: int = Field(default=40, ge=4, le=200)
 
 
+class JournalSettings(BaseModel):
+    """The decision journal (DT13, ADR 0133): the reliability diagram's bins and the least
+    decisions under which a bin or a Brier score shows no number."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    bins: int = Field(default=10, ge=2, le=20)
+    #: Decisions a bin needs before it shows its share and interval.
+    min_bin: int = Field(default=5, ge=1, le=1000)
+    #: Closed decisions (target or stop) a Brier score needs.
+    min_brier: int = Field(default=20, ge=1, le=10_000)
+
+
 class DayTrading(BaseModel):
     """Section 18, Day trading (``docs/DEF_PLAN.md``): each DT round adds its own part."""
 
@@ -770,6 +783,7 @@ class DayTrading(BaseModel):
     news: NewsSettings = Field(default_factory=NewsSettings)
     probabilities: ProbabilitySettings = Field(default_factory=ProbabilitySettings)
     why: WhySettings = Field(default_factory=WhySettings)
+    journal: JournalSettings = Field(default_factory=JournalSettings)
 
 
 class AppSettings(BaseModel):
