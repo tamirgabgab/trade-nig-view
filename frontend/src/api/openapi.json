@@ -30488,12 +30488,18 @@
             "description": "A saved model of the profile (its side is its own)"
           },
           "capital": {
-            "type": "number",
-            "maximum": 1000000000000.0,
-            "exclusiveMinimum": 0.0,
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Capital",
-            "description": "Shekels",
-            "default": 100000.0
+            "description": "Shekels; null: Settings > Agents'"
           },
           "limits": {
             "anyOf": [
@@ -31741,12 +31747,18 @@
             "title": "Models"
           },
           "capital": {
-            "type": "number",
-            "maximum": 1000000000000.0,
-            "exclusiveMinimum": 0.0,
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Capital",
-            "description": "Shekels",
-            "default": 100000.0
+            "description": "Shekels; null: Settings > Agents'"
           },
           "weighting": {
             "type": "string",
@@ -31759,12 +31771,18 @@
             "default": "equal"
           },
           "target_volatility_pct": {
-            "type": "number",
-            "maximum": 100.0,
-            "exclusiveMinimum": 0.0,
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Target Volatility Pct",
-            "description": "Risk parity's",
-            "default": 10.0
+            "description": "Risk parity's; null: Settings > Agents'"
           },
           "limits": {
             "anyOf": [

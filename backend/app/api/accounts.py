@@ -21,7 +21,6 @@ the costs of the costliest (the highest slippage), and decides at the cursor of 
 from __future__ import annotations
 
 import contextlib
-from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from http import HTTPStatus
@@ -90,7 +89,6 @@ from app.data.trading_calendar import nyse_session_at
 from app.errors import ChartLabError
 from app.macro.series import MacroSeries
 from app.macro.service import MacroService
-from app.models.agents import ACCOUNT_CAPITAL, TARGET_VOLATILITY_PCT
 from app.models.bars import SECONDS_PER_DAY, Interval
 from app.models.layouts import DocumentName
 from app.models.settings import Agents
@@ -119,7 +117,9 @@ class NoEdgeError(ChartLabError):
 class PaperAccountIn(BaseModel):
     profile: ProfileId
     model: DocumentName = Field(description="A saved model of the profile (its side is its own)")
-    capital: float = Field(default=ACCOUNT_CAPITAL, gt=0, le=1e12, description="Shekels")
+    capital: float | None = Field(
+        default=None, gt=0, le=1e12, description="Shekels; null: Settings > Agents'"
+    )
     limits: Limits | None = Field(default=None, description="null: the profile's (AG4)")
 
 
@@ -136,10 +136,12 @@ class PortfolioIn(BaseModel):
 
     name: DocumentName
     models: list[PortfolioModel] = Field(min_length=1, max_length=MAX_SLEEVES)
-    capital: float = Field(default=ACCOUNT_CAPITAL, gt=0, le=1e12, description="Shekels")
+    capital: float | None = Field(
+        default=None, gt=0, le=1e12, description="Shekels; null: Settings > Agents'"
+    )
     weighting: Weighting = "equal"
-    target_volatility_pct: float = Field(
-        default=TARGET_VOLATILITY_PCT, gt=0, le=100, description="Risk parity's"
+    target_volatility_pct: float | None = Field(
+        default=None, gt=0, le=100, description="Risk parity's; null: Settings > Agents'"
     )
     limits: Limits | None = Field(
         default=None, description="null: the strictest of its models' profiles'"
@@ -307,7 +309,7 @@ def start_account(
 ) -> PaperAccountOut:
     """A new account of the profile on one of its saved models, flat until the next session."""
     with service.lock:  # two starts at once: one account
-        agent_id = _start(body, desk, macro, now, agents.limits_of())
+        agent_id = _start(body, desk, macro, now, agents)
     return _summary(desk, agent_id, _series(macro), now)
 
 
@@ -316,7 +318,7 @@ def _start(
     desk: Desk,
     macro: MacroService,
     now: datetime,
-    table: Mapping[ProfileId, Limits],
+    agents: Agents,
 ) -> str:
     label = PROFILES[body.profile].label
     for agent_id in _accounts(desk):
@@ -325,10 +327,11 @@ def _start(
         if live and definition.profile == body.profile and not shekels.portfolio:
             raise AccountExistsError(f"The {label} profile has an account: retire it first")
     symbols = _symbols(desk, body.profile, body.model)
-    limits = table[body.profile] if body.limits is None else body.limits
+    limits = agents.limits_of()[body.profile] if body.limits is None else body.limits
+    capital = agents.account_capital if body.capital is None else body.capital
     strategies = [AgentStrategy(strategy=body.model, symbols=symbols)]
     definition = _definition(
-        desk, macro, now, body.profile, strategies, body.capital, body.profile, limits
+        desk, macro, now, body.profile, strategies, capital, body.profile, limits
     )
     return start_agent(desk, f"{label} account", definition, now).id
 
@@ -413,8 +416,11 @@ def start_portfolio(
         costliest = max(profiles, key=lambda p: DEFAULTS[p].settings.slippage_bps)
         limits = strictest(profiles, agents.limits_of()) if body.limits is None else body.limits
         definition = _definition(
-            desk, macro, now, quickest, strategies, body.capital, costliest, limits, True,
-            weighting=body.weighting, target_volatility_pct=body.target_volatility_pct,
+            desk, macro, now, quickest, strategies,
+            agents.account_capital if body.capital is None else body.capital, costliest, limits,
+            True, weighting=body.weighting,
+            target_volatility_pct=agents.target_volatility_pct
+            if body.target_volatility_pct is None else body.target_volatility_pct,
         )  # fmt: skip
         agent_id = start_agent(desk, body.name, definition, now).id
     return _summary(desk, agent_id, _series(macro), now)

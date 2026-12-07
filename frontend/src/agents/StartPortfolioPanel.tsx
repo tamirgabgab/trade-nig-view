@@ -83,7 +83,9 @@ export function StartPortfolioPanel({
         })),
         capital,
         weighting,
-        target_volatility_pct: target,
+        // only risk parity reads it: another weighting keeps the app's (and its hash)
+        target_volatility_pct:
+          weighting === 'risk_parity' ? target : AGENTS_DEFAULTS.target_volatility_pct,
         limits,
       })
       .then(onStarted, (e: unknown) => {

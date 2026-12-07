@@ -570,6 +570,10 @@ def current_of(f: MetaFilter, rows: list[int], m: mm.Minimums = mm.DEFAULT_MINIM
     return mm.refit(raw[at], (ret[at] > 0).astype(np.float64), w[at], ret[at], previous, m)
 
 
+def _key(name: str, rule: str) -> str:
+    return name if rule == RULE_HASH else f"{name}@{rule}"
+
+
 class Filters(Background):
     """Each saved model's filter (module docstring), computed once in the background."""
 
@@ -595,8 +599,11 @@ class Filters(Background):
     def key(self, name: str) -> str:
         """A filter is stored by its model and its rule: today's rule under the name alone, so
         the filters stored before DEF7 are found; another one beside it (the user's answer 13)."""
-        h = rule_hash(self._minimums())
-        return name if h == RULE_HASH else f"{name}@{h}"
+        return _key(name, rule_hash(self._minimums()))
+
+    def key_of(self, name: str, document: Document) -> str:
+        """Under the rule it was computed with, even if Settings changed meanwhile."""
+        return _key(name, cast("dict[str, str]", document["filter"])["rule"])
 
     def stored(self, name: str) -> Document | None:
         """As the base's, and of the current rule: a filter computed while the minimums changed

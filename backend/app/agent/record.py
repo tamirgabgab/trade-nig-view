@@ -287,6 +287,11 @@ class Background:
         """Where ``name``'s document is stored."""
         return name
 
+    def key_of(self, name: str, document: Document) -> str:
+        """Where a computed ``document`` is stored: ``key`` unless it says otherwise."""
+        del document
+        return self.key(name)
+
     def stored(self, name: str) -> Document | None:
         """``name``'s document, unless it was made for another model of that name (one stored
         before the fingerprint, AG5's, is kept as it is)."""
@@ -334,8 +339,9 @@ class Background:
 
     def _make(self, name: str) -> None:
         try:
-            stamp, key = self.stamp(name), self.key(name)
+            stamp = self.stamp(name)
             document = {**self.compute(name), "model": stamp}
+            key = self.key_of(name, document)
             held = self._store.get(key)
             self._store.put(key, 0 if held is None else held[0], document)
         except (ChartLabError, ValueError) as e:

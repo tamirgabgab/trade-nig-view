@@ -48,6 +48,7 @@ from app.data.providers.base import ProviderError
 from app.data.trading_calendar import nyse_hours
 from app.display import fmt
 from app.errors import ChartLabError
+from app.models.agents import POLL_S
 from app.models.bars import Interval
 from app.models.settings import Agents
 from app.storage.documents import SCHEMA_VERSION, DocumentStore
@@ -193,8 +194,17 @@ class AgentService:
 
     # ------------------------------------------------------------------ the thread's side
 
+    def _poll_s(self) -> float:
+        """Settings' step; the app's if they cannot be read now (a locked app.db must not end
+        the thread)."""
+        try:
+            return self._agents().poll_s
+        except Exception:
+            logger.exception("The accounts' step could not read Settings")
+            return POLL_S
+
     def _loop(self) -> None:
-        while not self._stop.wait(self._agents().poll_s):
+        while not self._stop.wait(self._poll_s()):
             for work in (self.step, self.reconcile_due):
                 try:
                     work()

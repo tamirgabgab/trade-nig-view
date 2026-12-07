@@ -64,7 +64,7 @@ export function BoardPortfolio({ board }: { board: Board }) {
       <p>
         Cash left {money(p.cash)} of {money(board.capital)}
         {weighting === 'risk_parity' &&
-          ` · each weight ${String(p.target_volatility_pct)}% a year over ${format(board.count, 'count')} times its symbol’s volatility forecast`}
+          ` · each weight ${format(p.target_volatility_pct, 'percent')} a year over ${format(board.count, 'count')} times its symbol’s volatility forecast`}
       </p>
     </section>
   );

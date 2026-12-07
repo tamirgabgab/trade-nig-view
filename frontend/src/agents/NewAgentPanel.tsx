@@ -127,7 +127,8 @@ export function NewAgentPanel({
       mode,
       end: mode === 'replay' ? end : null,
       weighting: how,
-      target_volatility_pct: target,
+      // only risk parity reads it: another weighting keeps the app's (and its hash)
+      target_volatility_pct: how === 'risk_parity' ? target : AGENTS_DEFAULTS.target_volatility_pct,
       limits: limited ? limits : null,
     }).then(onCreated, (err: unknown) => {
       setError(errorText(err));

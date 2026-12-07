@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { Reviews } from '../agents/Reviews.tsx';
@@ -43,7 +43,8 @@ describe('Settings › Agents (DEF7)', () => {
   it('opens on today’s values and applies a change at once', async () => {
     render(<AgentsSettings />);
     expect(screen.getByLabelText('Recommendations a board')).toHaveValue(5);
-    commit('Recommendations a board', '3');
+    commit('Recommendations a board', '2.6'); // a whole number: rounded, never refused
+    expect(useSettingsStore.getState().agents.recommendations).toBe(3);
     commit('Board capital', '50000');
     await userEvent.selectOptions(screen.getByLabelText('Checks every (seconds)'), '60');
     await userEvent.click(screen.getByLabelText('Show the meta-label filter'));
@@ -112,9 +113,9 @@ describe('the meter under a Claude button (DEF7)', () => {
     );
   });
 
-  it('a picker starts at its task’s model and effort', async () => {
+  it('a picker starts at its task’s model and effort, and follows Settings', async () => {
     useSettingsStore.setState({
-      claude: { ...CLAUDE_DEFAULTS, reviews: { model: 'claude-haiku-5-5', effort: 'low' } },
+      claude: { ...CLAUDE_DEFAULTS, reviews: { model: 'claude-haiku-5-5', effort: 'medium' } },
     });
     let sent: unknown = null;
     stubApi({
@@ -128,6 +129,12 @@ describe('the meter under a Claude button (DEF7)', () => {
     });
     renderWithQuery(<Reviews />);
     const button = await screen.findByRole('button', { name: 'Review now' });
+    // open, it follows a change in Settings until the picker itself is changed
+    act(() => {
+      useSettingsStore.setState({
+        claude: { ...CLAUDE_DEFAULTS, reviews: { model: 'claude-haiku-5-5', effort: 'low' } },
+      });
+    });
     await waitFor(() => {
       expect(button).toBeEnabled();
     });

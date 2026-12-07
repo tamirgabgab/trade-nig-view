@@ -12680,10 +12680,9 @@ export interface components {
             model: string;
             /**
              * Capital
-             * @description Shekels
-             * @default 100000
+             * @description Shekels; null: Settings > Agents'
              */
-            capital: number;
+            capital?: number | null;
             /** @description null: the profile's (AG4) */
             limits?: components["schemas"]["Limits"] | null;
         };
@@ -13310,10 +13309,9 @@ export interface components {
             models: components["schemas"]["PortfolioModel"][];
             /**
              * Capital
-             * @description Shekels
-             * @default 100000
+             * @description Shekels; null: Settings > Agents'
              */
-            capital: number;
+            capital?: number | null;
             /**
              * Weighting
              * @default equal
@@ -13322,10 +13320,9 @@ export interface components {
             weighting: "equal" | "fixed" | "risk_parity";
             /**
              * Target Volatility Pct
-             * @description Risk parity's
-             * @default 10
+             * @description Risk parity's; null: Settings > Agents'
              */
-            target_volatility_pct: number;
+            target_volatility_pct?: number | null;
             /** @description null: the strictest of its models' profiles' */
             limits?: components["schemas"]["Limits"] | null;
         };

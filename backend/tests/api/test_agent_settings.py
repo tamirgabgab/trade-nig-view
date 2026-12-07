@@ -6,6 +6,7 @@ board capital, the meta-label's minimums and the background task's hours."""
 from __future__ import annotations
 
 import re
+import sqlite3
 from pathlib import Path
 from typing import Any, cast
 
@@ -17,7 +18,7 @@ from app.agent.hours import window
 from app.agent.meta_filter import RULE, RULE_HASH, Filters, rule, rule_hash
 from app.agent.service import AgentService
 from app.analysis.meta_models import DEFAULT_MINIMUMS, Minimums, choose
-from app.models.agents import BACKGROUND_FROM, BACKGROUND_HOURS, BOARD_CAPITAL
+from app.models.agents import BACKGROUND_FROM, BACKGROUND_HOURS, BOARD_CAPITAL, POLL_S
 from app.models.settings import Agents
 from app.settings_live import read_settings, settings_store
 from tests.api.test_accounts import MODEL, clock, model  # noqa: F401  # pyright: ignore[reportUnusedImport] - fixtures
@@ -107,6 +108,13 @@ def test_a_new_account_s_limits_are_settings_an_old_one_keeps_its_own(api: TestC
     assert old["definition"]["limits"]["kill_drawdown_pct"] == 20  # as it started
 
 
+@pytest.mark.usefixtures("clock", "model")
+def test_a_start_with_no_capital_takes_settings(api: TestClient) -> None:
+    _agents(api, account_capital=50_000)
+    started = api.post("/api/accounts", json={"profile": "position", "model": MODEL}).json()
+    assert started["capital"] == 50_000
+
+
 def test_the_service_reads_its_step_and_board_capital_each_time() -> None:
     agents = [Agents(poll_s=60, board_capital=25_000)]
     service = AgentService(
@@ -115,6 +123,16 @@ def test_the_service_reads_its_step_and_board_capital_each_time() -> None:
     assert service._agents().poll_s == 60
     agents[0] = Agents()
     assert (service._agents().poll_s, service._agents().board_capital) == (30, BOARD_CAPITAL)
+
+
+def test_a_settings_read_that_fails_keeps_the_service_s_thread() -> None:
+    def locked() -> Agents:
+        raise sqlite3.OperationalError("database is locked")
+
+    service = AgentService(
+        cast(Any, None), cast(Any, None), cast(Any, None), agents=locked, thread=False
+    )
+    assert service._poll_s() == POLL_S
 
 
 # --- The meta-label's minimums -----------------------------------------------------------------
@@ -140,6 +158,14 @@ def test_a_filter_of_another_rule_is_stored_beside_today_s(tmp_path: Path) -> No
     assert f.key("M") == "M"
     minimums[0] = Minimums(events=80)
     assert f.key("M") == f"M@{rule_hash(Minimums(events=80))}"
+    # computed while Settings moved back: stored under the rule it was computed with
+    minimums[0] = DEFAULT_MINIMUMS
+    h = rule_hash(Minimums(events=80))
+    f.compute = lambda name: {"schema_version": 1, "filter": {"rule": h}}
+    f.stamp = lambda name: None
+    f._make("M")
+    assert store.get(f"M@{h}") is not None
+    assert store.get("M") is None
 
 
 def test_the_epv_must_keep_its_hysteresis() -> None:

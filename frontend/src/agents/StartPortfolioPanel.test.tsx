@@ -1,5 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 
+import { AGENTS_DEFAULTS } from '../store/agentSettings.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { renderWithQuery } from '../test/render.tsx';
 import { StartPortfolioPanel } from './StartPortfolioPanel.tsx';
 
@@ -34,9 +36,15 @@ function stub() {
   return fetch;
 }
 
+beforeEach(() => {
+  useSettingsStore.setState({ agents: AGENTS_DEFAULTS });
+});
+
 describe('StartPortfolioPanel (AG4)', () => {
   it('starts the chosen models on fixed weights with the strictest limits', async () => {
     const fetch = stub();
+    // Settings' target is risk parity's only: fixed weights send the app's (and keep the hash)
+    useSettingsStore.setState({ agents: { ...AGENTS_DEFAULTS, target_volatility_pct: 12 } });
     const onStarted = vi.fn();
     renderWithQuery(<StartPortfolioPanel onStarted={onStarted} onClose={() => undefined} />);
     fireEvent.click(screen.getByRole('button', { name: 'Start the portfolio' }));

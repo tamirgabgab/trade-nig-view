@@ -16,6 +16,7 @@ const PROFILE_NAMES: Record<ProfileId, string> = {
   long_term: 'Long-term',
 };
 const POLLS = POLL_CHOICES.map(String) as readonly `${(typeof POLL_CHOICES)[number]}`[];
+const WHOLE = new Set<keyof Agents>(['recommendations', 'background_hours', 'min_events']);
 const HOURS = Array.from({ length: 24 }, (_, h) => String(h));
 const HOUR_NAMES = Object.fromEntries(HOURS.map((h) => [h, `${h.padStart(2, '0')}:00`]));
 
@@ -50,7 +51,7 @@ export function AgentsSettings() {
         max={hi}
         step={step}
         onCommit={(v) => {
-          set({ [key]: v });
+          set({ [key]: WHOLE.has(key) ? Math.round(v) : v });
         }}
       />
     );

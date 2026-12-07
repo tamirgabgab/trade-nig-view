@@ -261,7 +261,7 @@ export function Recommendations() {
               )}{' '}
               ·{' '}
               {board.more > 0 &&
-                `${String(board.more)} more beyond the ${format(board.count, 'count')} · `}
+                `${format(board.more, 'count')} more beyond the ${format(board.count, 'count')} · `}
               {board.quiet} with nothing to do
               {Object.keys(board.skipped).length > 0 &&
                 ` · not read: ${Object.entries(board.skipped)
