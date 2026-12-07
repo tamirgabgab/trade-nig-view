@@ -29,7 +29,8 @@ Then $\hat p = \sigma(L) = 1/(1+e^{-L})$, before the calibration, and the calibr
 
 * **Platt:** $p = \sigma(a\,\operatorname{logit}(s) + b)$ with $s = \hat p$ clipped to $[10^{-4}, 1 - 10^{-4}]$;
 * **Isotonic:** a non-decreasing step function through its knots $(s_k, g_k)$, linear between them and flat
-  beyond the ends; the card shows the segment $\hat p$ falls on.
+  beyond the ends; the card shows the segment $\hat p$ falls on ("flat … on this step" when both its knots map
+  to the same value, "flat … beyond its knots" past the ends).
 
 The decision is $p \ge \theta$, with $\theta = 1/(1+R)$ the break-even hit rate before costs ($R$ the drawing's
 reward to risk).
