@@ -962,6 +962,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/odds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Odds
+         * @description The drawing's calibrated odds and its move's ranges (module docstring).
+         */
+        post: operations["post_odds_api_odds_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/risk": {
         parameters: {
             query?: never;
@@ -5564,6 +5584,7 @@ export interface components {
             scan?: components["schemas"]["ScanSettings"];
             alerts?: components["schemas"]["AlertSettings"];
             news?: components["schemas"]["NewsSettings"];
+            probabilities?: components["schemas"]["ProbabilitySettings"];
         };
         /** DecisionsOut */
         DecisionsOut: {
@@ -11114,6 +11135,236 @@ export interface components {
             /** Strategy */
             strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
         };
+        /** OddsBin */
+        OddsBin: {
+            /** Forecast */
+            forecast: number | null;
+            /** Observed */
+            observed: number | null;
+            /** Count */
+            count: number;
+        };
+        /** OddsRange */
+        OddsRange: {
+            /**
+             * Centre
+             * @enum {string}
+             */
+            centre: "forecast" | "zero";
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "split" | "normalised";
+            /**
+             * Coverage
+             * @description Stated
+             */
+            coverage: number;
+            /**
+             * Measured
+             * @description Out of sample (null: no range tested yet)
+             */
+            measured: number | null;
+            /** Tested */
+            tested: number;
+            /**
+             * Low Pct
+             * @description Now, the move's range in % (null: not enough)
+             */
+            low_pct: number | null;
+            /** High Pct */
+            high_pct: number | null;
+            /**
+             * Low
+             * @description Now, as prices from the origin's close
+             */
+            low: number | null;
+            /** High */
+            high: number | null;
+            /**
+             * Residuals
+             * @description Calibration residuals behind the range now
+             */
+            residuals: number;
+            /** Why */
+            why: string | null;
+        };
+        /** OddsRequest */
+        OddsRequest: {
+            /** Symbol */
+            symbol: string;
+            /** @default 1D */
+            interval: components["schemas"]["Interval"];
+            /**
+             * Adjusted
+             * @default true
+             */
+            adjusted: boolean;
+            /**
+             * Time
+             * @description The drawing's entry anchor (UTC epoch seconds): the origin
+             */
+            time: number;
+            /** Entry */
+            entry: number;
+            /** Target */
+            target: number;
+            /** Stop */
+            stop: number;
+            /**
+             * H
+             * @description Bars to hold at most
+             */
+            h: number;
+            /**
+             * Cursor
+             * @description Replay cursor (UTC s): no later bar
+             */
+            cursor?: number | null;
+            /**
+             * Flat By
+             * @description Flat-by of the user's own on the exchange's clock (intraday; null: the close)
+             */
+            flat_by?: string | null;
+            /**
+             * History Limit
+             * @description The newest decision bars a run sees; null: 250,000 (a run saved before)
+             */
+            history_limit?: number | null;
+            /** @description The History form's setup (DT1) */
+            setup?: components["schemas"]["SetupSpec"] | null;
+            /**
+             * Meta Model
+             * @description A saved model whose meta-label (AG6) is read
+             */
+            meta_model?: string | null;
+            settings?: components["schemas"]["ProbabilitySettings"];
+        };
+        /** OddsResponse */
+        OddsResponse: {
+            /** Symbol */
+            symbol: string;
+            interval: components["schemas"]["Interval"];
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /** H */
+            h: number;
+            /** Origin Time */
+            origin_time: string | number;
+            /** Origin Close */
+            origin_close: number;
+            /**
+             * P
+             * @description Now: the calibrated P(target before stop)
+             */
+            p: number | null;
+            /**
+             * P Raw
+             * @description Now: the stacked model's, before calibration
+             */
+            p_raw: number | null;
+            /**
+             * Why
+             * @description No probability now: why
+             */
+            why: string | null;
+            /** Calibration */
+            calibration: ("isotonic" | "platt") | null;
+            /**
+             * Break Even
+             * @description 1 / (1 + R): the hit rate that breaks even, before costs
+             */
+            break_even: number;
+            /**
+             * Labelled
+             * @description Bars with a label (target or stop)
+             */
+            labelled: number;
+            /**
+             * Neither
+             * @description Bars that hit neither side by the horizon
+             */
+            neither: number;
+            /**
+             * Events
+             * @description Now: the smaller class in the training rows
+             */
+            events: number;
+            /** Refits */
+            refits: number;
+            /**
+             * Fitted
+             * @description Refits with a model
+             */
+            fitted: number;
+            /**
+             * Scored
+             * @description Rows with a calibrated out-of-sample probability
+             */
+            scored: number;
+            /** Brier */
+            brier: number | null;
+            /**
+             * Brier Constant
+             * @description The training base rate's, on the same rows
+             */
+            brier_constant: number | null;
+            /**
+             * Skill
+             * @description 1 - brier / brier_constant
+             */
+            skill: number | null;
+            /** Beats Constant */
+            beats_constant: boolean | null;
+            /** Sources */
+            sources: components["schemas"]["OddsSource"][];
+            /** Reliability */
+            reliability: components["schemas"]["OddsBin"][];
+            /** Ranges */
+            ranges: components["schemas"]["OddsRange"][];
+        };
+        /** OddsSource */
+        OddsSource: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "forecast" | "meta_label" | "regime" | "setup" | "session";
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @description Kept with its weights, weight 0 (adds nothing), or left out (why)
+             * @enum {string}
+             */
+            status: "kept" | "zero" | "left_out";
+            /** Why */
+            why: string | null;
+            /**
+             * Weights
+             * @description Its slopes on standardised columns (kept only)
+             */
+            weights: number[];
+            /**
+             * Kept Share
+             * @description Share of the walk's fitted refits keeping it
+             */
+            kept_share: number | null;
+            /**
+             * Brier
+             * @description Out of sample, alone and calibrated
+             */
+            brier: number | null;
+            /**
+             * N
+             * @description Rows its Brier is on
+             */
+            n: number;
+        };
         /**
          * Operand
          * @description Exactly one of ``{indicator, output}``, ``{price}``, ``{value}`` or ``{values}`` (the
@@ -12387,6 +12638,44 @@ export interface components {
             direction: "crossing" | "crossing_up" | "crossing_down";
             /** Level */
             level: number;
+        };
+        /**
+         * ProbabilitySettings
+         * @description One calibrated probability and conformal ranges (DT11, ADR 0130): the ranges' coverages,
+         *     the calibration and the minimums under which no number is shown.
+         */
+        ProbabilitySettings: {
+            /**
+             * Coverage Low
+             * @default 0.8
+             */
+            coverage_low: number;
+            /**
+             * Coverage High
+             * @default 0.9
+             */
+            coverage_high: number;
+            /**
+             * Calibration
+             * @default auto
+             * @enum {string}
+             */
+            calibration: "auto" | "isotonic" | "platt";
+            /**
+             * Platt Below
+             * @default 500
+             */
+            platt_below: number;
+            /**
+             * Min Events
+             * @default 50
+             */
+            min_events: number;
+            /**
+             * Min Residuals
+             * @default 100
+             */
+            min_residuals: number;
         };
         /**
          * ProfileId
@@ -14986,6 +15275,16 @@ export interface components {
              * @description Replay cursor (UTC s): no later bar
              */
             cursor?: number | null;
+            /**
+             * Flat By
+             * @description Flat-by of the user's own on the exchange's clock (intraday; null: the close)
+             */
+            flat_by?: string | null;
+            /**
+             * History Limit
+             * @description The newest decision bars a run sees; null: 250,000 (a run saved before)
+             */
+            history_limit?: number | null;
             setup: components["schemas"]["SetupSpec"];
             /**
              * Cost Pct
@@ -15008,11 +15307,6 @@ export interface components {
             spread: "off" | "quoted" | "paid";
             settings?: components["schemas"]["SetupHistorySettings"];
             /**
-             * Flat By
-             * @description Flat-by of the user's own on the exchange's clock (intraday; null: the close)
-             */
-            flat_by?: string | null;
-            /**
              * Exit Quantiles
              * @description The stop's quantile of the winners' MAE and the target's of every MFE (DT3)
              * @default [
@@ -15024,11 +15318,6 @@ export interface components {
                 number,
                 number
             ];
-            /**
-             * History Limit
-             * @description The newest decision bars a run sees; null: 250,000 (a run saved before)
-             */
-            history_limit?: number | null;
         };
         /** SetupHistoryResponse */
         SetupHistoryResponse: {
@@ -21037,6 +21326,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_odds_api_odds_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OddsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OddsResponse"];
+                };
             };
             /** @description Validation Error */
             422: {

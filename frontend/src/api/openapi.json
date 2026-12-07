@@ -3055,6 +3055,48 @@
         }
       }
     },
+    "/api/odds": {
+      "post": {
+        "tags": [
+          "trade-plan"
+        ],
+        "summary": "Post Odds",
+        "description": "The drawing's calibrated odds and its move's ranges (module docstring).",
+        "operationId": "post_odds_api_odds_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OddsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OddsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/risk": {
       "get": {
         "tags": [
@@ -14384,6 +14426,9 @@
           },
           "news": {
             "$ref": "#/components/schemas/NewsSettings"
+          },
+          "probabilities": {
+            "$ref": "#/components/schemas/ProbabilitySettings"
           }
         },
         "additionalProperties": false,
@@ -26520,6 +26565,593 @@
         ],
         "title": "NumbersRequest"
       },
+      "OddsBin": {
+        "properties": {
+          "forecast": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast"
+          },
+          "observed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "forecast",
+          "observed",
+          "count"
+        ],
+        "title": "OddsBin"
+      },
+      "OddsRange": {
+        "properties": {
+          "centre": {
+            "type": "string",
+            "enum": [
+              "forecast",
+              "zero"
+            ],
+            "title": "Centre"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "split",
+              "normalised"
+            ],
+            "title": "Method"
+          },
+          "coverage": {
+            "type": "number",
+            "title": "Coverage",
+            "description": "Stated"
+          },
+          "measured": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured",
+            "description": "Out of sample (null: no range tested yet)"
+          },
+          "tested": {
+            "type": "integer",
+            "title": "Tested"
+          },
+          "low_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low Pct",
+            "description": "Now, the move's range in % (null: not enough)"
+          },
+          "high_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High Pct"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low",
+            "description": "Now, as prices from the origin's close"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          },
+          "residuals": {
+            "type": "integer",
+            "title": "Residuals",
+            "description": "Calibration residuals behind the range now"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          }
+        },
+        "type": "object",
+        "required": [
+          "centre",
+          "method",
+          "coverage",
+          "measured",
+          "tested",
+          "low_pct",
+          "high_pct",
+          "low",
+          "high",
+          "residuals",
+          "why"
+        ],
+        "title": "OddsRange"
+      },
+      "OddsRequest": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval",
+            "default": "1D"
+          },
+          "adjusted": {
+            "type": "boolean",
+            "title": "Adjusted",
+            "default": true
+          },
+          "time": {
+            "type": "integer",
+            "title": "Time",
+            "description": "The drawing's entry anchor (UTC epoch seconds): the origin"
+          },
+          "entry": {
+            "type": "number",
+            "maximum": 1000000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Entry"
+          },
+          "target": {
+            "type": "number",
+            "maximum": 1000000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Target"
+          },
+          "stop": {
+            "type": "number",
+            "maximum": 1000000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Stop"
+          },
+          "h": {
+            "type": "integer",
+            "maximum": 250.0,
+            "minimum": 1.0,
+            "title": "H",
+            "description": "Bars to hold at most"
+          },
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor",
+            "description": "Replay cursor (UTC s): no later bar"
+          },
+          "flat_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flat By",
+            "description": "Flat-by of the user's own on the exchange's clock (intraday; null: the close)"
+          },
+          "history_limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 50000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History Limit",
+            "description": "The newest decision bars a run sees; null: 250,000 (a run saved before)"
+          },
+          "setup": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SetupSpec"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The History form's setup (DT1)"
+          },
+          "meta_model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta Model",
+            "description": "A saved model whose meta-label (AG6) is read"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/ProbabilitySettings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "time",
+          "entry",
+          "target",
+          "stop",
+          "h"
+        ],
+        "title": "OddsRequest"
+      },
+      "OddsResponse": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side"
+          },
+          "h": {
+            "type": "integer",
+            "title": "H"
+          },
+          "origin_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Origin Time"
+          },
+          "origin_close": {
+            "type": "number",
+            "title": "Origin Close"
+          },
+          "p": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P",
+            "description": "Now: the calibrated P(target before stop)"
+          },
+          "p_raw": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Raw",
+            "description": "Now: the stacked model's, before calibration"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why",
+            "description": "No probability now: why"
+          },
+          "calibration": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "isotonic",
+                  "platt"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calibration"
+          },
+          "break_even": {
+            "type": "number",
+            "title": "Break Even",
+            "description": "1 / (1 + R): the hit rate that breaks even, before costs"
+          },
+          "labelled": {
+            "type": "integer",
+            "title": "Labelled",
+            "description": "Bars with a label (target or stop)"
+          },
+          "neither": {
+            "type": "integer",
+            "title": "Neither",
+            "description": "Bars that hit neither side by the horizon"
+          },
+          "events": {
+            "type": "integer",
+            "title": "Events",
+            "description": "Now: the smaller class in the training rows"
+          },
+          "refits": {
+            "type": "integer",
+            "title": "Refits"
+          },
+          "fitted": {
+            "type": "integer",
+            "title": "Fitted",
+            "description": "Refits with a model"
+          },
+          "scored": {
+            "type": "integer",
+            "title": "Scored",
+            "description": "Rows with a calibrated out-of-sample probability"
+          },
+          "brier": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brier"
+          },
+          "brier_constant": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brier Constant",
+            "description": "The training base rate's, on the same rows"
+          },
+          "skill": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill",
+            "description": "1 - brier / brier_constant"
+          },
+          "beats_constant": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beats Constant"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/OddsSource"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "reliability": {
+            "items": {
+              "$ref": "#/components/schemas/OddsBin"
+            },
+            "type": "array",
+            "title": "Reliability"
+          },
+          "ranges": {
+            "items": {
+              "$ref": "#/components/schemas/OddsRange"
+            },
+            "type": "array",
+            "title": "Ranges"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "interval",
+          "side",
+          "h",
+          "origin_time",
+          "origin_close",
+          "p",
+          "p_raw",
+          "why",
+          "calibration",
+          "break_even",
+          "labelled",
+          "neither",
+          "events",
+          "refits",
+          "fitted",
+          "scored",
+          "brier",
+          "brier_constant",
+          "skill",
+          "beats_constant",
+          "sources",
+          "reliability",
+          "ranges"
+        ],
+        "title": "OddsResponse"
+      },
+      "OddsSource": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "forecast",
+              "meta_label",
+              "regime",
+              "setup",
+              "session"
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "kept",
+              "zero",
+              "left_out"
+            ],
+            "title": "Status",
+            "description": "Kept with its weights, weight 0 (adds nothing), or left out (why)"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          },
+          "weights": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Weights",
+            "description": "Its slopes on standardised columns (kept only)"
+          },
+          "kept_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kept Share",
+            "description": "Share of the walk's fitted refits keeping it"
+          },
+          "brier": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brier",
+            "description": "Out of sample, alone and calibrated"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N",
+            "description": "Rows its Brier is on"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "why",
+          "weights",
+          "kept_share",
+          "brier",
+          "n"
+        ],
+        "title": "OddsSource"
+      },
       "Operand": {
         "properties": {
           "indicator": {
@@ -29290,6 +29922,59 @@
           "level"
         ],
         "title": "PriceRule"
+      },
+      "ProbabilitySettings": {
+        "properties": {
+          "coverage_low": {
+            "type": "number",
+            "maximum": 0.99,
+            "minimum": 0.5,
+            "title": "Coverage Low",
+            "default": 0.8
+          },
+          "coverage_high": {
+            "type": "number",
+            "maximum": 0.995,
+            "minimum": 0.5,
+            "title": "Coverage High",
+            "default": 0.9
+          },
+          "calibration": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "isotonic",
+              "platt"
+            ],
+            "title": "Calibration",
+            "default": "auto"
+          },
+          "platt_below": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 10.0,
+            "title": "Platt Below",
+            "default": 500
+          },
+          "min_events": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 5.0,
+            "title": "Min Events",
+            "default": 50
+          },
+          "min_residuals": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 10.0,
+            "title": "Min Residuals",
+            "default": 100
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ProbabilitySettings",
+        "description": "One calibrated probability and conformal ranges (DT11, ADR 0130): the ranges' coverages,\nthe calibration and the minimums under which no number is shown."
       },
       "ProfileId": {
         "type": "string",
@@ -35101,6 +35786,33 @@
             "title": "Cursor",
             "description": "Replay cursor (UTC s): no later bar"
           },
+          "flat_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flat By",
+            "description": "Flat-by of the user's own on the exchange's clock (intraday; null: the close)"
+          },
+          "history_limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 50000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History Limit",
+            "description": "The newest decision bars a run sees; null: 250,000 (a run saved before)"
+          },
           "setup": {
             "$ref": "#/components/schemas/SetupSpec"
           },
@@ -35134,19 +35846,6 @@
           "settings": {
             "$ref": "#/components/schemas/SetupHistorySettings"
           },
-          "flat_by": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Flat By",
-            "description": "Flat-by of the user's own on the exchange's clock (intraday; null: the close)"
-          },
           "exit_quantiles": {
             "prefixItems": [
               {
@@ -35165,20 +35864,6 @@
               0.9,
               0.5
             ]
-          },
-          "history_limit": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 1000000.0,
-                "minimum": 50000.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "History Limit",
-            "description": "The newest decision bars a run sees; null: 250,000 (a run saved before)"
           }
         },
         "type": "object",
