@@ -29,6 +29,7 @@ import { EmptyState } from '../components/EmptyState.tsx';
 import { Button } from '../components/Button.tsx';
 import { Badge } from '../components/Badge.tsx';
 import { EventTime } from '../components/EventTime.tsx';
+import { useSettingsStore } from '../store/settingsStore.ts';
 
 /** The Strategy tab, where a profile's leaderboard runs and saves its models. */
 function openLeaderboard() {
@@ -79,8 +80,8 @@ function Empty({ board, label }: { board: Board; label: string }) {
 }
 
 /**
- * The Recommendations tab (AG1b, ADR 0089; mock 1A): a profile's board of at most five order
- * tickets from its saved model, a list on the left and the chosen ticket on the right. It opens
+ * The Recommendations tab (AG1b, ADR 0089; mock 1A): a profile's board of at most N order tickets
+ * (Settings › Agents) from its saved model, a list on the left and the chosen ticket on the right. It opens
  * on the board the scheduled run made (AG2): on the profile's account's model and dollars. Below,
  * the capital over its tickets, equally or by risk parity (AG4).
  */
@@ -89,7 +90,9 @@ export function Recommendations() {
   const profiles = useProfiles().data ?? [];
   const profile = useProfileStore((s) => s.profile);
   const [model, setModel] = useState<string | null>(null);
-  const [capital, setCapital] = useState(100_000);
+  const agents = useSettingsStore((s) => s.agents);
+  const [typed, setCapital] = useState<number | null>(null);
+  const capital = typed ?? agents.board_capital;
   const [asOf, setAsOf] = useState('');
   const [picked, setPicked] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -256,7 +259,9 @@ export function Recommendations() {
               ) : (
                 `as of ${formatDay(asOf)}`
               )}{' '}
-              · {board.more > 0 && `${String(board.more)} more beyond the five · `}
+              ·{' '}
+              {board.more > 0 &&
+                `${String(board.more)} more beyond the ${format(board.count, 'count')} · `}
               {board.quiet} with nothing to do
               {Object.keys(board.skipped).length > 0 &&
                 ` · not read: ${Object.entries(board.skipped)
@@ -315,12 +320,14 @@ export function Recommendations() {
             )}
             <BoardPortfolio board={board} />
             <BoardCalibrationLine profile={profile} model={board.model ?? null} />
-            <FilterCard
-              profile={profile}
-              model={board.model ?? null}
-              zone={zone}
-              waiting={tickets.some((t) => t.filter?.status === 'computing')}
-            />
+            {agents.show_filter && (
+              <FilterCard
+                profile={profile}
+                model={board.model ?? null}
+                zone={zone}
+                waiting={tickets.some((t) => t.filter?.status === 'computing')}
+              />
+            )}
           </>
         )}
         <p className={styles.disclaimer}>

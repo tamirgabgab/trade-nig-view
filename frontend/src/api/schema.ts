@@ -1621,6 +1621,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assistant/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Claude Usage
+         * @description This month's estimated cost of Claude, by task and by model, and the budget (DEF7).
+         */
+        get: operations["claude_usage_api_assistant_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/assistant/translate": {
         parameters: {
             query?: never;
@@ -2356,7 +2376,8 @@ export interface paths {
         };
         /**
          * Default Limits
-         * @description A new account's limits: a profile's, or the strictest of several (a portfolio's).
+         * @description A new account's limits (Settings > Agents'): a profile's, or the strictest of several
+         *     (a portfolio's).
          */
         get: operations["default_limits_api_accounts_limits_get"];
         put?: never;
@@ -3791,6 +3812,84 @@ export interface components {
             /** Open */
             open: boolean;
         };
+        /**
+         * Agents
+         * @description Settings > Agents (DEF7, ADR 0134): a new account's, a new board's and the service's
+         *     defaults (``app.models.agents``); an account already started keeps its definition's.
+         */
+        Agents: {
+            /**
+             * Account Capital
+             * @description Shekels
+             * @default 100000
+             */
+            account_capital: number;
+            limits?: components["schemas"]["ProfileLimits"];
+            /**
+             * Target Volatility Pct
+             * @default 10
+             */
+            target_volatility_pct: number;
+            /**
+             * Recommendations
+             * @default 5
+             */
+            recommendations: number;
+            /**
+             * Board Capital
+             * @description Dollars
+             * @default 100000
+             */
+            board_capital: number;
+            /**
+             * Board Target Volatility Pct
+             * @default 10
+             */
+            board_target_volatility_pct: number;
+            /**
+             * Show Filter
+             * @description The meta-label line and Filter card
+             * @default true
+             */
+            show_filter: boolean;
+            /**
+             * Poll S
+             * @default 30
+             * @enum {integer}
+             */
+            poll_s: 10 | 15 | 30 | 60 | 120;
+            /**
+             * Background From
+             * @description Local hour
+             * @default 15
+             */
+            background_from: number;
+            /**
+             * Background Hours
+             * @default 9
+             */
+            background_hours: number;
+            /**
+             * Min Events
+             * @default 50
+             */
+            min_events: number;
+            /**
+             * Epv Gam
+             * @default 10
+             */
+            epv_gam: number;
+            /**
+             * Epv Up
+             * @default 12
+             */
+            epv_up: number;
+            /**
+             * Epv Down
+             * @default 8
+             */
+            epv_down: number;
+        };
         /** Alert */
         Alert: {
             /** Symbol */
@@ -4000,6 +4099,8 @@ export interface components {
             calculations?: components["schemas"]["Calculations"];
             backtests?: components["schemas"]["Backtests"];
             day_trading?: components["schemas"]["DayTrading"];
+            agents?: components["schemas"]["Agents"];
+            claude?: components["schemas"]["Claude"];
             my_defaults?: components["schemas"]["MyDefaults"];
         };
         /**
@@ -4884,7 +4985,7 @@ export interface components {
             evidence: components["schemas"]["Evidence"] | null;
             /**
              * Capital
-             * @description Each ticket is sized on a fifth of it
+             * @description Each ticket is sized on 1/count of it
              */
             capital: number;
             /**
@@ -4893,13 +4994,19 @@ export interface components {
              */
             cursor: number;
             /**
+             * Count
+             * @description N: the board's tickets (Settings > Agents)
+             * @default 5
+             */
+            count: number;
+            /**
              * Tickets
-             * @description At most five, in the board's order
+             * @description At most count, in the board's order
              */
             tickets: components["schemas"]["Ticket"][];
             /**
              * More
-             * @description Tickets beyond the five
+             * @description Tickets beyond the count
              */
             more: number;
             /**
@@ -4916,7 +5023,7 @@ export interface components {
             };
             /**
              * Portfolios
-             * @description The capital over the five, equal and risk parity (AG4)
+             * @description The capital over the tickets, equal and risk parity (AG4)
              */
             portfolios?: components["schemas"]["BoardPortfolio"][];
         };
@@ -5325,10 +5432,70 @@ export interface components {
             window_end: string;
         };
         /**
+         * Claude
+         * @description Settings > Claude (DEF7, ADR 0134): each task's model and effort (its picker's first
+         *     value; a picker wins), one answer's length, and a monthly budget above which no call goes.
+         */
+        Claude: {
+            translate?: components["schemas"]["ClaudeTask"];
+            ideas?: components["schemas"]["ClaudeTask"];
+            research?: components["schemas"]["ClaudeTask"];
+            leaderboard?: components["schemas"]["ClaudeTask"];
+            reviews?: components["schemas"]["ClaudeTask"];
+            why?: components["schemas"]["ClaudeTask"];
+            /**
+             * Max Tokens
+             * @default 16000
+             */
+            max_tokens: number;
+            /**
+             * Budget Usd
+             * @description null: none
+             */
+            budget_usd?: number | null;
+        };
+        /**
          * ClaudeChoice
-         * @description The model and the effort chosen in the tab.
+         * @description The model and the effort chosen in the tab; null: the task's in Settings > Claude.
          */
         ClaudeChoice: {
+            /** Model */
+            model?: ("claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5") | null;
+            /** Effort */
+            effort?: ("low" | "medium" | "high" | "xhigh" | "max") | null;
+        };
+        /**
+         * ClaudeMonth
+         * @description ``GET /api/assistant/usage``: this month's estimated cost and the budget.
+         */
+        ClaudeMonth: {
+            /**
+             * Month
+             * @description YYYY-MM, in the time zone below
+             */
+            month: string;
+            /** Time Zone */
+            time_zone: string;
+            /** Calls */
+            calls: number;
+            /** Cost Usd */
+            cost_usd: number;
+            /** At Least */
+            at_least: boolean;
+            /** Budget Usd */
+            budget_usd: number | null;
+            /**
+             * Blocked
+             * @description The budget is spent: no call to Claude this month
+             */
+            blocked: boolean;
+            /** By Task */
+            by_task: components["schemas"]["Spent"][];
+            /** By Model */
+            by_model: components["schemas"]["Spent"][];
+        };
+        /** ClaudeTask */
+        ClaudeTask: {
             /**
              * Model
              * @default claude-opus-5-5
@@ -5340,7 +5507,7 @@ export interface components {
              * @default medium
              * @enum {string}
              */
-            effort: "low" | "medium" | "high";
+            effort: "low" | "medium" | "high" | "xhigh" | "max";
         };
         /** ClearOut */
         ClearOut: {
@@ -7959,18 +8126,10 @@ export interface components {
         };
         /** ExplainRequest */
         ExplainRequest: {
-            /**
-             * Model
-             * @default claude-opus-5-5
-             * @enum {string}
-             */
-            model: "claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5";
-            /**
-             * Effort
-             * @default medium
-             * @enum {string}
-             */
-            effort: "low" | "medium" | "high";
+            /** Model */
+            model?: ("claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5") | null;
+            /** Effort */
+            effort?: ("low" | "medium" | "high" | "xhigh" | "max") | null;
             research: components["schemas"]["ResearchResult"];
             /** Strategy */
             strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
@@ -9323,18 +9482,10 @@ export interface components {
         };
         /** IdeasRequest */
         IdeasRequest: {
-            /**
-             * Model
-             * @default claude-opus-5-5
-             * @enum {string}
-             */
-            model: "claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5";
-            /**
-             * Effort
-             * @default medium
-             * @enum {string}
-             */
-            effort: "low" | "medium" | "high";
+            /** Model */
+            model?: ("claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5") | null;
+            /** Effort */
+            effort?: ("low" | "medium" | "high" | "xhigh" | "max") | null;
             /** Goal */
             goal: string;
             /**
@@ -11393,6 +11544,8 @@ export interface components {
             id: "claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5";
             /** Label */
             label: string;
+            /** Efforts */
+            efforts: ("low" | "medium" | "high" | "xhigh" | "max")[];
         };
         /**
          * ModelOut
@@ -13509,6 +13662,51 @@ export interface components {
          * @enum {string}
          */
         ProfileId: "day" | "swing" | "position" | "long_term";
+        /**
+         * ProfileLimits
+         * @description A new account's limits by profile (AG4); each limit null: off. Plain defaults (pydantic
+         *     copies them for each instance) so the schema carries them for the frontend's copy.
+         */
+        ProfileLimits: {
+            /**
+             * @default {
+             *       "max_exposure_pct": 100,
+             *       "max_symbol_pct": 25,
+             *       "max_positions": 8,
+             *       "daily_loss_pct": 2,
+             *       "kill_drawdown_pct": 10
+             *     }
+             */
+            day: components["schemas"]["Limits"];
+            /**
+             * @default {
+             *       "max_exposure_pct": 100,
+             *       "max_symbol_pct": 25,
+             *       "max_positions": 10,
+             *       "daily_loss_pct": 3,
+             *       "kill_drawdown_pct": 15
+             *     }
+             */
+            swing: components["schemas"]["Limits"];
+            /**
+             * @default {
+             *       "max_exposure_pct": 100,
+             *       "max_symbol_pct": 25,
+             *       "max_positions": 12,
+             *       "kill_drawdown_pct": 20
+             *     }
+             */
+            position: components["schemas"]["Limits"];
+            /**
+             * @default {
+             *       "max_exposure_pct": 100,
+             *       "max_symbol_pct": 30,
+             *       "max_positions": 12,
+             *       "kill_drawdown_pct": 25
+             *     }
+             */
+            long_term: components["schemas"]["Limits"];
+        };
         /** ProposeOut */
         ProposeOut: {
             /** Families */
@@ -13517,18 +13715,10 @@ export interface components {
         };
         /** ProposeRequest */
         ProposeRequest: {
-            /**
-             * Model
-             * @default claude-opus-5-5
-             * @enum {string}
-             */
-            model: "claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5";
-            /**
-             * Effort
-             * @default medium
-             * @enum {string}
-             */
-            effort: "low" | "medium" | "high";
+            /** Model */
+            model?: ("claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5") | null;
+            /** Effort */
+            effort?: ("low" | "medium" | "high" | "xhigh" | "max") | null;
             /**
              * Count
              * @default 2
@@ -17079,6 +17269,23 @@ export interface components {
              */
             volume: number;
         };
+        /** Spent */
+        Spent: {
+            /**
+             * Key
+             * @description A task, or a model
+             */
+            key: string;
+            /** Calls */
+            calls: number;
+            /** Cost Usd */
+            cost_usd: number;
+            /**
+             * At Least
+             * @description An answer of a model the app does not price is in it
+             */
+            at_least: boolean;
+        };
         /** Split */
         Split: {
             /**
@@ -18786,7 +18993,7 @@ export interface components {
         TicketSize: {
             /**
              * Capital
-             * @description The sleeve's: a fifth of the board's
+             * @description The sleeve's: 1/count of the board's
              */
             capital: number;
             /** Units */
@@ -19089,18 +19296,10 @@ export interface components {
         Transform: "none" | "heikin_ashi";
         /** TranslateRequest */
         TranslateRequest: {
-            /**
-             * Model
-             * @default claude-opus-5-5
-             * @enum {string}
-             */
-            model: "claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5";
-            /**
-             * Effort
-             * @default medium
-             * @enum {string}
-             */
-            effort: "low" | "medium" | "high";
+            /** Model */
+            model?: ("claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5") | null;
+            /** Effort */
+            effort?: ("low" | "medium" | "high" | "xhigh" | "max") | null;
             /** Text */
             text: string;
             /**
@@ -19188,6 +19387,15 @@ export interface components {
              * @description Estimated from list prices; null: unknown model
              */
             cost_usd: number | null;
+            /** Task */
+            task?: string | null;
+            /**
+             * Effort
+             * @description The effort sent
+             */
+            effort?: ("low" | "medium" | "high" | "xhigh" | "max") | null;
+            /** Max Tokens */
+            max_tokens?: number | null;
         };
         /** Validation */
         Validation: {
@@ -19959,18 +20167,10 @@ export interface components {
         };
         /** WhyRequest */
         WhyRequest: {
-            /**
-             * Model
-             * @default claude-opus-5-5
-             * @enum {string}
-             */
-            model: "claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5";
-            /**
-             * Effort
-             * @default medium
-             * @enum {string}
-             */
-            effort: "low" | "medium" | "high";
+            /** Model */
+            model?: ("claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5") | null;
+            /** Effort */
+            effort?: ("low" | "medium" | "high" | "xhigh" | "max") | null;
             /**
              * Board Model
              * @description The board's saved model
@@ -23527,6 +23727,26 @@ export interface operations {
             };
         };
     };
+    claude_usage_api_assistant_usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaudeMonth"];
+                };
+            };
+        };
+    };
     translate_text_api_assistant_translate_post: {
         parameters: {
             query?: never;
@@ -23548,6 +23768,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TranslateResponse"];
                 };
+            };
+            /** @description This month's budget is spent (Settings > Claude; problem+json) */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Claude declined, was cut off, or its answer failed the checks */
             422: {
@@ -23666,6 +23893,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Explanation"];
                 };
+            };
+            /** @description This month's budget is spent (Settings > Claude; problem+json) */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Claude declined, was cut off, or its answer failed the checks */
             422: {
@@ -24231,6 +24465,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["IdeasResponse"];
                 };
+            };
+            /** @description This month's budget is spent (Settings > Claude; problem+json) */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Claude declined, was cut off, or its answer failed the checks */
             422: {
@@ -25468,6 +25709,13 @@ export interface operations {
                     "application/json": components["schemas"]["WhyOut"];
                 };
             };
+            /** @description This month's budget is spent (Settings > Claude; problem+json) */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Claude declined, was cut off, or its answer failed the checks */
             422: {
                 headers: {
@@ -25552,6 +25800,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ReviewOut"];
                 };
+            };
+            /** @description This month's budget is spent (Settings > Claude; problem+json) */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Claude declined, was cut off, or its answer failed the checks */
             422: {
@@ -26358,6 +26613,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProposeOut"];
                 };
+            };
+            /** @description This month's budget is spent (Settings > Claude; problem+json) */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description A leaderboard is running */
             409: {

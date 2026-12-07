@@ -3,6 +3,14 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { isRecord } from '../api/client.ts';
 import {
+  AGENTS_DEFAULTS,
+  CLAUDE_DEFAULTS,
+  sanitizeAgents,
+  sanitizeClaude,
+  type Agents,
+  type ClaudeSettings,
+} from './agentSettings.ts';
+import {
   BACKTESTS_DEFAULTS,
   CALCULATIONS_DEFAULTS,
   sanitizeBacktests,
@@ -201,6 +209,10 @@ interface Persisted extends InterfaceLook {
   calculations: Calculations;
   /** Settings › Backtests (DEF6): what the run forms open with. */
   backtests: Backtests;
+  /** Settings › Agents (DEF7): a new account's, a new board's and the service's defaults. */
+  agents: Agents;
+  /** Settings › Claude (DEF7): each task's model and effort, the answer's length, the budget. */
+  claude: ClaudeSettings;
 }
 
 export interface SettingsState extends Persisted {
@@ -251,6 +263,8 @@ const DEFAULTS: Persisted = {
   journal: JOURNAL_DEFAULTS,
   calculations: CALCULATIONS_DEFAULTS,
   backtests: BACKTESTS_DEFAULTS,
+  agents: AGENTS_DEFAULTS,
+  claude: CLAUDE_DEFAULTS,
 };
 
 const inRange = (v: unknown, lo: number, hi: number) =>
@@ -313,6 +327,8 @@ export function sanitizePersisted(persisted: unknown): Persisted {
     journal: sanitizeJournalKnobs(r['journal']),
     calculations: sanitizeCalculations(r['calculations']),
     backtests: sanitizeBacktests(r['backtests']),
+    agents: sanitizeAgents(r['agents']),
+    claude: sanitizeClaude(r['claude']),
   };
 }
 

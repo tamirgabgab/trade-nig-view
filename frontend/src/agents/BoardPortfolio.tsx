@@ -23,7 +23,7 @@ const CUTS: Record<string, string> = {
 
 /**
  * The board's recommended portfolio (AG4, ADR 0094): the capital over the tickets that leave a
- * position, equally (a fifth each) or by risk parity, through the profile's limits; each one's
+ * position, equally (1/N each, N the board's count) or by risk parity, through the profile's limits; each one's
  * dollars and units, the limit that cut it, and the cash left.
  */
 export function BoardPortfolio({ board }: { board: Board }) {
@@ -64,7 +64,7 @@ export function BoardPortfolio({ board }: { board: Board }) {
       <p>
         Cash left {money(p.cash)} of {money(board.capital)}
         {weighting === 'risk_parity' &&
-          ` · each weight ${String(p.target_volatility_pct)}% a year over five times its symbol’s volatility forecast`}
+          ` · each weight ${String(p.target_volatility_pct)}% a year over ${format(board.count, 'count')} times its symbol’s volatility forecast`}
       </p>
     </section>
   );

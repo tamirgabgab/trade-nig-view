@@ -4,8 +4,6 @@ import {
   translate,
   useAssistantInfo,
   type DraftRun,
-  type Effort,
-  type ModelId,
   type TranslateResult,
 } from '../api/assistant.ts';
 import { errorText } from '../api/client.ts';
@@ -14,9 +12,11 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { AssistantAnswer } from './AssistantAnswer.tsx';
 import { ClaudeOptions } from './ClaudeOptions.tsx';
+import { ClaudeMeter } from './ClaudeMeter.tsx';
 import f from './ForecastPanel.module.css';
 import styles from './StrategyPanel.module.css';
 import { Button } from './Button.tsx';
+import { useClaudeChoice } from './useClaudeChoice.ts';
 
 /** The turns the backend takes back (20 answers). */
 const MAX_TURNS = 40;
@@ -35,8 +35,7 @@ export function StrategyAssistant({
   const info = useAssistantInfo();
   const profile = useStrategyStore((s) => s.profile);
   const [text, setText] = useState('');
-  const [model, setModel] = useState<ModelId>('claude-opus-5-5');
-  const [effort, setEffort] = useState<Effort>('medium');
+  const { model, effort, setModel, setEffort } = useClaudeChoice('translate');
   const [result, setResult] = useState<TranslateResult | null>(null);
   /** The conversation so far: the last answer carries it. */
   const history = result?.history ?? [];
@@ -123,6 +122,7 @@ export function StrategyAssistant({
           </Button>
         </p>
       )}
+      {info.data?.enabled === true && <ClaudeMeter pending={pending} />}
       {pending && (
         <p className={f.note} role="status">
           Claude is reading the strategy…

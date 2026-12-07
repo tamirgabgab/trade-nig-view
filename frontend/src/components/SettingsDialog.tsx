@@ -10,10 +10,12 @@ import {
 import { useUiStore } from '../store/uiStore.ts';
 import { askFirst } from './askFirst.ts';
 import { AboutSettings } from './AboutSettings.tsx';
+import { AgentsSettings } from './AgentsSettings.tsx';
 import { AppearanceSettings } from './AppearanceSettings.tsx';
 import { BacktestsSettings } from './BacktestsSettings.tsx';
 import { Button } from './Button.tsx';
 import { CalculationsSettings } from './CalculationsSettings.tsx';
+import { ClaudeSettings } from './ClaudeSettings.tsx';
 import { ChartSettings } from './ChartSettings.tsx';
 import { CurrencySettings } from './CurrencySettings.tsx';
 import { DataSettings } from './DataSettings.tsx';
@@ -43,6 +45,8 @@ const SECTIONS = [
   ['market-data', 'Market data'],
   ['calculations', 'Calculations'],
   ['backtests', 'Backtests'],
+  ['agents', 'Agents'],
+  ['claude', 'Claude'],
   ['my-defaults', 'My defaults'],
   ['storage', 'Storage'],
   ['about', 'About'],
@@ -167,6 +171,23 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Sizing', 'backtests'],
   ['Sizing value', 'backtests'],
   ['Profile at start-up', 'backtests'],
+  ['Account capital', 'agents'],
+  ['Portfolio target volatility', 'agents'],
+  ['Limits of', 'agents'],
+  ['Recommendations a board', 'agents'],
+  ['Board capital', 'agents'],
+  ['Board target volatility', 'agents'],
+  ['Show the meta-label filter', 'agents'],
+  ['Checks every (seconds)', 'agents'],
+  ['Background from', 'agents'],
+  ['Background hours', 'agents'],
+  ['Events a model needs', 'agents'],
+  ['Events a variable for GAM', 'agents'],
+  ['Up to GAM above', 'agents'],
+  ['Down to linear below', 'agents'],
+  ['Claude model and effort', 'claude'],
+  ['Longest answer', 'claude'],
+  ['Monthly budget', 'claude'],
   ['Providers, in order', 'market-data'],
   ['Offline', 'market-data'],
   ['Watchlist prices every', 'market-data'],
@@ -207,6 +228,8 @@ const RESETTABLE = [
   'storage',
   'calculations',
   'backtests',
+  'agents',
+  'claude',
 ] as const;
 
 function download(settings: AppSettings) {
@@ -335,6 +358,10 @@ export function SettingsDialog() {
             <CalculationsSettings />
           ) : section === 'backtests' ? (
             <BacktestsSettings />
+          ) : section === 'agents' ? (
+            <AgentsSettings />
+          ) : section === 'claude' ? (
+            <ClaudeSettings />
           ) : section === 'storage' ? (
             <>
               <DataSettings />

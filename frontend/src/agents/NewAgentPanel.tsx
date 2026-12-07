@@ -1,9 +1,10 @@
 import { Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-import { useDefaultLimits, type Limits } from '../api/accounts.ts';
+import type { Limits } from '../api/accounts.ts';
 import { createAgent, fetchModel, type Agent } from '../api/agents.ts';
 import { DEFAULT_COSTS } from '../api/backtest.ts';
+import { AGENTS_DEFAULTS, strictest } from '../store/agentSettings.ts';
 import { formCosts } from '../store/calcSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { errorText } from '../api/client.ts';
@@ -13,6 +14,7 @@ import { IconButton } from '../components/IconButton.tsx';
 import { NumberField } from '../components/NumberField.tsx';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
+import { AgentDefaultButtons } from './AgentDefaultButtons.tsx';
 import { LimitsFields } from './LimitsFields.tsx';
 import { WeightingFields, type Weighting } from './WeightingFields.tsx';
 import { Button } from '../components/Button.tsx';
@@ -46,7 +48,10 @@ export function NewAgentPanel({
   const [models, setModels] = useState<Chosen[]>([]);
   const [weights, setWeights] = useState<Record<string, number>>({});
   const [weighting, setWeighting] = useState<Weighting>('equal');
-  const [target, setTarget] = useState(10);
+  // Settings › Agents' (DEF7) until one is typed.
+  const agents = useSettingsStore((s) => s.agents);
+  const [typedTarget, setTarget] = useState<number | null>(null);
+  const target = typedTarget ?? agents.target_volatility_pct;
   const [limited, setLimited] = useState(false);
   const [edited, setLimits] = useState<Limits | null>(null);
   // The form opens with Settings › Backtests' costs (DEF6).
@@ -62,7 +67,7 @@ export function NewAgentPanel({
     first.current?.focus();
   }, []);
   const profiles = [...new Set(models.map((m) => m.profile))];
-  const defaults = useDefaultLimits(limited ? profiles : []).data;
+  const defaults = limited && profiles.length > 0 ? strictest(agents.limits, profiles) : undefined;
   const limits = edited ?? defaults ?? null;
   // Fixed weights: each model's, an equal share until one is typed.
   const weight = (model: string) => weights[model] ?? Math.floor(100 / Math.max(models.length, 1));
@@ -216,6 +221,15 @@ export function NewAgentPanel({
             target={target}
             onWeighting={setWeighting}
             onTarget={setTarget}
+          />
+        )}
+        {models.length > 1 && (
+          <AgentDefaultButtons
+            values={{ target_volatility_pct: target }}
+            defaults={{ target_volatility_pct: AGENTS_DEFAULTS.target_volatility_pct }}
+            onFollow={() => {
+              setTarget(null);
+            }}
           />
         )}
         <NumberField

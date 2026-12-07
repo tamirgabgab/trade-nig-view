@@ -4737,6 +4737,28 @@
         }
       }
     },
+    "/api/assistant/usage": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Claude Usage",
+        "description": "This month's estimated cost of Claude, by task and by model, and the budget (DEF7).",
+        "operationId": "claude_usage_api_assistant_usage_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaudeMonth"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/assistant/translate": {
       "post": {
         "tags": [
@@ -4765,6 +4787,9 @@
                 }
               }
             }
+          },
+          "402": {
+            "description": "This month's budget is spent (Settings > Claude; problem+json)"
           },
           "422": {
             "description": "Claude declined, was cut off, or its answer failed the checks"
@@ -4893,6 +4918,9 @@
                 }
               }
             }
+          },
+          "402": {
+            "description": "This month's budget is spent (Settings > Claude; problem+json)"
           },
           "422": {
             "description": "Claude declined, was cut off, or its answer failed the checks"
@@ -5873,6 +5901,9 @@
               }
             }
           },
+          "402": {
+            "description": "This month's budget is spent (Settings > Claude; problem+json)"
+          },
           "422": {
             "description": "Claude declined, was cut off, or its answer failed the checks"
           },
@@ -6818,7 +6849,7 @@
           "accounts"
         ],
         "summary": "Default Limits",
-        "description": "A new account's limits: a profile's, or the strictest of several (a portfolio's).",
+        "description": "A new account's limits (Settings > Agents'): a profile's, or the strictest of several\n(a portfolio's).",
         "operationId": "default_limits_api_accounts_limits_get",
         "parameters": [
           {
@@ -7646,6 +7677,9 @@
               }
             }
           },
+          "402": {
+            "description": "This month's budget is spent (Settings > Claude; problem+json)"
+          },
           "422": {
             "description": "Claude declined, was cut off, or its answer failed the checks"
           },
@@ -7745,6 +7779,9 @@
                 }
               }
             }
+          },
+          "402": {
+            "description": "This month's budget is spent (Settings > Claude; problem+json)"
           },
           "422": {
             "description": "Claude declined, was cut off, or its answer failed the checks"
@@ -8928,6 +8965,9 @@
               }
             }
           },
+          "402": {
+            "description": "This month's budget is spent (Settings > Claude; problem+json)"
+          },
           "422": {
             "description": "Claude declined, was cut off, or its answer failed the checks"
           },
@@ -10109,7 +10149,7 @@
             "exclusiveMinimum": 0.0,
             "title": "Target Volatility Pct",
             "description": "Risk parity's volatility a year, shared by all",
-            "default": 10
+            "default": 10.0
           },
           "limits": {
             "anyOf": [
@@ -10479,6 +10519,115 @@
         ],
         "title": "AgentTradeOut",
         "description": "A sleeve's trade (its pnl in the sleeve's own capital); one still open at the cursor is\nmarked at the last close there (``open``)."
+      },
+      "Agents": {
+        "properties": {
+          "account_capital": {
+            "type": "number",
+            "maximum": 1000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Account Capital",
+            "description": "Shekels",
+            "default": 100000.0
+          },
+          "limits": {
+            "$ref": "#/components/schemas/ProfileLimits"
+          },
+          "target_volatility_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Target Volatility Pct",
+            "default": 10.0
+          },
+          "recommendations": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Recommendations",
+            "default": 5
+          },
+          "board_capital": {
+            "type": "number",
+            "maximum": 1000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Board Capital",
+            "description": "Dollars",
+            "default": 100000.0
+          },
+          "board_target_volatility_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Board Target Volatility Pct",
+            "default": 10.0
+          },
+          "show_filter": {
+            "type": "boolean",
+            "title": "Show Filter",
+            "description": "The meta-label line and Filter card",
+            "default": true
+          },
+          "poll_s": {
+            "type": "integer",
+            "enum": [
+              10,
+              15,
+              30,
+              60,
+              120
+            ],
+            "title": "Poll S",
+            "default": 30
+          },
+          "background_from": {
+            "type": "integer",
+            "maximum": 23.0,
+            "minimum": 0.0,
+            "title": "Background From",
+            "description": "Local hour",
+            "default": 15
+          },
+          "background_hours": {
+            "type": "integer",
+            "maximum": 24.0,
+            "minimum": 1.0,
+            "title": "Background Hours",
+            "default": 9
+          },
+          "min_events": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 10.0,
+            "title": "Min Events",
+            "default": 50
+          },
+          "epv_gam": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Epv Gam",
+            "default": 10.0
+          },
+          "epv_up": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Epv Up",
+            "default": 12.0
+          },
+          "epv_down": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Epv Down",
+            "default": 8.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Agents",
+        "description": "Settings > Agents (DEF7, ADR 0134): a new account's, a new board's and the service's\ndefaults (``app.models.agents``); an account already started keeps its definition's."
       },
       "Alert": {
         "properties": {
@@ -10943,6 +11092,12 @@
           },
           "day_trading": {
             "$ref": "#/components/schemas/DayTrading"
+          },
+          "agents": {
+            "$ref": "#/components/schemas/Agents"
+          },
+          "claude": {
+            "$ref": "#/components/schemas/Claude"
           },
           "my_defaults": {
             "$ref": "#/components/schemas/MyDefaults"
@@ -12882,12 +13037,18 @@
           "capital": {
             "type": "number",
             "title": "Capital",
-            "description": "Each ticket is sized on a fifth of it"
+            "description": "Each ticket is sized on 1/count of it"
           },
           "cursor": {
             "type": "integer",
             "title": "Cursor",
             "description": "UTC epoch s: the bars closed by it are read"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "description": "N: the board's tickets (Settings > Agents)",
+            "default": 5
           },
           "tickets": {
             "items": {
@@ -12895,12 +13056,12 @@
             },
             "type": "array",
             "title": "Tickets",
-            "description": "At most five, in the board's order"
+            "description": "At most count, in the board's order"
           },
           "more": {
             "type": "integer",
             "title": "More",
-            "description": "Tickets beyond the five"
+            "description": "Tickets beyond the count"
           },
           "quiet": {
             "type": "integer",
@@ -12921,7 +13082,7 @@
             },
             "type": "array",
             "title": "Portfolios",
-            "description": "The capital over the five, equal and risk parity (AG4)"
+            "description": "The capital over the tickets, equal and risk parity (AG4)"
           }
         },
         "type": "object",
@@ -13868,7 +14029,164 @@
         "title": "CheckSettings",
         "description": "The pre-trade check (DT5, ADR 0126): the day's limits and the entry window."
       },
+      "Claude": {
+        "properties": {
+          "translate": {
+            "$ref": "#/components/schemas/ClaudeTask"
+          },
+          "ideas": {
+            "$ref": "#/components/schemas/ClaudeTask"
+          },
+          "research": {
+            "$ref": "#/components/schemas/ClaudeTask"
+          },
+          "leaderboard": {
+            "$ref": "#/components/schemas/ClaudeTask"
+          },
+          "reviews": {
+            "$ref": "#/components/schemas/ClaudeTask"
+          },
+          "why": {
+            "$ref": "#/components/schemas/ClaudeTask"
+          },
+          "max_tokens": {
+            "type": "integer",
+            "maximum": 21000.0,
+            "minimum": 4000.0,
+            "title": "Max Tokens",
+            "default": 16000
+          },
+          "budget_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Usd",
+            "description": "null: none"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Claude",
+        "description": "Settings > Claude (DEF7, ADR 0134): each task's model and effort (its picker's first\nvalue; a picker wins), one answer's length, and a monthly budget above which no call goes."
+      },
       "ClaudeChoice": {
+        "properties": {
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "claude-opus-5-5",
+                  "claude-sonnet-5-5",
+                  "claude-haiku-5-5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort"
+          }
+        },
+        "type": "object",
+        "title": "ClaudeChoice",
+        "description": "The model and the effort chosen in the tab; null: the task's in Settings > Claude."
+      },
+      "ClaudeMonth": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month",
+            "description": "YYYY-MM, in the time zone below"
+          },
+          "time_zone": {
+            "type": "string",
+            "title": "Time Zone"
+          },
+          "calls": {
+            "type": "integer",
+            "title": "Calls"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd"
+          },
+          "at_least": {
+            "type": "boolean",
+            "title": "At Least"
+          },
+          "budget_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Usd"
+          },
+          "blocked": {
+            "type": "boolean",
+            "title": "Blocked",
+            "description": "The budget is spent: no call to Claude this month"
+          },
+          "by_task": {
+            "items": {
+              "$ref": "#/components/schemas/Spent"
+            },
+            "type": "array",
+            "title": "By Task"
+          },
+          "by_model": {
+            "items": {
+              "$ref": "#/components/schemas/Spent"
+            },
+            "type": "array",
+            "title": "By Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "time_zone",
+          "calls",
+          "cost_usd",
+          "at_least",
+          "budget_usd",
+          "blocked",
+          "by_task",
+          "by_model"
+        ],
+        "title": "ClaudeMonth",
+        "description": "``GET /api/assistant/usage``: this month's estimated cost and the budget."
+      },
+      "ClaudeTask": {
         "properties": {
           "model": {
             "type": "string",
@@ -13885,15 +14203,17 @@
             "enum": [
               "low",
               "medium",
-              "high"
+              "high",
+              "xhigh",
+              "max"
             ],
             "title": "Effort",
             "default": "medium"
           }
         },
+        "additionalProperties": false,
         "type": "object",
-        "title": "ClaudeChoice",
-        "description": "The model and the effort chosen in the tab."
+        "title": "ClaudeTask"
       },
       "ClearOut": {
         "properties": {
@@ -19596,24 +19916,38 @@
       "ExplainRequest": {
         "properties": {
           "model": {
-            "type": "string",
-            "enum": [
-              "claude-opus-5-5",
-              "claude-sonnet-5-5",
-              "claude-haiku-5-5"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "claude-opus-5-5",
+                  "claude-sonnet-5-5",
+                  "claude-haiku-5-5"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Model",
-            "default": "claude-opus-5-5"
+            "title": "Model"
           },
           "effort": {
-            "type": "string",
-            "enum": [
-              "low",
-              "medium",
-              "high"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Effort",
-            "default": "medium"
+            "title": "Effort"
           },
           "research": {
             "$ref": "#/components/schemas/ResearchResult"
@@ -22387,24 +22721,38 @@
       "IdeasRequest": {
         "properties": {
           "model": {
-            "type": "string",
-            "enum": [
-              "claude-opus-5-5",
-              "claude-sonnet-5-5",
-              "claude-haiku-5-5"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "claude-opus-5-5",
+                  "claude-sonnet-5-5",
+                  "claude-haiku-5-5"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Model",
-            "default": "claude-opus-5-5"
+            "title": "Model"
           },
           "effort": {
-            "type": "string",
-            "enum": [
-              "low",
-              "medium",
-              "high"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Effort",
-            "default": "medium"
+            "title": "Effort"
           },
           "goal": {
             "type": "string",
@@ -27364,12 +27712,27 @@
           "label": {
             "type": "string",
             "title": "Label"
+          },
+          "efforts": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            },
+            "type": "array",
+            "title": "Efforts"
           }
         },
         "type": "object",
         "required": [
           "id",
-          "label"
+          "label",
+          "efforts"
         ],
         "title": "ModelInfo"
       },
@@ -30130,7 +30493,7 @@
             "exclusiveMinimum": 0.0,
             "title": "Capital",
             "description": "Shekels",
-            "default": 100000
+            "default": 100000.0
           },
           "limits": {
             "anyOf": [
@@ -31383,7 +31746,7 @@
             "exclusiveMinimum": 0.0,
             "title": "Capital",
             "description": "Shekels",
-            "default": 100000
+            "default": 100000.0
           },
           "weighting": {
             "type": "string",
@@ -31401,7 +31764,7 @@
             "exclusiveMinimum": 0.0,
             "title": "Target Volatility Pct",
             "description": "Risk parity's",
-            "default": 10
+            "default": 10.0
           },
           "limits": {
             "anyOf": [
@@ -32151,6 +32514,52 @@
         ],
         "title": "ProfileId"
       },
+      "ProfileLimits": {
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/Limits",
+            "default": {
+              "max_exposure_pct": 100.0,
+              "max_symbol_pct": 25.0,
+              "max_positions": 8,
+              "daily_loss_pct": 2.0,
+              "kill_drawdown_pct": 10.0
+            }
+          },
+          "swing": {
+            "$ref": "#/components/schemas/Limits",
+            "default": {
+              "max_exposure_pct": 100.0,
+              "max_symbol_pct": 25.0,
+              "max_positions": 10,
+              "daily_loss_pct": 3.0,
+              "kill_drawdown_pct": 15.0
+            }
+          },
+          "position": {
+            "$ref": "#/components/schemas/Limits",
+            "default": {
+              "max_exposure_pct": 100.0,
+              "max_symbol_pct": 25.0,
+              "max_positions": 12,
+              "kill_drawdown_pct": 20.0
+            }
+          },
+          "long_term": {
+            "$ref": "#/components/schemas/Limits",
+            "default": {
+              "max_exposure_pct": 100.0,
+              "max_symbol_pct": 30.0,
+              "max_positions": 12,
+              "kill_drawdown_pct": 25.0
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ProfileLimits",
+        "description": "A new account's limits by profile (AG4); each limit null: off. Plain defaults (pydantic\ncopies them for each instance) so the schema carries them for the frontend's copy."
+      },
       "ProposeOut": {
         "properties": {
           "families": {
@@ -32174,24 +32583,38 @@
       "ProposeRequest": {
         "properties": {
           "model": {
-            "type": "string",
-            "enum": [
-              "claude-opus-5-5",
-              "claude-sonnet-5-5",
-              "claude-haiku-5-5"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "claude-opus-5-5",
+                  "claude-sonnet-5-5",
+                  "claude-haiku-5-5"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Model",
-            "default": "claude-opus-5-5"
+            "title": "Model"
           },
           "effort": {
-            "type": "string",
-            "enum": [
-              "low",
-              "medium",
-              "high"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Effort",
-            "default": "medium"
+            "title": "Effort"
           },
           "count": {
             "type": "integer",
@@ -40076,6 +40499,36 @@
         "title": "Sounds",
         "description": "A sound for an event (Web Audio, no files); all off by default."
       },
+      "Spent": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "A task, or a model"
+          },
+          "calls": {
+            "type": "integer",
+            "title": "Calls"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd"
+          },
+          "at_least": {
+            "type": "boolean",
+            "title": "At Least",
+            "description": "An answer of a model the app does not price is in it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "calls",
+          "cost_usd",
+          "at_least"
+        ],
+        "title": "Spent"
+      },
       "Split": {
         "properties": {
           "first": {
@@ -44132,7 +44585,7 @@
           "capital": {
             "type": "number",
             "title": "Capital",
-            "description": "The sleeve's: a fifth of the board's"
+            "description": "The sleeve's: 1/count of the board's"
           },
           "units": {
             "type": "number",
@@ -44851,24 +45304,38 @@
       "TranslateRequest": {
         "properties": {
           "model": {
-            "type": "string",
-            "enum": [
-              "claude-opus-5-5",
-              "claude-sonnet-5-5",
-              "claude-haiku-5-5"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "claude-opus-5-5",
+                  "claude-sonnet-5-5",
+                  "claude-haiku-5-5"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Model",
-            "default": "claude-opus-5-5"
+            "title": "Model"
           },
           "effort": {
-            "type": "string",
-            "enum": [
-              "low",
-              "medium",
-              "high"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Effort",
-            "default": "medium"
+            "title": "Effort"
           },
           "text": {
             "type": "string",
@@ -45094,6 +45561,47 @@
             ],
             "title": "Cost Usd",
             "description": "Estimated from list prices; null: unknown model"
+          },
+          "task": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task"
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort",
+            "description": "The effort sent"
+          },
+          "max_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Tokens"
           }
         },
         "type": "object",
@@ -46812,24 +47320,38 @@
       "WhyRequest": {
         "properties": {
           "model": {
-            "type": "string",
-            "enum": [
-              "claude-opus-5-5",
-              "claude-sonnet-5-5",
-              "claude-haiku-5-5"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "claude-opus-5-5",
+                  "claude-sonnet-5-5",
+                  "claude-haiku-5-5"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Model",
-            "default": "claude-opus-5-5"
+            "title": "Model"
           },
           "effort": {
-            "type": "string",
-            "enum": [
-              "low",
-              "medium",
-              "high"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Effort",
-            "default": "medium"
+            "title": "Effort"
           },
           "board_model": {
             "type": "string",

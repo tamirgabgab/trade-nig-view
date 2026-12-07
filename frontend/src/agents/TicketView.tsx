@@ -209,7 +209,10 @@ export function TicketView({
             <h3 id="ticket-size">Size</h3>
             {size ? (
               <dl className={styles.list}>
-                <Row term="Capital (a fifth)" value={money(size.capital)} />
+                <Row
+                  term={`Capital (1/${format(board.count, 'count')})`}
+                  value={money(size.capital)}
+                />
                 <Row term="Units" value={unitsText(size.units)} />
                 <Row term="Value" value={money(size.value)} />
                 <Row term="At risk" value={size.risk != null ? money(size.risk) : null} />

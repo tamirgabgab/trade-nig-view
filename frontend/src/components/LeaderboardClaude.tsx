@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { useAssistantInfo, type Effort, type ModelId, type Usage } from '../api/assistant.ts';
+import { useAssistantInfo, type Usage } from '../api/assistant.ts';
 import { errorText } from '../api/client.ts';
 import {
   proposeFamilies,
@@ -10,10 +10,12 @@ import {
   type ProfileId,
 } from '../api/leaderboard.ts';
 import { ClaudeOptions } from './ClaudeOptions.tsx';
+import { ClaudeMeter } from './ClaudeMeter.tsx';
 import { usageText } from './claudeUsage.ts';
 import f from './ForecastPanel.module.css';
 import styles from './StrategyPanel.module.css';
 import { Button } from './Button.tsx';
+import { useClaudeChoice } from './useClaudeChoice.ts';
 
 const COUNTS = [1, 2, 3];
 
@@ -35,8 +37,7 @@ export function LeaderboardClaude({
   const client = useQueryClient();
   const [count, setCount] = useState(2);
   const [goal, setGoal] = useState('');
-  const [model, setModel] = useState<ModelId>('claude-opus-5-5');
-  const [effort, setEffort] = useState<Effort>('medium');
+  const { model, effort, setModel, setEffort } = useClaudeChoice('leaderboard');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [usage, setUsage] = useState<Usage | null>(null);
@@ -136,6 +137,7 @@ export function LeaderboardClaude({
           </p>
         </>
       )}
+      {info.data?.enabled === true && <ClaudeMeter pending={pending} />}
       {pending && (
         <p className={f.note} role="status">
           Claude is proposing families…

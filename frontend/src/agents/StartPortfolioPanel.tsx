@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 
 import {
   useAccountActions,
-  useDefaultLimits,
   usePortfolioModels,
   type Account,
   type Limits,
@@ -13,6 +12,9 @@ import { IconButton } from '../components/IconButton.tsx';
 import { NumberField } from '../components/NumberField.tsx';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
+import { AGENTS_DEFAULTS, strictest } from '../store/agentSettings.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
+import { AgentDefaultButtons } from './AgentDefaultButtons.tsx';
 import { LimitsFields } from './LimitsFields.tsx';
 import { WeightingFields, type Weighting } from './WeightingFields.tsx';
 import { Button } from '../components/Button.tsx';
@@ -38,8 +40,12 @@ export function StartPortfolioPanel({
   const [picked, setPicked] = useState<string[]>([]);
   const [weights, setWeights] = useState<Record<string, number>>({});
   const [weighting, setWeighting] = useState<Weighting>('equal');
-  const [target, setTarget] = useState(10);
-  const [capital, setCapital] = useState(100_000);
+  // Settings › Agents' (DEF7) until one is typed.
+  const agents = useSettingsStore((s) => s.agents);
+  const [typedTarget, setTarget] = useState<number | null>(null);
+  const target = typedTarget ?? agents.target_volatility_pct;
+  const [typed, setCapital] = useState<number | null>(null);
+  const capital = typed ?? agents.account_capital;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const first = useRef<HTMLInputElement>(null);
@@ -48,7 +54,7 @@ export function StartPortfolioPanel({
   }, []);
   const chosen = models.filter((m) => picked.includes(m.name));
   const profiles = [...new Set(chosen.map((m) => m.profile))];
-  const defaults = useDefaultLimits(profiles).data;
+  const defaults = profiles.length > 0 ? strictest(agents.limits, profiles) : undefined;
   const [edited, setLimits] = useState<Limits | null>(null);
   const limits = edited ?? defaults ?? null;
   // Fixed weights: each model's, an equal share until one is typed.
@@ -167,6 +173,17 @@ export function StartPortfolioPanel({
           max={1e12}
           step={1000}
           onCommit={setCapital}
+        />
+        <AgentDefaultButtons
+          values={{ account_capital: capital, target_volatility_pct: target }}
+          defaults={{
+            account_capital: AGENTS_DEFAULTS.account_capital,
+            target_volatility_pct: AGENTS_DEFAULTS.target_volatility_pct,
+          }}
+          onFollow={() => {
+            setCapital(null);
+            setTarget(null);
+          }}
         />
         <p className={styles.muted}>
           It starts flat at the next session and trades every symbol of its models on one capital.

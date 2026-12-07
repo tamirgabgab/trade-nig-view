@@ -10,7 +10,7 @@ const MODELS: Record<string, unknown[]> = {
     { name: 'Swing — v1 · long+short', edge: true, side: 'both' },
   ],
 };
-/** The strictest of the Position and Swing profiles' limits. */
+/** The strictest of the Position and Swing profiles' limits (Settings › Agents' at first). */
 const STRICTEST = {
   max_exposure_pct: 100,
   max_symbol_pct: 25,
@@ -25,9 +25,7 @@ function stub() {
     const body =
       profile !== undefined
         ? (MODELS[profile] ?? [])
-        : url.includes('/api/accounts/limits?profile=swing&profile=position')
-          ? STRICTEST
-          : { id: 'p1', name: 'Core', profile: 'swing' };
+        : { id: 'p1', name: 'Core', profile: 'swing' };
     return Promise.resolve(
       new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } }),
     );

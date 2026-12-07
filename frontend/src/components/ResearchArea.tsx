@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { useAssistantInfo, type Effort, type ModelId, type Usage } from '../api/assistant.ts';
+import { useAssistantInfo, type Usage } from '../api/assistant.ts';
 import { errorText } from '../api/client.ts';
 import { proposeIdeas, useIdeas } from '../api/ideas.ts';
 import { withCalc } from '../api/calc.ts';
@@ -9,6 +9,7 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { ClaudeOptions } from './ClaudeOptions.tsx';
+import { ClaudeMeter } from './ClaudeMeter.tsx';
 import { usageText } from './claudeUsage.ts';
 import { format } from './formatNumber.ts';
 import { LearnLink } from './LearnLink.tsx';
@@ -17,6 +18,7 @@ import { IdeaCard, type UseIdea } from './IdeaCard.tsx';
 import styles from './StrategyPanel.module.css';
 import { useChartSignals } from './useChartSignals.ts';
 import { Button } from './Button.tsx';
+import { useClaudeChoice } from './useClaudeChoice.ts';
 
 const COUNTS = [3, 4, 5];
 
@@ -40,8 +42,7 @@ export function ResearchArea({ onUse }: { onUse: UseIdea }) {
   const [goal, setGoal] = useState('');
   const [count, setCount] = useState(3);
   const [base, setBase] = useState(true);
-  const [model, setModel] = useState<ModelId>('claude-opus-5-5');
-  const [effort, setEffort] = useState<Effort>('medium');
+  const { model, effort, setModel, setEffort } = useClaudeChoice('ideas');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [usage, setUsage] = useState<Usage | null>(null);
@@ -145,6 +146,7 @@ export function ResearchArea({ onUse }: { onUse: UseIdea }) {
           </p>
         </>
       )}
+      {info.data?.enabled === true && <ClaudeMeter pending={pending} />}
       {pending && (
         <p className={f.note} role="status">
           Claude is proposing ideas, then each one is tested: tens of seconds…

@@ -11,6 +11,7 @@ import { usageText } from '../components/claudeUsage.ts';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
 import { filledText } from './ticketText.ts';
+import { ClaudeMeter } from '../components/ClaudeMeter.tsx';
 import { ClaudeOff } from '../components/ClaudeOff.tsx';
 import { Button } from '../components/Button.tsx';
 
@@ -90,6 +91,7 @@ export function TicketWhy({ ticket, board }: { ticket: Ticket; board: Board }) {
           </span>
         </p>
       )}
+      {info.data?.enabled === true && <ClaudeMeter pending={pending} />}
       {error !== null && (
         <p className={research.error} role="alert">
           {error}

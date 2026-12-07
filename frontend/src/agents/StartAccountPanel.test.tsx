@@ -2,6 +2,8 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 
 import { renderWithQuery } from '../test/render.tsx';
 import { StartAccountPanel } from './StartAccountPanel.tsx';
+import { AGENTS_DEFAULTS } from '../store/agentSettings.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 
 const MODELS = [
@@ -10,7 +12,7 @@ const MODELS = [
   { name: 'Position — v1 · long only', edge: true, side: 'long' },
 ];
 
-/** The Position profile's limits (AG4). */
+/** The Position profile's limits (AG4; Settings › Agents' at first). */
 const LIMITS = {
   max_exposure_pct: 100,
   max_symbol_pct: 25,
@@ -23,9 +25,7 @@ function stub() {
   const fetch = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>((url) => {
     const body = url.includes('/api/accounts/models/')
       ? MODELS
-      : url.includes('/api/accounts/limits?profile=position')
-        ? LIMITS
-        : { id: 'a1', name: 'Position account', profile: 'position' };
+      : { id: 'a1', name: 'Position account', profile: 'position' };
     return Promise.resolve(
       new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } }),
     );
@@ -33,6 +33,10 @@ function stub() {
   vi.stubGlobal('fetch', fetch);
   return fetch;
 }
+
+beforeEach(() => {
+  useSettingsStore.setState({ agents: AGENTS_DEFAULTS });
+});
 
 function panel(onStarted = vi.fn()) {
   renderWithQuery(
@@ -133,5 +137,26 @@ describe('StartAccountPanel (AG2)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start the account' }));
     expect(fetch.mock.calls.some((call) => call[1]?.method === 'POST')).toBe(false);
     expect(amount).toHaveFocus();
+  });
+
+  it('opens on Settings › Agents and saves its values there (DEF7)', async () => {
+    stub();
+    useSettingsStore.setState({ agents: { ...AGENTS_DEFAULTS, account_capital: 50_000 } });
+    panel();
+    const amount = screen.getByLabelText('Amount ₪');
+    expect(amount).toHaveValue(50000);
+    fireEvent.change(amount, { target: { value: '70000' } });
+    fireEvent.blur(amount);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Kill switch limit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save as my default' }));
+    const saved = useSettingsStore.getState().agents;
+    expect(saved.account_capital).toBe(70_000);
+    expect(saved.limits.position.kill_drawdown_pct).toBeNull();
+    expect(saved.limits.day).toEqual(AGENTS_DEFAULTS.limits.day);
+    fireEvent.click(screen.getByRole('button', { name: 'Reset to app default' }));
+    expect(useSettingsStore.getState().agents).toEqual(AGENTS_DEFAULTS);
+    await waitFor(() => {
+      expect(screen.getByLabelText('Amount ₪')).toHaveValue(100000);
+    });
   });
 });

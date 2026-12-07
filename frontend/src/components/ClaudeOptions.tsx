@@ -15,6 +15,8 @@ export function ClaudeOptions({
   onModel: (model: ModelId) => void;
   onEffort: (effort: Effort) => void;
 }) {
+  // The efforts the chosen model takes (the API's list), all of them until it is known.
+  const efforts = models.find((m) => m.id === model)?.efforts ?? EFFORTS;
   return (
     <>
       <label className={f.field}>
@@ -37,10 +39,10 @@ export function ClaudeOptions({
         <select
           value={effort}
           onChange={(event) => {
-            onEffort(EFFORTS.find((e) => e === event.target.value) ?? effort);
+            onEffort(efforts.find((e) => e === event.target.value) ?? effort);
           }}
         >
-          {EFFORTS.map((e) => (
+          {efforts.map((e) => (
             <option key={e} value={e}>
               {e}
             </option>

@@ -1,11 +1,12 @@
 import { useState } from 'react';
 
-import { useAssistantInfo, type Effort, type ModelId, type Usage } from '../api/assistant.ts';
+import { useAssistantInfo, type Usage } from '../api/assistant.ts';
 import { errorText } from '../api/client.ts';
 import { explainResearch, type ResearchResult } from '../api/research.ts';
 import type { Strategy } from '../api/strategies.ts';
 import { CalcNote } from './CalcNote.tsx';
 import { ClaudeOptions } from './ClaudeOptions.tsx';
+import { ClaudeMeter } from './ClaudeMeter.tsx';
 import { usageText } from './claudeUsage.ts';
 import f from './ForecastPanel.module.css';
 import { format, formatFraction, formatPercent, formatPrice } from './formatNumber.ts';
@@ -14,6 +15,7 @@ import styles from './StrategyPanel.module.css';
 import { datesIn } from './calendar.ts';
 import { ClaudeOff } from './ClaudeOff.tsx';
 import { Button } from './Button.tsx';
+import { useClaudeChoice } from './useClaudeChoice.ts';
 
 /**
  * A research's results (C2): the template summary, then each check as a table, the luck check
@@ -31,8 +33,7 @@ export function ResearchView({
   onExplained: (text: string) => void;
 }) {
   const info = useAssistantInfo().data;
-  const [model, setModel] = useState<ModelId>('claude-opus-5-5');
-  const [effort, setEffort] = useState<Effort>('medium');
+  const { model, effort, setModel, setEffort } = useClaudeChoice('research');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [usage, setUsage] = useState<Usage | null>(null);
@@ -246,6 +247,7 @@ export function ResearchView({
           </Button>
         </div>
       )}
+      {info?.enabled === true && <ClaudeMeter pending={pending} />}
       {pending && (
         <p className={f.note} role="status">
           Claude is reading the numbers…

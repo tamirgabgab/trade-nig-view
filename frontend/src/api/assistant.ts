@@ -9,14 +9,21 @@ import { list, parseStrategy, strings } from './strategies.ts';
  */
 
 export type TranslateRequest = Schemas['TranslateRequest'];
-export type ModelId = TranslateRequest['model'];
-export type Effort = TranslateRequest['effort'];
+export type ModelId = NonNullable<TranslateRequest['model']>;
+export type Effort = NonNullable<TranslateRequest['effort']>;
 export type Turn = Schemas['Turn'];
 export type DraftPython = Schemas['DraftPython'];
 export type DraftRun = Schemas['DraftRun'];
 export type Usage = Schemas['Usage'];
 
-export const EFFORTS: readonly Effort[] = ['low', 'medium', 'high'];
+/** Every effort, lowest first; a model lists the ones it takes (`AssistantInfo.models`). */
+export const EFFORTS = [
+  'low',
+  'medium',
+  'high',
+  'xhigh',
+  'max',
+] as const satisfies readonly Effort[];
 
 export type AssistantInfo = Schemas['AssistantInfo'];
 export type Translation = Schemas['Translation'];
@@ -65,3 +72,16 @@ export const translate = (body: TranslateRequest) =>
 /** Save a proposed file as `strategies/<module>.py` once the user has read it (never replaces one). */
 export const savePython = (module: string, code: string) =>
   apiPost('/strategies/python', { module, code, confirmed: true }, () => undefined);
+
+export type ClaudeMonth = Schemas['ClaudeMonth'];
+
+/** The month's answers and their estimated cost (DEF7, ADR 0134): read again after each answer. */
+export const useClaudeMonth = () =>
+  useQuery({
+    queryKey: ['assistant', 'usage'],
+    queryFn: () =>
+      apiGet('/assistant/usage', (b) => {
+        if (!isRecord(b) || !('cost_usd' in b)) throw new Error('Unexpected usage response');
+        return b as ClaudeMonth;
+      }),
+  });

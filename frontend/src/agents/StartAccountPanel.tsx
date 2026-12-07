@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   useAccountActions,
   useAccountModels,
-  useDefaultLimits,
   type Account,
   type Limits,
   type Side,
@@ -15,6 +14,9 @@ import { IconButton } from '../components/IconButton.tsx';
 import { NumberField } from '../components/NumberField.tsx';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
+import { AGENTS_DEFAULTS, DEFAULT_LIMITS } from '../store/agentSettings.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
+import { AgentDefaultButtons } from './AgentDefaultButtons.tsx';
 import { LimitsFields } from './LimitsFields.tsx';
 import { Button } from '../components/Button.tsx';
 import { useEscape } from '../components/useEscape.ts';
@@ -49,10 +51,13 @@ export function StartAccountPanel({
   const actions = useAccountActions();
   const [chosen, setSide] = useState<Side | null>(null);
   const [picked, setPicked] = useState<string | null>(wanted);
-  const [capital, setCapital] = useState(100_000);
-  const defaults = useDefaultLimits([profile]).data;
+  // Settings › Agents' (DEF7) until one is typed.
+  const agents = useSettingsStore((s) => s.agents);
+  const [typed, setCapital] = useState<number | null>(null);
+  const capital = typed ?? agents.account_capital;
+  const defaults = agents.limits[profile];
   const [edited, setLimits] = useState<Limits | null>(null);
-  const limits = edited ?? defaults ?? null;
+  const limits = edited ?? defaults;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const first = useRef<HTMLInputElement>(null);
@@ -142,9 +147,18 @@ export function StartAccountPanel({
           step={1000}
           onCommit={setCapital}
         />
-        {limits !== null && (
-          <LimitsFields value={limits} defaults={defaults} onChange={setLimits} />
-        )}
+        <LimitsFields value={limits} defaults={defaults} onChange={setLimits} />
+        <AgentDefaultButtons
+          values={{ account_capital: capital, limits: { ...agents.limits, [profile]: limits } }}
+          defaults={{
+            account_capital: AGENTS_DEFAULTS.account_capital,
+            limits: { ...agents.limits, [profile]: DEFAULT_LIMITS[profile] },
+          }}
+          onFollow={() => {
+            setCapital(null);
+            setLimits(null);
+          }}
+        />
         <p className={styles.muted}>
           It starts flat at the next session and trades every symbol of the model at an equal share.
           The shekels become dollars once, at the Bank of Israel’s rate before the start.

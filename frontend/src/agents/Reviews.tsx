@@ -2,12 +2,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ScrollText } from 'lucide-react';
 import { useState } from 'react';
 
-import { useAssistantInfo, type Effort, type ModelId } from '../api/assistant.ts';
+import { useAssistantInfo } from '../api/assistant.ts';
 import { errorText } from '../api/client.ts';
 import { makeReview, useReviews } from '../api/claudeReviews.ts';
 import { useProfiles } from '../api/strategies.ts';
 import { ClaudeOff } from '../components/ClaudeOff.tsx';
 import { ClaudeOptions } from '../components/ClaudeOptions.tsx';
+import { ClaudeMeter } from '../components/ClaudeMeter.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
 import { ProfilePicker } from '../components/ProfilePicker.tsx';
 import research from '../research/Research.module.css';
@@ -15,6 +16,7 @@ import { useProfileStore } from '../store/profileStore.ts';
 import { ReviewCard } from './ReviewCard.tsx';
 import { agoText } from './reviewText.ts';
 import { Button } from '../components/Button.tsx';
+import { useClaudeChoice } from '../components/useClaudeChoice.ts';
 
 /**
  * The Reviews tab (AG7, ADR 0098): on demand, Claude reviews a profile's paper records since its
@@ -28,8 +30,7 @@ export function Reviews() {
   const info = useAssistantInfo();
   const reviews = useReviews(profile);
   const client = useQueryClient();
-  const [model, setModel] = useState<ModelId>('claude-opus-5-5');
-  const [effort, setEffort] = useState<Effort>('medium');
+  const { model, effort, setModel, setEffort } = useClaudeChoice('reviews');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const label = profiles.find((p) => p.id === profile)?.label ?? profile;
@@ -87,6 +88,7 @@ export function Reviews() {
           hypotheses are walked forward and counted as the profile&apos;s trials.
         </p>
         {info.data?.enabled === false && <ClaudeOff to="review the records" />}
+        {info.data?.enabled === true && <ClaudeMeter pending={pending} />}
         {pending && (
           <p className={research.note} role="status">
             Claude is reviewing the {label} profile…

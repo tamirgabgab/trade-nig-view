@@ -2,6 +2,7 @@ import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
 import { chime, notifyHidden } from '../store/notify.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { apiGet, apiPost, isRecord, type Schemas } from './client.ts';
 import { PROFILE_IDS, type ProfileId } from './strategies.ts';
@@ -28,7 +29,8 @@ function need(body: unknown, key: string, what: string): object {
 }
 
 const ACCOUNTS_KEY = ['accounts'];
-const POLL_MS = 30_000; // the service's own step
+/** The service's own step (Settings › Agents, DEF7). */
+const pollMs = () => useSettingsStore.getState().agents.poll_s * 1000;
 
 export const useAccounts = () =>
   useQuery({
@@ -38,7 +40,7 @@ export const useAccounts = () =>
         if (!Array.isArray(b)) throw new Error('Unexpected accounts response');
         return b as Account[];
       }),
-    refetchInterval: POLL_MS,
+    refetchInterval: pollMs,
   });
 
 const path = (id: string) => `/accounts/${encodeURIComponent(id)}`;
@@ -48,7 +50,7 @@ export const useAccountView = (id: string | null) =>
     queryKey: [...ACCOUNTS_KEY, id],
     queryFn: () => apiGet(path(id ?? ''), (b) => need(b, 'curve', 'account') as AccountView),
     enabled: id !== null,
-    refetchInterval: POLL_MS,
+    refetchInterval: pollMs,
   });
 
 const modelsQuery = (profile: ProfileId) => ({
@@ -71,18 +73,6 @@ export const usePortfolioModels = () =>
       PROFILE_IDS.flatMap((profile, i) => (results[i]?.data ?? []).map((m) => ({ ...m, profile }))),
   });
 
-/** A new account's limits (AG4): a profile's, or the strictest of several (a portfolio's). */
-export const useDefaultLimits = (profiles: readonly ProfileId[]) =>
-  useQuery({
-    queryKey: [...ACCOUNTS_KEY, 'limits', ...profiles],
-    queryFn: () =>
-      apiGet(
-        `/accounts/limits?${profiles.map((p) => `profile=${encodeURIComponent(p)}`).join('&')}`,
-        (b) => need(b, 'max_positions', 'limits') as Limits,
-      ),
-    enabled: profiles.length > 0,
-  });
-
 /** The profile's board as the service last made it; null: not yet. */
 export const useStoredBoard = (profile: ProfileId) =>
   useQuery({
@@ -91,7 +81,7 @@ export const useStoredBoard = (profile: ProfileId) =>
       apiGet(`/accounts/boards/${encodeURIComponent(profile)}`, (b) =>
         b === null ? null : (need(b, 'board', 'board') as StoredBoard),
       ),
-    refetchInterval: POLL_MS,
+    refetchInterval: pollMs,
   });
 
 /** Start (a profile's account or a portfolio), pause, resume, retire, Update now; every account
@@ -154,7 +144,7 @@ export function useAccountNotes(): void {
         `/accounts/notes?since=${String(seen.current ?? readSeen() ?? 0)}`,
         (b) => need(b, 'log', 'notes') as Schemas['Notes'],
       ),
-    refetchInterval: POLL_MS,
+    refetchInterval: pollMs,
   });
   const data = notes.data;
   useEffect(() => {
