@@ -109,6 +109,11 @@ test('the chart', async ({ page }) => {
   await page.getByRole('tab', { name: 'Storage' }).click();
   await page.getByRole('button', { name: 'Clear the bars cache' }).waitFor();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-storage'));
+  // Settings › Calculations and Backtests (DEF6).
+  await page.getByRole('tab', { name: 'Calculations' }).click();
+  await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-calculations'));
+  await page.getByRole('tab', { name: 'Backtests' }).click();
+  await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-backtests'));
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: /^Chart grid: / }).click();

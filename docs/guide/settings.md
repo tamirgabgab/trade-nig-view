@@ -329,6 +329,8 @@ was computed with, and a run computed with values other than the app's names the
 Sharpe and Sortino computed with …"). Each run records the values it used, so a saved research or leaderboard opens
 as it was.
 
+![Settings › Calculations](img/settings-calculations.png)
+
 - **Metrics of a run:**
   - **Annualisation:** **Measured from the bars (365.25 days)** at first (the bars a year measured over the
     run's calendar span), **365 days**, or **252 trading days** (365 for a coin), times the bars a day.
@@ -352,6 +354,8 @@ as it was.
 
 What the run forms open with: the Strategy tab, Practice and a new agent. A form follows these until one of its
 costs is typed; its **Save as my default** writes them here and **Reset to app default** puts the app's back.
+
+![Settings › Backtests](img/settings-backtests.png)
 
 - **Capital and costs:** **Capital** (100,000.00 at first), **Commission % a fill** (0.05 %), **A coin’s
   commission % a fill** (0.25 %, used on a coin), **Slippage, bps** (0), **Commission a unit** and **Commission a
