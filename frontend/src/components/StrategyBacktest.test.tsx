@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_COSTS, parseBacktest } from '../api/backtest.ts';
 import type { Strategy } from '../api/strategies.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { BACKTESTS_DEFAULTS } from '../store/calcSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { jsonResponse, renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
@@ -121,9 +122,11 @@ describe('StrategyBacktest', () => {
       settings: { ...DEFAULT_COSTS, capital: 100_000, cost_pct: 0.05 },
       costTyped: false,
       settingsTyped: false,
+      costCoin: null,
       resultsTab: 'performance',
     });
     useChartStore.setState({ symbol: 'AAPL', interval: '1D' });
+    useSettingsStore.setState({ backtests: BACKTESTS_DEFAULTS });
     stubApi({
       '/api/strategy-profiles': { body: PROFILES },
       '/api/backtest': (_url, init) => {
@@ -201,6 +204,25 @@ describe('StrategyBacktest', () => {
     await waitFor(() => {
       expect(field).toHaveValue(0.05);
     });
+  });
+
+  it('a form with a typed capital keeps its commission when the tab opens again', async () => {
+    stubApi({
+      '/api/strategy-profiles': { body: PROFILES },
+      '/api/symbols': { body: SYMBOLS },
+    });
+    const first = renderTab();
+    await waitFor(() => {
+      expect(useStrategyStore.getState().costCoin).toBe(false);
+    });
+    first.unmount();
+    useStrategyStore.setState({ settingsTyped: true });
+    const b = useSettingsStore.getState().backtests;
+    useSettingsStore.getState().set({ backtests: { ...b, cost_pct: 0.1 } });
+    renderTab();
+    expect(await screen.findByLabelText('Commission % a fill')).toHaveValue(0.05);
+    await new Promise((r) => setTimeout(r, 50)); // the symbols load: still not moved
+    expect(useStrategyStore.getState().settings.cost_pct).toBe(0.05);
   });
 
   it('parses the response', () => {

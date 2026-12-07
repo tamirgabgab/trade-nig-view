@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 
 import {
   backtestKey,
@@ -110,23 +110,24 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
   const client = useQueryClient();
   // One commission field: until a number is typed, it is the default of the chart's symbol
   // (crypto pays more a fill than a stock), so a stock after a crypto symbol goes back to its own.
-  const crypto = useSymbols().data?.find((s) => s.symbol === symbol)?.type === 'crypto';
+  const symbols = useSymbols();
+  const crypto = symbols.data?.find((s) => s.symbol === symbol)?.type === 'crypto';
+  const loading = symbols.isPending;
   const currency = useChartCurrency();
   const backtests = useSettingsStore((s) => s.backtests);
   const setAll = useSettingsStore((s) => s.set);
   const showToast = useUiStore((s) => s.showToast);
-  const kind = useRef<boolean | undefined>(undefined);
+  const followed = useStrategyStore((s) => !s.settingsTyped);
   useEffect(() => {
     const s = useStrategyStore.getState();
-    const switched = kind.current !== crypto;
-    kind.current = crypto;
-    // A form typed elsewhere still follows a coin or a stock, but not a later change in Settings.
-    if (s.costTyped || (s.settingsTyped && !switched)) return;
+    // A form typed elsewhere still follows a coin or a stock, but not a later change in Settings,
+    // also across a remount or a reload (the kind is kept with the form).
+    if (loading || s.costTyped || (s.settingsTyped && s.costCoin === crypto)) return;
     const cost = crypto ? backtests.crypto_cost_pct : backtests.cost_pct;
-    if (s.settings.cost_pct !== cost) {
-      useStrategyStore.setState({ settings: { ...s.settings, cost_pct: cost } });
+    if (s.settings.cost_pct !== cost || s.costCoin !== crypto) {
+      useStrategyStore.setState({ settings: { ...s.settings, cost_pct: cost }, costCoin: crypto });
     }
-  }, [crypto, backtests]);
+  }, [loading, crypto, backtests, followed]);
   // A result shown belongs to the strategy and the symbol on screen.
   const shown = query !== null && query.strategy === strategy && query.symbol === symbol;
   const data = shown ? result.data : undefined;

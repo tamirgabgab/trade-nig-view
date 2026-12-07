@@ -72,9 +72,10 @@ Each moves only a run asked after it changes, and each run records what it used.
 ### The forms
 - **The Strategy form follows Settings › Backtests until a cost or the capital is typed** (`settingsTyped`); a draft
   persisted before DEF6 counts as typed only when a cost differs from the app's (the commission only when it was
-  typed: it followed the symbol), so a changed form never moves and an untouched one follows. A typed form keeps its
-  commission too. Reset also puts the More costs (borrow, range slippage) back. The commission still
-  follows the chart's symbol (a coin's or a stock's) while it is not typed.
+  typed: it followed the symbol), so a changed form never moves and an untouched one follows. Reset also puts the
+  More costs (borrow, range slippage) back. The commission follows the chart's symbol (a coin's or a stock's) while
+  it is not typed, also in a form whose capital was typed; such a form keeps which one it holds (`costCoin`), so a
+  later change in Settings does not move it, also across a reload.
 - **Save as my default** on the Backtest form writes Settings › Backtests itself (one source; a coin writes the
   coin's commission); **Reset to app default** puts the app's back and follows Settings again.
 - **The Trade plan's** Account (10,000) and Risk % (1) are a `my_defaults.trade_plan` entry, listed in Settings ›

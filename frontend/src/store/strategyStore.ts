@@ -104,6 +104,8 @@ interface StrategyState {
   /** A cost was typed: the form no longer follows Settings › Backtests (DEF6). A draft kept from
    *  before DEF6 counts as typed, so its costs stay as they were. */
   settingsTyped: boolean;
+  /** The commission is a coin's (true) or a stock's (false); null: not known yet. */
+  costCoin: boolean | null;
   /** The last backtest run: the tab, the results panel and the chart share it. */
   run: Run | null;
   /** The results panel under the chart is open. */
@@ -167,6 +169,7 @@ const KEPT = [
   'settings',
   'costTyped',
   'settingsTyped',
+  'costCoin',
   'run',
   'resultsOpen',
   'showTrades',
@@ -254,6 +257,7 @@ export function sanitizeStrategyState(persisted: unknown, current: StrategyState
     settings,
     costTyped,
     settingsTyped: bool(p['settingsTyped'], edited),
+    costCoin: typeof p['costCoin'] === 'boolean' ? p['costCoin'] : null,
     run,
     resultsOpen: run !== null && bool(p['resultsOpen'], false),
     showTrades: bool(p['showTrades'], current.showTrades),
@@ -288,6 +292,7 @@ export const useStrategyStore = create<StrategyState>()(
       settings: DEFAULT_COSTS,
       costTyped: false,
       settingsTyped: false,
+      costCoin: null,
       run: null,
       resultsOpen: false,
       showTrades: true,
