@@ -676,3 +676,43 @@ backend and `quoted` in the Strategy form; the start-up profile is `position` in
 | 14 | Save as my default | Backtest: capital, cost, per unit, per fill, slippage, spread, auction fills; its Save writes Settings › Backtests itself (one source). Trade plan: Account (10,000) and Risk % (1), a `my_defaults` entry |
 | 15 | A run saved before DEF6 | Read with today's values (the code's defaults, which are what it was computed with); no line, since they equal the defaults |
 | 16 | Minimum trades | 10–200, 30 by default, recorded in the run |
+
+### Answers (2026-12-07, before DEF7)
+The inventory of the code (2026-12-07) found: no shekel constant (the paper accounts' ₪100,000 is a literal in four
+places, two in the backend and two in the forms); the profiles' limits in one table (`agent/accounts.py` `LIMITS`)
+that the forms read through `GET /accounts/limits`; the recommendations' count `TOP = 5`, which also sizes each
+ticket (a fifth of the capital) and the board's risk parity (τ/(5σ)), with "five" and "a fifth" written in the
+backend's, the screen's and Claude's text; the target volatility 10 % in five places (the definition, the hash's
+`_drop`, the Portfolio request, the forms, and the board's own `TARGET_VOLATILITY_PCT`); the service's 30 s step
+copied in the screen's polling; the background task's hours only in the two PowerShell scripts; Opus and medium in
+`ClaudeChoice` and copied in five pickers; `MAX_TOKENS` 16,000; the meta-label's minimums (50 events, EPV
+10/12/8) in `analysis/meta_models.py`, with a stored filter found by the model only, not by its rule; and no record
+of what Claude cost beyond each answer's own usage.
+
+The Claude API facts were checked against Anthropic's documentation (the `claude-api` skill, its model table of
+2026-11-03) and the installed SDK (`anthropic` 2.14.0): Opus 5.5 $4/$20, Sonnet 5.5 $2/$10, Haiku 5.5 $0.10/$0.50
+a million input/output tokens (cache reads $0.20/$0.10/$0.01, 5-minute cache writes 1.25 × input), as `MODELS`
+holds; all three take the five efforts `low`, `medium`, `high`, `xhigh`, `max`; and the SDK refuses a request
+without streaming whose `max_tokens` may take over 10 minutes, above 128,000 × 600 / 3,600 = 21,333 tokens.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | Split | One round, DEF7, one ADR |
+| 2 | Capital and limits against an existing account | A new account only: Settings fills Start account, Portfolio and New agent. An existing account keeps the capital and limits of its definition, its hash and its P&L; the hash's `_drop` literals (10 %, `equal`, none) stay as they are, so a definition from before DEF7 keeps its hash |
+| 3 | The recommendations' count | N moves the sizing too: each ticket gets 1/N of the capital and the risk parity is τ/(N·σ), the texts say N; a new board only (a stored board does not move); the agents' evaluation (AG5) stays on 5 |
+| 4 | What Claude cost | An estimate from each answer: the tokens the API returns × the list price, a row per call in `app.db`, the calls cut off, refused or failing the checks twice included (they are billed); a model the app does not price counts as "at least" |
+| 5 | Above the budget | A full block: no call to Claude until the next month or a higher budget (changes answer 7 of 2026-12-04, which warned and asked) |
+| 6 | A month | The calendar month, from the 1st at 00:00 in Settings › Dates & time's time zone |
+| 7 | The budget's default | None (today): nothing is blocked and the meter only counts; $1–1,000 when set |
+| 8 | The meter | Both: Settings › Claude (by task and by model) and a short line under every Claude button |
+| 9 | Model and effort | A model and an effort for each of the six tasks (Translate, Ideas, Research's explanation, the Leaderboard's proposals, Reviews, Why): the setting fills the picker when it opens and the picker wins; Why, with no picker, uses its setting |
+| 10 | Efforts | All five; a table of the efforts each model takes; a model that does not take one goes down to the nearest it takes, and the effort sent is recorded and shown |
+| 11 | Max tokens | 4,000–21,000 (16,000), one value for every task, no streaming |
+| 12 | The background task's hours | Settings is the source: the start (an hour) and the length (hours) in Settings › Agents; `install-agents.ps1` reads them from `app.db` (an explicit parameter wins); after a change the command is run again, and Settings shows it |
+| 13 | The internal models' minimums | `MIN_EVENTS` (50) and the three EPV (10, 12, 8) of the meta-label filter; a stored filter is found by its model and its rule, so another value computes a new one beside the old; at the defaults the rule is byte for byte today's. The Odds' minimums stay DT11's |
+| 14 | Target volatility | Two fields: the forms' (Portfolio, New agent; part of the new account's definition) and the board's risk parity (a new board) |
+| 15 | Limits | All five of each profile (exposure, per symbol, positions, daily loss, kill switch), each with the API's range and Off; the forms and `GET /accounts/limits` read them |
+| 16 | The meta-label line | A Show switch, on: off hides the line on the tickets and the Filter card, and the backend does not compute it |
+| 17 | The 30 s step | 10, 15, 30, 60 or 120 s (30): the backend's next step takes it, the screen polls at the same pace |
+| 18 | Save as my default | On Start account, Portfolio and New agent; it writes Settings › Agents itself (one source). Not on the Claude pickers |
+| 19 | A board without an account | Its own field, "Board capital ($)", 100,000, in Settings › Agents; a board of an account is sized on the account's dollars, as today |
