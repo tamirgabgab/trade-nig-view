@@ -5,6 +5,7 @@ import { format, formatPrice } from './formatNumber.ts';
 import { pct2 as pct } from './formatStats.ts';
 import { LearnLink } from './LearnLink.tsx';
 import { oddsVerdict } from './oddsView.ts';
+import { OddsWhy } from './OddsWhy.tsx';
 import { ReliabilityChart } from './ReliabilityChart.tsx';
 import { VerdictCard } from './VerdictCard.tsx';
 
@@ -25,7 +26,8 @@ const METHODS: Record<OddsRange['method'], string> = {
 const stat = (x: number | null) => format(x, 'stat');
 
 /** The Odds tab's result (DT11, ADR 0130): the verdict, the Brier scores against the constant
- *  with the reliability diagram, the sources now and the conformal ranges. */
+ *  with the reliability diagram, the sources now and the conformal ranges; DT12's card of why
+ *  (ADR 0132) under the verdict. */
 export function OddsResult({ odds, stale }: { odds: Odds; stale: boolean }) {
   const decimals = useChartDataStore((s) => s.data?.decimals ?? 2);
   const reliability = {
@@ -44,6 +46,7 @@ export function OddsResult({ odds, stale }: { odds: Odds; stale: boolean }) {
         </p>
       )}
       <VerdictCard title="Odds" verdict={oddsVerdict(odds)} />
+      {odds.explain !== null && <OddsWhy e={odds.explain} decimals={decimals} />}
       <section className={styles.section} aria-label="Out of sample">
         <h3 className={styles.heading}>
           Out of sample: Brier, lower is better ({format(odds.scored, 'count')} bars scored)

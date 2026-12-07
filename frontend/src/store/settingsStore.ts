@@ -66,6 +66,7 @@ import {
 } from '../components/scanView.ts';
 import { NEWS_DEFAULTS, sanitizeNewsKnobs, type NewsKnobs } from '../components/newsView.ts';
 import { ODDS_DEFAULTS, sanitizeOddsKnobs, type OddsKnobs } from '../components/oddsView.ts';
+import { sanitizeWhyKnobs, WHY_DEFAULTS, type WhyKnobs } from '../components/whyView.ts';
 
 /** 'exchange' = the charted symbol's own exchange time zone. */
 export const TIME_ZONES = [
@@ -187,6 +188,8 @@ interface Persisted extends InterfaceLook {
   news: NewsKnobs;
   /** Settings › Day trading (DT11): the ranges' coverages, the calibration, the minimums. */
   probabilities: OddsKnobs;
+  /** Settings › Day trading (DT12): how far and how finely the decision's flip is searched. */
+  why: WhyKnobs;
   /** Settings › Calculations (DEF6): how a run's metrics are computed, resamples, holdout. */
   calculations: Calculations;
   /** Settings › Backtests (DEF6): what the run forms open with. */
@@ -237,6 +240,7 @@ const DEFAULTS: Persisted = {
   storage: STORAGE_DEFAULTS,
   news: NEWS_DEFAULTS,
   probabilities: ODDS_DEFAULTS,
+  why: WHY_DEFAULTS,
   calculations: CALCULATIONS_DEFAULTS,
   backtests: BACKTESTS_DEFAULTS,
 };
@@ -297,6 +301,7 @@ export function sanitizePersisted(persisted: unknown): Persisted {
     storage: sanitizeStorage(r['storage']),
     news: sanitizeNewsKnobs(r['news']),
     probabilities: sanitizeOddsKnobs(r['probabilities']),
+    why: sanitizeWhyKnobs(r['why']),
     calculations: sanitizeCalculations(r['calculations']),
     backtests: sanitizeBacktests(r['backtests']),
   };

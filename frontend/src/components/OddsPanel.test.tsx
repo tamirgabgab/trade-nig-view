@@ -11,6 +11,7 @@ import { renderWithQuery } from '../test/render.tsx';
 import { DEFAULT_STYLE, type Drawing } from '../drawings/types.ts';
 import { ODDS_DEFAULTS } from './oddsView.ts';
 import { OddsPanel } from './OddsPanel.tsx';
+import { WHY_DEFAULTS } from './whyView.ts';
 
 const DAY = 86_400;
 const PLAN: Drawing = {
@@ -39,7 +40,7 @@ let body = oddsBody();
 beforeEach(() => {
   posted = [];
   body = oddsBody();
-  useSettingsStore.setState({ probabilities: ODDS_DEFAULTS });
+  useSettingsStore.setState({ probabilities: ODDS_DEFAULTS, why: WHY_DEFAULTS });
   useChartStore.setState({ symbol: 'AAPL', interval: '1D' });
   useReplayStore.setState({ mode: 'off', symbol: null, cursor: null });
   const bars = Array.from({ length: 200 }, (_, i) => {
@@ -91,6 +92,7 @@ it('runs on Run with the History setup, a chosen model and the settings', async 
     setup: { kind: 'level', level: 100 },
     meta_model: 'gap model',
     settings: { coverage_low: 0.8, coverage_high: 0.9, calibration: 'auto' },
+    what_if: WHY_DEFAULTS,
   });
 });
 

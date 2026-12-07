@@ -27,6 +27,7 @@ import { format } from './formatNumber.ts';
 import { useDebounced } from './lab/useDebounced.ts';
 import { LearnLink } from './LearnLink.tsx';
 import { CRITERIA, freshText, LEVELS, LIMITS } from './sizingView.ts';
+import { SizeWhy } from './SizeWhy.tsx';
 import { Skeleton } from './Skeleton.tsx';
 import { useDrawnPlan } from './useDrawnPlan.ts';
 import { useTradeSpan } from './useTradeSpan.ts';
@@ -335,6 +336,7 @@ function Sized({
             ` That is over your ${format(neitherWarn, 'fraction')} line (Settings, Day trading): the target or the stop may be too far for the horizon.`}
         </p>
       </section>
+      <SizeWhy e={s.explain} decimals={decimals} />
       <section className={styles.section} aria-label="Evidence ladder">
         <h3 className={styles.heading}>
           Evidence: <Badge>{LEVELS[s.ladder.level]}</Badge> (up to{' '}
