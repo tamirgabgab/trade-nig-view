@@ -73,7 +73,7 @@ export function LuckResults({ query }: { query: LuckQuery }) {
         above zero, from {r.bars} bars, their skew and fat tails.{' '}
         {trialsText(r.trials, r.deflated_sharpe, r.symbol)} Redrawn{' '}
         {format(r.by_bar?.draws ?? r.by_trade?.draws ?? null, 'count')} times from seed{' '}
-        {String(r.seed)}.
+        {format(r.seed, 'count')}.
       </p>
       <div className={styles.columns}>
         {spread('The trades redrawn', r.by_trade, 'No trades to redraw.')}

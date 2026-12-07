@@ -1,7 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
-import { backtestKey, retryFailed, useBacktest, type CostSettings } from '../api/backtest.ts';
+import {
+  backtestKey,
+  DEFAULT_COSTS,
+  retryFailed,
+  useBacktest,
+  type CostSettings,
+} from '../api/backtest.ts';
 import { useSymbols } from '../api/market.ts';
 import { useTradingDays } from '../api/tradingDays.ts';
 import type { Strategy } from '../api/strategies.ts';
@@ -112,7 +118,7 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
   useEffect(() => {
     const s = useStrategyStore.getState();
     const cost = crypto ? backtests.crypto_cost_pct : backtests.cost_pct;
-    if (!s.costTyped && s.settings.cost_pct !== cost) {
+    if (!s.costTyped && !s.settingsTyped && s.settings.cost_pct !== cost) {
       useStrategyStore.setState({ settings: { ...s.settings, cost_pct: cost } });
     }
   }, [crypto, backtests]);
@@ -261,7 +267,9 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
           onClick={() => {
             const { sizing, profile } = backtests;
             setAll({ backtests: { ...BACKTESTS_DEFAULTS, sizing, profile } });
-            useStrategyStore.getState().followSettings(formCosts(BACKTESTS_DEFAULTS, crypto));
+            useStrategyStore
+              .getState()
+              .followSettings({ ...DEFAULT_COSTS, ...formCosts(BACKTESTS_DEFAULTS, crypto) });
             showToast('Back to the app’s default.');
           }}
         >

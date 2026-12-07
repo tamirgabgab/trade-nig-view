@@ -123,7 +123,9 @@ function sizing(v: unknown): StrategySizing {
           ? D.value
           : 1,
     var_cap: typeof cap === 'number' && cap > 0 && cap <= 100 ? cap : null,
-    forecast: oneOf(['har', 'har_rv'] as const, v['forecast'], D.forecast),
+    // The backend takes HAR-RV only for volatility sizing.
+    forecast:
+      kind === 'volatility' ? oneOf(['har', 'har_rv'] as const, v['forecast'], D.forecast) : 'har',
   };
 }
 

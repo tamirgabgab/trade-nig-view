@@ -109,6 +109,10 @@ describe('the sanitizers keep only what the backend accepts', () => {
       profile: 'last',
       sizing: { kind: 'equity', value: 100, var_cap: null, forecast: 'har' },
     });
+    // HAR-RV only with volatility sizing, as the backend accepts.
+    const rv = (kind: string) =>
+      sanitizeBacktests({ sizing: { kind, value: 10, forecast: 'har_rv' } }).sizing.forecast;
+    expect([rv('equity'), rv('volatility')]).toEqual(['har', 'har_rv']);
   });
 
   it("a run's calc is sent only when it is not today's", () => {

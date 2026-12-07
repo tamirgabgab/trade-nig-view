@@ -61,12 +61,16 @@ describe('the Strategy form follows Settings › Backtests (DEF6)', () => {
     ]);
   });
 
-  it('a draft kept from before DEF6 counts as typed: its costs stay', () => {
-    const kept = { settings: { ...DEFAULT_COSTS, capital: 5_000 } };
-    expect(sanitizeStrategyState(kept, useStrategyStore.getInitialState()).settingsTyped).toBe(
-      true,
-    );
-    expect(sanitizeStrategyState({}, useStrategyStore.getInitialState()).settingsTyped).toBe(false);
+  it('a draft kept from before DEF6 counts as typed only when a cost was changed', () => {
+    const typed = (kept: object) =>
+      sanitizeStrategyState(kept, useStrategyStore.getInitialState()).settingsTyped;
+    expect(typed({ settings: { ...DEFAULT_COSTS, capital: 5_000 } })).toBe(true);
+    expect(typed({ settings: { ...DEFAULT_COSTS, borrow_pct: 1 } })).toBe(true);
+    expect(typed({ settings: { ...DEFAULT_COSTS, cost_pct: 0.1 }, costTyped: true })).toBe(true);
+    // Never edited (a coin's commission followed the symbol): it follows Settings.
+    expect(typed({ settings: DEFAULT_COSTS })).toBe(false);
+    expect(typed({ settings: { ...DEFAULT_COSTS, cost_pct: 0.25 } })).toBe(false);
+    expect(typed({})).toBe(false);
   });
 
   it('opens on the start-up profile unless a strategy is open; Last keeps the last', () => {

@@ -236,14 +236,24 @@ export function sanitizeStrategyState(persisted: unknown, current: StrategyState
   const o = isRecord(p['open']) ? p['open'] : {};
   const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
   const tab = p['resultsTab'];
+  const settings = settingsOf(p['settings'], current.settings);
+  const costTyped = bool(p['costTyped'], current.costTyped);
+  // A draft from before DEF6 follows Settings unless a cost differs from the app's (the
+  // commission only when typed: it followed the symbol).
+  const edited =
+    isRecord(p['settings']) &&
+    (costTyped ||
+      (Object.keys(DEFAULT_COSTS) as (keyof CostSettings)[]).some(
+        (k) => k !== 'cost_pct' && settings[k] !== DEFAULT_COSTS[k],
+      ));
   return {
     ...current,
     profile,
     current: kept?.strategy.profile === profile ? kept : null,
     show: bool(p['show'], current.show),
-    settings: settingsOf(p['settings'], current.settings),
-    costTyped: bool(p['costTyped'], current.costTyped),
-    settingsTyped: bool(p['settingsTyped'], isRecord(p['settings'])),
+    settings,
+    costTyped,
+    settingsTyped: bool(p['settingsTyped'], edited),
     run,
     resultsOpen: run !== null && bool(p['resultsOpen'], false),
     showTrades: bool(p['showTrades'], current.showTrades),

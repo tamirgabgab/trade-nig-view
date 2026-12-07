@@ -119,6 +119,7 @@ describe('StrategyBacktest', () => {
       resultsOpen: false,
       settings: { ...DEFAULT_COSTS, capital: 100_000, cost_pct: 0.05 },
       costTyped: false,
+      settingsTyped: false,
       resultsTab: 'performance',
     });
     useChartStore.setState({ symbol: 'AAPL', interval: '1D' });

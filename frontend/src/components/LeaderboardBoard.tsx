@@ -173,7 +173,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
             ))}
         </select>
       </label>
-      {run !== null && !same(run.config, config) && (
+      {run !== null && !same(run.config, asked) && (
         <p className={f.note}>
           Run with these choices replaces this profile&apos;s last run, and its configurations are
           added to the count each symbol&apos;s Deflated Sharpe is deflated by.
