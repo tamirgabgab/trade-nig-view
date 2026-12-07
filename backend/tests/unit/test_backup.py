@@ -12,6 +12,7 @@ import threading
 from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -266,6 +267,14 @@ def test_the_cli_backs_up_lists_and_restores(
     monkeypatch.setenv("CHARTLAB_DATA_DIR", str(data))
     monkeypatch.setenv("BACKUP_DIR", "")
     get_settings.cache_clear()
+    opened: list[sqlite3.Connection] = []
+    real = sqlite3.connect
+
+    def connect(*args: Any, **kwargs: Any) -> sqlite3.Connection:
+        opened.append(real(*args, **kwargs))
+        return opened[-1]
+
+    monkeypatch.setattr(sqlite3, "connect", connect)
     try:
         assert bk._cli(["now"]) == 0  # pyright: ignore[reportPrivateUsage]
         name = bk.backups(data / "backups")[0].path.name
@@ -278,6 +287,10 @@ def test_the_cli_backs_up_lists_and_restores(
         assert bk._cli(["restore", "--from", name, "--yes"]) == 0  # pyright: ignore[reportPrivateUsage]
         assert _count(data / "app.db") == 2
         assert len(list(data.glob("app-replaced-*.db"))) == 1
+        # Windows cannot rename app.db while a connection holds it: the CLI leaves none open.
+        for connection in opened:
+            with pytest.raises(sqlite3.ProgrammingError, match="closed"):
+                connection.execute("SELECT 1")
     finally:
         get_settings.cache_clear()
 

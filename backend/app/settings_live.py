@@ -114,6 +114,9 @@ class LiveSettings:
             mirror=self.backup_dir(),
         )
 
+    def close(self) -> None:
+        self._store.close()
+
     def memory(self) -> float:
         """The bytes a request may need before it is refused."""
         return self.get().storage.memory_gb * GB

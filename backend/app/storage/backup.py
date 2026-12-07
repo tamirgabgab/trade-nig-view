@@ -414,8 +414,10 @@ def _cli(argv: list[str] | None = None) -> int:
 
     settings = get_settings()
     live = live_settings(settings)
+    policy = live.backup_policy()
+    live.close()  # a restore renames app.db, which Windows refuses while it is open
     service = BackupService(
-        settings.chartlab_data_dir, settings.backup_dir, thread=False, policy=live.backup_policy
+        settings.chartlab_data_dir, settings.backup_dir, thread=False, policy=lambda: policy
     )
     found = backups(service.folder)
     try:
