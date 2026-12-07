@@ -466,3 +466,29 @@ stop where the binding limit changes is closed-form. ADR 0132 is the next free n
 | 10 | Close and range | Searched apart (two rows), no joint map |
 | 11 | DT13 | Not in this round |
 | 12 | Agents' tickets | Out of the round: the tickets, AG4 and their hashes do not change |
+
+## Answers (before DT13)
+Asked on 2026-12-07, before DT13 was built (one session; the user's brief and the questions the code raised). No DEF
+round was in work (`origin/main` had nothing new); the round starts at `1226863`; ADR 0133 is the next free number.
+Decided before asking: paper only; DT13 only reads F1, G1, AG6, AG7, DT1, DT2, DT4, DT5, DT11 and DT12, and no number
+of theirs moves; the agents' journal (`app/agent/journal.py`) is read never and written never; the skill
+`/chartlab-journal` (DT15b) is out of the round. Found in the code first: the agents' `order` rows carry no
+probability (AG5 calibrates F1's P(up), another event than target before stop); DT1's `play` enters at the next
+bar's open with levels in σ of the firing bar, so a decision's typed prices go through the same walk with its levels
+given as log distances; Today's entries (DT5) is a `DocumentStore` (updates and deletes allowed) kept 7 days, with
+no target, horizon or confidence; `evaluation.reliability`, `calibration.brier` and `volatility.wilson` exist.
+
+| # | Question | Answer |
+|---|---|---|
+| 20 | Scope | The user's own decisions; beside each, DT11's calibrated probability at that moment, and both reliability diagrams and Briers on the same decisions. The agents' journal is out of the round |
+| 2 | What a decision is | A Record decision button in Size & check, Entered or Skipped; both are recorded and scored (a skip has an outcome too). A saved Trade plan is not a decision on its own |
+| 3 | The user's confidence | Required, a free whole percent from 1 to 99: P(target before stop by the horizon), the event of DT11's label |
+| 4 | Where | A fifth Trade plan tab, Journal (after Odds), listing every symbol's decisions |
+| 5 | Neither by the horizon | Out of the calibration (as DT1 and DT11), counted and shown with its R |
+| 6 | Append-only | A table with triggers (as `agent_journal`): a decision, its confidence and its numbers never change; a note may be appended; a mistake gets a Void row with its reason, stays visible and leaves the scores |
+| 7 | Import Today's entries | No: they have no confidence, target or horizon; the journal starts empty |
+| 8 | Bins and minimums | 10 bins of 10 points; a bin shows numbers from 5 decisions, a Brier from 20 closed decisions; under them "Not enough yet" with no number (settings, Settings › Day trading › Journal) |
+| — | Entered despite a BLOCK | Only in the journal: Today's entries is not touched (its button stays disabled on BLOCK), so the trade is not in the day's risk, and the screen says so. DT5 never reads the journal |
+| — | The entry | An entry now: the open of the first bar opening after the decision (DT1's rule); a resting order: filled at its price only when a bar reaches it within the horizon, else "not filled" (out of the scores). The stop and the target are the typed prices |
+| — | Missing inputs and replay | A missing input is stored as null with its reason ("not run", "not enough yet"); DT11 comes from the Odds tab's last Run only when it is on the same drawing and the same last bar; DT4 and DT5 are recomputed on the server at the moment of recording. In Bar Replay the button is disabled |
+| — | The constant | For each decision, the target rate of the decisions closed before it, by Laplace ((w + 1) / (n + 2)): no look-ahead |
