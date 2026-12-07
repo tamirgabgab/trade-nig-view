@@ -27,9 +27,3 @@ export function resamples(): { draws?: number; seed?: number } {
   const D = CALCULATIONS_DEFAULTS;
   return { ...(draws === D.draws ? {} : { draws }), ...(seed === D.seed ? {} : { seed }) };
 }
-
-/** The share held out of a new leaderboard run or an Ideas request, and a row's minimum trades. */
-export function holdout(): { holdout_pct: number; min_trades: number } {
-  const { holdout_pct, min_trades } = calculations();
-  return { holdout_pct, min_trades };
-}
