@@ -11,7 +11,9 @@ import { useUiStore } from '../store/uiStore.ts';
 import { askFirst } from './askFirst.ts';
 import { AboutSettings } from './AboutSettings.tsx';
 import { AppearanceSettings } from './AppearanceSettings.tsx';
+import { BacktestsSettings } from './BacktestsSettings.tsx';
 import { Button } from './Button.tsx';
+import { CalculationsSettings } from './CalculationsSettings.tsx';
 import { ChartSettings } from './ChartSettings.tsx';
 import { CurrencySettings } from './CurrencySettings.tsx';
 import { DataSettings } from './DataSettings.tsx';
@@ -39,6 +41,8 @@ const SECTIONS = [
   ['currency', 'Currency'],
   ['day-trading', 'Day trading'],
   ['market-data', 'Market data'],
+  ['calculations', 'Calculations'],
+  ['backtests', 'Backtests'],
   ['my-defaults', 'My defaults'],
   ['storage', 'Storage'],
   ['about', 'About'],
@@ -143,6 +147,26 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Tags shown', 'day-trading'],
   ['Risk tab defaults', 'my-defaults'],
   ['Setup history defaults', 'my-defaults'],
+  ['Trade plan defaults', 'my-defaults'],
+  ['Annualisation', 'calculations'],
+  ['Risk-free rate', 'calculations'],
+  ['Standard deviation', 'calculations'],
+  ['VaR levels', 'calculations'],
+  ['Luck check draws', 'calculations'],
+  ['Seed', 'calculations'],
+  ['Held out', 'calculations'],
+  ['Trades a leaderboard row needs', 'calculations'],
+  ['Capital', 'backtests'],
+  ['Commission % a fill', 'backtests'],
+  ['A coin’s commission % a fill', 'backtests'],
+  ['Slippage, bps', 'backtests'],
+  ['Commission a unit', 'backtests'],
+  ['Commission a fill', 'backtests'],
+  ['Measured spread', 'backtests'],
+  ['Auction fills', 'backtests'],
+  ['Sizing', 'backtests'],
+  ['Sizing value', 'backtests'],
+  ['Profile at start-up', 'backtests'],
   ['Providers, in order', 'market-data'],
   ['Offline', 'market-data'],
   ['Watchlist prices every', 'market-data'],
@@ -181,6 +205,8 @@ const RESETTABLE = [
   'day_trading',
   'market_data',
   'storage',
+  'calculations',
+  'backtests',
 ] as const;
 
 function download(settings: AppSettings) {
@@ -305,6 +331,10 @@ export function SettingsDialog() {
             <MyDefaultsSettings />
           ) : section === 'market-data' ? (
             <MarketDataSettings />
+          ) : section === 'calculations' ? (
+            <CalculationsSettings />
+          ) : section === 'backtests' ? (
+            <BacktestsSettings />
           ) : section === 'storage' ? (
             <>
               <DataSettings />

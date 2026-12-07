@@ -1,5 +1,6 @@
 import { errorText } from '../api/client.ts';
 import { useWalkForward, type WalkQuery } from '../api/evaluate.ts';
+import { CalcNote } from './CalcNote.tsx';
 import styles from './BacktestPanel.module.css';
 import { EquityChart } from './EquityChart.tsx';
 import { metricLabel, metricText, trialsText } from './evaluationText.ts';
@@ -47,6 +48,7 @@ export function WalkResults({
 
   return (
     <>
+      <CalcNote calc={r.calc} />
       <EquityChart
         time={r.time}
         equity={r.equity}

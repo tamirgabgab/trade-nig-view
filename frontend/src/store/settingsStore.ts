@@ -2,6 +2,14 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { isRecord } from '../api/client.ts';
+import {
+  BACKTESTS_DEFAULTS,
+  CALCULATIONS_DEFAULTS,
+  sanitizeBacktests,
+  sanitizeCalculations,
+  type Backtests,
+  type Calculations,
+} from './calcSettings.ts';
 import { DISPLAY_TIME_ZONE } from '../chart/timeZone.ts';
 import {
   DATE_DEFAULTS,
@@ -179,6 +187,10 @@ interface Persisted extends InterfaceLook {
   news: NewsKnobs;
   /** Settings › Day trading (DT11): the ranges' coverages, the calibration, the minimums. */
   probabilities: OddsKnobs;
+  /** Settings › Calculations (DEF6): how a run's metrics are computed, resamples, holdout. */
+  calculations: Calculations;
+  /** Settings › Backtests (DEF6): what the run forms open with. */
+  backtests: Backtests;
 }
 
 export interface SettingsState extends Persisted {
@@ -225,6 +237,8 @@ const DEFAULTS: Persisted = {
   storage: STORAGE_DEFAULTS,
   news: NEWS_DEFAULTS,
   probabilities: ODDS_DEFAULTS,
+  calculations: CALCULATIONS_DEFAULTS,
+  backtests: BACKTESTS_DEFAULTS,
 };
 
 const inRange = (v: unknown, lo: number, hi: number) =>
@@ -283,6 +297,8 @@ export function sanitizePersisted(persisted: unknown): Persisted {
     storage: sanitizeStorage(r['storage']),
     news: sanitizeNewsKnobs(r['news']),
     probabilities: sanitizeOddsKnobs(r['probabilities']),
+    calculations: sanitizeCalculations(r['calculations']),
+    backtests: sanitizeBacktests(r['backtests']),
   };
 }
 

@@ -1,12 +1,12 @@
 import type { RiskDefaults } from '../api/settings.ts';
 import type { SetupDefaults } from '../api/setupHistory.ts';
-import { useMyDefaults } from '../store/myDefaultsStore.ts';
+import { useMyDefaults, type TradePlanDefaults } from '../store/myDefaultsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { askFirst } from './askFirst.ts';
 import { Button } from './Button.tsx';
 import panel from './IndicatorSettingsPanel.module.css';
 import { NumberField } from './NumberField.tsx';
-import { RISK_LEVELS } from './riskView.ts';
+import { VAR_LEVEL_CHOICES } from '../store/calcSettings.ts';
 import { SETUPS, SPREADS } from './setupHistoryView.ts';
 import { RULES, type ExitDefaults } from './exitRulesView.ts';
 import { format } from './formatNumber.ts';
@@ -20,8 +20,9 @@ export function MyDefaultsSettings() {
   const risk = useMyDefaults((s) => s.risk);
   const setup = useMyDefaults((s) => s.setup_history);
   const exits = useMyDefaults((s) => s.exits);
+  const plan = useMyDefaults((s) => s.trade_plan);
 
-  if (risk === null && setup === null && exits === null) {
+  if (risk === null && setup === null && exits === null && plan === null) {
     return (
       <p className={styles.hint}>
         Nothing saved yet. On a form (the Risk tab first), set the fields and click Save as my
@@ -34,7 +35,63 @@ export function MyDefaultsSettings() {
       {risk !== null && <RiskEntry risk={risk} />}
       {setup !== null && <SetupHistoryEntry setup={setup} />}
       {exits !== null && <ExitsEntry exits={exits} />}
+      {plan !== null && <TradePlanEntry plan={plan} />}
     </>
+  );
+}
+
+/** The Trade plan's Account and Risk % (DEF6): what a new plan opens with. */
+function TradePlanEntry({ plan }: { plan: TradePlanDefaults }) {
+  const save = useMyDefaults((s) => s.save);
+  const showToast = useUiStore((s) => s.showToast);
+  return (
+    <fieldset className={styles.group}>
+      <legend className={panel.label}>Trade plan</legend>
+      <NumberField
+        label="Account"
+        kind="money"
+        value={plan.account}
+        above={0}
+        max={1e12}
+        step={1000}
+        inline
+        onCommit={(account) => {
+          save('trade_plan', { ...plan, account });
+        }}
+      />
+      <NumberField
+        label="Risk %"
+        text="Risk"
+        unit="%"
+        value={plan.risk_pct}
+        above={0}
+        max={100}
+        step={0.25}
+        inline
+        onCommit={(risk_pct) => {
+          save('trade_plan', { ...plan, risk_pct });
+        }}
+      />
+      <Button
+        variant="danger"
+        aria-label="Delete my default: Trade plan"
+        onClick={() => {
+          askFirst({
+            title: 'Delete my default for the Trade plan?',
+            message: 'Undo in the next message puts it back.',
+            confirmLabel: 'Delete my default',
+            run: () => {
+              save('trade_plan', null);
+              showToast('Deleted my default: Trade plan.', () => {
+                save('trade_plan', plan);
+              });
+            },
+          });
+        }}
+      >
+        Delete
+      </Button>
+    </fieldset>
   );
 }
 
@@ -87,7 +144,7 @@ function RiskEntry({ risk }: { risk: RiskDefaults }) {
             edit({ level: Number(event.target.value) });
           }}
         >
-          {RISK_LEVELS.map((l) => (
+          {VAR_LEVEL_CHOICES.map((l) => (
             <option key={l} value={l}>
               {format(l, 'fraction')}
             </option>

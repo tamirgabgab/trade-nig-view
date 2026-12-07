@@ -4,10 +4,13 @@ import { useState } from 'react';
 import { useAssistantInfo, type Effort, type ModelId, type Usage } from '../api/assistant.ts';
 import { errorText } from '../api/client.ts';
 import { proposeIdeas, useIdeas } from '../api/ideas.ts';
+import { withCalc } from '../api/calc.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { ClaudeOptions } from './ClaudeOptions.tsx';
 import { usageText } from './claudeUsage.ts';
+import { format } from './formatNumber.ts';
 import { LearnLink } from './LearnLink.tsx';
 import f from './ForecastPanel.module.css';
 import { IdeaCard, type UseIdea } from './IdeaCard.tsx';
@@ -19,8 +22,8 @@ const COUNTS = [3, 4, 5];
 
 /**
  * The Research area (P4 C3, ADR 0043): a goal in words; Claude proposes 3 to 5 ideas from the
- * in-sample results only (the first 70% of the bars, with neither the symbol nor the dates); the
- * backend tests each one on the last 30% too and saves it. Every idea is counted, by goal and
+ * in-sample results only (the first 70% of the bars by default, Settings › Calculations, with
+ * neither the symbol nor the dates); the backend tests each one on the rest too and saves it. Every idea is counted, by goal and
  * symbol, deleted ones included.
  */
 export function ResearchArea({ onUse }: { onUse: UseIdea }) {
@@ -29,6 +32,7 @@ export function ResearchArea({ onUse }: { onUse: UseIdea }) {
   const profile = useStrategyStore((s) => s.profile);
   const current = useStrategyStore((s) => s.current);
   const settings = useStrategyStore((s) => s.settings);
+  const holdout_pct = useSettingsStore((s) => s.calculations.holdout_pct);
   const symbol = useChartStore((s) => s.symbol);
   const interval = useChartStore((s) => s.interval);
   const { onDecision } = useChartSignals();
@@ -54,7 +58,8 @@ export function ResearchArea({ onUse }: { onUse: UseIdea }) {
       interval: onDecision ? interval : null,
       start: current?.range?.start ?? null,
       until: current?.range?.until ?? null,
-      settings,
+      settings: withCalc(settings),
+      holdout_pct,
       base: base && current !== null ? current.strategy : null,
       model,
       effort,
@@ -134,9 +139,9 @@ export function ResearchArea({ onUse }: { onUse: UseIdea }) {
             </Button>
           </div>
           <p className={f.note}>
-            On {symbol}, at the backtest&apos;s costs. Claude sees the first 70% of the bars only;
-            each idea is then tested on the rest.{' '}
-            <LearnLink target="guide-strategies#ideas">How ideas are tested</LearnLink>
+            On {symbol}, at the backtest&apos;s costs. Claude sees the first{' '}
+            {format(100 - holdout_pct, 'count')}% of the bars only; each idea is then tested on the
+            rest. <LearnLink target="guide-strategies#ideas">How ideas are tested</LearnLink>
           </p>
         </>
       )}

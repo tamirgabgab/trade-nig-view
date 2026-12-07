@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
+import { DEFAULT_CALC } from '../store/calcSettings.ts';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -46,10 +47,13 @@ const DEFAULTS: Board['defaults'] = {
     auction_fills: false,
     decide_after: 5,
     reversal_window: null,
+    calc: DEFAULT_CALC,
   },
   in_sample_years: 10,
   out_of_sample_years: 3,
   short_only: false,
+  holdout_pct: 30,
+  min_trades: 30,
 };
 
 const row = (family: string, rank: number | null, extra: Partial<LeaderboardRow> = {}) =>

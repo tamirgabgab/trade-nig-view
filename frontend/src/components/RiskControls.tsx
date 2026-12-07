@@ -1,16 +1,19 @@
 import type { RiskTail } from '../api/risk.ts';
 import { format } from './formatNumber.ts';
 import styles from './ForecastPanel.module.css';
-import { RISK_LEVELS, riskHorizonLabel, type RiskView } from './riskView.ts';
+import { riskHorizonLabel, type RiskView } from './riskView.ts';
 
 /** The side, horizon and confidence the VaR is read at (the Risk tab's card and its details). */
 export function RiskControls({
   view,
   horizons,
+  levels,
   onChange,
 }: {
   view: RiskView;
   horizons: readonly string[];
+  /** The confidences offered: Settings › Calculations' VaR levels (DEF6). */
+  levels: readonly number[];
   onChange: (view: RiskView) => void;
 }) {
   return (
@@ -51,7 +54,7 @@ export function RiskControls({
             onChange({ ...view, level: Number(event.target.value) });
           }}
         >
-          {RISK_LEVELS.map((l) => (
+          {levels.map((l) => (
             <option key={l} value={l}>
               {format(l, 'fraction')}
             </option>

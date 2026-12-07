@@ -39,6 +39,7 @@ import { useReducedMotion } from './components/useReducedMotion.ts';
 import { useDefaultChartCheck } from './components/useDefaultChartCheck.ts';
 import { useSessionStart } from './components/useSessionStart.ts';
 import { startAtStartPlace } from './store/startPlace.ts';
+import { startBacktestFollow } from './store/backtestFollow.ts';
 import { usePresence } from './components/usePresence.ts';
 import { useLivePrices } from './components/useLivePrices.ts';
 import { startRouter } from './routes.ts';
@@ -167,6 +168,7 @@ export function App() {
   useEffect(() => startSettingsSync(), []);
   // The address follows the place, and Back and a reload keep it (UX9).
   useEffect(() => startAtStartPlace(), []);
+  useEffect(() => startBacktestFollow(), []);
   useEffect(() => startRouter(), []);
   return (
     <div

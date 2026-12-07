@@ -4,6 +4,7 @@ import { useAssistantInfo, type Effort, type ModelId, type Usage } from '../api/
 import { errorText } from '../api/client.ts';
 import { explainResearch, type ResearchResult } from '../api/research.ts';
 import type { Strategy } from '../api/strategies.ts';
+import { CalcNote } from './CalcNote.tsx';
 import { ClaudeOptions } from './ClaudeOptions.tsx';
 import { usageText } from './claudeUsage.ts';
 import f from './ForecastPanel.module.css';
@@ -59,6 +60,7 @@ export function ResearchView({
   return (
     <section className={styles.answer} aria-label="Research results">
       <p>{datesIn(r.summary)}</p>
+      <CalcNote calc={r.calc} />
 
       <h4 className={styles.subheading}>By year</h4>
       <table className={f.table} aria-label="By year">

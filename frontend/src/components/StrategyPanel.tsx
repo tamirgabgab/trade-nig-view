@@ -15,8 +15,10 @@ import {
 } from '../api/strategies.ts';
 import { useAssistantInfo, type DraftRun } from '../api/assistant.ts';
 import { errorText } from '../api/client.ts';
+import { BACKTESTS_DEFAULTS } from '../store/calcSettings.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useProfileStore } from '../store/profileStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { unsaved, useStrategyStore, type CurrentStrategy } from '../store/strategyStore.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { LearnLink } from './LearnLink.tsx';
@@ -54,14 +56,19 @@ const ROWS: { kind: SignalKind; label: string; glyph: string; color: string }[] 
   { kind: 'conflict', label: 'Both entries', glyph: '■', color: 'var(--color-warning)' },
 ];
 
-/** A blank rules strategy: one long entry to start from. */
-const newRules = (profile: Strategy['profile']): RulesStrategy =>
-  toStrategy(
+/** A blank rules strategy: one long entry to start from, with Settings › Backtests' sizing
+ *  (DEF6; none at the default, all the equity, as before). */
+function newRules(profile: Strategy['profile']): RulesStrategy {
+  const blank = toStrategy(
     { profile, description: '' },
     { ...emptySide(), entry: [[newRow()]] },
     emptySide(),
     [],
   );
+  const { sizing } = useSettingsStore.getState().backtests;
+  const D = BACKTESTS_DEFAULTS.sizing;
+  return sizing.kind === D.kind && sizing.value === D.value ? blank : { ...blank, sizing };
+}
 
 function pythonStrategy(file: PythonFile, profile: Strategy['profile']): Strategy {
   return {

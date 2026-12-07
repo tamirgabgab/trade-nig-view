@@ -8,6 +8,7 @@ import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useSameTimeStore } from '../store/sameTimeStore.ts';
+import { TRADE_PLAN_DEFAULTS } from '../store/myDefaultsStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { EmptyState } from './EmptyState.tsx';
 import { AlertMyPlan } from './AlertMyPlan.tsx';
@@ -32,6 +33,7 @@ import { useDrawnPlan } from './useDrawnPlan.ts';
 import { tradePlanVerdict } from './verdicts.ts';
 import { useChartCurrency } from './useChartCurrency.ts';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
+import { MyDefaultButtons } from './MyDefaultButtons.tsx';
 
 /** The backend's bound on a drawing's account (a larger one could not be saved). */
 const MAX_ACCOUNT = 1e12;
@@ -102,8 +104,8 @@ export function TradePlanPanel() {
       </EmptyState>
     );
   }
-  const account = drawn.props.account ?? 10_000;
-  const riskPct = drawn.props.risk_pct ?? 1;
+  const account = drawn.props.account ?? TRADE_PLAN_DEFAULTS.account;
+  const riskPct = drawn.props.risk_pct ?? TRADE_PLAN_DEFAULTS.risk_pct;
   const perShare = Math.abs(entry.price - stop.price);
   const shares = perShare > 0 ? Math.floor((account * riskPct) / 100 / perShare) : 0;
   const setProp = (name: 'account' | 'risk_pct', value: number) => {
@@ -141,6 +143,7 @@ export function TradePlanPanel() {
             setProp('risk_pct', v);
           }}
         />
+        <MyDefaultButtons form="trade_plan" values={{ account, risk_pct: riskPct }} />
         <UnitVolatilitySelect value={volatility} onChange={setVolatility} />
         <label
           className={styles.check}

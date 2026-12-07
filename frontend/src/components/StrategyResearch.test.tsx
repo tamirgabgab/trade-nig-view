@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
+import { DEFAULT_CALC } from '../store/calcSettings.ts';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -54,6 +55,7 @@ const RESULT: ResearchResult = {
   first: '2015-01-02',
   last: '2024-12-31',
   history_limit: 250_000,
+  calc: DEFAULT_CALC,
   bars: 2500,
   strategy: metrics(0.3),
   buy_and_hold: metrics(0.8),

@@ -4,6 +4,7 @@ import { apiGet, apiPost, fieldsOf, isRecord, type Schemas } from './client.ts';
 import type { LabSource } from './lab.ts';
 import { keepsPrevious } from './replayPlaceholder.ts';
 import { setUnitVolatility, type UnitVolatility } from './unitVolatility.ts';
+import { CALCULATIONS_DEFAULTS } from '../store/calcSettings.ts';
 
 /**
  * Value at Risk and Expected Shortfall (P3 R2, ADR 0013): of the next bar, week and month, by
@@ -129,6 +130,8 @@ export interface RiskQuery {
   /** At this bar (its open, UTC epoch seconds): the replay cursor; null = the last bar. */
   origin: number | null;
   volatility: UnitVolatility;
+  /** Settings › Calculations' VaR levels (DEF6). */
+  levels: readonly number[];
 }
 
 /** The chart's VaR and ES; during a replay the last result stays while the next loads. */
@@ -151,6 +154,10 @@ export function useRisk(query: RiskQuery | null) {
       });
       if (query.origin !== null) params.set('origin', String(query.origin));
       setUnitVolatility(params, query.volatility);
+      // Sent only when not the default three, so the request reads as before DEF6.
+      if (query.levels.join() !== CALCULATIONS_DEFAULTS.var_levels.join()) {
+        for (const l of query.levels) params.append('level', String(l));
+      }
       return apiGet(`/risk?${params.toString()}`, parseRisk, { signal });
     },
   });

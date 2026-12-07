@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useDefaultLimits, type Limits } from '../api/accounts.ts';
 import { createAgent, fetchModel, type Agent } from '../api/agents.ts';
 import { DEFAULT_COSTS } from '../api/backtest.ts';
+import { formCosts } from '../store/calcSettings.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { errorText } from '../api/client.ts';
 import { useStrategyCatalog, type ProfileId } from '../api/strategies.ts';
 import { DateField } from '../components/DateField.tsx';
@@ -47,7 +49,9 @@ export function NewAgentPanel({
   const [target, setTarget] = useState(10);
   const [limited, setLimited] = useState(false);
   const [edited, setLimits] = useState<Limits | null>(null);
-  const [capital, setCapital] = useState(DEFAULT_COSTS.capital);
+  // The form opens with Settings › Backtests' costs (DEF6).
+  const [costs] = useState(() => formCosts(useSettingsStore.getState().backtests, false));
+  const [capital, setCapital] = useState(costs.capital);
   const [start, setStart] = useState('');
   const [mode, setMode] = useState<Mode>('replay');
   const [end, setEnd] = useState(today);
@@ -113,7 +117,7 @@ export function NewAgentPanel({
         weight: how === 'fixed' ? weight(m.name) : null,
       })),
       currency: 'USD',
-      settings: { ...DEFAULT_COSTS, capital },
+      settings: { ...DEFAULT_COSTS, ...costs, capital },
       start,
       mode,
       end: mode === 'replay' ? end : null,

@@ -1,18 +1,15 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
-import {
-  backtestKey,
-  CRYPTO_COST_PCT,
-  DEFAULT_COSTS,
-  retryFailed,
-  useBacktest,
-  type CostSettings,
-} from '../api/backtest.ts';
+import { backtestKey, retryFailed, useBacktest, type CostSettings } from '../api/backtest.ts';
 import { useSymbols } from '../api/market.ts';
 import { useTradingDays } from '../api/tradingDays.ts';
 import type { Strategy } from '../api/strategies.ts';
+import { withCalc } from '../api/calc.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { BACKTESTS_DEFAULTS, formCosts } from '../store/calcSettings.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { DateField } from './DateField.tsx';
 import f from './ForecastPanel.module.css';
@@ -26,7 +23,7 @@ import { heldBy } from './useHeldSubmit.ts';
 
 /** Each fill's costs (B3), the first two shown, the rest under "More costs". */
 const COSTS: {
-  key: Exclude<keyof CostSettings, 'capital' | 'spread' | 'auction_fills'>;
+  key: Exclude<keyof CostSettings, 'capital' | 'spread' | 'auction_fills' | 'calc'>;
   /** The accessible name; `text` the visible label, the unit inside the field (UX2). */
   label: string;
   text: string;
@@ -109,13 +106,16 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
   // (crypto pays more a fill than a stock), so a stock after a crypto symbol goes back to its own.
   const crypto = useSymbols().data?.find((s) => s.symbol === symbol)?.type === 'crypto';
   const currency = useChartCurrency();
+  const backtests = useSettingsStore((s) => s.backtests);
+  const setAll = useSettingsStore((s) => s.set);
+  const showToast = useUiStore((s) => s.showToast);
   useEffect(() => {
     const s = useStrategyStore.getState();
-    const cost = crypto ? CRYPTO_COST_PCT : DEFAULT_COSTS.cost_pct;
+    const cost = crypto ? backtests.crypto_cost_pct : backtests.cost_pct;
     if (!s.costTyped && s.settings.cost_pct !== cost) {
-      s.setSettings({ ...s.settings, cost_pct: cost });
+      useStrategyStore.setState({ settings: { ...s.settings, cost_pct: cost } });
     }
-  }, [crypto]);
+  }, [crypto, backtests]);
   // A result shown belongs to the strategy and the symbol on screen.
   const shown = query !== null && query.strategy === strategy && query.symbol === symbol;
   const data = shown ? result.data : undefined;
@@ -173,7 +173,7 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
               symbol,
               interval: onDecision ? interval : null,
               strategy,
-              settings,
+              settings: withCalc(settings),
               ...range,
             };
             retryFailed(client, backtestKey(next));
@@ -232,6 +232,42 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
           </label>
         </div>
       </details>
+      <div className={styles.actions}>
+        <Button
+          size="sm"
+          onClick={() => {
+            // One source (DEF6): the form's costs become Settings › Backtests'.
+            const { capital, cost_pct, per_unit, per_fill, slippage_bps, spread, auction_fills } =
+              settings;
+            setAll({
+              backtests: {
+                ...backtests,
+                capital,
+                [crypto ? 'crypto_cost_pct' : 'cost_pct']: cost_pct,
+                per_unit,
+                per_fill,
+                slippage_bps,
+                spread,
+                auction_fills,
+              },
+            });
+            showToast('Saved as my default; also in Settings › Backtests.');
+          }}
+        >
+          Save as my default
+        </Button>
+        <Button
+          size="sm"
+          onClick={() => {
+            const { sizing, profile } = backtests;
+            setAll({ backtests: { ...BACKTESTS_DEFAULTS, sizing, profile } });
+            useStrategyStore.getState().followSettings(formCosts(BACKTESTS_DEFAULTS, crypto));
+            showToast('Back to the app’s default.');
+          }}
+        >
+          Reset to app default
+        </Button>
+      </div>
       {shown && result.isFetching && (
         <p className={f.note} role="status">
           Running the backtest…

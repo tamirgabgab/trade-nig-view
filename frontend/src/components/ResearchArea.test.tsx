@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
+import { DEFAULT_CALC } from '../store/calcSettings.ts';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -53,7 +54,7 @@ const IDEA: IdeaOut = {
     goal: 'Fewer trades, smaller drawdowns',
     symbol: 'AAPL',
     interval: '1D',
-    settings: { ...DEFAULT_COSTS, decide_after: 5, reversal_window: null },
+    settings: { ...DEFAULT_COSTS, decide_after: 5, reversal_window: null, calc: DEFAULT_CALC },
     split: {
       first: '2015-01-02',
       in_sample_until: '2021-12-31',
@@ -61,6 +62,7 @@ const IDEA: IdeaOut = {
       last: '2024-12-31',
       in_sample_bars: 1762,
       out_of_sample_bars: 755,
+      holdout_pct: 30,
     },
     name: 'RSI 10',
     summary: 'קנייה כשה-RSI(10) מתחת ל-30',

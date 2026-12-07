@@ -209,7 +209,10 @@ decision interval of the profile (otherwise the profile's first one). The indica
 
 ### Costs
 
-The costs are settings of the run, kept across a reload and not saved with the strategy.
+The costs are settings of the run, kept across a reload and not saved with the strategy. The form opens with
+[Settings › Backtests](learn:guide-settings#backtests) and follows it until a cost or the capital is typed;
+**Save as my default** writes the form's values there (a coin's commission as **A coin’s commission**), and
+**Reset to app default** puts the app's back and follows Settings again.
 
 - **Commission % a fill:** a percent of each fill's traded value.
 - **Slippage, bps:** each fill moves against you by this fraction of the price.
@@ -312,7 +315,8 @@ forward to the last bar (with **Anchored**, the in-sample span always starts at 
 
 ### Luck and skill
 
-The same backtest redrawn 1,000 times two ways: its **trades** drawn again with replacement, and its **bars** in
+The same backtest redrawn 1,000 times (Settings › Calculations' **Luck check draws**, from its **Seed**; the
+results say which) two ways: its **trades** drawn again with replacement, and its **bars** in
 blocks of about a month. Each gives the 5 %, median and 95 % net annual return, total return and deepest drawdown,
 and the share of draws that lost money. Beside them, the **Probabilistic Sharpe** (the chance the true Sharpe is
 above 0, from this one run) and the Deflated Sharpe.
@@ -405,13 +409,14 @@ they did out of sample, after correcting for every try.
   ([The right end of the toolbar](learn:guide-chart#the-right-end-of-the-toolbar)).
 - **How the leaderboard ranks** (the "?" beside the heading): the method in short, with a link to why it is so
   strict. In full:
-- **How a row is made:** the last 30 % of the symbols' common history (from one date for all) is a **holdout**.
+- **How a row is made:** the last 30 % (Settings › Calculations' **Held out**) of the symbols' common history (from
+  one date for all) is a **holdout**.
   Before it, in each window, every point of the family trades each symbol's in-sample bars, and the point with the
   best median in-sample Sharpe trades every symbol's next span: one set of numbers for all symbols. The last
   window's point is the **final model**.
 - **The rank:** the median over the symbols of the out-of-sample Deflated Sharpe, deflated by every configuration
-  of every family of the profile ever tried on that symbol. A row with fewer than 30 out-of-sample trades in all
-  stays unranked, with a note. **Beat** counts the symbols where it beat buy-and-hold.
+  of every family of the profile ever tried on that symbol. A row with fewer than 30 (Settings › Calculations)
+  out-of-sample trades in all stays unranked, with a note. **Beat** counts the symbols where it beat buy-and-hold.
 - **Leaderboard rows:** click a row to open its detail under it (its symbols and its holdout), one row at a time;
   the top row is open at first, and a click on the open row closes it. The top row is run on the holdout, as is any
   row you save.
@@ -438,7 +443,8 @@ The **Ideas** section asks Claude for strategies toward a goal and tests each on
 
 - **Your goal**, **Model**, **Effort**, **Number of ideas** (3, 4 or 5) and **From "<strategy>"** (start from the tab's
   strategy); **Propose ideas** sends them.
-- The run's history is split once: the first 70 % of its bars are in sample, the rest out of sample. Claude sees
+- The run's history is split once: the first 70 % of its bars are in sample, the rest (Settings › Calculations'
+  **Held out**) out of sample. Claude sees
   the goal, the profile, the interval and the in-sample numbers of buy-and-hold and of the starting strategy: no
   symbol, no dates, nothing out of sample.
 - Each idea is run on both parts and kept as a card, **Idea: <name>**, with warnings (fewer than 5 trades out of
@@ -542,7 +548,8 @@ of those decisions taken by its own future. It is a ceiling no rule can reach, n
 
 Every number is net of costs, from the equity at each close. The Sharpe ratio is
 the mean bar return over its standard deviation, times the square root of the bars a year, with a risk-free rate
-of 0. The drawdown counts the capital as the first peak. The win rate is the share of trades with a positive net
+of 0. [Settings › Calculations](learn:guide-settings#calculations) can set the risk-free rate, the bars a year and
+the standard deviation; a run computed with values other than these says so under its results. The drawdown counts the capital as the first peak. The win rate is the share of trades with a positive net
 return; the profit factor is the gains over the losses; the exposure is the share of bars in a position.
 
 With the commission alone, a long round trip from price $p$ to $q$ returns $(1-c)\,q/p - c - 1$.

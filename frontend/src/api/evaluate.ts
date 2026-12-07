@@ -96,7 +96,9 @@ const LUCK = '/evaluate/luck';
 /** The cache keys of the three evaluations (for `retryFailed`). */
 export const sweepKey = (query: SweepQuery) => postedKey(SWEEP, query, true);
 export const walkKey = (query: WalkQuery) => postedKey(WALK, query, true);
-export const luckKey = (query: BacktestQuery) => postedKey(LUCK, query, true);
+/** A luck check: a backtest's query, with Settings' resamples and seed (DEF6, `resamples`). */
+export type LuckQuery = BacktestQuery & { draws?: number; seed?: number };
+export const luckKey = (query: LuckQuery) => postedKey(LUCK, query, true);
 
 /** Seconds: every point on the run's bars. */
 export const useSweep = (query: SweepQuery | null) =>
@@ -107,7 +109,7 @@ export const useWalkForward = (query: WalkQuery | null) =>
   usePosted<WalkResult>(WALK, 'windows', query, true, true);
 
 /** A second or two: 1,000 draws of each kind. */
-export const useLuck = (query: BacktestQuery | null) =>
+export const useLuck = (query: LuckQuery | null) =>
   usePosted<LuckResult>(LUCK, 'by_bar', query, false, true);
 
 /** The number of values from `min` by `step` to `max` (as the backend counts them). */

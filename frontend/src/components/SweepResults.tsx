@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 
 import { errorText } from '../api/client.ts';
 import { useSweep, type SweepCell, type SweepQuery } from '../api/evaluate.ts';
+import { CalcNote } from './CalcNote.tsx';
 import styles from './BacktestPanel.module.css';
 import { shade } from './equityCurve.ts';
 import { metricLabel, metricText, trialsText } from './evaluationText.ts';
@@ -44,6 +45,7 @@ export function SweepResults({ query }: { query: SweepQuery }) {
 
   return (
     <>
+      <CalcNote calc={r.calc} />
       <table className={`${f.table} ${styles.grid} ${styles.wide}`} aria-label="Sweep">
         <thead>
           <tr>

@@ -13,6 +13,7 @@ import {
 } from '../api/leaderboard.ts';
 import { useAccountModels, useAccounts } from '../api/accounts.ts';
 import { fetchStrategy, useProfiles } from '../api/strategies.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { useProfileStore } from '../store/profileStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
@@ -45,6 +46,8 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
   /** Rows opened: a strategy that arrives after a later one, or after the strategy changed some
    *  other way, is dropped. */
   const opens = useRef(0);
+  // A run takes Settings › Calculations' holdout and minimum trades (DEF6).
+  const { holdout_pct, min_trades } = useSettingsStore((s) => s.calculations);
   const data = board.data;
   if (board.isError) {
     return (
@@ -59,9 +62,10 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
   }
   const run = data.run;
   const config = draft ?? run?.config ?? data.defaults;
+  const asked = { ...config, holdout_pct, min_trades };
   // One leaderboard runs at a time: another profile's run holds this one's buttons too.
   const running = run?.status === 'running' || (data.running ?? null) !== null;
-  const resume = run !== null && run.status !== 'done' && !running && same(run.config, config);
+  const resume = run !== null && run.status !== 'done' && !running && same(run.config, asked);
   const refresh = () => client.invalidateQueries({ queryKey: ['leaderboard', profile] });
   const edit = (change: Partial<LeaderboardConfig>) => {
     setDraft({ ...config, ...change });
@@ -251,7 +255,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
           size="sm"
           disabled={running}
           onClick={(e) => {
-            if (!heldBy(e.currentTarget.closest('section'))) act(startLeaderboard(profile, config));
+            if (!heldBy(e.currentTarget.closest('section'))) act(startLeaderboard(profile, asked));
           }}
         >
           {resume ? 'Resume' : 'Run'}

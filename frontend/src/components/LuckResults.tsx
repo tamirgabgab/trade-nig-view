@@ -1,10 +1,10 @@
-import type { BacktestQuery } from '../api/backtest.ts';
+import type { LuckQuery } from '../api/evaluate.ts';
 import { errorText } from '../api/client.ts';
 import { useLuck, type Resampled } from '../api/evaluate.ts';
 import styles from './BacktestPanel.module.css';
 import { trialsText } from './evaluationText.ts';
 import f from './ForecastPanel.module.css';
-import { formatFraction } from './formatNumber.ts';
+import { format, formatFraction } from './formatNumber.ts';
 
 const ROWS: [keyof Pick<Resampled, 'cagr' | 'total_return' | 'max_drawdown'>, string][] = [
   ['cagr', 'Net annual return'],
@@ -45,10 +45,10 @@ function spread(label: string, r: Resampled | null | undefined, why: string) {
 
 /**
  * Luck against skill for the backtest (B4): its trades and its bar returns redrawn 1,000 times
- * each (a fixed seed), the chance its true Sharpe is above zero, and the Deflated Sharpe among
+ * each from seed 0 (Settings › Calculations, DEF6), the chance its true Sharpe is above zero, and the Deflated Sharpe among
  * every configuration of its rules tried on the symbol.
  */
-export function LuckResults({ query }: { query: BacktestQuery }) {
+export function LuckResults({ query }: { query: LuckQuery }) {
   const result = useLuck(query);
   const r = result.data;
   if (result.isFetching && r === undefined) {
@@ -71,7 +71,9 @@ export function LuckResults({ query }: { query: BacktestQuery }) {
       <p className={f.note}>
         Probabilistic Sharpe {formatFraction(r.probabilistic_sharpe)}: the chance its true Sharpe is
         above zero, from {r.bars} bars, their skew and fat tails.{' '}
-        {trialsText(r.trials, r.deflated_sharpe, r.symbol)}
+        {trialsText(r.trials, r.deflated_sharpe, r.symbol)} Redrawn{' '}
+        {format(r.by_bar?.draws ?? r.by_trade?.draws ?? null, 'count')} times from seed{' '}
+        {String(r.seed)}.
       </p>
       <div className={styles.columns}>
         {spread('The trades redrawn', r.by_trade, 'No trades to redraw.')}

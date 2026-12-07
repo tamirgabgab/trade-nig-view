@@ -8,8 +8,14 @@ export interface RiskView {
   level: number;
 }
 
-export const RISK_LEVELS = [0.9, 0.95, 0.99];
 export const DEFAULT_RISK_VIEW: RiskView = { side: 'long', horizon: 'bar', level: 0.99 };
+
+/** `level` if it is one of `levels`, else the nearest of them (a my default not chosen, DEF6). */
+export const nearestLevel = (levels: readonly number[], level: number): number =>
+  levels.reduce(
+    (best, l) => (Math.abs(l - level) < Math.abs(best - level) ? l : best),
+    levels[0] ?? level,
+  );
 
 export const riskHorizonLabel = (h: string) => HORIZON_LABELS[h] ?? (h === 'bar' ? 'Next bar' : h);
 

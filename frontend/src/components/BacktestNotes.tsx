@@ -1,5 +1,6 @@
 import type { BacktestQuery, BacktestResult } from '../api/backtest.ts';
 import { isIntraday, type Interval } from '../api/bars.ts';
+import { CalcNote } from './CalcNote.tsx';
 import f from './ForecastPanel.module.css';
 import { format, formatFraction } from './formatNumber.ts';
 import { barsText, costsText, sizingText, spreadText } from './strategyText.ts';
@@ -26,6 +27,7 @@ export function BacktestNotes({
   const d = data.decisions;
   return (
     <div className={f.section}>
+      <CalcNote calc={data.calc} />
       <p className={f.note}>
         Hindsight ceiling (reversals and conflicts decided with the future: not achievable): net
         annual return {pct(data.hindsight.cagr)}, net profit{' '}

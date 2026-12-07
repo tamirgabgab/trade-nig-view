@@ -2,13 +2,14 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { DEFAULT_COSTS, type BacktestQuery, type CostSettings } from '../api/backtest.ts';
-import type { SweepQuery, WalkQuery } from '../api/evaluate.ts';
+import type { LuckQuery, SweepQuery, WalkQuery } from '../api/evaluate.ts';
 import type { ScreenQuery, WatchlistQuery } from '../api/watchlistRuns.ts';
 import type { ProfileId, Strategy } from '../api/strategies.ts';
 import type { BacktestTrade } from '../api/backtest.ts';
 import { isRecord } from '../api/client.ts';
 import { PROFILE_IDS } from '../api/strategies.ts';
 import { fromStrategy, toStrategy } from '../components/ruleDraft.ts';
+import { START_PROFILE, storedStartProfile } from './calcSettings.ts';
 import { useUiStore } from './uiStore.ts';
 
 export type StrategySource = 'saved' | 'example' | 'python' | 'new' | 'claude';
@@ -100,6 +101,9 @@ interface StrategyState {
   settings: RunSettings;
   /** The commission was typed: it no longer follows the chart symbol's default (E5). */
   costTyped: boolean;
+  /** A cost was typed: the form no longer follows Settings › Backtests (DEF6). A draft kept from
+   *  before DEF6 counts as typed, so its costs stay as they were. */
+  settingsTyped: boolean;
   /** The last backtest run: the tab, the results panel and the chart share it. */
   run: Run | null;
   /** The results panel under the chart is open. */
@@ -113,7 +117,7 @@ interface StrategyState {
   /** The Evaluate section's last sweep, walk-forward and luck check (B4). */
   sweep: SweepQuery | null;
   walk: WalkQuery | null;
-  luck: BacktestQuery | null;
+  luck: LuckQuery | null;
   /** The Watchlist section's last run and screen (B5). */
   watchlistRun: WatchlistQuery | null;
   screen: ScreenQuery | null;
@@ -125,7 +129,10 @@ interface StrategyState {
   edit: (strategy: Strategy) => void;
   setShow: (show: boolean) => void;
   setRange: (range: Range) => void;
+  /** The form's costs as typed (they stop following Settings › Backtests). */
   setSettings: (settings: RunSettings) => void;
+  /** Reset: the form follows Settings › Backtests again, from these costs (`formCosts`). */
+  followSettings: (costs: Partial<RunSettings>) => void;
   /** Run this backtest and open the results panel. */
   showRun: (run: Run) => void;
   setResultsOpen: (open: boolean) => void;
@@ -159,6 +166,7 @@ const KEPT = [
   'show',
   'settings',
   'costTyped',
+  'settingsTyped',
   'run',
   'resultsOpen',
   'showTrades',
@@ -206,9 +214,14 @@ function settingsOf(v: unknown, current: RunSettings): RunSettings {
  *  strategy is the current one shares its object, as `showRun` left it (the tab compares them). */
 export function sanitizeStrategyState(persisted: unknown, current: StrategyState): StrategyState {
   const p = isRecord(persisted) ? persisted : {};
-  const profile = PROFILE_IDS.find((id) => id === p['profile']) ?? current.profile;
   const c = p['current'];
   const kept = isCurrent(c) ? c : null;
+  // Settings › Backtests' start-up profile (DEF6), unless a strategy is open (its draft wins).
+  const start = storedStartProfile();
+  const profile =
+    start !== 'last' && kept === null
+      ? start
+      : (PROFILE_IDS.find((id) => id === p['profile']) ?? current.profile);
   const r = p['run'];
   let run =
     isRecord(r) && isRecord(r['query']) && isStrategy(r['query']['strategy'])
@@ -230,6 +243,7 @@ export function sanitizeStrategyState(persisted: unknown, current: StrategyState
     show: bool(p['show'], current.show),
     settings: settingsOf(p['settings'], current.settings),
     costTyped: bool(p['costTyped'], current.costTyped),
+    settingsTyped: bool(p['settingsTyped'], isRecord(p['settings'])),
     run,
     resultsOpen: run !== null && bool(p['resultsOpen'], false),
     showTrades: bool(p['showTrades'], current.showTrades),
@@ -258,11 +272,12 @@ function restored(state: StrategyState | undefined): void {
 export const useStrategyStore = create<StrategyState>()(
   persist(
     (set) => ({
-      profile: 'position',
+      profile: START_PROFILE,
       current: null,
       show: false,
       settings: DEFAULT_COSTS,
       costTyped: false,
+      settingsTyped: false,
       run: null,
       resultsOpen: false,
       showTrades: true,
@@ -297,7 +312,14 @@ export const useStrategyStore = create<StrategyState>()(
         set((s) => (s.current === null ? s : { current: { ...s.current, range } }));
       },
       setSettings: (settings) => {
-        set({ settings });
+        set({ settings, settingsTyped: true });
+      },
+      followSettings: (costs) => {
+        set((s) => ({
+          settings: { ...s.settings, ...costs },
+          settingsTyped: false,
+          costTyped: false,
+        }));
       },
       showRun: (run) => {
         set((s) => ({

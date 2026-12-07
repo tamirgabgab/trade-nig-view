@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { isInterval, type Interval } from './bars.ts';
 import { apiDelete, apiGet, apiPost, apiPut, fieldsOf, isRecord, type Schemas } from './client.ts';
+import { START_PROFILE } from '../store/calcSettings.ts';
 
 /**
  * Trader profiles, strategies and their signals (P4 B0, ADR 0036). A strategy goes to the backend
@@ -81,7 +82,7 @@ export const strings = (v: unknown) => list(v).map(String);
 const numOrNull = (v: unknown): number | null => (typeof v === 'number' ? v : null);
 /** The trader profiles, in the one order every picker shows them (UX3): the shortest first. */
 export const PROFILE_IDS: readonly ProfileId[] = ['day', 'swing', 'position', 'long_term'];
-const profileId = (v: unknown): ProfileId => PROFILE_IDS.find((p) => p === v) ?? 'position';
+const profileId = (v: unknown): ProfileId => PROFILE_IDS.find((p) => p === v) ?? START_PROFILE;
 
 export function parseStrategy(v: unknown): Strategy {
   if (!isRecord(v) || (v['kind'] !== 'rules' && v['kind'] !== 'python')) {

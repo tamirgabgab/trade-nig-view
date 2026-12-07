@@ -16,6 +16,7 @@ import {
   type NumberOut,
 } from '../api/evaluate.ts';
 import type { Strategy } from '../api/strategies.ts';
+import { resamples, withCalc } from '../api/calc.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { LearnLink } from './LearnLink.tsx';
@@ -78,7 +79,7 @@ export function StrategyEvaluate({ strategy }: { strategy: Strategy }) {
     symbol,
     interval: onDecision ? interval : null,
     strategy,
-    settings,
+    settings: withCalc(settings),
     ...range,
   });
   const ready = { axes, metric, name: name.slice(0, 60) };
@@ -205,7 +206,7 @@ export function StrategyEvaluate({ strategy }: { strategy: Strategy }) {
         <Button
           size="sm"
           onClick={() => {
-            const luck = base();
+            const luck = { ...base(), ...resamples() };
             retryFailed(client, luckKey(luck));
             showLuck(luck);
           }}

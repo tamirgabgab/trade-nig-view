@@ -2,6 +2,7 @@ import type { StoreApi } from 'zustand';
 
 import { isBareKeyOutsideField } from '../components/keyTarget.ts';
 import type { DrawingState } from '../store/drawingStore.ts';
+import { TRADE_PLAN_DEFAULTS, useMyDefaults } from '../store/myDefaultsStore.ts';
 import { DEFAULT_FIB_LEVELS } from './fib.ts';
 import { snapAngle } from './geometry.ts';
 import { hitTest, type Hit, type Size } from './shapes.ts';
@@ -106,7 +107,7 @@ function defaultProps(type: DrawingType): Drawing['props'] {
     case 'stats_range':
       return { returns: 'log', basis: 'close' };
     case 'trade_plan':
-      return { account: 10_000, risk_pct: 1 };
+      return { ...(useMyDefaults.getState().trade_plan ?? TRADE_PLAN_DEFAULTS) };
     case 'icon':
       return { icon: 'arrow-up', icon_size: 28 };
     default:

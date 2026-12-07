@@ -5,6 +5,7 @@ import { sanitizeCheck, sanitizeSizing } from '../components/sizingView.ts';
 import { ApiError } from '../api/client.ts';
 import { fetchSettings, saveSettings, type AppSettings } from '../api/settings.ts';
 import { chartDefaultsDoc, chartDefaultsOf } from './chartDefaults.ts';
+import { sanitizeBacktests, sanitizeCalculations } from './calcSettings.ts';
 import { sanitizeMarketData, sanitizeStorage } from './dataSettings.ts';
 import { sanitizeMyDefaults, useMyDefaults, type MyDefaults } from './myDefaultsStore.ts';
 import { sanitizePersisted, useSettingsStore, type SettingsState } from './settingsStore.ts';
@@ -96,7 +97,14 @@ export function documentOf(s: Prefs, theme: Theme, mine: MyDefaults): AppSetting
     },
     market_data: s.marketData,
     storage: s.storage,
-    my_defaults: { risk: mine.risk, setup_history: mine.setup_history, exits: mine.exits },
+    calculations: s.calculations,
+    backtests: s.backtests,
+    my_defaults: {
+      risk: mine.risk,
+      setup_history: mine.setup_history,
+      exits: mine.exits,
+      trade_plan: mine.trade_plan,
+    },
   };
 }
 
@@ -170,6 +178,8 @@ export function setDocument(doc: AppSettings): void {
       storage: sanitizeStorage(doc.storage),
       news: sanitizeNewsKnobs(doc.day_trading.news),
       probabilities: sanitizeOddsKnobs(doc.day_trading.probabilities),
+      calculations: sanitizeCalculations(doc.calculations),
+      backtests: sanitizeBacktests(doc.backtests),
     }),
   );
   useThemeStore.setState(sanitizeTheme({ theme: a.theme }));

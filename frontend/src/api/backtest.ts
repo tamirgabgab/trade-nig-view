@@ -3,6 +3,7 @@ import { hashKey, useQuery, type QueryClient, type QueryKey } from '@tanstack/re
 import { apiPost, fieldsOf, isRecord, type Schemas } from './client.ts';
 import { list, type Strategy } from './strategies.ts';
 import { historyKey, useHistoryBars, withHistory } from './historyLimit.ts';
+import { BACKTESTS_DEFAULTS, DEFAULT_CALC, formCosts, type Calc } from '../store/calcSettings.ts';
 
 /** A strategy run on the chart's symbol (P4 B1, ADR 0037; the results panel of B2). */
 
@@ -24,6 +25,8 @@ export interface BacktestResult {
   buyAndHold: Metrics;
   hindsight: { netProfit: number; cagr: number | null };
   decisions: Schemas['DecisionsOut'];
+  /** How its metrics were computed (DEF6). */
+  calc: Calc;
   openAtEnd: boolean;
   sides: Sides;
   months: MonthRow[];
@@ -118,6 +121,7 @@ export function parseBacktest(body: unknown): BacktestResult {
         ? Object.fromEntries(Object.entries(scores).map(([k, v]) => [k, num(v)]))
         : {},
     },
+    calc: { ...DEFAULT_CALC, ...(isRecord(f('calc')) ? (f('calc') as Partial<Calc>) : {}) },
     openAtEnd: f('open_at_end') === true,
     source: typeof f('source') === 'string' ? (f('source') as string) : '',
     sides: sides as unknown as Sides,
@@ -156,22 +160,16 @@ export interface CostSettings {
    * spread (US stocks and ETFs, from 2016, once the backfill has the days).
    */
   auction_fills: boolean;
+  /** How the run's metrics are computed (DEF6, `withCalc`); none: today's way. */
+  calc?: Calc;
 }
 
+/** The app's own costs of a form (Settings › Backtests' defaults, DEF6). */
 export const DEFAULT_COSTS: CostSettings = {
-  capital: 100_000,
-  cost_pct: 0.05,
-  per_unit: 0,
-  per_fill: 0,
-  slippage_bps: 0,
+  ...formCosts(BACKTESTS_DEFAULTS, false),
   slippage_range_pct: 0,
   borrow_pct: 0,
-  spread: 'quoted',
-  auction_fills: false,
 };
-
-/** A crypto symbol's default commission a fill, % (the user's choice, E5, ADR 0070). */
-export const CRYPTO_COST_PCT = 0.25;
 
 export interface BacktestQuery {
   symbol: string;

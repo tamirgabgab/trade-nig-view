@@ -20,10 +20,10 @@ The background picture of **My image** stays in this browser only (it is large).
 - **Search settings:** type part of a setting's name; each match shows its name and section, and a click opens
   that section.
 - **The sections**, down the left: **General**, **Appearance**, **Chart**, **Numbers**, **Dates & time**, **Currency**, **Day trading**,
-  **Market data**, **My defaults**, **Storage** and **About** (↑ and ↓
+  **Market data**, **Calculations**, **Backtests**, **My defaults**, **Storage** and **About** (↑ and ↓
   move between them). The header's `?` opens the section of this chapter that is shown.
-- **Reset section** (General, Appearance, Chart, Numbers, Dates & time, Currency, Day trading, Market data and
-  Storage): that section's settings back to the app's defaults. **Undo** in the
+- **Reset section** (General, Appearance, Chart, Numbers, Dates & time, Currency, Day trading, Market data,
+  Calculations, Backtests and Storage): that section's settings back to the app's defaults. **Undo** in the
   message puts them back.
 - **Reset all:** every setting back to the app's defaults, with **Undo**. My defaults are kept: each has its own
   **Delete**.
@@ -322,6 +322,47 @@ field left empty takes `.env`'s value, shown beside it.
   saved before keeps the source it had (Reset the plan to follow this). A run records its source: the Market plan's
   net-value card says which. Paper accounts and Evaluation keep the Bank of Israel's official rate.
 
+## Calculations
+
+How a run's numbers are computed. A change applies to the runs asked after it: a run on screen keeps the values it
+was computed with, and a run computed with values other than the app's names them on its results ("The volatility,
+Sharpe and Sortino computed with …"). Each run records the values it used, so a saved research or leaderboard opens
+as it was.
+
+- **Metrics of a run:**
+  - **Annualisation:** **Measured from the bars (365.25 days)** at first (the bars a year measured over the
+    run's calendar span), **365 days**, or **252 trading days** (365 for a coin), times the bars a day.
+  - **Risk-free rate, a year (%)** (0 at first, 0 to 20): taken off each bar's return before the Sharpe and the
+    Sortino.
+  - **Standard deviation:** **Sample (n − 1)** at first, or **Population (n)**.
+
+  They move the volatility, the Sharpe and the Sortino of a backtest, research and the evaluations. The CAGR, the
+  trades, the trial count and the Deflated Sharpe (always on the app's convention) and the leaderboard's rows do
+  not move.
+- **VaR levels:** one to three of 80 %, 90 %, 95 %, 97.5 %, 99 % and 99.5 % (90 %, 95 % and 99 % at first): the
+  confidences the [Risk tab](learn:guide-indicators-and-analysis#risk) offers.
+- **Resampling and holdout:**
+  - **Luck check draws** (1,000 at first, 200 to 10,000) and **Seed** (0): the
+    [luck check](learn:guide-strategies#luck-and-skill)'s resamples; the same seed gives the same result.
+  - **Held out (%)** (30 at first, 10 to 50): the last part of the history that Ideas and a new leaderboard run
+    never fit on.
+  - **Trades a leaderboard row needs** (30, 10 to 200).
+
+## Backtests
+
+What the run forms open with: the Strategy tab, Practice and a new agent. A form follows these until one of its
+costs is typed; its **Save as my default** writes them here and **Reset to app default** puts the app's back.
+
+- **Capital and costs:** **Capital** (100,000.00 at first), **Commission % a fill** (0.05 %), **A coin’s
+  commission % a fill** (0.25 %, used on a coin), **Slippage, bps** (0), **Commission a unit** and **Commission a
+  fill** (0), **Measured spread** (**Quoted (bid-ask)**) and **Auction fills** (off). See
+  [Costs](learn:guide-strategies#costs).
+- **A new strategy:**
+  - **Sizing** (**A share of the equity (%)** at first) and **Sizing value** (100): what a new strategy's rules
+    open with; a saved strategy keeps its own.
+  - **Profile at start-up:** the profile the Strategy tab opens on, **Position** at first, or **The last one**
+    (the one used last). An open strategy draft keeps its own.
+
 ## My defaults
 
 A form's **Save as my default** keeps its current values as the ones it opens with; **Reset to app default**
@@ -334,6 +375,10 @@ them, checked against the same limits. This section lists what you saved, to rea
   **Opening range (minutes)**, **Commission %**, **Slippage (bps)** and **Spread**.
 - **Exit rules** ([the Plan tab](learn:guide-indicators-and-analysis#trade-plan)): **Stop rule**, **Stop distance %**
   and **K × ATR(14)**.
+- **Trade plan** ([the Plan tab](learn:guide-indicators-and-analysis#trade-plan)): **Account** and **Risk %**, what a
+  new plan opens with.
+
+The Strategy tab's costs are saved in [Backtests](#backtests).
 
 Later rounds add the other forms, the indicators and the drawing tools.
 

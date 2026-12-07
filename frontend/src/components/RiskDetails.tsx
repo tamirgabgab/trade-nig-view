@@ -46,6 +46,7 @@ export function RiskDetails({
           <RiskControls
             view={{ side, horizon, level }}
             horizons={riskHorizons(risk)}
+            levels={[...new Set(risk.estimates.map((e) => e.level))]}
             onChange={setOwn}
           />
         </div>

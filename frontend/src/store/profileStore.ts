@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { isRecord } from '../api/client.ts';
 import { PROFILE_IDS, type ProfileId } from '../api/strategies.ts';
+import { START_PROFILE, storedStartProfile } from './calcSettings.ts';
 
 interface ProfileState {
   profile: ProfileId;
@@ -17,7 +18,7 @@ interface ProfileState {
 export const useProfileStore = create<ProfileState>()(
   persist(
     (set) => ({
-      profile: 'position',
+      profile: START_PROFILE,
       setProfile: (profile) => {
         set({ profile });
       },
@@ -28,6 +29,9 @@ export const useProfileStore = create<ProfileState>()(
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({ profile: state.profile }),
       merge: (persisted, current) => {
+        // Settings › Backtests' start-up profile (DEF6); Last: the one looked at last.
+        const start = storedStartProfile();
+        if (start !== 'last') return { ...current, profile: start };
         const value = isRecord(persisted) ? persisted['profile'] : undefined;
         return { ...current, profile: PROFILE_IDS.find((p) => p === value) ?? current.profile };
       },

@@ -7,6 +7,7 @@ import { barSeconds } from '../chart/visibleRange.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useMyDefaults } from '../store/myDefaultsStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { Fold } from './Fold.tsx';
 import { formatBarTime } from './formatClock.ts';
 import styles from './ForecastPanel.module.css';
@@ -15,7 +16,7 @@ import { MyDefaultButtons } from './MyDefaultButtons.tsx';
 import { NumberField } from './NumberField.tsx';
 import { RiskControls } from './RiskControls.tsx';
 import { RiskDetails } from './RiskDetails.tsx';
-import { DEFAULT_RISK_VIEW, resolveRiskView, riskHorizons } from './riskView.ts';
+import { DEFAULT_RISK_VIEW, nearestLevel, resolveRiskView, riskHorizons } from './riskView.ts';
 import { Skeleton } from './Skeleton.tsx';
 import { UnitVolatilitySelect } from './UnitVolatilitySelect.tsx';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
@@ -43,6 +44,7 @@ export function RiskPanel() {
   const replaying = useReplayStore((s) => s.mode === 'on' && s.symbol === symbol);
   const cursor = useReplayStore((s) => s.cursor);
   const mine = useMyDefaults((s) => s.risk);
+  const levels = useSettingsStore((s) => s.calculations.var_levels);
   const [position, setPosition] = useState(mine?.position ?? DEFAULT_POSITION);
   const [volatility, setVolatility] = useState(DEFAULT_UNIT_VOLATILITY);
   const [picked, setView] = useState({ ...DEFAULT_RISK_VIEW, ...pickMine(mine) });
@@ -60,11 +62,13 @@ export function RiskPanel() {
     adjusted,
     origin: replaying && cursor !== null ? barSeconds(cursor) : null,
     volatility,
+    levels,
   };
   const result = useRisk(query);
   const risk = result.data;
   const currency = useChartCurrency();
-  const view = risk === undefined ? picked : resolveRiskView(risk, picked);
+  const chosen = { ...picked, level: nearestLevel(levels, picked.level) };
+  const view = risk === undefined ? chosen : resolveRiskView(risk, chosen);
   const verdict = risk === undefined ? null : riskVerdict(risk, view, position, currency);
 
   return (
@@ -83,6 +87,7 @@ export function RiskPanel() {
         <UnitVolatilitySelect value={volatility} onChange={setVolatility} />
         <RiskControls
           view={view}
+          levels={levels}
           horizons={risk === undefined ? [view.horizon] : riskHorizons(risk)}
           onChange={setView}
         />
