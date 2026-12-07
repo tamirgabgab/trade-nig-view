@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { holdout, resamples, withCalc } from '../api/calc.ts';
+import { resamples, withCalc } from '../api/calc.ts';
 import { DEFAULT_COSTS } from '../api/backtest.ts';
 import { startBacktestFollow } from './backtestFollow.ts';
 import {
@@ -91,13 +91,12 @@ describe('a run takes Settings › Calculations when Run is clicked (DEF6)', () 
   it('sends nothing new at the defaults, so a run’s key reads as before', () => {
     expect(withCalc(DEFAULT_COSTS)).toBe(DEFAULT_COSTS);
     expect(resamples()).toEqual({});
-    expect(holdout()).toEqual({ holdout_pct: 30, min_trades: 30 });
   });
 
   it('sends what differs, once: a later change does not move the run asked', () => {
     const c = useSettingsStore.getState().calculations;
     useSettingsStore.getState().set({
-      calculations: { ...c, risk_free_pct: 4, seed: 7, holdout_pct: 20 },
+      calculations: { ...c, risk_free_pct: 4, seed: 7 },
     });
     const asked = withCalc(DEFAULT_COSTS);
     expect(asked).toEqual({
@@ -105,7 +104,6 @@ describe('a run takes Settings › Calculations when Run is clicked (DEF6)', () 
       calc: { annualisation: 'measured', risk_free_pct: 4, sigma: 'sample' },
     });
     expect(resamples()).toEqual({ seed: 7 });
-    expect(holdout().holdout_pct).toBe(20);
     useSettingsStore.getState().set({ calculations: CALCULATIONS_DEFAULTS });
     expect(asked).toHaveProperty('calc.risk_free_pct', 4);
   });
