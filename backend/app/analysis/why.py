@@ -269,15 +269,16 @@ def stop_flip(sized: ps.Size, stop: float, side: int) -> StopFlip:
     """The crossover of the risk rows and the value rows (module docstring)."""
     risk_rows = [r for r in sized.rows if r.id in RISK_ROWS and r.money is not None]
     value_rows = [r for r in sized.rows if r.id not in RISK_ROWS and r.money is not None]
+    if (sized.price - stop) * side <= 0:
+        return StopFlip(None, None, None, None, None, "the stop is on the wrong side of the entry")
     if not risk_rows or not value_rows:
         return StopFlip(None, None, None, None, None, "no limit of the other kind is on")
     r = min(risk_rows, key=lambda x: x.money or 0.0)
     v = min(value_rows, key=lambda x: x.money or 0.0)
     m_risk, units_value = r.money or 0.0, (v.money or 0.0) / sized.price
-    risk = (sized.price - stop) * side
-    now: Literal["risk", "price"] | None = None
-    if risk > 0:
-        now = "risk" if m_risk / risk <= units_value else "price"
+    now: Literal["risk", "price"] = (
+        "risk" if m_risk / ((sized.price - stop) * side) <= units_value else "price"
+    )
     if units_value <= 0 or m_risk <= 0:
         return StopFlip(None, None, now, r.id, v.id, "a limit allows nothing: no stop changes it")
     star = m_risk / units_value
@@ -415,7 +416,17 @@ def rules(
             if verdict.correlated > verdict.loss or not entries
             else "no correlated entry adds to its loss (the max loss rule covers it)",
         ),
-        Rule("size", state(["size"], True), ticket.units, 0.0, ">", "number"),
+        Rule(
+            "size",
+            "block" if ticket.units <= 0 and "size" not in found else state(["size"], True),
+            ticket.units,
+            0.0,
+            ">",
+            "number",
+            "the size is 0: the check names the rule that blocks"
+            if ticket.units <= 0 and "size" not in found
+            else None,
+        ),
     ]
     if verdict.exit:
         out.insert(0, Rule("exit", "warn", None, None, "==", "none"))

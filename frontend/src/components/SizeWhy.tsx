@@ -13,8 +13,7 @@ export function SizeWhy({ e, decimals }: { e: SizeExplain; decimals: number }) {
   const price = (x: number | null) => format(x, 'price', { decimals });
   const money = (x: number | null) => format(x, 'money', { currency: '$' });
   const f = e.stop_flip;
-  const kind = (k: 'risk' | 'price' | null) =>
-    k === 'risk' ? 'a loss at the stop' : k === 'price' ? 'a value' : 'none';
+  const kind = (k: 'risk' | 'price' | null) => (k === 'risk' ? 'a loss at the stop' : 'a value');
   return (
     <>
       <section className={styles.section} aria-label="How it is sized">
@@ -61,7 +60,7 @@ export function SizeWhy({ e, decimals }: { e: SizeExplain; decimals: number }) {
         <p className={styles.note}>
           {f.stop === null
             ? `The stop that would change the binding kind of limit: none, ${f.why ?? ''}.`
-            : `Now a limit on ${kind(f.now)} binds; with the stop at ${price(f.stop)} (a risk of ${price(f.risk)} a unit) the other kind would. Sized as this screen would after the stop moves: no History Run, so no Kelly and a thin ladder.`}{' '}
+            : `Sized as this screen would after the stop moves (no History Run, so no Kelly and a thin ladder), a limit on ${kind(f.now)} binds now; with the stop at ${price(f.stop)} (a risk of ${price(f.risk)} a unit) the other kind would.`}{' '}
           {e.stop_reward_risk === null
             ? 'No stop gives the minimum reward to risk: the target is not past the entry.'
             : `Reward to risk falls to your minimum with the stop at ${price(e.stop_reward_risk)}: farther, the check blocks.`}

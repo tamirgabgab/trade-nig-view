@@ -42,6 +42,8 @@ it('says where one input flips, a range on a flat step, a toggle or why none', (
   expect(inputText(solved, p)).toBe('at −0.88');
   expect(inputText({ ...solved, bands: [{ lo: 0.1, hi: 0.4 }] }, p)).toBe('from 0.10 to 0.40');
   expect(inputText(none, p)).toBe('no value in its range reaches the threshold');
+  expect(inputText({ ...solved, bands: [{ lo: 0.5, hi: null }] }, p)).toBe('from 0.50 up');
+  expect(inputText({ ...solved, bands: [{ lo: null, hi: -1 }] }, p)).toBe('up to −1.00');
   const toggle = { ...solved, shown: 'flag' as const, status: 'toggle' as const, toggled: 0.41 };
   expect(inputText(toggle, p)).toBe('toggled, p would be 41.00%');
 });
@@ -49,8 +51,8 @@ it('says where one input flips, a range on a flat step, a toggle or why none', (
 it('states the log-odds that meets the break-even, and the map', () => {
   const e = explain();
   expect(starText(e)).toBe('at −0.71');
-  expect(starText({ ...e, crossing: 'range', log_odds_star: { lo: -0.5, hi: Infinity } })).toMatch(
-    /^from −0.50 to the top/,
+  expect(starText({ ...e, crossing: 'range', log_odds_star: { lo: -0.5, hi: null } })).toMatch(
+    /^from −0.50 up \(a flat step/,
   );
   expect(starText({ ...e, crossing: 'never', log_odds_star: null })).toMatch(/^no log-odds/);
   expect(mapText(e.calibration)).toBe(

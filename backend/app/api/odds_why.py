@@ -93,10 +93,15 @@ class MapOut(BaseModel):
 
 
 class Band(BaseModel):
-    """Where the decision flips: at ``lo`` (equal to ``hi``), or anywhere on a flat step."""
+    """Where the decision flips: at ``lo`` (equal to ``hi``), or anywhere on a flat step; null:
+    no end that side (JSON has no infinity)."""
 
-    lo: float
-    hi: float
+    lo: float | None
+    hi: float | None
+
+    @classmethod
+    def of(cls, lo: float, hi: float) -> Band:
+        return cls(lo=lo if math.isfinite(lo) else None, hi=hi if math.isfinite(hi) else None)
 
 
 class InputOut(BaseModel):
@@ -270,7 +275,7 @@ def inputs(
                 base.model_copy(
                     update={
                         "status": "solved" if bands else "none",
-                        "bands": [Band(lo=shown(col, a), hi=shown(col, b)) for a, b in bands],
+                        "bands": [Band.of(shown(col, a), shown(col, b)) for a, b in bands],
                         "why": None if bands else "no value in its range reaches the threshold",
                     }
                 )
@@ -330,17 +335,20 @@ def origin_row(
     row: FloatArray,
     enters: Callable[[BarFrame, BarFrame], bool] | None,
     setup: SetupSpec | None,
+    kept: frozenset[SourceId] = PRICED,
 ) -> FloatArray:
     """The raw columns of ``past``'s last bar (a hypothetical one), the rest as ``row`` (the
-    meta-label and the session clock do not read prices); bars before it as ``d.past``."""
+    meta-label and the session clock do not read prices, a source not ``kept`` is not read by
+    the model); bars before it as ``d.past``."""
     out = row.copy()
     tail = past.take(slice(tail_start(past, h), len(past)))
-    if h <= FORECAST_MAX_H:
+    if "forecast" in kept and h <= FORECAST_MAX_H:
         f1 = CATALOG["forecast"].run(tail, {"horizon": h})
         out[0] = cb.logit(f1["p_up"][-1:] / 100)[0]
-    out[2] = CATALOG["variance_ratio"].run(tail)["z"][-1]
-    out[3] = CATALOG["hv_percentile"].run(tail)["rank"][-1] / 100
-    if d.fired is None:
+    if "regime" in kept:
+        out[2] = CATALOG["variance_ratio"].run(tail)["z"][-1]
+        out[3] = CATALOG["hv_percentile"].run(tail)["rank"][-1] / 100
+    if d.fired is None or "setup" not in kept:
         return out
     fired = d.fired.copy()
     if setup is not None and setup.kind == "orb":
@@ -375,7 +383,7 @@ def searches(
     enters: Callable[[BarFrame, BarFrame], bool] | None,
     setup: SetupSpec | None,
     tick: float,
-    reads_price: bool,
+    kept: frozenset[SourceId],
 ) -> list[SearchOut]:
     """The nearest close and the nearest wicks' multiple that flip the decision, each alone; with
     no kept input that reads the price, p does not move and nothing is searched."""
@@ -389,7 +397,7 @@ def searches(
         notes.append("the strategy reruns on the moved bar; its context bars are not moved")
 
     def decide(past: BarFrame) -> bool:
-        return wy.reaches(p_of(origin_row(d, past, h, row, enters, setup)), threshold)
+        return wy.reaches(p_of(origin_row(d, past, h, row, enters, setup, kept)), threshold)
 
     close = float(d.past.close[-1])
     width = cfg.close_sigmas * d.sigma0 * math.sqrt(h)
@@ -408,11 +416,11 @@ def searches(
         ("range", 1.0, 0.0, cfg.range_max, cfg.range_tolerance, by_wicks),
     ]
     out: list[SearchOut] = []
-    if not reads_price:
+    if not kept:
         notes = ["no input the model keeps reads the price: neither changes p"]
     for what, value, lo, hi, tol, move in plans:
         below = above = None
-        if reads_price:
+        if kept:
             below = wy.scan(move, value, lo, reaches_now, cfg.steps, tol)
             above = wy.scan(move, value, hi, reaches_now, cfg.steps, tol)
         out.append(
@@ -456,7 +464,7 @@ def explain(
         return float(cal(stack.predict(r[None, :]))[0])
 
     now = wy.reaches(current.p, threshold)
-    reads_price = any(source(x.source) in PRICED for x in t.terms)
+    kept = PRICED.intersection(source(x.source) for x in t.terms)  # the inputs that read prices
     tick = 10.0**-d.info.decimals
     return OddsExplain(
         intercept=t.intercept,
@@ -483,7 +491,7 @@ def explain(
         threshold=threshold,
         reaches=now,
         crossing=c.kind,
-        log_odds_star=None if star is None else Band(lo=star[0], hi=star[1]),
+        log_odds_star=None if star is None else Band.of(*star),
         inputs=inputs(t, star, cal, threshold),
-        searches=searches(d, h, row, p_of, threshold, now, cfg, enters, setup, tick, reads_price),
+        searches=searches(d, h, row, p_of, threshold, now, cfg, enters, setup, tick, kept),
     )

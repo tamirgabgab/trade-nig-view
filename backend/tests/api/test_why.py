@@ -168,6 +168,7 @@ def test_a_linear_input_is_solved_exactly_and_flips_there() -> None:
     assert [o.status for o in out] == ["solved", "solved"]
     for col, o in enumerate(out):
         (band,) = o.bands
+        assert band.lo is not None
         assert band.lo == band.hi
         assert log_odds_at(t, 2, {col: band.lo}) == pytest.approx(0.0, abs=1e-12)
         step = 1e-6
@@ -182,6 +183,7 @@ def test_a_logit_column_is_solved_as_a_probability() -> None:
     (o,) = ow.inputs(t, star_of(PLATT, 0.6), PLATT, 0.6)
     assert o.value == pytest.approx(0.55)
     (band,) = o.bands
+    assert band.lo is not None
     assert 0 < band.lo < 1
     at = math.log(band.lo / (1 - band.lo))
     assert log_odds_at(t, 0, {0: at}) == pytest.approx(math.log(0.6 / 0.4), rel=1e-9)
@@ -195,7 +197,7 @@ def test_the_session_is_solved_through_its_square() -> None:
     assert o.bands
     for band in o.bands:
         for g in {band.lo, band.hi}:
-            if 0 < g < 1:  # an end of the range is not a root
+            if g is not None and 0 < g < 1:  # an end of the range is not a root
                 at = log_odds_at(t, 4, {0: g, 1: (g - 0.5) ** 2})
                 assert at == pytest.approx(0.0, abs=1e-9)
 
@@ -272,7 +274,7 @@ def test_the_search_flips_on_the_moved_bar(
     now = wy.reaches(p_of(row), threshold)
     tick = 10.0**-d.info.decimals
     close_search, wicks = ow.searches(
-        d, h, row, p_of, threshold, now, cfg, enters, setup, tick, True
+        d, h, row, p_of, threshold, now, cfg, enters, setup, tick, frozenset({"regime"})
     )
     flip = close_search.below
     assert flip is not None
@@ -292,7 +294,7 @@ def test_no_input_reads_the_price_so_nothing_is_searched(
     run(e2e_client)
     d, h, row, _, _, _, enters, setup = seen["args"]
     out = ow.searches(d, h, row, lambda _: 0.4, 0.5, False, WhySettings(), enters, setup, 0.01,
-                      False)  # fmt: skip
+                      frozenset())  # fmt: skip
     assert [s.what for s in out] == ["close", "range"]
     for s in out:
         assert s.below is None  # "none": no number made up
@@ -309,3 +311,21 @@ def test_the_map_step_is_the_segment_or_the_end_knot() -> None:
     for p_raw, knot in ((0.1, 0.2), (0.9, 0.8)):
         end = ow.map_step(cal, p_raw)  # flat beyond the ends
         assert end.s0 == end.s1 == knot
+
+
+def test_the_columns_follow_the_odds_layout() -> None:
+    """``odds_why``'s labels and raw columns are ``odds.SOURCES``'s, in its order and widths."""
+    want = [sid for sid, _, width in odds_api.SOURCES for _ in range(width)]
+    assert [c[0] for c in ow.COLUMNS] == want
+    assert list(ow.FIRST) == [int(c[0]) for c in odds_api.COLUMNS]
+
+
+def test_an_open_end_is_null_not_infinity() -> None:
+    cal = cb.Calibrator(
+        "isotonic", cb.Isotonic(np.array([0.2, 0.5, 0.8]), np.array([0.1, 0.6, 0.6]))
+    )
+    lo, hi = star_of(cal, 0.6)  # a flat step to the last knot: no top
+    assert ow.Band.of(lo, hi).model_dump() == {"lo": pytest.approx(math.log(0.5 / 0.5)), "hi": None}
+    t = made(0.0, [(2, 0, 0.0, 1.0, 0.0, 1.0)])  # the z column is unbounded
+    (o,) = ow.inputs(t, (lo, hi), cal, 0.6)
+    assert o.bands[-1].hi is None

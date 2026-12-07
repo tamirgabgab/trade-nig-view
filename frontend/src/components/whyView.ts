@@ -84,17 +84,19 @@ export function shownValue(x: number | null, kind: Shown | Kind, decimals = 2): 
   return format(x, kind, { decimals, currency: '$' });
 }
 
+/** A point, or a range whose open end (null) has no bound that side. */
+function bandText(b: Schemas['Band'], show: (x: number) => string): string {
+  if (b.lo !== null && b.lo === b.hi) return `at ${show(b.lo)}`;
+  if (b.lo === null && b.hi === null) return 'at any value';
+  if (b.lo === null) return `up to ${show(b.hi ?? Number.NaN)}`;
+  return b.hi === null ? `from ${show(b.lo)} up` : `from ${show(b.lo)} to ${show(b.hi)}`;
+}
+
 /** One input's flip: where p meets the break-even, the rest held. */
 export function inputText(i: Schemas['InputOut'], p: (x: number) => string): string {
   switch (i.status) {
     case 'solved':
-      return i.bands
-        .map((b) =>
-          b.lo === b.hi
-            ? `at ${shownValue(b.lo, i.shown)}`
-            : `from ${shownValue(b.lo, i.shown)} to ${shownValue(b.hi, i.shown)}`,
-        )
-        .join('; ');
+      return i.bands.map((b) => bandText(b, (x) => shownValue(x, i.shown))).join('; ');
     case 'toggle':
       return `toggled, p would be ${p(i.toggled ?? Number.NaN)}`;
     default:
@@ -109,10 +111,8 @@ export function starText(e: OddsExplain): string {
   if (e.crossing === 'never') return 'no log-odds reaches it: the map stays under it';
   const s = e.log_odds_star;
   if (s === null) return '—';
-  if (e.crossing === 'range') {
-    return `from ${r(s.lo)} to ${s.hi === Infinity ? 'the top' : r(s.hi)} (a flat step of the map at the threshold)`;
-  }
-  return `at ${r(s.lo)}`;
+  const text = bandText(s, r);
+  return e.crossing === 'range' ? `${text} (a flat step of the map at the threshold)` : text;
 }
 
 /** The calibration step, as its formula with its numbers. */

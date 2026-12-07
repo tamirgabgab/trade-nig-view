@@ -345,6 +345,8 @@ def strategy_entry(
             )
             for k in ("open", "high", "low", "close")
         }  # fmt: skip
+        ratio = moved.close[-1] / actual.close[-1]  # the adjusted close moves with the close
+        columns["adj_close"] = np.concatenate((frame.adj_close[:-1], [frame.adj_close[-1] * ratio]))
         out = base.prefix(n)  # its own, empty cache of the decision bars' outputs
         out.frame = replace(frame, **columns)
         return bool(getattr(signals_of(strategy, out, files), entries_of)[-1])

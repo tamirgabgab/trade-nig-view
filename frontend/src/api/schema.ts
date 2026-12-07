@@ -4569,13 +4569,14 @@ export interface components {
         };
         /**
          * Band
-         * @description Where the decision flips: at ``lo`` (equal to ``hi``), or anywhere on a flat step.
+         * @description Where the decision flips: at ``lo`` (equal to ``hi``), or anywhere on a flat step; null:
+         *     no end that side (JSON has no infinity).
          */
         Band: {
             /** Lo */
-            lo: number;
+            lo: number | null;
             /** Hi */
-            hi: number;
+            hi: number | null;
         };
         /** BandOut */
         BandOut: {

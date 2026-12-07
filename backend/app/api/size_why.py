@@ -139,6 +139,7 @@ def explain(
     """The card (module docstring); ``screen`` is the size after the stop moves (no edge)."""
     side, stop = ticket.side, ticket.stop
     risk = abs(sized.price - stop)
+    signed = (sized.price - stop) * side  # as DT4 sizes: no risk row on the wrong side
     max_loss = ps.stricter(s.max_loss_pct, s.max_loss_usd, account)
     correlated = ps.correlated_loss(side, open_, rho)
     limits = [
@@ -148,7 +149,7 @@ def explain(
             money=r.money,
             per="risk" if r.id in wy.RISK_ROWS else "price",
             units_raw=None
-            if r.money is None or (r.id in wy.RISK_ROWS and not risk > 0)
+            if r.money is None or (r.id in wy.RISK_ROWS and not signed > 0)
             else r.money / (risk if r.id in wy.RISK_ROWS else sized.price),
             units=r.units,
         )

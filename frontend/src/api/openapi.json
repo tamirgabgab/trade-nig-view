@@ -12087,11 +12087,25 @@
       "Band": {
         "properties": {
           "lo": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Lo"
           },
           "hi": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Hi"
           }
         },
@@ -12101,7 +12115,7 @@
           "hi"
         ],
         "title": "Band",
-        "description": "Where the decision flips: at ``lo`` (equal to ``hi``), or anywhere on a flat step."
+        "description": "Where the decision flips: at ``lo`` (equal to ``hi``), or anywhere on a flat step; null:\nno end that side (JSON has no infinity)."
       },
       "BandOut": {
         "properties": {
