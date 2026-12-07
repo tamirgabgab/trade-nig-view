@@ -29,6 +29,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 
 from app.analysis import decisions as dc
+from app.analysis import position_size as ps
 from app.analysis import session_clock as sc
 from app.analysis import setup_history as sh
 from app.api.agents import Desk, clock, get_desk
@@ -105,7 +106,7 @@ class DecisionSize(BaseModel):
     binding: str | None
     kelly: float | None
     reward_risk: float | None
-    level: str
+    level: ps.Level
     cap: float
     fresh_price: float | None
     fresh_age_s: float | None

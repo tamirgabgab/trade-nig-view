@@ -175,6 +175,18 @@ test('indicators and analysis', async ({ page }) => {
   await odds.getByRole('table', { name: 'Odds ranges' }).waitFor({ timeout: 120_000 });
   await page.waitForTimeout(500);
   await page.screenshot(shot('odds'));
+  await page.getByRole('tab', { name: 'Size & check' }).click();
+  const size = page.getByRole('tabpanel', { name: 'Size & check' });
+  await size.getByLabel(/Your P\(target before stop\)/).fill('60');
+  await size.getByRole('button', { name: 'Record as skipped' }).click();
+  await size.getByRole('status').filter({ hasText: 'Recorded as skipped' }).waitFor();
+  await page.getByRole('tab', { name: 'Journal' }).click();
+  await page
+    .getByRole('tabpanel', { name: 'Journal' })
+    .getByRole('table', { name: 'Brier scores' })
+    .waitFor({ timeout: 30_000 });
+  await page.waitForTimeout(500);
+  await page.screenshot(shot('journal'));
   await page.getByRole('tab', { name: 'Plan' }).click();
   await undo(page);
 

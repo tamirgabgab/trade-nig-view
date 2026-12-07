@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { usePortfolioModels } from '../api/accounts.ts';
 import { isIntraday } from '../api/bars.ts';
 import { runOdds, type OddsRequest } from '../api/odds.ts';
+import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
@@ -39,6 +40,7 @@ export function OddsPanel() {
   const models = usePortfolioModels();
   const { drawn, entry, target, stop, h, cursor } = useDrawnPlan();
   const [model, setModel] = useState('');
+  const lastBar = useChartDataStore((s) => s.data?.bars.at(-1)?.time);
   const run = useMutation({ mutationFn: runOdds });
 
   if (entry === undefined || target === undefined || stop === undefined) {
@@ -101,7 +103,30 @@ export function OddsPanel() {
           variant="primary"
           disabled={run.isPending}
           onClick={() => {
-            if (drawn !== undefined) run.mutate(request);
+            if (drawn === undefined) return;
+            const bar = lastBar;
+            run.mutate(request, {
+              // The journal (DT13) freezes this Run with a decision on the same drawing and bar.
+              onSuccess: (o) => {
+                useSetupRun.getState().setOdds(drawn.id, {
+                  symbol,
+                  interval,
+                  entry: request.entry,
+                  stop: request.stop,
+                  target: request.target,
+                  h,
+                  bar,
+                  odds: {
+                    p: o.p,
+                    why: o.why,
+                    origin_time: o.origin_time,
+                    beats_constant: o.beats_constant,
+                    brier: o.brier,
+                    brier_constant: o.brier_constant,
+                  },
+                });
+              },
+            });
           }}
         >
           Run

@@ -424,7 +424,7 @@ What it does not tell you:
 
 ![The Trade plan's History tab after a Run](img/setup-history.png)
 
-The Trade plan tab has four tabs, **Plan** (above), **History**, **Size & check** and **Odds** (below). History asks whether a setup that fired in the
+The Trade plan tab has five tabs, **Plan** (above), **History**, **Size & check**, **Odds** and **Journal** (below). History asks whether a setup that fired in the
 past paid when traded to this drawing's target, stop and holding time, after costs, and whether it paid more than
 any bar at random. Nothing runs until **Run**.
 
@@ -496,6 +496,11 @@ entry. Paper only: ChartLab sends no order anywhere.
     the room left (negative: past it);
   - **Evidence:** thin, moderate or strong, with each criterion (firings, interval width, recent hit, PBO) against
     the two levels; thin evidence risks a quarter of the max loss.
+- **Record decision:** **Your P(target before stop), %** (a whole percent, 1 to 99, required), **Units taken**
+  (empty: the size above) and a **Note**, then **Record as entered** or **Record as skipped**. The server freezes
+  the size, the check, the regime, the session and the Odds tab's last Run (only on the same drawing and last bar;
+  else none, and why) with it; the line under the fields says which. Not during a Bar Replay. It goes to the
+  **Journal** tab, never to today's entries.
 - **Today's entries:** what you added, each with **Remove**.
 - **Check a list:** **Add the drawing** (then change each row's **Symbol**, **Entry**, **Stop**, **Target** and
   **Weight**, or **Remove** it), a **Budget**, and **Check the list**: the budget is split by weight (the buffer off
@@ -545,6 +550,29 @@ recommendation.
 - **How to use it:** read the probability against the break-even, and only when the model beats the constant; a
   range is right on average over many trades, not on each one.
 - More in [Odds](learn:odds) and [Why: the terms and what would change the decision](learn:odds-why).
+
+### Journal
+
+![The Trade plan's Journal tab: your calibration beside DT11's](img/journal.png)
+
+The fifth tab of the Trade plan, **Journal**, keeps the decisions recorded in **Size & check**, of every symbol,
+and scores how sure you were against how often you were right. Paper only.
+
+- **How sure against how often right:** two reliability diagrams, yours on every decision closed at the target or
+  the stop, and DT11's on the decisions that hold its probability; the **Brier scores** of you, of you on DT11's
+  decisions, of DT11 and of the constant (the share hit among the decisions known before each one); and each
+  **forecast bin** with its count and the share that hit with its interval. Under the minimums of Settings › Day
+  trading › Journal: **Not enough yet**, with no number.
+- **Your rules:** the entered decisions that broke a rule (against a BLOCK, or more units than the size), the ones
+  that kept them, and the skipped ones: target, stop, neither, not filled and open, the share of the target with its
+  interval, and the mean R.
+- **Decisions:** newest first, **Only** the chart's symbol when ticked; each with its time, its side, **Entered** or
+  **Skipped**, your probability and DT11's, the outcome (**Open** until known, then **Target**, **Stop**,
+  **Neither** or **Not filled**, with its R) and what was frozen with it. **Add a note** adds a line; **Void it**
+  (with its reason) keeps it in the list and takes it out of the scores. Nothing recorded changes.
+- The outcome is DT1's rule on the bars after the decision: an entry now at the next bar's open, a resting order
+  when a bar reaches it; joined once.
+- More in [The decision journal](learn:decision-journal).
 
 ### Equity compare
 

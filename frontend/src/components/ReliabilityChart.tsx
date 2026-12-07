@@ -9,16 +9,18 @@ const PAD = 22;
  * The reliability diagram: per 10% bin the mean forecast P(target) (x) against the share that
  * hit the target (y), dot area by count; a calibrated forecast lies on the diagonal.
  */
-export function ReliabilityChart({ calibration }: { calibration: PlanCalibration }) {
+export function ReliabilityChart({
+  calibration,
+  label = 'Reliability: forecast P(target) against the observed share',
+}: {
+  calibration: PlanCalibration;
+  label?: string;
+}) {
   const scale = (v: number) => PAD + v * (S - 2 * PAD);
   const max = Math.max(1, ...calibration.count);
   return (
     <figure className={styles.figure}>
-      <svg
-        viewBox={`0 0 ${String(S)} ${String(S)}`}
-        role="img"
-        aria-label="Reliability: forecast P(target) against the observed share"
-      >
+      <svg viewBox={`0 0 ${String(S)} ${String(S)}`} role="img" aria-label={label}>
         <line
           className={styles.grid}
           x1={scale(0)}

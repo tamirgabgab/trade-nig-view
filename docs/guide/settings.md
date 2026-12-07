@@ -303,6 +303,12 @@ in $ takes the stricter, and 0 turns a limit off:
 - **Grid points each side before the bisection** (40): finer finds a narrower flip and takes longer; with no flip
   on the grid the tab says none, with no number.
 
+**Journal** (the Trade plan's [Journal tab](learn:decision-journal)):
+
+- **Reliability bins** (10): how many equal bins your probabilities are split into.
+- **Decisions a bin needs** (5) and **Decisions a Brier score needs** (20): under these, **Not enough yet** and no
+  number. They change only how the journal is scored, never a recorded decision.
+
 ## Market data
 
 Where the bars come from and how fresh they are kept. Every field applies at once, except the providers and

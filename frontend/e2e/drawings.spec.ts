@@ -260,6 +260,65 @@ test('DT11, DT12: the Odds tab shows a model that does not beat the constant, it
   );
 });
 
+test('DT13: a decision recorded in Size & check, with the Odds Run, in the Journal', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const box = await page.getByTestId('chart-canvas').boundingBox();
+  if (box === null) throw new Error('no chart');
+  await pickMeasureTool(page, 'Trade plan');
+  await page.mouse.click(box.x + 300, box.y + 300);
+  await page.mouse.move(box.x + 420, box.y + 220, { steps: 4 });
+  await page.mouse.click(box.x + 420, box.y + 220);
+  await page.mouse.move(box.x + 420, box.y + 350, { steps: 4 });
+  await page.mouse.click(box.x + 420, box.y + 350);
+  await expect
+    .poll(async () => (await saved(page)).drawings.map((d) => d.type))
+    .toEqual(['trade_plan']);
+  await page.getByRole('tab', { name: 'Odds' }).click();
+  const odds = page.getByRole('tabpanel', { name: 'Odds' });
+  await odds.getByRole('button', { name: 'Run' }).click();
+  await odds.getByRole('table', { name: 'Odds ranges' }).waitFor({ timeout: 120_000 });
+  await page.getByRole('tab', { name: 'Size & check' }).click();
+  const size = page.getByRole('tabpanel', { name: 'Size & check' });
+  const record = size.getByRole('region', { name: 'Record decision' });
+  // The Odds Run of this drawing and bar is frozen with it.
+  await expect(record).toContainText(/DT11’s probability: \d+\.\d{2}%, frozen/, {
+    timeout: 30_000,
+  });
+  await expect(record.getByRole('button', { name: 'Record as entered' })).toBeDisabled();
+  await record.getByLabel(/Your P\(target before stop\)/).fill('65');
+  await record.getByLabel('Note').fill('e2e decision');
+  await record.getByRole('button', { name: 'Record as entered' }).click();
+  await expect(record.getByRole('status')).toContainText('Recorded as entered');
+
+  await page.getByRole('tab', { name: 'Journal' }).click();
+  const journal = page.getByRole('tabpanel', { name: 'Journal' });
+  const item = journal
+    .getByRole('list', { name: 'Recorded decisions' })
+    .getByRole('listitem')
+    .filter({ hasText: 'e2e decision' });
+  await expect(item).toContainText(/Entered at your 65\.00%, DT11 \d+\.\d{2}%/);
+  await expect(item).toContainText('Open'); // the e2e bars end before now
+  // Under the minimums: no number.
+  const briers = journal.getByRole('table', { name: 'Brier scores' });
+  await expect(briers.getByRole('row', { name: /^You, every closed decision/ })).toContainText(
+    'Not enough yet',
+  );
+  await expect(journal.getByRole('img', { name: /Your reliability/ })).toBeVisible();
+  await expect(journal.getByRole('table', { name: 'Decisions by the rules' })).toBeVisible();
+  // Void keeps it listed, with its reason; a note adds a line.
+  await item.getByRole('button', { name: 'Add a note' }).click();
+  await item.getByLabel('Note').fill('later thought');
+  await item.getByRole('button', { name: 'Add it' }).click();
+  await expect(item).toContainText('Later: later thought');
+  await item.getByRole('button', { name: 'Void it' }).click();
+  await item.getByLabel(/Why it is void/).fill('e2e test');
+  await item.getByRole('button', { name: 'Void it' }).click();
+  await expect(item).toContainText('Void: e2e test');
+  await expect(item.getByRole('button', { name: 'Void it' })).toHaveCount(0);
+});
+
 test('U3: patterns, icons, the eraser and the zoom-in box', async ({ page }) => {
   const box = await page.getByTestId('chart-canvas').boundingBox();
   if (box === null) throw new Error('no chart');

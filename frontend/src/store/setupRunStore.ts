@@ -16,6 +16,20 @@ export interface SetupRun {
   edge?: Schemas['EdgeIn'];
 }
 
+/** The Odds tab's last Run of a drawing (DT11): what the journal freezes with a decision (DT13),
+ *  only while the drawing and the chart's last bar are the ones it ran on. */
+export interface OddsRun {
+  symbol: string;
+  interval: string;
+  entry: number;
+  stop: number;
+  target: number;
+  h: number;
+  /** The chart's last bar when it ran. */
+  bar: string | number | undefined;
+  odds: Schemas['OddsIn'];
+}
+
 interface SetupRunState {
   /** The History tab's opening range (minutes) as its form has it now; null: not opened yet. */
   minutes: number | null;
@@ -23,17 +37,22 @@ interface SetupRunState {
   runs: Record<string, SetupRun>;
   /** The History form's setup now (DT11's setup input); null: not opened yet. */
   setup: SetupSpec | null;
+  /** The Odds tab's last Run of each drawing (by id). */
+  odds: Record<string, OddsRun>;
   setMinutes: (minutes: number) => void;
   setSetup: (setup: SetupSpec) => void;
   setRun: (id: string, run: SetupRun) => void;
+  setOdds: (id: string, run: OddsRun) => void;
 }
 
 /** What the Plan tab's exit rules (DT3, ADR 0124), the Size & check tab (DT4, ADR 0126) and the
- *  Odds tab (DT11, ADR 0130) read from the History tab; not stored. */
+ *  Odds tab (DT11, ADR 0130) read from the History tab, and what the journal (DT13, ADR 0133)
+ *  reads from the Odds tab; not stored. */
 export const useSetupRun = create<SetupRunState>()((set) => ({
   minutes: null,
   runs: {},
   setup: null,
+  odds: {},
   setMinutes: (minutes) => {
     set({ minutes });
   },
@@ -42,5 +61,8 @@ export const useSetupRun = create<SetupRunState>()((set) => ({
   },
   setRun: (id, run) => {
     set((s) => ({ runs: { ...s.runs, [id]: run } }));
+  },
+  setOdds: (id, run) => {
+    set((s) => ({ odds: { ...s.odds, [id]: run } }));
   },
 }));

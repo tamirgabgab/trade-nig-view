@@ -70,6 +70,8 @@ CONCEPT_PAGES: dict[str, str] = {
     "odds": "Odds: a calibrated probability and conformal ranges",
     # Why, and what would change the decision (DT12, ADR 0132).
     "odds-why": "Why: the terms and what would change the decision",
+    # The decision journal (DT13, ADR 0133).
+    "decision-journal": "The decision journal: how sure against how often right",
     # The planner (Phase H, ADR 0025).
     "xirr": "Yearly return (XIRR)",
     "mortgage-tracks": "Mortgage tracks",

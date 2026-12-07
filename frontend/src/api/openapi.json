@@ -15496,6 +15496,11 @@
           },
           "level": {
             "type": "string",
+            "enum": [
+              "thin",
+              "moderate",
+              "strong"
+            ],
             "title": "Level"
           },
           "cap": {

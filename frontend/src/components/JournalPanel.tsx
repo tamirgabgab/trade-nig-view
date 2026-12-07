@@ -1,0 +1,354 @@
+import { NotebookPen } from 'lucide-react';
+import { useState } from 'react';
+
+import { errorText } from '../api/client.ts';
+import {
+  useJournal,
+  useJournalActions,
+  type JournalDiagram,
+  type JournalEntry,
+  type JournalGroup,
+} from '../api/journal.ts';
+import { useChartStore } from '../store/chartStore.ts';
+import { Badge } from './Badge.tsx';
+import { Button } from './Button.tsx';
+import { EmptyState } from './EmptyState.tsx';
+import { EventTime } from './EventTime.tsx';
+import styles from './ForecastPanel.module.css';
+import { format } from './formatNumber.ts';
+import { BROKE, calibrationOf, OUTCOMES } from './journalView.ts';
+import { LearnLink } from './LearnLink.tsx';
+import { ReliabilityChart } from './ReliabilityChart.tsx';
+import { Skeleton } from './Skeleton.tsx';
+import { LEVELS } from './sizingView.ts';
+
+const NOT_YET = 'Not enough yet';
+const pct = (x: number | null) => format(x, 'fraction');
+
+/**
+ * The Trade plan's Journal tab (DT13, ADR 0133): every decision recorded in Size & check, of
+ * every symbol, newest first, with what was known then and how it ended; how sure the user was
+ * against how often they were right, beside DT11's model on the same decisions and a constant;
+ * and the decisions that broke the user's own rules against the rest. Every number is the
+ * backend's, shown through `format`.
+ */
+export function JournalPanel() {
+  const journal = useJournal();
+  const symbol = useChartStore((s) => s.symbol);
+  const [mine, setMine] = useState(false);
+
+  if (journal.isError) {
+    return (
+      <p className={styles.empty} role="alert">
+        No journal: {errorText(journal.error)}
+      </p>
+    );
+  }
+  if (journal.data === undefined) return <Skeleton label="Reading the journal…" />;
+  const j = journal.data;
+  if (j.entries.length === 0) {
+    return (
+      <EmptyState icon={<NotebookPen size={20} />}>
+        No decisions yet. Record one in Size &amp; check: your probability that the target comes
+        before the stop, entered or skipped.
+      </EmptyState>
+    );
+  }
+  const shown = mine ? j.entries.filter((e) => e.decision.symbol === symbol) : j.entries;
+  return (
+    <div className={styles.panel}>
+      <section className={styles.section} aria-label="Calibration">
+        <h3 className={styles.heading}>
+          How sure against how often right
+          <span className={styles.how}>
+            <LearnLink target="decision-journal">how it is scored</LearnLink>
+          </span>
+        </h3>
+        <div className={styles.settings}>
+          <figure className={styles.field}>
+            <figcaption>You, {format(j.user.n, 'count')} closed</figcaption>
+            <ReliabilityChart
+              calibration={calibrationOf(j.user)}
+              label="Your reliability: your probability against how often the target came first"
+            />
+          </figure>
+          <figure className={styles.field}>
+            <figcaption>DT11, the same {format(j.model.n, 'count')}</figcaption>
+            <ReliabilityChart
+              calibration={calibrationOf(j.model)}
+              label="DT11's reliability on the same decisions"
+            />
+          </figure>
+        </div>
+        <Briers j={j} />
+        <Bins user={j.user} model={j.model} />
+        <p className={styles.note}>
+          Scored on the decisions closed at the target or the stop, not voided; neither and not
+          filled are counted below. The constant is the share hit among the decisions known before
+          each one. A bin or a Brier under its minimum (Settings, Day trading, Journal) shows none.
+        </p>
+      </section>
+      <Rules j={j} />
+      <section className={styles.section} aria-label="Decisions">
+        <h3 className={styles.heading}>Decisions</h3>
+        <label className={styles.check}>
+          <input
+            type="checkbox"
+            checked={mine}
+            onChange={(event) => {
+              setMine(event.target.checked);
+            }}
+          />
+          Only {symbol}
+        </label>
+        <ul className={styles.reasons} aria-label="Recorded decisions">
+          {shown.map((e) => (
+            <Decision key={e.id} e={e} />
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+function Briers({
+  j,
+}: {
+  j: { user: JournalDiagram; paired_user: JournalDiagram; model: JournalDiagram };
+}) {
+  const brier = (x: number | null) => (x === null ? NOT_YET : format(x, 'stat'));
+  const rows = [
+    ['You, every closed decision', j.user],
+    ['You, the ones with DT11', j.paired_user],
+    ['DT11, the same ones', j.model],
+  ] as const;
+  return (
+    <div className={styles.scroll}>
+      <table className={styles.table} aria-label="Brier scores">
+        <thead>
+          <tr>
+            <th scope="col">Forecast</th>
+            <th scope="col">Decisions</th>
+            <th scope="col">Brier</th>
+            <th scope="col">Constant’s</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([name, d]) => (
+            <tr key={name}>
+              <th scope="row">{name}</th>
+              <td>{format(d.n, 'count')}</td>
+              <td>{brier(d.brier)}</td>
+              <td>{brier(d.brier_constant)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Bins({ user, model }: { user: JournalDiagram; model: JournalDiagram }) {
+  const k = user.bins.length;
+  const cell = (d: JournalDiagram, i: number) => {
+    const b = d.bins[i];
+    if (b === undefined) return <td colSpan={2}>—</td>;
+    return (
+      <>
+        <td>{format(b.count, 'count')}</td>
+        <td>
+          {b.observed === null ? NOT_YET : `${pct(b.observed)} (${pct(b.low)} to ${pct(b.high)})`}
+        </td>
+      </>
+    );
+  };
+  return (
+    <div className={styles.scroll}>
+      <table className={styles.table} aria-label="Reliability bins">
+        <thead>
+          <tr>
+            <th scope="col">Forecast bin</th>
+            <th scope="col">You, n</th>
+            <th scope="col">You, right</th>
+            <th scope="col">DT11, n</th>
+            <th scope="col">DT11, right</th>
+          </tr>
+        </thead>
+        <tbody>
+          {user.bins.map((_, i) => (
+            <tr key={i}>
+              <th scope="row">
+                {pct(i / k)} to {pct((i + 1) / k)}
+              </th>
+              {cell(user, i)}
+              {cell(model, i)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Rules({ j }: { j: { broke: JournalGroup; kept: JournalGroup; skipped: JournalGroup } }) {
+  const rows = [
+    ['Entered, broke a rule', j.broke],
+    ['Entered, kept the rules', j.kept],
+    ['Skipped', j.skipped],
+  ] as const;
+  return (
+    <section className={styles.section} aria-label="Rules">
+      <h3 className={styles.heading}>Your rules</h3>
+      <div className={styles.scroll}>
+        <table className={styles.table} aria-label="Decisions by the rules">
+          <thead>
+            <tr>
+              <th scope="col">Decisions</th>
+              <th scope="col">n</th>
+              <th scope="col">Target</th>
+              <th scope="col">Stop</th>
+              <th scope="col">Neither</th>
+              <th scope="col">Not filled</th>
+              <th scope="col">Open</th>
+              <th scope="col">Target first</th>
+              <th scope="col">Mean R</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([name, g]) => (
+              <tr key={name}>
+                <th scope="row">{name}</th>
+                <td>{format(g.decisions, 'count')}</td>
+                <td>{format(g.target, 'count')}</td>
+                <td>{format(g.stop, 'count')}</td>
+                <td>{format(g.neither, 'count')}</td>
+                <td>{format(g.not_filled, 'count')}</td>
+                <td>{format(g.open, 'count')}</td>
+                <td>{g.hit === null ? '—' : `${pct(g.hit)} (${pct(g.low)} to ${pct(g.high)})`}</td>
+                <td>{format(g.mean_r, 'ratio')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className={styles.note}>
+        A rule broken: entered against a BLOCK of the pre-trade check, or with more units than the
+        size. Skipped decisions are scored as if taken: what the plan would have done.
+      </p>
+    </section>
+  );
+}
+
+function Decision({ e }: { e: JournalEntry }) {
+  const d = e.decision;
+  const o = e.outcome;
+  const actions = useJournalActions();
+  const [line, setLine] = useState<'note' | 'void' | null>(null);
+  const [text, setText] = useState('');
+  const act = line === 'void' ? actions.void : actions.note;
+  const price = (x: number | null) => format(x, 'price');
+  return (
+    <li aria-label={`${d.symbol} ${d.side}`}>
+      <p className={styles.summary}>
+        <EventTime time={d.time} /> {d.symbol} {d.interval} {d.side}{' '}
+        <Badge>{d.entered ? 'Entered' : 'Skipped'}</Badge> at your {pct(d.confidence / 100)}
+        {d.odds?.p != null ? `, DT11 ${pct(d.odds.p)}` : ''}.{' '}
+        {o === null ? (
+          <Badge tone="warning">Open</Badge>
+        ) : (
+          <>
+            <Badge tone={o.code === 'target' ? 'up' : o.code === 'stop' ? 'down' : 'neutral'}>
+              {OUTCOMES[o.code]}
+            </Badge>
+            {o.r !== null && ` ${format(o.r, 'ratio')} R`}
+            {o.both && ' (the bar touched both: the stop)'}
+          </>
+        )}
+        {e.void !== null && (
+          <>
+            {' '}
+            <Badge tone="warning">Void</Badge>: {e.void.text}
+          </>
+        )}
+      </p>
+      <p className={styles.note}>
+        Entry {price(d.entry)} {d.immediate ? '(now)' : '(resting)'}, stop {price(d.stop)}, target{' '}
+        {price(d.target)}, {format(d.h, 'count')} bars; {format(d.units, 'quantity')} units of{' '}
+        {format(d.size.units, 'quantity')} sized, evidence {LEVELS[d.size.level]}; check{' '}
+        {d.check.passed ? 'PASS' : 'BLOCK'}
+        {d.broke.length > 0 && ` (${d.broke.map((b) => BROKE[b]).join(', ')})`}.
+        {d.odds === null && ` DT11: none (${d.odds_missing ?? ''}).`}
+        {d.odds !== null && d.odds.p === null && ` DT11: none (${d.odds.why ?? ''}).`}
+        {d.note !== '' && ` Note: ${d.note}`}
+        {e.notes.map((n) => ` Later: ${n.text}`).join('')}
+      </p>
+      {line === null ? (
+        <div className={styles.check}>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setLine('note');
+            }}
+          >
+            Add a note
+          </Button>
+          {e.void === null && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setLine('void');
+              }}
+            >
+              Void it
+            </Button>
+          )}
+        </div>
+      ) : (
+        <form
+          className={styles.check}
+          onSubmit={(event) => {
+            event.preventDefault();
+            act.mutate(
+              { id: e.id, text: text.trim() },
+              {
+                onSuccess: () => {
+                  setLine(null);
+                  setText('');
+                },
+              },
+            );
+          }}
+        >
+          <label className={styles.field}>
+            {line === 'void' ? 'Why it is void (it leaves the scores)' : 'Note'}
+            <input
+              type="text"
+              maxLength={500}
+              required
+              value={text}
+              onChange={(event) => {
+                setText(event.target.value);
+              }}
+            />
+          </label>
+          <Button size="sm" type="submit" disabled={text.trim() === '' || act.isPending}>
+            {line === 'void' ? 'Void it' : 'Add it'}
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setLine(null);
+              setText('');
+            }}
+          >
+            Cancel
+          </Button>
+          {act.isError && <span role="alert">Not saved: {errorText(act.error)}</span>}
+        </form>
+      )}
+    </li>
+  );
+}

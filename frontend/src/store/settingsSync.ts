@@ -1,5 +1,6 @@
 import { sanitizeNewsKnobs } from '../components/newsView.ts';
 import { sanitizeOddsKnobs } from '../components/oddsView.ts';
+import { sanitizeJournalKnobs } from '../components/journalView.ts';
 import { sanitizeWhyKnobs } from '../components/whyView.ts';
 import { sanitizeAlertKnobs, sanitizeScan } from '../components/scanView.ts';
 import { sanitizeCheck, sanitizeSizing } from '../components/sizingView.ts';
@@ -96,6 +97,7 @@ export function documentOf(s: Prefs, theme: Theme, mine: MyDefaults): AppSetting
       news: s.news,
       probabilities: s.probabilities,
       why: s.why,
+      journal: s.journal,
     },
     market_data: s.marketData,
     storage: s.storage,
@@ -181,6 +183,7 @@ export function setDocument(doc: AppSettings): void {
       news: sanitizeNewsKnobs(doc.day_trading.news),
       probabilities: sanitizeOddsKnobs(doc.day_trading.probabilities),
       why: sanitizeWhyKnobs(doc.day_trading.why),
+      journal: sanitizeJournalKnobs(doc.day_trading.journal),
       calculations: sanitizeCalculations(doc.calculations),
       backtests: sanitizeBacktests(doc.backtests),
     }),

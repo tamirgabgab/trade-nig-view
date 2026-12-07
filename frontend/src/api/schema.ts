@@ -6010,8 +6010,11 @@ export interface components {
             kelly: number | null;
             /** Reward Risk */
             reward_risk: number | null;
-            /** Level */
-            level: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "thin" | "moderate" | "strong";
             /** Cap */
             cap: number;
             /** Fresh Price */

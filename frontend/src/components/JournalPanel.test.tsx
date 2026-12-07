@@ -1,0 +1,169 @@
+import { fireEvent, screen, within } from '@testing-library/react';
+
+import type { Journal, JournalDiagram, JournalEntry } from '../api/journal.ts';
+import { useChartStore } from '../store/chartStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
+import { renderWithQuery } from '../test/render.tsx';
+import { JournalPanel } from './JournalPanel.tsx';
+import { JOURNAL_DEFAULTS } from './journalView.ts';
+
+const empty = (n: number): JournalDiagram => ({
+  n,
+  brier: null,
+  brier_constant: null,
+  bins: Array.from({ length: 10 }, () => ({
+    count: 0,
+    forecast: null,
+    observed: null,
+    low: null,
+    high: null,
+  })),
+});
+const GROUP = { decisions: 0, target: 0, stop: 0, neither: 0, not_filled: 0, open: 0, hit: null,
+                low: null, high: null, mean_r: null }; // prettier-ignore
+
+function entry(id: string, symbol: string, change: Partial<JournalEntry> = {}): JournalEntry {
+  return {
+    id,
+    decision: {
+      time: 1_795_000_000,
+      symbol,
+      interval: '5m',
+      adjusted: true,
+      side: 'long',
+      entry: 100,
+      stop: 99,
+      target: 102,
+      h: 12,
+      flat_by: null,
+      immediate: true,
+      reference: 100,
+      entered: true,
+      confidence: 70,
+      units: 40,
+      note: '',
+      odds: null,
+      odds_missing: 'not run on this drawing',
+      size: { price: 100, units: 25, binding: 'ladder', kelly: null, reward_risk: 2,
+              level: 'thin', cap: 0.25, fresh_price: 100, fresh_age_s: 5 }, // prettier-ignore
+      check: { passed: false, reasons: [{ code: 'trades', block: true, text: 'Too many' }] },
+      regime: { regime: 1, hv_rank: 0.4 },
+      session: { minutes_in: 30, minutes_left: 360, note: null },
+      setup: null,
+      history: null,
+      broke: ['block', 'size'],
+    },
+    outcome: {
+      code: 'target',
+      both: false,
+      fill_time: 1,
+      fill_price: 100,
+      exit_time: 2,
+      exit_price: 102,
+      r: 2,
+      known_at: 3,
+    },
+    notes: [],
+    void: null,
+    ...change,
+  };
+}
+
+function journal(): Journal {
+  const user = empty(25);
+  user.brier = 0.18;
+  user.brier_constant = 0.25;
+  user.bins[7] = { count: 6, forecast: 0.72, observed: 0.5, low: 0.19, high: 0.81 };
+  return {
+    entries: [entry('a', 'AAPL'), entry('b', 'MSFT', { outcome: null })],
+    user,
+    paired_user: empty(3),
+    model: empty(3),
+    broke: { ...GROUP, decisions: 2, target: 1, open: 1, hit: 1, low: 0.21, high: 1, mean_r: 2 },
+    kept: GROUP,
+    skipped: GROUP,
+  };
+}
+
+let calls: { url: string; init?: RequestInit | undefined }[] = [];
+let answer: Journal = journal();
+
+beforeEach(() => {
+  calls = [];
+  answer = journal();
+  useChartStore.setState({ symbol: 'AAPL' });
+  useSettingsStore.setState({ journal: JOURNAL_DEFAULTS });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string, init?: RequestInit) => {
+      calls.push({ url, init });
+      const body = init?.method === 'POST' ? null : answer;
+      return Promise.resolve(
+        new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } }),
+      );
+    }),
+  );
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+it('asks for a first decision', async () => {
+  answer = { ...journal(), entries: [] };
+  renderWithQuery(<JournalPanel />);
+  expect(await screen.findByText(/No decisions yet/)).toBeInTheDocument();
+});
+
+it('reads the journal by the settings and shows Not enough yet under the minimums', async () => {
+  useSettingsStore.setState({ journal: { bins: 10, min_bin: 6, min_brier: 30 } });
+  renderWithQuery(<JournalPanel />);
+  const briers = await screen.findByRole('table', { name: 'Brier scores' });
+  expect(calls[0]?.url).toMatch(/\/journal\?bins=10&min_bin=6&min_brier=30&confidence=0\.95$/);
+  expect(within(briers).getByRole('row', { name: /You, every closed/ })).toHaveTextContent(
+    /25\s*0\.180\s*0\.250/,
+  );
+  expect(within(briers).getByRole('row', { name: /DT11, the same/ })).toHaveTextContent(
+    'Not enough yet',
+  );
+  const bins = screen.getByRole('table', { name: 'Reliability bins' });
+  expect(within(bins).getByRole('row', { name: /70\.00% to 80\.00%/ })).toHaveTextContent(
+    '50.00% (19.00% to 81.00%)',
+  );
+  expect(within(bins).getByRole('row', { name: /0\.00% to 10\.00%/ })).toHaveTextContent(
+    'Not enough yet',
+  );
+  expect(screen.getByRole('img', { name: /Your reliability/ })).toBeInTheDocument();
+  expect(screen.getByRole('img', { name: /DT11's reliability/ })).toBeInTheDocument();
+});
+
+it('shows the rules broken, the decisions and filters to the symbol', async () => {
+  renderWithQuery(<JournalPanel />);
+  const rules = await screen.findByRole('table', { name: 'Decisions by the rules' });
+  expect(within(rules).getByRole('row', { name: /broke a rule/ })).toHaveTextContent(
+    '100.00% (21.00% to 100.00%)',
+  );
+  const list = screen.getByRole('list', { name: 'Recorded decisions' });
+  expect(within(list).getAllByRole('listitem')).toHaveLength(2);
+  expect(within(list).getByRole('listitem', { name: 'AAPL long' })).toHaveTextContent(
+    /Entered against a BLOCK, Larger than the size/,
+  );
+  expect(within(list).getByRole('listitem', { name: 'MSFT long' })).toHaveTextContent('Open');
+  fireEvent.click(screen.getByLabelText('Only AAPL'));
+  expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+});
+
+it('voids a decision with its reason', async () => {
+  renderWithQuery(<JournalPanel />);
+  const item = await screen.findByRole('listitem', { name: 'AAPL long' });
+  fireEvent.click(within(item).getByRole('button', { name: 'Void it' }));
+  fireEvent.change(within(item).getByLabelText(/Why it is void/), {
+    target: { value: 'misclick' },
+  });
+  fireEvent.click(within(item).getByRole('button', { name: 'Void it' }));
+  await vi.waitFor(() => {
+    expect(calls.some((c) => c.url === '/api/journal/a/void')).toBe(true);
+  });
+  const post = calls.find((c) => c.url === '/api/journal/a/void');
+  expect(JSON.parse(post?.init?.body as string)).toEqual({ text: 'misclick' });
+});

@@ -291,6 +291,17 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
   await odds.getByRole('button', { name: 'Run' }).click();
   await odds.getByRole('table', { name: 'Odds ranges' }).waitFor({ timeout: 120_000 });
   await collect('Trade plan Odds');
+  // The Journal (DT13), with a decision recorded in Size & check.
+  await page.getByRole('tab', { name: 'Size & check' }).click();
+  await size.getByLabel(/Your P\(target before stop\)/).fill('60');
+  await size.getByRole('button', { name: 'Record as skipped' }).click();
+  await size.getByRole('status').filter({ hasText: 'Recorded as skipped' }).waitFor();
+  await page.getByRole('tab', { name: 'Journal' }).click();
+  await page
+    .getByRole('tabpanel', { name: 'Journal' })
+    .getByRole('list', { name: 'Recorded decisions' })
+    .waitFor({ timeout: 30_000 });
+  await collect('Trade plan Journal');
   await page.getByRole('tab', { name: 'Plan' }).click();
   await undo(page);
   await undo(page);

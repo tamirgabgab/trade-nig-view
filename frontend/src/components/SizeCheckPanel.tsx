@@ -26,6 +26,7 @@ import styles from './ForecastPanel.module.css';
 import { format } from './formatNumber.ts';
 import { useDebounced } from './lab/useDebounced.ts';
 import { LearnLink } from './LearnLink.tsx';
+import { RecordDecision } from './RecordDecision.tsx';
 import { CRITERIA, freshText, LEVELS, LIMITS } from './sizingView.ts';
 import { SizeWhy } from './SizeWhy.tsx';
 import { Skeleton } from './Skeleton.tsx';
@@ -39,14 +40,15 @@ const REFRESH_MS = 30_000; // the fresh price's age moves on
  * The Trade plan's Size & check tab (DT4, DT5, ADR 0126): the drawing's size under every limit at
  * a fresh price (the binding one marked), Kelly from the History Run's lower bound and the
  * evidence ladder, then the pre-trade check's PASS or BLOCK with every reason and its fix. A
- * ticket that passed can be added to today's entries; nothing is sent anywhere.
+ * ticket that passed can be added to today's entries; any decision, taken or not, can be recorded
+ * in the journal (DT13, ADR 0133); nothing is sent anywhere.
  */
 export function SizeCheckPanel() {
   const symbol = useChartStore((s) => s.symbol);
   const decimals = useChartDataStore((s) => s.data?.decimals ?? 2);
   const sizing = useSettingsStore((s) => s.sizing);
   const check = useSettingsStore((s) => s.check);
-  const { drawn, entry, target, stop, cursor } = useDrawnPlan();
+  const { drawn, entry, target, stop, h, cursor } = useDrawnPlan();
   const run = useSetupRun((s) => (drawn === undefined ? undefined : s.runs[drawn.id]));
   const accounts = (useAccounts().data ?? []).filter((a) => a.status !== 'retired');
   const [accountId, setAccountId] = useState('');
@@ -157,6 +159,15 @@ export function SizeCheckPanel() {
           entry={entry.price}
           stop={stop.price}
           decimals={decimals}
+        />
+      )}
+      {request !== null && sized.data !== undefined && (
+        <RecordDecision
+          drawingId={drawn.id}
+          request={request}
+          h={h}
+          replay={cursor !== null}
+          stale={sized.isPlaceholderData}
         />
       )}
       <DayEntriesList day={sized.data?.day ?? null} />

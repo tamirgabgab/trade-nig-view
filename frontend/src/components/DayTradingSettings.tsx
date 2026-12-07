@@ -4,6 +4,7 @@ import type { SetupKnobs } from '../api/setupHistory.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { NewsSettingsFields } from './NewsSettingsFields.tsx';
 import { ProbabilitySettingsFields } from './ProbabilitySettingsFields.tsx';
+import { JournalSettingsFields } from './JournalSettingsFields.tsx';
 import { WhySettingsFields } from './WhySettingsFields.tsx';
 import { HHMM, type ClockKnobs, type ExitKnobs } from './exitRulesView.ts';
 import panel from './IndicatorSettingsPanel.module.css';
@@ -19,8 +20,8 @@ import type { CheckKnobs, SizingKnobs } from './sizingView.ts';
  * is and what it costs belong to the tab (and its Save as my default); how the history is read
  * belongs here. The session clock (DT2) and the exit rules' checks (DT3, ADR 0124) follow, then
  * sizing (DT4), the pre-trade check (DT5, ADR 0126), the scan (DT6), the alerts (DT7, ADR 0127),
- * the news (DT8, ADR 0128), the probabilities (DT11, ADR 0130) and what would change the
- * decision (DT12, ADR 0132).
+ * the news (DT8, ADR 0128), the probabilities (DT11, ADR 0130), what would change the decision
+ * (DT12, ADR 0132) and the decision journal (DT13, ADR 0133).
  */
 export function DayTradingSettings() {
   const knobs = useSettingsStore((s) => s.setupHistory);
@@ -49,6 +50,7 @@ export function DayTradingSettings() {
   const news = useSettingsStore((s) => s.news);
   const odds = useSettingsStore((s) => s.probabilities);
   const why = useSettingsStore((s) => s.why);
+  const journal = useSettingsStore((s) => s.journal);
   const [typed, setTyped] = useState<string | null>(null);
   const time = typed ?? clock.flat_by_time;
   const bad = !HHMM.test(time);
@@ -286,6 +288,12 @@ export function DayTradingSettings() {
         why={why}
         edit={(change) => {
           set({ why: { ...why, ...change } });
+        }}
+      />
+      <JournalSettingsFields
+        journal={journal}
+        edit={(change) => {
+          set({ journal: { ...journal, ...change } });
         }}
       />
     </>
