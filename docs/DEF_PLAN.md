@@ -645,3 +645,30 @@ all of Phase DEF (DEF0 to DEF9). DEF1's move to the one formatter therefore cove
 | 14 | The other currency in brackets | Off by default; on: `₪12,345.00 ($3,326.15)`, muted, on the totals' KPI cards only (no tables), at the value's day's rate, a tooltip with the rate and its date. The caller passes the converted amount; the formatters look no rate up |
 | 15 | €, £ and GBp | In both formatters and Settings › Currency (`€`/`EUR`, `£`/`GBP`), with the shared vectors. A price in GBp is written as the exchange quotes it, `1,234.50p`; an amount of money of the symbol (a position's value) in pounds, `£12.35`. The symbol card shows a price and its amounts in the symbol's currency. No new symbols in the universe, the Planner unchanged |
 | 16 | The browser's store | In: the `chartlab.*` keys and each one's size, and "Forget local layout state", which deletes only local working state (panel widths, folds, drafts, last results), never the settings or `app.db`; with Undo and Ask before |
+
+### Answers (2026-12-07, before DEF6)
+The inventory of the code (2026-12-07) found: the backtest measures the bars a year from the bars (the agents use 252,
+the Planner 365.25); the risk-free rate is 0 with no constant; metrics use the sample σ (n−1); the VaR levels are
+copied three times; Monte Carlo is 1,000 draws from seed 0 in two places; the holdout is two constants (70 % in Ideas,
+0.3 in the leaderboard); nothing in the backtest, the agent or research rounds money (only the Planner, to the agora);
+capital 100,000 is in 12 places; the crypto cost (0.25 %) is only in the Strategy form; the spread is `off` in the
+backend and `quoted` in the Strategy form; the start-up profile is `position` in three places.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | Split | One round, DEF6, one ADR |
+| 2 | Annualisation | Measured from the bars (default, today), 252 trading days (intraday: the bars a day × 252; a coin, which trades every day: 365), 365 or 365.25. Metrics only (volatility, Sharpe, Sortino); the engine (borrow, volatility sizing) and the CAGR do not move |
+| 3 | The risk-free rate | 0 % (default, today) or a fixed % a year (0–20 %), the same for every bar; no macro, so Offline is the same. No Bank of Israel or T-bill series |
+| 4 | σ in metrics | Sample n−1 (default, today) or population n, in the metrics of a run only; indicators keep population σ |
+| 5 | VaR levels | Up to 3 of 80, 90, 95, 97.5, 99, 99.5 %; 90/95/99 by default; one constant in place of the three copies; the Risk card's my default checked against the levels chosen |
+| 6 | Monte Carlo and holdout | Draws 200, 500, 1,000 (default), 2,000, 5,000, 10,000; seed 0 (default) to 2³¹−1, shown in the result; holdout 10–50 % (30 %), one constant for the leaderboard and Ideas |
+| 7 | Precision of results | Not offered: the runs keep full floats and the screen rounds through `format()`; a line in the ADR |
+| 8 | Capital | One value (100,000) in the symbol's currency, as today, in place of the copies; paper accounts (₪) stay for DEF7 |
+| 9 | Costs | All five with the API's ranges: cost 0–5 % (0.05), crypto cost 0–5 % (0.25), per unit 0–1,000 (0), per fill 0–1,000,000 (0), slippage 0–1,000 bps (0); the crypto cost stays in the forms only |
+| 10 | Spread and auction fills | As today on every screen: the setting fills the user's forms (Strategy, Practice, New agent), `quoted` by default; the backend keeps `off` for a request without it; auction fills a setting, off. No number moves; the ADR says why the two differ |
+| 11 | Sizing | Two sources: Backtests holds a new strategy's sizing row (kind and value, equity 100 % by default); a saved strategy and a `SPEC` keep theirs; `day_trading.sizing` stays DT4's, with a line pointing to it |
+| 12 | Profile at start-up | Day, Swing, Position (default, today), Long-term or Last; Strategy and the shared profile (leaderboard, agents); one constant; an address always wins |
+| 13 | Leaderboard, saved models, paper accounts, the agent's evaluation | The code's fixed values (as the 250,000 of DEF5), so rows stay comparable and an account never moves. Except: the minimum trades and the holdout of a new leaderboard run (recorded in the run and the saved model), and the capital that fills the forms |
+| 14 | Save as my default | Backtest: capital, cost, per unit, per fill, slippage, spread, auction fills; its Save writes Settings › Backtests itself (one source). Trade plan: Account (10,000) and Risk % (1), a `my_defaults` entry |
+| 15 | A run saved before DEF6 | Read with today's values (the code's defaults, which are what it was computed with); no line, since they equal the defaults |
+| 16 | Minimum trades | 10–200, 30 by default, recorded in the run |
