@@ -37,7 +37,8 @@ Each moves only a run asked after it changes, and each run records what it used.
 
 - **Annualisation** (`measured`; `calendar_365`; `trading_252`). The bars a year $B$ the volatility, the Sharpe and
   the Sortino are scaled by: measured over the run's span in years of 365.25 days (today's); the same times
-  $365/365.25$; or 252 trading days (365 for a coin, which trades every day) times the bars a trading day. The
+  $365/365.25$; or 252 trading days (365 for a coin, which trades every day) times the bars a trading day (an
+  intraday frame's bars over its sessions; with no sessions, a 6.5-hour day, a coin's 24, over the median gap). The
   engine (a short's borrow, sizing by volatility) and the CAGR keep the measured $B$, so the trades and the equity
   never move.
 - **The risk-free rate** $r_f$ (0 %, 0–20 % a year, fixed; no macro series, so Offline is the same). Each bar's
@@ -45,8 +46,9 @@ Each moves only a run asked after it changes, and each run records what it used.
   A property test: $r_f = 0$ gives the very same numbers, and $r_f > 0$ lowers the Sharpe of a run.
 - **σ in metrics** (sample n−1; population n). A run's metrics only; indicators keep their specs' population σ.
   Property: the population σ is never above the sample σ.
-- **The trial count and the Deflated Sharpe stay on the app's convention.** A run's trial is recorded with the plain
-  Sharpe (`plain_metrics`), so the DSR of a symbol never mixes conventions, and a test checks that a run with another
+- **The trial count and the Deflated Sharpe stay on the app's convention.** Every run's trial (the backtest, the
+  sweep, the walk-forward, the luck check, research, Ideas and the watchlist run) is recorded with the plain Sharpe
+  (`plain_metrics`), so the DSR of a symbol never mixes conventions, and a test checks that a run with another
   `calc` records the same trial.
 - **VaR levels** (90, 95, 99 %; up to three of 80, 90, 95, 97.5, 99, 99.5 %). The Risk card offers the chosen ones;
   the request sends `level` only when they are not the default. A My default level not among them maps to the
@@ -55,7 +57,8 @@ Each moves only a run asked after it changes, and each run records what it used.
   same result (a test); the result says "Redrawn N times from seed S".
 - **The holdout** (30 %, 10–50 %): one constant for the leaderboard and Ideas (Ideas' 70 % in sample was the same
   number). The split never overlaps (a property test with edge examples).
-- **The minimum trades** of a leaderboard row (30, 10–200).
+- **The minimum trades** of a leaderboard row (30, 10–200). A stopped leaderboard run resumes only with the same
+  holdout and minimum; otherwise Run replaces it, and says so.
 - **Capital and costs** of the forms (Strategy, Practice, a new agent): capital 100,000 in the symbol's currency,
   commission 0.05 % (0–5), a coin's 0.25 % (0–5, the forms only), per unit 0 (0–1,000), per fill 0 (0–1,000,000),
   slippage 0 bps (0–1,000), spread `quoted`, auction fills off. A request that names none keeps the backend's own
@@ -68,7 +71,9 @@ Each moves only a run asked after it changes, and each run records what it used.
 
 ### The forms
 - **The Strategy form follows Settings › Backtests until a cost or the capital is typed** (`settingsTyped`); a draft
-  persisted before DEF6 with costs counts as typed, so nobody's form changes under them. The commission still
+  persisted before DEF6 counts as typed only when a cost differs from the app's (the commission only when it was
+  typed: it followed the symbol), so a changed form never moves and an untouched one follows. A typed form keeps its
+  commission too. Reset also puts the More costs (borrow, range slippage) back. The commission still
   follows the chart's symbol (a coin's or a stock's) while it is not typed.
 - **Save as my default** on the Backtest form writes Settings › Backtests itself (one source; a coin writes the
   coin's commission); **Reset to app default** puts the app's back and follows Settings again.
