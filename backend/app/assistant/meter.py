@@ -108,8 +108,7 @@ class Ledger:
         if month.blocked:
             raise ClaudeBudgetError(
                 f"This month's Claude budget ({fmt(month.budget_usd, 'money', currency='$')}) is "
-                "spent: no call until "
-                "the next month, or raise it in Settings > Claude"
+                "spent: no call until the next month, or raise it in Settings > Claude"
             )
 
     def record(self, plan: Plan, message: BetaMessage) -> None:

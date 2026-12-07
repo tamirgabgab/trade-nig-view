@@ -34,7 +34,6 @@ RECOMMENDATIONS = 5
 RECOMMENDATIONS_RANGE = (1, 20)
 #: The service's step, s (the screen polls at the same pace).
 POLL_S = 30
-POLL_CHOICES = (10, 15, 30, 60, 120)
 #: The background task's window: from this local hour, for this many hours.
 BACKGROUND_FROM = 15
 BACKGROUND_HOURS = 9
