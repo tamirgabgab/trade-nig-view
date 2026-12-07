@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { OddsPanel } from './OddsPanel.tsx';
 import { SetupHistoryPanel } from './SetupHistoryPanel.tsx';
 import { SizeCheckPanel } from './SizeCheckPanel.tsx';
 import { Tabs } from './Tabs.tsx';
@@ -9,11 +10,12 @@ const TABS = [
   ['plan', 'Plan'],
   ['history', 'History'],
   ['size', 'Size & check'],
+  ['odds', 'Odds'],
 ] as const;
 
-/** The Trade plan tab: the drawing's plan (P3 T1), its setup's own history (DT1, ADR 0122) and
- *  its size and pre-trade check (DT4, DT5, ADR 0126, mounted once opened); they stay mounted,
- *  so a Run's result survives a look at the plan. */
+/** The Trade plan tab: the drawing's plan (P3 T1), its setup's own history (DT1, ADR 0122), its
+ *  size and pre-trade check (DT4, DT5, ADR 0126, mounted once opened) and its odds (DT11, ADR
+ *  0130); they stay mounted, so a Run's result survives a look at the plan. */
 export function TradePlanTabs() {
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('plan');
   // Size & check asks the server for a fresh price: only once it has been opened.
@@ -41,6 +43,8 @@ export function TradePlanTabs() {
             <TradePlanPanel />
           ) : each === 'history' ? (
             <SetupHistoryPanel />
+          ) : each === 'odds' ? (
+            <OddsPanel />
           ) : (
             sized && <SizeCheckPanel />
           )}

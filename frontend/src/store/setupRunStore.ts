@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import type { Schemas } from '../api/client.ts';
+import type { SetupSpec } from '../api/setupHistory.ts';
 
 /** A History tab Run's exit levels (DT3) and its numbers for Kelly and the evidence ladder (DT4),
  *  with the drawing it ran on: its R is that drawing's. */
@@ -20,17 +21,24 @@ interface SetupRunState {
   minutes: number | null;
   /** The last Run of each Trade plan drawing (by id). */
   runs: Record<string, SetupRun>;
+  /** The History form's setup now (DT11's setup input); null: not opened yet. */
+  setup: SetupSpec | null;
   setMinutes: (minutes: number) => void;
+  setSetup: (setup: SetupSpec) => void;
   setRun: (id: string, run: SetupRun) => void;
 }
 
-/** What the Plan tab's exit rules (DT3, ADR 0124) and the Size & check tab (DT4, ADR 0126) read
- *  from the History tab; not stored. */
+/** What the Plan tab's exit rules (DT3, ADR 0124), the Size & check tab (DT4, ADR 0126) and the
+ *  Odds tab (DT11, ADR 0130) read from the History tab; not stored. */
 export const useSetupRun = create<SetupRunState>()((set) => ({
   minutes: null,
   runs: {},
+  setup: null,
   setMinutes: (minutes) => {
     set({ minutes });
+  },
+  setSetup: (setup) => {
+    set({ setup });
   },
   setRun: (id, run) => {
     set((s) => ({ runs: { ...s.runs, [id]: run } }));

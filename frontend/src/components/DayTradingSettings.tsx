@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { SetupKnobs } from '../api/setupHistory.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { NewsSettingsFields } from './NewsSettingsFields.tsx';
+import { ProbabilitySettingsFields } from './ProbabilitySettingsFields.tsx';
 import { HHMM, type ClockKnobs, type ExitKnobs } from './exitRulesView.ts';
 import panel from './IndicatorSettingsPanel.module.css';
 import { NumberField } from './NumberField.tsx';
@@ -16,7 +17,8 @@ import type { CheckKnobs, SizingKnobs } from './sizingView.ts';
  * Settings › Day trading (DT1, ADR 0122): the knobs of the Trade plan's History tab. What a setup
  * is and what it costs belong to the tab (and its Save as my default); how the history is read
  * belongs here. The session clock (DT2) and the exit rules' checks (DT3, ADR 0124) follow, then
- * sizing (DT4), the pre-trade check (DT5, ADR 0126), the scan (DT6), the alerts (DT7, ADR 0127) and the news (DT8, ADR 0128).
+ * sizing (DT4), the pre-trade check (DT5, ADR 0126), the scan (DT6), the alerts (DT7, ADR 0127),
+ * the news (DT8, ADR 0128) and the probabilities (DT11, ADR 0130).
  */
 export function DayTradingSettings() {
   const knobs = useSettingsStore((s) => s.setupHistory);
@@ -43,6 +45,7 @@ export function DayTradingSettings() {
   const scan = useSettingsStore((s) => s.scan);
   const alerts = useSettingsStore((s) => s.alerts);
   const news = useSettingsStore((s) => s.news);
+  const odds = useSettingsStore((s) => s.probabilities);
   const [typed, setTyped] = useState<string | null>(null);
   const time = typed ?? clock.flat_by_time;
   const bad = !HHMM.test(time);
@@ -268,6 +271,12 @@ export function DayTradingSettings() {
         news={news}
         edit={(change) => {
           set({ news: { ...news, ...change } });
+        }}
+      />
+      <ProbabilitySettingsFields
+        odds={odds}
+        edit={(change) => {
+          set({ probabilities: { ...odds, ...change } });
         }}
       />
     </>
