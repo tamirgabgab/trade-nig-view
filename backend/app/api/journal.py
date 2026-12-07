@@ -43,7 +43,7 @@ from app.indicators.catalog import CATALOG
 from app.models.bars import BarFrame, Interval
 from app.models.settings import HHMM, JournalSettings
 from app.models.symbols import SymbolInfo
-from app.storage.decisions import Decisions
+from app.storage.decisions import Decisions, Row
 from app.storage.documents import DocumentStore
 
 router = APIRouter(tags=["journal"])
@@ -389,7 +389,7 @@ def _outcome(
     service: BarService,
     frozen: DecisionRecord,
     now: float,
-    frames: dict[tuple[str, str, bool], object],
+    frames: dict[tuple[str, str, bool], tuple[BarFrame, SymbolInfo] | None],
 ) -> dc.Outcome | None:
     """The decision's outcome on the bars closed by now; None while it is open (or its bars
     cannot be read now)."""
@@ -406,7 +406,7 @@ def _outcome(
     found = frames[key]
     if found is None:
         return None
-    frame, info = cast("tuple[BarFrame, SymbolInfo]", found)
+    frame, info = found
     frame = _closed(frame, frozen.interval, info, now)
     last = None
     if frame.session is not None:
@@ -454,12 +454,15 @@ def get_journal(
     """Every decision with its outcome (joined once closed), the calibration and the rules."""
     now = now_.timestamp()
     rows = decisions.rows()
-    frames: dict[tuple[str, str, bool], object] = {}
+    frames: dict[tuple[str, str, bool], tuple[BarFrame, SymbolInfo] | None] = {}
     entries: list[JournalEntry] = []
+    by: dict[str, list[Row]] = {}
+    for r in rows:
+        by.setdefault(r.decision, []).append(r)
     for row in rows:
         if row.kind != "decision":
             continue
-        mine = [r for r in rows if r.decision == row.decision]
+        mine = by[row.decision]
         frozen = DecisionRecord.model_validate(row.body)
         void = next((r for r in mine if r.kind == "void"), None)
         got = next((r for r in mine if r.kind == "outcome"), None)
