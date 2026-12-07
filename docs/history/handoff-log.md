@@ -4987,3 +4987,33 @@
 - **מיזוג:** ‏`origin/main` (‏UX6 ו-UX7) מוזג לפני ה-push. הקונפליקט ב-`uiStore.ts` נפתר (שני הצדדים נשמרו). ‏UX6/UX7 לקחו את ADR 0108 ואת צעדי הדמו 190 עד 202, ולכן ה-ADR של ES3a הוא **0109** (הנושא של הקומיט `5a285e8` עדיין אומר 0108), וצעדי הדמו שלו הם 203 עד 215. ‏AG7, הסשן הישן ביותר, עבר ל-`docs/history/handoff-log.md`.
 - **‏CI:** הריצה הראשונה של ה-E2E על ubuntu נכשלה בשני מקומות. ‏`indicators.spec.ts` ציפה ל-42 אינדיקטורים, ועכשיו יש 43. ב-`a11y.spec.ts` הכפתורים של הפאנל היו `<button>` רגיל עם ניגודיות חלשה, ועכשיו הם הרכיב `Button` של UX3. הצילום `equity-compare.png` צולם מחדש.
 - **הבא:** ‏ES3c (ה-sweep). ‏ES3b בוטל בהחלטת המשתמש אחרי הסבב, והמנוע של ה-sweep על יום הקנייה עבר ל-ES3c (‏`docs/ES_PLAN.md`, ‏"Answers (2026-12-05, after ES3a)").
+
+### 2026-12-05 — ‏UX8: הטאב Strategy בחלקים, מה שנשמר ברענון ופחות הסתייגויות (‏ADR 0110)
+- **המסגרת:** לפני המימוש נשאלו כל השאלות, בעברית ועם המלצה, והמשתמש בחר בכל ההמלצות. התשובות נרשמו ב-`docs/UX_PLAN.md` ("Answers (2026-12-05, before UX8)"). שאלה 6: ‏UX11 בפנים, ‏UX12 בחוץ (ROADMAP עודכן).
+- **מה נבנה:**
+  - **חמישה חלקים:** ‏Build · ‏Backtest · ‏Evaluate · ‏Leaderboard · ‏Ideas, כל אחד `section` עם `h2` וכפתור קיפול (`StrategySection`). מעליהם תפריט עוגנים דבוק (`SectionMenu`): עוגן פותח את החלק, גולל אליו ונותן פוקוס לכותרת, והעוגן של החלק שבמסך מסומן ב-`aria-current`. בהתחלה רק Build ו-Backtest פתוחים, והקיפולים נשמרים.
+  - **המספרים פעם אחת:** ‏`StrategyBacktest` מציג רק "Done: its numbers are in the results under the chart" עם Open the results ו-Show trades. ההערות עברו ל-`BacktestNotes`, בטאב Performance של פאנל התוצאות.
+  - **מה נשמר ברענון:** ‏`strategyStore` עם `persist` (`chartlab.strategy`): הפרופיל, האסטרטגיה עם השינויים שלא נשמרו (`pristine` לעומת `strategy`), ‏Capital והעלויות, ה-query של ה-backtest האחרון (מחושב שוב, בלי trial נוסף, כי ה-trials לפי תצורה), הטאב של פאנל התוצאות והקיפולים. ‏`uiStore` שומר רק את הטאב של הסרגל ואם הוא פתוח. כל שדה נבדק בטעינה (`sanitizeStrategyState`). תג **Unsaved changes**, והודעה **Draft restored** עם **Discard**.
+  - **מאחורי "i" ו-"?":** ‏`InfoPopover`, דיאלוג קטן ולא מודאלי: ‏Esc או קליק בחוץ סוגרים אותו, והפוקוס חוזר לכפתור. העובדות של הפרופיל נמצאות מאחורי "i", ושיטת ה-leaderboard מאחורי "?" (`LeaderboardMethod`).
+  - **פחות הסתייגויות:** שורת "Claude is off" אחת מתחת לעוגנים. "Paper research only" מופיע פעם אחת, בתחתית. ההערה של Ideas מקוצרת, עם קישור למדריך, והבחירה בה נקראת "Number of ideas". במקום פקודת סקריפט יש קישור ל-backfill במדריך.
+- **המדריך:** ‏`docs/guide/strategies.md` נכתב מחדש לחמשת החלקים, ו-`controls.json` מופה לפי החלקים (58 מפתחות, ועוד העוגנים, הקיפולים, ה-"i" וה-"?"). ‏`guideWalk` פותח את החלקים המקופלים. ‏guide-coverage עובר.
+- **ניקוי:**
+  - ‏ponytail: הקוד החדש רזה. הקיצוץ היחיד היה להעביר את `RUN_TABS` מעל השימוש בו.
+  - ‏code-review ‏high על `cb44506..HEAD` מצא שמונה ממצאים, וכולם תוקנו (`c5fd1d2`):
+    1. ‏Esc ב-"i" סגר גם את הסרגל הצף. עכשיו המאזין רץ ב-capture.
+    2. התג Unsaved changes נשאר אחרי שינוי שבוטל, כי העורך בונה את הכללים מחדש. עכשיו ההשוואה נעשית בצורה שהעורך כותב, עם מפתחות ממוינים.
+    3. הטעינה סמכה על שדות בלי לבדוק אותם. עכשיו נבדקים source, ‏revision, ‏pristine, ‏range והסוג של כל עלות.
+    4. ‏Discard יכול היה לדרוס אסטרטגיה אחרת עם אותו שם. עכשיו נבדק גם ה-source.
+    5. העוגן המסומן קפץ לחלק הקודם כשהחלק האחרון קצר. עכשיו נשמעים רק ה-scroll של מה שמכיל את התפריט, והעוגן שנלחץ נשאר מסומן בסוף הגלילה.
+    6. (היה קיים קודם) שינוי שנעשה בזמן Save נמחק. עכשיו הוא נשאר, כשינוי שלא נשמר.
+    7. ספירות ב-`BacktestNotes` לא עברו דרך `format`.
+    8. כמה רכיבים היו באותו קובץ. עכשיו `SectionMenu`, ‏`StrategySection` ו-`LeaderboardMethod` בקבצים משלהם.
+  - ‏simplify לא רץ: אין כפילות שכדאי להסיר. הקוד החדש הוא רכיבים קטנים ו-store אחד.
+- **המיזוג עם main:** נכנס ES3a (‏ADR 0109). המספר שלנו, 0110, היה פנוי. הקונפליקטים ב-HANDOFF וב-README של ה-ADR נפתרו כך ששני הצדדים נשארו. ב-`uiStore`, הטאב `equity` ו-`equityPick` של ES3a נוספו למבנה החדש (`SIDEBAR_TABS` ו-`persist`).
+- **בדיקות:**
+  - ‏vitest מלא (1625), ‏eslint, ‏typecheck ו-prettier. ‏`tests/unit/test_guide.py` ב-backend.
+  - ‏E2E מלא, כי ה-store של המעטפת השתנה: ‏107 עברו, ואחד נכשל. ‏`structure.spec:89` לחץ על "Show volatility" אחרי רענון, והטאב כבר היה פתוח כי עכשיו הוא נשמר. ה-spec תוקן.
+  - אחרי המיזוג: ‏strategy, ‏structure, ‏a11y, ‏guide-coverage, ‏digits, ‏multichart, ‏agents ו-equity-compare.
+  - ‏`workspace.spec:59` לא נכשל הפעם. ה-flake של `test_reviews.py` לא חזר (ה-backend לא השתנה בסבב).
+  - ‏CI: ראו את ה-commit האחרון.
+- **הבא:** ‏UX9.

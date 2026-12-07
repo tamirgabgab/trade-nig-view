@@ -30,20 +30,22 @@ SDK's own check, no request).
   capital, limits (a portfolio's the strictest of its profiles', computed on the screen as the backend's
   `strictest`) and target volatility, and their **Save as my default** / **Reset to app default** write Settings ›
   Agents itself (one source, answer 18). An account already started keeps its definition, its hash and its P&L; the
-  hash's `_drop` literals stay, so a definition from before DEF7 keeps its hash. `GET /accounts/limits` reads
-  Settings.
+  hash's `_drop` literals stay, so a definition from before DEF7 keeps its hash. The target volatility is sent with
+  risk parity only (another weighting sends the app's 10 %, so its hash does not move with Settings). `GET
+  /accounts/limits` reads Settings, and a start through the API with no capital, target or limits takes Settings'.
 - **The board** reads Settings when it is made: N tickets, each sized on the capital over N, its risk parity
   τ/(N·σ) with the board's own target volatility, its portfolio cut by Settings' limits of its profile, and the
   meta-label line only when shown (off: the Filter card is hidden and nothing is computed). A board stored before
   keeps its numbers; the response carries its `count`. The agents' evaluation (AG5) stays on 5.
-- **The service** reads its step and board capital at each step; the screen polls at the same pace. The background
+- **The service** reads its step and board capital at each step (a read that fails falls back to 30 s and keeps
+  the thread); the screen polls at the same pace. The background
   task's hours live in Settings: `install-agents.ps1` reads them from `app.db` (`python -m app.agent.hours`; an
   explicit `-At`/`-Hours` wins), and is run again after a change.
 - **The meta-label filter** is found by its model and its rule: the rule's text and hash at the defaults are byte
   for byte today's (`0c18e51647cf`), so a stored filter is still found; other minimums store a filter `name@hash`
-  beside it. The Odds read the filter of the current rule.
-- **Claude.** Each of the six tasks has a model and an effort; a picker opens on its task's and wins for one answer
-  (answer 9); Why, with no picker, uses its own. An effort a model does not take goes down to the nearest it takes,
+  beside it, each under the rule it was computed with. The Odds read the filter of the current rule.
+- **Claude.** Each of the six tasks has a model and an effort; a picker opens on its task's, follows Settings until it is
+  changed, and wins for one answer (answer 9); Why, with no picker, uses its own. An effort a model does not take goes down to the nearest it takes,
   and the effort sent is recorded. One `max_tokens` (4,000 to 21,000, 16,000) for every task, no streaming; a
   cut-off answer says the limit and where to change it.
 - **The meter.** Every answer is a row in `app.db` (`claude_usage`, append-only by a trigger): the task, the model
