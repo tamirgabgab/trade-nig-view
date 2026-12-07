@@ -1,13 +1,13 @@
 """DEF6 (ADR 0131): with every calculation default, the numbers are the ones computed before DEF6.
 
-Each digest is the SHA-256 of a response's numbers, taken on the code before DEF6 (commit
-``eea167b3``) on the offline e2e universe: a request without the new fields must read exactly as
-it did, to the last bit, and its result names the values it used.
+Each ``fixtures/def6_<run>_before.json`` is a response as the code before DEF6 (commit
+``eea167b3``) gave it, recorded where today's matched it to the last bit (SHA-256). A request
+without the new fields must read as it did, its floats within the golden tolerance: numpy's SIMD
+``exp`` and ``log`` differ in the last bits between CPUs, so a digest held on one machine only.
 """
 
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -34,36 +34,9 @@ FIXTURES = Path(__file__).parents[1] / "fixtures"
 NEW = {"calc", "draws", "seed", "holdout_pct", "min_trades", "levels"}
 
 
-def digest(value: Any) -> str:
-    def strip(v: Any) -> Any:
-        if isinstance(v, dict):
-            return {k: strip(x) for k, x in v.items() if k not in NEW}  # pyright: ignore[reportUnknownVariableType]
-        if isinstance(v, list):
-            return [strip(x) for x in v]  # pyright: ignore[reportUnknownVariableType]
-        return v
-
-    text = json.dumps(strip(value), sort_keys=True, default=repr)
-    return hashlib.sha256(text.encode()).hexdigest()[:16]
-
-
 def _ok(r: Any) -> Any:
     assert r.status_code == 200, r.text
     return r.json()
-
-
-def test_a_backtest_reads_as_before(api: TestClient) -> None:
-    body = _ok(api.post("/api/backtest", json={"symbol": "AAPL", "strategy": SMA_CROSS}))
-    assert digest(body) == BEFORE["backtest"]
-
-
-def test_a_research_reads_as_before(api: TestClient) -> None:
-    body = _ok(api.post("/api/research/run", json={"symbol": "AAPL", "strategy": CROSS}))
-    assert digest(body) == BEFORE["research"]
-
-
-def test_the_luck_check_reads_as_before(api: TestClient) -> None:
-    body = _ok(api.post("/api/evaluate/luck", json={"symbol": "AAPL", "strategy": SMA_CROSS}))
-    assert digest(body) == BEFORE["luck"]
 
 
 def _close(got: Any, want: Any, at: str = "") -> None:
@@ -82,12 +55,28 @@ def _close(got: Any, want: Any, at: str = "") -> None:
         assert got == want, at
 
 
+def _before(name: str) -> Any:
+    return json.loads((FIXTURES / f"def6_{name}_before.json").read_text())
+
+
+def test_a_backtest_reads_as_before(api: TestClient) -> None:
+    body = _ok(api.post("/api/backtest", json={"symbol": "AAPL", "strategy": SMA_CROSS}))
+    _close(body, _before("backtest"))
+
+
+def test_a_research_reads_as_before(api: TestClient) -> None:
+    body = _ok(api.post("/api/research/run", json={"symbol": "AAPL", "strategy": CROSS}))
+    _close(body, _before("research"))
+
+
+def test_the_luck_check_reads_as_before(api: TestClient) -> None:
+    body = _ok(api.post("/api/evaluate/luck", json={"symbol": "AAPL", "strategy": SMA_CROSS}))
+    _close(body, _before("luck"))
+
+
 def test_the_risk_card_reads_as_before(e2e_client: TestClient) -> None:
-    """The VaR's numpy exp and log differ in the last bits between CPUs (SIMD), so the card is
-    compared with the golden tolerance to its numbers before DEF6, recorded where they matched
-    ``eea167b3``'s digest ``bc8695abe2eb95fe`` to the last bit."""
     body = _ok(e2e_client.get("/api/risk", params={"symbol": "AAPL"}))
-    _close(body, json.loads((FIXTURES / "def6_risk_before.json").read_text()))
+    _close(body, _before("risk"))
 
 
 def test_the_two_holdouts_split_as_before() -> None:
@@ -102,9 +91,6 @@ SPANS = ((1_000_000_000, 1_500_000_000), (1_100_000_000, 1_700_000_123))
 
 
 BEFORE: dict[str, Any] = {
-    "backtest": "db92c6f0364d5972",
-    "research": "acfe74854ab3d851",
-    "luck": "b3751faed6df1c21",
     "ideas_split": 705,
     "leaderboard_holdout": 1489968000,
 }

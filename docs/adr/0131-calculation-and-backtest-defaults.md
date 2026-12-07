@@ -84,7 +84,8 @@ Each moves only a run asked after it changes, and each run records what it used.
 ## Consequences
 - Every number a user can move is in one place on each side, with its range, and a result says what it was
   computed with. The defaults are today's, so nothing on screen moves until a setting is changed
-  (`tests/api/test_calc_defaults.py` compares the numbers before and after DEF6 to the last bit).
+  (`tests/api/test_calc_defaults.py` compares four runs to their responses before DEF6, recorded where they matched to
+  the last bit, within the golden tolerance: numpy's SIMD `exp` and `log` differ in the last bits between CPUs).
 - The leaderboard and the agents stay on fixed values; changing how they are measured would need its own round.
 - The start-up profile is read from this browser's copy of the settings (the profile stores load before the
   settings store can be imported), so a device with nothing stored opens on Position until the document arrives.
