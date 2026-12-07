@@ -114,6 +114,12 @@ test('the chart', async ({ page }) => {
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-calculations'));
   await page.getByRole('tab', { name: 'Backtests' }).click();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-backtests'));
+  // Settings › Agents and Claude (DEF7).
+  await page.getByRole('tab', { name: 'Agents', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-agents'));
+  await page.getByRole('tab', { name: 'Claude', exact: true }).click();
+  await page.getByText(/^Estimated from list prices/).waitFor();
+  await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-claude'));
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: /^Chart grid: / }).click();

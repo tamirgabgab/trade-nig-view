@@ -58,7 +58,7 @@ export function ClaudeSettings() {
   const c = useSettingsStore((s) => s.claude);
   const setAll = useSettingsStore((s) => s.set);
   const info = useAssistantInfo().data;
-  const month = useClaudeMonth().data;
+  const month = useClaudeMonth(c.budget_usd).data;
   const set = (patch: Partial<Claude>) => {
     setAll({ claude: { ...c, ...patch } });
   };

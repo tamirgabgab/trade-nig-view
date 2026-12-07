@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
 import { useClaudeMonth, type ClaudeMonth } from '../api/assistant.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import f from './ForecastPanel.module.css';
 import { format } from './formatNumber.ts';
 import styles from './StrategyPanel.module.css';
@@ -19,7 +20,7 @@ function monthText(m: ClaudeMonth): string {
  * comes back (`pending` turns false). Above the budget no call goes: it says so.
  */
 export function ClaudeMeter({ pending }: { pending: boolean }) {
-  const month = useClaudeMonth();
+  const month = useClaudeMonth(useSettingsStore((s) => s.claude.budget_usd));
   const { refetch } = month;
   useEffect(() => {
     if (!pending) void refetch();

@@ -830,7 +830,8 @@ new runs only and are recorded in each run.
   source; the home currency, the other in brackets, € and £ (ADR 0129)
 - [x] DEF6 — Calculations and backtest defaults: annualisation, risk-free rate, VaR, σ, resampling, capital and costs
   (ADR 0131)
-- [ ] DEF7 — Agents and Claude: account and kill-switch defaults, model and effort per task, a monthly budget
+- [x] DEF7 — Agents and Claude: account and kill-switch defaults, model and effort per task, a monthly budget
+  (ADR 0134)
 - [ ] DEF8 — Planner, alerts and news defaults
 - [ ] DEF10 — Employer equity: the defaults of a new Equity plan (ESPP, RSU, Worlds, Compare, Sweep), each copied value one constant first (added 2026-12-06)
 - [ ] DEF11 — My indicators and drawings: Save as my default on the indicator panel and drawing tools, listed in Settings (added 2026-12-06)

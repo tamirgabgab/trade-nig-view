@@ -120,7 +120,9 @@ description, no ideas, no Claude's families), with a **How to turn it on** link 
 
 - **In your own words** (up to 4,000 characters): the description. The request also sends today's date, the
   chart's symbol and interval and the tab's profile.
-- **Model** (Claude Opus 5.5 at first, Sonnet 5.5 or Haiku 5.5) and **Effort** (low, medium, high).
+- **Model** (Claude Opus 5.5 at first, Sonnet 5.5 or Haiku 5.5) and **Effort** (low, medium, high, xhigh or max):
+  each Claude picker starts at its task's in [Settings › Claude](learn:guide-settings#claude), and the month's
+  spend shows under its button.
 - **Translate:** sends it. The answer is checked like a strategy from the editor; a failing answer goes back to
   Claude once with the error.
 - **Claude's answer:** what Claude understood, its assumptions, its open questions, the rules in words and the

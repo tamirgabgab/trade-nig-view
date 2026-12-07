@@ -71,6 +71,12 @@ user's machine.
   forms open with, a new strategy's sizing and the profile at start-up. A change applies to new runs only, each run
   records what it used, and a result computed with other values says so. Save as my default on the Backtest form
   writes them; the Trade plan's Account and Risk % are a my default too.
+- **Settings › Agents and Claude** (ADR 0134): a new paper account's capital, limits for each profile and target
+  volatility; a new board's count of recommendations (each sized on the capital over it), capital, target volatility
+  and the meta-label line; the paper service's step and background hours; the meta-label filter's minimums. Each
+  Claude task's model and effort, the longest answer and a monthly budget above which no call goes; every answer's
+  estimated cost is kept in `app.db`, the month's spend shows in Settings and under every Claude button. An account
+  already started and a board made before keep their numbers.
 - **Save as my default** on a form (the Risk tab first) keeps its values as the ones it opens with; **Reset to app
   default** forgets them. Settings › My defaults lists, edits and deletes them. The app's own defaults never change.
 

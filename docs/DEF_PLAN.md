@@ -345,12 +345,12 @@ Each entry is:
       - Auction fills.
     - **Sizing:** the default position sizing.
     - **Profile:** the trader profile at start-up.
-11. **Agents** [DEF7]:
+11. **Agents** [DEF7] *(done in DEF7, ADR 0134; a new account and a new board only, answers 2 and 3; the board's capital its own field, answer 19)*:
     - **Accounts:** the paper account's starting capital (100,000 ₪), and the kill-switch drawdown and daily loss for each
       profile (today 10/15/20/25 % and 2/3 %).
     - **Recommendations:** how many (5), the target volatility (10 %), and the meta-label filter shown or hidden.
     - **Timing:** the hours the background task runs, and how often accounts are checked (30 s).
-12. **Claude and the models** [DEF7]:
+12. **Claude and the models** [DEF7] *(done in DEF7, ADR 0134; above the budget a full block, answer 5; the meter in Settings and under every Claude button, answer 8)*:
     - **Defaults:**
       - The model (Opus, Sonnet, Haiku) for each task: Why, reviews, ideas, leaderboard proposals, research
         explanations, translation. Today Opus for every task.

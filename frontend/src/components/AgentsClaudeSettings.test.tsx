@@ -100,11 +100,12 @@ describe('Settings › Claude (DEF7)', () => {
 
 describe('the meter under a Claude button (DEF7)', () => {
   it('says the month, and above the budget that no call goes', async () => {
+    useSettingsStore.setState({ claude: { ...CLAUDE_DEFAULTS, budget_usd: 20 } });
     stubApi({ '/api/assistant/usage': { body: MONTH } });
     const { unmount } = renderWithQuery(<ClaudeMeter pending={false} />);
     expect(await screen.findByText('This month: $1.50 of $20.00 · 3 calls')).toBeInTheDocument();
     unmount();
-    stubApi({ '/api/assistant/usage': { body: { ...MONTH, cost_usd: 21, blocked: true } } });
+    stubApi({ '/api/assistant/usage': { body: { ...MONTH, cost_usd: 21 } } });
     renderWithQuery(<ClaudeMeter pending={false} />);
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'This month’s Claude budget ($20.00) is spent',

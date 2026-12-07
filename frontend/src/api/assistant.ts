@@ -75,13 +75,23 @@ export const savePython = (module: string, code: string) =>
 
 export type ClaudeMonth = Schemas['ClaudeMonth'];
 
-/** The month's answers and their estimated cost (DEF7, ADR 0134): read again after each answer. */
-export const useClaudeMonth = () =>
-  useQuery({
+/**
+ * The month's answers and their estimated cost (DEF7, ADR 0134), read again after each answer.
+ * `budget` is Settings' (the store's), so a change shows at once, before its save reaches the
+ * backend.
+ */
+export function useClaudeMonth(budget: number | null) {
+  return useQuery({
     queryKey: ['assistant', 'usage'],
     queryFn: () =>
       apiGet('/assistant/usage', (b) => {
         if (!isRecord(b) || !('cost_usd' in b)) throw new Error('Unexpected usage response');
         return b as ClaudeMonth;
       }),
+    select: (m): ClaudeMonth => ({
+      ...m,
+      budget_usd: budget,
+      blocked: budget !== null && m.cost_usd >= budget,
+    }),
   });
+}

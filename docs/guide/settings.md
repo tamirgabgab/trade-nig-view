@@ -20,10 +20,10 @@ The background picture of **My image** stays in this browser only (it is large).
 - **Search settings:** type part of a setting's name; each match shows its name and section, and a click opens
   that section.
 - **The sections**, down the left: **General**, **Appearance**, **Chart**, **Numbers**, **Dates & time**, **Currency**, **Day trading**,
-  **Market data**, **Calculations**, **Backtests**, **My defaults**, **Storage** and **About** (↑ and ↓
+  **Market data**, **Calculations**, **Backtests**, **Agents**, **Claude**, **My defaults**, **Storage** and **About** (↑ and ↓
   move between them). The header's `?` opens the section of this chapter that is shown.
 - **Reset section** (General, Appearance, Chart, Numbers, Dates & time, Currency, Day trading, Market data,
-  Calculations, Backtests and Storage): that section's settings back to the app's defaults. **Undo** in the
+  Calculations, Backtests, Agents, Claude and Storage): that section's settings back to the app's defaults. **Undo** in the
   message puts them back.
 - **Reset all:** every setting back to the app's defaults, with **Undo**. My defaults are kept: each has its own
   **Delete**.
@@ -381,6 +381,51 @@ costs is typed; its **Save as my default** writes them here and **Reset to app d
     open with; a saved strategy keeps its own.
   - **Profile at start-up:** the profile the Strategy tab opens on, **Position** at first, or **The last one**
     (the one used last). An open strategy draft keeps its own.
+
+## Agents
+
+What a new paper account, a new board and the paper service start with. An account already started keeps its own
+definition, and a board made before keeps its numbers: a change here applies to what is made after it.
+
+![Settings › Agents](img/settings-agents.png)
+
+- **A new account:** **Account capital** (₪100,000.00 at first) and **Portfolio target volatility** (10 %, a
+  portfolio's and a paper agent's risk-parity weighting); **Limits of** a profile (**Position** shown first) and
+  its [limits](learn:guide-agents#limits-and-the-kill-switch), each on or off. **Start account**, **Start
+  portfolio** and **New agent** open with these (a portfolio takes the strictest of its profiles' limits); their
+  **Save as my default** writes them here and **Reset to app default** puts the app's back.
+- **Recommendations:** **Recommendations a board** (5, 1 to 20): each ticket is sized on the capital over this
+  count; **Board capital** ($100,000.00) and **Board target volatility** (10 %, the board's risk-parity
+  portfolio); **Show the meta-label filter** (on): off, no ticket shows the filter's line, the Filter card is
+  hidden and nothing is computed for it.
+- **The paper service:** **Checks every (seconds)** (30): how often the service and the Accounts tab look again;
+  **Background from** (15:00) and **Background hours** (9): the weekday hours of the hidden backend
+  ([Running the live accounts](learn:guide-agents#running-the-live-accounts)). The task takes new hours when it is
+  installed again with `.\scripts\install-agents.ps1`.
+- **Meta-label filter:** **Events a model needs** (50), **Events a variable for GAM** (10), **Up to GAM above** (12)
+  and **Down to linear below** (8): the [filter](learn:guide-agents#the-meta-label-filter)'s minimums. Each EPV field
+  is held between the others (down ≤ GAM ≤ up). Other values make another filter, kept beside today's.
+
+## Claude
+
+Which Claude model and effort each task asks with, how long an answer may be, and a monthly budget. The key stays
+in `.env` and never leaves the backend; this section only says whether one is set.
+
+![Settings › Claude](img/settings-claude.png)
+
+- **Each task:** a **Model** (Claude Opus 5.5 at first, Sonnet 5.5 or Haiku 5.5) and an **Effort** (medium at first;
+  low, medium, high, xhigh or max) for **Strategy text to rules**, **Ideas**, **Research**, **Leaderboard**,
+  **Agent reviews** and **Why this ticket**. The picker by each Claude button starts at its task's and can change
+  them for one answer; **Why** asks with its task's.
+- **Longest answer** (16,000 tokens, 4,000 to 21,000): an answer cut at this length is billed, counted and says
+  so.
+- **Monthly budget:** **Stop Claude above a monthly budget** (off at first) and **Budget a month** ($20.00 when
+  turned on, $1 to $1,000). Once the month's estimated spend reaches it, no call goes to Claude until the next
+  month or a higher budget. Below it, the month's spend, by task and by model.
+- **The meter:** under every Claude button, "This month: $0.42 of $20.00 · 7 calls". Each answer's cost is
+  estimated from list prices as it comes back and kept in `app.db`; an answer of a model the app does not price
+  makes the sum "at least". The month is the calendar month of [Dates & time](#dates-time)'s zone (UTC when it is
+  the exchange's).
 
 ## My defaults
 

@@ -50,7 +50,8 @@ nothing in ChartLab follows up on it.
 
 The **Recommendations** tab shows what one saved model would do on each of the symbols it was validated on, after the
 profile's last closed decision bar. Each symbol is a separate run of the model, from the symbol's first bar to that
-bar, on a fifth of the capital (the tab shows five recommendations, so the capital is shared by five). Whatever that
+bar, on the capital over the board's count (five at first: [Settings › Agents](learn:guide-settings#agents)'s
+**Recommendations a board**). Whatever that
 run leaves after its last close is the recommendation: an order waiting, or a position held.
 
 - **Profile:** Day, Swing, Position or Long-term. The Leaderboard, Recommendations, Reviews and Accounts show one
@@ -59,18 +60,19 @@ run leaves after its last close is the recommendation: an order waiting, or a po
 - **Model:** the profile's saved models, the newest first. Recommendations read on request read the newest unless you
   choose another (the scheduled run's, below, read the account's); a leaderboard's **See its recommendations** chooses
   the model it saved.
-- **Capital** (dollars, 100,000 at first): each recommendation is sized on a fifth of it.
+- **Capital** (dollars, Settings › Agents' **Board capital**, 100,000 at first): each recommendation is sized on it
+  over the board's count.
 - **As of** (with **Choose As of on a calendar**): a past day. The recommendations are then the ones the model would
   have made at the end of that day, on the bars as they were known then. Empty: the last closed bar now. **Last closed
   bar** clears the day.
 - **Refresh:** reads the recommendations again.
 - **The status line** above the list: the profile, its decision bars, where the recommendations come from ("the last
-  closed bar", "as of …", or "made by the scheduled run at …"), how many recommendations are beyond the five, how many
+  closed bar", "as of …", or "made by the scheduled run at …"), how many recommendations are beyond the count, how many
   symbols have nothing to do, and the symbols that could not be read, with the reason.
 - **The recommendations the Accounts run made:** while a backend runs (ChartLab open, or the hidden one of
   [Running the live accounts](#running-the-live-accounts)), each profile's recommendations are made again at each of
   its closed decision bars (see [Accounts](#accounts)). The tab opens on them: on the model of the profile's account
-  (none: its newest model), sized on the account's dollars (none: 100,000). Changing a field or **Refresh** reads them
+  (none: its newest model), sized on the account's dollars (none: Settings › Agents' **Board capital**). Changing a field or **Refresh** reads them
   on request instead.
 - **The list** (**Recommendations**): one line a recommendation, with its symbol, its action, its expected value after
   costs and the order in a few words. `↑` and `↓` move along it. The chosen recommendation is shown in full beside it.
@@ -122,7 +124,7 @@ does not tell you.
   there are at least a few and several times the symbol's usual, [News](learn:news)), each the registered
   indicator's value there.
 - **Size:**
-  - **Capital (a fifth):** the run's capital;
+  - **Capital (1/5):** the run's capital, the board's over its count;
   - **Units:** what that capital buys at the entry's price, by the model's
     [position size](learn:guide-strategies#position-size) (whole shares for a stock);
   - **Value:** units times that price;
@@ -179,7 +181,8 @@ What the leaderboard knew of the model on this symbol when it was saved:
 Under the recommendation, Claude can explain it in words: what the order and the exits are, what the forecast, the
 context and the evidence say, and what speaks against it.
 
-- **Explain:** asks Claude once (Claude Opus 5.5 at medium effort). The explanation of a final bar is kept with the
+- **Explain:** asks Claude once, with [Settings › Claude](learn:guide-settings#claude)'s model and effort for
+  **Why this ticket** (Claude Opus 5.5 at medium at first); the month's spend shows under it. The explanation of a final bar is kept with the
   recommendation (its model, symbol, bar and action), so the same recommendation shows it again without asking, with
   the numbers the card had when it was made (a held position's change since is not in it). **Explain** beside it asks
   again: with the same numbers it keeps the explanation (no call), with other numbers it is made again. A new bar or
@@ -203,8 +206,9 @@ Below the recommendations, **Capital split** splits the capital over the recomme
 entry or a position held), through the profile's [limits](#limits-and-the-kill-switch)
 ([Risk limits and the kill switch](learn:risk-limits) explains the weights and the limits):
 
-- **Weights:** **Equal** (a fifth each, as each recommendation is sized) or **Risk parity**: each symbol gets
-  $\tau / (5\,\sigma)$ of the capital, with $\tau$ a target volatility of 10 % a year and $\sigma$ the symbol's
+- **Weights:** **Equal** (1/N each, N the board's count, as each recommendation is sized) or **Risk parity**: each
+  symbol gets $\tau / (N\,\sigma)$ of the capital, with $\tau$ Settings › Agents' **Board target volatility** (10 % a
+  year at first) and $\sigma$ the symbol's
   volatility forecast a year at the last close, so a calm symbol gets more than a wild one. "no forecast": the symbol
   has too few bars for one.
 - **The table:** each symbol's weight asked (% of the capital), the dollars after the limits, the units at those
@@ -309,8 +313,11 @@ time what it made or lost. There is at most one live account a profile, and any 
    - **Side:** **Long only**, **Short only** or **Long and short**: the side the model's rules trade (at first, the
      side of the newest model that beats buy-and-hold);
    - **Model:** the profile's saved models of that side, newest first;
-   - **Amount ₪** (100,000 at first);
-   - **Limits:** the profile's (see [Limits and the kill switch](#limits-and-the-kill-switch)), each on or off.
+   - **Amount ₪** (Settings › Agents' **Account capital**, 100,000 at first);
+   - **Limits:** the profile's in Settings › Agents (see [Limits and the kill switch](#limits-and-the-kill-switch)),
+     each on or off;
+   - **Save as my default** writes the amount and the limits to [Settings › Agents](learn:guide-settings#agents);
+     **Reset to app default** puts the app's back.
 3. **Start the account** (or **Cancel**, **Close**, `Esc` or **Back**). When no model of the chosen side beats buy-and-hold, the
    button is disabled, with its reason under it and as its tooltip.
 
@@ -333,9 +340,11 @@ In **Accounts**, choose the **Portfolio** card and **Start a portfolio**. The pa
   - **Fixed: a weight a model:** a **Weight of … %** for each model (an equal share at first), split equally over its
     symbols; the weights add up to 100 % at most, the rest is cash;
   - **Risk parity: by volatility:** each symbol $\tau / (n\,\sigma)$ of the equity at its entry, $n$ the number of
-    symbols, $\sigma$ its volatility forecast a year and $\tau$ the **Target volatility %** (10 at first).
-- **Limits:** the strictest of its models' profiles' (each limit's smallest), each on or off.
-- **Amount ₪**, then **Start the portfolio** (or **Cancel**, **Close**, `Esc` or **Back**).
+    symbols, $\sigma$ its volatility forecast a year and $\tau$ the **Target volatility %** (Settings › Agents'
+    **Portfolio target volatility**, 10 at first).
+- **Limits:** the strictest of its models' profiles' in Settings › Agents (each limit's smallest), each on or off.
+- **Amount ₪** (Settings › Agents' **Account capital**); **Save as my default** writes the amount and the target
+  volatility there, **Reset to app default** puts the app's back; then **Start the portfolio** (or **Cancel**, **Close**, `Esc` or **Back**).
 
 It starts flat at the next session and decides on the bars of each model's profile, at the quickest profile's
 cursor, with the costliest profile's costs.
@@ -535,12 +544,14 @@ cd $HOME\chartlab
 .\scripts\install-agents.ps1
 ```
 
-- It creates the task **ChartLab agents** (running it again replaces it): Monday to Friday from 15:00 for 9 hours (to
-  midnight), every 15 minutes, it runs `scripts\agents-background.ps1`. Those are your computer's hours; in Israel
+- It creates the task **ChartLab agents** (running it again replaces it): Monday to Friday from
+  [Settings › Agents](learn:guide-settings#agents)' **Background from** for its **Background hours** (15:00 for 9
+  hours at first, to midnight), every 15 minutes, it runs `scripts\agents-background.ps1`. Those are your computer's hours; in Israel
   they hold the New York session (16:30 to 23:00, or 15:30 to 22:00 in the weeks the two summer times differ) and
   the 16 minutes after the close in which Position and Long-term decide and the reconciliation runs.
-- In another time zone, `-At` is the local time the window starts (before 09:30 New York in every season) and
-  `-Hours` its length (to after 16:20 New York): for example `.\scripts\install-agents.ps1 -At 14:00 -Hours 10`.
+- In another time zone, set those two in Settings and run the script again: the window starts before 09:30 New York
+  in every season and lasts to after 16:20 New York. `-At` and `-Hours` still override them for one install, for
+  example `.\scripts\install-agents.ps1 -At 14:00 -Hours 10`.
 - The task runs while you are signed in to Windows (a locked screen is fine). It does not wake a sleeping computer:
   a start it missed runs as soon as the computer is on again. It also runs on battery.
 
@@ -610,7 +621,8 @@ the clock: it runs when you ask. It is how to see what an account (or a portfoli
   - **Name**, **Model** (the list holds every saved strategy, but only one saved from a leaderboard has symbols to
     trade; the panel lists them). Each model chosen is added to **Models** with its symbols; **Remove …** takes it
     out, and **Add a model** adds another;
-  - with two models or more, **Weights** as a portfolio's ([Starting a portfolio](#starting-a-portfolio));
+  - with two models or more, **Weights** as a portfolio's ([Starting a portfolio](#starting-a-portfolio)), with
+    **Save as my default** and **Reset to app default** for the target volatility (Settings › Agents);
   - **Capital** (dollars);
   - **Use limits** (off at first): the strictest limits of its models' profiles, each on or off
     ([Limits and the kill switch](#limits-and-the-kill-switch));
@@ -644,7 +656,8 @@ On demand, Claude reviews one profile's paper records and proposes what to test 
 it changes no account, agent, recommendation or model.
 
 - **Profile:** Day, Swing, Position or Long-term (the one profile the Agents tabs share).
-- **Model** and **Effort:** the Claude model and its effort (Claude Opus 5.5 at medium at first). **Review now** asks
+- **Model** and **Effort:** the Claude model and its effort (Settings › Claude's **Agent reviews**, Claude Opus 5.5 at
+  medium at first); the month's spend shows under the button. **Review now** asks
   Claude. "Last review N days ago" says when it last ran; with none yet, "No review of the … profile yet" and a
   **Review the … profile** button that asks Claude. Without a key, one line says Claude is off, with the
   **How to turn it on** link.
@@ -676,7 +689,7 @@ it changes no account, agent, recommendation or model.
   here too.
 - **Whether a short record means anything.** The [Track record](#track-record) says what each figure needs; under it,
   a good or bad start is mostly luck. Inside the band is not proof of an edge, only no evidence against it.
-- **What you would hold.** The size is a fifth of the Recommendations tab's capital at today's price, not your
+- **What you would hold.** The size is the Recommendations tab's capital over its count at today's price, not your
   portfolio, your other positions or your cash.
 - **Your costs or taxes.** A recommendation prices a fill with the default commission and no slippage; an account with
   the profile's leaderboard costs; a paper agent with the backtest's defaults. None is your broker's, and none counts
