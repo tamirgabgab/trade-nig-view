@@ -23,9 +23,6 @@ from .profiles import TraderProfile
 from .signals import Signals
 from .strategy import Level, RulesStrategy, Strategy
 
-#: A fill's cost (%) when none is given: the request's default, and the cost sweep's unit for a
-#: run without costs (C2).
-
 
 class TooFewBarsError(ChartLabError):
     status = HTTPStatus.UNPROCESSABLE_ENTITY

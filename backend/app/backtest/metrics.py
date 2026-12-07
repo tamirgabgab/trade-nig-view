@@ -97,8 +97,9 @@ WEEK_GAP, MONTH_GAP = 5, 25
 
 
 def bars_a_day(frame: BarFrame, start: int, crypto: bool) -> float:
-    """The bars a trading day from ``start``: an intraday frame's bars over its sessions; a daily
-    bar 1; a week's 1/5 (a coin's 1/7) and a month's 1/21 (a coin's 12/365)."""
+    """The bars a trading day from ``start``: an intraday frame's bars over its sessions (with no
+    sessions, a 6.5-hour day over the median gap, a coin's 24 hours); a daily bar 1; a week's 1/5
+    (a coin's 1/7) and a month's 1/21 (a coin's 12/365)."""
     if frame.session is not None and len(frame) > start:
         return (len(frame) - start) / len(np.unique(frame.session[start:]))
     t = frame.time[start:]
@@ -107,6 +108,8 @@ def bars_a_day(frame: BarFrame, start: int, crypto: bool) -> float:
         return 12 / 365 if crypto else 1 / 21
     if gap >= WEEK_GAP:
         return 1 / 7 if crypto else 1 / 5
+    if 0 < gap < 1:  # intraday with no sessions (a synthetic frame): a 24 h or a 6.5 h day
+        return max(1.0, (1.0 if crypto else 6.5 / 24) / gap)
     return 1.0
 
 

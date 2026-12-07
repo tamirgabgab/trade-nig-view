@@ -124,6 +124,8 @@ DAY = 86_400
         (7 * DAY, True, 365 / 7),
         (30 * DAY, False, 12.0),
         (30 * DAY, True, 12.0),
+        (300, False, 252 * 78),  # 5m bars with no sessions: a 6.5-hour day
+        (300, True, 365 * 288),  # a coin's 24 hours
     ],
 )
 def test_252_trading_days_a_year(step: int, crypto: bool, bars: float) -> None:

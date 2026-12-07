@@ -75,7 +75,6 @@ if TYPE_CHECKING:
 router = APIRouter(tags=["leaderboard"])
 logger = logging.getLogger(__name__)
 
-#: Out-of-sample trades over all the symbols before a family is ranked (the plan's 30).
 _LARGE = ["SPY", "QQQ", "IWM", "DIA", "AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META"]
 _BUSY: dict[int | str, dict[str, Any]] = {409: {"description": "A leaderboard is running"}}
 

@@ -49,7 +49,7 @@ from app.assistant.claude import ERRORS, ClaudeChoice, Tally, Turn, Usage, call,
 from app.backtest import research as rs
 from app.backtest.engine import Settings
 from app.backtest.python_loader import PythonStrategies
-from app.backtest.runs import Traded, fills_of, hold, start_of, trade
+from app.backtest.runs import Traded, fills_of, hold, plain_metrics, start_of, trade
 from app.backtest.signals import IndicatorSource
 from app.backtest.sizing import har_volatility
 from app.backtest.strategy import Strategy
@@ -130,7 +130,9 @@ def _variations(
         except (ChartLabError, ValueError):
             continue  # this value cannot run (an indicator rejects it): not a variation tried
         t = go(signals, v.strategy, settings)
-        sharpes[tr.config(v.strategy, ev.interval, python)[1]] = t.metrics.sharpe or 0.0
+        sharpes[tr.config(v.strategy, ev.interval, python)[1]] = (
+            plain_metrics(t, settings.capital).sharpe or 0.0
+        )
         rows.append(
             rs.VariantRow(what=v.what, base=v.base, value=v.value, change=v.change, **_scores(t))
         )
@@ -235,7 +237,12 @@ def run_research(
     require_forecast(settings, strategy, info, frame, ev.interval)
     main = _runner(ev, start)(ev.signals, strategy, settings)
     tr.record_run(
-        trials, strategy, info.symbol, ev.interval, main.metrics, tr.params_of(strategy, files)
+        trials,
+        strategy,
+        info.symbol,
+        ev.interval,
+        plain_metrics(main, settings.capital),
+        tr.params_of(strategy, files),
     )
     held_equity, held = hold(frame, start, settings, ev.bars.symbol)
     trades = main.result.trades

@@ -131,6 +131,16 @@ def test_the_trials_keep_today_s_sharpe(api: TestClient) -> None:
     assert other["strategy"]["sharpe"] != plain["strategy"]["sharpe"]
 
 
+def test_research_counts_today_s_sharpe_in_the_trials(api: TestClient) -> None:
+    """Research records its variations' plain Sharpe (as Ideas and the watchlist run): the DSR
+    after it is the same whatever Settings' calc (only a configuration's latest Sharpe is kept)."""
+    dsr: list[float | None] = []
+    for calc in ({}, {"risk_free_pct": 5, "annualisation": "trading_252"}):
+        _ok(api.post("/api/research/run", json=RUN | (_settings(**calc) if calc else {})))
+        dsr.append(_ok(api.post("/api/evaluate/luck", json=RUN))["deflated_sharpe"])
+    assert dsr[0] == dsr[1]
+
+
 def test_research_and_the_evaluations_record_the_calc(api: TestClient) -> None:
     calc = {"annualisation": "calendar_365", "risk_free_pct": 0, "sigma": "sample"}
     body = _ok(

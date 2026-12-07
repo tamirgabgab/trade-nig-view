@@ -55,7 +55,7 @@ from app.backtest.metrics import Metrics, compute
 from app.backtest.portfolio import Combined, Sleeve, combine, held_equally
 from app.backtest.profiles import PROFILES
 from app.backtest.python_loader import PythonStrategies
-from app.backtest.runs import hold
+from app.backtest.runs import hold, plain_metrics
 from app.backtest.sizing import har_volatility
 from app.backtest.strategy import Strategy
 from app.data.bar_service import BarService
@@ -360,7 +360,8 @@ def run_watchlist(
         seen.add(r.ev.bars.symbol.symbol)
         interval = r.ev.interval  # one interval for all: the first symbol's (the profile's)
         info, t = r.ev.bars.symbol, r.traded
-        tried = tr.record_run(trials, body.strategy, info.symbol, interval, t.metrics, python)
+        plain = plain_metrics(t, body.settings.capital)
+        tried = tr.record_run(trials, body.strategy, info.symbol, interval, plain, python)
         dsr = tr.deflated(t.result.equity, body.settings.capital, tried, t.market.bars_per_year)
         rows.append(
             SymbolRun(

@@ -43,7 +43,7 @@ from app.backtest import holdout
 from app.backtest.metrics import Metrics
 from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.python_loader import PythonStrategies
-from app.backtest.runs import Traded, hold, start_of, trade
+from app.backtest.runs import Traded, hold, plain_metrics, start_of, trade
 from app.backtest.signals import bar_days
 from app.backtest.strategy import RulesStrategy, Strategy
 from app.data.bar_service import BarService
@@ -298,9 +298,8 @@ def propose_ideas(  # noqa: PLR0915 - one request's steps in order: load, split,
         require_forecast(settings, strategy, info, inside.frame, interval)
         signals = signals_of(strategy, in_source, files)
         t = trade(inside.frame, interval, profile, info, signals, strategy, settings, in_start)
-        tr.record_run(
-            trials, strategy, info.symbol, interval, t.metrics, tr.params_of(strategy, files)
-        )
+        plain = plain_metrics(t, settings.capital)
+        tr.record_run(trials, strategy, info.symbol, interval, plain, tr.params_of(strategy, files))
         return t
 
     def test(draft: DraftIdea) -> _Tested:

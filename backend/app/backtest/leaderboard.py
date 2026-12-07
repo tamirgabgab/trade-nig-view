@@ -45,7 +45,6 @@ from .runs import hold, trade
 from .signals import IndicatorSource, Signals, rule_signals, session_opening
 from .strategy import RulesStrategy
 
-#: The share of the span kept for the final check (C3's 30%).
 #: A symbol's first bar may come this long after a window's in-sample start.
 JOIN_SLACK = 31 * 86_400
 MAX_WINDOWS = 200
