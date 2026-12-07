@@ -878,6 +878,24 @@
 - **גיבויים (‏M0):** בבדיקות ה-thread כבוי (`backup_thread=False` ב-conftest, ‏`BACKUP_THREAD=0` ב-E2E), ולכן אין אזהרה לפני הגיבוי הראשון.
 
 ## יומן sessions
+### 2026-12-07 — ‏Phase DEF: ‏DEF7, סוכנים ו-Claude (‏ADR 0134)
+- **לפני הסבב:** נקראו CLAUDE.md, ‏HANDOFF, ‏`docs/DEF_PLAN.md` (סעיפים 11 ו-12), ‏ADR 0119 ו-0131 וה-ADRs של AG0 עד AG8. המחירים, ה-efforts והגבולות של Claude נבדקו מול ה-skill של `claude-api` וה-SDK המותקן (`anthropic` 2.14.0; חסימה בלי streaming מעל 21,333 טוקנים). ‏19 התשובות נרשמו ב-DEF_PLAN. ‏fixtures של "לפני" נרשמו על הקוד הישן (`b8535c31`): board, חשבון חדש, תיק, hash והכלל של ה-meta-label.
+- **Backend (`2b0db30b`, ‏`6a4423da`, ‏`85ffcb94`):** קבוע אחד לכל ערך (`app/models/agents.py`, ‏`app/assistant/claude.py`, ‏`Minimums`). המסמך קיבל `agents` ו-`claude`, ו-`SCHEMA_VERSION` נשאר 3 (בדיקה שקוראת מסמך מלפני DEF7). ה-board קורא את N, ההון, ה-target והגבולות מ-Settings, ו-`count` נוסף לתשובה. השירות קורא את הצעד שלו ואת ההון של ה-board בכל צעד. השעות של המשימה ברקע נקראות מ-`app.db` (‏`python -m app.agent.hours`). המסנן נשמר לפי הכלל שלו (`name@hash`; הכלל של היום `0c18e51647cf`). ‏`claude_usage` הוא append-only (trigger), ‏`GET /api/assistant/usage` מסכם חודש קלנדרי, ומעל התקציב מוחזר 402 `claude_budget` לפני שנשלחת בקשה.
+- **Frontend (`7ead49c0`, ‏`ad66241b`):** ‏`store/agentSettings.ts` (העותק היחיד, נבדק מול `openapi.json`), סעיפי Agents ו-Claude, ‏`ClaudeMeter` מתחת לכל כפתור של Claude, ‏`useClaudeChoice`, ו-Save as my default / Reset ב-Start account, ב-Start portfolio וב-New agent. ‏`Capital (1/N)` ו-"over N times".
+- **מדריך:** ‏`settings.md` (‏Agents, ‏Claude), ‏`agents.md`, ‏`strategies.md`, ‏45 פקדים ב-`controls.json` ועוד 5 ב-manual, שני צילומים חדשים. צולמו מחדש צילומי Settings (רשימת הסעיפים), ‏`agents-recommendations` (‏1/5) ו-`agents-start` (הכפתורים החדשים); ‏22 צילומים שהשתנו רק בשעון או בגלילה הוחזרו.
+- **ניקוי:**
+  - ‏ponytail ‏full (`18de8257`, ‏`9798f528`): נמחק `POLL_CHOICES` ב-backend, שאף אחד לא השתמש בו, הודעת התקציב חוברה לשורה אחת, ותיבת התקציב כבויה היא `null`.
+  - ‏code-review ‏high על `e0ceda41..HEAD`: שבעה ממצאים, כולם תוקנו (`22a6c7d7`):
+    1. שבר בשדה שלם (2.5 ב-Background hours) נשמר כמו שהוא, השרת דחה את כל המסמך, ושום הגדרה לא נשמרה. עכשיו השדות השלמים מעוגלים;
+    2. קריאה של Settings שנכשלת (‏`app.db` נעול) הייתה הורגת את ה-thread של השירות. עכשיו היא חוזרת ל-30 שניות;
+    3. מסנן שחושב בזמן שהמינימומים השתנו נשמר תחת הכלל הלא נכון וחושב שוב. עכשיו הוא נשמר תחת הכלל שבו חושב (`key_of`);
+    4. התחלה דרך ה-API בלי capital או target לקחה את הקבוע, ואת הגבולות מ-Settings. עכשיו גם ההון וה-target מ-Settings;
+    5. ה-target נשלח גם ב-Equal וב-Fixed, וה-hash זז עם Settings. עכשיו הוא נשלח רק ב-risk parity;
+    6. בוחר של Claude שכבר היה פתוח לא עקב אחרי Settings. עכשיו הוא עוקב עד שמשנים אותו בבוחר;
+    7. ה-target של ה-board וה-"more beyond" לא עברו דרך `format()`.
+  - ‏simplify לא רץ: הסקירה לא מצאה כפילות או מורכבות שכדאי להסיר.
+- **בדיקות:** ‏pytest המלא (8585 passed, ‏762 skipped); ‏npm test המלא (1990 passed); ‏ruff, ‏pyright, ‏eslint, ‏tsc ו-prettier נקיים; ‏E2E: ‏agents-settings (חדש, 3), ‏agents, ‏calculations-settings, ‏digits ו-guide-coverage (‏13 passed). כל תיקון של הסקירה נבדק בבדיקה שנכשלת בלי התיקון.
+- **הבא:** ‏DEF8 (‏Planner, התראות וחדשות, ‏Sonnet 5.5 ‏high), ‏DEF10, ‏DEF11, ובסוף DEF9.
 ### 2026-12-07 — ‏Phase DT: ‏DT13, יומן ההחלטות וכיול הביטחון שלך (‏ADR 0133)
 - **לפני הסבב:** נקראו CLAUDE.md, ‏HANDOFF, ‏DT13 ב-`docs/DT_PLAN.md` (רעיון g ושאלה 20), חלק 18 ב-`docs/DEF_PLAN.md`, ‏ADR 0122, 0126, 0130 ו-0132 ו-`app/agent/journal.py`. אף סבב DEF לא היה בעבודה; ‏ADR 0133 היה פנוי. התשובות נרשמו ב-`docs/DT_PLAN.md` ("Answers (before DT13)", ‏`17dd589`): ההחלטות שלך עם ה-p של DT11 לידן, כפתור Record (נכנס או דילג, שניהם נספרים), אחוז שלם חופשי 1 עד 99 (לא ההמלצה), טאב חמישי ב-Trade plan (לא ההמלצה), ‏neither מחוץ לכיול, ‏append-only עם Void והערה, בלי ייבוא, ‏10 סלים, 5 לסל ו-20 ל-Brier, ‏BLOCK רק ביומן, כניסה כמו DT1 עם הזמנה ממתינה, ‏null עם סיבה ובלי Replay, הקבוע של Laplace.
 - **ה-backend (`2a252c8`, ‏`b5d1fd7`):** ‏`setup_history.walk` (‏refactor של `_play`, זהה בביטים על 12 תצורות) הוא הכלל של היציאה, ‏`app/analysis/decisions.py` (טהור: המילוי, התוצאה דרך `walk`, הקבוע, ‏Brier, הסלים עם Wilson, הקבוצות), ‏`app/storage/decisions.py` (טבלת `decision_journal` ב-`app.db`, ‏triggers שחוסמים UPDATE ו-DELETE), ‏`app/api/journal.py` (‏`POST /journal` מריץ שוב את DT4 ו-DT5 בשרת ומקפיא הכול, note, ‏void, ‏`GET /journal` שמצרף תוצאה פעם אחת). ההגדרות: `day_trading.journal`. יומן ה-agents לא נקרא ולא נכתב.
