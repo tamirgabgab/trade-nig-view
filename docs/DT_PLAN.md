@@ -94,7 +94,7 @@ highest model and effort among its rounds.
 | DT8 | News before the trade: tags, new since you looked, earnings inside the trade | Done (ADR 0128) | Sonnet 5.5, high | S5, alone (question 9: later, no SEC) |
 | DT9 | Optional: earnings from SEC filings (a new source) | Future, waits for question 9 | Opus 5.5, high | S5 with DT8, or alone |
 | DT10 | Optional: Congress's disclosed trades (a new source) | Future, waits for question 9 | Sonnet 5.5, high | Alone (a new source and a PDF dependency) |
-| DT11 | One calibrated probability and conformal ranges | Future | Opus 5.5, high | S6, alone (walk-forward with purging, the heaviest statistics) |
+| DT11 | One calibrated probability and conformal ranges | Done (ADR 0130) | Opus 5.5, high | S6, alone (walk-forward with purging, the heaviest statistics) |
 | DT12 | The "why" card and what would change the decision | Future | Opus 5.5, high | S7, with DT13 |
 | DT13 | The decision journal and the calibration of the user's own confidence | Future | Sonnet 5.5, high | S7, with DT12 |
 | DT14 | The day-trade desk: one screen through the steps | Future | Opus 5.5, high | S8, alone (it needs DT1 to DT13) |

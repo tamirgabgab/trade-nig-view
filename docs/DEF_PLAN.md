@@ -435,7 +435,8 @@ Each entry is:
       question 10). Built (ADR 0128): `day_trading.news`, with MOVING's %, the tags shown and the days back; the
       earnings date is entered by hand in the News tab.
     - **Probabilities** [DT11]: the conformal coverages (80 % and 90 %), the calibration method (isotonic, or Platt
-      with few points).
+      with few points). Built (ADR 0130): `day_trading.probabilities`, with the Platt threshold (500 points) and the
+      least events (50) and residuals (100) under which no number is shown.
     - **The journal** [DT13]: whose decisions are kept (asked, question 20).
     - **The desk's end** [DT14]: to ChartLab's own paper account with a confirm, or no hand-off (asked, question 12).
       Never a broker (CLAUDE.md §10).
