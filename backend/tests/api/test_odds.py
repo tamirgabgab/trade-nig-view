@@ -1,0 +1,83 @@
+"""``POST /api/odds`` on the synthetic e2e universe (offline, DT11): the e2e bars are a random
+walk, so no source helps and the model is shown not to beat the constant. Its 5-minute bars are
+too short for a month's volatility; the session clock's input is tested in ``test_odds``."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from tests.api.test_setup_history import bars
+
+
+def run(client: TestClient, status: int = 200, **body: Any) -> Any:
+    time, close = bars("daily", -1)
+    request = {
+        "symbol": "AAPL",
+        "adjusted": False,
+        "time": time,
+        "entry": close,
+        "target": close * 1.05,
+        "stop": close * 0.975,
+        "h": 20,
+        "setup": {"kind": "level", "level": close},
+        **body,
+    }
+    response = client.post("/api/odds", json=request)
+    assert response.status_code == status, response.text
+    return response.json()
+
+
+def test_daily_odds_on_a_random_walk(e2e_client: TestClient) -> None:
+    body = run(e2e_client)
+    assert body["side"] == "long"
+    assert body["break_even"] == pytest.approx(1 / 3)  # R = 2
+    assert body["labelled"] > 5000
+    assert body["fitted"] > 100
+    assert body["calibration"] == "isotonic"
+    assert 0 < body["p"] < 1
+    assert body["beats_constant"] is False  # shown, never hidden
+    assert body["skill"] < 0
+    by_id = {s["id"]: s for s in body["sources"]}
+    assert by_id["session"]["status"] == "left_out"
+    assert by_id["session"]["why"] == "intraday bars only"
+    assert by_id["meta_label"]["why"] == "no saved model chosen"
+    assert by_id["forecast"]["status"] in ("kept", "zero")
+    assert all(s["weights"] == [] for s in body["sources"] if s["status"] != "kept")
+    assert sum(b["count"] for b in body["reliability"]) == body["scored"]
+    assert len(body["ranges"]) == 8  # F1 and zero, split and normalised, 80 and 90 %
+    for r in body["ranges"]:
+        assert r["low"] < body["origin_close"] < r["high"]
+        assert abs(r["measured"] - r["coverage"]) < 0.05
+
+
+def test_too_few_events_or_residuals_give_no_number(e2e_client: TestClient) -> None:
+    body = run(e2e_client, settings={"min_events": 10_000, "min_residuals": 100_000})
+    assert body["p"] is None
+    assert body["brier"] is None
+    assert body["why"].startswith("Not enough yet (")
+    assert all(r["low"] is None and r["why"].startswith("Not enough yet (") for r in body["ranges"])
+
+
+def test_without_a_setup_or_beyond_the_forecast_horizon(e2e_client: TestClient) -> None:
+    body = run(e2e_client, setup=None, h=80)
+    by_id = {s["id"]: s for s in body["sources"]}
+    assert by_id["setup"]["why"] == "no setup in the History form"
+    assert by_id["forecast"]["why"] == "the forecast's horizon is 60 bars at most"
+    assert {r["centre"] for r in body["ranges"]} == {"zero"}
+
+
+def test_a_saved_model_not_walked_yet(e2e_client: TestClient) -> None:
+    body = run(e2e_client, meta_model="nothing-saved")
+    by_id = {s["id"]: s for s in body["sources"]}
+    assert by_id["meta_label"]["why"].startswith("not computed yet")
+
+
+def test_the_platt_setting_and_an_invalid_plan(e2e_client: TestClient) -> None:
+    body = run(e2e_client, settings={"calibration": "platt"})
+    assert body["calibration"] == "platt"
+    run(e2e_client, 422, settings={"coverage_low": 0.9, "coverage_high": 0.8})
+    _, close = bars("daily", -1)
+    run(e2e_client, 422, target=close * 0.9)  # the entry outside target and stop
