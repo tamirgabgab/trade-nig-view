@@ -6,13 +6,15 @@ sends an order anywhere. A board reads one of the profile's saved models (the ne
 asked), only on the symbols that model was walked forward on, on the profile's decision bars
 closed by the cursor: now, or the end of a past day (``as_of``: the board as it would have been;
 a bar within the model's data is marked in-sample). A model that does not beat buy-and-hold has no
-ticket: its board says so and shows the evidence. The five first tickets are the board
-(``recommend.ranked``); the symbols with nothing to do are counted.
+ticket: its board says so and shows the evidence. The :math:`N` first tickets are the board
+(``recommend.ranked``; :math:`N` Settings > Agents', 5 by default, DEF7); the symbols with nothing
+to do are counted.
 
-**The recommended portfolio (AG4, ADR 0094):** how the capital splits over the five, equally
-(a fifth each, as each ticket is sized) or by risk parity (:math:`\tau / (5 \sigma)`, :math:`\tau`
-10%, :math:`\sigma` the symbol's HAR forecast a year at the last close), through the profile's
-default limits (``portfolio.admit``): each ticket that leaves a position gets an amount, its units
+**The recommended portfolio (AG4, ADR 0094):** how the capital splits over the :math:`N`, equally
+(:math:`1/N` each, as each ticket is sized) or by risk parity (:math:`\tau / (N \sigma)`,
+:math:`\tau` Settings > Agents' board target volatility, 10% by default, :math:`\sigma` the
+symbol's HAR forecast a year at the last close), through the profile's limits in Settings > Agents
+(``portfolio.admit``): each ticket that leaves a position gets an amount, its units
 the ticket's scaled to it, the limit that cut it, and what is left is cash.
 """
 
@@ -24,7 +26,6 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field, TypeAdapter
 
-from app.agent.accounts import LIMITS
 from app.agent.definition import Frozen
 from app.agent.meta_filter import Filters, FilterState
 from app.agent.recommend import Ticket, TicketFilter, ranked, ticket_of
@@ -32,6 +33,7 @@ from app.agent.runner import SleeveRun, cursor_of, run_sleeve
 from app.api.agents import clock
 from app.api.backtest import BacktestSettings
 from app.api.deps import (
+    get_agent_settings,
     get_bar_service,
     get_filters,
     get_python_strategies,
@@ -51,6 +53,7 @@ from app.data.spread_profile import SpreadProfiles
 from app.errors import ChartLabError
 from app.models.agents import BOARD_CAPITAL, BOARD_TARGET_VOLATILITY_PCT, RECOMMENDATIONS
 from app.models.bars import Interval
+from app.models.settings import Agents
 from app.storage.documents import DocumentStore
 
 router = APIRouter(tags=["recommendations"])
@@ -58,6 +61,8 @@ router = APIRouter(tags=["recommendations"])
 _STRATEGY: TypeAdapter[Strategy] = TypeAdapter(Strategy)
 #: A sleeve trades from its symbol's first bar: what the model would hold today.
 _FIRST = date(1970, 1, 1)
+#: Settings > Agents never saved: today's board (a direct call, the service's, passes its own).
+DEFAULT_AGENTS = Agents()
 
 
 class ModelChoice(BaseModel):
@@ -93,15 +98,18 @@ class BoardOut(BaseModel):
     strategy: RulesStrategy | None = Field(description="The model: its rules, exits and sizing")
     data_until: date | None = Field(description="The last day of the data it was chosen on")
     evidence: Evidence | None = Field(description="Null: saved before AG1b")
-    capital: float = Field(description="Each ticket is sized on a fifth of it")
+    capital: float = Field(description="Each ticket is sized on 1/count of it")
     cursor: int = Field(description="UTC epoch s: the bars closed by it are read")
-    tickets: list[Ticket] = Field(description="At most five, in the board's order")
-    more: int = Field(description="Tickets beyond the five")
+    count: int = Field(
+        default=RECOMMENDATIONS, description="N: the board's tickets (Settings > Agents)"
+    )
+    tickets: list[Ticket] = Field(description="At most count, in the board's order")
+    more: int = Field(description="Tickets beyond the count")
     quiet: int = Field(description="Symbols with nothing to do: flat, no order")
     skipped: dict[str, str] = Field(description="Symbols that could not be read, and why")
     portfolios: list[BoardPortfolio] = Field(
         default_factory=list[BoardPortfolio],
-        description="The capital over the five, equal and risk parity (AG4)",
+        description="The capital over the tickets, equal and risk parity (AG4)",
     )
 
 
@@ -145,8 +153,10 @@ def get_recommendations(
         date | None, Query(description="A past day (all of it); null: the last closed bar now")
     ] = None,
     filters: Annotated[Filters | None, Depends(get_filters)] = None,
+    agents: Annotated[Agents, Depends(get_agent_settings)] = DEFAULT_AGENTS,
 ) -> BoardOut:
     """The profile's board (module docstring)."""
+    n = agents.recommendations
     models = models_of(strategies, profile)
     names = list(models)
     name = model or (names[0] if names else None)
@@ -160,6 +170,7 @@ def get_recommendations(
         data_until=None,
         evidence=None,
         capital=capital,
+        count=n,
         cursor=int(now.timestamp()) if as_of is None else cursor_of(as_of),
         tickets=[],
         more=0,
@@ -183,7 +194,7 @@ def get_recommendations(
     if not board.edge:
         return board
     frozen = Frozen(name=name, strategy=strategy, data_until=data.data_until)
-    account = _FIRST, BacktestSettings(capital=capital / RECOMMENDATIONS)
+    account = _FIRST, BacktestSettings(capital=capital / n)
     by_symbol = {} if data.evidence is None else {s.symbol: s for s in data.evidence.symbols}
     deps = service, files, profiles
     tickets: list[Ticket] = []
@@ -205,21 +216,24 @@ def get_recommendations(
             tickets.append(ticket)
             runs[ticket.symbol] = run
     tickets = ranked(tickets)
-    five = tickets[:RECOMMENDATIONS]
+    board_tickets = tickets[:n]
     # The API's board of now: an agent's stored board has no filter line, and a past day's would
-    # read a refit fitted on trades closed after it.
-    if filters is not None and as_of is None:
-        five = [
-            t.model_copy(update={"filter": _line(filters, name, runs[t.symbol], t)}) for t in five
+    # read a refit fitted on trades closed after it; none at all when Settings hides it.
+    if filters is not None and as_of is None and agents.show_filter:
+        board_tickets = [
+            t.model_copy(update={"filter": _line(filters, name, runs[t.symbol], t)})
+            for t in board_tickets
         ]
+    limits: Limits = getattr(agents.limits, profile.value)
+    tau = agents.board_target_volatility_pct
     return board.model_copy(
         update={
-            "tickets": five,
-            "more": max(len(tickets) - RECOMMENDATIONS, 0),
+            "tickets": board_tickets,
+            "more": max(len(tickets) - n, 0),
             "quiet": quiet,
             "skipped": skipped,
             "portfolios": [
-                portfolio_of(w, five, runs, capital, LIMITS[profile])
+                portfolio_of(w, board_tickets, runs, capital, limits, n, tau)
                 for w in ("equal", "risk_parity")
             ],
         }
@@ -246,10 +260,13 @@ def board_filter(
     profile: ProfileId,
     strategies: Annotated[DocumentStore, Depends(get_strategies)],
     filters: Annotated[Filters, Depends(get_filters)],
+    agents: Annotated[Agents, Depends(get_agent_settings)],
     model: Annotated[str | None, Query(description="A saved model; null: the newest")] = None,
 ) -> FilterState:
     """The meta-label filter of the board's model (AG6, ADR 0097): shown only, computed once in
     the background the first time it is asked."""
+    if not agents.show_filter:  # not computed (the user's answer 16)
+        return FilterState(status="failed", note="The filter is off in Settings > Agents")
     models = models_of(strategies, profile)
     name = model or next(iter(models), None)
     if name is None:
@@ -266,17 +283,15 @@ def portfolio_of(
     runs: dict[str, SleeveRun],
     capital: float,
     limits: Limits,
+    n: int = RECOMMENDATIONS,
+    tau: float = BOARD_TARGET_VOLATILITY_PCT,
 ) -> BoardPortfolio:
     """The capital over the tickets that leave a position (module docstring)."""
     held = [t for t in tickets if t.side != 0]
     weights: list[float | None] = []
     for t in held:
         sigma = 1.0 if weighting == "equal" else float(runs[t.symbol].volatility()[-1])
-        share = (
-            1 / RECOMMENDATIONS
-            if weighting == "equal"
-            else BOARD_TARGET_VOLATILITY_PCT / 100 / (RECOMMENDATIONS * sigma)
-        )
+        share = 1 / n if weighting == "equal" else tau / 100 / (n * sigma)
         weights.append(share if sigma > 0 else None)
     asked = [0.0 if w is None else w * capital for w in weights]
     admitted = admit(asked, [t.symbol for t in held], {}, capital, capital, limits)
@@ -292,7 +307,7 @@ def portfolio_of(
     ]
     return BoardPortfolio(
         weighting=weighting,
-        target_volatility_pct=BOARD_TARGET_VOLATILITY_PCT,
+        target_volatility_pct=tau,
         limits=limits,
         allocations=allocations,
         cash=capital - sum(a.amount for a in allocations),

@@ -1,6 +1,7 @@
 """The live accounts on the real clock (AG2, ADR 0090): ``AgentService``, a thread like the alerts'.
 
-Every ``POLL_S`` seconds, and on **Update now**, one **step** (one at a time):
+Every ``poll_s`` seconds (Settings > Agents, 30 by default), and on **Update now**, one **step**
+(one at a time):
 
 * **Each account** not retired runs (``app.api.agents.advance``) when a decision bar of one of
   its models (each by its own profile) has closed by its cursor (now minus its profile's wait,
@@ -9,8 +10,9 @@ Every ``POLL_S`` seconds, and on **Update now**, one **step** (one at a time):
   account whose first session has no closed bar yet waits.
 * **Each profile's board** (the Recommendations tab's) is made again when a decision bar closed
   since the stored one, on the profile's account's model (none: its newest), sized on the
-  account's dollars (none: 100,000); a change of its five (a symbol in or out, an action changed)
-  is a note. A stored board whose model is no longer the one read is not served.
+  account's dollars (none: Settings > Agents' board capital, 100,000), with Settings > Agents'
+  count, target volatility and limits; a change of its tickets (a symbol in or out, an action
+  changed) is a note. A stored board whose model is no longer the one read is not served.
 * **Notes** (the toasts and browser notifications): an account's orders and fills, one note an
   account a step; its kill switch and each daily loss stop (AG4), a note each; a board's change.
   Decisions written after the open they were for (the app was closed) make one summary for all
@@ -46,8 +48,8 @@ from app.data.providers.base import ProviderError
 from app.data.trading_calendar import nyse_hours
 from app.display import fmt
 from app.errors import ChartLabError
-from app.models.agents import BOARD_CAPITAL, POLL_S
 from app.models.bars import Interval
+from app.models.settings import Agents
 from app.storage.documents import SCHEMA_VERSION, DocumentStore
 
 from .accounts import FINAL_S, cursor_now, late, status_of, wait_of
@@ -121,7 +123,7 @@ def _tickets(board: BoardOut) -> dict[str, str]:
 
 
 def board_change(before: BoardOut, after: BoardOut) -> str | None:
-    """The change of the five in words; None: the same symbols and actions."""
+    """The change of the tickets in words; None: the same symbols and actions."""
     old, new = _tickets(before), _tickets(after)
     if old == new:
         return None
@@ -143,9 +145,11 @@ class AgentService:
         boards: DocumentStore,
         *,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        agents: Callable[[], Agents] = Agents,
         thread: bool = True,
     ) -> None:
         self._desk, self._notes, self._boards, self._clock = desk, notes, boards, clock
+        self._agents = agents
         self.lock = threading.Lock()  # one step, or one account's start (POST /accounts), at a time
         self._stop = threading.Event()
         self._reconciled: dict[str, int] = {}  # each account: nothing due up to here
@@ -190,7 +194,7 @@ class AgentService:
     # ------------------------------------------------------------------ the thread's side
 
     def _loop(self) -> None:
-        while not self._stop.wait(POLL_S):
+        while not self._stop.wait(self._agents().poll_s):
             for work in (self.step, self.reconcile_due):
                 try:
                     work()
@@ -334,6 +338,7 @@ class AgentService:
                     datetime.fromtimestamp(cursor, UTC),
                     model=model,
                     capital=capital,
+                    agents=self._agents(),
                 )
             except (ChartLabError, ValueError) as e:
                 logger.warning("The %s board was not made: %s", profile.value, e)
@@ -366,7 +371,8 @@ class AgentService:
         name = account.strategies[0].strategy if account else next(iter(models), None)
         found = None if name is None else models.get(name)
         symbols = [] if found is None else list(found[1].symbols)
-        return name, symbols, BOARD_CAPITAL if account is None else account.settings.capital
+        board = self._agents().board_capital
+        return name, symbols, board if account is None else account.settings.capital
 
     def _closed(self, symbols: Sequence[str], profile: ProfileId, since: int, cursor: int) -> bool:
         """Whether a decision bar of the first symbol closed in (``since``, ``cursor``]; if so,

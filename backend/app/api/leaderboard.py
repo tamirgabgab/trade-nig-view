@@ -38,6 +38,7 @@ from app.api.deps import (
     get_claude,
     get_leaderboard,
     get_leaderboard_jobs,
+    get_meter,
     get_secrets,
     get_spread_profiles,
     get_strategies,
@@ -50,6 +51,7 @@ from app.api.sectors import NO_SECTOR, placed
 from app.api.strategies import Evidence, SavedModel, SymbolEvidence, WalkOf, source_of
 from app.assistant.claude import ERRORS, ClaudeChoice, Turn, Usage, checked
 from app.assistant.families import DraftFamilies, families_schema, system
+from app.assistant.meter import Ledger
 from app.assistant.translate import DraftRules
 from app.backtest import evaluation as stats
 from app.backtest import leaderboard as lb
@@ -1153,6 +1155,7 @@ def propose_families(
     profile: ProfileId,
     body: ProposeRequest,
     client: Annotated[object, Depends(get_claude)],
+    meter: Annotated[Ledger, Depends(get_meter)],
     store: Annotated[DocumentStore, Depends(get_leaderboard)],
     jobs: Annotated[Jobs, Depends(get_leaderboard_jobs)],
     secrets: Annotated[tuple[str, ...], Depends(get_secrets)],
@@ -1190,7 +1193,8 @@ def propose_families(
     ]
     claude = cast("anthropic.Anthropic", client)
     turns = [Turn(role="user", text=json.dumps(facts))]
-    new, _, usage = checked(claude, body, blocks, turns, families_schema(), accept, secrets)
+    plan = meter.plan("leaderboard", body)
+    new, _, usage = checked(claude, plan, blocks, turns, families_schema(), accept, secrets)
     add_families(store, profile, new)
     return ProposeOut(families=[_family_out(f) for f in new], usage=usage)
 

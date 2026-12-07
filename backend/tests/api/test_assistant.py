@@ -165,6 +165,10 @@ def test_a_text_becomes_rules(api: TestClient, claude: Claude) -> None:
         "cache_read_tokens": 3000,
         "cache_write_tokens": 0,
         "cost_usd": pytest.approx(0.002),
+        # What it used (DEF7): Settings > Claude's defaults.
+        "task": "translate",
+        "effort": "medium",
+        "max_tokens": 16_000,
     }
     user, assistant = body["history"]
     assert user["role"] == "user"
@@ -177,6 +181,7 @@ def test_a_text_becomes_rules(api: TestClient, claude: Claude) -> None:
     (request,) = claude.requests
     sent = claude.body()
     assert sent["model"] == "claude-opus-5-5"
+    assert sent["max_tokens"] == 16_000
     assert sent["thinking"] == {"type": "adaptive"}
     assert sent["output_config"]["effort"] == "medium"
     assert sent["output_config"]["format"]["type"] == "json_schema"

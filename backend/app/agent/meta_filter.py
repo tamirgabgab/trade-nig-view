@@ -602,7 +602,8 @@ class Filters(Background):
         """As the base's, and of the current rule: a filter computed while the minimums changed
         is computed again (``key`` and ``compute`` each read Settings)."""
         document = super().stored(name)
-        if document is None or document["filter"].get("rule") != rule_hash(self._minimums()):
+        rule = None if document is None else cast("dict[str, object]", document["filter"])["rule"]
+        if rule != rule_hash(self._minimums()):
             return None
         return document
 

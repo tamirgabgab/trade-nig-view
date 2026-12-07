@@ -10,17 +10,18 @@ during a session: positions marked at the newest minute's price, and a market or
 open shown filled at the session's first minute's open (a close of a position held: that position
 marked there). The layer does not size a new entry: its units come with the engine's next run.
 
-**Limits and portfolios (AG4, ADR 0094).** A new account starts with its profile's limits
-(``accounts.LIMITS``) unless the start sets others. A **portfolio** (the Portfolio card's: several,
-each named) trades several saved models, of one profile or several, at equal, fixed or risk parity
-weights, under the strictest of their profiles' limits by default, at the costs of the costliest
-(the highest slippage), and decides at the cursor of its quickest profile (a Day or Swing model:
-at each close, on the newest bars, its Position models' too).
+**Limits and portfolios (AG4, ADR 0094).** A new account starts with its profile's limits (Settings
+> Agents', ``app.models.agents.LIMITS`` by default) unless the start sets others. A **portfolio**
+(the Portfolio card's: several, each named) trades several saved models, of one profile or several,
+at equal, fixed or risk parity weights, under the strictest of their profiles' limits by default, at
+the costs of the costliest (the highest slippage), and decides at the cursor of its quickest profile
+(a Day or Swing model: at each close, on the newest bars, its Position models' too).
 """
 
 from __future__ import annotations
 
 import contextlib
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from http import HTTPStatus
@@ -31,7 +32,6 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field, ValidationError
 
 from app.agent.accounts import (
-    LIMITS,
     Status,
     cursor_now,
     first_session,
@@ -76,7 +76,7 @@ from app.api.agents import (
     start_agent,
     started_of,
 )
-from app.api.deps import get_agent_service, get_macro_service
+from app.api.deps import get_agent_service, get_agent_settings, get_macro_service
 from app.api.leaderboard import DEFAULTS, NO_EDGE, saved_models
 from app.api.recommendations import ModelChoice, choices, models_of
 from app.api.strategies import StrategyNotFoundError, model_of
@@ -93,6 +93,7 @@ from app.macro.service import MacroService
 from app.models.agents import ACCOUNT_CAPITAL, TARGET_VOLATILITY_PCT
 from app.models.bars import SECONDS_PER_DAY, Interval
 from app.models.layouts import DocumentName
+from app.models.settings import Agents
 from app.planner.data import USD_ILS_BOI
 
 router = APIRouter(tags=["accounts"])
@@ -302,14 +303,21 @@ def start_account(
     macro: Annotated[MacroService, Depends(get_macro_service)],
     service: Annotated[AgentService, Depends(get_agent_service)],
     now: Annotated[datetime, Depends(clock)],
+    agents: Annotated[Agents, Depends(get_agent_settings)],
 ) -> PaperAccountOut:
     """A new account of the profile on one of its saved models, flat until the next session."""
     with service.lock:  # two starts at once: one account
-        agent_id = _start(body, desk, macro, now)
+        agent_id = _start(body, desk, macro, now, agents.limits_of())
     return _summary(desk, agent_id, _series(macro), now)
 
 
-def _start(body: PaperAccountIn, desk: Desk, macro: MacroService, now: datetime) -> str:
+def _start(
+    body: PaperAccountIn,
+    desk: Desk,
+    macro: MacroService,
+    now: datetime,
+    table: Mapping[ProfileId, Limits],
+) -> str:
     label = PROFILES[body.profile].label
     for agent_id in _accounts(desk):
         _, definition, shekels, rows, _, _ = _account(desk, agent_id)
@@ -317,7 +325,7 @@ def _start(body: PaperAccountIn, desk: Desk, macro: MacroService, now: datetime)
         if live and definition.profile == body.profile and not shekels.portfolio:
             raise AccountExistsError(f"The {label} profile has an account: retire it first")
     symbols = _symbols(desk, body.profile, body.model)
-    limits = LIMITS[body.profile] if body.limits is None else body.limits
+    limits = table[body.profile] if body.limits is None else body.limits
     strategies = [AgentStrategy(strategy=body.model, symbols=symbols)]
     definition = _definition(
         desk, macro, now, body.profile, strategies, body.capital, body.profile, limits
@@ -381,6 +389,7 @@ def start_portfolio(
     macro: Annotated[MacroService, Depends(get_macro_service)],
     service: Annotated[AgentService, Depends(get_agent_service)],
     now: Annotated[datetime, Depends(clock)],
+    agents: Annotated[Agents, Depends(get_agent_settings)],
 ) -> PaperAccountOut:
     """A new portfolio account (module docstring), flat until the next session."""
     with service.lock:
@@ -402,7 +411,7 @@ def start_portfolio(
         profiles = list(dict.fromkeys(m.profile for m in body.models))
         quickest = min(profiles, key=lambda p: (wait_of(p), list(ProfileId).index(p)))
         costliest = max(profiles, key=lambda p: DEFAULTS[p].settings.slippage_bps)
-        limits = strictest(profiles) if body.limits is None else body.limits
+        limits = strictest(profiles, agents.limits_of()) if body.limits is None else body.limits
         definition = _definition(
             desk, macro, now, quickest, strategies, body.capital, costliest, limits, True,
             weighting=body.weighting, target_volatility_pct=body.target_volatility_pct,
@@ -414,9 +423,11 @@ def start_portfolio(
 @router.get("/accounts/limits", response_model=Limits)
 def default_limits(
     profile: Annotated[list[ProfileId], Query(min_length=1, description="One or several")],
+    agents: Annotated[Agents, Depends(get_agent_settings)],
 ) -> Limits:
-    """A new account's limits: a profile's, or the strictest of several (a portfolio's)."""
-    return strictest(profile)
+    """A new account's limits (Settings > Agents'): a profile's, or the strictest of several
+    (a portfolio's)."""
+    return strictest(profile, agents.limits_of())
 
 
 @router.post("/accounts/update", response_model=StepOut)

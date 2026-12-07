@@ -7,10 +7,12 @@
     hidden backend running while ChartLab is not open, so the accounts (AG2) decide at each bar's
     close. A run already going is left alone; a backend that fell is started again.
 .PARAMETER At
-    Local time the window starts. Default 15:00 (Israel: before the New York open in both summer
-    time regimes). Pick a time before 09:30 New York in your own time zone.
+    Local time the window starts. Default: Settings > Agents' (15:00 until changed; Israel: before
+    the New York open in both summer time regimes). Pick a time before 09:30 New York in your own
+    time zone. After a change in Settings, run this script again.
 .PARAMETER Hours
-    The window's length. Default 9 (to 00:00 Israel: after the 16:00 New York close).
+    The window's length. Default: Settings > Agents' (9 until changed: to 00:00 Israel, after the
+    16:00 New York close).
 .PARAMETER Remove
     Delete the scheduled task instead (and stop the background backend).
 .EXAMPLE
@@ -19,8 +21,8 @@
     .\scripts\install-agents.ps1 -Remove
 #>
 param(
-    [string]$At = '15:00',
-    [int]$Hours = 9,
+    [string]$At,
+    [int]$Hours,
     [switch]$Remove
 )
 . "$PSScriptRoot\_common.ps1"
@@ -31,6 +33,24 @@ if ($Remove) {
     Stop-BackgroundBackend
     Write-Host "Removed the '$name' task (if it existed)." -ForegroundColor Green
     exit 0
+}
+
+if (-not $At -or -not $Hours) {
+    # Settings > Agents' window, from app.db (DEF7); an explicit -At or -Hours wins.
+    Assert-Command 'uv' 'Run .\scripts\setup.ps1 first.'
+    Push-Location $BackendDir
+    try {
+        # 'python -m', never the uv launcher .exe (blocked by Smart App Control).
+        $saved = (uv run python -m app.agent.hours) -split ' '
+    } finally {
+        Pop-Location
+    }
+    if ($LASTEXITCODE -ne 0 -or $saved.Count -ne 2) {
+        Write-Host 'Could not read the hours from Settings: pass -At and -Hours.' -ForegroundColor Red
+        exit 1
+    }
+    if (-not $At) { $At = $saved[0] }
+    if (-not $Hours) { $Hours = [int]$saved[1] }
 }
 
 $psExe = (Get-Process -Id $PID).Path

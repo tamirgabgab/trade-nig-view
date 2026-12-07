@@ -50,7 +50,7 @@ LEGEND: dict[str, str] = {
     "trailing": "the trailing stop's level now (price)",
     "break_even": "the price that moves the stop to the entry",
     "time_stop_bars": "bars after which the position is closed",
-    "capital": "the dollars the ticket is sized on (a fifth of the board's)",
+    "capital": "the dollars the ticket is sized on (the board's over its count of tickets)",
     "units": "the entry's units",
     "value": "units times the reference price, dollars",
     "risk": "the dollars lost at the stop",

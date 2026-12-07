@@ -26,12 +26,18 @@ from tests.api.test_recommendations import ALWAYS, LIMIT, _board, _drawn, _model
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 #: Set by the wall clock (an id holds a uuid), not by the defaults.
 WALL = {"cursor", "created_at", "updated_at", "made_at", "id"}
+#: Fields DEF7 added, checked at their default instead (the board's count of tickets).
+NEW = {"count": 5}
 
 
 def _close(got: Any, want: Any, at: str = "") -> None:
     """Floats within the golden tolerance, the rest exact; the wall clock's fields skipped."""
     if isinstance(want, dict):
-        assert set(got) == set(want), at  # pyright: ignore[reportUnknownArgumentType]
+        added = set(got) - set(want)  # pyright: ignore[reportUnknownArgumentType]
+        assert added <= set(NEW), at
+        for k in added:
+            assert got[k] == NEW[k], f"{at}.{k}"
+        assert set(want) <= set(got), at  # pyright: ignore[reportUnknownArgumentType]
         for k, w in want.items():  # pyright: ignore[reportUnknownVariableType]
             if k not in WALL:
                 _close(got[k], w, f"{at}.{k}")

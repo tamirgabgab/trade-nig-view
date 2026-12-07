@@ -32,6 +32,7 @@ from app.api.deps import (
     get_leaderboard,
     get_leaderboard_jobs,
     get_macro_service,
+    get_meter,
     get_practice,
     get_reviews,
     get_secrets,
@@ -51,6 +52,7 @@ from app.api.leaderboard import (
 )
 from app.api.recommendations import models_of
 from app.assistant.claude import ERRORS, ClaudeChoice, Turn, Usage, checked
+from app.assistant.meter import Ledger
 from app.assistant.review import DraftReview, render, review_schema, system
 from app.assistant.why import Fact, check_placeholders
 from app.backtest.families import Family
@@ -327,6 +329,7 @@ def make_review(
     profile: ProfileId,
     body: ClaudeChoice,
     client: Annotated[object, Depends(get_claude)],
+    meter: Annotated[Ledger, Depends(get_meter)],
     store: Annotated[DocumentStore, Depends(get_reviews)],
     ideas: Annotated[DocumentStore, Depends(get_ideas)],
     leaderboard: Annotated[DocumentStore, Depends(get_leaderboard)],
@@ -376,7 +379,14 @@ def make_review(
     turns = [Turn(role="user", text=json.dumps(sent))]
     claude = cast("anthropic.Anthropic", client)
     (draft, new), _, usage = checked(
-        claude, body, blocks, turns, review_schema(), accept, secrets, holdout=True
+        claude,
+        meter.plan("reviews", body),
+        blocks,
+        turns,
+        review_schema(),
+        accept,
+        secrets,
+        holdout=True,
     )
     run = read_run(leaderboard, profile)[1]
     config = DEFAULTS[profile] if run is None else LeaderboardConfig.model_validate(run["config"])

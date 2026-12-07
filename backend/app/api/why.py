@@ -20,9 +20,10 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
 from app.agent.recommend import Ticket
-from app.api.deps import get_claude, get_explanations, get_secrets
+from app.api.deps import get_claude, get_explanations, get_meter, get_secrets
 from app.api.evaluation import BoardCalibration
 from app.assistant.claude import ERRORS, ClaudeChoice, Turn, Usage, checked
+from app.assistant.meter import Ledger
 from app.assistant.why import DraftText, Fact, check_placeholders, facts, system, text_schema
 from app.backtest.profiles import ProfileId
 from app.errors import RevisionConflictError
@@ -75,6 +76,7 @@ def explain_ticket(
     profile: ProfileId,
     body: WhyRequest,
     client: Annotated[object, Depends(get_claude)],
+    meter: Annotated[Ledger, Depends(get_meter)],
     store: Annotated[DocumentStore, Depends(get_explanations)],
     secrets: Annotated[tuple[str, ...], Depends(get_secrets)],
 ) -> WhyOut:
@@ -97,7 +99,7 @@ def explain_ticket(
 
     claude = cast("anthropic.Anthropic", client)
     text, _, usage = checked(
-        claude, body, blocks, turns, text_schema(), accept, secrets, holdout=True
+        claude, meter.plan("why", body), blocks, turns, text_schema(), accept, secrets, holdout=True
     )
     out = WhyOut(text=text, facts=known, made_at=datetime.now(UTC).isoformat(), usage=usage)
     if not t.provisional:  # that bar may still change: its card with it

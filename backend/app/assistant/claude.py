@@ -12,7 +12,7 @@ import re
 from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from http import HTTPStatus
-from typing import TYPE_CHECKING, Annotated, Any, Literal, cast
+from typing import TYPE_CHECKING, Annotated, Any, Literal, Protocol, cast
 
 from pydantic import BaseModel, Field
 
@@ -24,7 +24,9 @@ if TYPE_CHECKING:  # the SDK itself is imported where it is used: it adds ~1 s t
     from anthropic.types.beta import BetaMessage, BetaMessageParam, BetaTextBlockParam
 
 ModelId = Literal["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
-Effort = Literal["low", "medium", "high"]
+Effort = Literal["low", "medium", "high", "xhigh", "max"]
+#: The order of the efforts: a model that does not take one is sent the nearest below it.
+EFFORTS: tuple[Effort, ...] = ("low", "medium", "high", "xhigh", "max")
 #: Every task's model and effort until Settings > Claude names others (DEF7).
 DEFAULT_MODEL: ModelId = "claude-opus-5-5"
 DEFAULT_EFFORT: Effort = "medium"
@@ -40,13 +42,33 @@ class ClaudeModel:
     fallback: bool
     #: US dollars per million tokens: input, output, cache read, cache write (5 minutes).
     prices: tuple[float, float, float, float]
+    #: The efforts it takes (the claude-api skill's model table, 2026-11: all five on each).
+    efforts: tuple[Effort, ...] = EFFORTS
+    #: Above this many prompt tokens (input and cache), the prices are ``long`` times these.
+    long_above: int | None = None
+    long: float = 1.0
+
+    def cost(self, tokens: tuple[int, int, int, int]) -> float:
+        """US dollars of one answer's (input, output, cache read, cache write) tokens."""
+        above = self.long_above is not None and tokens[0] + tokens[2] + tokens[3] > self.long_above
+        factor = self.long if above else 1.0
+        return factor * sum(t * p for t, p in zip(tokens, self.prices, strict=True)) / 1e6
+
+    def effort(self, asked: Effort) -> Effort:
+        """``asked``, or the nearest effort below it the model takes (answer 10 of DEF7)."""
+        below: list[Effort] = [e for e in EFFORTS[: EFFORTS.index(asked) + 1] if e in self.efforts]
+        return below[-1] if below else self.efforts[0]
 
 
-#: Anthropic's list prices (2026-11); the cost shown is an estimate, the bill is Anthropic's.
+#: Anthropic's list prices (2026-11, the claude-api skill's model table); the cost shown is an
+#: estimate, the bill is Anthropic's. Haiku costs five times as much above a 100K-token prompt
+#: (the cache prices at the same multiple, 0.1 and 1.25 times the input's).
 MODELS: dict[ModelId, ClaudeModel] = {
     "claude-opus-5-5": ClaudeModel("Claude Opus 5.5", True, (4.0, 20.0, 0.20, 5.0)),
     "claude-sonnet-5-5": ClaudeModel("Claude Sonnet 5.5", True, (2.0, 10.0, 0.10, 2.5)),
-    "claude-haiku-5-5": ClaudeModel("Claude Haiku 5.5", False, (0.10, 0.50, 0.01, 0.125)),
+    "claude-haiku-5-5": ClaudeModel(
+        "Claude Haiku 5.5", False, (0.10, 0.50, 0.01, 0.125), long_above=100_000, long=5.0
+    ),
 }
 
 
@@ -77,6 +99,14 @@ class ClaudeGuardError(ChartLabError):
     code = "claude_guard"
 
 
+class ClaudeBudgetError(ChartLabError):
+    """This month's estimated cost reached Settings > Claude's budget: no call until the next
+    month or a higher budget (DEF7, the user's answer 5)."""
+
+    status = HTTPStatus.PAYMENT_REQUIRED
+    code = "claude_budget"
+
+
 class ClaudeAnswerError(ChartLabError):
     """Claude declined, was cut off, or its answer failed the checks twice."""
 
@@ -86,6 +116,7 @@ class ClaudeAnswerError(ChartLabError):
 
 #: The problems a route that asks Claude answers with (problem+json), for its API docs.
 ERRORS: dict[int | str, dict[str, Any]] = {
+    402: {"description": "This month's budget is spent (Settings > Claude; problem+json)"},
     422: {"description": "Claude declined, was cut off, or its answer failed the checks"},
     429: {"description": "Claude's rate limit (problem+json)"},
     502: {"description": "The key was refused, or Claude could not be reached (problem+json)"},
@@ -94,15 +125,35 @@ ERRORS: dict[int | str, dict[str, Any]] = {
 
 
 class ClaudeChoice(BaseModel):
-    """The model and the effort chosen in the tab."""
+    """The model and the effort chosen in the tab; null: the task's in Settings > Claude."""
 
+    model: ModelId | None = None
+    effort: Effort | None = None
+
+
+class Meter(Protocol):
+    """Where a call's cost goes (``app.assistant.meter``): checked before, recorded after."""
+
+    def check(self) -> None: ...
+
+    def record(self, plan: Plan, message: BetaMessage) -> None: ...
+
+
+@dataclass(frozen=True, slots=True)
+class Plan:
+    """One task's call: the model, the effort sent (one the model takes), the answer's length,
+    and the meter (none: not counted, the tests')."""
+
+    task: str
     model: ModelId = DEFAULT_MODEL
     effort: Effort = DEFAULT_EFFORT
+    max_tokens: int = MAX_TOKENS
+    meter: Meter | None = None
 
 
 class Turn(BaseModel):
     role: Literal["user", "assistant"]
-    # An answer is at most MAX_TOKENS tokens (a Python file in one can be long).
+    # An answer is at most 21,000 tokens (Settings > Claude; a Python file in one can be long).
     text: Annotated[str, Field(min_length=1, max_length=200_000)]
 
 
@@ -114,6 +165,10 @@ class Usage(BaseModel):
     cache_read_tokens: int
     cache_write_tokens: int
     cost_usd: float | None = Field(description="Estimated from list prices; null: unknown model")
+    # What the calls used (DEF7); null in an answer stored before.
+    task: str | None = None
+    effort: Effort | None = Field(default=None, description="The effort sent")
+    max_tokens: int | None = None
 
 
 #: An Anthropic key, whichever one it is.
@@ -141,8 +196,7 @@ def guard(text: str, secrets: Collection[str], *, holdout: bool = False) -> None
 
 def call(
     client: anthropic.Anthropic,
-    model: ModelId,
-    effort: Effort,
+    plan: Plan,
     system: list[BetaTextBlockParam],
     turns: list[Turn],
     schema: dict[str, Any] | None,
@@ -150,15 +204,18 @@ def call(
     *,
     holdout: bool = False,
 ) -> BetaMessage:
-    """One Messages API call: adaptive thinking at ``effort``, the conversation cached, the answer
-    in ``schema`` (structured output; ``None``: plain text), the fallback model on a refusal.
-    ``guard`` reads all it sends first (the client's own key is always among ``secrets``)."""
+    """One Messages API call of ``plan``: adaptive thinking at its effort, the conversation
+    cached, the answer in ``schema`` (structured output; ``None``: plain text), the fallback model
+    on a refusal. ``guard`` reads all it sends first (the client's own key is always among
+    ``secrets``); the meter refuses it above the budget and records every answer, a refusal or a
+    cut-off one included (they are billed)."""
     import anthropic  # noqa: PLC0415 - see TYPE_CHECKING above
     from anthropic import omit  # noqa: PLC0415
     from anthropic.types.beta import BetaAssistantMessageParam, BetaUserMessageParam  # noqa: PLC0415
 
     sent = json.dumps([system, [t.text for t in turns]], ensure_ascii=False)
     guard(sent, [*secrets, client.api_key or ""], holdout=holdout)
+    model, effort = plan.model, plan.effort
     fallback = MODELS[model].fallback
     messages: list[BetaMessageParam] = [
         BetaUserMessageParam(role="user", content=t.text)
@@ -166,10 +223,12 @@ def call(
         else BetaAssistantMessageParam(role="assistant", content=t.text)
         for t in turns
     ]
+    if plan.meter is not None:
+        plan.meter.check()
     try:
-        return client.beta.messages.create(
+        message = client.beta.messages.create(
             model=model,
-            max_tokens=MAX_TOKENS,
+            max_tokens=plan.max_tokens,
             system=system,
             messages=messages,
             cache_control={"type": "ephemeral"},  # the conversation, read back on a correction
@@ -192,9 +251,12 @@ def call(
         raise ClaudeUnavailableError(f"Claude answered {e.status_code}: {e.message}") from None
     except anthropic.APIConnectionError:
         raise ClaudeUnavailableError("Claude could not be reached (network or timeout)") from None
+    if plan.meter is not None:
+        plan.meter.record(plan, message)
+    return message
 
 
-def text_of(message: BetaMessage) -> str:
+def text_of(message: BetaMessage, max_tokens: int) -> str:
     """The answer's text; a refusal, a cut-off answer or no text is a ``ClaudeAnswerError``."""
     if message.stop_reason == "refusal":
         why = message.stop_details.explanation if message.stop_details is not None else None
@@ -204,7 +266,8 @@ def text_of(message: BetaMessage) -> str:
         )  # fmt: skip
     if message.stop_reason == "max_tokens":
         raise ClaudeAnswerError(
-            f"The answer was cut off at {MAX_TOKENS:,} tokens: try a lower effort or a shorter text"
+            f"The answer was cut off at {max_tokens:,} tokens: try a lower effort, a shorter "
+            "text or a longer answer (Settings > Claude)"
         )
     text = "".join(b.text for b in message.content if b.type == "text")
     if not text:
@@ -237,13 +300,10 @@ class Tally:
         self.output += tokens[1]
         self.read += tokens[2]
         self.write += tokens[3]
-        known = MODELS.get(cast("ModelId", m.model))  # a model the app does not price: None
-        if known is None or self.cost is None:
-            self.cost = None
-        else:
-            self.cost += sum(t * p for t, p in zip(tokens, known.prices, strict=True)) / 1e6
+        cost = cost_of(m.model, tokens)
+        self.cost = None if cost is None or self.cost is None else self.cost + cost
 
-    def usage(self, model: str) -> Usage:
+    def usage(self, model: str, plan: Plan) -> Usage:
         return Usage(
             model=model,
             calls=self.calls,
@@ -252,12 +312,21 @@ class Tally:
             cache_read_tokens=self.read,
             cache_write_tokens=self.write,
             cost_usd=self.cost,
+            task=plan.task,
+            effort=plan.effort,
+            max_tokens=plan.max_tokens,
         )
+
+
+def cost_of(model: str, tokens: tuple[int, int, int, int]) -> float | None:
+    """The estimated US dollars of one answer; None: a model the app does not price."""
+    known = MODELS.get(cast("ModelId", model))
+    return None if known is None else known.cost(tokens)
 
 
 def checked[T](
     client: anthropic.Anthropic,
-    choice: ClaudeChoice,
+    plan: Plan,
     system: list[BetaTextBlockParam],
     turns: list[Turn],
     schema: dict[str, Any],
@@ -272,11 +341,9 @@ def checked[T](
     tally = Tally()
 
     def ask(convo: list[Turn]) -> tuple[BetaMessage, str]:
-        message = call(
-            client, choice.model, choice.effort, system, convo, schema, secrets, holdout=holdout
-        )
+        message = call(client, plan, system, convo, schema, secrets, holdout=holdout)
         tally.add(message)
-        return message, text_of(message)
+        return message, text_of(message, plan.max_tokens)
 
     message, text = ask(turns)
     try:
@@ -295,4 +362,4 @@ def checked[T](
             raise ClaudeAnswerError(
                 f"Claude's answer failed the app's checks twice: {str(second)[:2_000]}"
             ) from None
-    return value, text, tally.usage(message.model)
+    return value, text, tally.usage(message.model, plan)

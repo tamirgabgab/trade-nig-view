@@ -13,7 +13,23 @@ from typing import Annotated, Literal, cast, get_args
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
+from app.analysis.meta_models import DEFAULT_MINIMUMS, Minimums
+from app.assistant.claude import DEFAULT_EFFORT, DEFAULT_MODEL, MAX_TOKENS, Effort, ModelId
+from app.backtest.portfolio import Limits
+from app.backtest.profiles import ProfileId as P
 from app.backtest.strategy import Sizing
+from app.models.agents import (
+    ACCOUNT_CAPITAL,
+    BACKGROUND_FROM,
+    BACKGROUND_HOURS,
+    BOARD_CAPITAL,
+    BOARD_TARGET_VOLATILITY_PCT,
+    LIMITS,
+    POLL_S,
+    RECOMMENDATIONS,
+    RECOMMENDATIONS_RANGE,
+    TARGET_VOLATILITY_PCT,
+)
 from app.models.bars import Interval
 from app.models.calc import (
     CAPITAL,
@@ -786,6 +802,82 @@ class DayTrading(BaseModel):
     journal: JournalSettings = Field(default_factory=JournalSettings)
 
 
+class ProfileLimits(BaseModel):
+    """A new account's limits by profile (AG4); each limit null: off. Plain defaults (pydantic
+    copies them for each instance) so the schema carries them for the frontend's copy."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    day: Limits = LIMITS[P.DAY]
+    swing: Limits = LIMITS[P.SWING]
+    position: Limits = LIMITS[P.POSITION]
+    long_term: Limits = LIMITS[P.LONG_TERM]
+
+
+class Agents(BaseModel):
+    """Settings > Agents (DEF7, ADR 0134): a new account's, a new board's and the service's
+    defaults (``app.models.agents``); an account already started keeps its definition's."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    account_capital: float = Field(default=ACCOUNT_CAPITAL, gt=0, le=1e12, description="Shekels")
+    limits: ProfileLimits = Field(default_factory=ProfileLimits)
+    target_volatility_pct: float = Field(default=TARGET_VOLATILITY_PCT, gt=0, le=100)
+    recommendations: int = Field(
+        default=RECOMMENDATIONS, ge=RECOMMENDATIONS_RANGE[0], le=RECOMMENDATIONS_RANGE[1]
+    )
+    board_capital: float = Field(default=BOARD_CAPITAL, gt=0, le=1e12, description="Dollars")
+    board_target_volatility_pct: float = Field(default=BOARD_TARGET_VOLATILITY_PCT, gt=0, le=100)
+    show_filter: bool = Field(default=True, description="The meta-label line and Filter card")
+    poll_s: Literal[10, 15, 30, 60, 120] = POLL_S
+    background_from: int = Field(default=BACKGROUND_FROM, ge=0, le=23, description="Local hour")
+    background_hours: int = Field(default=BACKGROUND_HOURS, ge=1, le=24)
+    min_events: int = Field(default=DEFAULT_MINIMUMS.events, ge=10, le=1000)
+    epv_gam: float = Field(default=DEFAULT_MINIMUMS.epv_gam, ge=1, le=100)
+    epv_up: float = Field(default=DEFAULT_MINIMUMS.epv_up, ge=1, le=100)
+    epv_down: float = Field(default=DEFAULT_MINIMUMS.epv_down, ge=1, le=100)
+
+    @model_validator(mode="after")
+    def _hysteresis(self) -> Agents:
+        if not self.epv_down <= self.epv_gam <= self.epv_up:
+            raise ValueError("The EPV must be: down <= to the GAM <= up after the linear model")
+        return self
+
+    def limits_of(self) -> dict[P, Limits]:
+        """A new account's limits, by profile."""
+        return {p: getattr(self.limits, p.value) for p in P}
+
+    def minimums(self) -> Minimums:
+        return Minimums(self.min_events, self.epv_gam, self.epv_up, self.epv_down)
+
+
+class ClaudeTask(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    model: ModelId = DEFAULT_MODEL
+    effort: Effort = DEFAULT_EFFORT
+
+
+ClaudeTaskId = Literal["translate", "ideas", "research", "leaderboard", "reviews", "why"]
+
+
+class Claude(BaseModel):
+    """Settings > Claude (DEF7, ADR 0134): each task's model and effort (its picker's first
+    value; a picker wins), one answer's length, and a monthly budget above which no call goes."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    translate: ClaudeTask = Field(default_factory=ClaudeTask)
+    ideas: ClaudeTask = Field(default_factory=ClaudeTask)
+    research: ClaudeTask = Field(default_factory=ClaudeTask)
+    leaderboard: ClaudeTask = Field(default_factory=ClaudeTask)
+    reviews: ClaudeTask = Field(default_factory=ClaudeTask)
+    why: ClaudeTask = Field(default_factory=ClaudeTask)
+    #: Thinking and the answer; above 21,333 the SDK asks for streaming (128,000 x 600 / 3,600).
+    max_tokens: int = Field(default=MAX_TOKENS, ge=4_000, le=21_000)
+    budget_usd: float | None = Field(default=None, ge=1, le=1_000, description="null: none")
+
+
 class AppSettings(BaseModel):
     """The whole settings document: display settings and the user's own defaults."""
 
@@ -802,6 +894,8 @@ class AppSettings(BaseModel):
     calculations: Calculations = Field(default_factory=Calculations)
     backtests: Backtests = Field(default_factory=Backtests)
     day_trading: DayTrading = Field(default_factory=DayTrading)
+    agents: Agents = Field(default_factory=Agents)
+    claude: Claude = Field(default_factory=Claude)
     my_defaults: MyDefaults = Field(default_factory=MyDefaults)
 
 

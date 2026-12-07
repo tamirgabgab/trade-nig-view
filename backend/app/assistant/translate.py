@@ -28,7 +28,7 @@ from app.indicators.registry import ParamValue
 from app.models.bars import Interval
 from app.models.layouts import saveable_name
 
-from .claude import ClaudeChoice, Turn, Usage, checked
+from .claude import ClaudeChoice, Plan, Turn, Usage, checked
 from .prompt import guide, symbols
 
 if TYPE_CHECKING:
@@ -220,6 +220,7 @@ def _context(body: TranslateRequest, universe: Universe, today: date) -> str:
 
 def translate(
     client: anthropic.Anthropic,
+    plan: Plan,
     body: TranslateRequest,
     universe: Universe,
     today: date,
@@ -233,7 +234,7 @@ def translate(
     turns = [*body.history, Turn(role="user", text=_context(body, universe, today))]
     translation, text, usage = checked(
         client,
-        body,
+        plan,
         system,
         turns,
         draft_schema(),

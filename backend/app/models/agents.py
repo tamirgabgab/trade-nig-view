@@ -62,8 +62,3 @@ LIMITS: dict[ProfileId, Limits] = {
         max_exposure_pct=100, max_symbol_pct=30, max_positions=12, kill_drawdown_pct=25
     ),
 }
-
-
-def share_words(n: int) -> str:
-    """Each ticket's share of the capital in words: "a fifth" for five (today's text)."""
-    return {1: "all", 2: "a half", 3: "a third", 4: "a quarter", 5: "a fifth"}.get(n, f"1/{n}")

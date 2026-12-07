@@ -21,7 +21,7 @@ r"""A live paper account in shekels (AG2, ADR 0090): when it decides, its pauses
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import date, datetime, timedelta
 from typing import Literal
 
@@ -48,10 +48,10 @@ FOREVER = 2**62
 Status = Literal["live", "paused", "stopped", "retired"]
 
 
-def strictest(profiles: Iterable[ProfileId]) -> Limits:
-    """Each limit at its strictest among ``profiles``' (a portfolio's, AG4): off only where it
-    is off for all of them."""
-    chosen = [LIMITS[p].model_dump() for p in profiles]
+def strictest(profiles: Iterable[ProfileId], table: Mapping[ProfileId, Limits] = LIMITS) -> Limits:
+    """Each limit at its strictest among ``profiles``' in ``table`` (Settings > Agents'; a
+    portfolio's, AG4): off only where it is off for all of them."""
+    chosen = [table[p].model_dump() for p in profiles]
     return Limits.model_validate(
         {
             k: min((v for c in chosen if (v := c[k]) is not None), default=None)

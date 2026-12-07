@@ -1,9 +1,10 @@
 r"""A recommendation: what a saved model would do on a symbol at the last closed bar, as an order
 ticket (AG1b, ADR 0089). Paper only (CLAUDE.md §10): a model's output, never an order sent.
 
-**The run.** The symbol is a sleeve (``runner.run_sleeve``): the engine from the symbol's first
-bar to the cursor, its last close deciding too, on a fifth of the board's capital (the agent's
-equal weight over the board's five). What that close left is the ticket:
+**The run.** The symbol is a sleeve (``runner.run_sleeve``): the engine from the symbol's first bar
+to the cursor, its last close deciding too, on :math:`1/N` of the board's capital (the agent's equal
+weight over the board's :math:`N` tickets, Settings > Agents, 5 by default). What that close left is
+the ticket:
 
 * an order waiting (``Run.waiting``): an entry (**buy**, **sell short**; **reverse** closes the
   position first), made at the last close or resting since an earlier one, or a **close**;
@@ -82,7 +83,7 @@ class TicketExits(BaseModel):
 
 
 class TicketSize(BaseModel):
-    capital: float = Field(description="The sleeve's: a fifth of the board's")
+    capital: float = Field(description="The sleeve's: 1/count of the board's")
     units: float
     value: float = Field(description="units x the reference price")
     risk: float | None = Field(description="The money lost at the stop; null: no stop")

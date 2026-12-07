@@ -97,6 +97,7 @@ from app.api import (
     settings as settings_api,
 )
 from app.api.deps import LARGEST
+from app.assistant.meter import Ledger
 from app.backtest.python_loader import PythonStrategies
 from app.config import Settings, get_settings
 from app.data.alerts import AlertNotFoundError, AlertService
@@ -366,6 +367,7 @@ def close_stores(app: FastAPI) -> None:
         "agents",
         "agent_journal",
         "decisions",
+        "meter",
         "agent_notes",
         "agent_boards",
         "explanations",
@@ -496,6 +498,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.agents = DocumentStore(app_db, "agents", agents.AgentNotFoundError)
     app.state.agent_journal = Journal(app_db)  # after "agents": its triggers name it
     app.state.decisions = Decisions(app_db)  # DT13: the user's decision journal
+    app.state.meter = Ledger(app_db, live_settings.get)  # DEF7: what Claude cost, the budget
     app.state.leaderboard_jobs = leaderboard.Jobs()
     app.state.planner_jobs = jobs.Jobs()
     app.state.leaderboard_jobs.resume = partial(
@@ -532,6 +535,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         app.state.bar_service,
         app.state.spread_profiles,
         app.state.trials,
+        minimums=lambda: live_settings.get().agents.minimums(),  # noqa: PLW0108 - read each time
         thread=settings.agent_thread,
     )
     desk = agents.Desk(
@@ -545,7 +549,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         app.state.records,
     )
     app.state.agent_service = AgentService(
-        desk, app.state.agent_notes, app.state.agent_boards, thread=settings.agent_thread
+        desk,
+        app.state.agent_notes,
+        app.state.agent_boards,
+        agents=lambda: live_settings.get().agents,
+        thread=settings.agent_thread,
     )
     app.state.backups = BackupService(
         settings.chartlab_data_dir,

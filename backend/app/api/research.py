@@ -31,6 +31,7 @@ from app.api.backtest import (
 from app.api.deps import (
     get_bar_service,
     get_claude,
+    get_meter,
     get_python_strategies,
     get_research,
     get_secrets,
@@ -46,6 +47,7 @@ from app.api.strategies import (
     signals_of,
 )
 from app.assistant.claude import ERRORS, ClaudeChoice, Tally, Turn, Usage, call, text_of
+from app.assistant.meter import Ledger
 from app.backtest import research as rs
 from app.backtest.engine import Settings
 from app.backtest.python_loader import PythonStrategies
@@ -327,6 +329,7 @@ class Explanation(BaseModel):
 def explain_research(
     body: ExplainRequest,
     client: Annotated[object, Depends(get_claude)],
+    meter: Annotated[Ledger, Depends(get_meter)],
     secrets: Annotated[tuple[str, ...], Depends(get_secrets)],
 ) -> Explanation:
     """Claude's reading of a research's numbers (sent: the numbers and the rules, no bars)."""
@@ -334,10 +337,10 @@ def explain_research(
     if numbers.get("luck"):
         numbers["luck"].pop("copy_returns", None)  # the share says it; fifty numbers say no more
     facts = json.dumps({"strategy": body.strategy.model_dump(mode="json"), "research": numbers})
+    plan = meter.plan("research", body)
     message = call(
         cast("anthropic.Anthropic", client),
-        body.model,
-        body.effort,
+        plan,
         [{"type": "text", "text": EXPLAIN}],
         [Turn(role="user", text=facts)],
         None,
@@ -345,7 +348,8 @@ def explain_research(
     )
     tally = Tally()
     tally.add(message)
-    return Explanation(text=text_of(message), usage=tally.usage(message.model))
+    text = text_of(message, plan.max_tokens)
+    return Explanation(text=text, usage=tally.usage(message.model, plan))
 
 
 # --- Saved researches -----------------------------------------------------------------------------

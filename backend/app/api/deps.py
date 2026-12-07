@@ -38,6 +38,8 @@ if TYPE_CHECKING:
     from app.agent.record import Records
     from app.agent.service import AgentService
     from app.api.leaderboard import Jobs
+    from app.assistant.meter import Ledger
+    from app.models.settings import Agents
     from app.settings_live import LiveSettings
 
 
@@ -141,6 +143,11 @@ def get_claude(request: Request) -> anthropic.Anthropic:
     return client
 
 
+def get_meter(request: Request) -> Ledger:
+    """What Claude cost this month, and the plan of a task's call (DEF7)."""
+    return cast("Ledger", request.app.state.meter)
+
+
 def get_secrets(request: Request) -> tuple[str, ...]:
     """Every key in ``.env`` (``Settings``' secrets): what a request to Claude must never carry."""
     return cast("tuple[str, ...]", request.app.state.secrets)
@@ -186,6 +193,11 @@ def get_agent_service(request: Request) -> AgentService:
 
 def get_records(request: Request) -> Records:
     return cast("Records", request.app.state.records)
+
+
+def get_agent_settings(request: Request) -> Agents:
+    """Settings > Agents as saved now (DEF7)."""
+    return cast("LiveSettings", request.app.state.live).get().agents
 
 
 def get_filters(request: Request) -> Filters:

@@ -31,6 +31,7 @@ from app.api.deps import (
     get_bar_service,
     get_claude,
     get_ideas,
+    get_meter,
     get_python_strategies,
     get_secrets,
     get_spread_profiles,
@@ -39,6 +40,7 @@ from app.api.deps import (
 from app.api.strategies import HISTORY_LIMIT, HistoryLimit, signals_of, source_of
 from app.assistant.claude import ERRORS, ClaudeChoice, Turn, Usage, checked
 from app.assistant.ideas import DraftIdea, DraftIdeas, ideas_schema, system
+from app.assistant.meter import Ledger
 from app.backtest import holdout
 from app.backtest.metrics import Metrics
 from app.backtest.profiles import PROFILES, ProfileId
@@ -266,6 +268,7 @@ def _order(name: str) -> tuple[int, int]:
 def propose_ideas(  # noqa: PLR0915 - one request's steps in order: load, split, ask, test, save
     body: IdeasRequest,
     client: Annotated[object, Depends(get_claude)],
+    meter: Annotated[Ledger, Depends(get_meter)],
     service: Annotated[BarService, Depends(get_bar_service)],
     profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
     files: Annotated[PythonStrategies, Depends(get_python_strategies)],
@@ -349,7 +352,8 @@ def propose_ideas(  # noqa: PLR0915 - one request's steps in order: load, split,
     ]
     turns = [Turn(role="user", text=json.dumps(facts))]
     claude = cast("anthropic.Anthropic", client)
-    tested, _, usage = checked(claude, body, blocks, turns, ideas_schema(), accept, secrets)
+    plan = meter.plan("ideas", body)
+    tested, _, usage = checked(claude, plan, blocks, turns, ideas_schema(), accept, secrets)
     where = (info.symbol, interval, split, usage.model)
     held = (held_in, held_out)
 
