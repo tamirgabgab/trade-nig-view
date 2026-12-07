@@ -12084,6 +12084,25 @@
         ],
         "title": "BackupsOut"
       },
+      "Band": {
+        "properties": {
+          "lo": {
+            "type": "number",
+            "title": "Lo"
+          },
+          "hi": {
+            "type": "number",
+            "title": "Hi"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lo",
+          "hi"
+        ],
+        "title": "Band",
+        "description": "Where the decision flips: at ``lo`` (equal to ``hi``), or anywhere on a flat step."
+      },
       "BandOut": {
         "properties": {
           "status": {
@@ -14671,6 +14690,9 @@
           },
           "probabilities": {
             "$ref": "#/components/schemas/ProbabilitySettings"
+          },
+          "why": {
+            "$ref": "#/components/schemas/WhySettings"
           }
         },
         "additionalProperties": false,
@@ -19610,6 +19632,62 @@
         ],
         "title": "Fired"
       },
+      "FlagOut": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "forecast",
+              "meta_label",
+              "regime",
+              "setup",
+              "session"
+            ],
+            "title": "Source"
+          },
+          "gamma": {
+            "type": "number",
+            "title": "Gamma"
+          },
+          "unknown": {
+            "type": "boolean",
+            "title": "Unknown"
+          },
+          "term": {
+            "type": "number",
+            "title": "Term",
+            "description": "gamma when unknown, else 0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "gamma",
+          "unknown",
+          "term"
+        ],
+        "title": "FlagOut"
+      },
+      "FlipOut": {
+        "properties": {
+          "before": {
+            "type": "number",
+            "title": "Before",
+            "description": "The last value with the decision of now"
+          },
+          "at": {
+            "type": "number",
+            "title": "At",
+            "description": "The first with the other decision (within the tolerance)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "before",
+          "at"
+        ],
+        "title": "FlipOut"
+      },
       "FlowRequest": {
         "properties": {
           "symbol": {
@@ -22031,6 +22109,140 @@
         "type": "object",
         "title": "InflationIn"
       },
+      "Input": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "Null: off"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "money",
+              "percent",
+              "fraction",
+              "ratio",
+              "price",
+              "count",
+              "number",
+              "none"
+            ],
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "value",
+          "kind"
+        ],
+        "title": "Input"
+      },
+      "InputOut": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "forecast",
+              "meta_label",
+              "regime",
+              "setup",
+              "session"
+            ],
+            "title": "Source"
+          },
+          "column": {
+            "type": "string",
+            "title": "Column"
+          },
+          "shown": {
+            "type": "string",
+            "enum": [
+              "fraction",
+              "ratio",
+              "flag"
+            ],
+            "title": "Shown"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "solved",
+              "none",
+              "toggle",
+              "unknown",
+              "zero"
+            ],
+            "title": "Status"
+          },
+          "bands": {
+            "items": {
+              "$ref": "#/components/schemas/Band"
+            },
+            "type": "array",
+            "title": "Bands",
+            "description": "Where p meets the threshold, as shown, in range"
+          },
+          "toggled": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toggled",
+            "description": "A flag: p with it toggled"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "column",
+          "shown",
+          "value",
+          "status",
+          "bands",
+          "toggled",
+          "why"
+        ],
+        "title": "InputOut"
+      },
       "Interval": {
         "type": "string",
         "enum": [
@@ -23532,6 +23744,85 @@
         ],
         "title": "Level"
       },
+      "LimitMath": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "max_loss",
+              "position_cap",
+              "largest_order",
+              "cash",
+              "kelly",
+              "ladder",
+              "correlated"
+            ],
+            "title": "Id"
+          },
+          "inputs": {
+            "items": {
+              "$ref": "#/components/schemas/Input"
+            },
+            "type": "array",
+            "title": "Inputs",
+            "description": "What its money is made of"
+          },
+          "money": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Money",
+            "description": "Its money (null: off or not computed)"
+          },
+          "per": {
+            "type": "string",
+            "enum": [
+              "risk",
+              "price"
+            ],
+            "title": "Per",
+            "description": "Divided by the risk a unit, or the price"
+          },
+          "units_raw": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units Raw",
+            "description": "money / per, before whole units"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "inputs",
+          "money",
+          "per",
+          "units_raw",
+          "units"
+        ],
+        "title": "LimitMath"
+      },
       "LimitRow": {
         "properties": {
           "id": {
@@ -24733,6 +25024,97 @@
           "difference"
         ],
         "title": "MapCell"
+      },
+      "MapOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "isotonic",
+              "platt"
+            ],
+            "title": "Kind"
+          },
+          "a": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "A",
+            "description": "Platt: p = sigmoid(a logit(p_raw) + b)"
+          },
+          "b": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "B"
+          },
+          "s0": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "S0",
+            "description": "Isotonic: the knots around p_raw (s0, g0) to (s1, g1)"
+          },
+          "s1": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "S1"
+          },
+          "g0": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "G0"
+          },
+          "g1": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "G1"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "a",
+          "b",
+          "s0",
+          "s1",
+          "g0",
+          "g1"
+        ],
+        "title": "MapOut"
       },
       "MapRow": {
         "properties": {
@@ -27002,6 +27384,107 @@
         ],
         "title": "OddsBin"
       },
+      "OddsExplain": {
+        "properties": {
+          "intercept": {
+            "type": "number",
+            "title": "Intercept"
+          },
+          "terms": {
+            "items": {
+              "$ref": "#/components/schemas/TermOut"
+            },
+            "type": "array",
+            "title": "Terms"
+          },
+          "flags": {
+            "items": {
+              "$ref": "#/components/schemas/FlagOut"
+            },
+            "type": "array",
+            "title": "Flags"
+          },
+          "log_odds": {
+            "type": "number",
+            "title": "Log Odds",
+            "description": "The sum of the terms"
+          },
+          "p_raw": {
+            "type": "number",
+            "title": "P Raw",
+            "description": "sigmoid(log_odds), before the calibration"
+          },
+          "calibration": {
+            "$ref": "#/components/schemas/MapOut"
+          },
+          "p": {
+            "type": "number",
+            "title": "P"
+          },
+          "threshold": {
+            "type": "number",
+            "title": "Threshold",
+            "description": "Break-even before costs, 1 / (1 + R)"
+          },
+          "reaches": {
+            "type": "boolean",
+            "title": "Reaches",
+            "description": "p at or above the threshold"
+          },
+          "crossing": {
+            "type": "string",
+            "enum": [
+              "point",
+              "range",
+              "always",
+              "never"
+            ],
+            "title": "Crossing"
+          },
+          "log_odds_star": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Band"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The log-odds where p meets the threshold"
+          },
+          "inputs": {
+            "items": {
+              "$ref": "#/components/schemas/InputOut"
+            },
+            "type": "array",
+            "title": "Inputs"
+          },
+          "searches": {
+            "items": {
+              "$ref": "#/components/schemas/SearchOut"
+            },
+            "type": "array",
+            "title": "Searches"
+          }
+        },
+        "type": "object",
+        "required": [
+          "intercept",
+          "terms",
+          "flags",
+          "log_odds",
+          "p_raw",
+          "calibration",
+          "p",
+          "threshold",
+          "reaches",
+          "crossing",
+          "log_odds_star",
+          "inputs",
+          "searches"
+        ],
+        "title": "OddsExplain"
+      },
       "OddsRange": {
         "properties": {
           "centre": {
@@ -27232,6 +27715,10 @@
           },
           "settings": {
             "$ref": "#/components/schemas/ProbabilitySettings"
+          },
+          "what_if": {
+            "$ref": "#/components/schemas/WhySettings",
+            "description": "The why card's search (DT12)"
           }
         },
         "type": "object",
@@ -27432,6 +27919,17 @@
             },
             "type": "array",
             "title": "Ranges"
+          },
+          "explain": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OddsExplain"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The why card (DT12): the terms, the map, the threshold and what would change the decision; null with no probability now"
           }
         },
         "type": "object",
@@ -27459,7 +27957,8 @@
           "beats_constant",
           "sources",
           "reliability",
-          "ranges"
+          "ranges",
+          "explain"
         ],
         "title": "OddsResponse"
       },
@@ -33793,6 +34292,125 @@
         "type": "object",
         "title": "RuleIn"
       },
+      "RuleOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "stop_side",
+              "size",
+              "max_loss",
+              "reward_risk",
+              "day_risk",
+              "trades",
+              "window",
+              "closed",
+              "duplicate",
+              "exit",
+              "price_age",
+              "no_price",
+              "kelly",
+              "ladder",
+              "correlated",
+              "window_unchecked",
+              "earnings"
+            ],
+            "title": "Code"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "block",
+              "warn",
+              "off",
+              "unchecked"
+            ],
+            "title": "State"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              "<=",
+              ">=",
+              ">",
+              "=="
+            ],
+            "title": "Op"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "money",
+              "percent",
+              "fraction",
+              "ratio",
+              "price",
+              "count",
+              "number",
+              "none"
+            ],
+            "title": "Kind"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin",
+            "description": "Room left to the threshold (negative: past it)"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "state",
+          "value",
+          "threshold",
+          "op",
+          "kind",
+          "margin",
+          "note"
+        ],
+        "title": "RuleOut"
+      },
       "RulesStrategy": {
         "properties": {
           "description": {
@@ -35223,6 +35841,76 @@
           "symbol"
         ],
         "title": "ScreenRow"
+      },
+      "SearchOut": {
+        "properties": {
+          "what": {
+            "type": "string",
+            "enum": [
+              "close",
+              "range"
+            ],
+            "title": "What"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value",
+            "description": "Now: the close, or the wicks' multiple (1)"
+          },
+          "low": {
+            "type": "number",
+            "title": "Low",
+            "description": "The searched range"
+          },
+          "high": {
+            "type": "number",
+            "title": "High"
+          },
+          "tolerance": {
+            "type": "number",
+            "title": "Tolerance"
+          },
+          "below": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FlipOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "above": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FlipOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes",
+            "description": "What the search holds fixed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "what",
+          "value",
+          "low",
+          "high",
+          "tolerance",
+          "below",
+          "above",
+          "notes"
+        ],
+        "title": "SearchOut"
       },
       "SectorChoice": {
         "properties": {
@@ -37380,6 +38068,81 @@
         ],
         "title": "SimulateResponse"
       },
+      "SizeExplain": {
+        "properties": {
+          "price": {
+            "type": "number",
+            "title": "Price",
+            "description": "What it is sized at"
+          },
+          "risk": {
+            "type": "number",
+            "title": "Risk",
+            "description": "The risk a unit, |price - stop|"
+          },
+          "limits": {
+            "items": {
+              "$ref": "#/components/schemas/LimitMath"
+            },
+            "type": "array",
+            "title": "Limits"
+          },
+          "binding": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "max_loss",
+                  "position_cap",
+                  "largest_order",
+                  "cash",
+                  "kelly",
+                  "ladder",
+                  "correlated"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Binding"
+          },
+          "stop_flip": {
+            "$ref": "#/components/schemas/StopFlipOut",
+            "description": "Sized as the screen would after the stop moves: no History Run (no Kelly, the ladder thin)"
+          },
+          "stop_reward_risk": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Reward Risk",
+            "description": "The stop at which reward:risk falls to the minimum: farther, the check blocks"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/RuleOut"
+            },
+            "type": "array",
+            "title": "Rules"
+          }
+        },
+        "type": "object",
+        "required": [
+          "price",
+          "risk",
+          "limits",
+          "binding",
+          "stop_flip",
+          "stop_reward_risk",
+          "rules"
+        ],
+        "title": "SizeExplain"
+      },
       "SizeRequest": {
         "properties": {
           "symbol": {
@@ -37594,6 +38357,10 @@
           },
           "check": {
             "$ref": "#/components/schemas/VerdictOut"
+          },
+          "explain": {
+            "$ref": "#/components/schemas/SizeExplain",
+            "description": "The why card (DT12): each limit's arithmetic, the stop where another limit binds, every rule of the check"
           }
         },
         "type": "object",
@@ -37613,7 +38380,8 @@
           "refused",
           "account",
           "counted",
-          "check"
+          "check",
+          "explain"
         ],
         "title": "SizeResponse"
       },
@@ -38852,6 +39620,109 @@
           "volume_ratio"
         ],
         "title": "StockRow"
+      },
+      "StopFlipOut": {
+        "properties": {
+          "stop": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop",
+            "description": "Where the binding kind of limit changes"
+          },
+          "risk": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk"
+          },
+          "now": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "risk",
+                  "price"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Now"
+          },
+          "risk_row": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "max_loss",
+                  "position_cap",
+                  "largest_order",
+                  "cash",
+                  "kelly",
+                  "ladder",
+                  "correlated"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Row"
+          },
+          "price_row": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "max_loss",
+                  "position_cap",
+                  "largest_order",
+                  "cash",
+                  "kelly",
+                  "ladder",
+                  "correlated"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Row"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stop",
+          "risk",
+          "now",
+          "risk_row",
+          "price_row",
+          "why"
+        ],
+        "title": "StopFlipOut"
       },
       "Storage": {
         "properties": {
@@ -41320,6 +42191,71 @@
         },
         "type": "object",
         "title": "TaxesIn"
+      },
+      "TermOut": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "forecast",
+              "meta_label",
+              "regime",
+              "setup",
+              "session"
+            ],
+            "title": "Source"
+          },
+          "column": {
+            "type": "string",
+            "title": "Column"
+          },
+          "shown": {
+            "type": "string",
+            "enum": [
+              "fraction",
+              "ratio",
+              "flag"
+            ],
+            "title": "Shown"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "The input now, as shown (null: unknown)"
+          },
+          "x": {
+            "type": "number",
+            "title": "X",
+            "description": "Standardised: (raw - mean) / deviation; 0 when unknown"
+          },
+          "beta": {
+            "type": "number",
+            "title": "Beta"
+          },
+          "term": {
+            "type": "number",
+            "title": "Term",
+            "description": "beta * x, its share of the log-odds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "column",
+          "shown",
+          "value",
+          "x",
+          "beta",
+          "term"
+        ],
+        "title": "TermOut"
       },
       "Ticket": {
         "properties": {
@@ -44656,6 +45592,42 @@
           "ticket"
         ],
         "title": "WhyRequest"
+      },
+      "WhySettings": {
+        "properties": {
+          "close_sigmas": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.5,
+            "title": "Close Sigmas",
+            "default": 4.0
+          },
+          "range_max": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 1.5,
+            "title": "Range Max",
+            "default": 4.0
+          },
+          "range_tolerance": {
+            "type": "number",
+            "maximum": 0.5,
+            "minimum": 0.001,
+            "title": "Range Tolerance",
+            "default": 0.01
+          },
+          "steps": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 4.0,
+            "title": "Steps",
+            "default": 40
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "WhySettings",
+        "description": "What would change the decision (DT12, ADR 0132): how far and how finely the last bar's\nclose and range are searched for the nearest flip."
       },
       "WinMap": {
         "properties": {

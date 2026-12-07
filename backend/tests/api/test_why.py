@@ -1,215 +1,300 @@
-"""A ticket explained by Claude (AG7, ADR 0098): only the card's facts are sent, every number in
-the answer is one of them, an explanation is kept, and the guard holds back a key, a ``.env`` path
-or a holdout field. Claude is the real client on a mocked transport (``test_assistant``)."""
+"""DT12's cards through the API (ADR 0132), offline on the synthetic e2e universe: the odds card's
+terms add up to its log-odds and its p is the response's, the last bar's recompute is the
+features' own at the actual bar (identity) and a full recompute's on a moved one (the tail misses
+nothing), the size card's arithmetic is the rows', and neither card changes another number."""
 
 from __future__ import annotations
 
-import json
+import math
 from typing import Any
 
-import anthropic
-import httpx2
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from app.assistant.claude import ClaudeGuardError, guard
-from app.assistant.why import check_placeholders
-from app.config import REPO_ROOT
-from tests.api.test_assistant import KEY, Claude, message
+from app.analysis import calibration as cb
+from app.analysis import why as wy
+from app.analysis.volatility import unit_volatility
+from app.api import odds as odds_api
+from app.api import odds_why as ow
+from app.indicators.catalog import CATALOG
+from app.models.settings import WhySettings
+from tests.api import test_trade_size as ts
+from tests.api.test_odds import run
 
-URL = "/api/recommendations/position/why"
-SECRET = "alpaca-secret-0123456789"  # noqa: S105 - a fake, for the guard
-
-
-def ticket(**change: Any) -> dict[str, Any]:
-    """A buy with its stop, target, size, forecast, news and evidence; a holdout and a filter."""
-    out: dict[str, Any] = {
-        "symbol": "AAPL",
-        "name": "Apple Inc.",
-        "action": "buy",
-        "side": 1,
-        "reason": "",
-        "time": "2026-11-13",
-        "close": 231.5,
-        "in_sample": False,
-        "provisional": False,
-        "order": {
-            "kind": "market",
-            "price": None,
-            "limit": None,
-            "time_in_force": None,
-            "bars": None,
-            "placed": "2026-11-13",
-            "waiting": False,
-        },
-        "reference": 231.5,
-        "exits": {
-            "stop": 220.0,
-            "target": 250.0,
-            "second_target": None,
-            "first_share": None,
-            "trailing": None,
-            "break_even": None,
-            "time_stop_bars": 20,
-        },
-        "size": {"capital": 20_000.0, "units": 40.0, "value": 9260.0, "risk": 460.0},
-        "unsized": False,
-        "held": None,
-        "forecast": {"horizon": 5, "p_up": 57.3, "expected": 0.42},
-        "expected_value": 0.31,
-        "regime": "trend",
-        "volatility_percentile": 44.0,
-        "news": {"count": 3.0, "unusual": False, "ratio": 1.1},
-        "evidence": {
-            "symbol": "AAPL",
-            "deflated_sharpe": 0.81,
-            "trials": 180,
-            "beat": True,
-            "track_bars": 1200,
-            "min_track_bars": 900.0,
-            "bars_per_year": 252.0,
-            "holdout_return": 0.1234567,
-            "holdout_hold_return": 0.0987654,
-        },
-        "filter": {"status": "ready", "take": True, "p": 0.6543219, "model": "gam", "epv": 12.0},
-    }
-    return out | change
+Captured = dict[str, Any]
+api = ts.api  # the fixture, by its name
 
 
-GOOD = "The model buys: {p_up} for up over {horizon} bars, a stop at {stop}. The record is short."
+def capture(monkeypatch: pytest.MonkeyPatch) -> Captured:
+    """The arguments ``post_odds`` hands the card, kept for the test."""
+    seen: Captured = {}
+    real = ow.explain
+
+    def spy(*args: Any) -> ow.OddsExplain | None:
+        seen["args"] = args
+        return real(*args)
+
+    monkeypatch.setattr(odds_api, "explain", spy)
+    return seen
 
 
-def why(text: str) -> dict[str, Any]:
-    return message({"text": text})
-
-
-@pytest.fixture
-def claude(api: TestClient) -> Claude:
-    mock = Claude()
-    api.app.state.claude = anthropic.Anthropic(  # type: ignore[attr-defined]
-        api_key=KEY,
-        max_retries=0,
-        http_client=httpx2.Client(transport=httpx2.MockTransport(mock)),
+def test_the_odds_card_adds_up(e2e_client: TestClient) -> None:
+    body = run(e2e_client)
+    card = body["explain"]
+    assert card is not None
+    total = math.fsum(
+        [card["intercept"]]
+        + [t["term"] for t in card["terms"]]
+        + [f["term"] for f in card["flags"]]
     )
-    api.app.state.secrets = (SECRET,)  # type: ignore[attr-defined]
-    return mock
+    assert total == pytest.approx(card["log_odds"], rel=1e-9, abs=1e-12)
+    assert card["p_raw"] == pytest.approx(1 / (1 + math.exp(-card["log_odds"])), rel=1e-9)
+    assert card["p"] == pytest.approx(body["p"], rel=1e-12)
+    assert card["threshold"] == pytest.approx(body["break_even"], rel=1e-12)
+    assert card["reaches"] == (card["p"] >= card["threshold"])
+    assert card["calibration"]["kind"] == body["calibration"]
+    kept = {s["id"] for s in body["sources"] if s["status"] == "kept"}
+    assert {t["source"] for t in card["terms"]} <= kept
+    for s in card["searches"]:
+        for flip in (s["below"], s["above"]):
+            if flip is not None:
+                assert s["low"] <= flip["at"] <= s["high"]
 
 
-def explain(api: TestClient, **change: Any) -> httpx2.Response:
-    return api.post(URL, json={"board_model": "Position — v1", "ticket": ticket(**change)})
+def test_too_few_events_give_no_card(e2e_client: TestClient) -> None:
+    body = run(e2e_client, settings={"min_events": 10_000})
+    assert body["p"] is None
+    assert body["explain"] is None
+    assert body["why"]
 
 
-def test_only_the_card_s_facts_are_sent_and_the_answer_is_kept(
-    api: TestClient, claude: Claude
+def test_the_card_changes_no_other_number(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    claude.answer(why(GOOD))
-    r = explain(api)
-    assert r.status_code == 200, r.text
-    out = r.json()
-    assert out["text"] == GOOD
-    assert out["facts"]["p_up"] == 57.3
-    assert out["usage"]["calls"] == 1
-    sent = json.dumps(claude.body())
-    for never in ("AAPL", "Apple", "2026", "holdout", "0.12345", "0.65432", "P(earn)"):
-        assert never not in sent, never
-    facts = json.loads(claude.body()["messages"][0]["content"])
-    assert set(facts) >= {"p_up", "stop", "deflated_sharpe", "regime", "units"}
-    assert "symbol" not in facts
-    assert "filter" not in facts
+    with_card = run(e2e_client)
 
-    # Kept: read back without a call (the queue is empty: a call would fail)
-    again = explain(api)
-    assert again.json() == out
-    params = {"board_model": "Position — v1", "symbol": "AAPL", "time": "2026-11-13"}
-    assert api.get(URL, params=params | {"action": "buy"}).json() == out
-    assert api.get(URL, params=params | {"action": "close"}).json() is None
+    def none(*_: object) -> None:
+        return None
+
+    monkeypatch.setattr(odds_api, "explain", none)
+    without = run(e2e_client)
+    with_card.pop("explain")
+    without.pop("explain")
+    assert with_card == without
 
 
-def test_a_digit_or_an_unknown_fact_is_sent_back_once(api: TestClient, claude: Claude) -> None:
-    claude.answer(why("It is up 57 % of the time."), why(GOOD))
-    r = explain(api)
-    assert r.status_code == 200, r.text
-    assert r.json()["usage"]["calls"] == 2
-    assert "a digit outside a placeholder" in json.dumps(claude.body(1))
+def test_the_last_bars_recompute(e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    seen = capture(monkeypatch)
+    run(e2e_client)
+    d, h, row, _, _, _, enters, setup = seen["args"]
+    assert d.fired is not None
+    same = ow.origin_row(d, d.past, h, row, enters, setup)  # the actual bar: the features' own
+    np.testing.assert_allclose(same[:6], row[:6], rtol=1e-9, atol=1e-12, equal_nan=True)
+    close = float(d.past.close[-1])
+    for moved in (ow.moved_bar(d.past, close=close * 1.03), ow.moved_bar(d.past, wicks=2.5)):
+        assert np.array_equal(moved.close[:-1], d.past.close[:-1])  # only the last bar moves
+        assert np.array_equal(moved.high[:-1], d.past.high[:-1])
+        assert moved.low[-1] <= min(moved.open[-1], moved.close[-1])
+        assert moved.high[-1] >= max(moved.open[-1], moved.close[-1])
+        got = ow.origin_row(d, moved, h, row, enters, setup)
+        full = [  # every bar's own, on the whole moved frame
+            float(cb.logit(CATALOG["forecast"].run(moved, {"horizon": h})["p_up"][-1:] / 100)[0]),
+            float(CATALOG["variance_ratio"].run(moved)["z"][-1]),
+            float(CATALOG["hv_percentile"].run(moved)["rank"][-1] / 100),
+        ]
+        np.testing.assert_allclose(got[[0, 2, 3]], full, rtol=1e-9, atol=1e-12)
+        tail = moved.take(slice(ow.tail_start(moved, h), len(moved)))
+        assert unit_volatility(tail)[-1] == pytest.approx(unit_volatility(moved)[-1], rel=1e-9)
 
-    claude.answer(why("The {sharpe} is high."), why("Ten {holdout_return}."))
-    r = explain(api, time="2026-11-16")
-    assert r.status_code == 422
-    assert "is not one of the facts" in r.json()["detail"]
+
+def test_the_size_card_is_the_rows_arithmetic(api: TestClient) -> None:
+    got = ts.size(api)
+    card = got["explain"]
+    rows = {r["id"]: r for r in got["rows"]}
+    assert card["binding"] == got["binding"]
+    assert card["price"] == got["price"]
+    assert card["risk"] == pytest.approx(abs(got["price"] - 22.5))
+    for m in card["limits"]:
+        assert m["money"] == rows[m["id"]]["money"]
+        assert m["units"] == rows[m["id"]]["units"]
+        if m["money"] is not None:
+            per = card["risk"] if m["per"] == "risk" else card["price"]
+            assert m["units_raw"] == pytest.approx(m["money"] / per, rel=1e-12)
+            assert m["units"] <= m["units_raw"] * (1 + 1e-12)
+    codes = [r["code"] for r in card["rules"]]
+    assert codes[:3] == ["stop_side", "max_loss", "reward_risk"]
+    blocked = {r["code"] for r in got["check"]["reasons"] if r["block"]}
+    assert {r["code"] for r in card["rules"] if r["state"] == "block"} <= blocked | {"window"}
+    # reward 1 a unit, minimum 1.5: the stop at which reward:risk falls to it
+    assert card["stop_reward_risk"] == pytest.approx(23 - 1 / 1.5)
+    flip = card["stop_flip"]
+    assert flip["now"] == ("risk" if got["binding"] in ("max_loss", "ladder") else "price")
 
 
-@pytest.mark.parametrize(
-    ("answer", "says"),
-    [
-        (message({"text": ""}, stop="refusal"), "declined"),
-        (message({"text": "The model bu"}, stop="max_tokens"), "cut off"),
-    ],
-)
-def test_a_refusal_or_a_cut_off_answer_is_422(
-    api: TestClient, claude: Claude, answer: dict[str, Any], says: str
+# --- one input, by hand (``odds_why.inputs``) ---------------------------------------------------
+
+PLATT = cb.Calibrator("platt", cb.Platt(1.0, 0.0))  # p = sigmoid(L): the threshold 1/2 is L* = 0
+
+
+def made(intercept: float, cols: list[tuple[int, int, float, float, float, float]]) -> wy.Terms:
+    """Terms from (source, column, raw, beta, mean, scale)."""
+    return wy.Terms(
+        intercept,
+        tuple(wy.Term(k, c, raw, (raw - m) / s, b, m, s) for k, c, raw, b, m, s in cols),
+        (),
+    )
+
+
+def log_odds_at(t: wy.Terms, source: int, values: dict[int, float]) -> float:
+    """The log-odds with the source's raw columns set (by column) and the rest held."""
+    moved = tuple(
+        wy.Term(x.source, x.column, v, (v - x.mean) / x.scale, x.beta, x.mean, x.scale)
+        if x.source == source and (v := values.get(x.column)) is not None
+        else x
+        for x in t.terms
+    )
+    return wy.Terms(t.intercept, moved, t.flags).log_odds
+
+
+def star_of(cal: cb.Calibrator, threshold: float) -> tuple[float, float]:
+    c = wy.crossing(cal, threshold)
+    return c.lo, c.hi
+
+
+def test_a_linear_input_is_solved_exactly_and_flips_there() -> None:
+    t = made(-0.3, [(2, 0, 0.5, 0.8, 0.1, 1.3), (2, 1, 0.4, -0.6, 0.5, 0.2)])
+    out = ow.inputs(t, star_of(PLATT, 0.5), PLATT, 0.5)
+    assert [o.status for o in out] == ["solved", "solved"]
+    for col, o in enumerate(out):
+        (band,) = o.bands
+        assert band.lo == band.hi
+        assert log_odds_at(t, 2, {col: band.lo}) == pytest.approx(0.0, abs=1e-12)
+        step = 1e-6
+        sides = {wy.reaches(1 / (1 + math.exp(-log_odds_at(t, 2, {col: band.lo + d}))), 0.5)
+                 for d in (-step, step)}  # fmt: skip
+        assert sides == {True, False}
+
+
+def test_a_logit_column_is_solved_as_a_probability() -> None:
+    raw = math.log(0.55 / 0.45)
+    t = made(0.2, [(0, 0, raw, 1.5, 0.0, 0.4)])
+    (o,) = ow.inputs(t, star_of(PLATT, 0.6), PLATT, 0.6)
+    assert o.value == pytest.approx(0.55)
+    (band,) = o.bands
+    assert 0 < band.lo < 1
+    at = math.log(band.lo / (1 - band.lo))
+    assert log_odds_at(t, 0, {0: at}) == pytest.approx(math.log(0.6 / 0.4), rel=1e-9)
+
+
+def test_the_session_is_solved_through_its_square() -> None:
+    f = 0.2
+    t = made(0.1, [(4, 0, f, 1.2, 0.5, 0.3), (4, 1, (f - 0.5) ** 2, -2.0, 0.08, 0.07)])
+    (o,) = ow.inputs(t, star_of(PLATT, 0.5), PLATT, 0.5)  # the square is solved with it
+    assert o.status == "solved"
+    assert o.bands
+    for band in o.bands:
+        for g in {band.lo, band.hi}:
+            if 0 < g < 1:  # an end of the range is not a root
+                at = log_odds_at(t, 4, {0: g, 1: (g - 0.5) ** 2})
+                assert at == pytest.approx(0.0, abs=1e-9)
+
+
+def test_a_weight_0_and_an_unknown_source() -> None:
+    t = wy.Terms(
+        0.4,
+        (
+            wy.Term(2, 0, 0.5, 0.5, 0.0, 0.0, 1.0),
+            wy.Term(2, 1, 0.3, 0.3, 0.0, 0.0, 1.0),
+            wy.Term(0, 0, math.nan, 0.0, 0.7, 0.0, 1.0),
+        ),
+        (wy.Flag(0, -0.2, True),),
+    )
+    out = {(o.source, o.column): o for o in ow.inputs(t, star_of(PLATT, 0.5), PLATT, 0.5)}
+    assert out[("regime", "Variance-ratio z")].status == "zero"
+    assert out[("regime", "Volatility rank")].why == "its weight is 0"
+    unknown = out[("forecast", "P(up)")]
+    assert (unknown.status, unknown.value) == ("unknown", None)
+    assert t.log_odds == pytest.approx(0.4 - 0.2)
+
+
+def test_the_flag_is_toggled() -> None:
+    t = made(-0.1, [(3, 0, 1.0, 0.9, 0.3, 0.46), (3, 1, 0.6, 0.5, 0.5, 0.1)])
+    out = ow.inputs(t, star_of(PLATT, 0.5), PLATT, 0.5)
+    flag = out[0]
+    assert flag.status == "toggle"
+    want = 1 / (1 + math.exp(-log_odds_at(t, 3, {0: 0.0})))
+    assert flag.toggled == pytest.approx(want, rel=1e-12)
+
+
+def test_a_threshold_on_a_flat_step_shows_a_range() -> None:
+    cal = cb.Calibrator(
+        "isotonic", cb.Isotonic(np.array([0.2, 0.4, 0.6, 0.8]), np.array([0.1, 0.5, 0.5, 0.9]))
+    )
+    t = made(0.0, [(2, 0, 0.0, 1.0, 0.0, 1.0)])
+    (o,) = ow.inputs(t, star_of(cal, 0.5), cal, 0.5)
+    (band,) = o.bands
+    assert band.lo == pytest.approx(math.log(0.4 / 0.6))
+    assert band.hi == pytest.approx(math.log(0.6 / 0.4))
+
+
+def test_no_value_reaches_when_the_map_stays_under() -> None:
+    cal = cb.Calibrator("isotonic", cb.Isotonic(np.array([0.2, 0.8]), np.array([0.1, 0.4])))
+    t = made(0.0, [(2, 0, 0.0, 1.0, 0.0, 1.0)])
+    (o,) = ow.inputs(t, None, cal, 0.5)
+    assert o.status == "none"
+    assert o.why == "no log-odds reaches the threshold: the map stays under it"
+    assert o.bands == []
+
+
+def test_the_search_flips_on_the_moved_bar(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    claude.answer(answer)
-    r = explain(api)
-    assert r.status_code == 422
-    assert says in r.json()["detail"]
-    params = {"board_model": "Position — v1", "symbol": "AAPL", "time": "2026-11-13"}
-    assert api.get(URL, params=params | {"action": "buy"}).json() is None  # nothing kept
+    """A model of the regime's z alone, its threshold halfway to the range's low end: the close
+    search finds the flip, one decision just before it and the other just after."""
+    seen = capture(monkeypatch)
+    run(e2e_client)
+    d, h, row, _, _, _, enters, setup = seen["args"]
+    cfg = WhySettings(steps=8)
+    close = float(d.past.close[-1])
+    low = close * math.exp(-cfg.close_sigmas * d.sigma0 * math.sqrt(h))
+
+    def z_at(past: Any) -> float:
+        return float(ow.origin_row(d, past, h, row, enters, setup)[2])
+
+    z_now, z_low = z_at(d.past), z_at(ow.moved_bar(d.past, close=low))
+    assert z_now != z_low
+
+    def p_of(r: Any) -> float:
+        return 1 / (1 + math.exp(-float(r[2])))
+
+    threshold = p_of(np.array([0, 0, (z_now + z_low) / 2]))
+    now = wy.reaches(p_of(row), threshold)
+    tick = 10.0**-d.info.decimals
+    close_search, wicks = ow.searches(
+        d, h, row, p_of, threshold, now, cfg, enters, setup, tick, True
+    )
+    flip = close_search.below
+    assert flip is not None
+    assert low <= flip.at < flip.before <= close
+    assert flip.before - flip.at <= tick * (1 + 1e-9)
+    assert wy.reaches(p_of(ow.origin_row(d, ow.moved_bar(d.past, close=flip.before), h, row,
+                                         enters, setup)), threshold) == now  # fmt: skip
+    assert wy.reaches(p_of(ow.origin_row(d, ow.moved_bar(d.past, close=flip.at), h, row,
+                                         enters, setup)), threshold) != now  # fmt: skip
+    assert (wicks.low, wicks.high, wicks.tolerance) == (0.0, cfg.range_max, cfg.range_tolerance)
 
 
-def test_without_claude_a_clear_503(api: TestClient) -> None:
-    api.app.state.claude = None  # type: ignore[attr-defined]
-    r = explain(api)
-    assert r.status_code == 503
-    assert "ANTHROPIC_API_KEY" in r.json()["detail"]
-
-
-@pytest.mark.parametrize(
-    "leak", [SECRET, KEY, "sk-ant-api03-abcdefghijklmnop", "see C:\\chartlab\\.env", "./.env"]
-)
-def test_the_guard_holds_back_a_key_or_a_dot_env_path(
-    api: TestClient, claude: Claude, leak: str
+def test_no_input_reads_the_price_so_nothing_is_searched(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    r = explain(api, regime=None, order=None, reason=leak, action="close")
-    assert r.status_code == 500
-    assert r.json()["code"] == "claude_guard"
-    assert leak not in r.text  # the error does not repeat it
-    assert claude.requests == []  # nothing was sent
-
-
-def test_the_guard_unit() -> None:
-    guard('{"p_up": 57.3, "environment": "x", "a.env.b": 1}', ["secret"])
-    with pytest.raises(ClaudeGuardError, match="holdout"):
-        guard('{"holdout_return": 0.1}', [], holdout=True)
-    guard('{"holdout_return": 0.1}', [])  # C1 to C3 may name a holdout: they see no result
-    with pytest.raises(ClaudeGuardError, match="a key"):
-        guard("my secret here", ["secret"])
-    guard("# config read from .env", [])  # a strategy's words (C1 to C3) may name the file
-    with pytest.raises(ClaudeGuardError, match=r"\.env"):
-        guard(f"see {REPO_ROOT / '.env'}", [])  # ...but never its path
-
-
-def test_a_provisional_bar_or_changed_facts_are_explained_again(
-    api: TestClient, claude: Claude
-) -> None:
-    claude.answer(why(GOOD))
-    claude.answer(why(GOOD))
-    assert explain(api, provisional=True).status_code == 200
-    assert explain(api, provisional=True).status_code == 200  # not kept: made again
-    params = {"board_model": "Position — v1", "symbol": "AAPL", "time": "2026-11-13"}
-    assert api.get(URL, params=params | {"action": "buy"}).json() is None
-    claude.answer(why(GOOD))
-    claude.answer(why(GOOD))
-    first = explain(api).json()
-    later = explain(api, close=228.0).json()  # the same ticket, the card's numbers changed
-    assert later["facts"]["close"] == 228.0
-    assert later["made_at"] >= first["made_at"]
-    assert len(claude.requests) == 4
-    assert api.get(URL, params=params | {"action": "buy"}).json() == later
-
-
-def test_placeholders() -> None:
-    facts = {"p_up": 57.3, "stop": 220.0}
-    assert check_placeholders("Up {p_up}, stop {stop}.", facts) == "Up {p_up}, stop {stop}."
-    for bad in ("", "x" * 2_001, "Up {p_down}", "Up 5 {p_up}", "{p_up}1", "Top ten" + "1"):
-        with pytest.raises(ValueError, match="text"):
-            check_placeholders(bad, facts)
+    seen = capture(monkeypatch)
+    run(e2e_client)
+    d, h, row, _, _, _, enters, setup = seen["args"]
+    out = ow.searches(d, h, row, lambda _: 0.4, 0.5, False, WhySettings(), enters, setup, 0.01,
+                      False)  # fmt: skip
+    assert [s.what for s in out] == ["close", "range"]
+    for s in out:
+        assert s.below is None  # "none": no number made up
+        assert s.above is None
+        assert s.notes == ["no input the model keeps reads the price: neither changes p"]

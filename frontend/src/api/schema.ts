@@ -4567,6 +4567,16 @@ export interface components {
             /** Warning */
             warning: string | null;
         };
+        /**
+         * Band
+         * @description Where the decision flips: at ``lo`` (equal to ``hi``), or anywhere on a flat step.
+         */
+        Band: {
+            /** Lo */
+            lo: number;
+            /** Hi */
+            hi: number;
+        };
         /** BandOut */
         BandOut: {
             /**
@@ -5734,6 +5744,7 @@ export interface components {
             alerts?: components["schemas"]["AlertSettings"];
             news?: components["schemas"]["NewsSettings"];
             probabilities?: components["schemas"]["ProbabilitySettings"];
+            why?: components["schemas"]["WhySettings"];
         };
         /** DecisionsOut */
         DecisionsOut: {
@@ -8066,6 +8077,36 @@ export interface components {
              */
             late: boolean;
         };
+        /** FlagOut */
+        FlagOut: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "forecast" | "meta_label" | "regime" | "setup" | "session";
+            /** Gamma */
+            gamma: number;
+            /** Unknown */
+            unknown: boolean;
+            /**
+             * Term
+             * @description gamma when unknown, else 0
+             */
+            term: number;
+        };
+        /** FlipOut */
+        FlipOut: {
+            /**
+             * Before
+             * @description The last value with the decision of now
+             */
+            before: number;
+            /**
+             * At
+             * @description The first with the other decision (within the tolerance)
+             */
+            at: number;
+        };
         /** FlowRequest */
         FlowRequest: {
             /** Symbol */
@@ -9250,6 +9291,55 @@ export interface components {
             /** @description Replaces the index chosen here and every Bank of Israel rate of the plan */
             scenario?: components["schemas"]["RateScenarioIn"] | null;
         };
+        /** Input */
+        Input: {
+            /** Name */
+            name: string;
+            /**
+             * Value
+             * @description Null: off
+             */
+            value: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "money" | "percent" | "fraction" | "ratio" | "price" | "count" | "number" | "none";
+        };
+        /** InputOut */
+        InputOut: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "forecast" | "meta_label" | "regime" | "setup" | "session";
+            /** Column */
+            column: string;
+            /**
+             * Shown
+             * @enum {string}
+             */
+            shown: "fraction" | "ratio" | "flag";
+            /** Value */
+            value: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "solved" | "none" | "toggle" | "unknown" | "zero";
+            /**
+             * Bands
+             * @description Where p meets the threshold, as shown, in range
+             */
+            bands: components["schemas"]["Band"][];
+            /**
+             * Toggled
+             * @description A flag: p with it toggled
+             */
+            toggled: number | null;
+            /** Why */
+            why: string | null;
+        };
         /**
          * Interval
          * @description Bar intervals served by the API.
@@ -9894,6 +9984,37 @@ export interface components {
              */
             value: number;
         };
+        /** LimitMath */
+        LimitMath: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "max_loss" | "position_cap" | "largest_order" | "cash" | "kelly" | "ladder" | "correlated";
+            /**
+             * Inputs
+             * @description What its money is made of
+             */
+            inputs: components["schemas"]["Input"][];
+            /**
+             * Money
+             * @description Its money (null: off or not computed)
+             */
+            money: number | null;
+            /**
+             * Per
+             * @description Divided by the risk a unit, or the price
+             * @enum {string}
+             */
+            per: "risk" | "price";
+            /**
+             * Units Raw
+             * @description money / per, before whole units
+             */
+            units_raw: number | null;
+            /** Units */
+            units: number | null;
+        };
         /** LimitRow */
         LimitRow: {
             /**
@@ -10392,6 +10513,32 @@ export interface components {
             y_xirr: number | null;
             /** Difference */
             difference: number;
+        };
+        /** MapOut */
+        MapOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "isotonic" | "platt";
+            /**
+             * A
+             * @description Platt: p = sigmoid(a logit(p_raw) + b)
+             */
+            a: number | null;
+            /** B */
+            b: number | null;
+            /**
+             * S0
+             * @description Isotonic: the knots around p_raw (s0, g0) to (s1, g1)
+             */
+            s0: number | null;
+            /** S1 */
+            s1: number | null;
+            /** G0 */
+            g0: number | null;
+            /** G1 */
+            g1: number | null;
         };
         /** MapRow */
         MapRow: {
@@ -11359,6 +11506,49 @@ export interface components {
             /** Count */
             count: number;
         };
+        /** OddsExplain */
+        OddsExplain: {
+            /** Intercept */
+            intercept: number;
+            /** Terms */
+            terms: components["schemas"]["TermOut"][];
+            /** Flags */
+            flags: components["schemas"]["FlagOut"][];
+            /**
+             * Log Odds
+             * @description The sum of the terms
+             */
+            log_odds: number;
+            /**
+             * P Raw
+             * @description sigmoid(log_odds), before the calibration
+             */
+            p_raw: number;
+            calibration: components["schemas"]["MapOut"];
+            /** P */
+            p: number;
+            /**
+             * Threshold
+             * @description Break-even before costs, 1 / (1 + R)
+             */
+            threshold: number;
+            /**
+             * Reaches
+             * @description p at or above the threshold
+             */
+            reaches: boolean;
+            /**
+             * Crossing
+             * @enum {string}
+             */
+            crossing: "point" | "range" | "always" | "never";
+            /** @description The log-odds where p meets the threshold */
+            log_odds_star: components["schemas"]["Band"] | null;
+            /** Inputs */
+            inputs: components["schemas"]["InputOut"][];
+            /** Searches */
+            searches: components["schemas"]["SearchOut"][];
+        };
         /** OddsRange */
         OddsRange: {
             /**
@@ -11455,6 +11645,8 @@ export interface components {
              */
             meta_model?: string | null;
             settings?: components["schemas"]["ProbabilitySettings"];
+            /** @description The why card's search (DT12) */
+            what_if?: components["schemas"]["WhySettings"];
         };
         /** OddsResponse */
         OddsResponse: {
@@ -11541,6 +11733,8 @@ export interface components {
             reliability: components["schemas"]["OddsBin"][];
             /** Ranges */
             ranges: components["schemas"]["OddsRange"][];
+            /** @description The why card (DT12): the terms, the map, the threshold and what would change the decision; null with no probability now */
+            explain: components["schemas"]["OddsExplain"] | null;
         };
         /** OddsSource */
         OddsSource: {
@@ -14397,6 +14591,40 @@ export interface components {
              */
             percent: number;
         };
+        /** RuleOut */
+        RuleOut: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "stop_side" | "size" | "max_loss" | "reward_risk" | "day_risk" | "trades" | "window" | "closed" | "duplicate" | "exit" | "price_age" | "no_price" | "kelly" | "ladder" | "correlated" | "window_unchecked" | "earnings";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "pass" | "block" | "warn" | "off" | "unchecked";
+            /** Value */
+            value: number | null;
+            /** Threshold */
+            threshold: number | null;
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: "<=" | ">=" | ">" | "==";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "money" | "percent" | "fraction" | "ratio" | "price" | "count" | "number" | "none";
+            /**
+             * Margin
+             * @description Room left to the threshold (negative: past it)
+             */
+            margin: number | null;
+            /** Note */
+            note: string | null;
+        };
         /** RulesStrategy */
         RulesStrategy: {
             /**
@@ -15049,6 +15277,35 @@ export interface components {
             p_up?: number | null;
             /** Note */
             note?: string | null;
+        };
+        /** SearchOut */
+        SearchOut: {
+            /**
+             * What
+             * @enum {string}
+             */
+            what: "close" | "range";
+            /**
+             * Value
+             * @description Now: the close, or the wicks' multiple (1)
+             */
+            value: number;
+            /**
+             * Low
+             * @description The searched range
+             */
+            low: number;
+            /** High */
+            high: number;
+            /** Tolerance */
+            tolerance: number;
+            below: components["schemas"]["FlipOut"] | null;
+            above: components["schemas"]["FlipOut"] | null;
+            /**
+             * Notes
+             * @description What the search holds fixed
+             */
+            notes: string[];
         };
         /** SectorChoice */
         SectorChoice: {
@@ -16050,6 +16307,32 @@ export interface components {
             /** Warnings */
             warnings: string[];
         };
+        /** SizeExplain */
+        SizeExplain: {
+            /**
+             * Price
+             * @description What it is sized at
+             */
+            price: number;
+            /**
+             * Risk
+             * @description The risk a unit, |price - stop|
+             */
+            risk: number;
+            /** Limits */
+            limits: components["schemas"]["LimitMath"][];
+            /** Binding */
+            binding: ("max_loss" | "position_cap" | "largest_order" | "cash" | "kelly" | "ladder" | "correlated") | null;
+            /** @description Sized as the screen would after the stop moves: no History Run (no Kelly, the ladder thin) */
+            stop_flip: components["schemas"]["StopFlipOut"];
+            /**
+             * Stop Reward Risk
+             * @description The stop at which reward:risk falls to the minimum: farther, the check blocks
+             */
+            stop_reward_risk: number | null;
+            /** Rules */
+            rules: components["schemas"]["RuleOut"][];
+        };
         /** SizeRequest */
         SizeRequest: {
             /** Symbol */
@@ -16131,6 +16414,8 @@ export interface components {
             /** Counted */
             counted: components["schemas"]["Counted"][];
             check: components["schemas"]["VerdictOut"];
+            /** @description The why card (DT12): each limit's arithmetic, the stop where another limit binds, every rule of the check */
+            explain: components["schemas"]["SizeExplain"];
         };
         /**
          * SizesOut
@@ -16751,6 +17036,24 @@ export interface components {
              * @description The last bar's volume over the mean of the 20 bars before it; a bar still forming counts its volume so far
              */
             volume_ratio: number | null;
+        };
+        /** StopFlipOut */
+        StopFlipOut: {
+            /**
+             * Stop
+             * @description Where the binding kind of limit changes
+             */
+            stop: number | null;
+            /** Risk */
+            risk: number | null;
+            /** Now */
+            now: ("risk" | "price") | null;
+            /** Risk Row */
+            risk_row: ("max_loss" | "position_cap" | "largest_order" | "cash" | "kelly" | "ladder" | "correlated") | null;
+            /** Price Row */
+            price_row: ("max_loss" | "position_cap" | "largest_order" | "cash" | "kelly" | "ladder" | "correlated") | null;
+            /** Why */
+            why: string | null;
         };
         /**
          * Storage
@@ -17801,6 +18104,38 @@ export interface components {
              * @default false
              */
             shield: boolean;
+        };
+        /** TermOut */
+        TermOut: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "forecast" | "meta_label" | "regime" | "setup" | "session";
+            /** Column */
+            column: string;
+            /**
+             * Shown
+             * @enum {string}
+             */
+            shown: "fraction" | "ratio" | "flag";
+            /**
+             * Value
+             * @description The input now, as shown (null: unknown)
+             */
+            value: number | null;
+            /**
+             * X
+             * @description Standardised: (raw - mean) / deviation; 0 when unknown
+             */
+            x: number;
+            /** Beta */
+            beta: number;
+            /**
+             * Term
+             * @description beta * x, its share of the log-odds
+             */
+            term: number;
         };
         /** Ticket */
         Ticket: {
@@ -19227,6 +19562,33 @@ export interface components {
             ticket: components["schemas"]["Ticket"];
             /** @description The calibration line under the board (AG5), if shown */
             calibration?: components["schemas"]["BoardCalibration"] | null;
+        };
+        /**
+         * WhySettings
+         * @description What would change the decision (DT12, ADR 0132): how far and how finely the last bar's
+         *     close and range are searched for the nearest flip.
+         */
+        WhySettings: {
+            /**
+             * Close Sigmas
+             * @default 4
+             */
+            close_sigmas: number;
+            /**
+             * Range Max
+             * @default 4
+             */
+            range_max: number;
+            /**
+             * Range Tolerance
+             * @default 0.01
+             */
+            range_tolerance: number;
+            /**
+             * Steps
+             * @default 40
+             */
+            steps: number;
         };
         /** WinMap */
         WinMap: {

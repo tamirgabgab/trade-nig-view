@@ -744,7 +744,8 @@ class WhySettings(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    #: The close is searched within ± this many σ√h of the last close (σ: the bar's Yang-Zhang).
+    #: The close is searched within +- this many sigma * sqrt(h) of the last close (sigma: the
+    #: bar's Yang-Zhang).
     close_sigmas: float = Field(default=4.0, ge=0.5, le=20)
     #: The last bar's wicks are searched from 0 to this multiple of their actual length.
     range_max: float = Field(default=4.0, ge=1.5, le=20)

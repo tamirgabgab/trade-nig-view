@@ -245,7 +245,7 @@ def scan(
     points, then a bisection of the first bracket; None with no flip on the grid."""
     prev = x0
     for i in range(1, steps + 1):
-        x = x0 + (end - x0) * i / steps
+        x = end if i == steps else x0 + (end - x0) * i / steps  # the end exactly, not an ulp past
         if decide(x) != now:
             return _bisect(decide, prev, x, now, tol)
         prev = x
@@ -416,6 +416,9 @@ def rules(
             max_loss,
             "<=",
             "money",
+            None
+            if verdict.correlated > verdict.loss or not entries
+            else "no correlated entry adds to its loss (the max loss rule covers it)",
         ),
         Rule("size", state(["size"], True), ticket.units, 0.0, ">", "number"),
     ]
