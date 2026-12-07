@@ -109,11 +109,6 @@ def test_the_isotonic_crossing_brackets_the_threshold(
 # --- the roots ----------------------------------------------------------------------------------
 
 
-def test_a_weight_0_has_no_root() -> None:
-    assert wy.linear_roots(0.0, 0.3, 0.5) is None
-    assert wy.linear_roots(2.0, 0.3, 0.5) == pytest.approx(0.1)
-
-
 COEF = st.floats(-5, 5).filter(lambda v: v == 0 or abs(v) > 1e-6)  # beta / scale, not subnormal
 
 

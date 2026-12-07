@@ -124,9 +124,6 @@ def explain(
     *,
     sized: ps.Size,
     screen: ps.Size,
-    stop: float,
-    target: float,
-    side: int,
     s: SizingSettings,
     check: CheckSettings,
     account: float,
@@ -140,6 +137,7 @@ def explain(
     verdict: pt.Verdict,
 ) -> SizeExplain:
     """The card (module docstring); ``screen`` is the size after the stop moves (no edge)."""
+    side, stop = ticket.side, ticket.stop
     risk = abs(sized.price - stop)
     max_loss = ps.stricter(s.max_loss_pct, s.max_loss_usd, account)
     correlated = ps.correlated_loss(side, open_, rho)
@@ -162,26 +160,12 @@ def explain(
         risk=risk,
         limits=limits,
         binding=sized.binding,
-        stop_flip=StopFlipOut(
-            stop=f.stop,
-            risk=f.risk,
-            now=f.now,
-            risk_row=f.risk_row,
-            price_row=f.price_row,
-            why=f.why,
+        stop_flip=StopFlipOut.model_validate(f, from_attributes=True),
+        stop_reward_risk=wy.stop_for_reward_risk(
+            sized.price, ticket.target, side, s.min_reward_risk
         ),
-        stop_reward_risk=wy.stop_for_reward_risk(sized.price, target, side, s.min_reward_risk),
         rules=[
-            RuleOut(
-                code=r.code,
-                state=r.state,
-                value=r.value,
-                threshold=r.threshold,
-                op=r.op,
-                kind=r.kind,
-                margin=r.margin,
-                note=r.note,
-            )
+            RuleOut.model_validate(r, from_attributes=True)
             for r in wy.rules(ticket, entries, window, account, s, check, verdict)
         ],
     )

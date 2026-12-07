@@ -101,9 +101,6 @@ def test_each_limits_arithmetic(seed: int) -> None:
     card = size_why.explain(
         sized=sized,
         screen=sized,
-        stop=stop,
-        target=target,
-        side=side,
         s=s,
         check=CheckSettings(),
         account=account,

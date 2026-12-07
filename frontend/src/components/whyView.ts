@@ -21,7 +21,7 @@ export const WHY_DEFAULTS: WhyKnobs = {
 };
 
 /** [field, least, most, whole] (the backend's bounds). */
-export const WHY_BOUNDS = [
+const WHY_BOUNDS = [
   ['close_sigmas', 0.5, 20, false],
   ['range_max', 1.5, 20, false],
   ['range_tolerance', 0.001, 0.5, false],

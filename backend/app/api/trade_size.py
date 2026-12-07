@@ -17,6 +17,7 @@ import math
 import uuid
 from contextlib import suppress
 from datetime import datetime
+from functools import partial
 from http import HTTPStatus
 from typing import Annotated, Literal, cast
 
@@ -26,6 +27,7 @@ from pydantic import BaseModel, Field
 from app.analysis import budget_split as bs
 from app.analysis import position_size as ps
 from app.analysis import pre_trade as pt
+from app.analysis import why as wy
 from app.api import size_why
 from app.api.accounts import Book, account_book
 from app.api.agents import AgentNotFoundError, Desk, clock, get_desk
@@ -306,7 +308,9 @@ def post_size(
         for c, r in zip(counted, rho, strict=True)
     ]
     edge = _edge(body.edge)
-    sized = ps.size(
+    open_ = [ps.OpenRisk(e.symbol, e.side, e.loss) for e in entries]
+    size_at = partial(
+        ps.size,
         side=side,
         entry=body.entry,
         stop=body.stop,
@@ -316,12 +320,12 @@ def post_size(
         account=account,
         cash=cash,
         s=body.sizing,
-        edge=None if body.model else edge,
-        open_=[ps.OpenRisk(e.symbol, e.side, e.loss) for e in entries],
+        open_=open_,
         rho=rho,
         fractional=info.always_open,
         kelly_rows=not body.model,
     )
+    sized = size_at(edge=None if body.model else edge)
     ticket = pt.Ticket(
         symbol=body.symbol,
         side=side,
@@ -340,32 +344,13 @@ def post_size(
     checked = _with_earnings(_verdict(verdict), earnings, info, body.trade)
     card = size_why.explain(
         sized=sized,
-        # As the screen sizes it once the stop moves: the History Run no longer applies.
-        screen=ps.size(
-            side=side,
-            entry=body.entry,
-            stop=body.stop,
-            target=body.target,
-            fresh=fresh.price if fresh.fresh and body.immediate else None,
-            immediate=body.immediate,
-            account=account,
-            cash=cash,
-            s=body.sizing,
-            edge=None,
-            open_=[ps.OpenRisk(e.symbol, e.side, e.loss) for e in entries],
-            rho=rho,
-            fractional=info.always_open,
-            kelly_rows=not body.model,
-        ),
-        stop=body.stop,
-        target=body.target,
-        side=side,
+        screen=size_at(edge=None),  # once the stop moves, the History Run no longer applies
         s=body.sizing,
         check=body.check,
         account=account,
         cash=cash,
         edge=None if body.model else edge,
-        open_=[ps.OpenRisk(e.symbol, e.side, e.loss) for e in entries],
+        open_=open_,
         rho=rho,
         ticket=ticket,
         entries=entries,
@@ -375,15 +360,9 @@ def post_size(
     late = [r for r in checked.reasons if r.code == "earnings"]
     if late:
         card.rules.append(
-            size_why.RuleOut(
-                code="earnings",
-                state="warn",
-                value=None,
-                threshold=None,
-                op="==",
-                kind="none",
-                margin=None,
-                note=late[0].text,
+            size_why.RuleOut.model_validate(
+                wy.Rule("earnings", "warn", None, None, "==", "none", late[0].text),
+                from_attributes=True,
             )
         )
     sides = None if edge is None else edge.sides + edge.neither

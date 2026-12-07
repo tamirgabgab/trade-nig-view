@@ -251,23 +251,16 @@ def inputs(
                     )
                 )
                 continue
-            if col == SESSION[0]:
-                b1, m1, s1 = term.beta, mu, sd
+            if col == SESSION[0]:  # L(f) = c2 f^2 + c1 f + c0 through f and (f - 1/2)^2
                 sq = next(x for x in cols if x.column == 1)
-                b2, m2, s2 = sq.beta, sq.mean, sq.scale
+                c2 = sq.beta / sq.scale
+                c1 = term.beta / sd - c2
                 rest = total - term.value - sq.value
-                a2, a1 = b2 / s2, b1 / s1
-                c0 = rest + a2 * 0.25 - a1 * m1 - b2 * m2 / s2
-                c1 = a1 - a2
-
-                c2 = a2
-                roots = _poly_roots(c2, c1, c0, star)
-            else:
-                rest = total - term.value
-                slope, c0 = term.beta / sd, rest - term.beta * mu / sd
-
-                c2, c1 = 0.0, slope
-                roots = _poly_roots(c2, c1, c0, star)
+                c0 = rest + c2 * 0.25 - term.beta * mu / sd - sq.beta * sq.mean / sq.scale
+            else:  # L(r) = c1 r + c0
+                c2, c1 = 0.0, term.beta / sd
+                c0 = total - term.value - term.beta * mu / sd
+            roots = _poly_roots(c2, c1, c0, star)
 
             def q(f: float, c2: float = c2, c1: float = c1, c0: float = c0) -> float:
                 return c2 * f * f + c1 * f + c0

@@ -188,11 +188,6 @@ def crossing(cal: cb.Calibrator, threshold: float) -> Crossing:  # noqa: PLR0911
 # --- one input ----------------------------------------------------------------------------------
 
 
-def linear_roots(beta: float, rest: float, target: float) -> float | None:
-    """The standardised value x with ``rest + beta * x == target``; None for a weight 0."""
-    return None if beta == 0 else (target - rest) / beta
-
-
 def quadratic_roots(a: float, b: float, c: float) -> list[float]:
     """The real roots of a u² + b u + c (ascending); a linear one when a is 0."""
     if a == 0:
