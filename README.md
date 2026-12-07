@@ -159,6 +159,11 @@ user's machine.
   last bar for the close and the range, "none in the range" with no number); the Size & check tab's card shows each
   limit's arithmetic, the stop at which another limit binds, the stop for the minimum reward to risk and every rule
   of the check with its value against its threshold. A what-if of the model, not a recommendation.
+- **Decision journal** (ADR 0133; paper only): record a Trade plan decision, entered or skipped, with your own
+  probability that the target comes before the stop; the size, the check, the regime, the session and the Odds
+  tab's probability are frozen with it, and the outcome is joined once by the setup history's own rule. Your
+  reliability diagram and Brier score beside the model's and a constant on the same decisions, a Wilson interval a
+  bin and "Not enough yet" under the minimums, and the decisions that broke your rules against the rest.
 - VaR and ES by four methods with their backtests (Kupiec, Christoffersen, Acerbi-Szekely); market-regime tests
   (variance ratio, Hurst by DFA, multifractal spectrum).
 - Each of these tabs opens on a verdict card: the answer in words, one key number with its interval or test, and

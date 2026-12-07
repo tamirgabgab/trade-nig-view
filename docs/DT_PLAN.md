@@ -96,7 +96,7 @@ highest model and effort among its rounds.
 | DT10 | Optional: Congress's disclosed trades (a new source) | Future, waits for question 9 | Sonnet 5.5, high | Alone (a new source and a PDF dependency) |
 | DT11 | One calibrated probability and conformal ranges | Done (ADR 0130) | Opus 5.5, high | S6, alone (walk-forward with purging, the heaviest statistics) |
 | DT12 | The "why" card and what would change the decision | Done (2026-12-07, ADR 0132) | Opus 5.5, high | S7 (DT13 out, answer 11) |
-| DT13 | The decision journal and the calibration of the user's own confidence | Future | Sonnet 5.5, high | S7, with DT12 |
+| DT13 | The decision journal and the calibration of the user's own confidence | Done (2026-12-07, ADR 0133) | Sonnet 5.5, high | S7 (`/chartlab-journal` in DT15b) |
 | DT14 | The day-trade desk: one screen through the steps | Future | Opus 5.5, high | S8, alone (it needs DT1 to DT13) |
 | DT15 | Claude skills over ChartLab, like the pack's | Future | Sonnet 5.5, high | DT15a (skills over today's API) any time, even before DT1; DT15b (skills over DT's tools) with DT16 |
 | DT16 | The close: learn pages, the guide, a review, one combined demo | Future | Sonnet 5.5, medium | S9, with DT15b |
@@ -209,7 +209,8 @@ the area's tests, the guide and a demo line in `HANDOFF.md`.
   - Idea f: the nearest change that would flip the decision: the close, the volatility or an input at which the
     probability crosses the threshold, or the stop at which the size changes, solved exactly where the model is
     monotone and by bisection otherwise.
-- **DT13 — The decision journal.** *Sonnet 5.5, high.*
+- **DT13 — The decision journal.** *Sonnet 5.5, high.* Done (2026-12-07, ADR 0133): the user's own decisions only
+  (answer 20), recorded in Size & check; the Journal tab.
   - Idea g: every decision, the user's or a model's, recorded with its inputs, its stated probability and the
     evidence level; the outcome joined when the trade closes (or the horizon passes), on the paper accounts' log and
     the Trade plan's saved plans.

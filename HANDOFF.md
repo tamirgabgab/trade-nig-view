@@ -30,7 +30,7 @@
 - **Branch:** עובדים ישירות על `main` (הוראה קבועה של המשתמש מ-2026-11-22). האייקון מעביר checkout ישן ל-`main` לבד.
 
 ## Phase DT (רעיונות מחבילת Day Trader)
-‏התוכנית (2026-12-05): `docs/DT_PLAN.md`. ‏DT1 הושלם (2026-12-06, ‏ADR 0122), וממתין לדמו. ‏DT2 ו-DT3 הושלמו (2026-12-06, ‏ADR 0124), וממתינים לדמו. ‏DT4 ו-DT5 הושלמו (2026-12-06, ‏ADR 0126), וממתינים לדמו. ‏DT6 ו-DT7 הושלמו (2026-12-06, ‏ADR 0127), וממתינים לדמו. ‏DT8 הושלם (2026-12-06, ‏ADR 0128), וממתין לדמו. ‏DT11 הושלם (2026-12-07, ‏ADR 0130), וממתין לדמו. ‏DT12 הושלם (2026-12-07, ‏ADR 0132), וממתין לדמו. המשתמש ביקש לחקור את `github.com/jakeschincariol/day-trader-skill` (‏MIT) כהשראה לחיזוי כניסות ויציאות ולגודל פוזיציה, ולחלק לסבבים את כל מה שאפשר לבנות ב-ChartLab. נוספו סבב סקילים (‏DT15) ועשרה רעיונות מעבר לחבילה: חיזוי, הסבר, ביטחון וגודל (‏DT11 עד DT13, ותוספות ל-DT1, ‏DT3, ‏DT4 ו-DT5). הסבבים רצים במקביל ל-Phase DEF, אחרי DEF0. נייר בלבד: ה-`trader-broker` של החבילה מחוץ לתחום. ‏8 תשובות נרשמו בתוכנית, ושאלות DT1 נענו לפניו (‏`docs/DT_PLAN.md`, ‏"Answers (before DT1)"); שאר השאלות נשאלות לפני הסבבים שלהן.
+‏התוכנית (2026-12-05): `docs/DT_PLAN.md`. ‏DT1 הושלם (2026-12-06, ‏ADR 0122), וממתין לדמו. ‏DT2 ו-DT3 הושלמו (2026-12-06, ‏ADR 0124), וממתינים לדמו. ‏DT4 ו-DT5 הושלמו (2026-12-06, ‏ADR 0126), וממתינים לדמו. ‏DT6 ו-DT7 הושלמו (2026-12-06, ‏ADR 0127), וממתינים לדמו. ‏DT8 הושלם (2026-12-06, ‏ADR 0128), וממתין לדמו. ‏DT11 הושלם (2026-12-07, ‏ADR 0130), וממתין לדמו. ‏DT12 הושלם (2026-12-07, ‏ADR 0132), וממתין לדמו. ‏DT13 הושלם (2026-12-07, ‏ADR 0133), וממתין לדמו. המשתמש ביקש לחקור את `github.com/jakeschincariol/day-trader-skill` (‏MIT) כהשראה לחיזוי כניסות ויציאות ולגודל פוזיציה, ולחלק לסבבים את כל מה שאפשר לבנות ב-ChartLab. נוספו סבב סקילים (‏DT15) ועשרה רעיונות מעבר לחבילה: חיזוי, הסבר, ביטחון וגודל (‏DT11 עד DT13, ותוספות ל-DT1, ‏DT3, ‏DT4 ו-DT5). הסבבים רצים במקביל ל-Phase DEF, אחרי DEF0. נייר בלבד: ה-`trader-broker` של החבילה מחוץ לתחום. ‏8 תשובות נרשמו בתוכנית, ושאלות DT1 נענו לפניו (‏`docs/DT_PLAN.md`, ‏"Answers (before DT1)"); שאר השאלות נשאלות לפני הסבבים שלהן.
 
 | סבב | מה | מצב | מודל מומלץ | סשן משותף |
 |---|---|---|---|---|
@@ -46,7 +46,7 @@
 | ‏DT10 | אופציונלי: עסקאות הקונגרס | לעתיד, תלוי בשאלה 9 | ‏Sonnet 5.5, ‏high | לבד |
 | ‏DT11 | הסתברות אחת מכוילת וטווחי conformal | הושלם (2026-12-07), ממתין לדמו | ‏Opus 5.5, ‏high | ‏S6, לבד |
 | ‏DT12 | כרטיס "למה" ומה היה משנה את ההחלטה | הושלם (2026-12-07), ממתין לדמו | ‏Opus 5.5, ‏high | ‏S7 (‏DT13 מחוץ לסבב) |
-| ‏DT13 | יומן החלטות וכיול הביטחון של המשתמש | לעתיד | ‏Sonnet 5.5, ‏high | ‏S7, עם DT12 |
+| ‏DT13 | יומן החלטות וכיול הביטחון של המשתמש | הושלם (2026-12-07), ממתין לדמו | ‏Sonnet 5.5, ‏high | ‏S7 (הסקיל `/chartlab-journal` ב-DT15b) |
 | ‏DT14 | מסך שעובר על כל השלבים | לעתיד | ‏Opus 5.5, ‏high | ‏S8, לבד |
 | ‏DT15 | סקילים של Claude מעל ה-API של ChartLab | לעתיד | ‏Sonnet 5.5, ‏high | ‏DT15a בכל זמן; ‏DT15b עם DT16 |
 | ‏DT16 | הסגירה: דפי Learn, המדריך, סקירה ודמו | לעתיד | ‏Sonnet 5.5, ‏medium | ‏S9, עם DT15b |
@@ -798,6 +798,24 @@
    ```
    צפוי: הכול passed.
 
+**מסלול DT, המשך: ‏DT13 (יומן ההחלטות וכיול הביטחון שלך, ‏ADR 0133)**
+427. ‏[DT13] על AAPL לצייר Trade plan, ובטאב **Odds** ללחוץ Run. לעבור ל-**Size & check**: מתחת ל-Pre-trade check יש אזור **Record decision**. השורה "DT11’s probability: …, frozen with the decision" מראה את ה-p של ה-Run. הכפתורים **Record as entered** ו-**Record as skipped** מושבתים עד שמקלידים אחוז שלם בין 1 ל-99.
+428. ‏[DT13] להקליד 65, הערה, וללחוץ **Record as entered**: מופיע "Recorded as entered, AAPL at your 65.00%: see the Journal tab". להזיז את ה-target ולחזור: השורה של DT11 אומרת "none (the drawing changed since the Odds Run)". ב-Bar Replay, או על גרף של שניות, הכפתורים מושבתים, ו-tooltip מסביר למה.
+429. ‏[DT13] טאב חמישי **Journal**: ההחלטה ברשימה עם השעה, Entered, ‏65.00%, ‏DT11 ו-**Open**, ומתחת מה שהוקפא: entry/stop/target לפי ה-tick, היחידות מול הגודל של DT4, רמת הראיות, PASS או BLOCK ואילו כללים הופרו. אם נכנסת מול BLOCK, או עם יותר יחידות מהגודל, מופיע "Entered against a BLOCK" או "Larger than the size". ההחלטה לא נכנסת ל-Today's entries.
+430. ‏[DT13] שתי דיאגרמות אמינות (שלך ושל DT11 על אותן החלטות), טבלת **Brier score** (You, all / You, with DT11 / DT11 מול Constant) וטבלת הסלים: מתחת ל-20 החלטות סגורות, ומתחת ל-5 בסל, מופיע "Not enough yet" בלי מספר.
+431. ‏[DT13] ‏**Add a note** מוסיף שורה "Later: …". ‏**Void it** דורש סיבה: ההחלטה נשארת ברשימה עם "Void: …", ויוצאת מהציונים. ההחלטה עצמה לא משתנה. ‏**Only AAPL** מסנן לסימבול של הגרף.
+432. ‏[DT13] אחרי שהחלון של החלטה עובר (למשל החלטה על 5m עם h קטן, למחרת): התוצאה מופיעה (Target, ‏Stop, ‏Neither או Not filled, עם R), נקבעת פעם אחת, ולא זזה גם כשמשנים הגדרות. טבלת **Your rules** סופרת: מי שהפר כלל, מי ששמר, ומי שדילג.
+433. ‏[DT13] ‏**Settings → Day trading → Journal**: ‏Reliability bins (10), ‏Decisions a bin needs (5) ו-Decisions a Brier score needs (20). לשים 1 ו-1: הסלים והציונים מראים מספרים. החלטה שכבר נרשמה לא משתנה. ‏Reset section מחזיר הכול.
+434. ‏[DT13] דף ה-Learn **The decision journal** (הקישור "how it is scored"): מה מוקפא, איך נקבעת התוצאה (הכלל של DT1, ומילוי בתוך נר בצד השמרני), ‏Brier, הקבוע של Laplace, הסלים ו-Wilson.
+435. ‏[DT13] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/golden/test_golden_decisions.py tests/property/test_decisions_properties.py tests/unit/analysis/test_decisions.py tests/unit/storage/test_decisions_store.py tests/api/test_journal.py tests/unit/test_alpaca_safety.py; cd ..
+   cd frontend; npx vitest run src/store src/components/journalView.test.ts src/components/JournalPanel.test.tsx src/components/RecordDecision.test.tsx src/components/SizeCheckPanel.test.tsx src/components/OddsPanel.test.tsx
+   npm run e2e -- --trace off e2e/drawings.spec.ts e2e/guide-coverage.spec.ts e2e/digits.spec.ts e2e/a11y.spec.ts
+   ```
+   צפוי: הכול passed.
+
 ## כללים קבועים
 הכללים עצמם (שפה, ‏Git ומיזוג `origin/main` לפני push, ה-pipeline אחרי מימוש, סוף סבב ובדיקת ה-CI, ‏Smart App Control, נתונים, ‏Alpaca) נמצאים ב-`CLAUDE.md`, ולא חוזרים כאן (‏V8-8). כאן רק מה שאין שם:
 - **‏Review 3:** לכל ממצא חשוב יש בדיקה שנכשלת לפני התיקון. הממצאים נרשמים ב-`docs/REVIEW3.md`.
@@ -832,6 +850,17 @@
 - **גיבויים (‏M0):** בבדיקות ה-thread כבוי (`backup_thread=False` ב-conftest, ‏`BACKUP_THREAD=0` ב-E2E), ולכן אין אזהרה לפני הגיבוי הראשון.
 
 ## יומן sessions
+### 2026-12-07 — ‏Phase DT: ‏DT13, יומן ההחלטות וכיול הביטחון שלך (‏ADR 0133)
+- **לפני הסבב:** נקראו CLAUDE.md, ‏HANDOFF, ‏DT13 ב-`docs/DT_PLAN.md` (רעיון g ושאלה 20), חלק 18 ב-`docs/DEF_PLAN.md`, ‏ADR 0122, 0126, 0130 ו-0132 ו-`app/agent/journal.py`. אף סבב DEF לא היה בעבודה; ‏ADR 0133 היה פנוי. התשובות נרשמו ב-`docs/DT_PLAN.md` ("Answers (before DT13)", ‏`17dd589`): ההחלטות שלך עם ה-p של DT11 לידן, כפתור Record (נכנס או דילג, שניהם נספרים), אחוז שלם חופשי 1 עד 99 (לא ההמלצה), טאב חמישי ב-Trade plan (לא ההמלצה), ‏neither מחוץ לכיול, ‏append-only עם Void והערה, בלי ייבוא, ‏10 סלים, 5 לסל ו-20 ל-Brier, ‏BLOCK רק ביומן, כניסה כמו DT1 עם הזמנה ממתינה, ‏null עם סיבה ובלי Replay, הקבוע של Laplace.
+- **ה-backend (`2a252c8`, ‏`b5d1fd7`):** ‏`setup_history.walk` (‏refactor של `_play`, זהה בביטים על 12 תצורות) הוא הכלל של היציאה, ‏`app/analysis/decisions.py` (טהור: המילוי, התוצאה דרך `walk`, הקבוע, ‏Brier, הסלים עם Wilson, הקבוצות), ‏`app/storage/decisions.py` (טבלת `decision_journal` ב-`app.db`, ‏triggers שחוסמים UPDATE ו-DELETE), ‏`app/api/journal.py` (‏`POST /journal` מריץ שוב את DT4 ו-DT5 בשרת ומקפיא הכול, note, ‏void, ‏`GET /journal` שמצרף תוצאה פעם אחת). ההגדרות: `day_trading.journal`. יומן ה-agents לא נקרא ולא נכתב.
+- **ה-frontend (`f7c670d`):** ‏`RecordDecision` בתוך Size & check, ‏`JournalPanel` (טאב חמישי, נטען רק כשנפתח), ‏`journalView`, ‏`JournalSettingsFields`, ה-Run האחרון של Odds לכל ציור ב-`setupRunStore`, ‏`api/journal.ts`. דף Learn ‏`decision-journal`, המדריך, ‏`controls.json` (ה-walk של guide-coverage רושם החלטה ופותח את Journal), ‏`journal.png` חדש, ו-`trade-plan`, ‏`setup-history`, ‏`size-check` ו-`odds` צולמו מחדש בגלל הטאב החמישי (צילומים שהשתנו רק בשעון הוחזרו).
+- **בדיקות:** ‏golden scalar-loop של התוצאה (400 החלטות לכל סט נתונים, 5m, ‏5m עם gaps ו-1d, כל ארבעת הקודים) ושל הציונים (‏`rtol=1e-9, atol=1e-12`); ‏hypothesis: התוצאה לא קוראת נר לפני ההחלטה או אחרי היציאה, תוצאה שצורפה לא משתנה כשמגיעים נרות, הקבוע לא קורא תוצאה מאוחרת, ‏Brier של תחזית מושלמת הוא 0, החלטה שמורה לא זזה עם ההגדרות; ‏API (תשע בדיקות, כולל שה-check ו-Today's entries לא זזים עם היומן); ‏vitest; ‏E2E ב-`drawings.spec.ts`.
+- **ניקוי:**
+  - ‏ponytail ‏full (`339e824`): קיבוץ השורות פעם אחת במקום סריקה ריבועית, וה-cache של הנרות בלי `cast`.
+  - ‏code-review ‏high על `1226863..HEAD`: שישה ממצאים, כולם תוקנו (`b9e9e3d`): (1) החלטה אחרי ה-flat-by הפילה את ה-GET ב-500, ועכשיו Not filled בנר הראשון; (2) מילוי בתוך נר ספר את ה-high שלפני המילוי, ועכשיו בנר המילוי הקצה הטוב הוא המילוי או הסגירה (שמרני, כמו "נגע בשניהם = stop"), גם במודל הזהוב; (3) מחיר ישן קבע אם הזמנה ממתינה היא limit או stop, ועכשיו רק מחיר fresh, אחרת הסגירה האחרונה; (4) פיצול בזמן שההחלטה פתוחה היה משנה את הסולם, ועכשיו התוצאה על נרות לא מותאמים; (5) גרף שניות נכשל בשרת, ועכשיו הכפתור מושבת עם סיבה; (6) המחירים ביומן לא לפי ה-tick, ועכשיו `decimals` נשמר עם ההחלטה.
+  - ‏simplify לא רץ: אחרי ponytail והתיקונים לא נשארה כפילות או מורכבות שכדאי להסיר.
+  - הצילום `journal.png` חשף דיאגרמות זעירות וטבלאות רחבות מסרגל הצד; תוקן (‏CSS משלו, תאים מאוחדים בטבלת הסלים).
+- **פער מתועד:** מילוי בתוך נר הוא שמרני (לא יודעים את הסדר בתוך הנר). תוצאה של סימבול שהנרות שלו לא נקראים נשארת Open עד שהם נקראים. אין ייבוא של DT5 ואין החלטות של agents.
 ### 2026-12-07 — ‏Phase DT: ‏DT12, כרטיס "למה" ומה היה משנה את ההחלטה (‏ADR 0132)
 - **לפני הסבב:** נקראו CLAUDE.md, ‏HANDOFF, ‏DT12 ב-`docs/DT_PLAN.md`, חלק 18 ב-`docs/DEF_PLAN.md` ו-ADR 0126 ו-0130. ‏12 התשובות נרשמו ב-`docs/DT_PLAN.md` ("Answers (before DT12)", ‏`c938e8c`): break-even לפני עלויות והחלטה p ≥ θ, חלקים בתוך הטאבים Odds ו-Size & check (בלי טאב ובלי endpoint חדשים), close היפותטי עם open קבוע ו-high/low שנמתחים, ה-wicks כפול k, ההגדרות בחלק 18, ה-setup מחושב מחדש על הנר ההיפותטי (גם אסטרטגיה), ה-stop flip "כמו המסך: בלי edge" (תשובה 7, לא ההמלצה), כל הכללים וה-stop של reward:risk המינימלי, הכרטיס עם האזהרה של DT11, כל חיפוש לבד, ‏DT13 והטיקטים של ה-agents מחוץ לסבב.
 - **ה-backend (`ca89dfc`):** ‏`app/analysis/why.py` (טהור: האיברים וה-log-odds ב-`math.fsum`, ההיפוך של ה-isotonic וה-Platt עם always/never/point/range, שורשים ריבועיים יציבים, ‏`scan` (grid ואז bisection), ה-stop flip, ה-stop ל-reward:risk, הכללים מתוך הסיבות של פסק הדין). ‏`app/api/odds_why.py`: ‏`explain` בתוך `/api/odds` (‏`what_if`, ‏`explain`), פתרון של קלט אחד, וחישוב מחדש של הנר האחרון (`origin_row`) רק על זנב ורק למקורות Kept שקוראים את המחיר. ‏`app/api/size_why.py`: ‏`explain` בתוך `/trade-plan/size`. ההגדרות: `day_trading.why` (‏`WhySettings`). אף מספר של F1, ‏G1, ‏AG6, ‏AG7, ‏DT1, ‏DT2, ‏DT4, ‏DT5 או DT11 לא זז (בדיקה שמשווה את התשובה עם ובלי הכרטיס).
