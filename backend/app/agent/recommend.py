@@ -52,8 +52,6 @@ from app.backtest.strategy import OrderKind, TimeInForce
 
 from .runner import SleeveRun
 
-#: A board's recommendations, and the sleeves its capital is split over.
-TOP = 5
 Action = Literal["buy", "sell_short", "reverse", "close", "hold"]
 #: The fills a ticket still pays (the module docstring's k).
 FILLS: dict[Action, int] = {"buy": 2, "sell_short": 2, "reverse": 3, "close": 1, "hold": 1}

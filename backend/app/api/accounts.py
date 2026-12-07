@@ -90,6 +90,7 @@ from app.data.trading_calendar import nyse_session_at
 from app.errors import ChartLabError
 from app.macro.series import MacroSeries
 from app.macro.service import MacroService
+from app.models.agents import ACCOUNT_CAPITAL, TARGET_VOLATILITY_PCT
 from app.models.bars import SECONDS_PER_DAY, Interval
 from app.models.layouts import DocumentName
 from app.planner.data import USD_ILS_BOI
@@ -117,7 +118,7 @@ class NoEdgeError(ChartLabError):
 class PaperAccountIn(BaseModel):
     profile: ProfileId
     model: DocumentName = Field(description="A saved model of the profile (its side is its own)")
-    capital: float = Field(default=100_000, gt=0, le=1e12, description="Shekels")
+    capital: float = Field(default=ACCOUNT_CAPITAL, gt=0, le=1e12, description="Shekels")
     limits: Limits | None = Field(default=None, description="null: the profile's (AG4)")
 
 
@@ -134,9 +135,11 @@ class PortfolioIn(BaseModel):
 
     name: DocumentName
     models: list[PortfolioModel] = Field(min_length=1, max_length=MAX_SLEEVES)
-    capital: float = Field(default=100_000, gt=0, le=1e12, description="Shekels")
+    capital: float = Field(default=ACCOUNT_CAPITAL, gt=0, le=1e12, description="Shekels")
     weighting: Weighting = "equal"
-    target_volatility_pct: float = Field(default=10, gt=0, le=100, description="Risk parity's")
+    target_volatility_pct: float = Field(
+        default=TARGET_VOLATILITY_PCT, gt=0, le=100, description="Risk parity's"
+    )
     limits: Limits | None = Field(
         default=None, description="null: the strictest of its models' profiles'"
     )

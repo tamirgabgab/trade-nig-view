@@ -58,10 +58,10 @@ In both, a feature unknown on some training rows has a 0/1 "unknown" column, pen
 block of its own (an identity) in the GAM and with the slopes in the linear model.
 
 **The rule** (``choose``, answer 91), read at each refit from its training rows only: fewer than
-``MIN_EVENTS`` trades of the smaller class, **no filter**; a feature known on fewer than
+``Minimums.events`` trades of the smaller class, **no filter**; a feature known on fewer than
 ``MIN_KNOWN`` of the trades is left out; the events per parameter :math:`\text{EPV} =
-\min(\text{wins}, \text{losses}) / \text{edf}_{GAM}` pick the GAM from ``EPV_GAM`` (from
-``EPV_UP`` after the linear model, down to the linear one under ``EPV_DOWN`` after the GAM).
+\min(\text{wins}, \text{losses}) / \text{edf}_{GAM}` pick the GAM from ``epv_gam`` (from
+``epv_up`` after the linear model, down to the linear one under ``epv_down`` after the GAM).
 """
 
 from __future__ import annotations
@@ -80,11 +80,22 @@ Matrix = npt.NDArray[np.float64]
 Choice = Literal["none", "linear", "gam"]
 Kind = Literal["linear", "gam"]
 
-MIN_EVENTS = 50
 MIN_KNOWN = 0.3
-EPV_GAM = 10.0
-EPV_UP = 12.0
-EPV_DOWN = 8.0
+
+
+@dataclass(frozen=True, slots=True)
+class Minimums:
+    """The rule's thresholds (Settings > Agents, DEF7): ``events`` trades of the smaller class
+    before a filter; the GAM from ``epv_gam`` EPV, from ``epv_up`` after the linear model, down
+    under ``epv_down`` after the GAM."""
+
+    events: int = 50
+    epv_gam: float = 10.0
+    epv_up: float = 12.0
+    epv_down: float = 8.0
+
+
+DEFAULT_MINIMUMS = Minimums()
 
 BASIS = 10  # cubic B-splines a feature
 DEGREE = 3
@@ -381,14 +392,14 @@ def train(kind: Kind, raw: Matrix, y: FloatArray, w: FloatArray, kept: Sequence[
 # --- The rule ----------------------------------------------------------------------------------
 
 
-def choose(epv: float, previous: Choice | None) -> Kind:
-    """The GAM from ``EPV_GAM``; after the linear model from ``EPV_UP``, after the GAM down to
-    the linear one under ``EPV_DOWN`` (answer 91's hysteresis)."""
+def choose(epv: float, previous: Choice | None, m: Minimums = DEFAULT_MINIMUMS) -> Kind:
+    """The GAM from ``m.epv_gam``; after the linear model from ``m.epv_up``, after the GAM down
+    to the linear one under ``m.epv_down`` (answer 91's hysteresis)."""
     if previous == "gam":
-        return "gam" if epv >= EPV_DOWN else "linear"
+        return "gam" if epv >= m.epv_down else "linear"
     if previous == "linear":
-        return "gam" if epv >= EPV_UP else "linear"
-    return "gam" if epv >= EPV_GAM else "linear"
+        return "gam" if epv >= m.epv_up else "linear"
+    return "gam" if epv >= m.epv_gam else "linear"
 
 
 @dataclass(frozen=True, slots=True)
@@ -414,7 +425,12 @@ class Refit:
 
 
 def refit(
-    raw: Matrix, y: FloatArray, w: FloatArray, ret: FloatArray, previous: Choice | None
+    raw: Matrix,
+    y: FloatArray,
+    w: FloatArray,
+    ret: FloatArray,
+    previous: Choice | None,
+    m: Minimums = DEFAULT_MINIMUMS,
 ) -> Refit:
     """The rule on the training rows (module docstring); ``previous``: the last refit's choice."""
     n = len(y)
@@ -433,12 +449,12 @@ def refit(
     def none(why: str) -> Refit:
         return Refit("none", why, n, wins, losses, kept, left, None, None, None, win, loss)
 
-    if min(wins, losses) < MIN_EVENTS:
-        return none(f"Not enough yet ({min(wins, losses)} of {MIN_EVENTS} events)")
+    if min(wins, losses) < m.events:
+        return none(f"Not enough yet ({min(wins, losses)} of {m.events} events)")
     if not kept:
         return none("No feature is known on enough of the trades")
     gam = train("gam", raw, y, w, kept)
     epv = min(wins, losses) / gam.fit.edf
-    kind = choose(epv, previous)
+    kind = choose(epv, previous, m)
     model = gam if kind == "gam" else train("linear", raw, y, w, kept)
     return Refit(kind, None, n, wins, losses, kept, left, epv, gam.fit.edf, model, win, loss)

@@ -25,6 +25,9 @@ if TYPE_CHECKING:  # the SDK itself is imported where it is used: it adds ~1 s t
 
 ModelId = Literal["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
 Effort = Literal["low", "medium", "high"]
+#: Every task's model and effort until Settings > Claude names others (DEF7).
+DEFAULT_MODEL: ModelId = "claude-opus-5-5"
+DEFAULT_EFFORT: Effort = "medium"
 #: Thinking and the answer together; a non-streaming request stays under the SDK's time limit.
 MAX_TOKENS = 16_000
 #: When a model's safety check declines, the API answers with another model (Opus and Sonnet).
@@ -93,8 +96,8 @@ ERRORS: dict[int | str, dict[str, Any]] = {
 class ClaudeChoice(BaseModel):
     """The model and the effort chosen in the tab."""
 
-    model: ModelId = "claude-opus-5-5"
-    effort: Effort = "medium"
+    model: ModelId = DEFAULT_MODEL
+    effort: Effort = DEFAULT_EFFORT
 
 
 class Turn(BaseModel):

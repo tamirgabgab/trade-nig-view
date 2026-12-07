@@ -27,7 +27,7 @@ from pydantic import BaseModel, Field, TypeAdapter
 from app.agent.accounts import LIMITS
 from app.agent.definition import Frozen
 from app.agent.meta_filter import Filters, FilterState
-from app.agent.recommend import TOP, Ticket, TicketFilter, ranked, ticket_of
+from app.agent.recommend import Ticket, TicketFilter, ranked, ticket_of
 from app.agent.runner import SleeveRun, cursor_of, run_sleeve
 from app.api.agents import clock
 from app.api.backtest import BacktestSettings
@@ -49,15 +49,13 @@ from app.backtest.strategy import RulesStrategy, Strategy
 from app.data.bar_service import BarService
 from app.data.spread_profile import SpreadProfiles
 from app.errors import ChartLabError
+from app.models.agents import BOARD_CAPITAL, BOARD_TARGET_VOLATILITY_PCT, RECOMMENDATIONS
 from app.models.bars import Interval
-from app.models.calc import CAPITAL
 from app.storage.documents import DocumentStore
 
 router = APIRouter(tags=["recommendations"])
 
 _STRATEGY: TypeAdapter[Strategy] = TypeAdapter(Strategy)
-#: The board's risk parity: the volatility a year its five share.
-TARGET_VOLATILITY_PCT = 10.0
 #: A sleeve trades from its symbol's first bar: what the model would hold today.
 _FIRST = date(1970, 1, 1)
 
@@ -142,7 +140,7 @@ def get_recommendations(
     profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
     now: Annotated[datetime, Depends(clock)],
     model: Annotated[str | None, Query(description="A saved model; null: the newest")] = None,
-    capital: Annotated[float, Query(gt=0, le=1e12)] = CAPITAL,
+    capital: Annotated[float, Query(gt=0, le=1e12)] = BOARD_CAPITAL,
     as_of: Annotated[
         date | None, Query(description="A past day (all of it); null: the last closed bar now")
     ] = None,
@@ -185,7 +183,7 @@ def get_recommendations(
     if not board.edge:
         return board
     frozen = Frozen(name=name, strategy=strategy, data_until=data.data_until)
-    account = _FIRST, BacktestSettings(capital=capital / TOP)
+    account = _FIRST, BacktestSettings(capital=capital / RECOMMENDATIONS)
     by_symbol = {} if data.evidence is None else {s.symbol: s for s in data.evidence.symbols}
     deps = service, files, profiles
     tickets: list[Ticket] = []
@@ -207,7 +205,7 @@ def get_recommendations(
             tickets.append(ticket)
             runs[ticket.symbol] = run
     tickets = ranked(tickets)
-    five = tickets[:TOP]
+    five = tickets[:RECOMMENDATIONS]
     # The API's board of now: an agent's stored board has no filter line, and a past day's would
     # read a refit fitted on trades closed after it.
     if filters is not None and as_of is None:
@@ -217,7 +215,7 @@ def get_recommendations(
     return board.model_copy(
         update={
             "tickets": five,
-            "more": max(len(tickets) - TOP, 0),
+            "more": max(len(tickets) - RECOMMENDATIONS, 0),
             "quiet": quiet,
             "skipped": skipped,
             "portfolios": [
@@ -274,7 +272,11 @@ def portfolio_of(
     weights: list[float | None] = []
     for t in held:
         sigma = 1.0 if weighting == "equal" else float(runs[t.symbol].volatility()[-1])
-        share = 1 / TOP if weighting == "equal" else TARGET_VOLATILITY_PCT / 100 / (TOP * sigma)
+        share = (
+            1 / RECOMMENDATIONS
+            if weighting == "equal"
+            else BOARD_TARGET_VOLATILITY_PCT / 100 / (RECOMMENDATIONS * sigma)
+        )
         weights.append(share if sigma > 0 else None)
     asked = [0.0 if w is None else w * capital for w in weights]
     admitted = admit(asked, [t.symbol for t in held], {}, capital, capital, limits)
@@ -290,7 +292,7 @@ def portfolio_of(
     ]
     return BoardPortfolio(
         weighting=weighting,
-        target_volatility_pct=TARGET_VOLATILITY_PCT,
+        target_volatility_pct=BOARD_TARGET_VOLATILITY_PCT,
         limits=limits,
         allocations=allocations,
         cash=capital - sum(a.amount for a in allocations),

@@ -260,7 +260,7 @@ def test_the_ticket_s_line_is_the_current_refit_read_again_from_the_stored_trade
 
     profiles: Any = SimpleNamespace(daily=nothing)
     filters = mf.Filters(store, store, store, cast(Any, None), profiles, store, thread=False)
-    filters._current["M"] = filters.stamp("M"), again  # pyright: ignore[reportPrivateUsage]
+    filters._current["M"] = filters.stamp("M"), "M", again  # pyright: ignore[reportPrivateUsage]
     source = IndicatorSource(FRAME, Interval.D1, lambda _: FRAME, ())
     line = filters.line("M", source, cast(Any, None), "position", 600)
     raw = mf.features(source, "position", profiles.daily(None), np.array([600]))

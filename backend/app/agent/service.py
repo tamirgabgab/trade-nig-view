@@ -46,8 +46,8 @@ from app.data.providers.base import ProviderError
 from app.data.trading_calendar import nyse_hours
 from app.display import fmt
 from app.errors import ChartLabError
+from app.models.agents import BOARD_CAPITAL, POLL_S
 from app.models.bars import Interval
-from app.models.calc import CAPITAL
 from app.storage.documents import SCHEMA_VERSION, DocumentStore
 
 from .accounts import FINAL_S, cursor_now, late, status_of, wait_of
@@ -57,10 +57,8 @@ from .reconcile import Report
 
 logger = logging.getLogger(__name__)
 
-POLL_S = 30.0
 KEPT = 200  # the newest notes kept
 SHOWN = 3  # an account's events named in its note; the rest counted
-BOARD_CAPITAL = CAPITAL  # a board without an account: the tab's default
 DOCUMENT = "notes"
 BANDS = "bands"  # each account's last band state (AG5)
 

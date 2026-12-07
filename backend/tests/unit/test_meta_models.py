@@ -305,11 +305,11 @@ def test_the_rule_picks_none_then_linear_then_the_gam_as_trades_come() -> None:
     some = at(60)
     assert some.choice == "linear"
     assert some.epv is not None
-    assert some.epv < mm.EPV_GAM
+    assert some.epv < mm.DEFAULT_MINIMUMS.epv_gam
     many = at(1000)
     assert many.choice == "gam"
     assert many.epv is not None
-    assert many.epv >= mm.EPV_GAM
+    assert many.epv >= mm.DEFAULT_MINIMUMS.epv_gam
     assert (many.win, many.loss) == (pytest.approx(0.02), pytest.approx(0.01))
 
 

@@ -283,10 +283,14 @@ class Background:
             return None
         return hashlib.sha1(json.dumps(found[1], sort_keys=True).encode()).hexdigest()  # noqa: S324 - a name
 
+    def key(self, name: str) -> str:
+        """Where ``name``'s document is stored."""
+        return name
+
     def stored(self, name: str) -> Document | None:
         """``name``'s document, unless it was made for another model of that name (one stored
         before the fingerprint, AG5's, is kept as it is)."""
-        found = self._store.get(name)
+        found = self._store.get(self.key(name))
         if found is None or found[1].get("model", self.stamp(name)) != self.stamp(name):
             return None
         return found[1]
@@ -330,10 +334,10 @@ class Background:
 
     def _make(self, name: str) -> None:
         try:
-            stamp = self.stamp(name)
+            stamp, key = self.stamp(name), self.key(name)
             document = {**self.compute(name), "model": stamp}
-            held = self._store.get(name)
-            self._store.put(name, 0 if held is None else held[0], document)
+            held = self._store.get(key)
+            self._store.put(key, 0 if held is None else held[0], document)
         except (ChartLabError, ValueError) as e:
             with self._lock:
                 self._failed[name] = (str(e), time.monotonic())

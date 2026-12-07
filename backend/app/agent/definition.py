@@ -41,6 +41,7 @@ from app.backtest.portfolio import Limits
 from app.backtest.profiles import ProfileId
 from app.backtest.strategy import Strategy, stable_json
 from app.data.spread_profile import Column, SpreadCurve
+from app.models.agents import TARGET_VOLATILITY_PCT
 from app.models.bars import Interval
 from app.models.calc import DEFAULT_CALC
 from app.models.layouts import DocumentName
@@ -99,7 +100,10 @@ class AgentDefinition(BaseModel):
         default="equal", description="Each sleeve's share of the equity at its entries (AG4)"
     )
     target_volatility_pct: float = Field(
-        default=10, gt=0, le=100, description="Risk parity's volatility a year, shared by all"
+        default=TARGET_VOLATILITY_PCT,
+        gt=0,
+        le=100,
+        description="Risk parity's volatility a year, shared by all",
     )
     limits: Limits | None = Field(default=None, description="The risk limits (AG4); null: none")
 
@@ -177,6 +181,7 @@ Spreads = Mapping[str, FrozenSpread | None] | None
 def digest(definition: AgentDefinition, frozen: list[Frozen], spreads: Spreads = None) -> str:
     """The SHA-256 of all that decides the agent's trades (its name does not)."""
     dumped = definition.model_dump(mode="json")
+    # Frozen: the defaults before each field was added, never Settings' (ADR 0134).
     _drop(dumped, account=None, weighting="equal", target_volatility_pct=10, limits=None)
     for s in dumped["strategies"]:
         _drop(s, weight=None)

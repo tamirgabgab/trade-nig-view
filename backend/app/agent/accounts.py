@@ -32,6 +32,7 @@ from app.backtest.profiles import ProfileId
 from app.data.trading_calendar import nyse_hours
 from app.errors import DataUnavailableError
 from app.macro.series import MacroSeries
+from app.models.agents import LIMITS
 from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray
 
 from .journal import JournalRow
@@ -45,31 +46,6 @@ GRACE_S = 120
 FOREVER = 2**62
 
 Status = Literal["live", "paused", "stopped", "retired"]
-
-#: A new account's limits (AG4, the user's answer 66): 100% is no leverage; the daily loss is a
-#: Day or Swing account's only.
-LIMITS: dict[ProfileId, Limits] = {
-    ProfileId.DAY: Limits(
-        max_exposure_pct=100,
-        max_symbol_pct=25,
-        max_positions=8,
-        daily_loss_pct=2,
-        kill_drawdown_pct=10,
-    ),
-    ProfileId.SWING: Limits(
-        max_exposure_pct=100,
-        max_symbol_pct=25,
-        max_positions=10,
-        daily_loss_pct=3,
-        kill_drawdown_pct=15,
-    ),
-    ProfileId.POSITION: Limits(
-        max_exposure_pct=100, max_symbol_pct=25, max_positions=12, kill_drawdown_pct=20
-    ),
-    ProfileId.LONG_TERM: Limits(
-        max_exposure_pct=100, max_symbol_pct=30, max_positions=12, kill_drawdown_pct=25
-    ),
-}
 
 
 def strictest(profiles: Iterable[ProfileId]) -> Limits:

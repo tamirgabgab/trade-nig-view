@@ -68,6 +68,39 @@ def test_no_copy_of_a_gathered_constant_is_left() -> None:
     assert not levels, sorted(levels)
 
 
+#: DEF7's (ADR 0134): each name defined in its home only (``TOP`` and the meta-label's
+#: ``MIN_EVENTS`` and ``EPV_*`` were removed); ``POLL_S`` in ``app/agent`` only, as other
+#: services have their own step.
+DEF7 = {
+    "ACCOUNT_CAPITAL": "models/agents.py",
+    "BOARD_CAPITAL": "models/agents.py",
+    "BOARD_TARGET_VOLATILITY_PCT": "models/agents.py",
+    "TARGET_VOLATILITY_PCT": "models/agents.py",
+    "RECOMMENDATIONS": "models/agents.py",
+    "LIMITS": "models/agents.py",
+    "DEFAULT_MODEL": "assistant/claude.py",
+    "DEFAULT_EFFORT": "assistant/claude.py",
+}
+REMOVED = {"TOP", "MIN_EVENTS", "EPV_GAM", "EPV_UP", "EPV_DOWN"}
+
+
+def test_no_copy_of_an_agent_or_claude_default_is_left() -> None:
+    defined = {
+        f"{name}: {target.id}"
+        for name, tree in _modules()
+        for node in tree.body
+        if isinstance(node, ast.Assign | ast.AnnAssign)
+        for target in (node.targets if isinstance(node, ast.Assign) else [node.target])
+        if isinstance(target, ast.Name)
+        and (
+            (target.id in DEF7 and DEF7[target.id] != name)
+            or (target.id == "POLL_S" and name.startswith("agent/"))
+            or target.id in REMOVED
+        )
+    }
+    assert not defined, sorted(defined)
+
+
 # --- The metrics ---------------------------------------------------------------------------------
 
 

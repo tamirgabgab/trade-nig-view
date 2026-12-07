@@ -102,12 +102,23 @@ _READS = (
 ALPHA = 0.05
 POINTS = 25  # a curve's points: quantiles of the training values
 SHOWN = 200  # the newest trades the API returns
-RULE = (
-    f"meta-label 1: events {mm.MIN_EVENTS}, known {mm.MIN_KNOWN}, EPV {mm.EPV_GAM}/{mm.EPV_UP}/"
-    f"{mm.EPV_DOWN}, {mm.BASIS} cubic B-splines on ranks, REML (Fellner-Schall), uniqueness "
-    "weights, embargo H, take when pW - (1 - p)L > 0"
-)
-RULE_HASH = hashlib.sha1(RULE.encode()).hexdigest()[:12]  # noqa: S324 - a name
+
+
+def rule(m: mm.Minimums) -> str:
+    """The filter's rule in words: another value of a minimum is another rule (DEF7)."""
+    return (
+        f"meta-label 1: events {m.events}, known {mm.MIN_KNOWN}, EPV {float(m.epv_gam)}/"
+        f"{float(m.epv_up)}/{float(m.epv_down)}, {mm.BASIS} cubic B-splines on ranks, REML "
+        "(Fellner-Schall), uniqueness weights, embargo H, take when pW - (1 - p)L > 0"
+    )
+
+
+def rule_hash(m: mm.Minimums) -> str:
+    return hashlib.sha1(rule(m).encode()).hexdigest()[:12]  # noqa: S324 - a name
+
+
+RULE = rule(mm.DEFAULT_MINIMUMS)
+RULE_HASH = rule_hash(mm.DEFAULT_MINIMUMS)
 
 
 class FilterRefit(BaseModel):
@@ -294,6 +305,7 @@ def walk_filter(
     start: IntArray,
     known: IntArray,
     firsts: IntArray,
+    m: mm.Minimums = mm.DEFAULT_MINIMUMS,
 ) -> FilterWalk:
     """Each window's refit on the trades known before it, on its own trades (module docstring)."""
     y = (ret > 0).astype(np.float64)
@@ -303,7 +315,7 @@ def walk_filter(
     previous: mm.Choice | None = None
     for k, first in enumerate(firsts):
         train = trainable(known, first)
-        r = mm.refit(raw[train], y[train], w[train], ret[train], previous)
+        r = mm.refit(raw[train], y[train], w[train], ret[train], previous, m)
         refits.append(r)
         previous = r.choice
         test = window == k
@@ -311,7 +323,7 @@ def walk_filter(
             p[test] = r.model.predict(raw[test])
             taken[test] = r.take(p[test])
     rows = np.flatnonzero(known < NEVER)
-    current = mm.refit(raw[rows], y[rows], w[rows], ret[rows], previous)
+    current = mm.refit(raw[rows], y[rows], w[rows], ret[rows], previous, m)
     return FilterWalk(refits, window, p, taken, current, rows)
 
 
@@ -439,7 +451,7 @@ def curves(r: mm.Refit) -> list[FilterCurve]:
 
 
 def _trials(
-    walk: ModelWalk, store: DocumentStore, name: str, rows: Rows, taken: BoolArray
+    walk: ModelWalk, store: DocumentStore, name: str, rows: Rows, taken: BoolArray, rule: str
 ) -> tr.Trials:
     """Record the filter's trial on each symbol; the trials both curves are deflated by."""
     profile = walk.profile.value
@@ -457,7 +469,7 @@ def _trials(
         if len(r) <= 1:  # no record on it: no trial
             continue
         sharpe = stats.moments(r).sharpe * math.sqrt(SESSIONS)
-        tr.record(store, f"meta:{profile}", s, {f"{name}:{RULE_HASH}": sharpe})
+        tr.record(store, f"meta:{profile}", s, {f"{name}:{rule}": sharpe})
         parts = (
             tr.counted(store, f"leaderboard:{profile}", s),
             tr.counted(store, f"meta:{profile}", s),
@@ -471,15 +483,19 @@ def _trials(
 
 
 def filter_of(
-    name: str, walk: ModelWalk, spread: Spread, trials: DocumentStore
+    name: str,
+    walk: ModelWalk,
+    spread: Spread,
+    trials: DocumentStore,
+    m: mm.Minimums = mm.DEFAULT_MINIMUMS,
 ) -> tuple[MetaFilter, list[int]]:
     """``name``'s filter on its ``walk`` (module docstring), and the current refit's rows."""
     rows = rows_of(walk, spread)
     epoch = date(1970, 1, 1)
     firsts = sorted({(c.first - epoch).days * 86_400 for c in walk.walked.windows})
     firsts = np.array([*(f for f in firsts if f < walk.holdout), walk.holdout], dtype=np.int64)
-    fw = walk_filter(rows.raw, rows.ret, rows.weight, rows.start, rows.known, firsts)
-    counted = _trials(walk, trials, name, rows, fw.taken)
+    fw = walk_filter(rows.raw, rows.ret, rows.weight, rows.start, rows.known, firsts, m)
+    counted = _trials(walk, trials, name, rows, fw.taken, rule_hash(m))
     without = record_of(walk)
     oos, held = adjusts(walk, rows, fw.taken)
     filtered = record_of(walk, oos, held)
@@ -509,7 +525,7 @@ def filter_of(
         for i in range(len(rows.ret))
     ]
     out = MetaFilter(
-        rule=RULE_HASH,
+        rule=rule_hash(m),
         exact=walk.exact,
         holdout_from=without.holdout_from,
         days=without.days,
@@ -542,7 +558,7 @@ def filter_of(
 # --- The background job and the tickets' line --------------------------------------------------
 
 
-def current_of(f: MetaFilter, rows: list[int]) -> mm.Refit:
+def current_of(f: MetaFilter, rows: list[int], m: mm.Minimums = mm.DEFAULT_MINIMUMS) -> mm.Refit:
     """The current refit again from the stored trades (the same rows: the same numbers)."""
     raw = np.array(
         [[math.nan if v is None else v for v in t.features] for t in f.trades], dtype=np.float64
@@ -551,7 +567,7 @@ def current_of(f: MetaFilter, rows: list[int]) -> mm.Refit:
     w = np.array([t.weight for t in f.trades])
     at = np.asarray(rows, dtype=np.int64)
     previous = f.refits[-1].choice if f.refits else None
-    return mm.refit(raw[at], (ret[at] > 0).astype(np.float64), w[at], ret[at], previous)
+    return mm.refit(raw[at], (ret[at] > 0).astype(np.float64), w[at], ret[at], previous, m)
 
 
 class Filters(Background):
@@ -568,15 +584,23 @@ class Filters(Background):
         profiles: SpreadProfiles,
         trials: DocumentStore,
         *,
+        minimums: Callable[[], mm.Minimums] = lambda: mm.DEFAULT_MINIMUMS,
         thread: bool = True,
     ) -> None:
-        self._trials = trials
-        self._current: dict[str, tuple[str | None, mm.Refit]] = {}  # by the model's stamp
+        self._trials, self._minimums = trials, minimums
+        # by the model's stamp and the rule's key
+        self._current: dict[str, tuple[str | None, str, mm.Refit]] = {}
         super().__init__(store, strategies, leaderboard, service, profiles, thread=thread)
+
+    def key(self, name: str) -> str:
+        """A filter is stored by its model and its rule: today's rule under the name alone, so
+        the filters stored before DEF7 are found; another one beside it (the user's answer 13)."""
+        h = rule_hash(self._minimums())
+        return name if h == RULE_HASH else f"{name}@{h}"
 
     def compute(self, name: str) -> Document:
         walk = walk_model(name, self._strategies, self._leaderboard, self._service, self._profiles)
-        f, rows = filter_of(name, walk, self._profiles.daily, self._trials)
+        f, rows = filter_of(name, walk, self._profiles.daily, self._trials, self._minimums())
         return {"schema_version": SCHEMA_VERSION, "filter": f.model_dump(mode="json"), "rows": rows}
 
     def get(self, name: str) -> FilterState:
@@ -592,17 +616,17 @@ class Filters(Background):
     ) -> TicketFilter:
         """The tickets' line: the current refit on the features at bar ``at`` (the close before
         the entry's bar); computing is not started here (the card does)."""
-        stamp = self.stamp(name)
+        stamp, key, m = self.stamp(name), self.key(name), self._minimums()
         cached = self._current.get(name)
-        if cached is None or cached[0] != stamp:
+        if cached is None or cached[:2] != (stamp, key):
             document = self.stored(name)
             if document is None:
                 status, note = self.peek(name)
                 return TicketFilter(status=status, note=note)
             f = MetaFilter.model_validate(document["filter"])
-            cached = stamp, current_of(f, cast("list[int]", document["rows"]))
+            cached = stamp, key, current_of(f, cast("list[int]", document["rows"]), m)
             self._current[name] = cached
-        r = cached[1]
+        r = cached[2]
         if r.model is None:
             return TicketFilter(status="ready", note=r.why, model="none")
         raw = features(source, profile, self._profiles.daily(info), np.array([at]))
