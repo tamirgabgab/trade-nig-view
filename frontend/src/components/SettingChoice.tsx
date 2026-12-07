@@ -8,6 +8,8 @@ interface Props<T extends string> {
   all: readonly T[];
   /** Each choice's text; the value itself when absent. */
   names?: Partial<Record<T, string>>;
+  /** Long names: the label above and the select full width. */
+  long?: boolean;
   onChange: (next: T) => void;
 }
 
@@ -18,10 +20,11 @@ export function SettingChoice<T extends string>({
   value,
   all,
   names,
+  long = false,
   onChange,
 }: Props<T>) {
   return (
-    <div className={`${panel.field} ${styles.wide}`}>
+    <div className={`${panel.field} ${long ? styles.long : styles.wide}`}>
       <label htmlFor={id} className={panel.label}>
         {label}
       </label>

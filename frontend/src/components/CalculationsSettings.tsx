@@ -45,6 +45,7 @@ export function CalculationsSettings() {
         <legend className={panel.label}>Metrics of a run</legend>
         <SettingChoice
           id="calc-annualisation"
+          long
           label="Annualisation"
           value={c.annualisation}
           all={ANNUALISATIONS}
@@ -67,6 +68,7 @@ export function CalculationsSettings() {
         />
         <SettingChoice
           id="calc-sigma"
+          long
           label="Standard deviation"
           value={c.sigma}
           all={SIGMAS}

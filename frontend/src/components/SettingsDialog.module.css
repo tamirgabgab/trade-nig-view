@@ -248,6 +248,12 @@ div.dialog {
   grid-template-columns: 1fr 200px;
 }
 
+/* A choice with long names: the label above, the select full width (DEF6). */
+.body > .long,
+.group > .long {
+  grid-template-columns: 1fr;
+}
+
 /* Data: the backups. */
 .facts {
   display: grid;

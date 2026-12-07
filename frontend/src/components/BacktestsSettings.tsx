@@ -102,6 +102,7 @@ export function BacktestsSettings() {
         </div>
         <SettingChoice
           id="backtests-spread"
+          long
           label="Measured spread"
           value={b.spread}
           all={SPREADS}
@@ -129,6 +130,7 @@ export function BacktestsSettings() {
         <legend className={panel.label}>A new strategy</legend>
         <SettingChoice
           id="backtests-sizing"
+          long
           label="Sizing"
           value={b.sizing.kind}
           all={SIZING_KINDS}
