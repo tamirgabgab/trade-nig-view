@@ -97,7 +97,7 @@ class DecisionIn(BaseModel):
     setup: SetupSpec | None = Field(default=None, description="The History form's setup")
 
 
-class Sized(BaseModel):
+class DecisionSize(BaseModel):
     """DT4 at the moment of the decision."""
 
     price: float
@@ -111,31 +111,31 @@ class Sized(BaseModel):
     fresh_age_s: float | None
 
 
-class Reason(BaseModel):
+class DecisionReason(BaseModel):
     code: str
     block: bool
     text: str
 
 
-class Checked(BaseModel):
+class DecisionCheck(BaseModel):
     """DT5 at the moment of the decision."""
 
     passed: bool
-    reasons: list[Reason]
+    reasons: list[DecisionReason]
 
 
-class Regime(BaseModel):
+class DecisionRegime(BaseModel):
     regime: int | None = Field(description="1 trend, 0 random, -1 reversion (G1); null: none yet")
     hv_rank: float | None = Field(description="The volatility's percentile (G1)")
 
 
-class Session(BaseModel):
+class DecisionSession(BaseModel):
     minutes_in: float | None = Field(description="Since the session's open; null: outside it")
     minutes_left: float | None
     note: str | None
 
 
-class Frozen(BaseModel):
+class DecisionRecord(BaseModel):
     """A decision and every input as they were when it was made: never changed afterwards."""
 
     time: int = Field(description="When it was recorded (UTC s, the server's clock)")
@@ -156,10 +156,10 @@ class Frozen(BaseModel):
     note: str
     odds: OddsIn | None
     odds_missing: str | None
-    size: Sized
-    check: Checked
-    regime: Regime
-    session: Session
+    size: DecisionSize
+    check: DecisionCheck
+    regime: DecisionRegime
+    session: DecisionSession
     setup: SetupSpec | None
     history: EdgeIn | None = Field(description="DT1's numbers the size used; null: no Run")
     broke: list[Literal["block", "size"]] = Field(
@@ -175,22 +175,24 @@ def _closed(frame: BarFrame, interval: Interval, info: SymbolInfo, now: float) -
     return frame.take(close_times(frame.time, interval, info) <= now)
 
 
-def _regime(past: BarFrame) -> Regime:
+def _regime(past: BarFrame) -> DecisionRegime:
     if len(past) == 0:
-        return Regime(regime=None, hv_rank=None)
+        return DecisionRegime(regime=None, hv_rank=None)
     reg = float(CATALOG["regime"].run(past)["regime"][-1])
     rank = float(CATALOG["hv_percentile"].run(past)["rank"][-1])
-    return Regime(regime=int(reg) if math.isfinite(reg) else None, hv_rank=_num(rank))
+    return DecisionRegime(regime=int(reg) if math.isfinite(reg) else None, hv_rank=_num(rank))
 
 
-def _session(info: SymbolInfo, now: int) -> Session:
+def _session(info: SymbolInfo, now: int) -> DecisionSession:
     if not sc.supported(info):
-        return Session(minutes_in=None, minutes_left=None, note="not checked on this calendar")
+        return DecisionSession(
+            minutes_in=None, minutes_left=None, note="not checked on this calendar"
+        )
     opens, closes, _ = sc.hours(info, None)
     i = int(sc.session_index(np.array([now]), opens)[0])
     if not opens[i] <= now < closes[i]:
-        return Session(minutes_in=None, minutes_left=None, note="outside the session")
-    return Session(
+        return DecisionSession(minutes_in=None, minutes_left=None, note="outside the session")
+    return DecisionSession(
         minutes_in=(now - int(opens[i])) / 60, minutes_left=(int(closes[i]) - now) / 60, note=None
     )
 
@@ -201,7 +203,7 @@ def _origin_seconds(origin: str | int) -> int:
     return int(datetime.combine(date.fromisoformat(origin), datetime.min.time(), UTC).timestamp())
 
 
-@router.post("/journal", response_model=Frozen)
+@router.post("/journal", response_model=DecisionRecord)
 def post_decision(
     body: DecisionIn,
     decisions: Annotated[Decisions, Depends(get_decisions)],
@@ -211,7 +213,7 @@ def post_decision(
     entries: Annotated[DocumentStore, Depends(get_day_entries)],
     earnings: Annotated[DocumentStore, Depends(get_earnings)],
     now_: Annotated[datetime, Depends(clock)],
-) -> Frozen:
+) -> DecisionRecord:
     """Record a decision with every input frozen (module docstring)."""
     now = int(now_.timestamp())
     if body.odds is not None and _origin_seconds(body.odds.origin_time) > now:
@@ -231,7 +233,7 @@ def post_decision(
         broke.append("block")
     if body.entered and units > sized.units:
         broke.append("size")
-    frozen = Frozen(
+    frozen = DecisionRecord(
         time=now,
         symbol=info.symbol,
         interval=body.interval,
@@ -250,7 +252,7 @@ def post_decision(
         note=body.note,
         odds=body.odds,
         odds_missing=None if body.odds is not None else body.odds_missing or "not run",
-        size=Sized(
+        size=DecisionSize(
             price=sized.price,
             units=sized.units,
             binding=sized.binding,
@@ -261,9 +263,11 @@ def post_decision(
             fresh_price=sized.fresh.price,
             fresh_age_s=sized.fresh.age_s,
         ),
-        check=Checked(
+        check=DecisionCheck(
             passed=sized.check.passed,
-            reasons=[Reason(code=r.code, block=r.block, text=r.text) for r in sized.check.reasons],
+            reasons=[
+                DecisionReason(code=r.code, block=r.block, text=r.text) for r in sized.check.reasons
+            ],
         ),
         regime=_regime(past),
         session=_session(info, now),
@@ -312,7 +316,7 @@ def post_void(
 # --- reading ------------------------------------------------------------------------------------
 
 
-class OutcomeOut(BaseModel):
+class DecisionOutcome(BaseModel):
     code: dc.Code
     both: bool = Field(description="The exit bar touched both levels (counted as the stop)")
     fill_time: int | None
@@ -323,20 +327,20 @@ class OutcomeOut(BaseModel):
     known_at: int
 
 
-class NoteOut(BaseModel):
+class DecisionNote(BaseModel):
     time: int
     text: str
 
 
-class Entry(BaseModel):
+class JournalEntry(BaseModel):
     id: str
-    decision: Frozen
-    outcome: OutcomeOut | None = Field(description="Null: still open")
-    notes: list[NoteOut]
-    void: NoteOut | None
+    decision: DecisionRecord
+    outcome: DecisionOutcome | None = Field(description="Null: still open")
+    notes: list[DecisionNote]
+    void: DecisionNote | None
 
 
-class BinOut(BaseModel):
+class JournalBin(BaseModel):
     count: int
     forecast: float | None = Field(description="Null: under the minimum")
     observed: float | None
@@ -344,14 +348,14 @@ class BinOut(BaseModel):
     high: float | None
 
 
-class DiagramOut(BaseModel):
+class JournalDiagram(BaseModel):
     n: int
     brier: float | None = Field(description="Null: under the minimum")
     brier_constant: float | None
-    bins: list[BinOut]
+    bins: list[JournalBin]
 
 
-class GroupOut(BaseModel):
+class JournalGroup(BaseModel):
     decisions: int
     target: int
     stop: int
@@ -365,13 +369,13 @@ class GroupOut(BaseModel):
 
 
 class JournalResponse(BaseModel):
-    entries: list[Entry] = Field(description="Newest first")
-    user: DiagramOut = Field(description="The user's confidence on every closed decision")
-    paired_user: DiagramOut = Field(description="The user's on the decisions with DT11's")
-    model: DiagramOut = Field(description="DT11's on the same decisions")
-    broke: GroupOut = Field(description="Entered against a BLOCK or over DT4's size")
-    kept: GroupOut = Field(description="The other entered decisions")
-    skipped: GroupOut
+    entries: list[JournalEntry] = Field(description="Newest first")
+    user: JournalDiagram = Field(description="The user's confidence on every closed decision")
+    paired_user: JournalDiagram = Field(description="The user's on the decisions with DT11's")
+    model: JournalDiagram = Field(description="DT11's on the same decisions")
+    broke: JournalGroup = Field(description="Entered against a BLOCK or over DT4's size")
+    kept: JournalGroup = Field(description="The other entered decisions")
+    skipped: JournalGroup
 
 
 class JournalQuery(JournalSettings):
@@ -381,7 +385,10 @@ class JournalQuery(JournalSettings):
 
 
 def _outcome(
-    service: BarService, frozen: Frozen, now: float, frames: dict[tuple[str, str, bool], object]
+    service: BarService,
+    frozen: DecisionRecord,
+    now: float,
+    frames: dict[tuple[str, str, bool], object],
 ) -> dc.Outcome | None:
     """The decision's outcome on the bars closed by now; None while it is open (or its bars
     cannot be read now)."""
@@ -421,18 +428,18 @@ def _outcome(
     return dc.outcome(frame, opens, close_times(frame.time, frozen.interval, info), last, order)
 
 
-def _group(entries: list[Entry], z: float) -> GroupOut:
+def _group(entries: list[JournalEntry], z: float) -> JournalGroup:
     codes: list[dc.Code | None] = [None if e.outcome is None else e.outcome.code for e in entries]
     rs = [None if e.outcome is None else e.outcome.r for e in entries]
-    return GroupOut(**asdict(dc.group(codes, rs, z)))
+    return JournalGroup(**asdict(dc.group(codes, rs, z)))
 
 
-def _diagram(d: dc.Diagram) -> DiagramOut:
-    return DiagramOut(
+def _diagram(d: dc.Diagram) -> JournalDiagram:
+    return JournalDiagram(
         n=d.n,
         brier=d.brier,
         brier_constant=d.brier_constant,
-        bins=[BinOut(**asdict(b)) for b in d.bins],
+        bins=[JournalBin(**asdict(b)) for b in d.bins],
     )
 
 
@@ -447,28 +454,30 @@ def get_journal(
     now = now_.timestamp()
     rows = decisions.rows()
     frames: dict[tuple[str, str, bool], object] = {}
-    entries: list[Entry] = []
+    entries: list[JournalEntry] = []
     for row in rows:
         if row.kind != "decision":
             continue
         mine = [r for r in rows if r.decision == row.decision]
-        frozen = Frozen.model_validate(row.body)
+        frozen = DecisionRecord.model_validate(row.body)
         void = next((r for r in mine if r.kind == "void"), None)
         got = next((r for r in mine if r.kind == "outcome"), None)
-        outcome = None if got is None else OutcomeOut.model_validate(got.body)
+        outcome = None if got is None else DecisionOutcome.model_validate(got.body)
         if outcome is None and void is None:
             joined = _outcome(service, frozen, now, frames)
             if joined is not None:
                 body = asdict(joined)
                 decisions.append(row.decision, "outcome", int(now), body)  # once: never again
-                outcome = OutcomeOut.model_validate(body)
+                outcome = DecisionOutcome.model_validate(body)
         entries.append(
-            Entry(
+            JournalEntry(
                 id=row.decision,
                 decision=frozen,
                 outcome=outcome,
-                notes=[NoteOut(time=r.wall, text=r.body["text"]) for r in mine if r.kind == "note"],
-                void=None if void is None else NoteOut(time=void.wall, text=void.body["text"]),
+                notes=[
+                    DecisionNote(time=r.wall, text=r.body["text"]) for r in mine if r.kind == "note"
+                ],
+                void=None if void is None else DecisionNote(time=void.wall, text=void.body["text"]),
             )
         )
     z = NormalDist().inv_cdf(1 - (1 - settings.confidence) / 2)

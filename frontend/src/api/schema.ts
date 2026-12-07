@@ -3673,7 +3673,7 @@ export interface components {
              * Frozen
              * @description Its strategies as its first run copied them
              */
-            frozen?: components["schemas"]["app__agent__definition__Frozen"][] | null;
+            frozen?: components["schemas"]["Frozen"][] | null;
         };
         /** AgentRunResponse */
         AgentRunResponse: {
@@ -4828,22 +4828,6 @@ export interface components {
             note: string;
             spec: components["schemas"]["BettermentIn"];
         };
-        /** BinOut */
-        BinOut: {
-            /** Count */
-            count: number;
-            /**
-             * Forecast
-             * @description Null: under the minimum
-             */
-            forecast: number | null;
-            /** Observed */
-            observed: number | null;
-            /** Low */
-            low: number | null;
-            /** High */
-            high: number | null;
-        };
         /** BoardCalibration */
         BoardCalibration: {
             /** Model */
@@ -5341,16 +5325,6 @@ export interface components {
             window_end: string;
         };
         /**
-         * Checked
-         * @description DT5 at the moment of the decision.
-         */
-        Checked: {
-            /** Passed */
-            passed: boolean;
-            /** Reasons */
-            reasons: components["schemas"]["Reason"][];
-        };
-        /**
          * ClaudeChoice
          * @description The model and the effort chosen in the tab.
          */
@@ -5838,6 +5812,16 @@ export interface components {
             why?: components["schemas"]["WhySettings"];
             journal?: components["schemas"]["JournalSettings"];
         };
+        /**
+         * DecisionCheck
+         * @description DT5 at the moment of the decision.
+         */
+        DecisionCheck: {
+            /** Passed */
+            passed: boolean;
+            /** Reasons */
+            reasons: components["schemas"]["DecisionReason"][];
+        };
         /** DecisionIn */
         DecisionIn: {
             /** @description The Size & check request: DT4 and DT5 run on it again */
@@ -5880,6 +5864,160 @@ export interface components {
             odds_missing?: string | null;
             /** @description The History form's setup */
             setup?: components["schemas"]["SetupSpec"] | null;
+        };
+        /** DecisionNote */
+        DecisionNote: {
+            /** Time */
+            time: number;
+            /** Text */
+            text: string;
+        };
+        /** DecisionOutcome */
+        DecisionOutcome: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "target" | "stop" | "neither" | "not_filled";
+            /**
+             * Both
+             * @description The exit bar touched both levels (counted as the stop)
+             */
+            both: boolean;
+            /** Fill Time */
+            fill_time: number | null;
+            /** Fill Price */
+            fill_price: number | null;
+            /** Exit Time */
+            exit_time: number | null;
+            /** Exit Price */
+            exit_price: number | null;
+            /**
+             * R
+             * @description Gross R at the fill; null: no fill, or past a level
+             */
+            r: number | null;
+            /** Known At */
+            known_at: number;
+        };
+        /** DecisionReason */
+        DecisionReason: {
+            /** Code */
+            code: string;
+            /** Block */
+            block: boolean;
+            /** Text */
+            text: string;
+        };
+        /**
+         * DecisionRecord
+         * @description A decision and every input as they were when it was made: never changed afterwards.
+         */
+        DecisionRecord: {
+            /**
+             * Time
+             * @description When it was recorded (UTC s, the server's clock)
+             */
+            time: number;
+            /** Symbol */
+            symbol: string;
+            interval: components["schemas"]["Interval"];
+            /** Adjusted */
+            adjusted: boolean;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /** Entry */
+            entry: number;
+            /** Stop */
+            stop: number;
+            /** Target */
+            target: number;
+            /** H */
+            h: number;
+            /** Flat By */
+            flat_by: string | null;
+            /** Immediate */
+            immediate: boolean;
+            /**
+             * Reference
+             * @description The price then: a resting order's limit or stop
+             */
+            reference: number;
+            /** Entered */
+            entered: boolean;
+            /** Confidence */
+            confidence: number;
+            /** Units */
+            units: number;
+            /** Note */
+            note: string;
+            odds: components["schemas"]["OddsIn"] | null;
+            /** Odds Missing */
+            odds_missing: string | null;
+            size: components["schemas"]["DecisionSize"];
+            check: components["schemas"]["DecisionCheck"];
+            regime: components["schemas"]["DecisionRegime"];
+            session: components["schemas"]["DecisionSession"];
+            setup: components["schemas"]["SetupSpec"] | null;
+            /** @description DT1's numbers the size used; null: no Run */
+            history: components["schemas"]["EdgeIn"] | null;
+            /**
+             * Broke
+             * @description Entered against a BLOCK, or larger than DT4's size
+             */
+            broke: ("block" | "size")[];
+        };
+        /** DecisionRegime */
+        DecisionRegime: {
+            /**
+             * Regime
+             * @description 1 trend, 0 random, -1 reversion (G1); null: none yet
+             */
+            regime: number | null;
+            /**
+             * Hv Rank
+             * @description The volatility's percentile (G1)
+             */
+            hv_rank: number | null;
+        };
+        /** DecisionSession */
+        DecisionSession: {
+            /**
+             * Minutes In
+             * @description Since the session's open; null: outside it
+             */
+            minutes_in: number | null;
+            /** Minutes Left */
+            minutes_left: number | null;
+            /** Note */
+            note: string | null;
+        };
+        /**
+         * DecisionSize
+         * @description DT4 at the moment of the decision.
+         */
+        DecisionSize: {
+            /** Price */
+            price: number;
+            /** Units */
+            units: number;
+            /** Binding */
+            binding: string | null;
+            /** Kelly */
+            kelly: number | null;
+            /** Reward Risk */
+            reward_risk: number | null;
+            /** Level */
+            level: string;
+            /** Cap */
+            cap: number;
+            /** Fresh Price */
+            fresh_price: number | null;
+            /** Fresh Age S */
+            fresh_age_s: number | null;
         };
         /** DecisionsOut */
         DecisionsOut: {
@@ -6064,20 +6202,6 @@ export interface components {
              * @description Nothing older is left to download
              */
             complete: boolean;
-        };
-        /** DiagramOut */
-        DiagramOut: {
-            /** N */
-            n: number;
-            /**
-             * Brier
-             * @description Null: under the minimum
-             */
-            brier: number | null;
-            /** Brier Constant */
-            brier_constant: number | null;
-            /** Bins */
-            bins: components["schemas"]["BinOut"][];
         };
         /** Difference */
         Difference: {
@@ -6610,17 +6734,6 @@ export interface components {
             need: number;
             /** Ok */
             ok: boolean;
-        };
-        /** Entry */
-        Entry: {
-            /** Id */
-            id: string;
-            decision: components["schemas"]["app__api__journal__Frozen"];
-            /** @description Null: still open */
-            outcome: components["schemas"]["OutcomeOut"] | null;
-            /** Notes */
-            notes: components["schemas"]["NoteOut"][];
-            void: components["schemas"]["NoteOut"] | null;
         };
         /**
          * EntryOrder
@@ -8374,6 +8487,27 @@ export interface components {
              */
             fresh: boolean;
         };
+        /**
+         * Frozen
+         * @description A strategy as the agent froze it.
+         */
+        Frozen: {
+            /** Name */
+            name: string;
+            /** Strategy */
+            strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
+            /**
+             * Data Until
+             * Format: date
+             * @description The last day of the data it was made on: in-sample
+             */
+            data_until: string;
+            /**
+             * Source Sha256
+             * @description A Python strategy's file
+             */
+            source_sha256?: string | null;
+        };
         /** GapInfo */
         GapInfo: {
             /**
@@ -8492,29 +8626,6 @@ export interface components {
              * @default 500
              */
             rows: number;
-        };
-        /** GroupOut */
-        GroupOut: {
-            /** Decisions */
-            decisions: number;
-            /** Target */
-            target: number;
-            /** Stop */
-            stop: number;
-            /** Neither */
-            neither: number;
-            /** Not Filled */
-            not_filled: number;
-            /** Open */
-            open: number;
-            /** Hit */
-            hit: number | null;
-            /** Low */
-            low: number | null;
-            /** High */
-            high: number | null;
-            /** Mean R */
-            mean_r: number | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -9536,24 +9647,88 @@ export interface components {
              */
             left_seconds: number | null;
         };
+        /** JournalBin */
+        JournalBin: {
+            /** Count */
+            count: number;
+            /**
+             * Forecast
+             * @description Null: under the minimum
+             */
+            forecast: number | null;
+            /** Observed */
+            observed: number | null;
+            /** Low */
+            low: number | null;
+            /** High */
+            high: number | null;
+        };
+        /** JournalDiagram */
+        JournalDiagram: {
+            /** N */
+            n: number;
+            /**
+             * Brier
+             * @description Null: under the minimum
+             */
+            brier: number | null;
+            /** Brier Constant */
+            brier_constant: number | null;
+            /** Bins */
+            bins: components["schemas"]["JournalBin"][];
+        };
+        /** JournalEntry */
+        JournalEntry: {
+            /** Id */
+            id: string;
+            decision: components["schemas"]["DecisionRecord"];
+            /** @description Null: still open */
+            outcome: components["schemas"]["DecisionOutcome"] | null;
+            /** Notes */
+            notes: components["schemas"]["DecisionNote"][];
+            void: components["schemas"]["DecisionNote"] | null;
+        };
+        /** JournalGroup */
+        JournalGroup: {
+            /** Decisions */
+            decisions: number;
+            /** Target */
+            target: number;
+            /** Stop */
+            stop: number;
+            /** Neither */
+            neither: number;
+            /** Not Filled */
+            not_filled: number;
+            /** Open */
+            open: number;
+            /** Hit */
+            hit: number | null;
+            /** Low */
+            low: number | null;
+            /** High */
+            high: number | null;
+            /** Mean R */
+            mean_r: number | null;
+        };
         /** JournalResponse */
         JournalResponse: {
             /**
              * Entries
              * @description Newest first
              */
-            entries: components["schemas"]["Entry"][];
+            entries: components["schemas"]["JournalEntry"][];
             /** @description The user's confidence on every closed decision */
-            user: components["schemas"]["DiagramOut"];
+            user: components["schemas"]["JournalDiagram"];
             /** @description The user's on the decisions with DT11's */
-            paired_user: components["schemas"]["DiagramOut"];
+            paired_user: components["schemas"]["JournalDiagram"];
             /** @description DT11's on the same decisions */
-            model: components["schemas"]["DiagramOut"];
+            model: components["schemas"]["JournalDiagram"];
             /** @description Entered against a BLOCK or over DT4's size */
-            broke: components["schemas"]["GroupOut"];
+            broke: components["schemas"]["JournalGroup"];
             /** @description The other entered decisions */
-            kept: components["schemas"]["GroupOut"];
-            skipped: components["schemas"]["GroupOut"];
+            kept: components["schemas"]["JournalGroup"];
+            skipped: components["schemas"]["JournalGroup"];
         };
         /** JournalRow */
         JournalRow: {
@@ -11588,13 +11763,6 @@ export interface components {
             /** Text */
             text: string;
         };
-        /** NoteOut */
-        NoteOut: {
-            /** Time */
-            time: number;
-            /** Text */
-            text: string;
-        };
         /** Notes */
         Notes: {
             /**
@@ -12233,34 +12401,6 @@ export interface components {
         Outcome: {
             strategy: components["schemas"]["Metrics"];
             buy_and_hold: components["schemas"]["Metrics"];
-        };
-        /** OutcomeOut */
-        OutcomeOut: {
-            /**
-             * Code
-             * @enum {string}
-             */
-            code: "target" | "stop" | "neither" | "not_filled";
-            /**
-             * Both
-             * @description The exit bar touched both levels (counted as the stop)
-             */
-            both: boolean;
-            /** Fill Time */
-            fill_time: number | null;
-            /** Fill Price */
-            fill_price: number | null;
-            /** Exit Time */
-            exit_time: number | null;
-            /** Exit Price */
-            exit_price: number | null;
-            /**
-             * R
-             * @description Gross R at the fill; null: no fill, or past a level
-             */
-            r: number | null;
-            /** Known At */
-            known_at: number;
         };
         /** OutputInfo */
         OutputInfo: {
@@ -13763,15 +13903,6 @@ export interface components {
              */
             switch_value?: number | null;
         };
-        /** Reason */
-        Reason: {
-            /** Code */
-            code: string;
-            /** Block */
-            block: boolean;
-            /** Text */
-            text: string;
-        };
         /** ReasonOut */
         ReasonOut: {
             /**
@@ -13816,19 +13947,6 @@ export interface components {
             indexed: boolean;
             /** Time */
             time?: string | null;
-        };
-        /** Regime */
-        Regime: {
-            /**
-             * Regime
-             * @description 1 trend, 0 random, -1 reversion (G1); null: none yet
-             */
-            regime: number | null;
-            /**
-             * Hv Rank
-             * @description The volatility's percentile (G1)
-             */
-            hv_rank: number | null;
         };
         /** RegimeCell */
         RegimeCell: {
@@ -15760,6 +15878,19 @@ export interface components {
              */
             more_on_scroll: boolean;
         };
+        /** Session */
+        Session: {
+            request: components["schemas"]["PracticeRequest"];
+            /** Saved At */
+            saved_at: string;
+            you: components["schemas"]["Metrics"];
+            strategy: components["schemas"]["Metrics"];
+            buy_and_hold: components["schemas"]["Metrics"];
+            /** First */
+            first: string | number;
+            /** Last */
+            last: string | number;
+        };
         /**
          * SessionClock
          * @description The session clock (DT2): paths from the same time of day, each to its flat-by.
@@ -15818,7 +15949,7 @@ export interface components {
             id: string;
             /** Revision */
             revision: number;
-            session: components["schemas"]["app__api__practice__Session"];
+            session: components["schemas"]["Session"];
         };
         /**
          * SettingsDocument
@@ -16695,30 +16826,6 @@ export interface components {
             check: components["schemas"]["VerdictOut"];
             /** @description The why card (DT12): each limit's arithmetic, the stop where another limit binds, every rule of the check */
             explain: components["schemas"]["SizeExplain"];
-        };
-        /**
-         * Sized
-         * @description DT4 at the moment of the decision.
-         */
-        Sized: {
-            /** Price */
-            price: number;
-            /** Units */
-            units: number;
-            /** Binding */
-            binding: string | null;
-            /** Kelly */
-            kelly: number | null;
-            /** Reward Risk */
-            reward_risk: number | null;
-            /** Level */
-            level: string;
-            /** Cap */
-            cap: number;
-            /** Fresh Price */
-            fresh_price: number | null;
-            /** Fresh Age S */
-            fresh_age_s: number | null;
         };
         /**
          * SizesOut
@@ -20308,27 +20415,6 @@ export interface components {
              */
             trades: number;
         };
-        /**
-         * Frozen
-         * @description A strategy as the agent froze it.
-         */
-        app__agent__definition__Frozen: {
-            /** Name */
-            name: string;
-            /** Strategy */
-            strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
-            /**
-             * Data Until
-             * Format: date
-             * @description The last day of the data it was made on: in-sample
-             */
-            data_until: string;
-            /**
-             * Source Sha256
-             * @description A Python strategy's file
-             */
-            source_sha256?: string | null;
-        };
         /** TrackOut */
         app__agent__evaluate__TrackOut: {
             /**
@@ -20388,79 +20474,6 @@ export interface components {
             /** Total Linkage */
             total_linkage: number;
         };
-        /**
-         * Frozen
-         * @description A decision and every input as they were when it was made: never changed afterwards.
-         */
-        app__api__journal__Frozen: {
-            /**
-             * Time
-             * @description When it was recorded (UTC s, the server's clock)
-             */
-            time: number;
-            /** Symbol */
-            symbol: string;
-            interval: components["schemas"]["Interval"];
-            /** Adjusted */
-            adjusted: boolean;
-            /**
-             * Side
-             * @enum {string}
-             */
-            side: "long" | "short";
-            /** Entry */
-            entry: number;
-            /** Stop */
-            stop: number;
-            /** Target */
-            target: number;
-            /** H */
-            h: number;
-            /** Flat By */
-            flat_by: string | null;
-            /** Immediate */
-            immediate: boolean;
-            /**
-             * Reference
-             * @description The price then: a resting order's limit or stop
-             */
-            reference: number;
-            /** Entered */
-            entered: boolean;
-            /** Confidence */
-            confidence: number;
-            /** Units */
-            units: number;
-            /** Note */
-            note: string;
-            odds: components["schemas"]["OddsIn"] | null;
-            /** Odds Missing */
-            odds_missing: string | null;
-            size: components["schemas"]["Sized"];
-            check: components["schemas"]["Checked"];
-            regime: components["schemas"]["Regime"];
-            session: components["schemas"]["app__api__journal__Session"];
-            setup: components["schemas"]["SetupSpec"] | null;
-            /** @description DT1's numbers the size used; null: no Run */
-            history: components["schemas"]["EdgeIn"] | null;
-            /**
-             * Broke
-             * @description Entered against a BLOCK, or larger than DT4's size
-             */
-            broke: ("block" | "size")[];
-        };
-        /** Session */
-        app__api__journal__Session: {
-            /**
-             * Minutes In
-             * @description Since the session's open; null: outside it
-             */
-            minutes_in: number | null;
-            /** Minutes Left */
-            minutes_left: number | null;
-            /** Note */
-            note: string | null;
-        };
         /** AxisOut */
         app__api__leaderboard__AxisOut: {
             /** What */
@@ -20490,19 +20503,6 @@ export interface components {
              * @description Symbols that took part in the choice
              */
             symbols: number;
-        };
-        /** Session */
-        app__api__practice__Session: {
-            request: components["schemas"]["PracticeRequest"];
-            /** Saved At */
-            saved_at: string;
-            you: components["schemas"]["Metrics"];
-            strategy: components["schemas"]["Metrics"];
-            buy_and_hold: components["schemas"]["Metrics"];
-            /** First */
-            first: string | number;
-            /** Last */
-            last: string | number;
         };
         /** AccountOut */
         app__api__scenario__AccountOut: {
@@ -22372,7 +22372,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__api__journal__Frozen"];
+                    "application/json": components["schemas"]["DecisionRecord"];
                 };
             };
             /** @description Validation Error */

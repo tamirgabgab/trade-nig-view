@@ -3079,7 +3079,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__api__journal__Frozen"
+                  "$ref": "#/components/schemas/DecisionRecord"
                 }
               }
             }
@@ -10184,7 +10184,7 @@
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/app__agent__definition__Frozen"
+                  "$ref": "#/components/schemas/Frozen"
                 },
                 "type": "array"
               },
@@ -12737,68 +12737,6 @@
         ],
         "title": "BettermentPresetOut"
       },
-      "BinOut": {
-        "properties": {
-          "count": {
-            "type": "integer",
-            "title": "Count"
-          },
-          "forecast": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Forecast",
-            "description": "Null: under the minimum"
-          },
-          "observed": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Observed"
-          },
-          "low": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Low"
-          },
-          "high": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "High"
-          }
-        },
-        "type": "object",
-        "required": [
-          "count",
-          "forecast",
-          "observed",
-          "low",
-          "high"
-        ],
-        "title": "BinOut"
-      },
       "BoardCalibration": {
         "properties": {
           "model": {
@@ -13930,28 +13868,6 @@
         "title": "CheckSettings",
         "description": "The pre-trade check (DT5, ADR 0126): the day's limits and the entry window."
       },
-      "Checked": {
-        "properties": {
-          "passed": {
-            "type": "boolean",
-            "title": "Passed"
-          },
-          "reasons": {
-            "items": {
-              "$ref": "#/components/schemas/Reason"
-            },
-            "type": "array",
-            "title": "Reasons"
-          }
-        },
-        "type": "object",
-        "required": [
-          "passed",
-          "reasons"
-        ],
-        "title": "Checked",
-        "description": "DT5 at the moment of the decision."
-      },
       "ClaudeChoice": {
         "properties": {
           "model": {
@@ -15017,6 +14933,28 @@
         "title": "DayTrading",
         "description": "Section 18, Day trading (``docs/DEF_PLAN.md``): each DT round adds its own part."
       },
+      "DecisionCheck": {
+        "properties": {
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/DecisionReason"
+            },
+            "type": "array",
+            "title": "Reasons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "passed",
+          "reasons"
+        ],
+        "title": "DecisionCheck",
+        "description": "DT5 at the moment of the decision."
+      },
       "DecisionIn": {
         "properties": {
           "size": {
@@ -15125,6 +15063,482 @@
           "confidence"
         ],
         "title": "DecisionIn"
+      },
+      "DecisionNote": {
+        "properties": {
+          "time": {
+            "type": "integer",
+            "title": "Time"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "time",
+          "text"
+        ],
+        "title": "DecisionNote"
+      },
+      "DecisionOutcome": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "target",
+              "stop",
+              "neither",
+              "not_filled"
+            ],
+            "title": "Code"
+          },
+          "both": {
+            "type": "boolean",
+            "title": "Both",
+            "description": "The exit bar touched both levels (counted as the stop)"
+          },
+          "fill_time": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill Time"
+          },
+          "fill_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill Price"
+          },
+          "exit_time": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Time"
+          },
+          "exit_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Price"
+          },
+          "r": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "R",
+            "description": "Gross R at the fill; null: no fill, or past a level"
+          },
+          "known_at": {
+            "type": "integer",
+            "title": "Known At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "both",
+          "fill_time",
+          "fill_price",
+          "exit_time",
+          "exit_price",
+          "r",
+          "known_at"
+        ],
+        "title": "DecisionOutcome"
+      },
+      "DecisionReason": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "block": {
+            "type": "boolean",
+            "title": "Block"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "block",
+          "text"
+        ],
+        "title": "DecisionReason"
+      },
+      "DecisionRecord": {
+        "properties": {
+          "time": {
+            "type": "integer",
+            "title": "Time",
+            "description": "When it was recorded (UTC s, the server's clock)"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "adjusted": {
+            "type": "boolean",
+            "title": "Adjusted"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side"
+          },
+          "entry": {
+            "type": "number",
+            "title": "Entry"
+          },
+          "stop": {
+            "type": "number",
+            "title": "Stop"
+          },
+          "target": {
+            "type": "number",
+            "title": "Target"
+          },
+          "h": {
+            "type": "integer",
+            "title": "H"
+          },
+          "flat_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flat By"
+          },
+          "immediate": {
+            "type": "boolean",
+            "title": "Immediate"
+          },
+          "reference": {
+            "type": "number",
+            "title": "Reference",
+            "description": "The price then: a resting order's limit or stop"
+          },
+          "entered": {
+            "type": "boolean",
+            "title": "Entered"
+          },
+          "confidence": {
+            "type": "integer",
+            "title": "Confidence"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "odds": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OddsIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "odds_missing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odds Missing"
+          },
+          "size": {
+            "$ref": "#/components/schemas/DecisionSize"
+          },
+          "check": {
+            "$ref": "#/components/schemas/DecisionCheck"
+          },
+          "regime": {
+            "$ref": "#/components/schemas/DecisionRegime"
+          },
+          "session": {
+            "$ref": "#/components/schemas/DecisionSession"
+          },
+          "setup": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SetupSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EdgeIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "DT1's numbers the size used; null: no Run"
+          },
+          "broke": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "block",
+                "size"
+              ]
+            },
+            "type": "array",
+            "title": "Broke",
+            "description": "Entered against a BLOCK, or larger than DT4's size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "time",
+          "symbol",
+          "interval",
+          "adjusted",
+          "side",
+          "entry",
+          "stop",
+          "target",
+          "h",
+          "flat_by",
+          "immediate",
+          "reference",
+          "entered",
+          "confidence",
+          "units",
+          "note",
+          "odds",
+          "odds_missing",
+          "size",
+          "check",
+          "regime",
+          "session",
+          "setup",
+          "history",
+          "broke"
+        ],
+        "title": "DecisionRecord",
+        "description": "A decision and every input as they were when it was made: never changed afterwards."
+      },
+      "DecisionRegime": {
+        "properties": {
+          "regime": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regime",
+            "description": "1 trend, 0 random, -1 reversion (G1); null: none yet"
+          },
+          "hv_rank": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hv Rank",
+            "description": "The volatility's percentile (G1)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "regime",
+          "hv_rank"
+        ],
+        "title": "DecisionRegime"
+      },
+      "DecisionSession": {
+        "properties": {
+          "minutes_in": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes In",
+            "description": "Since the session's open; null: outside it"
+          },
+          "minutes_left": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes Left"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "minutes_in",
+          "minutes_left",
+          "note"
+        ],
+        "title": "DecisionSession"
+      },
+      "DecisionSize": {
+        "properties": {
+          "price": {
+            "type": "number",
+            "title": "Price"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units"
+          },
+          "binding": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Binding"
+          },
+          "kelly": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kelly"
+          },
+          "reward_risk": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reward Risk"
+          },
+          "level": {
+            "type": "string",
+            "title": "Level"
+          },
+          "cap": {
+            "type": "number",
+            "title": "Cap"
+          },
+          "fresh_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fresh Price"
+          },
+          "fresh_age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fresh Age S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "price",
+          "units",
+          "binding",
+          "kelly",
+          "reward_risk",
+          "level",
+          "cap",
+          "fresh_price",
+          "fresh_age_s"
+        ],
+        "title": "DecisionSize",
+        "description": "DT4 at the moment of the decision."
       },
       "DecisionsOut": {
         "properties": {
@@ -15485,52 +15899,6 @@
           "complete"
         ],
         "title": "DepthOut"
-      },
-      "DiagramOut": {
-        "properties": {
-          "n": {
-            "type": "integer",
-            "title": "N"
-          },
-          "brier": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Brier",
-            "description": "Null: under the minimum"
-          },
-          "brier_constant": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Brier Constant"
-          },
-          "bins": {
-            "items": {
-              "$ref": "#/components/schemas/BinOut"
-            },
-            "type": "array",
-            "title": "Bins"
-          }
-        },
-        "type": "object",
-        "required": [
-          "n",
-          "brier",
-          "brier_constant",
-          "bins"
-        ],
-        "title": "DiagramOut"
       },
       "Difference": {
         "properties": {
@@ -16676,54 +17044,6 @@
         ],
         "title": "Enough",
         "description": "What a statistic has and needs; ``ok``: it is shown."
-      },
-      "Entry": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "decision": {
-            "$ref": "#/components/schemas/app__api__journal__Frozen"
-          },
-          "outcome": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/OutcomeOut"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Null: still open"
-          },
-          "notes": {
-            "items": {
-              "$ref": "#/components/schemas/NoteOut"
-            },
-            "type": "array",
-            "title": "Notes"
-          },
-          "void": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/NoteOut"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "decision",
-          "outcome",
-          "notes",
-          "void"
-        ],
-        "title": "Entry"
       },
       "EntryOrder": {
         "properties": {
@@ -20457,6 +20777,58 @@
         ],
         "title": "FreshPrice"
       },
+      "Frozen": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "strategy": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RulesStrategy"
+              },
+              {
+                "$ref": "#/components/schemas/PythonStrategy"
+              }
+            ],
+            "title": "Strategy",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "python": "#/components/schemas/PythonStrategy",
+                "rules": "#/components/schemas/RulesStrategy"
+              }
+            }
+          },
+          "data_until": {
+            "type": "string",
+            "format": "date",
+            "title": "Data Until",
+            "description": "The last day of the data it was made on: in-sample"
+          },
+          "source_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Sha256",
+            "description": "A Python strategy's file"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "strategy",
+          "data_until"
+        ],
+        "title": "Frozen",
+        "description": "A strategy as the agent froze it."
+      },
       "GapInfo": {
         "properties": {
           "time": {
@@ -20680,92 +21052,6 @@
         "type": "object",
         "title": "GridSplit",
         "description": "The chart grid's default split, in ‰ of the grid (a line dragged keeps its place)."
-      },
-      "GroupOut": {
-        "properties": {
-          "decisions": {
-            "type": "integer",
-            "title": "Decisions"
-          },
-          "target": {
-            "type": "integer",
-            "title": "Target"
-          },
-          "stop": {
-            "type": "integer",
-            "title": "Stop"
-          },
-          "neither": {
-            "type": "integer",
-            "title": "Neither"
-          },
-          "not_filled": {
-            "type": "integer",
-            "title": "Not Filled"
-          },
-          "open": {
-            "type": "integer",
-            "title": "Open"
-          },
-          "hit": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Hit"
-          },
-          "low": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Low"
-          },
-          "high": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "High"
-          },
-          "mean_r": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Mean R"
-          }
-        },
-        "type": "object",
-        "required": [
-          "decisions",
-          "target",
-          "stop",
-          "neither",
-          "not_filled",
-          "open",
-          "hit",
-          "low",
-          "high",
-          "mean_r"
-        ],
-        "title": "GroupOut"
       },
       "HTTPValidationError": {
         "properties": {
@@ -22865,38 +23151,280 @@
         "title": "JobOut",
         "description": "Where a background run is."
       },
+      "JournalBin": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "forecast": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast",
+            "description": "Null: under the minimum"
+          },
+          "observed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "forecast",
+          "observed",
+          "low",
+          "high"
+        ],
+        "title": "JournalBin"
+      },
+      "JournalDiagram": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "brier": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brier",
+            "description": "Null: under the minimum"
+          },
+          "brier_constant": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brier Constant"
+          },
+          "bins": {
+            "items": {
+              "$ref": "#/components/schemas/JournalBin"
+            },
+            "type": "array",
+            "title": "Bins"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n",
+          "brier",
+          "brier_constant",
+          "bins"
+        ],
+        "title": "JournalDiagram"
+      },
+      "JournalEntry": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/DecisionRecord"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecisionOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: still open"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/DecisionNote"
+            },
+            "type": "array",
+            "title": "Notes"
+          },
+          "void": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecisionNote"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "decision",
+          "outcome",
+          "notes",
+          "void"
+        ],
+        "title": "JournalEntry"
+      },
+      "JournalGroup": {
+        "properties": {
+          "decisions": {
+            "type": "integer",
+            "title": "Decisions"
+          },
+          "target": {
+            "type": "integer",
+            "title": "Target"
+          },
+          "stop": {
+            "type": "integer",
+            "title": "Stop"
+          },
+          "neither": {
+            "type": "integer",
+            "title": "Neither"
+          },
+          "not_filled": {
+            "type": "integer",
+            "title": "Not Filled"
+          },
+          "open": {
+            "type": "integer",
+            "title": "Open"
+          },
+          "hit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hit"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          },
+          "mean_r": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean R"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decisions",
+          "target",
+          "stop",
+          "neither",
+          "not_filled",
+          "open",
+          "hit",
+          "low",
+          "high",
+          "mean_r"
+        ],
+        "title": "JournalGroup"
+      },
       "JournalResponse": {
         "properties": {
           "entries": {
             "items": {
-              "$ref": "#/components/schemas/Entry"
+              "$ref": "#/components/schemas/JournalEntry"
             },
             "type": "array",
             "title": "Entries",
             "description": "Newest first"
           },
           "user": {
-            "$ref": "#/components/schemas/DiagramOut",
+            "$ref": "#/components/schemas/JournalDiagram",
             "description": "The user's confidence on every closed decision"
           },
           "paired_user": {
-            "$ref": "#/components/schemas/DiagramOut",
+            "$ref": "#/components/schemas/JournalDiagram",
             "description": "The user's on the decisions with DT11's"
           },
           "model": {
-            "$ref": "#/components/schemas/DiagramOut",
+            "$ref": "#/components/schemas/JournalDiagram",
             "description": "DT11's on the same decisions"
           },
           "broke": {
-            "$ref": "#/components/schemas/GroupOut",
+            "$ref": "#/components/schemas/JournalGroup",
             "description": "Entered against a BLOCK or over DT4's size"
           },
           "kept": {
-            "$ref": "#/components/schemas/GroupOut",
+            "$ref": "#/components/schemas/JournalGroup",
             "description": "The other entered decisions"
           },
           "skipped": {
-            "$ref": "#/components/schemas/GroupOut"
+            "$ref": "#/components/schemas/JournalGroup"
           }
         },
         "type": "object",
@@ -27765,24 +28293,6 @@
         ],
         "title": "NoteIn"
       },
-      "NoteOut": {
-        "properties": {
-          "time": {
-            "type": "integer",
-            "title": "Time"
-          },
-          "text": {
-            "type": "string",
-            "title": "Text"
-          }
-        },
-        "type": "object",
-        "required": [
-          "time",
-          "text"
-        ],
-        "title": "NoteOut"
-      },
       "Notes": {
         "properties": {
           "seq": {
@@ -29337,97 +29847,6 @@
           "buy_and_hold"
         ],
         "title": "Outcome"
-      },
-      "OutcomeOut": {
-        "properties": {
-          "code": {
-            "type": "string",
-            "enum": [
-              "target",
-              "stop",
-              "neither",
-              "not_filled"
-            ],
-            "title": "Code"
-          },
-          "both": {
-            "type": "boolean",
-            "title": "Both",
-            "description": "The exit bar touched both levels (counted as the stop)"
-          },
-          "fill_time": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Fill Time"
-          },
-          "fill_price": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Fill Price"
-          },
-          "exit_time": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Exit Time"
-          },
-          "exit_price": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Exit Price"
-          },
-          "r": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "R",
-            "description": "Gross R at the fill; null: no fill, or past a level"
-          },
-          "known_at": {
-            "type": "integer",
-            "title": "Known At"
-          }
-        },
-        "type": "object",
-        "required": [
-          "code",
-          "both",
-          "fill_time",
-          "fill_price",
-          "exit_time",
-          "exit_price",
-          "r",
-          "known_at"
-        ],
-        "title": "OutcomeOut"
       },
       "OutputInfo": {
         "properties": {
@@ -32621,29 +33040,6 @@
         ],
         "title": "RealizationOut"
       },
-      "Reason": {
-        "properties": {
-          "code": {
-            "type": "string",
-            "title": "Code"
-          },
-          "block": {
-            "type": "boolean",
-            "title": "Block"
-          },
-          "text": {
-            "type": "string",
-            "title": "Text"
-          }
-        },
-        "type": "object",
-        "required": [
-          "code",
-          "block",
-          "text"
-        ],
-        "title": "Reason"
-      },
       "ReasonOut": {
         "properties": {
           "code": {
@@ -32743,40 +33139,6 @@
           "amount"
         ],
         "title": "RecurringIn"
-      },
-      "Regime": {
-        "properties": {
-          "regime": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Regime",
-            "description": "1 trend, 0 random, -1 reversion (G1); null: none yet"
-          },
-          "hv_rank": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Hv Rank",
-            "description": "The volatility's percentile (G1)"
-          }
-        },
-        "type": "object",
-        "required": [
-          "regime",
-          "hv_rank"
-        ],
-        "title": "Regime"
       },
       "RegimeCell": {
         "properties": {
@@ -37133,6 +37495,59 @@
         ],
         "title": "SeriesQuality"
       },
+      "Session": {
+        "properties": {
+          "request": {
+            "$ref": "#/components/schemas/PracticeRequest"
+          },
+          "saved_at": {
+            "type": "string",
+            "title": "Saved At"
+          },
+          "you": {
+            "$ref": "#/components/schemas/Metrics"
+          },
+          "strategy": {
+            "$ref": "#/components/schemas/Metrics"
+          },
+          "buy_and_hold": {
+            "$ref": "#/components/schemas/Metrics"
+          },
+          "first": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "First"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Last"
+          }
+        },
+        "type": "object",
+        "required": [
+          "request",
+          "saved_at",
+          "you",
+          "strategy",
+          "buy_and_hold",
+          "first",
+          "last"
+        ],
+        "title": "Session"
+      },
       "SessionClock": {
         "properties": {
           "k": {
@@ -37224,7 +37639,7 @@
             "title": "Revision"
           },
           "session": {
-            "$ref": "#/components/schemas/app__api__practice__Session"
+            "$ref": "#/components/schemas/Session"
           }
         },
         "type": "object",
@@ -39224,95 +39639,6 @@
           "explain"
         ],
         "title": "SizeResponse"
-      },
-      "Sized": {
-        "properties": {
-          "price": {
-            "type": "number",
-            "title": "Price"
-          },
-          "units": {
-            "type": "number",
-            "title": "Units"
-          },
-          "binding": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Binding"
-          },
-          "kelly": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Kelly"
-          },
-          "reward_risk": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reward Risk"
-          },
-          "level": {
-            "type": "string",
-            "title": "Level"
-          },
-          "cap": {
-            "type": "number",
-            "title": "Cap"
-          },
-          "fresh_price": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Fresh Price"
-          },
-          "fresh_age_s": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Fresh Age S"
-          }
-        },
-        "type": "object",
-        "required": [
-          "price",
-          "units",
-          "binding",
-          "kelly",
-          "reward_risk",
-          "level",
-          "cap",
-          "fresh_price",
-          "fresh_age_s"
-        ],
-        "title": "Sized",
-        "description": "DT4 at the moment of the decision."
       },
       "SizesOut": {
         "properties": {
@@ -47476,58 +47802,6 @@
         ],
         "title": "YearRow"
       },
-      "app__agent__definition__Frozen": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "strategy": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/RulesStrategy"
-              },
-              {
-                "$ref": "#/components/schemas/PythonStrategy"
-              }
-            ],
-            "title": "Strategy",
-            "discriminator": {
-              "propertyName": "kind",
-              "mapping": {
-                "python": "#/components/schemas/PythonStrategy",
-                "rules": "#/components/schemas/RulesStrategy"
-              }
-            }
-          },
-          "data_until": {
-            "type": "string",
-            "format": "date",
-            "title": "Data Until",
-            "description": "The last day of the data it was made on: in-sample"
-          },
-          "source_sha256": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source Sha256",
-            "description": "A Python strategy's file"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "strategy",
-          "data_until"
-        ],
-        "title": "Frozen",
-        "description": "A strategy as the agent froze it."
-      },
       "app__agent__evaluate__TrackOut": {
         "properties": {
           "out_of_sample": {
@@ -47679,227 +47953,6 @@
         ],
         "title": "TrackOut"
       },
-      "app__api__journal__Frozen": {
-        "properties": {
-          "time": {
-            "type": "integer",
-            "title": "Time",
-            "description": "When it was recorded (UTC s, the server's clock)"
-          },
-          "symbol": {
-            "type": "string",
-            "title": "Symbol"
-          },
-          "interval": {
-            "$ref": "#/components/schemas/Interval"
-          },
-          "adjusted": {
-            "type": "boolean",
-            "title": "Adjusted"
-          },
-          "side": {
-            "type": "string",
-            "enum": [
-              "long",
-              "short"
-            ],
-            "title": "Side"
-          },
-          "entry": {
-            "type": "number",
-            "title": "Entry"
-          },
-          "stop": {
-            "type": "number",
-            "title": "Stop"
-          },
-          "target": {
-            "type": "number",
-            "title": "Target"
-          },
-          "h": {
-            "type": "integer",
-            "title": "H"
-          },
-          "flat_by": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Flat By"
-          },
-          "immediate": {
-            "type": "boolean",
-            "title": "Immediate"
-          },
-          "reference": {
-            "type": "number",
-            "title": "Reference",
-            "description": "The price then: a resting order's limit or stop"
-          },
-          "entered": {
-            "type": "boolean",
-            "title": "Entered"
-          },
-          "confidence": {
-            "type": "integer",
-            "title": "Confidence"
-          },
-          "units": {
-            "type": "number",
-            "title": "Units"
-          },
-          "note": {
-            "type": "string",
-            "title": "Note"
-          },
-          "odds": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/OddsIn"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "odds_missing": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Odds Missing"
-          },
-          "size": {
-            "$ref": "#/components/schemas/Sized"
-          },
-          "check": {
-            "$ref": "#/components/schemas/Checked"
-          },
-          "regime": {
-            "$ref": "#/components/schemas/Regime"
-          },
-          "session": {
-            "$ref": "#/components/schemas/app__api__journal__Session"
-          },
-          "setup": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/SetupSpec"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "history": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/EdgeIn"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "DT1's numbers the size used; null: no Run"
-          },
-          "broke": {
-            "items": {
-              "type": "string",
-              "enum": [
-                "block",
-                "size"
-              ]
-            },
-            "type": "array",
-            "title": "Broke",
-            "description": "Entered against a BLOCK, or larger than DT4's size"
-          }
-        },
-        "type": "object",
-        "required": [
-          "time",
-          "symbol",
-          "interval",
-          "adjusted",
-          "side",
-          "entry",
-          "stop",
-          "target",
-          "h",
-          "flat_by",
-          "immediate",
-          "reference",
-          "entered",
-          "confidence",
-          "units",
-          "note",
-          "odds",
-          "odds_missing",
-          "size",
-          "check",
-          "regime",
-          "session",
-          "setup",
-          "history",
-          "broke"
-        ],
-        "title": "Frozen",
-        "description": "A decision and every input as they were when it was made: never changed afterwards."
-      },
-      "app__api__journal__Session": {
-        "properties": {
-          "minutes_in": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Minutes In",
-            "description": "Since the session's open; null: outside it"
-          },
-          "minutes_left": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Minutes Left"
-          },
-          "note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Note"
-          }
-        },
-        "type": "object",
-        "required": [
-          "minutes_in",
-          "minutes_left",
-          "note"
-        ],
-        "title": "Session"
-      },
       "app__api__leaderboard__AxisOut": {
         "properties": {
           "what": {
@@ -47955,59 +48008,6 @@
           "symbols"
         ],
         "title": "WindowOut"
-      },
-      "app__api__practice__Session": {
-        "properties": {
-          "request": {
-            "$ref": "#/components/schemas/PracticeRequest"
-          },
-          "saved_at": {
-            "type": "string",
-            "title": "Saved At"
-          },
-          "you": {
-            "$ref": "#/components/schemas/Metrics"
-          },
-          "strategy": {
-            "$ref": "#/components/schemas/Metrics"
-          },
-          "buy_and_hold": {
-            "$ref": "#/components/schemas/Metrics"
-          },
-          "first": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "integer"
-              }
-            ],
-            "title": "First"
-          },
-          "last": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "integer"
-              }
-            ],
-            "title": "Last"
-          }
-        },
-        "type": "object",
-        "required": [
-          "request",
-          "saved_at",
-          "you",
-          "strategy",
-          "buy_and_hold",
-          "first",
-          "last"
-        ],
-        "title": "Session"
       },
       "app__api__scenario__AccountOut": {
         "properties": {
