@@ -95,7 +95,7 @@ highest model and effort among its rounds.
 | DT9 | Optional: earnings from SEC filings (a new source) | Future, waits for question 9 | Opus 5.5, high | S5 with DT8, or alone |
 | DT10 | Optional: Congress's disclosed trades (a new source) | Future, waits for question 9 | Sonnet 5.5, high | Alone (a new source and a PDF dependency) |
 | DT11 | One calibrated probability and conformal ranges | Done (ADR 0130) | Opus 5.5, high | S6, alone (walk-forward with purging, the heaviest statistics) |
-| DT12 | The "why" card and what would change the decision | Future | Opus 5.5, high | S7, with DT13 |
+| DT12 | The "why" card and what would change the decision | Done (2026-12-07, ADR 0132) | Opus 5.5, high | S7 (DT13 out, answer 11) |
 | DT13 | The decision journal and the calibration of the user's own confidence | Future | Sonnet 5.5, high | S7, with DT12 |
 | DT14 | The day-trade desk: one screen through the steps | Future | Opus 5.5, high | S8, alone (it needs DT1 to DT13) |
 | DT15 | Claude skills over ChartLab, like the pack's | Future | Sonnet 5.5, high | DT15a (skills over today's API) any time, even before DT1; DT15b (skills over DT's tools) with DT16 |

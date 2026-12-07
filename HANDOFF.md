@@ -30,7 +30,7 @@
 - **Branch:** עובדים ישירות על `main` (הוראה קבועה של המשתמש מ-2026-11-22). האייקון מעביר checkout ישן ל-`main` לבד.
 
 ## Phase DT (רעיונות מחבילת Day Trader)
-‏התוכנית (2026-12-05): `docs/DT_PLAN.md`. ‏DT1 הושלם (2026-12-06, ‏ADR 0122), וממתין לדמו. ‏DT2 ו-DT3 הושלמו (2026-12-06, ‏ADR 0124), וממתינים לדמו. ‏DT4 ו-DT5 הושלמו (2026-12-06, ‏ADR 0126), וממתינים לדמו. ‏DT6 ו-DT7 הושלמו (2026-12-06, ‏ADR 0127), וממתינים לדמו. ‏DT8 הושלם (2026-12-06, ‏ADR 0128), וממתין לדמו. ‏DT11 הושלם (2026-12-07, ‏ADR 0130), וממתין לדמו. המשתמש ביקש לחקור את `github.com/jakeschincariol/day-trader-skill` (‏MIT) כהשראה לחיזוי כניסות ויציאות ולגודל פוזיציה, ולחלק לסבבים את כל מה שאפשר לבנות ב-ChartLab. נוספו סבב סקילים (‏DT15) ועשרה רעיונות מעבר לחבילה: חיזוי, הסבר, ביטחון וגודל (‏DT11 עד DT13, ותוספות ל-DT1, ‏DT3, ‏DT4 ו-DT5). הסבבים רצים במקביל ל-Phase DEF, אחרי DEF0. נייר בלבד: ה-`trader-broker` של החבילה מחוץ לתחום. ‏8 תשובות נרשמו בתוכנית, ושאלות DT1 נענו לפניו (‏`docs/DT_PLAN.md`, ‏"Answers (before DT1)"); שאר השאלות נשאלות לפני הסבבים שלהן.
+‏התוכנית (2026-12-05): `docs/DT_PLAN.md`. ‏DT1 הושלם (2026-12-06, ‏ADR 0122), וממתין לדמו. ‏DT2 ו-DT3 הושלמו (2026-12-06, ‏ADR 0124), וממתינים לדמו. ‏DT4 ו-DT5 הושלמו (2026-12-06, ‏ADR 0126), וממתינים לדמו. ‏DT6 ו-DT7 הושלמו (2026-12-06, ‏ADR 0127), וממתינים לדמו. ‏DT8 הושלם (2026-12-06, ‏ADR 0128), וממתין לדמו. ‏DT11 הושלם (2026-12-07, ‏ADR 0130), וממתין לדמו. ‏DT12 הושלם (2026-12-07, ‏ADR 0132), וממתין לדמו. המשתמש ביקש לחקור את `github.com/jakeschincariol/day-trader-skill` (‏MIT) כהשראה לחיזוי כניסות ויציאות ולגודל פוזיציה, ולחלק לסבבים את כל מה שאפשר לבנות ב-ChartLab. נוספו סבב סקילים (‏DT15) ועשרה רעיונות מעבר לחבילה: חיזוי, הסבר, ביטחון וגודל (‏DT11 עד DT13, ותוספות ל-DT1, ‏DT3, ‏DT4 ו-DT5). הסבבים רצים במקביל ל-Phase DEF, אחרי DEF0. נייר בלבד: ה-`trader-broker` של החבילה מחוץ לתחום. ‏8 תשובות נרשמו בתוכנית, ושאלות DT1 נענו לפניו (‏`docs/DT_PLAN.md`, ‏"Answers (before DT1)"); שאר השאלות נשאלות לפני הסבבים שלהן.
 
 | סבב | מה | מצב | מודל מומלץ | סשן משותף |
 |---|---|---|---|---|
@@ -45,7 +45,7 @@
 | ‏DT9 | אופציונלי: דוחות מ-SEC | לעתיד, תלוי בשאלה 9 | ‏Opus 5.5, ‏high | ‏S5 עם DT8, או לבד |
 | ‏DT10 | אופציונלי: עסקאות הקונגרס | לעתיד, תלוי בשאלה 9 | ‏Sonnet 5.5, ‏high | לבד |
 | ‏DT11 | הסתברות אחת מכוילת וטווחי conformal | הושלם (2026-12-07), ממתין לדמו | ‏Opus 5.5, ‏high | ‏S6, לבד |
-| ‏DT12 | כרטיס "למה" ומה היה משנה את ההחלטה | לעתיד | ‏Opus 5.5, ‏high | ‏S7, עם DT13 |
+| ‏DT12 | כרטיס "למה" ומה היה משנה את ההחלטה | הושלם (2026-12-07), ממתין לדמו | ‏Opus 5.5, ‏high | ‏S7 (‏DT13 מחוץ לסבב) |
 | ‏DT13 | יומן החלטות וכיול הביטחון של המשתמש | לעתיד | ‏Sonnet 5.5, ‏high | ‏S7, עם DT12 |
 | ‏DT14 | מסך שעובר על כל השלבים | לעתיד | ‏Opus 5.5, ‏high | ‏S8, לבד |
 | ‏DT15 | סקילים של Claude מעל ה-API של ChartLab | לעתיד | ‏Sonnet 5.5, ‏high | ‏DT15a בכל זמן; ‏DT15b עם DT16 |
@@ -779,6 +779,25 @@
    ```
    צפוי: הכול passed.
 
+**מסלול DT, המשך: ‏DT12 (כרטיס "למה" ומה היה משנה את ההחלטה, ‏ADR 0132)**
+417. ‏[DT12] על AAPL ‏1D לצייר Trade plan, ובטאב **Odds** ללחוץ Run. מתחת לכרטיס של DT11 (עם האזהרה "Does not beat the constant" אם היא שם, תשובה 9) יש אזור **Why this probability**: טבלה עם Intercept, שורה לכל עמודה של כל מקור Kept (‏Now, ‏Standardised x, ‏Weight β, ‏β · x), שורת "unknown now" לכל דגל, ו-**Log-odds, the sum**. מקור עם משקל 0 או Left out אין לו שורה.
+418. ‏[DT12] השורה שמתחת לטבלה: "sigmoid(L) = … before the calibration; Isotonic: linear between (…) and (…)" (או "flat at … beyond its knots", או Platt עם a ו-b) "gives p, against the break-even …: it reaches it / it falls short". ה-p וה-break-even זהים למספרים בכרטיס של DT11.
+419. ‏[DT12] אזור **What would change the decision**: "The log-odds at which p meets the break-even: …" (נקודה, טווח עם "a flat step of the map at the threshold", או "every / no log-odds reaches it"). טבלת **Input, the rest held**: לכל עמודה הערך שבו p פוגש את ה-break-even ("at X", ‏"from X to Y", ‏"up to X", ‏"from X up"), דגל מראה "toggled, p would be …", ועמודה שלא יכולה להגיע אומרת למה.
+420. ‏[DT12] טבלת החיפוש של הנר האחרון: **Close, now …** בטווח של ±4σ√h עד tick, ו-**Wicks times k, now 1.00** מ-0 עד 4 בדיוק 0.01. בכל שורה Lower ו-Higher: "between X and Y" או "None in the range". ההערה: "Each is searched alone", ושזה what-if של המודל, לא סיבה ולא המלצה. אם אף מקור Kept לא קורא את המחיר: "no input the model keeps reads the price: neither changes p".
+421. ‏[DT12] טאב **Size & check**: אזור **How each limit is computed**: לכל גבול ממה הוא עשוי, כמה הוא מרשה ב-$, במה מחלקים ("the risk a unit" או "the price"), ויחידות לפני ואחרי עיגול; הגבול הקובע מסומן "(binding)" ומספר היחידות שלו זהה לכרטיס של DT4.
+422. ‏[DT12] ההערה שמתחת: "Sized as this screen would after the stop moves (no History Run, so no Kelly and a thin ladder), a limit on … binds now; with the stop at X … the other kind would." (או "none, …" עם הסיבה), ו-"Reward to risk falls to your minimum with the stop at X: farther, the check blocks." לגרור את ה-stop מעבר ל-X: ה-check חוסם על Reward to risk.
+423. ‏[DT12] אזור **Every rule of the check**: כל הכללים, גם אלה שעוברים, עם State, ‏Value, ‏Threshold (עם האופרטור) ו-Room. ה-Pass וה-Block זהים לפסק הדין של DT5 (למשל "Stop on the losing side" ‏Pass). כלל שעבר עם Room שלילי מופיע רק עם הערה שמסבירה למה.
+424. ‏[DT12] ‏**Settings → Day trading → What would change it**: ארבעה שדות: ‏"Close searched, sigmas times the square root of the horizon" (4), ‏"Range searched, up to this multiple of the wicks" (4), ‏"Range's tolerance" (0.01) ו-"Grid points each side before the bisection" (40). לשים את הראשון = 1 ו-Run ב-Odds: טווח החיפוש של ה-Close צר יותר. ‏Reset section מחזיר הכול. אף מספר של DT11 או DT4 לא זז בגלל השדות האלה.
+425. ‏[DT12] דף ה-Learn **Why: the terms and what would change the decision** (הקישור "how it is computed"): הסכום של ה-log-odds, ההיפוך של ה-isotonic וה-Platt, הפתרון של קלט אחד (ליניארי, וריבועי בשעון הסשן), החיפוש על הנר האחרון, ה-stop שמחליף את סוג הגבול, ומה זה לא אומר.
+426. ‏[DT12] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/analysis/test_why.py tests/golden/test_golden_why.py tests/api/test_why.py tests/api/test_odds.py tests/api/test_trade_size.py tests/unit/test_alpaca_safety.py; cd ..
+   cd frontend; npx vitest run src/store src/components/whyView.test.ts src/components/OddsWhy.test.tsx src/components/SizeWhy.test.tsx src/components/OddsPanel.test.tsx src/components/SizeCheckPanel.test.tsx
+   npm run e2e -- --trace off e2e/drawings.spec.ts e2e/guide-coverage.spec.ts e2e/digits.spec.ts e2e/a11y.spec.ts
+   ```
+   צפוי: הכול passed.
+
 ## כללים קבועים
 הכללים עצמם (שפה, ‏Git ומיזוג `origin/main` לפני push, ה-pipeline אחרי מימוש, סוף סבב ובדיקת ה-CI, ‏Smart App Control, נתונים, ‏Alpaca) נמצאים ב-`CLAUDE.md`, ולא חוזרים כאן (‏V8-8). כאן רק מה שאין שם:
 - **‏Review 3:** לכל ממצא חשוב יש בדיקה שנכשלת לפני התיקון. הממצאים נרשמים ב-`docs/REVIEW3.md`.
@@ -813,6 +832,16 @@
 - **גיבויים (‏M0):** בבדיקות ה-thread כבוי (`backup_thread=False` ב-conftest, ‏`BACKUP_THREAD=0` ב-E2E), ולכן אין אזהרה לפני הגיבוי הראשון.
 
 ## יומן sessions
+### 2026-12-07 — ‏Phase DT: ‏DT12, כרטיס "למה" ומה היה משנה את ההחלטה (‏ADR 0132)
+- **לפני הסבב:** נקראו CLAUDE.md, ‏HANDOFF, ‏DT12 ב-`docs/DT_PLAN.md`, חלק 18 ב-`docs/DEF_PLAN.md` ו-ADR 0126 ו-0130. ‏12 התשובות נרשמו ב-`docs/DT_PLAN.md` ("Answers (before DT12)", ‏`c938e8c`): break-even לפני עלויות והחלטה p ≥ θ, חלקים בתוך הטאבים Odds ו-Size & check (בלי טאב ובלי endpoint חדשים), close היפותטי עם open קבוע ו-high/low שנמתחים, ה-wicks כפול k, ההגדרות בחלק 18, ה-setup מחושב מחדש על הנר ההיפותטי (גם אסטרטגיה), ה-stop flip "כמו המסך: בלי edge" (תשובה 7, לא ההמלצה), כל הכללים וה-stop של reward:risk המינימלי, הכרטיס עם האזהרה של DT11, כל חיפוש לבד, ‏DT13 והטיקטים של ה-agents מחוץ לסבב.
+- **ה-backend (`ca89dfc`):** ‏`app/analysis/why.py` (טהור: האיברים וה-log-odds ב-`math.fsum`, ההיפוך של ה-isotonic וה-Platt עם always/never/point/range, שורשים ריבועיים יציבים, ‏`scan` (grid ואז bisection), ה-stop flip, ה-stop ל-reward:risk, הכללים מתוך הסיבות של פסק הדין). ‏`app/api/odds_why.py`: ‏`explain` בתוך `/api/odds` (‏`what_if`, ‏`explain`), פתרון של קלט אחד, וחישוב מחדש של הנר האחרון (`origin_row`) רק על זנב ורק למקורות Kept שקוראים את המחיר. ‏`app/api/size_why.py`: ‏`explain` בתוך `/trade-plan/size`. ההגדרות: `day_trading.why` (‏`WhySettings`). אף מספר של F1, ‏G1, ‏AG6, ‏AG7, ‏DT1, ‏DT2, ‏DT4, ‏DT5 או DT11 לא זז (בדיקה שמשווה את התשובה עם ובלי הכרטיס).
+- **ה-frontend (`c41436b`, ‏`de1af9a`):** ‏`OddsWhy`, ‏`SizeWhy`, ‏`whyView` ו-`WhySettingsFields` (‏Settings › Day trading › What would change it); כל מספר דרך `format`. דף Learn ‏`odds-why`, ‏ADR 0132, המדריך (ארבעה פקדים ב-`controls.json`, ‏`odds.png` צולם מחדש; ‏`size-check.png` לא, כי החלקים החדשים מתחת לקו המסך וההבדל היחיד היה השעון).
+- **בדיקות (`0b1b936`):** ‏golden scalar-loop ‏(86 מקרים, ‏`rtol=1e-9, atol=1e-12`); ‏hypothesis: ההיפוך של ה-isotonic, השורשים הריבועיים, ה-scan מוצא את ה-flip הקרוב, הכללים מסכימים עם פסק הדין; ‏API: הכרטיס מסתכם ל-log-odds, אין כרטיס כשיש מעט אירועים, הכרטיס לא משנה שום מספר אחר, החיפוש הופך על הנר המוזז. ‏vitest ו-E2E ב-`drawings.spec.ts`.
+- **ניקוי:**
+  - ‏ponytail ‏full (`a1528bd`): קריאת sizing אחת לשני הגדלים (`partial`), מודלי הפלט מה-dataclasses (`from_attributes`), נמחקה `linear_roots`.
+  - ‏code-review ‏high על `2d45144..HEAD`: תשעה ממצאים. שבעה תוקנו בקוד (`15a5fd5`): (1) קצה פתוח של טווח (inf) יצא null בלי שהמסך ידע, ועכשיו `Band` עם null מפורש ו-`bandText`; (2) ההערה על ה-stop flip סתרה את הטבלה, ועכשיו אומרת שהיא על הגודל בלי History Run; (3) חישוב מחדש של כל המקורות, ועכשיו רק אלה שנשמרו; (4) stop בצד הלא נכון הראה מספרים, ועכשיו סיבה; (5) כלל ה-size הראה Pass על 0 יחידות, ועכשיו Block עם הערה; (6) סדר העמודות שוכפל, ועכשיו בדיקה שמצמידה אותו ל-`odds.SOURCES`; (7) ‏`adj_close` לא זז בריצת האסטרטגיה על הנר ההיפותטי. שניים בלי קוד: (8) ‏ADR 0132 נכתב; (9) ‏`size-check.png` (ראו למעלה).
+  - ‏simplify לא רץ: אחרי ponytail לא נשארה כפילות שכדאי להסיר.
+- **פער מתועד:** ה-stop flip מחושב בלי edge (תשובה 7), ולכן בלי Kelly ועם סולם thin; הכרטיס של Size אומר את זה. כל חיפוש לבד (תשובה 10): לא חיפוש משותף של close ו-range.
 ### 2026-12-07 — ‏Phase DEF: ‏DEF6, חישובים וברירות מחדל ל-backtest (‏ADR 0131)
 - **לפני הסבב:** נקראו CLAUDE.md, ‏HANDOFF ו-`docs/DEF_PLAN.md` (סעיפים 9 ו-10). מיפוי של כל ערך קשיח (‏365.25, ‏rf=0, ‏σ מדגמי, רמות ה-VaR בשלושה מקומות, ‏1,000 הגרלות מ-seed 0, ‏holdout של 70% ו-0.3, ‏30 עסקאות, ‏100,000 ב-12 מקומות, ‏spread ‏`off` מול `quoted`, הפרופיל `position` בשלושה מקומות). ‏16 התשובות נרשמו ב-DEF_PLAN (‏`eea167b3`). מספר ה-ADR נבדק: 0131.
 - **Backend (`0b493bd9`):** ‏`app/models/calc.py`, קבוע אחד לכל ערך ו-`Calc` (‏annualisation, ‏risk_free_pct, ‏sigma). ‏`metric_bars` (‏measured, ‏365, ‏252 כפול הנרות ביום; קריפטו 365) רק ל-volatility, ‏Sharpe ו-Sortino; ה-engine וה-CAGR לא זזים. כל ריצה מקבלת `calc` ומחזירה אותו (backtest, ‏sweep, ‏walk, ‏luck, ‏research, ‏ideas, ‏watchlist). ה-trials וה-DSR נרשמים תמיד עם ה-Sharpe הרגיל (`plain_metrics`). ‏Luck מקבל draws ו-seed; ‏Risk מקבל עד שלוש רמות (422 על רמה לא חוקית); ‏Ideas וה-leaderboard מקבלים holdout_pct ו-min_trades. המסמך קיבל `calculations`, ‏`backtests` ו-`my_defaults.trade_plan`, ו-`SCHEMA_VERSION` נשאר 3 (בדיקה שקוראת מסמך מלפני DEF6). ה-hash של הגדרת סוכן משמיט `calc` בברירת המחדל. בדיקה (`4e83eea9`) משווה את המספרים לפני ואחרי עד הביט האחרון.

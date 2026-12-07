@@ -437,6 +437,8 @@ Each entry is:
     - **Probabilities** [DT11]: the conformal coverages (80 % and 90 %), the calibration method (isotonic, or Platt
       with few points). Built (ADR 0130): `day_trading.probabilities`, with the Platt threshold (500 points) and the
       least events (50) and residuals (100) under which no number is shown.
+    - **What would change it** [DT12]: built (ADR 0132): `day_trading.why`, the close searched ±4 σ√h (to a tick),
+      the wicks times k up to 4 (to 0.01) and 40 grid points a side before the bisection.
     - **The journal** [DT13]: whose decisions are kept (asked, question 20).
     - **The desk's end** [DT14]: to ChartLab's own paper account with a confirm, or no hand-off (asked, question 12).
       Never a broker (CLAUDE.md §10).

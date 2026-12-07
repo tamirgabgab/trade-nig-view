@@ -153,6 +153,12 @@ user's machine.
   against the base rate (a source that adds nothing gets weight zero, and a model that does not beat the base rate
   says so); conformal ranges for the move over the holding time, split and normalised by volatility, with their
   measured coverage beside the stated one.
+- **Why, and what would change it** (ADR 0132; read only): the Odds tab's card takes the probability apart (each
+  source's term, the sum, the calibration step, the break-even) and says where each input, the last close and the
+  last bar's range would flip the decision (exact through the map for one input, a stated search on a recomputed
+  last bar for the close and the range, "none in the range" with no number); the Size & check tab's card shows each
+  limit's arithmetic, the stop at which another limit binds, the stop for the minimum reward to risk and every rule
+  of the check with its value against its threshold. A what-if of the model, not a recommendation.
 - VaR and ES by four methods with their backtests (Kupiec, Christoffersen, Acerbi-Szekely); market-regime tests
   (variance ratio, Hurst by DFA, multifractal spectrum).
 - Each of these tabs opens on a verdict card: the answer in words, one key number with its interval or test, and
