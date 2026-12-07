@@ -598,6 +598,14 @@ class Filters(Background):
         h = rule_hash(self._minimums())
         return name if h == RULE_HASH else f"{name}@{h}"
 
+    def stored(self, name: str) -> Document | None:
+        """As the base's, and of the current rule: a filter computed while the minimums changed
+        is computed again (``key`` and ``compute`` each read Settings)."""
+        document = super().stored(name)
+        if document is None or document["filter"].get("rule") != rule_hash(self._minimums()):
+            return None
+        return document
+
     def compute(self, name: str) -> Document:
         walk = walk_model(name, self._strategies, self._leaderboard, self._service, self._profiles)
         f, rows = filter_of(name, walk, self._profiles.daily, self._trials, self._minimums())
