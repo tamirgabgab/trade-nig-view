@@ -156,3 +156,12 @@ it('marks a result stale once the settings change', async () => {
   });
   expect(screen.getByRole('status')).toHaveTextContent(/changed since this Run/);
 });
+
+it('sends no setup while the History form has a strategy setup with none picked', async () => {
+  useSetupRun.setState({ setup: { kind: 'strategy', minutes: 30, level: null, strategy: null } });
+  renderWithQuery(<OddsPanel />);
+  expect(screen.getByText(/none \(no strategy picked\)/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+  await screen.findByRole('region', { name: 'Headline' });
+  expect(posted[0]).toMatchObject({ setup: null });
+});

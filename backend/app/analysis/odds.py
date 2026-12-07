@@ -34,6 +34,7 @@ import numpy as np
 from app.analysis import calibration as cb
 from app.analysis import meta_models as mm
 from app.analysis.walk import trainable
+from app.display import fmt
 from app.models.bars import FloatArray, IntArray
 
 #: Training and calibration rows per refit at most (the most recent): every row of a daily history,
@@ -65,7 +66,7 @@ class Refit:
 
 
 def not_enough(events: int, min_events: int) -> str:
-    return f"Not enough yet ({events} of {min_events} events)"
+    return f"Not enough yet ({fmt(events, 'count')} of {fmt(min_events, 'count')} events)"
 
 
 def refit(

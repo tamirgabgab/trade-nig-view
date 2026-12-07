@@ -4,11 +4,16 @@ too short for a month's volatility; the session clock's input is tested in ``tes
 
 from __future__ import annotations
 
+from datetime import date
+from types import SimpleNamespace
 from typing import Any
 
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api import odds as api
+from app.models.bars import Interval
 from tests.api.test_setup_history import bars
 
 
@@ -81,3 +86,42 @@ def test_the_platt_setting_and_an_invalid_plan(e2e_client: TestClient) -> None:
     run(e2e_client, 422, settings={"coverage_low": 0.9, "coverage_high": 0.8})
     _, close = bars("daily", -1)
     run(e2e_client, 422, target=close * 0.9)  # the entry outside target and stop
+
+
+def test_a_horizon_longer_than_the_history_gives_no_range(e2e_client: TestClient) -> None:
+    """Some 30 bars before the origin and h = 40: no move is known, so no range (and no 500)."""
+    time, close = bars("daily", 30)
+    body = run(e2e_client, time=time, entry=close, target=close * 1.05, stop=close * 0.975, h=40)
+    assert all(r["low"] is None for r in body["ranges"])
+
+
+def test_the_meta_label_lands_on_the_bar_holding_its_day(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Daily: on its decision day only; weekly: on the week starting on or before it."""
+    trades = [SimpleNamespace(symbol="X", side=1, p=0.7, day=date(1970, 1, 14))]  # day 13
+
+    def model_validate(_: object) -> SimpleNamespace:
+        return SimpleNamespace(trades=trades)
+
+    def stored(_: str) -> dict[str, object]:
+        return {"filter": {}}
+
+    monkeypatch.setattr(api.MetaFilter, "model_validate", model_validate)
+    filters = SimpleNamespace(stored=stored)
+
+    class Past:
+        def __init__(self, days: list[int]) -> None:
+            self.time = np.array(days) * 86_400
+            self.session = None
+
+        def __len__(self) -> int:
+            return len(self.time)
+
+    def label(days: list[int], interval: Interval) -> list[float]:
+        d = SimpleNamespace(past=Past(days), side="long", info=SimpleNamespace(symbol="X"))
+        out, why = api._meta_label(d, interval, "m", filters)  # type: ignore[arg-type]
+        assert why is None
+        return np.nan_to_num(out, nan=-1).tolist()
+
+    assert label([11, 12, 13, 14], Interval.D1) == [-1, -1, 0.7, -1]
+    assert label([11, 12, 14], Interval.D1) == [-1, -1, -1]  # no bar that day: none
+    assert label([4, 11, 18], Interval.W1) == [-1, 0.7, -1]

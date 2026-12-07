@@ -32,6 +32,7 @@ from app.backtest.python_loader import PythonStrategies
 from app.backtest.signals import bar_days
 from app.data.bar_service import BarService
 from app.data.trading_calendar import hours_of
+from app.display import fmt
 from app.indicators.catalog import CATALOG
 from app.indicators.forecast_signal import refit_spans
 from app.models.bars import FloatArray, Interval
@@ -139,8 +140,9 @@ def _num(x: float) -> float | None:
 def _meta_label(
     d: Drawn, interval: Interval, name: str | None, filters: Filters | None
 ) -> tuple[FloatArray, str | None]:
-    """The model's walked P(earn) on this symbol and side: on a daily bar of its decision day,
-    on intraday bars the session after it (known by then); NaN elsewhere."""
+    """The model's walked P(earn) on this symbol and side: on a daily bar of its decision day, on
+    a weekly or monthly bar the one holding that day (known by its close), on intraday bars the
+    session after it (known by then); NaN elsewhere."""
     out = np.full(len(d.past), np.nan)
     if name is None:
         return out, "no saved model chosen"
@@ -165,8 +167,12 @@ def _meta_label(
             if nxt == len(unique):
                 continue
             out[days == int(unique[nxt])] = p
-        else:
+        elif interval is Interval.D1:
             out[days == day] = p
+        else:  # the week or month bar starting on or before the day
+            at = int(np.searchsorted(days, day, side="right")) - 1
+            if at >= 0:
+                out[at] = p
     return out, None
 
 
@@ -196,7 +202,7 @@ def features(
         raw[:, 0] = cb.logit(f1["p_up"] / 100)
         expected = f1["expected"] / 100
     else:
-        why[0] = f"the forecast's horizon is {FORECAST_MAX_H} bars at most"
+        why[0] = f"the forecast's horizon is {fmt(FORECAST_MAX_H, 'count')} bars at most"
     raw[:, 1], missing = _meta_label(d, body.interval, body.meta_model, filters)
     if missing is not None:
         why[1] = missing
@@ -225,7 +231,8 @@ def _ranges(
 ) -> list[OddsRange]:
     n, close = len(d.past), d.past.close
     y = np.full(n, np.nan)
-    y[: n - h] = np.log(close[h:] / close[: n - h])
+    if h < n:  # else no move is known yet
+        y[: n - h] = np.log(close[h:] / close[: n - h])
     known = known_at(np.arange(n) + h, h, np.arange(n))
     scale = np.where(d.sigma > 0, d.sigma, np.nan) * math.sqrt(h)
     have_f1 = bool(np.isfinite(expected).any())
@@ -244,6 +251,12 @@ def _ranges(
                 lo, hi, used = cf.now(
                     y, centre, s, known, n - 1, coverage, cfg.min_residuals, odds.CAP
                 )
+                # The coverage's rank needs n >= c / (1 - c) scores, beside the setting's least.
+                need = max(cfg.min_residuals, math.ceil(coverage / (1 - coverage) - 1e-9))
+                why = f"Not enough yet ({fmt(used, 'count')} of {fmt(need, 'count')} residuals)"
+                if name == "forecast" and not math.isfinite(expected[-1]):
+                    lo = hi = math.nan
+                    why = "the forecast has no value at the origin"
                 enough = math.isfinite(lo)
                 out.append(
                     OddsRange(
@@ -257,9 +270,7 @@ def _ranges(
                         low=float(close[-1] * math.exp(lo)) if enough else None,
                         high=float(close[-1] * math.exp(hi)) if enough else None,
                         residuals=used,
-                        why=None
-                        if enough
-                        else f"Not enough yet ({used} of {cfg.min_residuals} residuals)",
+                        why=None if enough else why,
                     )
                 )
     return out
