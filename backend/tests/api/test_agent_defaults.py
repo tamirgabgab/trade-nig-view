@@ -6,6 +6,7 @@ did, floats within the golden tolerance (numpy's SIMD differs in the last bits b
 hashes and the meta-label's rule exactly.
 """
 
+# pyright: reportPrivateUsage=false
 from __future__ import annotations
 
 import json
@@ -18,9 +19,9 @@ from fastapi.testclient import TestClient
 
 from app.agent.definition import AgentDefinition, digest
 from app.agent.meta_filter import RULE, RULE_HASH
-from tests.api.test_accounts import MODEL, Clock, clock, model  # noqa: F401 - fixtures
-from tests.api.test_recommendations import ALWAYS, LIMIT, _board, _drawn, _model
+from tests.api.test_accounts import MODEL, clock, model  # noqa: F401  # pyright: ignore[reportUnusedImport] - fixtures
 from tests.api.test_leaderboard import synthetic
+from tests.api.test_recommendations import ALWAYS, LIMIT, _board, _drawn, _model
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 #: Set by the wall clock (an id holds a uuid), not by the defaults.
@@ -28,7 +29,7 @@ WALL = {"cursor", "created_at", "updated_at", "made_at", "id"}
 
 
 def _close(got: Any, want: Any, at: str = "") -> None:
-    """Floats within the golden tolerance, everything else exact; the wall clock's fields skipped."""
+    """Floats within the golden tolerance, the rest exact; the wall clock's fields skipped."""
     if isinstance(want, dict):
         assert set(got) == set(want), at  # pyright: ignore[reportUnknownArgumentType]
         for k, w in want.items():  # pyright: ignore[reportUnknownVariableType]
@@ -67,9 +68,8 @@ def test_a_board_with_an_order_reads_as_before(client: TestClient) -> None:
     _close(board, _before("board_order", board))
 
 
-def test_a_new_account_and_portfolio_read_as_before(
-    api: TestClient, clock: Clock, model: str
-) -> None:
+@pytest.mark.usefixtures("clock", "model")
+def test_a_new_account_and_portfolio_read_as_before(api: TestClient) -> None:
     account = api.post("/api/accounts", json={"profile": "position", "model": MODEL})
     assert account.status_code == 200, account.text
     got = account.json()
