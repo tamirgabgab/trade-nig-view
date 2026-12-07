@@ -298,3 +298,14 @@ def test_no_input_reads_the_price_so_nothing_is_searched(
         assert s.below is None  # "none": no number made up
         assert s.above is None
         assert s.notes == ["no input the model keeps reads the price: neither changes p"]
+
+
+def test_the_map_step_is_the_segment_or_the_end_knot() -> None:
+    cal = cb.Calibrator(
+        "isotonic", cb.Isotonic(np.array([0.2, 0.4, 0.8]), np.array([0.1, 0.3, 0.7]))
+    )
+    inside = ow.map_step(cal, 0.5)
+    assert (inside.s0, inside.s1, inside.g0, inside.g1) == (0.4, 0.8, 0.3, 0.7)
+    for p_raw, knot in ((0.1, 0.2), (0.9, 0.8)):
+        end = ow.map_step(cal, p_raw)  # flat beyond the ends
+        assert end.s0 == end.s1 == knot

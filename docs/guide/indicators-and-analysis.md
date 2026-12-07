@@ -487,6 +487,13 @@ entry. Paper only: ChartLab sends no order anywhere.
     tab's last Run of this drawing (**Not computed** without one) and the share of firings that hit neither side,
     warned above your line in Settings › Day trading; a resting order (not **Enter now**) whose price the market
     has already passed gets a line: it would fill at once;
+  - **How each limit is computed:** each limit's money as its parts (the % and the $ of the account, the cash and
+    its buffer, Kelly's f and the mean loss, the ladder's cap), divided by the risk a unit or by the price, the
+    units before and after whole units, and the binding one; then the stop at which the other kind of limit would
+    bind (sized as the screen would after the stop moves: no History Run, so no Kelly and a thin ladder) and the
+    stop at which reward to risk falls to your minimum;
+  - **Every rule of the check:** every rule, the ones that passed too, with its state, its value, its threshold and
+    the room left (negative: past it);
   - **Evidence:** thin, moderate or strong, with each criterion (firings, interval width, recent hit, PBO) against
     the two levels; thin evidence risks a quarter of the max loss.
 - **Today's entries:** what you added, each with **Remove**.
@@ -524,12 +531,20 @@ recommendation.
   - **The sources now:** each one **Kept** (with its weights), **Weight 0: adds nothing** (removed because the model
     did as well without it), or **Left out** (why: intraday only, beyond the forecast's horizon, no model chosen),
     and the share of the refits that kept it;
+  - **Why this probability:** each kept source's input now, standardised, its weight and their product, the
+    intercept and the unknown flags, their sum (the log-odds), the probability before the calibration, the
+    calibration step with its numbers, and the break-even;
+  - **What would change the decision:** the log-odds at which p meets the break-even (a range when the break-even
+    lies on a flat step of the isotonic map); each input alone, the rest held, where p meets it (a flag: p with it
+    toggled); and the last bar's close and range (its wicks times k) searched in a stated range to a stated
+    tolerance, the nearest flip below and above, or **None in the range** with no number. A what-if of the model,
+    not a cause and not a recommendation (Settings › Day trading › What would change it);
   - **conformal ranges** of the move over the holding time, around the forecast (F1) and around zero, split and
     normalised by volatility, at the two coverages of Settings: the range now in % and in prices, and the coverage
     **measured** out of sample beside the stated one. Too few residuals: how many are missing, and no range.
 - **How to use it:** read the probability against the break-even, and only when the model beats the constant; a
   range is right on average over many trades, not on each one.
-- More in [Odds](learn:odds).
+- More in [Odds](learn:odds) and [Why: the terms and what would change the decision](learn:odds-why).
 
 ### Equity compare
 

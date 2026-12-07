@@ -197,7 +197,7 @@ test('Trade plan tool: entry, target and stop open the tab with the chances', as
     .toBe(2);
 });
 
-test('DT11: the Odds tab shows a model that does not beat the constant, and its ranges', async ({
+test('DT11, DT12: the Odds tab shows a model that does not beat the constant, its ranges and why', async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -230,6 +230,34 @@ test('DT11: the Odds tab shows a model that does not beat the constant, and its 
   const ranges = odds.getByRole('table', { name: 'Odds ranges' });
   await expect(ranges.getByRole('row')).toHaveCount(9); // the header and 8 ranges
   await expect(ranges).toContainText('Normalised by volatility');
+  // DT12: the why card: the terms add up to the log-odds, then what would change the decision,
+  // a flip or "None in the range" with no number.
+  const terms = odds.getByRole('table', { name: 'Odds terms' });
+  await expect(terms.getByRole('row', { name: /^Intercept/ })).toBeVisible();
+  await expect(terms.getByRole('row', { name: /^Log-odds, the sum/ })).toBeVisible();
+  await expect(odds.getByRole('region', { name: 'Why this probability' })).toContainText(
+    'before the calibration',
+  );
+  const searches = odds.getByRole('table', { name: 'Odds searches' });
+  await expect(searches.getByRole('row', { name: /^Close, now/ })).toContainText(
+    /None in the range|between/,
+  );
+  await expect(odds.getByRole('region', { name: 'What would change it' })).toContainText(
+    'Each is searched alone',
+  );
+  // DT12 on Size & check: each limit's arithmetic and every rule, the passed ones too.
+  await page.getByRole('tab', { name: 'Size & check' }).click();
+  const size = page.getByRole('tabpanel', { name: 'Size & check' });
+  const limits = size.getByRole('table', { name: 'Limit arithmetic' });
+  await expect(limits.getByRole('row', { name: /^Max loss a trade/ })).toContainText(
+    'the risk a unit',
+    { timeout: 30_000 },
+  );
+  const rules = size.getByRole('table', { name: 'Check rules' });
+  await expect(rules.getByRole('row', { name: /^Stop on the losing side Pass/ })).toBeVisible();
+  await expect(size.getByRole('region', { name: 'How it is sized' })).toContainText(
+    /the other kind would|none, /,
+  );
 });
 
 test('U3: patterns, icons, the eraser and the zoom-in box', async ({ page }) => {

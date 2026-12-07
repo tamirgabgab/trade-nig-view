@@ -56,6 +56,9 @@ it('states the log-odds that meets the break-even, and the map', () => {
   expect(mapText(e.calibration)).toBe(
     'Isotonic: linear between (30.00%, 30.00%) and (40.00%, 37.00%)',
   );
+  expect(mapText({ ...e.calibration, s1: 0.3, g1: 0.3 })).toBe(
+    'Isotonic: flat at 30.00% beyond its knots',
+  );
   expect(mapText({ ...e.calibration, kind: 'platt', a: 1.2345, b: -0.5 })).toBe(
     'Platt: p = sigmoid(a · logit(s) + b), a = 1.23, b = −0.50',
   );

@@ -294,6 +294,15 @@ in $ takes the stricter, and 0 turns a limit off:
   are missing, with no probability.
 - **Least residuals for a range** (100): the same for a conformal range.
 
+**What would change it** (the Odds tab's [why card](learn:odds-why)):
+
+- **Close searched, sigmas times the square root of the horizon** (4): the last close is searched this many
+  sigma times the square root of the holding time either side, to one tick.
+- **Range searched, up to this multiple of the wicks** (4) and **Range's tolerance** (0.01): the last bar's wicks are
+  searched from 0 to this multiple, to this tolerance.
+- **Grid points each side before the bisection** (40): finer finds a narrower flip and takes longer; with no flip
+  on the grid the tab says none, with no number.
+
 ## Market data
 
 Where the bars come from and how fresh they are kept. Every field applies at once, except the providers and

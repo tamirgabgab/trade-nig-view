@@ -145,15 +145,17 @@ class OddsExplain(BaseModel):
 # --- the map -----------------------------------------------------------------------------------
 
 
-def _map(cal: cb.Calibrator, p_raw: float) -> MapOut:
+def map_step(cal: cb.Calibrator, p_raw: float) -> MapOut:
     if isinstance(cal.model, cb.Platt):
         return MapOut(
             kind="platt", a=cal.model.a, b=cal.model.b, s0=None, s1=None, g0=None, g1=None
         )
     x, y = cal.model.x, cal.model.y
-    j = int(np.clip(np.searchsorted(x, p_raw, side="right"), 1, max(len(x) - 1, 1)))
-    i = j - 1 if len(x) > 1 else 0
-    j = min(j, len(x) - 1)
+    if p_raw <= x[0] or p_raw >= x[-1]:  # flat beyond the ends: the end knot, twice
+        i = j = 0 if p_raw <= x[0] else len(x) - 1
+    else:
+        j = int(np.searchsorted(x, p_raw, side="right"))
+        i = j - 1
     return MapOut(
         kind="isotonic",
         a=None,
@@ -483,7 +485,7 @@ def explain(
         ],
         log_odds=log_odds,
         p_raw=current.raw,
-        calibration=_map(cal, current.raw),
+        calibration=map_step(cal, current.raw),
         p=current.p,
         threshold=threshold,
         reaches=now,
