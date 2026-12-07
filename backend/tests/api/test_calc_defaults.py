@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -26,6 +27,8 @@ from app.models.calc import Calc
 from app.models.settings import SCHEMA_VERSION, AppSettings
 from tests.api.test_research import CROSS
 from tests.api.test_strategies import SMA_CROSS
+
+FIXTURES = Path(__file__).parents[1] / "fixtures"
 
 #: The fields DEF6 adds to a response (left out of the digest: they did not exist before).
 NEW = {"calc", "draws", "seed", "holdout_pct", "min_trades", "levels"}
@@ -63,9 +66,28 @@ def test_the_luck_check_reads_as_before(api: TestClient) -> None:
     assert digest(body) == BEFORE["luck"]
 
 
+def _close(got: Any, want: Any, at: str = "") -> None:
+    """Floats within the golden tolerance, everything else exact."""
+    if isinstance(want, dict):
+        assert set(got) - NEW == set(want), at  # pyright: ignore[reportUnknownArgumentType]
+        for k, w in want.items():  # pyright: ignore[reportUnknownVariableType]
+            _close(got[k], w, f"{at}.{k}")
+    elif isinstance(want, list):
+        assert len(got) == len(want), at  # pyright: ignore[reportUnknownArgumentType]
+        for i, (g, w) in enumerate(zip(got, want, strict=True)):  # pyright: ignore[reportUnknownVariableType, reportUnknownArgumentType]
+            _close(g, w, f"{at}[{i}]")
+    elif isinstance(want, float):
+        assert got == pytest.approx(want, rel=1e-9, abs=1e-12), at
+    else:
+        assert got == want, at
+
+
 def test_the_risk_card_reads_as_before(e2e_client: TestClient) -> None:
+    """The VaR's numpy exp and log differ in the last bits between CPUs (SIMD), so the card is
+    compared with the golden tolerance to its numbers before DEF6, recorded where they matched
+    ``eea167b3``'s digest ``bc8695abe2eb95fe`` to the last bit."""
     body = _ok(e2e_client.get("/api/risk", params={"symbol": "AAPL"}))
-    assert digest(body) == BEFORE["risk"]
+    _close(body, json.loads((FIXTURES / "def6_risk_before.json").read_text()))
 
 
 def test_the_two_holdouts_split_as_before() -> None:
@@ -83,7 +105,6 @@ BEFORE: dict[str, Any] = {
     "backtest": "db92c6f0364d5972",
     "research": "acfe74854ab3d851",
     "luck": "b3751faed6df1c21",
-    "risk": "bc8695abe2eb95fe",
     "ideas_split": 705,
     "leaderboard_holdout": 1489968000,
 }
