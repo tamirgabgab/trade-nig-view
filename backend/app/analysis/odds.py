@@ -55,9 +55,7 @@ class Rows:
 
 @dataclass(frozen=True, slots=True)
 class Refit:
-    first: int  # the window's first bar
     why: str | None  # no model: why
-    n: int
     events: int  # the smaller class
     usable: tuple[int, ...]
     kept: tuple[int, ...]
@@ -78,14 +76,12 @@ def refit(
     y = rows.y[idx]
     events = int(min(y.sum(), len(y) - y.sum()))
     if events < min_events:
-        return Refit(first, not_enough(events, min_events), len(idx), events, (), (), None)
+        return Refit(not_enough(events, min_events), events, (), (), None)
     raw, start, known = rows.raw[idx], rows.start[idx], rows.known[idx]
     usable = cb.usable(raw, columns)
     kept = cb.eliminate(raw, y, start, known, columns, usable)
     return Refit(
-        first,
         None,
-        len(idx),
         events,
         usable,
         kept,
@@ -119,7 +115,6 @@ class Walked:
     alone: dict[int, FloatArray]  # each source's, calibrated
     constant: FloatArray
     raw: FloatArray  # the combined model's before its calibration
-    kinds: list[str | None]  # each window's calibrator ("isotonic", "platt" or None)
 
 
 def walk(
@@ -151,10 +146,8 @@ def walk(
             single[k][lo:hi] = s.predict(x)
     combined = np.full(n, np.nan)
     alone = {k: np.full(n, np.nan) for k in sources}
-    kinds: list[str | None] = []
     for first, (lo, hi) in zip(firsts.tolist(), bounds, strict=True):
         cal = calibrated(rows, raw, first, method, platt_below, min_events, cap)
-        kinds.append(None if cal is None else cal.kind)
         if cal is None or hi <= lo:
             continue
         combined[lo:hi] = cal(raw[lo:hi])
@@ -162,7 +155,7 @@ def walk(
             c = calibrated(rows, single[k], first, method, platt_below, min_events, cap)
             if c is not None:
                 alone[k][lo:hi] = c(single[k][lo:hi])
-    return Walked(refits, combined, alone, constant, raw, kinds)
+    return Walked(refits, combined, alone, constant, raw)
 
 
 @dataclass(frozen=True, slots=True)
