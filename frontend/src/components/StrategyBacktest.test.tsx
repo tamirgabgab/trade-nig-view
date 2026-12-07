@@ -1,10 +1,11 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { DEFAULT_COSTS, parseBacktest } from '../api/backtest.ts';
 import type { Strategy } from '../api/strategies.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { jsonResponse, renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
 import { BacktestPanel } from './BacktestPanel.tsx';
@@ -176,6 +177,30 @@ describe('StrategyBacktest', () => {
     });
     expect(useStrategyStore.getState().settings.cost_pct).toBe(0.1); // a typed number stays
     expect(field).toHaveValue(0.1);
+  });
+
+  it('a form with a typed capital follows a coin or a stock, not a later change in Settings', async () => {
+    const btc = { ...SYMBOLS[1], symbol: 'BTC-USD', display: 'BTC', type: 'crypto' };
+    stubApi({
+      '/api/strategy-profiles': { body: PROFILES },
+      '/api/symbols': { body: [...SYMBOLS, btc] },
+    });
+    useStrategyStore.setState({ settingsTyped: true });
+    renderTab();
+    const field = screen.getByLabelText('Commission % a fill');
+    useChartStore.setState({ symbol: 'BTC-USD' });
+    await waitFor(() => {
+      expect(field).toHaveValue(0.25);
+    });
+    const b = useSettingsStore.getState().backtests;
+    act(() => {
+      useSettingsStore.getState().set({ backtests: { ...b, crypto_cost_pct: 0.4 } });
+    });
+    expect(useStrategyStore.getState().settings.cost_pct).toBe(0.25);
+    useChartStore.setState({ symbol: 'AAPL' });
+    await waitFor(() => {
+      expect(field).toHaveValue(0.05);
+    });
   });
 
   it('parses the response', () => {

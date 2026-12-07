@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 import {
   backtestKey,
@@ -115,10 +115,15 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
   const backtests = useSettingsStore((s) => s.backtests);
   const setAll = useSettingsStore((s) => s.set);
   const showToast = useUiStore((s) => s.showToast);
+  const kind = useRef<boolean | undefined>(undefined);
   useEffect(() => {
     const s = useStrategyStore.getState();
+    const switched = kind.current !== crypto;
+    kind.current = crypto;
+    // A form typed elsewhere still follows a coin or a stock, but not a later change in Settings.
+    if (s.costTyped || (s.settingsTyped && !switched)) return;
     const cost = crypto ? backtests.crypto_cost_pct : backtests.cost_pct;
-    if (!s.costTyped && !s.settingsTyped && s.settings.cost_pct !== cost) {
+    if (s.settings.cost_pct !== cost) {
       useStrategyStore.setState({ settings: { ...s.settings, cost_pct: cost } });
     }
   }, [crypto, backtests]);
