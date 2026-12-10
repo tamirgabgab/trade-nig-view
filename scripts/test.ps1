@@ -8,8 +8,8 @@
 . "$PSScriptRoot\_common.ps1"
 
 $steps = @(
-    @{ Name = 'backend: ruff check'; Dir = $BackendDir; Cmd = { uv run python -m ruff check . } },
-    @{ Name = 'backend: ruff format --check'; Dir = $BackendDir; Cmd = { uv run python -m ruff format --check . } },
+    @{ Name = 'backend: ruff check'; Dir = $BackendDir; Cmd = { uv run python -m ruff check . ../.claude/skills --config pyproject.toml } },
+    @{ Name = 'backend: ruff format --check'; Dir = $BackendDir; Cmd = { uv run python -m ruff format --check . ../.claude/skills --config pyproject.toml } },
     @{ Name = 'backend: pyright'; Dir = $BackendDir; Cmd = { uv run python -m pyright } },
     # No coverage here: it costs a third of pytest's time; test.sh (the Ubuntu CI job) reports it.
     @{ Name = 'backend: pytest'; Dir = $BackendDir; Cmd = { uv run python -m pytest } },

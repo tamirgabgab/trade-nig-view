@@ -3,7 +3,7 @@
 The code and the scripts may name no Alpaca host other than the two data hosts, never import
 Alpaca's SDK (it carries the trading and broker clients) and never name a trading or account
 endpoint, and a websocket goes to the stream host only. The docs are not scanned: they describe
-the trading hosts on purpose.
+the trading hosts on purpose. The Claude skills (DT15, ADR 0136) are, their ``SKILL.md`` included.
 """
 
 from __future__ import annotations
@@ -29,6 +29,7 @@ SCANNED = (
     "frontend/playwright.config.ts",
     "frontend/eslint.config.js",
     ".github",
+    ".claude/skills",
 )
 SUFFIXES = frozenset(
     {".py", ".ps1", ".sh", ".ts", ".tsx", ".js", ".mjs", ".toml", ".json", ".yml", ".yaml"}
@@ -64,7 +65,7 @@ def _scanned_files() -> list[Path]:
             f
             for f in candidates
             if f.is_file()
-            and f.suffix in SUFFIXES
+            and (f.suffix in SUFFIXES or (f.suffix == ".md" and root == ".claude/skills"))
             and f.resolve() != this
             and "node_modules" not in f.parts
             and "__pycache__" not in f.parts
@@ -77,6 +78,7 @@ def test_code_and_scripts_reach_alpaca_market_data_only() -> None:
     names = {f.name for f in files}
     # The scan reaches the scripts, the strategies the backend runs and the e2e servers.
     assert {"alpaca-probe.ps1", "serve-backend.mjs", "vite.config.ts", "eslint.config.js"} <= names
+    assert {"chartlab_api.py", "SKILL.md"} <= names  # the skills' scripts and their instructions
     assert all((REPO_ROOT / root).exists() for root in SCANNED)  # no root renamed away
     bad = {
         str(f.relative_to(REPO_ROOT)): found

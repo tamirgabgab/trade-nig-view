@@ -59,7 +59,9 @@ ignore = [
 [tool.pyright]
 # pyright (not mypy): mypy 2.x needs the native librt module, which Windows Smart App Control
 # blocks on the developer's machine. pyright runs on Node (signed) - see ADR 0001 amendment 2.
-include = ["app", "tests"]
+# The Claude skills' scripts (DT15, ADR 0136) are standard-library Python outside the backend.
+include = ["app", "tests", "../.claude/skills"]
+extraPaths = ["../.claude/skills/chartlab-common"]
 pythonVersion = "3.12"
 typeCheckingMode = "strict"
 venvPath = "."

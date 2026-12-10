@@ -4,8 +4,8 @@
 set +e
 failed=()
 run() { local name="$1" dir="$2"; shift 2; step "$name"; (cd "$dir" && "$@") || failed+=("$name"); }
-run "backend: ruff check"          "$BACKEND_DIR"  uv run python -m ruff check .
-run "backend: ruff format --check" "$BACKEND_DIR"  uv run python -m ruff format --check .
+run "backend: ruff check"          "$BACKEND_DIR"  uv run python -m ruff check . ../.claude/skills --config pyproject.toml
+run "backend: ruff format --check" "$BACKEND_DIR"  uv run python -m ruff format --check . ../.claude/skills --config pyproject.toml
 run "backend: pyright"             "$BACKEND_DIR"  uv run python -m pyright
 run "backend: pytest"              "$BACKEND_DIR"  uv run python -m pytest --cov --cov-report=term-missing:skip-covered
 run "frontend: eslint"             "$FRONTEND_DIR" npm run --silent lint

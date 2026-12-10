@@ -1,0 +1,310 @@
+"""The Claude skills (DT15, ADR 0136) without the app: each ``SKILL.md``'s frontmatter, every
+endpoint a script names against the OpenAPI schema and the read and write allowlist, the number
+formatter against ``app.display.fmt`` and its vectors, the loopback-only rule, and the one line a
+skill says when the app is not running."""
+
+from __future__ import annotations
+
+import json
+import re
+from typing import Any, cast
+
+import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
+from app.config import REPO_ROOT
+from app.display import Kind, fmt, use_settings
+from app.models.settings import AppSettings
+from tests.skills.conftest import SKILLS, SKILLS_DIR, ca, load, openapi
+
+#: What a skill may read: the screens' own GETs, and the POSTs that compute without keeping
+#: anything of the user's (``ca.READ_POSTS``; a History Run and a backtest count a trial).
+READS = (
+    frozenset(
+        {
+            "GET /settings",
+            "GET /symbols",
+            "GET /drawings/{symbol}",
+            "GET /trade-plan",
+            "GET /watchlists",
+            "GET /strategies",
+            "GET /strategies/{name}",
+            "GET /quotes",
+            "GET /news",
+            "GET /halts",
+            "GET /regime",
+            "GET /earnings/{symbol}",
+            "GET /alerts",
+            "GET /journal",
+            "GET /volatility",
+            "GET /risk",
+            "GET /accounts",
+            "GET /recommendations/{profile}",
+        }
+    )
+    | ca.READ_POSTS
+)
+#: What a skill may write, after the user's yes (answer 9): the alerts and the decision journal.
+WRITES = frozenset(
+    {
+        "POST /alerts",
+        "PUT /alerts/{alert_id}",
+        "DELETE /alerts/{alert_id}",
+        "POST /alerts/plan",
+        "POST /journal",
+        "POST /journal/{decision_id}/note",
+        "POST /journal/{decision_id}/void",
+    }
+)
+#: Never called (answer 16): in-app Claude, running agents, data jobs, settings, drawings,
+#: backups, today's entries, the news' seen mark and the earnings date.
+NEVER = re.compile(
+    r"explain|reviews|assistant|propose|/why|/run$|reconcile|accounts/update|/pause|/resume|"
+    r"/retire|backfill|bars-cache|backups|day-entries|news/seen|^PUT /settings|^PUT /drawings|"
+    r"^PUT /earnings|^DELETE /earnings"
+)
+
+
+def frontmatter(name: str) -> dict[str, Any]:
+    """The ``SKILL.md`` header; every value is written as a JSON string or a bare word."""
+    text = (SKILLS_DIR / name / "SKILL.md").read_text("utf-8")
+    assert text.startswith("---\n")
+    head = text.split("---\n")[1]
+    out: dict[str, Any] = {}
+    for line in head.splitlines():
+        key, _, raw = line.partition(": ")
+        out[key] = json.loads(raw) if raw.startswith('"') or raw in ("true", "false") else raw
+    return out
+
+
+def test_eighteen_skills_and_no_desk() -> None:
+    assert len(SKILLS) == 18  # 8 of DT15a, 10 of DT15b (answer 1); no /chartlab-desk (answer 2)
+    assert "chartlab-desk" not in SKILLS
+    assert {"chartlab-earnings", "chartlab-congress"}.isdisjoint(SKILLS)  # DT9, DT10 not built
+
+
+@pytest.mark.parametrize("name", SKILLS)
+def test_frontmatter(name: str) -> None:
+    head = frontmatter(name)
+    module = load(name)
+    assert head["name"] == name
+    assert 40 < len(head["description"]) <= 1024
+    assert head["argument-hint"]
+    # A skill that writes runs only when typed (answer 10); a reading one may be chosen by Claude.
+    assert head.get("disable-model-invocation", False) is bool(module.WRITES)
+    body = (SKILLS_DIR / name / "SKILL.md").read_text("utf-8")
+    for section in ("## When to use", "## What it reads", "## Steps", "## Rules", "## Never"):
+        assert section in body
+    assert 'uv run --no-project python "${CLAUDE_SKILL_DIR}/run.py" $ARGUMENTS' in body
+    assert ("## Writing" in body) is bool(module.WRITES)
+
+
+@pytest.mark.parametrize("name", SKILLS)
+def test_every_endpoint_is_in_the_schema_and_allowed(name: str) -> None:
+    paths = openapi()["paths"]
+    module = load(name)
+    for template in module.ENDPOINTS:
+        method, route = template.split(" ", 1)
+        assert method.lower() in paths.get(f"/api{route}", {}), template
+        assert template in READS | WRITES, template
+        assert not NEVER.search(template), template
+    assert set(module.WRITES) <= WRITES
+    assert set(module.WRITES) <= set(module.ENDPOINTS)
+    # Every non-GET the script declares is either one of its writes or a computing read.
+    for template in module.ENDPOINTS:
+        if not template.startswith("GET "):
+            assert template in module.WRITES or template in ca.READ_POSTS, template
+
+
+def test_the_api_refuses_an_undeclared_call_before_sending() -> None:
+    sent: list[str] = []
+
+    def send(method: str, url: str, body: Any) -> tuple[int, Any]:
+        sent.append(url)
+        return 200, {}
+
+    ca.SEND.insert(0, send)
+    try:
+        api = ca.Api({"GET /alerts", "POST /alerts"}, writes=set(), yes=True)
+        with pytest.raises(AssertionError):
+            api.call("POST /accounts/update")
+        with pytest.raises(AssertionError):
+            api.call("POST /alerts")  # declared, but not among the writes
+        with pytest.raises(AssertionError):
+            api.write("POST /alerts", body={})
+    finally:
+        ca.SEND.pop(0)
+    assert sent == []
+
+
+def test_a_write_without_yes_sends_nothing(capsys: pytest.CaptureFixture[str]) -> None:
+    def never(*_: object) -> tuple[int, Any]:
+        pytest.fail("sent")
+
+    ca.SEND.insert(0, never)
+    try:
+        assert (
+            ca.Api({"POST /alerts"}, {"POST /alerts"}).write("POST /alerts", body={"a": 1}) is None
+        )
+    finally:
+        ca.SEND.pop(0)
+    out = capsys.readouterr().out
+    assert out.startswith("Nothing was sent. With --yes this sends POST /api/alerts")
+    assert '"a": 1' in out
+
+
+@pytest.mark.parametrize("name", SKILLS)
+def test_the_app_not_running_is_one_line(name: str, capsys: pytest.CaptureFixture[str]) -> None:
+    def down(*_: Any) -> tuple[int, Any]:
+        raise ca.NotRunningError
+
+    argv = {
+        "chartlab-alerts": ["list"],
+        "chartlab-journal": ["list"],
+        "chartlab-planner": ["market", "--body", "{}"],
+        "chartlab-scan": ["s"],
+        "chartlab-backtest": ["s", "AAPL"],
+        "chartlab-news": ["AAPL"],
+        "chartlab-risk": ["AAPL"],
+        "chartlab-history": ["AAPL", "--interval", "1D", "--h", "5", "--setup", "orb"],
+    }.get(name, ["AAPL", "--interval", "1D", "--h", "5"] if name in _HORIZON else ["AAPL"])
+    if name in ("chartlab-orb", "chartlab-brief", "chartlab-agents"):
+        argv = []
+    ca.SEND.insert(0, down)
+    try:
+        assert load(name).main(argv) == 3
+    finally:
+        ca.SEND.pop(0)
+    assert capsys.readouterr().out == ca.NOT_RUNNING + "\n"
+
+
+_HORIZON = {"chartlab-plan", "chartlab-session", "chartlab-odds", "chartlab-why"}
+
+
+def test_a_refusal_is_its_title_and_detail(capsys: pytest.CaptureFixture[str]) -> None:
+    problem = {"title": "Unprocessable Content", "detail": "AAPL: no volatility yet"}
+
+    def refuse(*_: object) -> tuple[int, Any]:
+        return 422, problem
+
+    ca.SEND.insert(0, refuse)
+    try:
+        assert load("chartlab-risk").main(["AAPL"]) == 1
+    finally:
+        ca.SEND.pop(0)
+    assert (
+        capsys.readouterr().out
+        == "ChartLab refused it: Unprocessable Content: AAPL: no volatility yet\n"
+    )
+
+
+def test_loopback_only_and_no_keys() -> None:
+    """The scripts and their instructions reach 127.0.0.1 only and never touch ``.env``."""
+    assert ca.BASE == "http://127.0.0.1:8000/api"
+    for path in SKILLS_DIR.rglob("*"):
+        if path.suffix not in (".py", ".md") or "__pycache__" in path.parts:
+            continue
+        text = path.read_text("utf-8")
+        for host in re.findall(r"https?://([^/:\s\"'`]+)", text):
+            assert host == "127.0.0.1", (path, host)
+        assert "ALPACA_API" not in text, path
+        if path.suffix == ".py":
+            for secret in (".env", "os.environ", "getenv"):
+                assert secret not in text, (path, secret)
+
+
+# --- The number formatter: the twin of app.display.fmt (ADR 0105, DEF1) --------------------------
+
+VECTORS = json.loads(
+    (REPO_ROOT / "frontend" / "src" / "components" / "formatVectors.json").read_text("utf-8")
+)
+
+
+def doc(numbers: dict[str, Any], currency: dict[str, Any] | None = None) -> AppSettings:
+    return AppSettings.model_validate({"numbers": numbers, "currency": currency or {}})
+
+
+@pytest.mark.parametrize("v", VECTORS, ids=lambda v: f"{v['kind']}:{v['value']}:{v['text']}")
+def test_the_formatter_writes_every_vector(v: dict[str, Any]) -> None:
+    s = doc(v["settings"], v.get("currency"))
+    assert ca.Formatter(s.model_dump(mode="json"))(v["value"], v["kind"], **v["opts"]) == v["text"]
+
+
+DIGITS: st.SearchStrategy[dict[str, int]] = st.fixed_dictionaries(
+    {"percent": st.integers(0, 2), "stat": st.integers(0, 3)}
+)
+KINDS = [
+    "price",
+    "percent",
+    "fraction",
+    "money",
+    "ratio",
+    "number",
+    "bps",
+    "stat",
+    "fx",
+    "quantity",
+    "count",
+    "volume",
+]
+
+
+@settings(max_examples=400, deadline=None)
+@given(
+    value=st.one_of(st.none(), st.floats(allow_nan=True, allow_infinity=True, width=64)),
+    kind=st.sampled_from(KINDS),
+    signed=st.booleans(),
+    crypto=st.booleans(),
+    decimals=st.one_of(st.none(), st.integers(0, 8)),
+    currency=st.sampled_from(["", "$", "₪", "€", "GBp", "CHF"]),
+    numbers=st.fixed_dictionaries(
+        {
+            "rounding": st.sampled_from(["halfExpand", "halfEven", "ceil", "floor", "trunc"]),
+            "grouping": st.sampled_from(["comma", "space", "none"]),
+            "negative": st.sampled_from(["minus", "parens", "red"]),
+            "plus": st.booleans(),
+            "compact": st.sampled_from(["off", "10K", "100K", "1M", "1B"]),
+            "zero": st.sampled_from(["digits", "bare"]),
+            "price": st.sampled_from(["tick", "fixed"]),
+            "digits": DIGITS,
+        }
+    ),
+)
+def test_the_formatter_is_fmt(
+    value: float | None,
+    kind: str,
+    signed: bool,
+    crypto: bool,
+    decimals: int | None,
+    currency: str,
+    numbers: dict[str, Any],
+) -> None:
+    s = doc(numbers)
+    use_settings(s)
+    try:
+        expected = fmt(
+            value,
+            cast(Kind, kind),
+            signed=signed,
+            crypto=crypto,
+            decimals=decimals,
+            currency=currency,
+        )
+    finally:
+        use_settings(AppSettings())
+    got = ca.Formatter(s.model_dump(mode="json"))(
+        value, kind, signed=signed, crypto=crypto, decimals=decimals, currency=currency
+    )
+    assert got == expected
+
+
+def test_age_is_the_clock_minus_the_apis_time() -> None:
+    ca.NOW.insert(0, lambda: 1_800_000_000.0 + 185)
+    try:
+        assert ca.age(1_800_000_000) == "as of 2027-01-15 08:00 UTC, 3 min old"
+        assert ca.age(1_800_000_000, stale=True).endswith(", stale")
+        assert ca.age("2026-11-20") == "the close of 2026-11-20"
+        assert ca.age(None) == "time unknown"
+    finally:
+        ca.NOW.pop(0)
