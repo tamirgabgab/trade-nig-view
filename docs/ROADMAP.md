@@ -837,7 +837,7 @@ new runs only and are recorded in each run.
 - [ ] DEF10 — My indicators and drawings: Save as my default on the indicator panel and drawing tools, listed in Settings (added 2026-12-06)
 - [ ] DEF11 — Keys, privacy, diagnostics and the close
 
-### Phase DT — Ideas from the Day Trader skill pack (planned 2026-12-05, after DEF)
+### Phase DT — Ideas from the Day Trader skill pack (planned 2026-12-05, after DEF; done 2026-12-10)
 Asked for by the user on 2026-12-05 ([DT_PLAN.md](DT_PLAN.md)): the Day Trader skill pack (MIT) read as inspiration
 for predicting entries and exits and sizing positions; everything that fits ChartLab, paper only, never a broker.
 - [x] DT1 — The setup's own history (every past firing to target, stop or neither), by regime and volatility, with
@@ -859,7 +859,7 @@ for predicting entries and exits and sizing positions; everything that fits Char
 - [x] DT13 — The decision journal and the calibration of the user's own confidence (ADR 0133)
 - [x] DT14 — The day-trade desk: one screen through the steps, each the tab's own part, with no hand-off (ADR 0135)
 - [x] DT15 — Claude skills over ChartLab's own API, like the pack's (DT15a over today's API, DT15b over DT's tools; ADR 0136)
-- [ ] DT16 — The close: learn pages, the guide, a review, one combined demo
+- [x] DT16 — The close: learn pages, the guide, a review, one combined demo (2026-12-10, ADR 0139): the DT learn pages deepened and an index page, the guide's "Day trading: where to start" and four new pictures, [DT_REVIEW.md](DT_REVIEW.md) (DT-1 to DT-23 fixed; the eleven number-changing decisions the user approved fixed, D7 and D12 open), one combined demo. **Phase DT done** (DT9 and DT10, optional, not built).
 
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their

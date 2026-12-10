@@ -188,7 +188,10 @@ user's machine.
 - **Claude skills** (ADR 0136; paper only): eighteen slash commands for Claude Code (`/chartlab-plan`,
   `/chartlab-check`, `/chartlab-orb`, `/chartlab-journal` and more) that ask the running app for its own numbers
   and print them as the screen writes them, computing none. A skill that writes (an alert, a journal entry) shows
-  the request and sends it only after a yes. `scripts/install-skills` copies them to `~/.claude/skills`.
+  the request and sends it only after a yes. They send the saved Settings as the screen does, so a skill and its
+  tab answer the same question. `scripts/install-skills` copies them to `~/.claude/skills`.
+- **Day trading, reviewed** (ADR 0139): the Phase DT review register (`docs/DT_REVIEW.md`), a learn index page
+  ("Day trading: the path, page by page") and the guide's "Day trading: where to start".
 - VaR and ES by four methods with their backtests (Kupiec, Christoffersen, Acerbi-Szekely); market-regime tests
   (variance ratio, Hurst by DFA, multifractal spectrum).
 - Each of these tabs opens on a verdict card: the answer in words, one key number with its interval or test, and
