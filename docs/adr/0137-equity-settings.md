@@ -30,14 +30,19 @@ Real/Nominal and the opening view as component literals, and the salary's maximu
 - **The Equity tab follows Settings › Equity** as the Planner's forms follow Settings › Planner (DEF8): a field
   holds Settings' value until one is typed (`follows`, stored with the plan); a plan stored before DEF9 follows with
   the fields at the app's default. The start year is kept as years back and the panel's rates as %, so a value goes
-  through `toForm` / `toSettings` (a round-trip test). The stocks, the salary and the savings are never settings.
+  through `toForm` / `toSettings` (a round-trip test). A stored plan's start is its own once the plan is read
+  back: a start that followed years back would move a year every January. The stocks, the salary and the savings
+  are never settings.
   **Reset inputs** (with Undo) puts every field back on Settings; one pair of **Save as my default** / **Reset to
-  app default** a screen: the tab (base, start, ESPP, RSU, Worlds) and the chart panel (Compare and Sweep). A value
+  app default** a screen: the tab (base, start, ESPP, RSU, Worlds) and the chart panel (Compare and Sweep). Both
+  plans' starts share one setting, so the tab saves one: the ESPP's, or the RSU's when only the RSU has a stock; the
+  other plan's typed start stays its own. A value
   Settings does not take is not saved and says so.
 - **The chart panel** takes Settings only when it first opens on a chart; a chart that opened one and a saved
   layout keep their own. A panel stored before DEF9 has no `months_back` and reads the app's 60, not Settings'.
 - **The assumed CPI** is a setting (0–10 %, 2): `assumed(pct)` replaces `ASSUMED_INFLATION`, and `assumed_index`
-  is `assumed(2)`. A known year never moves with it; the Worlds keep each world's own CPI.
+  is `assumed(2)`. A known year never moves with it. The Worlds keep each world's own CPI: their request sends
+  none and their `used` names none, so a Worlds result from before DEF9 is not stale.
 - **Display:** the concentration line (1–50 %, or Off), Real or Nominal first, and the view the tab opens on (or the
   last one shown, kept in this browser under `chartlab.equity-view`, which Forget local layout state forgets).
 - **A new Market plan** adds the Equity sales when `add_to_market` is on (a fresh plan, or Reset inputs); a saved

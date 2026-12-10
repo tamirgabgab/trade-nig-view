@@ -45,7 +45,7 @@ def test_worlds_take_what_they_leave_out_from_settings(client: TestClient) -> No
     assert _save(client, worlds=worlds, assumed_cpi_pct=3.0).status_code == 200
     out = _post(client, "equity-worlds", PLANS)
     assert out["count"] == 20
-    assert out["used"] == {**WORLDS_MINE, "assumed_cpi_pct": 3.0}
+    assert out["used"] == {**WORLDS_MINE, "assumed_cpi_pct": None}
 
 
 def test_a_request_keeps_the_values_it_names(client: TestClient) -> None:
@@ -54,13 +54,13 @@ def test_a_request_keeps_the_values_it_names(client: TestClient) -> None:
     body = {**PLANS, "runs": 15, "seed": 3, "block_months": 24, "assumed_cpi_pct": 1}
     out = _post(client, "equity-worlds", body)
     assert out["count"] == 15
-    assert out["used"] == {"runs": 15, "seed": 3, "block_months": 24, "assumed_cpi_pct": 1.0}
+    assert out["used"] == {"runs": 15, "seed": 3, "block_months": 24, "assumed_cpi_pct": None}
 
 
 def test_with_no_settings_a_run_uses_the_values_before_def9(client: TestClient) -> None:
     used = _post(client, "equity-worlds", {**PLANS, "mode": "history", "years": 3})["used"]
     assert used == {
-        "runs": WORLDS, "seed": WORLDS_SEED, "block_months": BLOCK_MONTHS, "assumed_cpi_pct": 2.0
+        "runs": WORLDS, "seed": WORLDS_SEED, "block_months": BLOCK_MONTHS, "assumed_cpi_pct": None
     }  # fmt: skip
     assert _post(client, "equity-plan", PLANS)["used"] == {
         "assumed_cpi_pct": 2.0, "runs": None, "seed": None, "block_months": None
@@ -221,3 +221,19 @@ def test_a_plan_s_later_years_move_with_its_assumed_cpi() -> None:
     assert salary_of(body).index(2030) == assumed_index(2030) == 1.02**4
     five = salary_of(body.model_copy(update={"assumed_cpi_pct": 5.0}))
     assert five.index(2030) == pytest.approx(1.05**4, rel=1e-12)
+
+
+@pytest.mark.parametrize("mode", [{}, {"mode": "history", "years": 3}])
+def test_the_worlds_move_by_their_own_cpi_not_the_assumed_one(
+    client: TestClient, mode: dict[str, Any]
+) -> None:
+    """Each world's CPI moves its tax tables, so the assumed CPI changes no world and is not
+    reported as used (review of DEF9)."""
+
+    def run(cpi: float) -> dict[str, Any]:
+        out = _post(client, "equity-worlds", {**PLANS, **mode, "runs": 20, "assumed_cpi_pct": cpi})
+        assert out.pop("used")["assumed_cpi_pct"] is None
+        out.pop("seconds")
+        return out
+
+    assert run(0) == run(8)

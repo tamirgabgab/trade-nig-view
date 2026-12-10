@@ -7837,8 +7837,11 @@ export interface components {
          * @description What a run took, from its request or Settings > Equity (DEF9, ADR 0137).
          */
         EquityUsed: {
-            /** Assumed Cpi Pct */
-            assumed_cpi_pct: number;
+            /**
+             * Assumed Cpi Pct
+             * @description Null: each world's own CPI moved the tax tables (Worlds)
+             */
+            assumed_cpi_pct?: number | null;
             /**
              * Runs
              * @description Null: no worlds ran

@@ -24,7 +24,6 @@ import {
 } from '../store/equityStore.ts';
 import { EQUITY_WORLDS_KEY } from '../store/browserStore.ts';
 import { toMarketRequest, usePlannerStore } from '../store/plannerStore.ts';
-import { useSettingsStore } from '../store/settingsStore.ts';
 import { worldsRequest } from './equityPlan.ts';
 import { METHOD_NAMES, MODE_NAMES } from './equityNames.ts';
 import styles from './Planner.module.css';
@@ -69,8 +68,7 @@ export function PlannerEquityWorlds() {
   const data = useEquityStore();
   const w = data.worlds;
   const set = data.updateWorlds;
-  const cpi = useSettingsStore((s) => s.equity.assumed_cpi_pct);
-  const request = worldsRequest(data, new Date().getFullYear(), cpi);
+  const request = worldsRequest(data, new Date().getFullYear());
   const key = typeof request === 'string' ? null : JSON.stringify(request);
   const job = useJob('equity-worlds', 'Equity worlds', 'equity');
   const [shown, setShown] = useState(loadSaved);

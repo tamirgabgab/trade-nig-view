@@ -94,22 +94,24 @@ afterEach(() => {
 describe('worldsRequest', () => {
   it('sends the plans whose stock is set, with the settings', () => {
     const data = useEquityStore.getState();
-    const both = worldsRequest(data, 2026, 2);
+    const both = worldsRequest(data, 2026);
     expect(typeof both).not.toBe('string');
     if (typeof both === 'string') return;
     expect(both.espp?.symbol).toBe('AAPL');
     expect(both.rsu?.symbol).toBe('AAPL');
     expect(both).toMatchObject({ mode: 'simulate', runs: 1000, seed: 1, years: 10 });
     expect(both.stock_mean_pct).toBeNull();
+    // Each world's own CPI moves its tax tables: none is sent, so a result kept from before DEF9
+    // is not stale (review of DEF9).
+    expect(both).not.toHaveProperty('assumed_cpi_pct');
     const typed = worldsRequest(
       { ...data, rsu: null, worlds: { ...data.worlds, estimate: false, meanPct: 5, sdPct: 40 } },
       2026,
-      2,
     );
     if (typeof typed === 'string') throw new Error(typed);
     expect(typed.rsu).toBeUndefined();
     expect([typed.stock_mean_pct, typed.stock_sd_pct]).toEqual([5, 40]);
-    expect(worldsRequest({ ...data, espp: null, rsu: null }, 2026, 2)).toMatch(
+    expect(worldsRequest({ ...data, espp: null, rsu: null }, 2026)).toMatch(
       /Set the ESPP or the RSU stock/,
     );
   });

@@ -20,7 +20,6 @@ from app.api.equity_plan import (
     EquityPlanRequest,
     EquityUsed,
     boi_rate,
-    cpi_of,
     espp_plan,
     load_stock,
     rsu_plan,
@@ -328,7 +327,7 @@ def run_worlds(
         splice=splice, first_start=first_start, last_start=last_start,
         index_symbol=body.index_symbol.upper(), seconds=time.perf_counter() - started,
         warnings=warnings, verified=verified(), fx_source=None if fx is None else fx.source,
-        used=EquityUsed(assumed_cpi_pct=cpi_of(body), runs=runs, seed=seed, block_months=block),
+        used=EquityUsed(runs=runs, seed=seed, block_months=block),
     )  # fmt: skip
 
 

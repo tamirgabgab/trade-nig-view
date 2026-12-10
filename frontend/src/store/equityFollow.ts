@@ -55,6 +55,15 @@ export const PLAN_FIELDS: Fields = {
 };
 export const PLAN_PATHS = Object.keys(PLAN_FIELDS);
 
+/** What the plan's Save as my default writes: one start, the ESPP's (the RSU's when only the RSU
+ *  has a stock); the other plan's start stays its own. */
+export function planSavePaths(form: { espp: string | null; rsu: string | null }): string[] {
+  const other = form.espp === null && form.rsu !== null ? 'esppPlan.' : 'rsuPlan.';
+  return PLAN_PATHS.filter(
+    (path) => !(path.startsWith(other) && (PLAN_FIELDS[path] ?? '').startsWith('start_')),
+  );
+}
+
 /** The chart's Equity compare panel (`EquityCompare`'s paths): its Compare and its Sweep. The
  *  step is of a date axis (Purchase day, Sale day) only. */
 export const PANEL_FIELDS: Fields = {

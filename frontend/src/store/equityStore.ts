@@ -169,6 +169,7 @@ const MODES = EQUITY_CHOICES['worlds.mode'] as readonly WorldsMode[];
 const METHODS = EQUITY_CHOICES['worlds.method'] as readonly WorldsMethod[];
 
 const thisYear = () => new Date().getFullYear();
+const START: readonly string[] = ['start_years_back', 'start_month'];
 
 /** A new plan: Settings › Equity's values (the app's: `EQUITY_SETTINGS_DEFAULTS`), in the
  *  form's units; no stocks, no salary, no savings. */
@@ -324,14 +325,14 @@ function edited(s: EquityState, changes: Partial<EquityData>): Partial<EquitySta
 }
 
 /** A stored plan: its values, and the fields that follow Settings (stored before DEF9, those at
- *  the app's default). */
+ *  the app's default). Its start is its own from then on: Settings keeps years back from this
+ *  year, so a start that followed would move a year every January. */
 export function readEquityState(persisted: unknown): EquityData & Pick<EquityState, 'follows'> {
   const data = readEquity(persisted);
-  const stored = isRecord(persisted) ? persisted['follows'] : undefined;
-  const fallback = isRecord(persisted)
-    ? equityAtDefault(data, PLAN_FIELDS, thisYear())
-    : PLAN_PATHS;
-  return { ...data, follows: readFollowing(stored, PLAN_FIELDS, fallback) };
+  if (!isRecord(persisted)) return { ...data, follows: PLAN_PATHS };
+  const fallback = equityAtDefault(data, PLAN_FIELDS, thisYear());
+  const follows = readFollowing(persisted['follows'], PLAN_FIELDS, fallback);
+  return { ...data, follows: follows.filter((path) => !START.includes(PLAN_FIELDS[path] ?? '')) };
 }
 
 /**

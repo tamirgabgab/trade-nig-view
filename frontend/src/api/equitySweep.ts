@@ -32,10 +32,10 @@ export interface EquitySweep {
 }
 export type EquitySweepResult = Schemas['EquitySweepResponse'];
 
-/** Each parameter: its label, how its values read, and its axis when picked. */
 /** The app's Sweep (Settings › Equity's defaults, the one copy). */
 const SWEEP = EQUITY_SETTINGS_DEFAULTS.sweep;
 
+/** Each parameter: its label, how its values read, and its axis when picked. */
 export const SWEEP_PARAMS: Record<
   SweepParam,
   { label: string; kind: 'date' | 'months' | 'rate'; axis: SweepAxis }

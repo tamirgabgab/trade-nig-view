@@ -56,11 +56,11 @@ from app.models.calc import (
 from app.models.drawings import HexColor
 from app.models.layouts import (
     MAX_INDICATORS,
+    SWEEP_METRIC,
     ChartType,
     LayoutIndicator,
     LineSource,
     ScaleMode,
-    SWEEP_METRIC,
     SweepMetric,
 )
 from app.models.planner import (

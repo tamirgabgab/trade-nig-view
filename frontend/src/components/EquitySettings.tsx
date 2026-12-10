@@ -1,5 +1,3 @@
-import { useState } from 'react';
-
 import { SWEEP_METRICS } from '../api/equitySweep.ts';
 import { MONTHS } from '../planner/equityPlan.ts';
 import {
@@ -23,6 +21,7 @@ import { getPath, setPath } from '../store/plannerFollow.ts';
 import { SALE_NAMES } from '../store/equityStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import panel from './IndicatorSettingsPanel.module.css';
+import { EquityIndexField } from './EquityIndexField.tsx';
 import { NumberField } from './NumberField.tsx';
 import { SettingChoice } from './SettingChoice.tsx';
 import styles from './SettingsDialog.module.css';
@@ -75,7 +74,7 @@ export function EquitySettings() {
       id={`settings-equity-${path.replace(/[._]/g, '-')}`}
       label={label}
       value={String(getPath(e, path))}
-      all={strings(path)}
+      all={EQUITY_CHOICES[path] === undefined ? Object.keys(names) : strings(path)}
       names={names}
       long={long}
       onChange={(v) => {
@@ -105,7 +104,7 @@ export function EquitySettings() {
           {number('growth_pct', 'Salary growth % a year', 0.1, '%', 'Salary growth')}
           {number('points', 'Credit points', 0.25)}
           {number('start_years_back', 'Start, years back', 1)}
-          <IndexField
+          <EquityIndexField
             value={e.index_symbol}
             onCommit={(v) => {
               put('index_symbol', v);
@@ -228,36 +227,5 @@ export function EquitySettings() {
         })}
       </fieldset>
     </>
-  );
-}
-
-/** The compared index: a symbol, 1 to 20 characters, applied when the field is left. */
-function IndexField({ value, onCommit }: { value: string; onCommit: (v: string) => void }) {
-  const [text, setText] = useState(value);
-  const [shown, setShown] = useState(value);
-  if (shown !== value) {
-    setShown(value);
-    setText(value);
-  }
-  return (
-    <div className={panel.field}>
-      <label htmlFor="settings-equity-index" className={panel.label}>
-        Compared index
-      </label>
-      <input
-        id="settings-equity-index"
-        className={panel.control}
-        value={text}
-        maxLength={20}
-        onChange={(event) => {
-          setText(event.target.value.toUpperCase());
-        }}
-        onBlur={() => {
-          const v = text.trim();
-          if (v === '') setText(value);
-          else onCommit(v);
-        }}
-      />
-    </div>
   );
 }

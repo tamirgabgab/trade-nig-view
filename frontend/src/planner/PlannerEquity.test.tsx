@@ -183,4 +183,15 @@ describe('PlannerEquity', () => {
     expect(useSettingsStore.getState().equity.points).toBe(2.25);
     expect(useEquityStore.getState()).toMatchObject({ points: 2.25, salary: 20_000 });
   });
+  it('Save as my default keeps a typed RSU start when only the RSU has a stock (review)', async () => {
+    const user = userEvent.setup();
+    stubApi({ '/api/symbols': { body: SYMBOLS } });
+    const year = new Date().getFullYear();
+    useEquityStore.getState().setStock('rsu', 'AAPL');
+    useEquityStore.getState().updateRsu({ startYear: year - 7 });
+    renderWithQuery(<PlannerEquity hidden={false} />);
+    await user.click(screen.getByRole('button', { name: 'Save as my default' }));
+    expect(useSettingsStore.getState().equity.start_years_back).toBe(7);
+    expect(useEquityStore.getState().rsuPlan.startYear).toBe(year - 7);
+  });
 });

@@ -36,13 +36,14 @@ const day = (year: number, month: number) => `${String(year)}-${String(month).pa
 /**
  * The request of `view` (`/api/planner/equity-plan`), or why there is none yet: a missing stock,
  * salary or grant. Together sends both plans; each alone sends its own. `cpi`: Settings ›
- * Equity's assumed CPI after the known years (DEF9), sent so the run says what it used.
+ * Equity's assumed CPI after the known years (DEF9), sent so the run says what it used; none
+ * for the Worlds, which move by each world's own CPI.
  */
 export function planRequest(
   data: EquityData,
   view: PlanView,
   now: number,
-  cpi: number,
+  cpi?: number,
 ): EquityPlanRequest | string {
   const espp = view !== 'rsu';
   const rsu = view !== 'espp';
@@ -91,7 +92,7 @@ export function planRequest(
     points: data.points,
     insurance: data.insurance,
     index_symbol: data.indexSymbol,
-    assumed_cpi_pct: cpi,
+    ...(cpi === undefined ? {} : { assumed_cpi_pct: cpi }),
   };
 }
 
@@ -99,7 +100,7 @@ export function planRequest(
 export function plansRequest(
   data: EquityData,
   now: number,
-  cpi: number,
+  cpi?: number,
 ): EquityPlanRequest | string {
   if (data.espp === null && data.rsu === null) return 'Set the ESPP or the RSU stock.';
   return planRequest(
@@ -114,12 +115,9 @@ export function plansRequest(
  * The Worlds request (`/api/planner/equity-worlds`): the plans whose stock is set, both taxed
  * together when both are, with the Worlds settings; or why there is none yet.
  */
-export function worldsRequest(
-  data: EquityData,
-  now: number,
-  cpi: number,
-): EquityWorldsRequest | string {
-  const plan = plansRequest(data, now, cpi);
+export function worldsRequest(data: EquityData, now: number): EquityWorldsRequest | string {
+  // Each world's own CPI moves its tax tables: no assumed CPI is sent.
+  const plan = plansRequest(data, now);
   if (typeof plan === 'string') return plan;
   const w = data.worlds;
   return {

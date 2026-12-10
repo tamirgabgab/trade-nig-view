@@ -39,6 +39,15 @@ describe('Settings › Equity', () => {
     expect(equity().index_symbol).toBe('QQQ');
   });
 
+  it('offers the twelve months for the start (review of DEF9)', async () => {
+    const user = userEvent.setup();
+    render(<EquitySettings />);
+    const month = screen.getByRole('combobox', { name: 'Start month' });
+    expect(month.querySelectorAll('option')).toHaveLength(12);
+    await user.selectOptions(month, '7');
+    expect(equity().start_month).toBe(7);
+  });
+
   it('turns the concentration line off and on', async () => {
     const user = userEvent.setup();
     render(<EquitySettings />);

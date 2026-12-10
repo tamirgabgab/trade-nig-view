@@ -5,6 +5,7 @@ import {
   PANEL_PATHS,
   PLAN_FIELDS,
   PLAN_PATHS,
+  planSavePaths,
   withEquity,
   writeEquity,
 } from '../store/equityFollow.ts';
@@ -29,7 +30,12 @@ export function EquityDefaultButtons({ screen }: { screen: 'plan' | 'panel' }) {
       ? useEquityStore.getState()
       : (useChartStore.getState().equityCompare ?? firstPanel());
     const fields = plan ? PLAN_FIELDS : PANEL_FIELDS;
-    const out = writeEquity(equity, form, plan ? PLAN_PATHS : PANEL_PATHS, fields, year, !save);
+    const paths = !plan
+      ? PANEL_PATHS
+      : save
+        ? planSavePaths(useEquityStore.getState())
+        : PLAN_PATHS;
+    const out = writeEquity(equity, form, paths, fields, year, !save);
     set({ equity: out.settings });
     if (plan) useEquityStore.getState().refollow(out.taken);
     else if (!save) {

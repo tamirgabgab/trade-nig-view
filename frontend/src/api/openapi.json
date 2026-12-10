@@ -19191,8 +19191,16 @@
       "EquityUsed": {
         "properties": {
           "assumed_cpi_pct": {
-            "type": "number",
-            "title": "Assumed Cpi Pct"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assumed Cpi Pct",
+            "description": "Null: each world's own CPI moved the tax tables (Worlds)"
           },
           "runs": {
             "anyOf": [
@@ -19230,9 +19238,6 @@
           }
         },
         "type": "object",
-        "required": [
-          "assumed_cpi_pct"
-        ],
         "title": "EquityUsed",
         "description": "What a run took, from its request or Settings > Equity (DEF9, ADR 0137)."
       },

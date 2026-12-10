@@ -245,7 +245,9 @@ class EquityCurveOut(BaseModel):
 class EquityUsed(BaseModel):
     """What a run took, from its request or Settings > Equity (DEF9, ADR 0137)."""
 
-    assumed_cpi_pct: float
+    assumed_cpi_pct: float | None = Field(
+        default=None, description="Null: each world's own CPI moved the tax tables (Worlds)"
+    )
     runs: int | None = Field(default=None, description="Null: no worlds ran")
     seed: int | None = None
     block_months: int | None = None

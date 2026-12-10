@@ -7,6 +7,7 @@ import {
   PANEL_PATHS,
   PLAN_FIELDS,
   PLAN_PATHS,
+  planSavePaths,
   toForm,
   toSettings,
   writeEquity,
@@ -99,6 +100,13 @@ describe('the Equity tab follows Settings › Equity until a value is typed', ()
     expect(readEquityState(undefined).follows).toEqual(PLAN_PATHS);
   });
 
+  it('a stored plan’s start is its own: it does not move a year every January (review)', () => {
+    const read = readEquityState({ ...EQUITY_DEFAULTS, follows: PLAN_PATHS });
+    for (const path of ['esppPlan.startYear', 'esppPlan.startMonth', 'rsuPlan.startYear'])
+      expect(read.follows).not.toContain(path);
+    expect(read.follows).toContain('esppPlan.contributionPct');
+  });
+
   it('a salary stored above the maximum is kept at it', () => {
     expect(readEquityState({ salary: 5_000_000 }).salary).toBe(SALARY_MAX);
     expect(readEquityState({ salary: -1 }).salary).toBe(0);
@@ -119,6 +127,22 @@ describe('Save as my default and Reset to app default', () => {
     expect(settings).toMatchObject({ points: 3.5, start_years_back: 3 });
     expect(settings.espp.hold_years).toBe(4);
     expect(settings.worlds.runs).toBe(513);
+  });
+
+  it('the plan saves one start: a typed RSU start stays its own (review of DEF9)', () => {
+    const rsuOnly = {
+      ...EQUITY_DEFAULTS,
+      espp: null,
+      rsu: 'AAPL',
+      rsuPlan: { ...EQUITY_DEFAULTS.rsuPlan, startYear: YEAR - 7 },
+    };
+    const only = writeEquity(D, rsuOnly, planSavePaths(rsuOnly), PLAN_FIELDS, YEAR);
+    expect(only.settings.start_years_back).toBe(7);
+    const both = { ...rsuOnly, espp: 'AAPL' };
+    const saved = writeEquity(D, both, planSavePaths(both), PLAN_FIELDS, YEAR);
+    expect(saved.settings.start_years_back).toBe(5);
+    // Not taken, so the button does not make it follow the ESPP's start.
+    expect(saved.taken).not.toContain('rsuPlan.startYear');
   });
 
   it('a value Settings does not take is not saved, the others are', () => {
