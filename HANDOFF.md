@@ -973,7 +973,7 @@
   - ‏ponytail ‏full על `plannerFollow.ts`, ‏`PlannerDefaultButtons.tsx` והשינויים ב-store: לא נמצא מה לחתוך.
   - ‏code-review ‏high על `95df8692~1..d8054dc6`: עשרה ממצאים, כולם תוקנו, ולכל תיקון בקוד בדיקה שנכשלת בלעדיו:
     1. שירות ההתראות חיכה `price_check_s` בין סבבים, ולכן Price check של 60 ש' עיכב את התראות השעון ואת האינדיקטורים. עכשיו הוא מתעורר בקצר מבין Price check, ‏Indicator check ו-15 ש' של השעון (`CLOCK_S`, ‏`turn_s`);
-    2. ‏Simulate מתחת ל-Background from worlds הראה פס התקדמות ו-Cancel שלא עושה כלום. עכשיו בריצה בתוך הבקשה מופיע רק "Simulating…" (‏Compare ו-Retire);
+    2. ‏Simulate מתחת ל-Background from worlds הראה פס התקדמות ו-Cancel שלא עושה כלום. עכשיו בריצה בתוך הבקשה מופיע רק "Simulating…" (‏Compare ו-Retire). ‏AbortSignal לבקשה עצמה לא נוסף: לפי תשובה 13 אין Cancel מתחת לסף, והריצה קצרה;
     3. ‏Reset to app default של Market החזיר את האינפלציה רק באפשרות שעל המסך. עכשיו היא חוזרת בשתיהן, כמו ב-Reset;
     4. התוצאה של Compare לא הראתה את ה-seed (תשובה 6). עכשיו הכותרת מסתיימת ב-", seed N";
     5. כל התראת מחיר קראה את ההגדרות מחדש. עכשיו הן נקראות פעם אחת בכל בדיקה;
@@ -983,7 +983,7 @@
     9. לא היה ADR. נכתב `docs/adr/0138-planner-settings.md`;
     10. ה-docstring של `plannerSettings.ts` הפנה לבדיקה שלא קיימת. עכשיו הוא מפנה ל-`plannerFollow.test.ts`.
   - ‏simplify לא רץ: התיקונים קטנים, ולא נשארה כפילות.
-- **בדיקות חדשות:** ‏`e2e/planner-settings.spec.ts` (‏Compare עוקב אחרי Worlds/Seed עד שמקלידים, ‏Save/Reset כותבים ל-Settings, ‏Price check ו-Show news marks נשמרים, ‏375px); בדיקות vitest ל-2, 3, 4 ו-7; ‏pytest ל-1, 5 ו-6.
+- **בדיקות חדשות:** ‏`e2e/planner-settings.spec.ts` (‏Compare עוקב אחרי Worlds/Seed עד שמקלידים, ‏Save/Reset כותבים ל-Settings, ‏Price check ו-Show news marks נשמרים, ‏375px); בדיקות vitest ל-2 (‏Compare ו-Retire), 3, 4 ו-7; ‏pytest ל-1 (כולל ש-Price check של 60 ש' עדיין קורא מחירים פעם בדקה, אף שה-thread מתעורר כל 15 ש'), 5 ו-6. כל אחת נכשלת בלי התיקון.
 - **מסמכים:** ‏ADR 0138 ושורה ב-`docs/adr/README.md`, ‏README, ‏ROADMAP (‏DEF8 מסומן), ‏DEF_PLAN (חלקים 13 ו-14), צילום חדש `settings-planner.png` בפרק Planner של `settings.md`.
 - **תוצאות:** הבדיקות של האזורים שהשתנו עברו: ‏pytest של planner, ‏alerts, ‏calc ו-rates (163), ‏vitest של `src/planner`, ‏`src/store` ו-`src/components` (1338), ‏E2E של planner-settings, ‏planner, ‏digits ו-guide-coverage. ‏ruff, ‏pyright, ‏eslint, ‏tsc ו-prettier נקיים.
 - **הבא:** ‏DEF10 (האינדיקטורים והציורים שלי), ובסוף DEF11.

@@ -472,6 +472,29 @@ def test_the_cooldown_follows_settings_at_each_step(store: DocumentStore) -> Non
     assert len(alerts.snapshot().log) == 3
 
 
+def test_a_slower_price_check_reads_prices_only_when_due(store: DocumentStore) -> None:
+    """The thread wakes every 15 s for the clock; a 60 s price check still reads prices a minute
+    apart (review of DEF8)."""
+    data, clock = Bars(price=100.0), Clock(ny(18, 10))
+    alerts = AlertService(
+        store,
+        cast("BarService", data),
+        None,
+        clock=clock,
+        settings=lambda: AlertSettings(price_check_s=60),
+    )
+    alerts._start = lambda: None  # pyright: ignore[reportPrivateUsage]
+    alerts.create(price_alert(105.0))
+    check(alerts)
+    data.price = 106.0
+    clock.now += 15
+    check(alerts)
+    assert alerts.snapshot().log == []  # not due yet
+    clock.now += 45
+    check(alerts)
+    assert [f.price for f in alerts.snapshot().log] == [106.0]
+
+
 def test_an_unreadable_settings_keeps_the_thread_on_the_defaults(
     store: DocumentStore, caplog: pytest.LogCaptureFixture
 ) -> None:

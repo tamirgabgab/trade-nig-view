@@ -41,8 +41,8 @@ and the News tab's 3 earnings headlines and 30 bars as literals.
   indicator check and the clock's 15 s (`CLOCK_S`), so a slower price check never delays the time alerts.
 
 ## Not settings
-- `SEED` (the Market plan's inflation path and fill) and `VALUE_SEED` (the apartment's value) draw one path of a
-  plan, not the worlds: fixed constants.
+- `SEED` (`store/plannerStore.ts`: the Market plan's drawn inflation path) and `VALUE_SEED`
+  (`store/plannerHomeStore.ts`: the apartment's drawn value) draw one path of a plan, not the worlds: fixed constants.
 - `GAP_S` (at most a check a second), `MAX_ALERTS` (100) and `LATE_S` (60 s) are the alert service's system limits.
 - The funds' CPI indexation and frozen years, the capital surtax's 2 %, betterment tax and Equity's `CAPITAL_RATE`
   are law; the movers' `NEWS_TOP` stays.

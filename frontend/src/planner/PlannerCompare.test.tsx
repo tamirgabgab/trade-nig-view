@@ -15,6 +15,9 @@ beforeEach(() => {
   usePlannerStore.setState({ ...sanitizePersisted(null) });
   usePlannerHomeStore.setState({ ...sanitizeHome(null) });
 });
+afterEach(() => {
+  useSettingsStore.setState(useSettingsStore.getInitialState());
+});
 
 const body = (init: RequestInit | undefined): unknown =>
   JSON.parse(typeof init?.body === 'string' ? init.body : '{}');
@@ -192,7 +195,6 @@ describe('PlannerCompare', () => {
     expect(
       await screen.findByRole('heading', { name: /^Simulation: 4 worlds/ }),
     ).toBeInTheDocument();
-    useSettingsStore.setState(useSettingsStore.getInitialState());
   });
 
   it('simulates with the form’s settings and shows the distribution', async () => {

@@ -2,6 +2,7 @@ import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { sanitizePersisted, usePlannerStore } from '../store/plannerStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import {
   WITHDRAW_HOME_RESULT,
   WITHDRAW_LOTS_RESULT,
@@ -17,6 +18,9 @@ import { PlannerWithdraw } from './PlannerWithdraw.tsx';
 
 beforeEach(() => {
   usePlannerStore.setState({ ...sanitizePersisted(null) });
+});
+afterEach(() => {
+  useSettingsStore.setState(useSettingsStore.getInitialState());
 });
 
 const body = (init: RequestInit | undefined): unknown =>
@@ -390,6 +394,38 @@ describe('PlannerWithdraw', () => {
     // The tax is known lot by lot: no bounds to show.
     expect(screen.queryByRole('table', { name: 'Tax bounds' })).toBeNull();
     expect(screen.getByText(/oldest sold first/)).toBeVisible();
+  });
+
+  it('runs both phases below Settings’ threshold in the request, with no progress or Cancel', async () => {
+    const user = userEvent.setup();
+    useSettingsStore.setState({
+      planner: { ...useSettingsStore.getState().planner, background_from_worlds: 5000 },
+    });
+    let answer: (response: Response) => void = () => undefined;
+    stubApi({
+      '/api/planner/withdraw': () => jsonResponse(WITHDRAW_LOTS_RESULT),
+      '/api/planner/withdraw/retire/simulate': () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    });
+    renderWithQuery(<PlannerWithdraw hidden={false} />);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'The account is' }), ['plan']);
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Run the deposit years in every realization' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Simulate' }));
+    expect(await screen.findByRole('button', { name: 'Simulating…' })).toBeDisabled();
+    // Nothing runs in the background, so nothing to watch or cancel.
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+    answer(
+      new Response(JSON.stringify(WITHDRAW_RETIRE_RESULT), {
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    expect(
+      await screen.findByRole('heading', { name: /^Simulation: 3 worlds, cut from history/ }),
+    ).toBeVisible();
   });
 
   it('runs both phases on every world, each vehicle alone, and says what is drawn', async () => {
