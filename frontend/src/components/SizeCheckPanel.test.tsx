@@ -221,3 +221,23 @@ it('says a trade closed today is in the day’s risk, not the correlated bet', a
   expect(line).toHaveTextContent('(closed today: in the day’s risk, not the correlated bet)');
   expect(line).not.toHaveTextContent('ρ');
 });
+
+it('says an unmeasured correlation is counted whole (DT16, DT-D6)', async () => {
+  answer = sizeBody({
+    counted: [
+      {
+        symbol: 'NEW',
+        side: 'short',
+        loss: 40,
+        today: false,
+        source: 'account',
+        no_stop: false,
+        rho: null,
+        closed: false,
+      },
+    ],
+  });
+  renderWithQuery(<SizeCheckPanel />);
+  const line = await screen.findByText(/Counted: NEW short/);
+  expect(line).toHaveTextContent('ρ not measured (under 20 common days): counted whole');
+});

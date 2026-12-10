@@ -92,7 +92,7 @@ export function SizeAnswer({
                       c.closed
                         ? ' (closed today: in the day’s risk, not the correlated bet)'
                         : c.rho === null
-                          ? ''
+                          ? ', ρ not measured (under 20 common days): counted whole'
                           : `, ρ ${format(c.rho, 'ratio')}`
                     }`,
                 )

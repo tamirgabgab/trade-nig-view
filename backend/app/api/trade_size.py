@@ -322,7 +322,7 @@ def post_size(
         for c, r in zip(counted, rho, strict=True)
     ]
     edge = _edge(body.edge)
-    open_, open_rho = pt.open_bet(entries, rho)
+    open_, open_rho = pt.open_bet(entries, rho, side)
     size_at = partial(
         ps.size,
         side=side,
@@ -539,7 +539,7 @@ def post_check_list(
         rho = [_rho(service, row.symbol, h.symbol, s.correlation_days, now) for h in held]
         side = _side(row.entry, row.target)
         fresh = fresh_price(service, live, info, now, s.quote_max_age_min)
-        open_, open_rho = pt.open_bet(held, rho)
+        open_, open_rho = pt.open_bet(held, rho, side)
         sized = ps.size(side=side, entry=row.entry, stop=row.stop, target=row.target, fresh=None,
                         immediate=False, account=account, cash=max(acct.cash - spent, 0.0), s=s,
                         edge=None, open_=open_, rho=open_rho,

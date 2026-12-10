@@ -37,8 +37,9 @@ is skipped; no history at all is thin.
 **The correlated bet** (idea j). The new ticket's own loss :math:`L` plus each open position's
 loss at its stop :math:`L_j \ge 0` times :math:`\rho^+_j = \max(0, s\, s_j\, \rho_j)`, with
 :math:`\rho_j` the correlation of the two symbols' daily returns and :math:`s` the sides: a
-position on the same bet adds its loss, a hedge adds nothing. Since :math:`\rho^+ \ge 0` this can
-only shrink a size, never grow it.
+position on the same bet adds its loss, a hedge adds nothing; a correlation not measured counts
+:math:`\rho^+_j = 1`, the cautious side (``pre_trade.open_bet``). Since :math:`\rho^+ \ge 0`
+this can only shrink a size, never grow it.
 
 **The fresh price.** An immediate entry is sized at the worse of the plan's price and a fresh one
 for its side (long: the higher; short: the lower); a resting order at its own price. Sized there,
@@ -293,10 +294,14 @@ def size(
     return Size(price, rr, units, binding, rows, kelly, lad, None, price != entry)
 
 
+#: Common daily returns a correlation needs; under it it is not measured (DT16, DT-D6).
+MIN_RHO_RETURNS = 20
+
+
 def daily_rho(a: BarFrame, b: BarFrame, days: int, upto: int) -> float:
     r"""The correlation of two symbols' daily close-to-close returns over the last ``days`` days
-    both traded, from the bars that opened by ``upto`` (UTC s): no later bar is read. NaN with
-    fewer than 3 common days."""
+    both traded, from the bars that opened by ``upto`` (UTC s): no later bar is read. NaN (not
+    measured) under ``MIN_RHO_RETURNS`` common returns: 2 returns always give +-1."""
 
     def closes(f: BarFrame) -> dict[int, float]:
         n = int(np.searchsorted(f.time, upto, side="right"))
@@ -306,7 +311,7 @@ def daily_rho(a: BarFrame, b: BarFrame, days: int, upto: int) -> float:
 
     ca, cb = closes(a), closes(b)
     common = sorted(set(ca) & set(cb))[-(days + 1) :]
-    if len(common) < 3:  # noqa: PLR2004 - two returns at least
+    if len(common) < MIN_RHO_RETURNS + 1:
         return math.nan
     x = np.array([ca[d] for d in common])
     y = np.array([cb[d] for d in common])

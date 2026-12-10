@@ -78,11 +78,17 @@ class Entry:
     closed: bool = False  # a paper trade closed today: the day's risk and trades, not the bet
 
 
-def open_bet(entries: Sequence[Entry], rho: Sequence[float]) -> tuple[list[OpenRisk], list[float]]:
-    """The entries the correlated bet counts, with their rho: a trade closed today is in the day's
-    risk and trades only (ADR 0126; DT16's review, DT-D2)."""
+def open_bet(
+    entries: Sequence[Entry], rho: Sequence[float], side: int
+) -> tuple[list[OpenRisk], list[float]]:
+    """The entries the correlated bet of a ticket on ``side`` counts, with their rho: a trade
+    closed today is in the day's risk and trades only (ADR 0126; DT16's review, DT-D2); a rho not
+    measured (NaN) counts whole, rho+ = 1, the cautious side (DT-D6)."""
     kept = [(e, r) for e, r in zip(entries, rho, strict=True) if not e.closed]
-    return [OpenRisk(e.symbol, e.side, e.loss) for e, _ in kept], [r for _, r in kept]
+    return (
+        [OpenRisk(e.symbol, e.side, e.loss) for e, _ in kept],
+        [r if math.isfinite(r) else float(side * e.side) for e, r in kept],
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -337,7 +343,7 @@ def check(  # noqa: PLR0912, PLR0915 - one ticket's every rule, each a few lines
         )
     corr = loss
     if len(ticket.rho) == len(entries):
-        corr += correlated_loss(ticket.side, *open_bet(entries, ticket.rho))
+        corr += correlated_loss(ticket.side, *open_bet(entries, ticket.rho, ticket.side))
     if max_loss is not None and corr > max_loss * (1 + 1e-9) and corr > loss:
         out.append(
             Reason(
