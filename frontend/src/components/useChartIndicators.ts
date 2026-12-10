@@ -17,7 +17,7 @@ import {
   type SeriesQuery,
 } from '../api/indicators.ts';
 import type { IndicatorLine } from '../chart/ChartEngine.ts';
-import type { IndicatorInstance } from '../store/indicatorStore.ts';
+import type { IndicatorInstance, OutputLineStyle } from '../store/indicatorStore.ts';
 
 export interface OutputView {
   name: string;
@@ -27,6 +27,10 @@ export interface OutputView {
   style: Record<string, string>;
   color: string;
   lineWidth: number;
+  /** The dash chosen on the panel (DEF10); undefined: the registry's (`style.line_style`). */
+  lineStyle: OutputLineStyle | undefined;
+  /** Off: this output is not drawn (DEF10, its own Visible on the panel). */
+  shown: boolean;
   /** One value per loaded bar (null = no value). */
   values: (number | null)[];
   /** Bars the chart draws the values to the left of their bar (pivots: confirmed later). */
@@ -68,6 +72,28 @@ function aligned(bars: readonly Bar[], data: ComputeData): Aligned {
   const value = alignToBars(bars, data);
   alignedCache.set(data, { bars, aligned: value });
   return value;
+}
+
+const DASHED = new WeakMap<Record<string, string>, Map<OutputLineStyle, Record<string, string>>>();
+
+/** The registry's style with the dash chosen on the panel: the same object while neither changes,
+ *  since ChartEngine re-sets a series' data when its style object is a new one. */
+export function dashedStyle(
+  style: Record<string, string>,
+  lineStyle: OutputLineStyle | undefined,
+): Record<string, string> {
+  if (lineStyle === undefined) return style;
+  let byDash = DASHED.get(style);
+  if (byDash === undefined) {
+    byDash = new Map();
+    DASHED.set(style, byDash);
+  }
+  let merged = byDash.get(lineStyle);
+  if (merged === undefined) {
+    merged = { ...style, line_style: lineStyle };
+    byDash.set(lineStyle, merged);
+  }
+  return merged;
 }
 
 /**
@@ -117,6 +143,8 @@ export function useChartIndicators(
             style: output.style,
             color: style?.color ?? output.color,
             lineWidth: style?.lineWidth ?? output.lineWidth,
+            lineStyle: style?.lineStyle,
+            shown: style?.visible !== false,
             values: values[output.name] ?? EMPTY,
             displayShift: result?.data?.displayShift ?? 0,
           };
@@ -146,8 +174,8 @@ export function useChartIndicators(
           values: output.values,
           color: output.color,
           lineWidth: output.lineWidth,
-          visible: view.instance.visible,
-          style: output.style,
+          visible: view.instance.visible && output.shown,
+          style: dashedStyle(output.style, output.lineStyle),
           displayShift: output.displayShift,
           levels: i === 0 ? (view.spec?.levels ?? NO_LEVELS) : NO_LEVELS,
           levelFill: i === 0 ? (view.spec?.levelFill ?? null) : null,

@@ -270,7 +270,10 @@ background: see [Settings](learn:guide-settings#chart).
 - While drawing, `Shift` keeps a line at 45° and `Esc` cancels. `Del` deletes the selected drawing.
 - **A selected drawing** shows a small toolbar: its colour, line width and style (not for text), its settings
   (also a double-click on the drawing), Lock and Delete. The settings show each point's price rounded to the
-  symbol's tick; a dragged point keeps its exact price until one is typed.
+  symbol's tick; a dragged point keeps its exact price until one is typed. Under **Style**, **Save as my default**
+  makes this look (colour, line width and style, a rectangle's fill, a text's size) the tool's: its next drawings
+  start with it, those already made keep theirs. **Reset to app default** forgets it and puts this drawing back on
+  the app's look, with **Undo** ([Settings › Indicators & drawings](learn:guide-settings#indicators-drawings)).
 - Drawings are saved per symbol and shown on every interval of it, since their points are times and prices.
 
 ## The chart area

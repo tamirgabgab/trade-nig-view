@@ -5,6 +5,8 @@ import type { AppSettings } from '../api/settings.ts';
 import { CURRENCY_DEFAULTS } from '../components/formatNumber.ts';
 import { MARKET_DATA_DEFAULTS, STORAGE_DEFAULTS } from './dataSettings.ts';
 import { jsonResponse, stubApi } from '../test/render.tsx';
+import { useDrawingStore } from './drawingStore.ts';
+import { useIndicatorPicks } from './indicatorPicksStore.ts';
 import { useMyDefaults } from './myDefaultsStore.ts';
 import {
   appDefaults,
@@ -46,6 +48,12 @@ function backend(revision: number, settings: AppSettings = appDefaults()): Serve
             422,
           );
         }
+        if (body.settings.my_defaults.indicators?.['bogus'] !== undefined) {
+          return jsonResponse(
+            { detail: 'Unknown indicator: bogus', status: 422, code: 'invalid_params' },
+            422,
+          );
+        }
         if (body.settings.appearance.theme === ('neon' as never)) {
           return jsonResponse({ detail: 'theme: neon', status: 422, code: 'invalid' }, 422);
         }
@@ -72,6 +80,13 @@ beforeEach(() => {
   useSettingsStore.setState(useSettingsStore.getInitialState());
   useThemeStore.setState(useThemeStore.getInitialState());
   useMyDefaults.setState(useMyDefaults.getInitialState());
+  useIndicatorPicks.setState({ favourites: [], recent: [] });
+  useDrawingStore.setState({
+    magnet: 'off',
+    stayInDrawing: false,
+    lastTool: {},
+    iconName: 'arrow-up',
+  });
 });
 
 afterEach(() => {
@@ -339,5 +354,143 @@ describe('settings sync (DEF0)', () => {
     });
     expect(server.settings.appearance.heatmap).toBe('off');
     expect(useSettingsStore.getState().heatmap).toBe('off');
+  });
+  it('moves the favourites and tool options this browser kept before DEF10 in once', async () => {
+    // As the old code wrote them (zustand persist: the state under "state").
+    localStorage.setItem(
+      'chartlab.indicatorPicks',
+      JSON.stringify({ state: { favourites: ['rsi', 'macd'], recent: ['ema'] }, version: 0 }),
+    );
+    localStorage.setItem(
+      'chartlab.drawingTools',
+      JSON.stringify({
+        state: {
+          magnet: 'strong',
+          stayInDrawing: true,
+          lastTool: { lines: 'ray', gone: 'pencil' },
+          iconName: 'flag',
+        },
+        version: 0,
+      }),
+    );
+    const server = backend(3); // a document saved before DEF10: the tools at the app's
+    stop = startSettingsSync();
+    await waitFor(() => {
+      expect(server.revision).toBe(4);
+    });
+    expect(server.settings.tools).toEqual({
+      favourites: ['rsi', 'macd'],
+      recent: ['ema'],
+      magnet: 'strong',
+      stay_in_drawing: true,
+      last_tool: { lines: 'ray' },
+      icon: 'flag',
+    });
+    expect(localStorage.getItem('chartlab.indicatorPicks')).toBeNull();
+    expect(localStorage.getItem('chartlab.drawingTools')).toBeNull();
+    expect(useDrawingStore.getState().magnet).toBe('strong');
+
+    // Read once: another start keeps the server's (a change there is not overwritten).
+    stop();
+    resetSettingsSync();
+    server.settings = { ...server.settings, tools: { ...server.settings.tools, magnet: 'weak' } };
+    stop = startSettingsSync();
+    await waitFor(() => {
+      expect(useDrawingStore.getState().magnet).toBe('weak');
+    });
+    expect(useIndicatorPicks.getState().favourites).toEqual(['rsi', 'macd']);
+  });
+
+  it('a v3 document from before DEF10 reads with today’s values (DEF10)', async () => {
+    const before = appDefaults() as unknown as Record<string, unknown>;
+    const old = { ...before };
+    delete old['tools'];
+    const mine = (before['my_defaults'] ?? {}) as Record<string, unknown>;
+    old['my_defaults'] = { ...mine, indicators: undefined, drawings: undefined };
+    useIndicatorPicks.setState({ favourites: ['rsi'], recent: [] });
+    backend(2, old as unknown as AppSettings);
+    stop = startSettingsSync();
+    await waitFor(() => {
+      expect(useIndicatorPicks.getState().favourites).toEqual([]);
+    });
+    expect(useMyDefaults.getState().indicators).toEqual({});
+    expect(useMyDefaults.getState().drawings).toEqual({});
+    expect(currentDocument().tools).toEqual(appDefaults().tools);
+  });
+
+  it('my indicators and drawing tools go to the document and back (DEF10)', async () => {
+    const doc = appDefaults();
+    const saved: AppSettings = {
+      ...doc,
+      my_defaults: {
+        ...doc.my_defaults,
+        indicators: {
+          rsi: {
+            params: { length: 9 },
+            styles: {
+              rsi: { color: '#ff0000', line_width: 2, line_style: 'dashed', visible: true },
+            },
+          },
+          macd: {
+            params: {},
+            styles: { hist: { color: '#00ff00', line_width: 1, line_style: null, visible: false } },
+          },
+        },
+        // As the server returns them: null where unset.
+        drawings: {
+          rectangle: {
+            line_color: '#123456',
+            line_width: 3,
+            line_style: 'dotted',
+            fill: false,
+            font_size: null,
+          },
+        },
+      },
+    };
+    backend(1, saved);
+    stop = startSettingsSync();
+    await waitFor(() => {
+      expect(useMyDefaults.getState().indicators['rsi']?.params).toEqual({ length: 9 });
+    });
+    expect(useMyDefaults.getState().indicators['rsi']?.styles['rsi']).toEqual({
+      color: '#ff0000',
+      lineWidth: 2,
+      lineStyle: 'dashed',
+    });
+    expect(useMyDefaults.getState().indicators['macd']?.styles['hist']?.visible).toBe(false);
+    expect(useMyDefaults.getState().drawings.rectangle?.fill).toBe(false);
+    const back = currentDocument().my_defaults;
+    expect(back.indicators?.['rsi']?.styles?.['rsi']).toEqual({
+      color: '#ff0000',
+      line_width: 2,
+      line_style: 'dashed',
+      visible: true,
+    });
+    expect(back.indicators?.['macd']?.styles?.['hist']).toEqual({
+      color: '#00ff00',
+      line_width: 1,
+      line_style: null,
+      visible: false,
+    });
+    expect(back.drawings).toEqual(saved.my_defaults.drawings);
+    // The server's form is the local one: an unchanged entry is not a change (a 409's merge
+    // would otherwise put this window's stale entries over another window's).
+    expect(changedPaths(saved, currentDocument())).toEqual([]);
+  });
+
+  it('an indicator default the backend refuses is put back; the rest still saves (DEF10)', async () => {
+    const server = backend(1);
+    stop = startSettingsSync();
+    await waitFor(() => {
+      expect(useThemeStore.getState().theme).toBe('dark');
+    });
+    useMyDefaults.getState().saveIndicator('bogus', { params: { length: 3 }, styles: {} });
+    useThemeStore.getState().setTheme('paper');
+    await waitFor(() => {
+      expect(server.settings.appearance.theme).toBe('paper');
+    });
+    expect(useMyDefaults.getState().indicators['bogus']).toBeUndefined();
+    expect(server.settings.my_defaults.indicators).toEqual({});
   });
 });

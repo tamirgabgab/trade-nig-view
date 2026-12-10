@@ -20,7 +20,8 @@ export function sanitizePicks(persisted: unknown): Picks {
   return { favourites: ids(r['favourites']), recent: ids(r['recent']).slice(0, RECENT) };
 }
 
-/** The indicators dialog's favourites and the last indicators added, kept between visits. */
+/** The indicators dialog's favourites and the last indicators added, kept between visits: their
+ *  home is the settings document (Settings › Indicators & drawings, DEF10), this a local copy. */
 export const useIndicatorPicks = create<
   Picks & { toggleFavourite: (id: string) => void; noteAdded: (id: string) => void }
 >()(
@@ -40,7 +41,9 @@ export const useIndicatorPicks = create<
       },
     }),
     {
-      name: 'chartlab.indicatorPicks',
+      // A new key (DEF10): `chartlab.indicatorPicks`, the copy kept before, moves into the
+      // document once (`moveOldTools`).
+      name: 'chartlab.tools.picks',
       version: 1,
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({ favourites: s.favourites, recent: s.recent }),

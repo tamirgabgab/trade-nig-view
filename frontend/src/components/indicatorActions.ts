@@ -3,6 +3,7 @@ import { useIndicatorPicks } from '../store/indicatorPicksStore.ts';
 import { MAX_INSTANCES, useIndicatorStore } from '../store/indicatorStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { askFirst, removeAsk } from './askFirst.ts';
+import { mineFor } from './myIndicatorDefaults.ts';
 
 /**
  * Indicator actions shared by the legend, the dialogs, the palette and the context menu. Plain
@@ -10,8 +11,9 @@ import { askFirst, removeAsk } from './askFirst.ts';
  */
 
 /**
- * Add with default inputs (or these `params` over them) and the "just added" emphasis; says so
- * when the chart is full. An indicator added goes first among the dialog's recently used.
+ * Add with my default (DEF10) over the registry's inputs, these `params` over both, and the "just
+ * added" emphasis; says so when the chart is full. An indicator added goes first among the
+ * dialog's recently used.
  */
 export function addIndicator(spec: IndicatorInfo, params: Params = {}): boolean {
   const { instances, add } = useIndicatorStore.getState();
@@ -22,7 +24,8 @@ export function addIndicator(spec: IndicatorInfo, params: Params = {}): boolean 
     );
     return false;
   }
-  ui.setEmphasis(add(spec.id, { ...defaultParams(spec), ...params }));
+  const mine = mineFor(spec);
+  ui.setEmphasis(add(spec.id, { ...defaultParams(spec), ...mine.params, ...params }, mine.styles));
   useIndicatorPicks.getState().noteAdded(spec.id);
   return true;
 }

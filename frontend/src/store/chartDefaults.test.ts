@@ -119,7 +119,7 @@ describe('chart defaults (DEF4)', () => {
     useSettingsStore.getState().set({ chart });
     const doc = currentDocument();
     expect(doc.chart.default_chart?.indicators?.[0]?.styles).toEqual({
-      rsi: { color: '#ff0000', line_width: 3 },
+      rsi: { color: '#ff0000', line_width: 3, line_style: null, visible: true },
     });
     expect(changedPaths(before, doc)).toContain('chart.default_chart');
     expect(changedPaths(before, doc)).not.toContain('chart.default_chart.interval');

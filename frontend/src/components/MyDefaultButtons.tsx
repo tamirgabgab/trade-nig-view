@@ -1,4 +1,4 @@
-import { useMyDefaults, type MyDefaults } from '../store/myDefaultsStore.ts';
+import { useMyDefaults, type MyDefaults, type MyForm } from '../store/myDefaultsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { Button } from './Button.tsx';
 
@@ -7,7 +7,7 @@ import { Button } from './Button.tsx';
  * form's values as the ones it opens with; resetting forgets them. The form follows its entry of
  * `useMyDefaults`, so a reset puts the app's values back in it.
  */
-export function MyDefaultButtons<K extends keyof MyDefaults>({
+export function MyDefaultButtons<K extends MyForm>({
   form,
   values,
 }: {

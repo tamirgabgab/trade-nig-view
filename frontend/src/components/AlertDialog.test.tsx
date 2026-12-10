@@ -36,6 +36,8 @@ const line = (name: string, values: (number | null)[]) => ({
   lineWidth: 1,
   values,
   displayShift: 0,
+  lineStyle: undefined,
+  shown: true,
 });
 
 let posted: unknown[] = [];

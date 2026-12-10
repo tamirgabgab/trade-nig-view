@@ -6,7 +6,9 @@ import { appDefaults, resetSettingsSync } from '../store/settingsSync.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useThemeStore } from '../store/themeStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
-import { jsonResponse, renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
+import { useDrawingStore } from '../store/drawingStore.ts';
+import { useIndicatorPicks } from '../store/indicatorPicksStore.ts';
+import { INDICATORS, jsonResponse, renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
 import { SettingsDialog } from './SettingsDialog.tsx';
 
 const RISK = { position: 5000, side: 'short', level: 0.95 } as const;
@@ -151,6 +153,47 @@ describe('SettingsDialog (DEF0)', () => {
       useUiStore.getState().toast?.action?.run();
     });
     expect(useMyDefaults.getState().risk).toEqual({ ...RISK, level: 0.99 });
+  });
+
+  it('Indicators & drawings: tool options, my indicators and drawing tools, edit and delete (DEF10)', async () => {
+    stubApi({ '/api/indicators': { body: INDICATORS } });
+    useIndicatorPicks.setState({ favourites: ['ema'], recent: ['sma'] });
+    useDrawingStore.setState({ magnet: 'off', stayInDrawing: false });
+    renderWithQuery(<SettingsDialog />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Indicators & drawings' }));
+    expect(screen.getAllByText(/Nothing saved yet/)).toHaveLength(2);
+    fireEvent.change(screen.getByLabelText('Magnet'), { target: { value: 'strong' } });
+    fireEvent.click(screen.getByLabelText('Stay in drawing mode'));
+    expect(useDrawingStore.getState()).toMatchObject({ magnet: 'strong', stayInDrawing: true });
+    expect(await screen.findByText('Exponential Moving Average')).toBeInTheDocument();
+
+    act(() => {
+      useMyDefaults.getState().saveIndicator('ema', { params: { length: 21 }, styles: {} });
+      useMyDefaults.getState().saveDrawing('rectangle', {
+        line_color: '#123456',
+        line_width: 3,
+        line_style: 'dotted',
+        fill: false,
+      });
+    });
+    const length = screen.getByLabelText('Exponential Moving Average Length');
+    fireEvent.change(length, { target: { value: '30' } });
+    fireEvent.blur(length);
+    expect(useMyDefaults.getState().indicators['ema']?.params).toEqual({ length: 30 });
+    fireEvent.change(screen.getByLabelText('Rectangle line width'), { target: { value: '4' } });
+    expect(useMyDefaults.getState().drawings.rectangle?.line_width).toBe(4);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete my default: Rectangle' }));
+    expect(useMyDefaults.getState().drawings.rectangle).toBeUndefined();
+    act(() => {
+      useUiStore.getState().toast?.action?.run();
+    });
+    expect(useMyDefaults.getState().drawings.rectangle?.line_width).toBe(4);
+
+    // Reset section: the options go back; favourites, recent and my defaults stay.
+    fireEvent.click(screen.getByRole('button', { name: 'Reset section' }));
+    expect(useDrawingStore.getState()).toMatchObject({ magnet: 'off', stayInDrawing: false });
+    expect(useIndicatorPicks.getState()).toMatchObject({ favourites: ['ema'], recent: ['sma'] });
+    expect(useMyDefaults.getState().indicators['ema']?.params).toEqual({ length: 30 });
   });
 
   it('Day trading sets the session clock and the exit rules (DT2, DT3)', () => {

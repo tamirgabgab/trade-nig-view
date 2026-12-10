@@ -64,11 +64,22 @@ ScaleMode = Literal["normal", "log", "percent"]
 LineSource = Literal["open", "high", "low", "close"]
 
 
+#: A line output's dash (DEF10): the registry's own when not set.
+OutputLineStyle = Literal["solid", "dashed", "dotted"]
+
+
 class LayoutStyle(BaseModel):
+    """One output's look on the chart; ``line_style`` and ``visible`` came with DEF10, so a style
+    saved before reads as the registry's dash, shown."""
+
     model_config = ConfigDict(extra="forbid")
 
     color: HexColor
     line_width: int = Field(ge=1, le=4)
+    line_style: OutputLineStyle | None = Field(
+        default=None, description="A line output's dash; None = the registry's"
+    )
+    visible: bool = True
 
 
 class LayoutIndicator(BaseModel):

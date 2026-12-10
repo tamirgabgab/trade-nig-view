@@ -87,6 +87,11 @@ user's machine.
   Market plan adds the Equity sales, and the Worlds' concentration line, Real or Nominal first and the opening view.
 - **Save as my default** on a form (the Risk tab first) keeps its values as the ones it opens with; **Reset to app
   default** forgets them. Settings › My defaults lists, edits and deletes them. The app's own defaults never change.
+- **My indicators and drawing tools** (ADR 0139): Save as my default on an indicator's settings (its inputs, and each
+  line's colour, width, line style and visibility) and on a drawing's (colour, width, line style, fill, text size);
+  a new one opens with them while what is on a chart, in a layout or the default chart keeps its own. **Settings ›
+  Indicators & drawings** lists, edits and deletes them, with the magnet, Stay in drawing mode and the favourite
+  indicators, all in `app.db`.
 
 **Your data, backed up**
 - The backend backs up `app.db` (strategies, layouts, agents, accounts and their journals) once a day and `bars.db`

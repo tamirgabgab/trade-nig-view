@@ -127,6 +127,9 @@ test('the chart', async ({ page }) => {
   // Settings › Planner (DEF8).
   await page.getByRole('tab', { name: 'Planner', exact: true }).click();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-planner'));
+  // Settings › Indicators & drawings (DEF10).
+  await page.getByRole('tab', { name: 'Indicators & drawings', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-tools'));
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: /^Chart grid: / }).click();

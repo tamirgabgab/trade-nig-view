@@ -447,7 +447,7 @@ Each entry is:
     - **New sources** [DT9, DT10]: SEC EDGAR and the House Clerk on or off (asked, question 9); SEC's User-Agent
       name and email live in `.env`, shown only as set or not set (section 15).
 
-19. **My indicators and drawings** [DEF10] (the user's answer, 2026-12-06):
+19. **My indicators and drawings** [DEF10] (the user's answer, 2026-12-06) *(done in DEF10, ADR 0139)*:
     - **Each indicator:** its params and its outputs' styles (colour, width, line style, visibility) as my default,
       from "Save as my default" on its settings panel; an indicator added afterwards opens with them. Settings lists
       every indicator with my defaults, each with the values that differ from the app's, Edit, and Delete.
@@ -791,3 +791,32 @@ the assets' from the Market form.
 | 13 | Worlds' fields | All of section 17's but the savings (the user's own sum, as the salary: a field of the plan, 0 in a new one): mode, method, runs, seed, block, years, estimate, mean (7 %) and σ (30 %) |
 | 14 | The salary's maximum | One constant, 1,000,000 ₪ a month, in the API and checked on the screen against `openapi.json`; a stored salary above it is kept at the maximum, not thrown away; a line in the ADR |
 | 15 | Long runs | Equity's Worlds and the Sweep always run in the background, as today; no threshold of their own, Settings › Planner's does not change |
+
+### Answers (2026-12-10, before DEF10)
+DEF10 is ADR 0139 (the next free one on `f764dbb7`; DT16, in parallel, had taken none). The inventory of the code
+(2026-12-10) found: an indicator's style on the chart is its colour and width per output (`OutputStyle`,
+`LayoutStyle`); the line style is the registry's only (`OutputSpec.style.line_style`), and visibility is the whole
+indicator's; the settings panel already has "Reset to defaults" (the registry's); every new drawing takes one fixed
+`DEFAULT_STYLE` (1 px for the measuring tools); the fill exists on the rectangle only and the text size on the text
+only; `chartlab.indicatorPicks` holds `favourites` and `recent`, and `chartlab.drawingTools` holds `magnet`,
+`stayInDrawing`, `lastTool` and `iconName`; `addIndicator` is called by Indicators, the palette, the Structure menu
+and Equity compare (the last two with params of their own).
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | An indicator's style | Colour, width, line style and visibility for each output: the panel gains Line style and Visible per output, saved in a layout, the default chart and my default as optional fields (a layout without them reads as today), drawn by `ChartEngine` |
+| 2 | Where in Settings | A new section **Indicators & drawings**: each indicator's and each tool's my defaults, the favourites, Magnet and Stay in drawing mode; My defaults stays the forms' |
+| 3 | The panel's buttons | Three: Reset to defaults puts the open indicator on my default (the registry's without one); Save as my default; Reset to app default forgets my default and puts the open indicator on the registry's, with Undo |
+| 4 | Which adds take my default | Every add (Indicators, the palette, the Structure menu, Equity compare); the params a screen sends win over mine. The default chart and a saved layout keep their own values |
+| 5 | A drawing tool's fields | The five, one default a tool: colour, width, line style, fill (Rectangle) and text size (Text). Fib levels, the icon, the unit and the statistics' basis stay the app's; the Trade plan's props stay My defaults › Trade plan |
+| 6 | Where a drawing's buttons are | On the drawing's settings panel, under Style; the floating toolbar does not change |
+| 7 | What moves into `app.db` | Everything of both keys: the favourites and the recently added (`chartlab.indicatorPicks`), the magnet, Stay in drawing mode, the last tool of each group and the icon (`chartlab.drawingTools`); each read once |
+| 8 | Edit in the list | Fields in place, drawn from `IndicatorSpec` as on the panel and with its limits; Delete with Undo and Ask before |
+| 9 | Reset section | The tools' options only (magnet, Stay in drawing mode, the last tools, the icon), with Undo; the favourites, the recently added and the my defaults stay (each default has its own Delete). Reset all the same |
+| 10 | Line style | Offered on the outputs drawn as a line only; a histogram, an area or dots get Visible only. Its default is the registry's |
+
+Decided in the plan, not asked: my defaults are copied into an indicator or a drawing when it is added, never read
+as a fallback when drawing, so a saved layout and the default chart never move; nothing the backend computes reads
+`my_defaults`; one generic entry per indicator id (only what differs from the registry), checked on `PUT` against
+`IndicatorSpec` (an unknown param or a value out of its min and max is a 422, for the entries that changed only),
+and an entry the registry no longer takes is dropped quietly on read (DEF4's answer 7); `SCHEMA_VERSION` stays 3.
