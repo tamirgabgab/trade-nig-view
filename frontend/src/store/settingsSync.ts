@@ -14,6 +14,15 @@ import { sanitizeEquity } from './equitySettings.ts';
 import { sanitizeBacktests, sanitizeCalculations } from './calcSettings.ts';
 import { sanitizeMarketData, sanitizeStorage } from './dataSettings.ts';
 import { sanitizeMyDefaults, useMyDefaults, type MyDefaults } from './myDefaultsStore.ts';
+import { stylesDoc } from './indicatorStore.ts';
+import {
+  appTools,
+  moveOldTools,
+  setTools,
+  subscribeTools,
+  toolsNow,
+  type ToolsDoc,
+} from './toolsSettings.ts';
 import { takeOldMarks } from './newsStore.ts';
 import { sanitizePersisted, useSettingsStore, type SettingsState } from './settingsStore.ts';
 import { sanitizePersisted as sanitizeTheme, useThemeStore, type Theme } from './themeStore.ts';
@@ -37,7 +46,12 @@ const OLD_KEYS = ['chartlab.settings', 'chartlab.theme', 'chartlab.myDefaults'];
 type Prefs = Omit<SettingsState, 'set'>;
 
 /** The document of these values (the stores' fields in the API's names). */
-export function documentOf(s: Prefs, theme: Theme, mine: MyDefaults): AppSettings {
+export function documentOf(
+  s: Prefs,
+  theme: Theme,
+  mine: MyDefaults,
+  tools: ToolsDoc = appTools(),
+): AppSettings {
   const { priceDigits, colorGains, ...numbers } = s.numbers;
   const g = s.general;
   return {
@@ -113,11 +127,19 @@ export function documentOf(s: Prefs, theme: Theme, mine: MyDefaults): AppSetting
     claude: s.claude,
     planner: s.planner,
     equity: s.equity,
+    tools,
     my_defaults: {
       risk: mine.risk,
       setup_history: mine.setup_history,
       exits: mine.exits,
       trade_plan: mine.trade_plan,
+      indicators: Object.fromEntries(
+        Object.entries(mine.indicators).map(([id, d]) => [
+          id,
+          { params: d.params, styles: stylesDoc(d.styles) },
+        ]),
+      ),
+      drawings: mine.drawings,
     },
   };
 }
@@ -128,7 +150,12 @@ export const appDefaults = (): AppSettings =>
 
 /** The document the stores hold now. */
 export const currentDocument = (): AppSettings =>
-  documentOf(useSettingsStore.getState(), useThemeStore.getState().theme, useMyDefaults.getState());
+  documentOf(
+    useSettingsStore.getState(),
+    useThemeStore.getState().theme,
+    useMyDefaults.getState(),
+    toolsNow(),
+  );
 
 /** Put `doc` in the stores, each value checked by its store's sanitizer. */
 export function setDocument(doc: AppSettings): void {
@@ -205,6 +232,7 @@ export function setDocument(doc: AppSettings): void {
   );
   useThemeStore.setState(sanitizeTheme({ theme: a.theme }));
   useMyDefaults.setState(sanitizeMyDefaults(doc.my_defaults));
+  setTools(doc.tools);
 }
 
 type Flat = Map<string, string>;
@@ -344,6 +372,8 @@ async function load(started: AppSettings): Promise<void> {
     const { news, set } = useSettingsStore.getState();
     set({ news: { ...news, marks: true } });
   }
+  // So do the indicators dialog's picks and the drawing tools' options it kept before DEF10.
+  moveOldTools();
   if (
     changed.length > 0 ||
     (got.revision === 0 && OLD_KEYS.some((k) => localStorage.getItem(k) !== null))
@@ -375,6 +405,7 @@ export function startSettingsSync(retryMs = [2000, 5000, 10_000, 30_000]): () =>
     useSettingsStore.subscribe(schedule),
     useThemeStore.subscribe(schedule),
     useMyDefaults.subscribe(schedule),
+    subscribeTools(schedule),
   ];
   const flush = () => {
     if (timer === null) return;

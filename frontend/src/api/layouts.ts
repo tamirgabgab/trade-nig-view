@@ -8,6 +8,8 @@ import {
 } from '../chart/chartTypes.ts';
 import {
   sanitizePersisted as sanitizeIndicators,
+  stylesDoc,
+  stylesOf,
   type IndicatorInstance,
 } from '../store/indicatorStore.ts';
 import { sanitizeCompare } from '../store/chartStore.ts';
@@ -97,12 +99,7 @@ function chartBody(state: ChartLayout): Record<string, unknown> {
       uid: i.uid,
       id: i.id,
       params: i.params,
-      styles: Object.fromEntries(
-        Object.entries(i.styles).map(([name, s]) => [
-          name,
-          { color: s.color, line_width: s.lineWidth },
-        ]),
-      ),
+      styles: stylesDoc(i.styles),
       visible: i.visible,
       pane_stretch: state.stretches[i.uid] ?? null,
     })),
@@ -145,12 +142,7 @@ function parseChart(body: Record<string, unknown>): ChartLayout {
     return [
       {
         ...item,
-        styles: Object.fromEntries(
-          Object.entries(styles).map(([name, s]) => [
-            name,
-            isRecord(s) ? { color: s['color'], lineWidth: s['line_width'] } : s,
-          ]),
-        ),
+        styles: stylesOf(styles),
       },
     ];
   });

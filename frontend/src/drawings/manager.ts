@@ -2,7 +2,11 @@ import type { StoreApi } from 'zustand';
 
 import { isBareKeyOutsideField } from '../components/keyTarget.ts';
 import type { DrawingState } from '../store/drawingStore.ts';
-import { TRADE_PLAN_DEFAULTS, useMyDefaults } from '../store/myDefaultsStore.ts';
+import {
+  TRADE_PLAN_DEFAULTS,
+  useMyDefaults,
+  type DrawingDefault,
+} from '../store/myDefaultsStore.ts';
 import { DEFAULT_FIB_LEVELS } from './fib.ts';
 import { snapAngle } from './geometry.ts';
 import { hitTest, type Hit, type Size } from './shapes.ts';
@@ -115,26 +119,70 @@ function defaultProps(type: DrawingType): Drawing['props'] {
   }
 }
 
-/** A new drawing of `type` at `points`, with the tool's default style and props (`props` on top:
- *  the icon picked in the toolbar). */
+/** The app's look of a new `type` drawing: its style, the rectangle's fill and the text's size. */
+export function appDrawingDefault(type: DrawingType): DrawingDefault {
+  const props = defaultProps(type);
+  return {
+    ...DEFAULT_STYLE,
+    ...(THIN.has(type) ? { line_width: 1 } : {}),
+    ...(props.fill === undefined ? {} : { fill: props.fill }),
+    ...(props.font_size === undefined ? {} : { font_size: props.font_size }),
+  };
+}
+
+/** A drawing's own look, in the shape of a tool's default. */
+export function lookOf(d: Drawing): DrawingDefault {
+  const app = appDrawingDefault(d.type);
+  return {
+    ...d.style,
+    ...(app.fill === undefined ? {} : { fill: d.props.fill !== false }),
+    ...(app.font_size === undefined ? {} : { font_size: d.props.font_size ?? app.font_size }),
+  };
+}
+
+/** `d` with `look` put on it (the fields its tool has). */
+export function withLook(d: Drawing, look: DrawingDefault): Drawing {
+  return {
+    ...d,
+    style: {
+      line_color: look.line_color,
+      line_width: look.line_width,
+      line_style: look.line_style,
+    },
+    props: {
+      ...d.props,
+      ...(look.fill === undefined ? {} : { fill: look.fill }),
+      ...(look.font_size === undefined ? {} : { font_size: look.font_size }),
+    },
+  };
+}
+
+/** A new drawing of `type` at `points`, with the tool's my default (DEF10, ADR 0139) or the app's
+ *  style and props (`props` on top: the icon picked in the toolbar). The default is copied in, so
+ *  changing it later never moves a drawing already on the chart. */
 export function newDrawing(
   type: DrawingType,
   points: Anchor[],
   id: string,
   props: Drawing['props'] = {},
 ): Drawing {
-  return {
-    id,
-    type,
-    points,
-    style: { ...DEFAULT_STYLE, ...(THIN.has(type) ? { line_width: 1 } : {}) },
-    props: { ...defaultProps(type), ...props },
-    locked: false,
-    hidden: false,
-    z: 0,
-    created_at: '',
-    updated_at: '',
-  };
+  const look = useMyDefaults.getState().drawings[type] ?? appDrawingDefault(type);
+  const drawing = withLook(
+    {
+      id,
+      type,
+      points,
+      style: DEFAULT_STYLE,
+      props: defaultProps(type),
+      locked: false,
+      hidden: false,
+      z: 0,
+      created_at: '',
+      updated_at: '',
+    },
+    look,
+  );
+  return { ...drawing, props: { ...drawing.props, ...props } };
 }
 
 interface Creating {

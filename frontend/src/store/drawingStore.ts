@@ -4,12 +4,13 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { isRecord } from '../api/client.ts';
 import { ICON_NAMES, type IconName } from '../drawings/iconPaths.ts';
 import type { MagnetMode } from '../drawings/snap.ts';
-import type { Drawing, DrawingType } from '../drawings/types.ts';
+import { POINT_COUNT, type Drawing, type DrawingType } from '../drawings/types.ts';
 
 /**
  * Drawings of the charted symbol plus the drawing tool state. The drawings come from and go to
- * the backend (useDrawingsSync); the tool preferences (magnet, stay in drawing mode, last tool of
- * each toolbar group) are remembered in localStorage.
+ * the backend (useDrawingsSync); the tool options (magnet, stay in drawing mode, last tool of
+ * each toolbar group, the icon) are Settings › Indicators & drawings (DEF10), kept here as a local
+ * copy.
  */
 export interface DrawingState {
   /** Symbol the drawings belong to (null until loaded) and the revision they were read at. */
@@ -70,9 +71,12 @@ export interface Removed {
   symbol: string | null;
 }
 
-type Persisted = Pick<DrawingState, 'lastTool' | 'magnet' | 'stayInDrawing' | 'iconName'>;
+export type Persisted = Pick<DrawingState, 'lastTool' | 'magnet' | 'stayInDrawing' | 'iconName'>;
 
 const MAGNETS: readonly MagnetMode[] = ['off', 'weak', 'strong'];
+
+const isTool = (v: unknown): v is DrawingType =>
+  typeof v === 'string' && Object.hasOwn(POINT_COUNT, v);
 
 /** Only well-formed preferences survive from storage. */
 export function sanitizePersisted(persisted: unknown): Persisted {
@@ -80,7 +84,8 @@ export function sanitizePersisted(persisted: unknown): Persisted {
   const last = isRecord(r['lastTool']) ? r['lastTool'] : {};
   return {
     lastTool: Object.fromEntries(
-      Object.entries(last).filter((e): e is [string, DrawingType] => typeof e[1] === 'string'),
+      // Only a tool that still exists: the settings document refuses any other (DEF10).
+      Object.entries(last).filter((e): e is [string, DrawingType] => isTool(e[1])),
     ),
     magnet: MAGNETS.find((m) => m === r['magnet']) ?? 'off',
     stayInDrawing: r['stayInDrawing'] === true,
@@ -205,7 +210,9 @@ export const useDrawingStore = create<DrawingState>()(
       },
     }),
     {
-      name: 'chartlab.drawingTools',
+      // A new key (DEF10): `chartlab.drawingTools`, the copy kept before, moves into the document
+      // once (`moveOldTools`).
+      name: 'chartlab.tools.drawing',
       version: 1,
       storage: createJSONStorage(() => localStorage),
       partialize: (s): Persisted => ({

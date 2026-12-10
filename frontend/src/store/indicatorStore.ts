@@ -3,10 +3,69 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { ParamValue, Params } from '../api/indicators.ts';
 
-/** Colour and width of one plotted output, as chosen in the settings panel. */
+/** A line output's dash (DEF10); unset, the registry's. */
+export type OutputLineStyle = 'solid' | 'dashed' | 'dotted';
+export const OUTPUT_LINE_STYLES: readonly OutputLineStyle[] = ['solid', 'dashed', 'dotted'];
+
+/** The look of one plotted output, as chosen in the settings panel: colour and width, and (DEF10)
+ *  a line's dash and whether it shows (unset: the registry's dash, shown). */
 export interface OutputStyle {
   color: string;
   lineWidth: number;
+  lineStyle?: OutputLineStyle;
+  visible?: boolean;
+}
+
+/** An output style as the API holds it (a layout, the default chart, my defaults). */
+export interface OutputStyleDoc {
+  color: string;
+  line_width: number;
+  line_style?: OutputLineStyle | null;
+  visible: boolean;
+}
+
+/** The API's form of a style (the line style only when set: the registry's otherwise). */
+export function styleDoc(s: OutputStyle): OutputStyleDoc {
+  return {
+    color: s.color,
+    line_width: s.lineWidth,
+    ...(s.lineStyle === undefined ? {} : { line_style: s.lineStyle }),
+    visible: s.visible !== false,
+  };
+}
+
+/** The API's styles of each output, as the store keeps them (malformed ones dropped). */
+export function stylesOf(raw: unknown): Record<string, OutputStyle> {
+  const out: Record<string, OutputStyle> = {};
+  if (!isRecord(raw)) return out;
+  for (const [name, s] of Object.entries(raw)) {
+    if (!isRecord(s)) continue;
+    const style = sanitizeStyle({
+      color: s['color'],
+      lineWidth: s['lineWidth'] ?? s['line_width'],
+      lineStyle: s['lineStyle'] ?? s['line_style'],
+      visible: s['visible'],
+    });
+    if (style !== null) out[name] = style;
+  }
+  return out;
+}
+
+/** The API's map of styles from the store's. */
+export const stylesDoc = (styles: Record<string, OutputStyle>): Record<string, OutputStyleDoc> =>
+  Object.fromEntries(Object.entries(styles).map(([name, s]) => [name, styleDoc(s)]));
+
+function sanitizeStyle(s: Record<string, unknown>): OutputStyle | null {
+  const { color, lineWidth, lineStyle, visible } = s;
+  if (typeof color !== 'string' || !COLOR.test(color) || typeof lineWidth !== 'number') return null;
+  return {
+    color,
+    lineWidth: Math.min(Math.max(Math.round(lineWidth), 1), 4),
+    ...(OUTPUT_LINE_STYLES.some((l) => l === lineStyle)
+      ? { lineStyle: lineStyle as OutputLineStyle }
+      : {}),
+    ...(visible === false ? { visible: false } : {}),
+  };
 }
 
 /** One indicator on the chart. `params` and `styles` are overrides of the registry defaults. */
@@ -28,10 +87,12 @@ export interface IndicatorState {
   instances: IndicatorInstance[];
   /** Counter for instance uids (never reused, so a removed instance's queries never collide). */
   seq: number;
-  add: (id: string, params: Params) => string;
+  /** Add an indicator with these params (and, DEF10, my default's styles). */
+  add: (id: string, params: Params, styles?: Record<string, OutputStyle>) => string;
   setParams: (uid: string, params: Params) => void;
   setStyle: (uid: string, output: string, style: OutputStyle) => void;
-  resetStyles: (uid: string) => void;
+  /** Put these styles in place of the instance's (Reset to defaults: my default's, or none). */
+  resetStyles: (uid: string, styles?: Record<string, OutputStyle>) => void;
   toggleVisible: (uid: string) => void;
   /** Remove an instance; returns it and its position so `restore` can undo the removal. */
   remove: (uid: string) => Removed | null;
@@ -70,17 +131,7 @@ function sanitizeInstance(value: unknown): IndicatorInstance | null {
   if (isRecord(params)) {
     for (const [name, v] of Object.entries(params)) if (isParamValue(v)) cleanParams[name] = v;
   }
-  const cleanStyles: Record<string, OutputStyle> = {};
-  if (isRecord(styles)) {
-    for (const [name, s] of Object.entries(styles)) {
-      if (!isRecord(s)) continue;
-      const { color, lineWidth } = s;
-      if (typeof color === 'string' && COLOR.test(color) && typeof lineWidth === 'number') {
-        cleanStyles[name] = { color, lineWidth: Math.min(Math.max(Math.round(lineWidth), 1), 4) };
-      }
-    }
-  }
-  return { uid, id, params: cleanParams, styles: cleanStyles, visible: visible !== false };
+  return { uid, id, params: cleanParams, styles: stylesOf(styles), visible: visible !== false };
 }
 
 /** Keep only well-formed saved instances (unique uids); anything else is dropped. */
@@ -116,7 +167,7 @@ export const useIndicatorStore = create<IndicatorState>()(
     (set, get) => ({
       instances: [],
       seq: 0,
-      add: (id, params) => {
+      add: (id, params, styles = {}) => {
         const seq = get().seq + 1;
         const uid = `${id}-${String(seq)}`;
         set((s) =>
@@ -124,7 +175,7 @@ export const useIndicatorStore = create<IndicatorState>()(
             ? s
             : {
                 seq,
-                instances: [...s.instances, { uid, id, params, styles: {}, visible: true }],
+                instances: [...s.instances, { uid, id, params, styles, visible: true }],
               },
         );
         return uid;
@@ -140,8 +191,8 @@ export const useIndicatorStore = create<IndicatorState>()(
           })),
         }));
       },
-      resetStyles: (uid) => {
-        set((s) => ({ instances: update(s.instances, uid, (i) => ({ ...i, styles: {} })) }));
+      resetStyles: (uid, styles = {}) => {
+        set((s) => ({ instances: update(s.instances, uid, (i) => ({ ...i, styles })) }));
       },
       toggleVisible: (uid) => {
         set((s) => ({
