@@ -24,6 +24,7 @@
 | 5 | How many rounds | 8 to 12 rounds, one theme and one session each (not 29 sub-rounds) |
 | 6 | Which rounds | Only those that add real value to the agent, the trading plan, the information or the indicators |
 | 7 | How many stocks | All of the S&P 500 as a research universe (daily bars, background runs), the trading universe unchanged; loaded in stages, about 200 balanced by sector first (QB4) |
+| 8 | The Nasdaq-100 and ETFs | The Nasdaq-100 is not needed (most of it is in the S&P 500; the rest are mostly foreign listings with 20-F filings): only its US members outside the S&P 500, optional. About 25 ETFs added in QB4: industry, factor and cross-asset ETFs, no leveraged or inverse ETFs |
 
 ## The research in one paragraph
 ChartLab's evaluation is already stronger than almost every open-source trading repo (DSR, PBO/CSCV, the trial
@@ -111,11 +112,11 @@ agent); Sonnet 5.5 for work that follows a pattern the project already has (indi
 | QB1 | Beta and residuals against SPY and the sector ETF; residual mean reversion (Avellaneda-Lee): the OU s-score and half-life, a rule family, a sixth source in DT11's odds | Critical | Opus 5.5, high | A new signal for the agent, from the relationship between a stock and its sector |
 | QB2 | Covariance (sample, Ledoit-Wolf, EWMA), portfolio VaR/ES with component VaR; true risk parity (ERC) and HRP weighting | Critical | Opus 5.5, high | The best plan for several positions at once: how much each adds to the risk |
 | QB3 | Family-wise tests: Benjamini-Hochberg FDR, Hansen SPA, Romano-Wolf StepM | Critical | Opus 5.5, high | The right information: a signal that won by luck among many is flagged before the agent uses it |
-| QB4 | The research universe: all of the S&P 500, daily bars only, apart from the trading universe; membership as of each date where a source has it; loaded in stages (about 200 balanced by sector first) | High | Opus 5.5, high | Statistical power for QB5, QB7 and QB8 (a rank-IC of 0.03 shows in about 9 months of data instead of about 66), real clusters, and survivorship partly fixed |
-| QB5 | The relationships lab: denoised correlation clusters, the MST map, correlation breaks as alerts | High | Opus 5.5, high | Shows which stocks move together, and warns when a relationship breaks |
+| QB4 | The research universe: all of the S&P 500 and about 25 ETFs (industry, factor, cross-asset), daily bars only, apart from the trading universe; membership as of each date where a source has it; loaded in stages (about 200 balanced by sector first) | High | Opus 5.5, high | Statistical power for QB5, QB7 and QB8 (a rank-IC of 0.03 shows in about 9 months of data instead of about 66), real clusters, survivorship partly fixed; industry benchmarks for QB1, factor and cross-asset series with no new source |
+| QB5 | The relationships lab: denoised correlation clusters, the MST map, correlation breaks as alerts; exposure to the factor ETFs of a stock, a strategy or a paper account | High | Opus 5.5, high | Shows which stocks move together, warns when a relationship breaks, and says whether a strategy's edge is only a factor |
 | QB6 | Indicators: ADX/DMI, Supertrend, Keltner and the squeeze, 12-1 momentum, distance from the 52-week high, RVOL, anchored VWAP; beta, correlation and RS against a benchmark on the chart | High | Sonnet 5.5, high | Good and interesting indicators, and features for the odds |
 | QB7 | Point-in-time fundamentals from SEC EDGAR (DT9, widened): the store, DT9's quarterly report, the ratios (GP/A, E/P, B/M, asset growth) | High | Opus 5.5, high | The fundamental information the decision needs, without lookahead |
-| QB8 | Ranking across symbols for the paper agent: candidates scored by QB1, QB6 and QB7's features, each through DT11, DT4 and DT5, limited by QB2's covariance, shown only first | High | Opus 5.5, high | The agent's best plan across the whole universe, not one symbol at a time |
+| QB8 | Ranking across symbols for the paper agent: candidates scored by QB1, QB6 and QB7's features, with cross-asset regime features from QB4's ETFs, each through DT11, DT4 and DT5, limited by QB2's covariance, shown only first | High | Opus 5.5, high | The agent's best plan across the whole universe, not one symbol at a time |
 | QB9 | The close: learn pages, the guide's chapter, a review of the phase, one combined demo | High | Sonnet 5.5, medium | The project's rule for closing a phase |
 
 QB1 and QB7 are the largest; either may be split in two at the start of its session if the plan says it does not fit
@@ -128,10 +129,12 @@ pipeline, the area's tests, the guide, its ADR and a demo line in `HANDOFF.md` (
 ### Critical
 
 - **QB1 — Beta, residuals and residual mean reversion.** *Opus 5.5, high.*
-  - `app/analysis/beta.py`: rolling OLS of a stock's daily log return on SPY's and on its sector ETF's (from the
-    universe's `sector` field), over $w$ days (default 60, a setting): $r_i = \alpha + \beta_m r_m + \beta_s r_s +
+  - `app/analysis/beta.py`: rolling OLS of a stock's daily log return on SPY's and on its benchmark ETF's, over $w$ days (default 60, a setting): $r_i = \alpha + \beta_m r_m + \beta_s r_s +
     \varepsilon_i$; outputs $\beta$, $R^2$, the residual $\varepsilon_i$, its cumulative sum and its volatility.
     Calendar alignment through `sectors.common_days`; a missing day is a gap, never filled.
+  - The benchmark is a per-symbol mapping, a setting: the sector ETF (from the universe's `sector` field) today; once
+    QB4 adds the industry ETFs, the industry ETF where one exists (NVDA against SMH rather than XLK, as Avellaneda &
+    Lee's ETF version did), else the sector ETF.
   - On the cumulative residual $X_t$: fit $X_{t+1} = a + b X_t + \zeta$ over the window; $\kappa = -\ln b \cdot 252$
     (a year), the half-life $-\ln 2 / \ln b$ in days, $m = a / (1-b)$,
     $\sigma_{eq} = \sqrt{\operatorname{Var}(\zeta)/(1-b^2)}$, and the s-score $s = (X_t - m)/\sigma_{eq}$. Valid only
@@ -173,6 +176,21 @@ pipeline, the area's tests, the guide, its ADR and a demo line in `HANDOFF.md` (
     intraday bars do not see the new symbols, so today's screens and scans keep their speed.
   - `data/universe.py` learns the two groups (a symbol may be in both); each research symbol keeps its GICS sector,
     so a sector has about 45 members instead of 6 to 10.
+  - **About 25 ETFs** in the research universe (daily bars from today's providers, no new source; no leveraged or
+    inverse ETFs, whose decay by construction distorts research), each verified on the providers at the round's start:
+    - industry ETFs, finer than the sectors, as QB1's benchmarks: for example SMH (semiconductors), IGV (software),
+      XBI (biotech), KRE (regional banks), XOP (oil and gas), ITB (homebuilders), XRT (retail);
+    - factor ETFs, for QB5's factor exposure: MTUM (momentum), QUAL (quality), VLUE (value), USMV (low volatility),
+      RSP (equal weight; RSP against SPY measures the market's concentration);
+    - cross-asset ETFs, for QB8's regime features: TLT and IEF (Treasuries; their ratio stands in for the curve),
+      HYG and LQD (credit; their ratio stands in for the credit spread), GLD (gold), UUP (the dollar).
+    Whether some of them also join the trading universe (the chart and the watchlists) is the user's choice
+    (question 9).
+  - **The Nasdaq-100 (the user's question, 2026-12-10):** most of its members are already in the S&P 500 (to be
+    counted at the round's start); the rest are mostly foreign listings, which file 20-F and 6-K under IFRS, some
+    only twice a year (QB7's quarterly report does not fit them), and move with their home markets (a noisier
+    residual against US ETFs). So it is not added as an index; its US members outside the S&P 500 may join the
+    research universe, flagged (question 9).
   - Membership as of each date from a source the user approves (question 5), checked at the round's start: which
     sources exist, how far back, and whether the providers still have bars for members that left the index. Past
     members with bars are kept; the share missing is stated on every universe-wide result.
@@ -193,7 +211,12 @@ pipeline, the area's tests, the guide, its ADR and a demo line in `HANDOFF.md` (
     the minimum spanning tree (Mantegna) as a map in the Sectors view.
   - A correlation break: the rolling correlation of a stock with its cluster or sector falling outside its own
     conformal range, as an alert kind; the agent's board sees it beside a ticket.
-  - A background run (Performance rules 1 and 2). Ideas from: `skfolio` (denoising, clustering).
+  - Factor exposure: a stock's, a strategy's or a paper account's daily returns regressed on SPY and QB4's factor
+    ETFs (MTUM, QUAL, VLUE, USMV, and IWM against SPY for size), with HAC t-statistics: "this strategy's edge is
+    mostly momentum" in plain words. Long-only ETFs measure tilts, not the academic long-short factors; the learn page
+    says so.
+  - A background run (Performance rules 1 and 2). Ideas from: `skfolio` (denoising, clustering), `pyfolio-reloaded`
+    (attribution).
 - **QB6 — Indicators.** *Sonnet 5.5, high.*
   - One symbol each, the full harness with TA-Lib where it applies: ADX and DMI (trend strength), Supertrend,
     Keltner channels and the Bollinger-inside-Keltner squeeze, 12-1 momentum, the distance from the 52-week high
@@ -221,6 +244,9 @@ pipeline, the area's tests, the guide, its ADR and a demo line in `HANDOFF.md` (
   - A composite of the surviving features ranks the universe; the top candidates each go through DT11's odds, DT4's
     size and DT5's check; the board ranks by calibrated E[R] net of costs and its interval, and QB2's covariance
     limits how many correlated candidates one board takes.
+  - Cross-asset regime features from QB4's ETFs, point in time: the TLT/IEF ratio's trend (the curve), the HYG/LQD
+    ratio's trend (credit), the dollar (UUP), RSP against SPY (concentration); each a candidate source in DT11's stack,
+    kept only if it passes the same out-of-sample test as the others.
   - **Shown only first**, like AG6's meta-label: the tickets do not change until the forward record (AG5) says the
     ranking beats today's (question 7).
   - Ideas from: `alphalens-reloaded` (its rank-IC and quantile analyses, not the package), Jensen, Kelly & Pedersen
@@ -234,8 +260,8 @@ Kept for later, each its own round if the user asks for it:
 | Idea | Why deferred |
 |---|---|
 | A full factor lab (IC decay, turnover, composites over many factors) | QB8 keeps the part the agent needs; worth a round once QB8's record shows the features carry information |
-| Factor attribution on Fama-French 5 + momentum (Kenneth French's library) | Explains past strategies; does not change the agent's plan |
-| US macro from FRED as regime features | A small expected gain over ChartLab's regime |
+| The academic long-short factors (Fama-French 5 + momentum, Kenneth French's library) | QB5's factor ETFs cover the long-only tilts with no new source |
+| US macro from FRED | QB8's cross-asset ETFs cover the curve, credit and the dollar with no new source |
 | Lead-lag between stocks (cross-correlation with FDR) | Mostly noise on daily bars |
 | Combinatorial purged CV | ChartLab's purged walk-forward covers today's models |
 | Pairs with cointegration and two-leg sleeves in the engine | About 0.3 %/month net and shrinking; the engine's largest change |
@@ -258,3 +284,5 @@ tail.
 6. **The correlated-loss haircut (DT5):** keep Pearson on returns, or read QB2's shrunk correlation?
 7. **The agent:** QB8's ranking shown only until the forward record supports it, or used at once?
 8. **Short legs:** QB1's short side in backtests only, or also in paper accounts (borrow modelled)?
+9. **The ETFs and the Nasdaq-100 (QB4):** which of the ~25 ETFs also join the trading universe (the chart and the
+   watchlists)? Add the Nasdaq-100's US members outside the S&P 500?
