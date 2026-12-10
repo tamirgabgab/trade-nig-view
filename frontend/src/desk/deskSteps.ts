@@ -1,0 +1,334 @@
+import type { Schemas } from '../api/client.ts';
+
+/**
+ * The day-trade desk's steps (DT14, ADR 0135): one trade walked in the pack's order, each step a
+ * part that already exists. This module only names each step's state from facts the endpoints
+ * and the stores already hold; it computes no number.
+ */
+export type StepId = NonNullable<Schemas['DeskSettings']['hidden']>[number];
+
+/** The pack's order. */
+export const STEP_ORDER = [
+  'scan',
+  'news',
+  'trigger',
+  'exits',
+  'history',
+  'odds',
+  'size',
+  'check',
+  'why',
+  'alerts',
+  'journal',
+] as const satisfies readonly StepId[];
+
+export const STEP_TITLES: Record<StepId, string> = {
+  scan: 'Scan',
+  news: 'News and earnings date',
+  trigger: 'Trigger',
+  exits: 'Exits',
+  history: 'Setup history and session clock',
+  odds: 'Calibrated odds and range',
+  size: 'Size and evidence',
+  check: 'Pre-trade check',
+  why: 'Why card',
+  alerts: 'Alerts from the plan',
+  journal: 'Record in the journal',
+};
+
+/**
+ * Done: nothing left to do on it. Waiting: it needs an action or time. Missing: an input it
+ * needs is not there. Blocked: it says no. Stale: it ran on another drawing or an earlier bar,
+ * and its result feeds nothing after it.
+ */
+export type StepState = 'done' | 'waiting' | 'missing' | 'blocked' | 'stale';
+
+export const STATE_WORDS: Record<StepState, string> = {
+  done: 'Done',
+  waiting: 'Waiting',
+  missing: 'Missing',
+  blocked: 'Blocked',
+  stale: 'Stale',
+};
+
+/** A Run (History, Odds) against the drawing and the chart's last bar now. */
+export type RunFact =
+  | 'none'
+  | 'running'
+  | 'failed'
+  | 'fresh'
+  /** The symbol, the entry, the stop, the target or the horizon is not the one it ran on. */
+  | 'moved'
+  /** A bar closed since it ran (the Odds Run only: the History Run is kept by the drawing). */
+  | 'new_bar';
+
+export interface DeskFacts {
+  symbol: string;
+  /** A Bar Replay of this symbol is on: nothing is recorded, and the scan is of today. */
+  replay: boolean;
+  /** A seconds chart: its decisions are not kept (DT13). */
+  seconds: boolean;
+  /** The scan's answer for this symbol: its row's state, or why there is none. */
+  scan: 'loading' | 'failed' | 'empty' | 'absent' | Schemas['ScanRow']['state'];
+  /** The row closed beyond the range with too little volume (DT6). */
+  volumeLow: boolean;
+  /** Headlines newer than the last look (DT8); null: still loading; 'none': no news source. */
+  fresh: number | 'none' | null;
+  /** The next report against the trade (DT8); null: still loading. */
+  earnings: 'none' | 'outside' | 'inside' | 'unknown' | null;
+  /** A Trade plan drawing is on the chart. */
+  drawn: boolean;
+  /** The exit rules' answer for the drawing as it stands (DT3). */
+  exits: 'loading' | 'failed' | 'ok' | 'refused';
+  /** Why the exits are refused, in the endpoint's words. */
+  exitsWhy: string | null;
+  history: RunFact;
+  odds: RunFact;
+  /** The fresh Odds Run gave no probability, and why ("not enough yet"). */
+  oddsWhy: string | null;
+  /** The size's answer (DT4). */
+  size: 'loading' | 'failed' | 'ready';
+  /** Units above 0. */
+  sized: boolean;
+  /** The check passed (DT5); its blocking reasons otherwise. */
+  passed: boolean;
+  blocks: readonly string[];
+  /** Alert my plan's alerts on the symbol (DT7): none, at this drawing's prices, or at others. */
+  alerts: 'none' | 'set' | 'moved';
+  /** A decision on this drawing is in the journal today (DT13). */
+  recorded: boolean;
+  settings: Required<Schemas['DeskSettings']>;
+}
+
+export interface Step {
+  id: StepId;
+  title: string;
+  state: StepState;
+  /** Why, in words. */
+  reason: string;
+  /** A later step is done while this one is not: the desk guides, it does not gate. */
+  skipped: boolean;
+}
+
+type Verdict = readonly [StepState, string];
+
+const NO_DRAWING: Verdict = ['missing', 'Draw the plan first: no Trade plan drawing on the chart'];
+
+const SCAN_ROW: Record<Schemas['ScanRow']['state'], string> = {
+  not_open: 'the market is not open yet',
+  forming: 'its opening range is forming',
+  waiting: 'no close beyond its range yet',
+  triggered: 'it matched the rule',
+  expired: 'its entry window ended',
+  no_data: 'no bars today',
+};
+
+function scan(f: DeskFacts): Verdict {
+  if (f.replay) return ['missing', 'The scan is of today, not of the replay'];
+  switch (f.scan) {
+    case 'loading':
+      return ['waiting', 'Scanning'];
+    case 'failed':
+      return ['missing', 'The scan failed: open the step and Scan now'];
+    case 'empty':
+      return ['missing', 'The open watchlist is empty: add symbols, or scan the universe'];
+    case 'absent':
+      return ['missing', `${f.symbol} is not in the scan: not in its symbols, or left out`];
+    default:
+      return ['done', `${f.symbol} is in the scan: ${SCAN_ROW[f.scan]}`];
+  }
+}
+
+function trigger(f: DeskFacts): Verdict {
+  if (f.replay) return ['missing', 'The scan is of today, not of the replay'];
+  switch (f.scan) {
+    case 'loading':
+      return ['waiting', 'Scanning'];
+    case 'failed':
+    case 'empty':
+    case 'absent':
+      return ['missing', `No scan row for ${f.symbol}`];
+    case 'not_open':
+      return ['waiting', 'The market is not open yet'];
+    case 'forming':
+      return ['waiting', 'The opening range is forming'];
+    case 'waiting':
+      return [
+        'waiting',
+        f.volumeLow
+          ? 'A bar closed beyond the range, but its volume was too low'
+          : 'No close beyond the range yet',
+      ];
+    case 'triggered':
+      return ['done', 'Matched the rule: a bar closed beyond the opening range (not a buy)'];
+    case 'expired':
+      return ['blocked', 'The entry window ended with no trigger'];
+    case 'no_data':
+      return ['missing', 'No bars today'];
+  }
+}
+
+function news(f: DeskFacts): Verdict {
+  if (f.fresh === null || f.earnings === null) return ['waiting', 'Reading the headlines'];
+  if (f.earnings === 'unknown')
+    return ['missing', 'The next earnings date is unknown: enter it in this step'];
+  if (f.fresh !== 'none' && f.fresh > 0) return ['waiting', 'Headlines are new since you looked'];
+  const read = f.fresh === 'none' ? 'No headlines are collected for it' : 'No headline is new';
+  return [
+    'done',
+    f.earnings === 'inside' ? `${read}; earnings fall inside the trade (a warning)` : read,
+  ];
+}
+
+function exits(f: DeskFacts): Verdict {
+  if (!f.drawn) return NO_DRAWING;
+  switch (f.exits) {
+    case 'loading':
+      return ['waiting', 'Checking the stop and the target'];
+    case 'failed':
+      return ['missing', 'The exits could not be checked'];
+    case 'refused':
+      return ['blocked', f.exitsWhy ?? 'The stop or the target is refused'];
+    case 'ok':
+      return ['done', 'The stop and the target stand (a plan, not a guarantee)'];
+  }
+}
+
+function history(f: DeskFacts): Verdict {
+  if (!f.drawn) return NO_DRAWING;
+  switch (f.history) {
+    case 'none':
+      return ['waiting', 'No History Run on this drawing: Run it'];
+    case 'running':
+      return ['waiting', 'Playing every past firing'];
+    case 'failed':
+      return ['missing', 'The History Run failed'];
+    case 'moved':
+      return ['stale', 'The drawing moved since the History Run: Run it again'];
+    // The History Run is kept by the drawing alone (as Size & check reads it).
+    case 'new_bar':
+    case 'fresh':
+      return ['done', 'The History Run is of this drawing'];
+  }
+}
+
+function odds(f: DeskFacts): Verdict {
+  if (!f.drawn) return NO_DRAWING;
+  switch (f.odds) {
+    case 'none':
+      return ['waiting', 'No Odds Run on this drawing: Run it'];
+    case 'running':
+      return ['waiting', 'Walking the model forward'];
+    case 'failed':
+      return ['missing', 'The Odds Run failed'];
+    case 'moved':
+      return ['stale', 'The drawing changed since the Odds Run: Run it again'];
+    case 'new_bar':
+      return ['stale', 'A new bar since the Odds Run: Run it again'];
+    case 'fresh':
+      return f.oddsWhy === null
+        ? ['done', 'The Odds Run is of this drawing and this bar']
+        : ['missing', `No probability: ${f.oddsWhy}`];
+  }
+}
+
+function size(f: DeskFacts): Verdict {
+  if (!f.drawn) return NO_DRAWING;
+  if (f.size === 'loading') return ['waiting', 'Sizing against your limits'];
+  if (f.size === 'failed') return ['missing', 'No size'];
+  if (!f.sized) return ['blocked', 'The size is 0: see the limits'];
+  return [
+    'done',
+    history(f)[0] === 'done'
+      ? 'Sized under every limit, with the History Run'
+      : 'Sized under every limit, without a History Run (thin evidence)',
+  ];
+}
+
+function check(f: DeskFacts): Verdict {
+  if (!f.drawn) return NO_DRAWING;
+  if (f.size === 'loading') return ['waiting', 'Checking'];
+  if (f.size === 'failed') return ['missing', 'No check'];
+  if (!f.passed) return ['blocked', f.blocks.length > 0 ? f.blocks.join('; ') : 'BLOCK'];
+  return ['done', 'PASS'];
+}
+
+function why(f: DeskFacts): Verdict {
+  if (!f.drawn) return NO_DRAWING;
+  const [oddsState] = odds(f);
+  if (oddsState === 'stale') return ['stale', 'The odds’ card is of an earlier Odds Run'];
+  if (f.size !== 'ready') return size(f); // waiting for it, or none
+  if (oddsState !== 'done')
+    return ['waiting', 'The size’s card is ready; the odds’ card needs an Odds Run'];
+  return ['done', 'The odds’ and the size’s cards are of this drawing'];
+}
+
+function alerts(f: DeskFacts): Verdict {
+  if (!f.drawn) return NO_DRAWING;
+  switch (f.alerts) {
+    case 'none':
+      return ['waiting', 'No alerts on this plan'];
+    case 'moved':
+      return ['stale', 'The plan’s alerts are at other prices: the drawing moved'];
+    case 'set':
+      return ['done', 'The stop and the target are armed'];
+  }
+}
+
+/** Why the desk records nothing now; undefined: it may. The Size & check tab asks for less. */
+export function recordBar(f: DeskFacts): string | undefined {
+  if (f.replay) return 'A Bar Replay is in the past: a decision is recorded only live';
+  if (f.seconds) return 'A seconds chart is not kept: record it on 1m or longer';
+  if (f.settings.require_history && history(f)[0] !== 'done')
+    return 'The desk asks for a History Run on this drawing first (Settings, Day trading, Desk)';
+  return undefined;
+}
+
+/** Why the desk does not record "entered" now; undefined: it may. */
+export function enteredBar(f: DeskFacts): string | undefined {
+  return (
+    recordBar(f) ??
+    (f.settings.no_entered_on_block && f.size === 'ready' && !f.passed
+      ? 'The check blocks: the desk records it only as skipped (Settings, Day trading, Desk)'
+      : undefined)
+  );
+}
+
+function journal(f: DeskFacts): Verdict {
+  if (!f.drawn) return NO_DRAWING;
+  if (f.recorded) return ['done', 'A decision on this drawing is in the journal today'];
+  const bar = recordBar(f);
+  if (bar !== undefined) return ['blocked', bar];
+  return [
+    'waiting',
+    enteredBar(f) === undefined ? 'No decision recorded yet' : 'Only “skipped” can be recorded',
+  ];
+}
+
+const RULES: Record<StepId, (f: DeskFacts) => Verdict> = {
+  scan,
+  news,
+  trigger,
+  exits,
+  history,
+  odds,
+  size,
+  check,
+  why,
+  alerts,
+  journal,
+};
+
+/** The desk's shown steps in the pack's order, each with its state and why. */
+export function deskSteps(f: DeskFacts): Step[] {
+  const shown = STEP_ORDER.filter((id) => !f.settings.hidden.includes(id)).map((id) => {
+    const [state, reason] = RULES[id](f);
+    return { id, title: STEP_TITLES[id], state, reason };
+  });
+  const lastDone = shown.findLastIndex((s) => s.state === 'done');
+  return shown.map((s, i) => ({
+    ...s,
+    // A step that says no is not skipped: it is what stops the trade.
+    skipped: i < lastDone && s.state !== 'done' && s.state !== 'blocked',
+  }));
+}

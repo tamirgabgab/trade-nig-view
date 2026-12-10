@@ -36,6 +36,35 @@ function parse(body: unknown): Exits {
   return body as Exits;
 }
 
+/** The exit rules' answer for a plan (the Plan tab's form, and the Desk's Draw the plan). */
+export function fetchExits(query: ExitsQuery, signal?: AbortSignal): Promise<Exits> {
+  const params = new URLSearchParams({
+    symbol: query.symbol,
+    interval: query.interval,
+    adjusted: String(query.adjusted),
+    time: String(query.time),
+    entry: String(query.entry),
+    target: String(query.target),
+    stop: String(query.stop),
+    rule: query.rule,
+    minutes: String(query.minutes),
+    percent: String(query.percent),
+    k: String(query.k),
+    spread_multiple: String(query.spreadMultiple),
+  });
+  const optional = {
+    cursor: query.cursor,
+    price: query.price,
+    target_r: query.targetR,
+    target_price: query.targetPrice,
+    flat_by: query.flatBy,
+  };
+  for (const [key, value] of Object.entries(optional)) {
+    if (value !== null) params.set(key, String(value));
+  }
+  return apiGet(`/trade-plan/exits?${params.toString()}`, parse, signal ? { signal } : {});
+}
+
 export function useExits(query: ExitsQuery | null) {
   return useQuery({
     queryKey: ['trade-plan-exits', query],
@@ -43,31 +72,7 @@ export function useExits(query: ExitsQuery | null) {
     staleTime: 60_000,
     queryFn: ({ signal }) => {
       if (query === null) throw new Error('no exits query');
-      const params = new URLSearchParams({
-        symbol: query.symbol,
-        interval: query.interval,
-        adjusted: String(query.adjusted),
-        time: String(query.time),
-        entry: String(query.entry),
-        target: String(query.target),
-        stop: String(query.stop),
-        rule: query.rule,
-        minutes: String(query.minutes),
-        percent: String(query.percent),
-        k: String(query.k),
-        spread_multiple: String(query.spreadMultiple),
-      });
-      const optional = {
-        cursor: query.cursor,
-        price: query.price,
-        target_r: query.targetR,
-        target_price: query.targetPrice,
-        flat_by: query.flatBy,
-      };
-      for (const [key, value] of Object.entries(optional)) {
-        if (value !== null) params.set(key, String(value));
-      }
-      return apiGet(`/trade-plan/exits?${params.toString()}`, parse, { signal });
+      return fetchExits(query, signal);
     },
   });
 }

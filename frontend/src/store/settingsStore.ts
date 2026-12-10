@@ -80,6 +80,7 @@ import {
   sanitizeJournalKnobs,
   type JournalKnobs,
 } from '../components/journalView.ts';
+import { DESK_DEFAULTS, sanitizeDeskKnobs, type DeskKnobs } from '../desk/deskSettings.ts';
 
 /** 'exchange' = the charted symbol's own exchange time zone. */
 export const TIME_ZONES = [
@@ -205,6 +206,8 @@ interface Persisted extends InterfaceLook {
   why: WhyKnobs;
   /** Settings › Day trading (DT13): the decision journal's bins and minimums. */
   journal: JournalKnobs;
+  /** Settings › Day trading (DT14): the Desk's recording conditions and hidden steps. */
+  desk: DeskKnobs;
   /** Settings › Calculations (DEF6): how a run's metrics are computed, resamples, holdout. */
   calculations: Calculations;
   /** Settings › Backtests (DEF6): what the run forms open with. */
@@ -261,6 +264,7 @@ const DEFAULTS: Persisted = {
   probabilities: ODDS_DEFAULTS,
   why: WHY_DEFAULTS,
   journal: JOURNAL_DEFAULTS,
+  desk: DESK_DEFAULTS,
   calculations: CALCULATIONS_DEFAULTS,
   backtests: BACKTESTS_DEFAULTS,
   agents: AGENTS_DEFAULTS,
@@ -325,6 +329,7 @@ export function sanitizePersisted(persisted: unknown): Persisted {
     probabilities: sanitizeOddsKnobs(r['probabilities']),
     why: sanitizeWhyKnobs(r['why']),
     journal: sanitizeJournalKnobs(r['journal']),
+    desk: sanitizeDeskKnobs(r['desk']),
     calculations: sanitizeCalculations(r['calculations']),
     backtests: sanitizeBacktests(r['backtests']),
     agents: sanitizeAgents(r['agents']),
