@@ -5017,3 +5017,18 @@
   - ‏`workspace.spec:59` לא נכשל הפעם. ה-flake של `test_reviews.py` לא חזר (ה-backend לא השתנה בסבב).
   - ‏CI: ראו את ה-commit האחרון.
 - **הבא:** ‏UX9.
+
+### 2026-12-05 — ‏Phase ES: ‏ES3c, טאב Sweep של Equity compare (‏ADR 0111)
+- **המסגרת:** לפני המימוש נשאלו שמונה שאלות, והתשובות נרשמו ב-`docs/ES_PLAN.md` ("Answers (2026-12-05, before ES3c)"): הכול בסשן אחד; התוצאות בשורת הבקטסט מתחת לגרף; ספירת המקרים עם שורת חפיפה; תמיד נרות יומיים; ברירת מחדל: יום הקנייה ב-5 השנים האחרונות, כל 5 ימי מסחר, H=24, היתרון הנטו של ESPP; ‏H מ-1 עד 48; ההגדרות נשמרות ב-layout; כפתור Run עם job ברקע, התקדמות ו-Cancel, ותוצאה שמסומנת כישנה כששדה משתנה.
+- **מה נבנה:**
+  - **מנוע על מערכים** (`backend/app/planner/equity_sweep.py`): ‏`espp_price` רץ פעם אחת על הנרות היומיים, וכל מקרה נקרא לפי אינדקס עם `espp_net`, ‏`rsu_net` ו-`annual` של `equity_compare`. עד שני צירים מתוך t0, ‏holding, ‏sale, ‏marginal ו-vesting. ‏11 מדדים, סטטיסטיקה, היסטוגרמה של 40 תאים, וספירת התקופות שלא חופפות. עד 20,000 מקרים.
+  - **API:** ‏`POST /api/planner/equity-sweep`, ה-job שלו (`/planner/equity-sweep/job`), ובסיס משותף `EquityTermsRequest` עם equity-compare. ב-layout נוספו `sweep` ו-`sale_time`.
+  - **Frontend:** הלשוניות Compare ו-Sweep, ‏`equitySweepStore` (job עם צ'יפ בסרגל העליון), ופאנל התוצאות בשורת הבקטסט: היסטוגרמה ב-SVG, קו לפרמטר אחד, ‏heatmap על canvas לשניים, מקלדת ו-Enter, ולחיצה על מקרה שמעבירה אותו ל-Compare עם קו Sale. פאנל הבקטסט ופאנל ה-sweep סוגרים זה את זה.
+  - **"ישן":** המפתח הוא גוף הבקשה, ובו מונח ערך קבוע במקום מונח שפרמטר סרוק מחליף (בלי `time` כש-t0 נסרק, ובלי `sale` כש-holding או sale נסרקים). כך הצגת מקרה לא מסמנת את התוצאות שלו כישנות.
+- **בדיקות:**
+  - **Backend:** ‏34 בדיקות יחידה למנוע (scoreboard מול לולאה על `equity_compare` לכל מדד, ‏`rtol=1e-9`, ו-hypothesis) ו-7 בדיקות API (מקרה שווה ל-net_pct של equity-compare בבר המכירה). כל `tests/api` ו-`tests/unit/planner`: ‏1,602 עברו.
+  - **Frontend:** ‏vitest של הפאנל, הטאב, ה-store והבקשה (14), ושל הכרטיס בבר המכירה. ‏E2E: ‏`equity-sweep.spec.ts` (2), ‏`equity-compare.spec.ts`, ‏`guide-coverage.spec.ts`.
+- **ניקוי:** ‏ponytail ‏(full) קיצר את הקוד. ‏code-review ‏(high, ‏`81598cf..HEAD`) מצא 10 ממצאים, וכולם תוקנו: המנוע מסרב לטווח שעובר את מגבלת המקרים לפני שהוא בונה אותו (גם בימים קלנדריים ובחודשים); חודשי holding ו-vesting עגולים ובגבולות הפאנל (1 עד 120, 0 עד 48), גם ב-UI וגם בהצגת מקרה; ספירת החפיפה רק על מקרים שחושבו; מקרה לא מוצג בזמן replay שנועל סמל אחר או interval אחר; התיאור של מקרה מראה את הציר שאינו תאריך גם כשהציר השני תאריך, ומקרה שדולג נקרא "skipped"; ה-p וה-q של ה-break-even ו-holding שלא נקרא לא משנים את הבקשה; הבוחר Stock נשאר כשהמניה שנבחרה כבר לא של המעסיק; ו-11 רשומות `manual` ב-`controls.json`. ‏simplify לא רץ: אחרי ponytail והתיקונים לא נשארה כפילות ששווה הסרה.
+- **תיקון אגב:** ‏Windows CI של ES3a נפל על `datetime.fromtimestamp` לפני 1970 במודל ה-golden (`tests/golden/equity_models.py`); עכשיו חשבון מ-`EPOCH`.
+- **תיקון אגב 2:** ה-E2E של Windows נפל על `workspace.spec.ts` (גם לפני הסבב: כישלון אחד מכל ארבע ריצות). הסיבה בבדיקה: אחרי הרענון היא ציירה קו לפני שהציורים של NVDA נטענו, והגרף מתעלם מלחיצת ציור עד אז (`drawings/manager.ts`). עכשיו היא מחכה ל-"Remove 3 drawings…" בתפריט Remove objects.
+- **הבא:** ‏ES3 (ESPP: הצעות, מנות ומס).
