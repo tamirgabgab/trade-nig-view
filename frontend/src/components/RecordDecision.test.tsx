@@ -65,6 +65,19 @@ it('asks for the user’s probability before it records', () => {
   expect(entered).toBeEnabled();
 });
 
+it('freezes no DT11 of a drawing whose entry is an older bar (DT16, DT-D4)', () => {
+  useSetupRun.setState({
+    odds: {
+      p: { symbol: 'AAPL', interval: '1D', entry: 100, stop: 97.5, target: 105, h: 20,
+           bar: '2026-11-19', odds: { ...ODDS, origin_time: '2026-11-18' } }, // prettier-ignore
+    },
+  });
+  view();
+  expect(
+    screen.getByText(/none \(the drawing’s entry is not the last closed bar\)/),
+  ).toBeInTheDocument();
+});
+
 it('records with DT11’s last Run on the same drawing and bar', async () => {
   useSetupRun.setState({
     odds: {

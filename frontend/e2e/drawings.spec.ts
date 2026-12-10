@@ -282,10 +282,13 @@ test('DT13: a decision recorded in Size & check, with the Odds Run, in the Journ
   await page.getByRole('tab', { name: 'Size & check' }).click();
   const size = page.getByRole('tabpanel', { name: 'Size & check' });
   const record = size.getByRole('region', { name: 'Record decision' });
-  // The Odds Run of this drawing and bar is frozen with it.
-  await expect(record).toContainText(/DT11’s probability: \d+\.\d{2}%, frozen/, {
-    timeout: 30_000,
-  });
+  // The Odds Run is of this drawing and bar, but the drawing's entry is an older bar: only an
+  // origin on the last bar is the model's p now, so it is left out with its reason (DT16, DT-D4;
+  // the frozen p itself: RecordDecision.test.tsx, test_journal.py).
+  await expect(record).toContainText(
+    'DT11’s probability: none (the drawing’s entry is not the last closed bar)',
+    { timeout: 30_000 },
+  );
   await expect(record.getByRole('button', { name: 'Record as entered' })).toBeDisabled();
   await record.getByLabel(/Your P\(target before stop\)/).fill('65');
   await record.getByLabel('Note').fill('e2e decision');
@@ -298,7 +301,8 @@ test('DT13: a decision recorded in Size & check, with the Odds Run, in the Journ
     .getByRole('list', { name: 'Recorded decisions' })
     .getByRole('listitem')
     .filter({ hasText: 'e2e decision' });
-  await expect(item).toContainText(/Entered at your 65\.00%, DT11 \d+\.\d{2}%/);
+  await expect(item).toContainText('Entered at your 65.00%.');
+  await expect(item).toContainText('DT11: none (the drawing’s entry is not the last closed bar)');
   await expect(item).toContainText('Open'); // the e2e bars end before now
   // Under the minimums: no number.
   const briers = journal.getByRole('table', { name: 'Brier scores' });

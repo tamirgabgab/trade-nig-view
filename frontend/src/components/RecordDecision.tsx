@@ -55,7 +55,7 @@ export function RecordDecision({
   const okP = confidence.trim() !== '' && Number.isInteger(p) && p >= 1 && p <= 99;
   const u = Number(units);
   const okUnits = units.trim() === '' || (Number.isFinite(u) && u > 0);
-  const { odds, missing } = oddsFor(run, {
+  const found = oddsFor(run, {
     symbol: request.symbol,
     interval,
     entry: request.entry,
@@ -64,6 +64,12 @@ export function RecordDecision({
     h,
     bar,
   });
+  // Only an Odds Run whose origin is the last bar is the model's p now: the journal leaves any
+  // other out (DT16, DT-D4).
+  const { odds, missing } =
+    found.odds !== null && found.odds.origin_time !== bar
+      ? { odds: null, missing: 'the drawing’s entry is not the last closed bar' }
+      : found;
   const why = replay
     ? 'A Bar Replay is in the past: a decision is recorded only live'
     : isSecondInterval(interval)

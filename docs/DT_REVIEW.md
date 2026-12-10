@@ -82,7 +82,7 @@ Each was seen by a reader and is small; none changes a number the user acts on. 
 | `api/odds_why.py` | The zero-weight slice's why line and an unknown source's status: wording. |
 | `api/odds.py` | The calibration's "Not enough yet (x of ...)" text: wording. |
 | `analysis/pre_trade.py:170` | A price a minute old reads "1 minutes". |
-| `desk/useDeskFacts.ts`, `journalView.ts` (`oddsFor`) | The desk calls a fresh Odds Run of a drawing whose entry is an older bar "done", while the journal (DT-D4) leaves its p out with "the drawing's entry is not the last closed bar" (the record says why). |
+| `desk/useDeskFacts.ts` | The desk's Odds step calls a fresh Odds Run of a drawing whose entry is an older bar done, while Record decision and the journal (DT-D4) leave its p out and say why. With a forming bar on the chart (live), Record decision compares with it, not with the last closed bar: it then leaves out a p the journal would keep (the cautious side). |
 | History tab (A6, A8, A10, A11 of the frontend reader) | A refused Run's wording, the borrow line on a short, Settings' near and far horizon equal after a sanitise, a flat-by before the open accepted without a note. |
 | Skills (F5, F8, F9, F10, F13, F14, F16, F17, F19 of the skills reader) | Smaller request and wording gaps of single skills (the check's trade span, the brief's age, the news' days back, a 422's field); F17 asks for a test that no skill names an Alpaca host (`test_alpaca_safety.py` reads `backend` and `scripts`). |
 

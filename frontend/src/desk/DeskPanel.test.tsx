@@ -58,7 +58,7 @@ const GROUP = { decisions: 0, target: 0, stop: 0, neither: 0, not_filled: 0, ope
 const EDGE = { firings: 80, hit: 0.5, low: 0.4, high: 0.6, neither: 0.1 };
 const RUN = { symbol: 'AAPL', interval: '5m', entry: 100, stop: 97.5, target: 105,
               levels: {}, edge: EDGE, bar: LAST }; // prettier-ignore
-const ODDS = { p: 0.2, why: null, origin_time: T0, beats_constant: true, brier: 0.2,
+const ODDS = { p: 0.2, why: null, origin_time: LAST ?? T0, beats_constant: true, brier: 0.2,
                brier_constant: 0.25 }; // prettier-ignore
 const ODDS_RUN = { symbol: 'AAPL', interval: '5m', entry: 100, stop: 97.5, target: 105, h: 20,
                    bar: LAST, odds: ODDS }; // prettier-ignore
