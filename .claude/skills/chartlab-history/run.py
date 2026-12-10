@@ -60,7 +60,8 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
             body[key] = getattr(args, key)
     r = api.call("POST /setup-history", body=body)
     out = [
-        f"Setup history on {r['symbol']} ({r['interval']}, at most {r['h']} bars), {r['side']}, "
+        f"Setup history on {r['symbol']} ({r['interval']}, at most {f(r['h'], 'count')} bars), "
+        f"{r['side']}, "
         f"from {plan['source']}: entry {f(plan['entry'], 'price', decimals=d)}, target "
         f"{f(plan['target'], 'price', decimals=d)} ({f(r['target_sigmas'], 'number')} sigma), stop "
         f"{f(plan['stop'], 'price', decimals=d)} ({f(r['stop_sigmas'], 'number')} sigma).",
@@ -92,7 +93,8 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
         f"Spread: {r['spread']}" + (f" ({r['spread_note']})." if r["spread_note"] else "."),
         f"Skipped firings {f(r['skipped'], 'count')}; one still open at the origin not counted: "
         f"{f(r['open'], 'count')}.",
-        f"This Run was counted: m = {f(r['trials'], 'count')} configurations tried on "
+        "Counted among the trials (a configuration tried before is not counted again): m = "
+        f"{f(r['trials'], 'count')} configurations tried on "
         f"{r['symbol']}, and the interval is widened for them (Šidák).",
         "",
         "A firing is a past bar that matched the setup's rule, not a buy. Survivorship: the "

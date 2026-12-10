@@ -36,7 +36,7 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
                 if m is None
                 else (
                     f(m["move"], "percent", signed=True)
-                    + (f" (live, {ca.age_s(m['age_s'])})" if m["state"] == "live" else "")
+                    + (f" (live, {ca.age_s(f, m['age_s'])})" if m["state"] == "live" else "")
                     if m["move"] is not None
                     else m["state"]
                 )

@@ -47,6 +47,10 @@ NOT_RUNNING = (
     "ChartLab is not running at http://127.0.0.1:8000: start it (desktop shortcut, or "
     ".\\scripts\\dev.ps1) and ask again."
 )
+TIMED_OUT = (
+    f"ChartLab did not answer within {TIMEOUT_S // 60} minutes: it is running but busy (a long "
+    "history?). Ask again, or on fewer bars."
+)
 NOT_ADVICE = "Information from ChartLab's own numbers, not investment advice. Paper only."
 
 Json = Any
@@ -85,14 +89,21 @@ def _send(method: str, url: str, body: dict[str, Any] | None) -> tuple[int, Json
     try:
         with _OPENER.open(request, timeout=TIMEOUT_S) as response:
             raw = response.read()
-            return response.status, json.loads(raw) if raw else None
+            try:
+                return response.status, json.loads(raw) if raw else None
+            except ValueError as error:
+                raise RefusedError(f"The answer at {BASE} is not ChartLab's (not JSON).") from error
     except HTTPError as error:
         raw = error.read()
         try:
             return error.code, json.loads(raw) if raw else None
         except ValueError:
             return error.code, None
-    except (URLError, ConnectionError, TimeoutError) as error:
+    except TimeoutError as error:  # running, but slower than TIMEOUT_S
+        raise RefusedError(TIMED_OUT) from error
+    except (URLError, ConnectionError) as error:
+        if isinstance(getattr(error, "reason", None), TimeoutError):
+            raise RefusedError(TIMED_OUT) from error
         raise NotRunningError from error
 
 
@@ -342,7 +353,7 @@ def when(t: float | int | str | None) -> str:
     return datetime.fromtimestamp(t, UTC).strftime("%Y-%m-%d %H:%M UTC")
 
 
-def age(t: float | int | str | None, stale: bool = False) -> str:
+def age(f: Formatter, t: float | int | str | None, stale: bool = False) -> str:
     """ "as of <time>, <n> min old": the clock minus the API's time (not a market number)."""
     if t is None:
         return "time unknown"
@@ -354,12 +365,12 @@ def age(t: float | int | str | None, stale: bool = False) -> str:
         except ValueError:
             return f"as of {t}" + (", stale" if stale else "")
     minutes = max(0, int((NOW[0]() - t) // 60))
-    return f"as of {when(t)}, {minutes} min old" + (", stale" if stale else "")
+    return f"as of {when(t)}, {f(minutes, 'count')} min old" + (", stale" if stale else "")
 
 
-def age_s(seconds: float | None) -> str:
+def age_s(f: Formatter, seconds: float | None) -> str:
     """An age the API gave in seconds, as whole minutes."""
-    return "age unknown" if seconds is None else f"{int(seconds // 60)} min old"
+    return "age unknown" if seconds is None else f"{f(seconds // 60, 'count')} min old"
 
 
 # --- Output --------------------------------------------------------------------------------------
@@ -440,10 +451,9 @@ def drawn_plan(api: Api, args: argparse.Namespace) -> dict[str, Any]:
             "target": target["price"],
             "stop": stop["price"],
         }
-    for key in ("time", "entry", "target", "stop"):
-        typed = getattr(args, key)
-        if typed is not None:
-            plan[key] = int(typed) if key == "time" and str(typed).isdigit() else typed
+    typed = [k for k in ("time", "entry", "target", "stop") if getattr(args, k) is not None]
+    for key in typed:
+        plan[key] = bar_time(args.time) if key == "time" else getattr(args, key)
     missing = [k for k in ("time", "entry", "target", "stop") if plan.get(k) is None]
     if missing:
         raise RefusedError(
@@ -451,8 +461,21 @@ def drawn_plan(api: Api, args: argparse.Namespace) -> dict[str, Any]:
             + ", ".join(f"--{k}" for k in missing)
             + "."
         )
-    plan["source"] = "the drawing" if plans else "typed"
+    if not plans or len(typed) == len(("time", "entry", "target", "stop")):
+        plan["source"] = "typed values"
+    else:
+        plan["source"] = "the drawing" + (f" (typed: {', '.join(typed)})" if typed else "")
     return plan
+
+
+def bar_time(text: str) -> int:
+    """A typed bar time: UTC seconds, or a daily bar's day (its UTC midnight, as the chart's)."""
+    if text.isdigit():
+        return int(text)
+    try:
+        return int(datetime.fromisoformat(text).replace(tzinfo=UTC).timestamp())
+    except ValueError as error:
+        raise RefusedError(f"--time {text!r}: type UTC seconds or YYYY-MM-DD.") from error
 
 
 def plan_summary(f: Formatter, s: dict[str, Any]) -> str:
@@ -490,9 +513,12 @@ def watchlist_symbols(api: Api, name: str | None) -> tuple[str, list[str]]:
 
 def json_arg(text: str) -> Any:  # noqa: ANN401 - a request of any schema
     """A request typed as JSON, or the path of a file holding it."""
-    return json.loads(
-        text if text.lstrip().startswith(("{", "[")) else Path(text).read_text("utf-8")
-    )
+    try:
+        return json.loads(
+            text if text.lstrip().startswith(("{", "[")) else Path(text).read_text("utf-8")
+        )
+    except (ValueError, OSError) as error:
+        raise RefusedError(f"--body is neither JSON nor a readable JSON file: {error}") from error
 
 
 def strategy_of(api: Api, name: str, profile: str) -> dict[str, Any]:

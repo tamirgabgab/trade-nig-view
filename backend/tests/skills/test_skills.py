@@ -300,11 +300,105 @@ def test_the_formatter_is_fmt(
 
 
 def test_age_is_the_clock_minus_the_apis_time() -> None:
-    ca.NOW.insert(0, lambda: 1_800_000_000.0 + 185)
+    f = ca.Formatter(AppSettings().model_dump(mode="json"))
+    ca.NOW.insert(0, lambda: 1_800_000_000.0 + 86_400 + 185)
     try:
-        assert ca.age(1_800_000_000) == "as of 2027-01-15 08:00 UTC, 3 min old"
-        assert ca.age(1_800_000_000, stale=True).endswith(", stale")
-        assert ca.age("2026-11-20") == "the close of 2026-11-20"
-        assert ca.age(None) == "time unknown"
+        assert ca.age(f, 1_800_000_000) == "as of 2027-01-15 08:00 UTC, 1,443 min old"
+        assert ca.age(f, 1_800_000_000, stale=True).endswith(", stale")
+        assert ca.age(f, "2026-11-20") == "the close of 2026-11-20"
+        assert ca.age(f, None) == "time unknown"
     finally:
         ca.NOW.pop(0)
+    assert ca.age_s(f, 86_460) == "1,441 min old"
+
+
+def test_a_typed_bar_time() -> None:
+    assert ca.bar_time("1795207500") == 1795207500
+    assert ca.bar_time("2026-11-20") == 1795132800  # UTC midnight, as the chart's daily bars
+    with pytest.raises(ca.RefusedError):
+        ca.bar_time("yesterday")
+
+
+def test_a_bad_body_is_one_line(capsys: pytest.CaptureFixture[str]) -> None:
+    assert load("chartlab-planner").main(["market", "--body", '{"end": 2020-01-01}']) == 1
+    assert capsys.readouterr().out.startswith("--body is neither JSON nor a readable JSON file")
+    assert load("chartlab-alerts").main(["add", "--body", "no-such-file.json"]) == 1
+    assert capsys.readouterr().out.startswith("--body is neither JSON nor a readable JSON file")
+
+
+@pytest.mark.parametrize(
+    "error", [TimeoutError("read"), ca.URLError(TimeoutError("connect"))], ids=["read", "connect"]
+)
+def test_a_slow_app_is_not_a_closed_one(
+    error: Exception, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def slow(*_: object, **__: object) -> Any:
+        raise error
+
+    monkeypatch.setattr(ca._OPENER, "open", slow)  # pyright: ignore[reportPrivateUsage]
+    assert load("chartlab-risk").main(["AAPL"]) == 1
+    assert capsys.readouterr().out == ca.TIMED_OUT + "\n"
+
+
+def test_an_answer_that_is_not_json_is_refused(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    class Page:
+        status = 200
+
+        def __enter__(self) -> Page:
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+        def read(self) -> bytes:
+            return b"<html>another app</html>"
+
+    def page(*_: object, **__: object) -> Page:
+        return Page()
+
+    monkeypatch.setattr(ca._OPENER, "open", page)  # pyright: ignore[reportPrivateUsage]
+    assert load("chartlab-risk").main(["AAPL"]) == 1
+    assert "is not ChartLab's (not JSON)" in capsys.readouterr().out
+
+
+def test_a_flag_is_written_as_a_count() -> None:
+    f = ca.Formatter(AppSettings().model_dump(mode="json"))
+    why = load("chartlab-why")
+    assert why.by_kind(f, 1.0, "flag", None) == "1"  # "Fired here": 0 or 1
+    assert why.by_kind(f, 2.5, "none", None) == "2.50"
+    assert why.by_kind(f, 3.0, "money", None) == "$3.00"
+
+
+def test_the_orb_scans_the_universe_when_settings_say_so(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    settings = AppSettings().model_dump(mode="json")
+    settings["day_trading"]["scan"]["universe"] = True
+    sent: list[tuple[str, str, Any]] = []
+    answer: dict[str, Any] = {
+        "as_of": 0,
+        "session_open": 0,
+        "window_end": 0,
+        "rows": [],
+        "left_out": [],
+        "candidates": 0,
+        "no_data": 0,
+        "survivorship": "Today's listed symbols only.",
+    }
+
+    def send(method: str, url: str, body: Any) -> tuple[int, Any]:
+        sent.append((method, url.removeprefix(ca.BASE), body))
+        if url.endswith("/settings"):
+            return 200, {"settings": settings}
+        return 200, [] if url.endswith("/symbols") else answer
+
+    ca.SEND.insert(0, send)
+    try:
+        assert load("chartlab-orb").main([]) == 0
+    finally:
+        ca.SEND.pop(0)
+    assert "ORB scan of the universe" in capsys.readouterr().out
+    assert [u for _, u, _ in sent] == ["/settings", "/scan/orb", "/symbols"]  # no watchlist read
+    assert sent[1][2]["scan"]["universe"] is True

@@ -137,6 +137,40 @@ def test_plan_typed_prices_override_the_drawing(skill: Skill, api: TestClient) -
     assert f"target={plan['target']}" in url
 
 
+def test_plan_says_which_values_were_typed(skill: Skill, api: TestClient) -> None:
+    plan = draw(api, "1D", 30, 1.05, 0.97)
+    some = skill(
+        api, "chartlab-plan", "AAPL", "--interval", "1D", "--h", "10", "--stop", str(plan["stop"])
+    )
+    assert "from the drawing (typed: stop):" in some.out
+    typed = [f"--{k}={plan[k]}" for k in ("entry", "target", "stop")]
+    every = skill(
+        api,
+        "chartlab-plan",
+        "AAPL",
+        "--interval",
+        "1D",
+        "--h",
+        "10",
+        f"--time={plan['time']}",
+        *typed,
+    )
+    assert "from typed values:" in every.out
+    day = skill(
+        api,
+        "chartlab-plan",
+        "AAPL",
+        "--interval",
+        "1D",
+        "--h",
+        "10",
+        "--time",
+        datetime.fromtimestamp(plan["time"], UTC).date().isoformat(),
+    )
+    assert day.code == 0, day.out  # a typed day is its UTC midnight, as the chart's bars
+    assert f"time={plan['time']}" in day.wire.calls[-1][1]
+
+
 def test_plan_without_a_drawing_says_what_to_type(skill: Skill, api: TestClient) -> None:
     ran = skill(api, "chartlab-plan", "AAPL", "--interval", "1D", "--h", "10")
     assert ran.code == 1

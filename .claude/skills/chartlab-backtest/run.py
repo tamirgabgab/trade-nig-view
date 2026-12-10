@@ -74,7 +74,7 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
     out += [n for n in (b["volatility_note"], b["auction_note"], b["halt_note"]) if n]
     out += [
         "",
-        f"Luck (seed {luck['seed']}, 5% / median / 95%):",
+        f"Luck (seed {f(luck['seed'], 'count')}, 5% / median / 95%):",
     ]
     for name, r in (("By trade", luck["by_trade"]), ("By bar", luck["by_bar"])):
         if r is None:

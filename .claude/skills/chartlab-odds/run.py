@@ -29,7 +29,8 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
     d = ca.decimals_of(api, args.symbol)
     o = api.call("POST /odds", body=odds_body(args, plan))
     out = [
-        f"Odds on {o['symbol']} ({o['interval']}, at most {o['h']} bars), {o['side']}, from "
+        f"Odds on {o['symbol']} ({o['interval']}, at most {f(o['h'], 'count')} bars), "
+        f"{o['side']}, from "
         f"{plan['source']}, at the bar of {ca.when(o['origin_time'])} (close "
         f"{f(o['origin_close'], 'price', decimals=d)}).",
     ]

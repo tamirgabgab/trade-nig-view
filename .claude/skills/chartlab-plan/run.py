@@ -23,7 +23,8 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
         query=ca.plan_request(args, plan),
     )
     out = [
-        f"Trade plan on {tp['symbol']} ({tp['interval']}, at most {tp['h']} bars), from "
+        f"Trade plan on {tp['symbol']} ({tp['interval']}, at most {f(tp['h'], 'count')} bars), "
+        "from "
         f"{plan['source']}: {tp['side']}, entry {f(plan['entry'], 'price', decimals=d)}, "
         f"target {f(plan['target'], 'price', decimals=d)}, stop "
         f"{f(plan['stop'], 'price', decimals=d)}.",

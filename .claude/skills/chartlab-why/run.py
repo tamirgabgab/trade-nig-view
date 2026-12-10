@@ -137,7 +137,9 @@ def by_kind(
         return f(value, "money", currency="$", signed=signed)
     if kind == "price":
         return f(value, "price", decimals=d, signed=signed)
-    return f(value, "number" if kind == "none" else kind, signed=signed)
+    # "flag" (a 0/1 input, "Fired here") and "none" have no digits of their own.
+    shown = {"none": "number", "flag": "count"}.get(kind, kind)
+    return f(value, shown, signed=signed)
 
 
 def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
@@ -150,7 +152,8 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
     )
     s = api.call("POST /trade-plan/size", body=ca.size_body(args, plan))
     return [
-        f"Why, on {args.symbol} ({args.interval}, at most {args.h} bars), {o['side']}, from "
+        f"Why, on {args.symbol} ({args.interval}, at most {f(args.h, 'count')} bars), "
+        f"{o['side']}, from "
         f"{plan['source']}.",
         "",
         "## The odds",

@@ -14,7 +14,7 @@ fi
 mkdir -p "$target"
 copied=0
 for dir in "$REPO_ROOT"/.claude/skills/chartlab-*/; do
-  cp -R "$dir" "$target/"
+  cp -R "${dir%/}" "$target/" # no trailing slash: BSD cp would copy the folder's contents
   copied=$((copied + 1))
 done
 find "$target" -path "$target/chartlab-*" -name __pycache__ -type d -prune -exec rm -rf {} +

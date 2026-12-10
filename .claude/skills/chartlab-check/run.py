@@ -26,7 +26,7 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
         f"Pre-trade check on {args.symbol}, {s['side']}, from {plan['source']}: entry "
         f"{f(plan['entry'], 'price', decimals=d)}, stop {f(plan['stop'], 'price', decimals=d)}, "
         f"{ca.units(f, s['units'])} units at {f(s['price'], 'price', decimals=d)} "
-        f"({ca.age_s(s['fresh']['age_s'])}).",
+        f"({ca.age_s(f, s['fresh']['age_s'])}).",
         f"**{verdict}**"
         + (" (the other side of a position held: only warned)" if c["exit"] else ""),
         f"Loss at the stop {f(c['loss'], 'money', currency='$')}; today's losses at the stops with "

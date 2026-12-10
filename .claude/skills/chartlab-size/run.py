@@ -30,12 +30,12 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
         f"(equity {f(acct['equity'], 'money', currency='$')}, cash "
         f"{f(acct['cash'], 'money', currency='$')}).",
         f"Fresh price {f(fresh['price'], 'price', decimals=d)} ({fresh['source'] or 'no source'}, "
-        f"{ca.age_s(fresh['age_s'])}{'' if fresh['fresh'] else ', too old to use'}); sized at "
+        f"{ca.age_s(f, fresh['age_s'])}{'' if fresh['fresh'] else ', too old to use'}); sized at "
         f"{f(s['price'], 'price', decimals=d)}"
         + (" (the fresh price moved it, the worse for the side)." if s["resized"] else "."),
     ]
     if s["refused"]:
-        out.append(f"RefusedError: {s['refused']}")
+        out.append(f"Refused: {s['refused']}")
     out += [
         f"Units: {ca.units(f, s['units'])}; the limit that decided: {s['binding'] or 'none'}; "
         f"reward:risk {f(s['reward_risk'], 'ratio')}.",

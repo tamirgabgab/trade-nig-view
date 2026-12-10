@@ -41,8 +41,9 @@ def value(f: ca.Formatter, key: str, x: float | str | None, fx: float | None) ->
 
 
 def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
+    body = ca.json_arg(args.body)
     f = ca.formatter(api)
-    r = api.call(f"POST {PATHS[args.kind]}", body=ca.json_arg(args.body))
+    r = api.call(f"POST {PATHS[args.kind]}", body=body)
     fx = r.get("usd_ils_last")
     summary: dict[str, Any] = r["summary"]
     out = [

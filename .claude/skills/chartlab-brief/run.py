@@ -38,7 +38,9 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
                 f(q["change"], "price", decimals=d, signed=True),
                 f(q["change_pct"], "percent", signed=True),
                 q["error"]
-                or ("waiting for its download" if q["pending"] else ca.age(q["time"], q["stale"])),
+                or (
+                    "waiting for its download" if q["pending"] else ca.age(f, q["time"], q["stale"])
+                ),
             ]
         )
     out = [

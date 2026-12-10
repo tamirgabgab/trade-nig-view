@@ -31,7 +31,8 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
     )
     clock = tp["clock"]
     out = [
-        f"Session clock on {tp['symbol']} ({tp['interval']}, at most {tp['h']} bars), from "
+        f"Session clock on {tp['symbol']} ({tp['interval']}, at most {f(tp['h'], 'count')} bars), "
+        "from "
         f"{plan['source']}: {tp['side']}, entry {f(plan['entry'], 'price', decimals=d)}, "
         f"target {f(plan['target'], 'price', decimals=d)}, stop "
         f"{f(plan['stop'], 'price', decimals=d)}.",
@@ -40,7 +41,8 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
         out.append("The session clock is off here (daily bars, or a calendar it does not know).")
     else:
         out.append(
-            f"Paths start within {clock['k']} bars of the entry's place in its session; flat-by "
+            f"Paths start within {f(clock['k'], 'count')} bars of the entry's place in its "
+            "session; flat-by "
             f"{ca.when(clock['flat_time'])}, {f(clock['bars_left'], 'count')} bars left after the "
             "entry."
         )
