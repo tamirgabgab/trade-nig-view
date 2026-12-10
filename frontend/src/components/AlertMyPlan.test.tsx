@@ -58,7 +58,7 @@ describe('AlertMyPlan', () => {
       },
     ]);
     expect(useUiStore.getState().toast?.message).toBe(
-      'Alerts set for 2026-11-20: the stop, the target and flat-by. Already below the level.',
+      'Alerts set for 20/11/2026: the stop, the target and flat-by. Already below the level.',
     );
   });
 

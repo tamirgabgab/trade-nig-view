@@ -45,6 +45,12 @@ afterEach(() => {
 });
 
 describe('AlertsPanel', () => {
+  it('writes a dated alert’s day in Settings › Dates’ format (DT16)', async () => {
+    stubAlerts(alertsBody(1, [FIRING], [{ ...PRICE_ALERT, date: '2026-12-10' }]));
+    renderWithQuery(<AlertsPanel />);
+    expect(await screen.findByText('Active · only once · on 10/12/2026')).toBeInTheDocument();
+  });
+
   it('lists the alerts and the log; a click shows the symbol, pause and delete with undo', async () => {
     stubAlerts(alertsBody(1));
     const user = userEvent.setup();

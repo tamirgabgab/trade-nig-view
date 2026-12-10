@@ -7,6 +7,7 @@ import { useSymbols } from '../api/market.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { askFirst } from './askFirst.ts';
+import { datesIn } from './calendar.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { EmptyState } from './EmptyState.tsx';
 import panel from './ForecastPanel.module.css';
@@ -64,7 +65,7 @@ export function AlertsPanel() {
           ? 'Fired'
           : 'Paused';
     const fired = a.fired > 0 ? ` · fired ${plural(a.fired, 'time')}` : '';
-    const day = a.date === null ? '' : ` · on ${a.date}`;
+    const day = a.date === null ? '' : ` · on ${datesIn(a.date)}`;
     return `${state} · ${HOW[a.trigger]}${day}${fired}`;
   };
   const data = alerts.data;

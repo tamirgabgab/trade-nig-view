@@ -6,6 +6,7 @@ import { barSeconds } from '../chart/visibleRange.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { Button } from './Button.tsx';
+import { datesIn } from './calendar.ts';
 import { format } from './formatNumber.ts';
 
 interface Point {
@@ -52,7 +53,7 @@ export function AlertMyPlan({
     })
       .then((made) => {
         const notes = made.notes.length > 0 ? ` ${made.notes.join(' ')}` : '';
-        showToast(`Alerts set for ${made.day}: the stop, the target and flat-by.${notes}`);
+        showToast(datesIn(`Alerts set for ${made.day}: the stop, the target and flat-by.${notes}`));
       })
       .catch((e: unknown) => {
         showToast(`The plan's alerts were not set: ${errorText(e)}`);
