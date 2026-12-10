@@ -88,11 +88,16 @@ export interface DeskFacts {
   historyBars: number | null;
   /** Why this drawing's History Run failed, in the endpoint's words (null: not known). */
   historyError: string | null;
+  /** The kept History Run is of the drawing as it stands: what Size & check sizes on, whatever
+   *  a later Run did. */
+  historyKept: boolean;
   odds: RunFact;
   /** The fresh Odds Run gave no probability, and why ("not enough yet"). */
   oddsWhy: string | null;
   /** Why this drawing's Odds Run failed, in the endpoint's words (null: not known). */
   oddsError: string | null;
+  /** The newest Odds Run, whose "why" card the desk shows, is this drawing's. */
+  oddsCard: boolean;
   /** The size's answer (DT4). */
   size: 'loading' | 'failed' | 'ready';
   /** Units above 0. */
@@ -258,7 +263,7 @@ function size(f: DeskFacts): Verdict {
   if (!f.sized) return ['blocked', 'The size is 0: see the limits'];
   return [
     'done',
-    history(f)[0] === 'done'
+    f.historyKept
       ? 'Sized under every limit, with the History Run'
       : 'Sized under every limit, without a History Run (thin evidence)',
   ];
@@ -279,6 +284,8 @@ function why(f: DeskFacts): Verdict {
   if (f.size !== 'ready') return size(f); // waiting for it, or none
   if (oddsState !== 'done')
     return ['waiting', 'The size’s card is ready; the odds’ card needs an Odds Run'];
+  if (!f.oddsCard)
+    return ['waiting', 'The newest Odds Run is of another drawing: Run the odds on this one'];
   return ['done', 'The odds’ and the size’s cards are of this drawing'];
 }
 
@@ -300,7 +307,7 @@ function alerts(f: DeskFacts): Verdict {
 export function recordBar(f: DeskFacts): string | undefined {
   if (f.replay) return 'A Bar Replay is in the past: a decision is recorded only live';
   if (f.seconds) return 'A seconds chart is not kept: record it on 1m or longer';
-  if (f.settings.require_history && history(f)[0] !== 'done')
+  if (f.settings.require_history && !f.historyKept)
     return 'The desk asks for a History Run on this drawing first (Settings, Day trading, Desk)';
   return undefined;
 }
@@ -309,9 +316,13 @@ export function recordBar(f: DeskFacts): string | undefined {
 export function enteredBar(f: DeskFacts): string | undefined {
   return (
     recordBar(f) ??
-    (f.settings.no_entered_on_block && f.size === 'ready' && !f.passed
-      ? 'The check blocks: the desk records it only as skipped (Settings, Day trading, Desk)'
-      : undefined)
+    (!f.settings.no_entered_on_block
+      ? undefined
+      : f.size !== 'ready'
+        ? 'The check has no answer now: the desk records it only as skipped until it has'
+        : !f.passed
+          ? 'The check blocks: the desk records it only as skipped (Settings, Day trading, Desk)'
+          : undefined)
   );
 }
 

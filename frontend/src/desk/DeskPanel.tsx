@@ -60,7 +60,7 @@ export function DeskPanel() {
                   {s.skipped && <Badge>Skipped</Badge>}
                 </button>
               </h3>
-              <p className={styles.reason}>{s.reason}.</p>
+              <p className={styles.reason}>{/[.!?]$/.test(s.reason) ? s.reason : `${s.reason}.`}</p>
               {open === s.id && (
                 <div
                   id={`desk-step-${s.id}`}

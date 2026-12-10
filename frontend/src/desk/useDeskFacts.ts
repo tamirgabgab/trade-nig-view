@@ -22,22 +22,49 @@ import { useSettingsStore } from '../store/settingsStore.ts';
 import { useSetupRun } from '../store/setupRunStore.ts';
 import type { DeskFacts, RunFact } from './deskSteps.ts';
 
-/** A Run in flight or failed for this drawing, else what the kept Run says. */
+/** Alert my plan's stop and target alerts (`app.data.alerts.plan_alerts`' titles). */
+const PLAN_TITLE = / (?:stop|target) \S+$/;
+
+/** What a Run was sent for: its drawing and the request's plan. */
+interface Sent {
+  id: string;
+  request: { symbol: string; interval: string; entry: number; stop: number; target: number };
+}
+interface Plan {
+  id: string | undefined;
+  symbol: string;
+  interval: string;
+  entry: number;
+  stop: number;
+  target: number;
+}
+
+/** The Run was sent for this drawing as it stands (as the tab's own "stale" reads it). */
+const ofThis = (v: Sent | undefined, p: Plan) =>
+  v !== undefined &&
+  v.id === p.id &&
+  v.request.symbol === p.symbol &&
+  v.request.interval === p.interval &&
+  v.request.entry === p.entry &&
+  v.request.stop === p.stop &&
+  v.request.target === p.target;
+
+/** A Run in flight or failed for this drawing as it stands, else what the kept Run says. */
 function runFact(
-  state: { variables: { id: string } | undefined; isPending: boolean; isError: boolean },
-  id: string | undefined,
+  state: { variables: Sent | undefined; isPending: boolean; isError: boolean },
+  plan: Plan,
   kept: RunFact,
 ): RunFact {
-  if (state.variables?.id !== id) return kept;
+  if (!ofThis(state.variables, plan)) return kept;
   return state.isPending ? 'running' : state.isError ? 'failed' : kept;
 }
 
-/** Why the Run failed, only when the failed Run is this drawing's (another's error is not shown). */
+/** Why the Run failed, only when it was sent for this drawing as it stands. */
 function runError(
-  state: { variables: { id: string } | undefined; error: Error | null },
-  id: string | undefined,
+  state: { variables: Sent | undefined; error: Error | null },
+  plan: Plan,
 ): string | null {
-  return state.variables?.id === id ? (state.error?.message ?? null) : null;
+  return ofThis(state.variables, plan) ? (state.error?.message ?? null) : null;
 }
 
 /**
@@ -100,8 +127,8 @@ export function useDeskFacts() {
   // DT1 and DT11: the kept Runs against the drawing and the chart's last bar.
   const historyRun = useSetupRun((s) => (drawn === undefined ? undefined : s.runs[drawn.id]));
   const oddsRun = useSetupRun((s) => (drawn === undefined ? undefined : s.odds[drawn.id]));
-  const historyState = useRunState<{ id: string }, unknown>('setup-history');
-  const oddsState = useRunState<{ id: string }, unknown>('odds');
+  const historyState = useRunState<Sent, unknown>('setup-history');
+  const oddsState = useRunState<Sent, unknown>('odds');
   const now = {
     symbol,
     interval,
@@ -111,6 +138,7 @@ export function useDeskFacts() {
     h,
     bar: lastBar,
   };
+  const plan: Plan = { id: drawn?.id, ...now };
   const keptHistory: RunFact =
     historyRun === undefined
       ? 'none'
@@ -138,9 +166,15 @@ export function useDeskFacts() {
   const { sized } = sizeCheck;
   const size = sized.data;
 
-  // DT7: Alert my plan's dated price alerts of the symbol, at this drawing's prices or not.
+  // DT7: Alert my plan's dated price alerts of the symbol, at this drawing's prices or not. A
+  // dated price alert of the user's own is not one: the plan's are titled "<symbol> stop|target …".
   const planned = (useAlerts().data?.alerts ?? []).filter(
-    (a) => a.symbol === symbol && a.date !== null && !a.expired && a.body.rule.kind === 'price',
+    (a) =>
+      a.symbol === symbol &&
+      a.date !== null &&
+      !a.expired &&
+      a.body.rule.kind === 'price' &&
+      PLAN_TITLE.test(a.title),
   );
   const at = (price: number | undefined) => (a: (typeof planned)[number]) =>
     a.body.rule.kind === 'price' && a.body.rule.level === price;
@@ -213,13 +247,16 @@ export function useDeskFacts() {
             : 'ok',
     exitsWhy: flat
       ? 'The target is at the entry: no reward to measure'
-      : (exits.data?.refusals.map((r) => r.reason).join(' ') ?? null),
-    history: runFact(historyState, drawn?.id, keptHistory),
+      : (exits.data?.refusals.map((r) => `${r.reason} Fix: ${r.fix}`).join(' ') ?? null),
+    history: runFact(historyState, plan, keptHistory),
     historyBars: bars === undefined || ranAt < 0 ? null : bars.length - 1 - ranAt,
-    historyError: runError(historyState, drawn?.id),
-    odds: runFact(oddsState, drawn?.id, keptOdds),
+    historyError: runError(historyState, plan),
+    historyKept: keptHistory === 'fresh' || keptHistory === 'new_bar',
+    odds: runFact(oddsState, plan, keptOdds),
     oddsWhy: found.odds === null || found.odds.p !== null ? null : (found.odds.why ?? 'none yet'),
-    oddsError: runError(oddsState, drawn?.id),
+    oddsError: runError(oddsState, plan),
+    // The Why step's odds card is the newest Odds Run's, shown only when it is this drawing's.
+    oddsCard: oddsState.variables?.id === drawn?.id && oddsState.data !== undefined,
     size: sized.isError
       ? 'failed'
       : size === undefined || sized.isPlaceholderData

@@ -26,9 +26,11 @@ const DONE: DeskFacts = {
   history: 'fresh',
   historyBars: 0,
   historyError: null,
+  historyKept: true,
   odds: 'fresh',
   oddsWhy: null,
   oddsError: null,
+  oddsCard: true,
   size: 'ready',
   sized: true,
   passed: true,
@@ -38,13 +40,17 @@ const DONE: DeskFacts = {
   settings: SETTINGS,
 };
 
+/** The facts with `f` over DONE; a History Run that is not this drawing's leaves none kept,
+ *  unless `f` says otherwise (a later Run that failed or runs keeps the earlier one). */
+const facts = (f: Partial<DeskFacts>): DeskFacts => ({
+  ...DONE,
+  ...(f.history !== undefined && { historyKept: f.history === 'fresh' || f.history === 'new_bar' }),
+  ...f,
+});
 const states = (f: Partial<DeskFacts>) =>
-  Object.fromEntries(deskSteps({ ...DONE, ...f }).map((s) => [s.id, s.state])) as Record<
-    StepId,
-    StepState
-  >;
+  Object.fromEntries(deskSteps(facts(f)).map((s) => [s.id, s.state])) as Record<StepId, StepState>;
 const step = (f: Partial<DeskFacts>, id: StepId) => {
-  const found = deskSteps({ ...DONE, ...f }).find((s) => s.id === id);
+  const found = deskSteps(facts(f)).find((s) => s.id === id);
   if (found === undefined) throw new Error(`no step ${id}`);
   return found;
 };
@@ -140,11 +146,11 @@ test('the desk’s two recording conditions, and the tab’s behaviour when they
   expect(recordBar({ ...DONE, ...open })).toBeUndefined();
   expect(states(open).journal).toBe('waiting');
   for (const history of ['none', 'moved', 'failed', 'running'] as const) {
-    expect(recordBar({ ...DONE, ...open, history })).toMatch(/History Run/);
+    expect(recordBar(facts({ ...open, history }))).toMatch(/History Run/);
     expect(states({ ...open, history }).journal).toBe('blocked');
   }
   const off = { ...SETTINGS, require_history: false };
-  expect(recordBar({ ...DONE, ...open, history: 'none', settings: off })).toBeUndefined();
+  expect(recordBar(facts({ ...open, history: 'none', settings: off }))).toBeUndefined();
   // A BLOCK refuses "entered" only: "skipped" stays, so the step still waits.
   const block = { ...DONE, ...open, passed: false, blocks: ['Day risk'] };
   expect(recordBar(block)).toBeUndefined();
@@ -160,7 +166,7 @@ test('the desk’s two recording conditions, and the tab’s behaviour when they
 });
 
 test('a step the user acted past is marked skipped; one that says no is not', () => {
-  const got = deskSteps({ ...DONE, fresh: 3, scan: 'expired', history: 'none', recorded: false });
+  const got = deskSteps(facts({ fresh: 3, scan: 'expired', history: 'none', recorded: false }));
   const skipped = got.filter((s) => s.skipped).map((s) => s.id);
   // news waits and the History was never run, while the alerts are armed; the trigger blocks
   expect(skipped).toEqual(['news', 'history']);
@@ -215,6 +221,13 @@ const BOOL = [true, false] as const;
 test('property: a stale Run is never shown as done, and feeds no step after it', () => {
   const pick = draws(14);
   for (let i = 0; i < 20_000; i += 1) {
+    const history = pick(RUNS);
+    // A kept Run of this drawing: always with fresh or new_bar, never with none or moved, and
+    // either way while a later Run runs or failed.
+    const kept =
+      history === 'fresh' ||
+      history === 'new_bar' ||
+      (history !== 'none' && history !== 'moved' && pick(BOOL));
     const facts: DeskFacts = {
       symbol: 'AAPL',
       replay: pick(BOOL),
@@ -237,10 +250,14 @@ test('property: a stale Run is never shown as done, and feeds no step after it',
       drawn: pick(BOOL),
       exits: pick(['loading', 'failed', 'ok', 'refused'] as const),
       exitsWhy: pick([null, 'refused']),
-      history: pick(RUNS),
+      history,
       historyBars: pick([null, 0, 4]),
+      historyError: null,
+      historyKept: kept,
       odds: pick(RUNS),
       oddsWhy: pick([null, 'not enough yet']),
+      oddsError: null,
+      oddsCard: pick(BOOL),
       size: pick(['loading', 'failed', 'ready'] as const),
       sized: pick(BOOL),
       passed: pick(BOOL),
@@ -270,10 +287,9 @@ test('property: a stale Run is never shown as done, and feeds no step after it',
       if (s.state === 'stale') expect(facts.drawn).toBe(true);
       if (s.state === 'done' || s.state === 'blocked') expect(s.skipped).toBe(false);
     }
-    // With the condition on, the desk records nothing on a History Run that is not this drawing's.
-    if (facts.settings.require_history && facts.drawn && facts.history !== 'fresh') {
-      if (facts.history !== 'new_bar') expect(recordBar(facts)).toBeDefined();
-    }
+    // With the condition on, the desk records nothing without a kept History Run of this drawing.
+    if (facts.settings.require_history && !facts.historyKept)
+      expect(recordBar(facts)).toBeDefined();
     // What bars every decision bars "entered" too.
     if (recordBar(facts) !== undefined) expect(enteredBar(facts)).toBe(recordBar(facts));
   }
@@ -292,4 +308,22 @@ test('a failed Run says the endpoint’s reason, not only that it failed (DT16)'
   expect(step({ history: 'failed', historyError: null }, 'history').reason).toBe(
     'The History Run failed',
   );
+});
+
+test('no “entered” while the check has no answer, as on a BLOCK (DT16)', () => {
+  // A refetch that failed keeps the last BLOCK on screen: entered stays barred.
+  expect(enteredBar({ ...DONE, size: 'failed', passed: false })).toMatch(/check/);
+  expect(enteredBar({ ...DONE, size: 'loading', passed: true })).toMatch(/check/);
+  expect(enteredBar(DONE)).toBeUndefined();
+});
+
+test('the why step waits when the newest Odds Run, whose card it shows, is another drawing’s', () => {
+  expect(step({ oddsCard: false }, 'why')).toMatchObject({ state: 'waiting' });
+  expect(step({ oddsCard: false }, 'why').reason).toMatch(/another drawing/);
+});
+
+test('a blocked exit says its fix (DT16)', () => {
+  expect(
+    step({ exits: 'refused', exitsWhy: 'The stop is above. Fix: Put it below.' }, 'exits'),
+  ).toMatchObject({ state: 'blocked', reason: 'The stop is above. Fix: Put it below.' });
 });

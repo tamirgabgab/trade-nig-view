@@ -10,6 +10,7 @@ import { useReplayStore } from '../store/replayStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useSetupRun } from '../store/setupRunStore.ts';
 import { jsonResponse, renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
+import { PRICE_ALERT } from '../test/alertsBody.ts';
 import { sizeBody } from '../test/sizeBody.ts';
 import { DeskPanel } from './DeskPanel.tsx';
 import { DESK_DEFAULTS } from './deskSettings.ts';
@@ -68,6 +69,7 @@ let exitsAsked: URLSearchParams[] = [];
 let exits = { stop: 99.2, target: 101.6, refusals: [] as object[] };
 let size = sizeBody();
 let alerts: object[] = [];
+let routes: Parameters<typeof stubApi>[0] = {};
 
 beforeEach(() => {
   sizes = [];
@@ -83,7 +85,7 @@ beforeEach(() => {
   useSettingsStore.setState({ desk: DESK_DEFAULTS });
   useSetupRun.setState({ runs: {}, odds: {}, setup: null });
   useDeskStore.setState({ scanUniverse: true });
-  stubApi({
+  routes = {
     '/api/symbols': { body: SYMBOLS },
     '/api/accounts': { body: [] },
     '/api/day-entries': { body: [] },
@@ -112,7 +114,8 @@ beforeEach(() => {
       decisions.push(JSON.parse(init.body as string));
       return jsonResponse({ time: 1, symbol: 'AAPL', entered: false, confidence: 60 });
     },
-  });
+  };
+  stubApi(routes);
 });
 
 afterEach(() => {
@@ -271,7 +274,7 @@ it('feeds nothing from a stale Odds Run: no probability to the check, no card of
 });
 
 const priceAlert = (id: string, level: number, active = true) => ({
-  id, symbol: 'AAPL', title: id, trigger: 'once', rule: { kind: 'price', direction: 'crossing',
+  id, symbol: 'AAPL', title: `AAPL ${id} ${String(level)}`, trigger: 'once', rule: { kind: 'price', direction: 'crossing',
   level }, active, fired: 0, fired_at: null, date: '2026-11-20', expired: false, disarmed: false,
   note: null }); // prettier-ignore
 
@@ -310,4 +313,59 @@ it('is read only in a Bar Replay', async () => {
   const journal = open('Record in the journal');
   typeP(journal);
   expect(within(journal).getByRole('button', { name: 'Record as skipped' })).toBeDisabled();
+});
+
+// DT16's review (docs/DT_REVIEW.md).
+const NO_VOL = { type: 'about:blank', title: 'Not enough history', status: 422,
+                 detail: 'AAPL: no volatility at the entry yet', code: 'not_enough_history' }; // prettier-ignore
+
+it('a failed History Run is said for its own drawing only; the kept Run still sizes', async () => {
+  stubApi({ ...routes, '/api/setup-history': () => jsonResponse(NO_VOL, 422) });
+  useSetupRun.setState({ runs: { p: RUN } });
+  renderWithQuery(<DeskPanel />);
+  const history = open('Setup history and session clock');
+  fireEvent.click(within(history).getByRole('button', { name: 'Run', exact: true }));
+  await waitFor(() => {
+    expect(step('Setup history')).toHaveTextContent('no volatility at the entry yet');
+  });
+  // Size & check still sizes on the kept Run of this drawing, so the desk says so.
+  expect(sizes.at(-1)?.['edge']).toEqual(EDGE);
+  expect(step('Size and evidence')).not.toHaveTextContent('without a History Run');
+  // The stop moves: the failure was of another request, so it is not shown any more.
+  useDrawingStore.setState({
+    drawings: [{ ...PLAN, points: [PLAN.points[0], PLAN.points[1], { time: T0, price: 97 }] }],
+  });
+  await waitFor(() => {
+    expect(step('Setup history')).not.toHaveTextContent('no volatility');
+  });
+});
+
+it('a dated price alert of your own is not one of the plan’s', async () => {
+  alerts = [{ ...PRICE_ALERT, title: 'AAPL crossing up 120', date: '2026-12-10', expired: false,
+               rule: { kind: 'price', direction: 'crossing_up', level: 120 } }]; // prettier-ignore
+  let read = false;
+  stubApi({
+    ...routes,
+    '/api/alerts': () => {
+      read = true;
+      return jsonResponse({ alerts, log: [], seq: 0, polled: [] });
+    },
+  });
+  renderWithQuery(<DeskPanel />);
+  await waitFor(() => {
+    expect(read).toBe(true);
+  });
+  await new Promise((r) => setTimeout(r, 50));
+  expect(step('Alerts from the plan')).toHaveTextContent('No alerts on this plan');
+});
+
+it('a refused exit says its fix, once punctuated', async () => {
+  exits = { stop: 99.2, target: 101.6,
+            refusals: [{ code: 'wrong_side_stop', reason: 'The stop is above the entry of a long plan.',
+                         fix: 'Put the stop below the entry.' }] }; // prettier-ignore
+  renderWithQuery(<DeskPanel />);
+  await waitFor(() => {
+    expect(step('Exits')).toHaveTextContent('Fix: Put the stop below the entry.');
+  });
+  expect(step('Exits')).not.toHaveTextContent('..');
 });
