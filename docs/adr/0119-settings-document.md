@@ -28,7 +28,7 @@ unreadable by the backend. The user's answers are in `docs/DEF_PLAN.md`, "Answer
   - on a 409 the document is re-read and only the fields this window changed are applied on top (paths compared
     leaf by leaf; an entry of `my_defaults` is one leaf), three tries; the same field: the last save wins;
   - with no backend the app runs on the copy.
-  The old keys stay as that copy until DEF9 decides their end. The background image stays in its own local store
+  The old keys stay as that copy until DEF11 decides their end. The background image stays in its own local store
   (its size).
 - **My defaults.** `my_defaults` holds only what was saved, one entry a form (`risk` first: position, side, level),
   `null` for the app's default. The code's and registry's defaults never change; a form opens on
@@ -50,7 +50,7 @@ unreadable by the backend. The user's answers are in `docs/DEF_PLAN.md`, "Answer
 
 ## Alternatives considered
 - **One new store replacing the three** (DEF_PLAN's first draft): a rewrite of every reader of the settings for no
-  behaviour change; postponed to DEF9, when the old keys go.
+  behaviour change; postponed to DEF11, when the old keys go.
 - **The server as the only source** (no local copy): a theme flash at every start and no app without the backend.
 - **A conflict dialog on 409:** the user's answer was a quiet merge by field.
 - **A General section now:** it has nothing to hold until DEF3.

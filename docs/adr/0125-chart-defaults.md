@@ -30,7 +30,7 @@ do not change.
   for the first time: the active chart's symbol, the rest from the default chart (the active chart's interval while
   Sync interval is on), new uids past every chart's. Without one, today's: the active chart's interval and type.
   With Restore the last session off, the start-up chart is the default chart on the start-up symbol and interval
-  (answer 5). The default chart comes before my defaults (DEF11) and the registry (answer 6).
+  (answer 5). The default chart comes before my defaults (DEF10) and the registry (answer 6).
 - **Against the registry** (answer 7): when the indicator list loads, `checkedAgainst` drops quietly an indicator
   the app no longer has, a param it no longer has or out of its limits (the registry's default then applies) and a
   style of an output it no longer draws, and saves the result. No toast.
