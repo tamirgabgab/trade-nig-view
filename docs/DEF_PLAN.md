@@ -719,3 +719,40 @@ without streaming whose `max_tokens` may take over 10 minutes, above 128,000 × 
 | 17 | The 30 s step | 10, 15, 30, 60 or 120 s (30): the backend's next step takes it, the screen polls at the same pace |
 | 18 | Save as my default | On Start account, Portfolio and New agent; it writes Settings › Agents itself (one source). Not on the Claude pickers |
 | 19 | A board without an account | Its own field, "Board capital ($)", 100,000, in Settings › Agents; a board of an account is sized on the account's dollars, as today |
+
+### Answers (2026-12-10, before DEF8)
+The inventory of the code (2026-12-10) found: the worlds 1000 in `api/simulate.py` (up to 10,000) and
+`api/withdraw_study.py` (up to 5,000), 500 in `api/withdraw_retire.py` (up to 5,000), and the same 1000 / seed 1 /
+block 12 in `api/equity_worlds.py` (its block up to 60, the others' 120); Compare's seed is a literal 1 with no field
+(`planner/simulation.ts`); two fixed seeds of "draw at random" (`SEED = 1` for the Market plan's inflation path and
+fill, `VALUE_SEED = 2` for the apartment's value); the AR(1) inflation's 2.5 % in `planner/data.py`,
+`api/planner.py` and the form; the income tax engine's `ASSUMED_INFLATION` (2 %) used only by Equity and the tax
+table, and the two literal `0.02` of `planner/income_tax.py` are the capital surtax rate (law), not inflation; the
+25 % in several taxes (gains, dividend, the funds' and Withdraw's gains tax, betterment, Equity's `CAPITAL_RATE`);
+the funds' ceilings one 2026 value moved by the CPI with the frozen years of the law; Compare's Simulate and both
+phases of Retire always a background job, Withdraw's Simulate and Study never; the alert service's 15 s / 60 s /
+60 s / 200 rows and the screen's 5 s; the news marks a localStorage toggle; and no card of 5 headlines (the News
+tab shows 3 earnings headlines and reads 30 bars with headlines; `NEWS_TOP` is the Markets movers').
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | Split | One round, DEF8, one ADR (0135) |
+| 2 | Against DEF9 (Equity) | One shared constant now for the worlds, seed and block (with the AST test); the Settings fields are the Planner's (Compare, Withdraw, Retire); Equity gets its own setting in DEF9 and does not move now |
+| 3 | The block's maximum | 120 everywhere, Equity's too (one `BLOCK_MAX`); a wider range moves no number |
+| 4 | The worlds | Two fields: Worlds (1000) for Compare and Withdraw, and Worlds, both phases (500) for Retire |
+| 5 | The worlds' range | Each screen keeps its range (Compare 10–10,000, Withdraw and Retire 10–5,000); a Settings field never holds a value a screen it fills would refuse, so the shared Worlds field is 10–5,000 |
+| 6 | The seed | One Seed (1, 0 to 2³¹−1) for Compare, Withdraw and Retire; Compare's form gains a Seed field, and its result shows the seed it ran with |
+| 7 | The "draw at random" seeds | Stay fixed constants (`SEED`, `VALUE_SEED`): they draw one path of a plan, not the worlds; not counted by the AST test; a line in the ADR |
+| 8 | Inflation | The source (Assumed, default, or Historical: the CBS index) and, for Assumed, the mean % (2.5), sd % (0) and persistence (0), with the API's ranges; a saved plan keeps its own |
+| 9 | The income tax engine's 2 % | Left to DEF9 (it moves only Equity and the tax table), a value apart from the model's 2.5 %; the capital surtax's `0.02` is law and stays |
+| 10 | The 25 % | Two fields: Capital gains tax % (the Market plan's gains, the funds' and Withdraw's gains tax) and Dividend tax %; betterment and Equity stay out (one constant in code where copied) |
+| 11 | The ceilings | One value per fund (its ceiling in 2026 shekels, management % and deposit fee %), as the form has; the CPI indexation and the frozen years stay in code (law) |
+| 12 | Retirement | Retirement age (60–75, 67), Provident fund taken as (Lump sum, default, or Annuity) and Early study fund tax % (47); the birth date stays the plan's field |
+| 13 | The background threshold | "Run in the background from N worlds", 0 by default (always, today); Compare's Simulate and Retire's two phases below it run without a job (the same result, a spinner, no progress or Cancel); screen only, no new route; Withdraw's Simulate and Study unchanged |
+| 14 | A form saved before DEF8 | A value equal to the app's default before DEF8 counts as not typed and follows Settings; any other value stays typed. At the defaults no number moves; a plan saved in My plans opens with its own values |
+| 15 | Alerts and news | Extend `AlertSettings` and `NewsSettings` in place (`day_trading.alerts`, `day_trading.news`); nothing moves, `SCHEMA_VERSION` stays 3 |
+| 16 | The alert timings | Four fields: Price check (15 s), Indicator check (60 s), Cooldown (60 s), Screen refresh (5 s), each from fixed choices; the service reads them at each step |
+| 17 | System limits | History size (`LOG_SIZE`, 50–1,000, 200; lowered, the old rows are cut at the next firing) and Delete dated alerts after (`EXPIRED_DAYS`, 1–90, 7) are settings; `GAP_S`, `MAX_ALERTS` and `LATE_S` stay system limits (a line in the ADR) |
+| 18 | The news marks | One source: "Show news marks" (off) in the document; the legend's toggle and Settings are the same field, global and at once (as DEF4's look); `chartlab.news` read once and moved in |
+| 19 | "The headlines per card" | Two fields in `NewsSettings`: Earnings headlines shown (1–10, 3) and Bars with headlines listed (5–200, 30); `NEWS_TOP` (the movers) stays |
+| 20 | Save as my default | On all four: Compare's Simulate (worlds, seed, block), Withdraw's Simulate (worlds, seed, block), Retire's both phases (worlds, age, provident, 47 %) and the Market plan (inflation, taxes, funds); each writes Settings › Planner itself, only its own group's fields |
