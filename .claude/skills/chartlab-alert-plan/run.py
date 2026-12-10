@@ -30,6 +30,7 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
         "stop": plan["stop"],
         "target": plan["target"],
         "entry_time": plan["time"],
+        **ca.screen_parts(api.settings(), "alerts-plan"),
         "stop_text": f(plan["stop"], "price", decimals=d),
         "target_text": f(plan["target"], "price", decimals=d),
     }
@@ -56,8 +57,15 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     p = ca.parser(__doc__ or "", writes=True)
     ca.plan_arguments(p, horizon=False)
-    p.add_argument("--flat-by-time", dest="flat_by_time", help="HH:MM (default: the close)")
-    p.add_argument("--lead-min", dest="lead_min", type=int, help="the flat-by alert rings so early")
+    p.add_argument(
+        "--flat-by-time", dest="flat_by_time", help="HH:MM (default: Settings' session clock)"
+    )
+    p.add_argument(
+        "--lead-min",
+        dest="lead_min",
+        type=int,
+        help="the flat-by alert rings so early (default: Settings')",
+    )
     return ca.main(p, run, ENDPOINTS, WRITES, argv)
 
 

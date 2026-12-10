@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
+from typing import Any, cast
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "chartlab-common"))
 import chartlab_api as ca
@@ -70,6 +71,10 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
                 "OpenAPI schema's AlertIn."
             )
         body = ca.json_arg(args.body)
+        if isinstance(body, dict):
+            body = cast("dict[str, Any]", body)
+            if body.get("trigger") == "rearm":  # the Alert form's rearm %; a typed one wins
+                body = {**ca.screen_parts(api.settings(), "alert"), **body}
         saved = api.write("POST /alerts", body=body)
         return (
             [] if saved is None else [f"Added {saved['id']}: {saved['symbol']}, {saved['title']}."]

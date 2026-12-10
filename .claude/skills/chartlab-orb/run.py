@@ -16,9 +16,10 @@ WRITES: set[str] = set()
 
 
 def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
-    settings = api.call("GET /settings")["settings"]
+    settings = api.settings()
     f = ca.Formatter(settings)
-    scan = dict(settings["day_trading"]["scan"])
+    parts = ca.screen_parts(settings, "orb")
+    scan = parts["scan"]
     if args.side:
         scan["side"] = args.side
     scan["universe"] = args.universe or scan["universe"]  # Settings may already scan it all
@@ -27,7 +28,7 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
     )
     r = api.call(
         "POST /scan/orb",
-        body={"symbols": symbols, "scan": scan, "check": settings["day_trading"]["check"]},
+        body={"symbols": symbols, **parts},
     )
     tick = ca.ticks(api)
     rows = [

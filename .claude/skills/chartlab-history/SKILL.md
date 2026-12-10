@@ -12,7 +12,9 @@ The user asks whether an ORB, a level cross or a strategy's entries have beaten 
 The running ChartLab app's own API on this machine: `POST /api/setup-history` (and the drawing, the settings and the tick).
 
 ## Inputs
-The entry, stop and target come from the symbol's last visible Trade plan drawing (read only); `--entry`, `--stop`, `--target` and `--time` override it, and with no drawing they are required. The drawing keeps no holding time or interval: type `--interval` and `--h` (the box's width in bars) as the chart shows them. `--setup orb` takes `--minutes`; `level` takes `--level`; `strategy` takes `--strategy` (`--python` for a file in `strategies/`).
+The entry, stop and target come from the symbol's last visible Trade plan drawing (read only); `--entry`, `--stop`, `--target` and `--time` override it, and with no drawing they are required. The drawing keeps no holding time or interval: type `--interval` and `--h` (the box's width in bars) as the chart shows them. `--setup orb` takes `--minutes` (default: the History tab's form, 15 unless a "my default" is saved); `level` takes `--level`; `strategy` takes `--strategy` (`--python` for a file in `strategies/`).
+
+What it sends from the saved Settings, as the screen does: the History tab's costs and spread (its saved "my default", else the app's), Settings › Day trading › Setup history's knobs, Session clock's flat-by on intraday bars, Exit rules' percentiles and Storage's history limit, as the History tab sends them; `--cost-pct`, `--slippage-bps` and `--flat-by` override them.
 
 ## Steps
 ```

@@ -19,16 +19,11 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
     plan = ca.drawn_plan(api, args)
     f = ca.formatter(api)
     d = ca.decimals_of(api, args.symbol)
-    tp = api.call(
-        "GET /trade-plan",
-        query={
-            **ca.plan_request(args, plan),
-            "same_time": True,
-            "k": args.k,
-            "flat_by": args.flat_by,
-            "recent_days": args.recent_days,
-        },
-    )
+    clock = ca.screen_parts(api.settings(), "session", args.interval)
+    if clock:  # intraday bars: Same time of day, a typed value over Settings'
+        typed = ("k", "flat_by", "recent_days")
+        clock |= {k: getattr(args, k) for k in typed if getattr(args, k) is not None}
+    tp = api.call("GET /trade-plan", query={**ca.plan_request(args, plan), **clock})
     clock = tp["clock"]
     out = [
         f"Session clock on {tp['symbol']} ({tp['interval']}, at most {f(tp['h'], 'count')} bars), "
@@ -80,9 +75,11 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     p = ca.parser(__doc__ or "")
     ca.plan_arguments(p)
-    p.add_argument("--k", type=int, help="paths start within k bars of the entry's place")
-    p.add_argument("--flat-by", help="HH:MM on the exchange's clock (default: the close)")
-    p.add_argument("--recent-days", type=int)
+    p.add_argument(
+        "--k", type=int, help="paths start within k bars of the entry's place (default: Settings')"
+    )
+    p.add_argument("--flat-by", help="HH:MM on the exchange's clock (default: Settings')")
+    p.add_argument("--recent-days", type=int, help="the recent window (default: Settings')")
     return ca.main(p, run, ENDPOINTS, WRITES, argv)
 
 

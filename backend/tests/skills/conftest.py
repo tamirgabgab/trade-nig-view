@@ -9,13 +9,19 @@ import json
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from types import ModuleType
-from typing import Any
+from typing import Any, cast
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.analysis import trade_plan as tp
+from app.api import agents as agents_api
 from app.config import REPO_ROOT
+from app.data.bar_service import BarService
+from app.models.bars import Interval
 from tests.api.conftest import e2e_client  # noqa: F401  # pyright: ignore[reportUnusedImport] - the e2e universe
 
 SKILLS_DIR = REPO_ROOT / ".claude" / "skills"
@@ -23,6 +29,8 @@ sys.path.insert(0, str(SKILLS_DIR / "chartlab-common"))
 import chartlab_api as ca  # noqa: E402
 
 SKILLS = sorted(p.parent.name for p in SKILLS_DIR.glob("chartlab-*/run.py"))
+#: 11:12:30 in New York on the e2e data's last day (as the desk's tests).
+NOW = datetime(2026, 11, 20, 16, 12, 30, tzinfo=UTC)
 
 
 def load(name: str) -> ModuleType:
@@ -84,3 +92,19 @@ def skill(
 
 def openapi() -> dict[str, Any]:
     return json.loads((REPO_ROOT / "frontend" / "src" / "api" / "openapi.json").read_text("utf-8"))
+
+
+@pytest.fixture
+def api(e2e_client: TestClient) -> TestClient:  # noqa: F811 - the imported fixture
+    app = cast(FastAPI, e2e_client.app)
+    app.dependency_overrides[agents_api.clock] = lambda: NOW
+    service = cast(BarService, app.state.bar_service)
+    service.history(service.resolve("AAPL"), Interval.MIN1)  # the cache a fresh price reads
+    return e2e_client
+
+
+@pytest.fixture
+def few(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The e2e intraday files are short: fewer paths suffice (as ``test_session_clock``)."""
+    monkeypatch.setattr(tp, "MIN_PATHS", 20)
+    monkeypatch.setattr(tp, "MIN_RECENT", 5)

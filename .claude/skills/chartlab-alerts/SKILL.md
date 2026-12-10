@@ -15,6 +15,8 @@ The running ChartLab app's own API on this machine: `GET /api/alerts`; writes `P
 ## Inputs
 Ids come from `list`.
 
+What it sends from the saved Settings, as the screen does: a `rearm` alert without its own `rearm_pct` takes Settings › Day trading › Alerts' rearm %, as the alert form.
+
 ## Steps
 ```
 uv run --no-project python "${CLAUDE_SKILL_DIR}/run.py" $ARGUMENTS

@@ -14,6 +14,8 @@ The running ChartLab app's own API on this machine: `POST /api/scan/orb` (and th
 ## Inputs
 The newest watchlist by default; `--watchlist NAME`, or `--universe`.
 
+What it sends from the saved Settings, as the screen does: Settings › Day trading › Scan and Pre-trade check (its entry window); `--side` and `--universe` override the scan's.
+
 ## Steps
 ```
 uv run --no-project python "${CLAUDE_SKILL_DIR}/run.py" $ARGUMENTS

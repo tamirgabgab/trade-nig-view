@@ -17,6 +17,7 @@ ENDPOINTS = {
     "GET /settings",
     "GET /symbols",
     "GET /drawings/{symbol}",
+    "GET /strategies",
     "GET /journal",
     "POST /odds",
     "POST /journal",
@@ -49,7 +50,7 @@ def group(f: ca.Formatter, name: str, g: dict[str, Any]) -> list[str]:
 
 def listing(args: argparse.Namespace, api: ca.Api) -> list[str]:
     f = ca.formatter(api)
-    j = api.call("GET /journal")
+    j = api.call("GET /journal", query=ca.screen_parts(api.settings(), "journal-list"))
     rows: list[list[str]] = []
     for e in j["entries"][: args.limit]:
         d, o = e["decision"], e["outcome"]
@@ -115,30 +116,38 @@ def record(args: argparse.Namespace, api: ca.Api) -> list[str]:
         raise ca.RefusedError("Type your probability: --confidence, a whole percent from 1 to 99.")
     args.symbol = args.ref
     plan = ca.drawn_plan(api, args)
+    settings = api.settings()
+    d = ca.decimals_of(api, args.symbol)
+    odds: dict[str, Any] | None = None
+    if args.with_odds:  # the Odds tab's Run, on this drawing and this bar
+        o = api.call("POST /odds", body=ca.odds_body(api, args, plan, d))
+        keys = ("p", "why", "origin_time", "beats_constant", "brier", "brier_constant")
+        odds = {k: o[k] for k in keys}
+    flat_by = ca.screen_parts(settings, "journal", args.interval)["flat_by"]
     body: dict[str, Any] = {
-        "size": ca.size_body(args, plan),
+        "size": ca.size_body(
+            args,
+            plan,
+            settings,
+            trade=ca.trade_span(args, plan),
+            odds_p=None if odds is None else odds["p"],
+        ),
         "interval": args.interval,
+        "adjusted": True,
         "h": args.h,
-        "flat_by": args.flat_by,
+        "flat_by": flat_by if args.flat_by is None else args.flat_by,
         "entered": args.entered,
         "confidence": args.confidence,
+        "units": None,
         "note": args.note or "",
-        "odds": None,
-        "odds_missing": "not run on this drawing",
+        "odds": odds,
+        "odds_missing": None if odds is not None else "not run on this drawing",
+        "setup": ca.form_setup(api, args, plan, d),  # the History tab's, as the Odds tab
     }
-    if args.with_odds:  # the Odds tab's Run, on this drawing and this bar
-        o = api.call(
-            "POST /odds",
-            body=ca.plan_request(args, plan),
-        )
-        keys = ("p", "why", "origin_time", "beats_constant", "brier", "brier_constant")
-        body["odds"] = {k: o[k] for k in keys}
-        body["odds_missing"] = None
     saved = api.write("POST /journal", body=body)
     if saved is None:
         return []
     f = ca.formatter(api)
-    d = ca.decimals_of(api, args.symbol)
     check = saved["check"]
     return [
         f"Recorded at {ca.when(saved['time'])}: {saved['symbol']} {saved['side']}, "
@@ -185,7 +194,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--target", type=float)
     p.add_argument("--time")
     ca.size_arguments(p)
-    p.add_argument("--flat-by", dest="flat_by", help="HH:MM, intraday")
+    p.add_argument("--flat-by", dest="flat_by", help="HH:MM, intraday (default: Settings')")
     p.add_argument("--entered", action="store_true")
     p.add_argument("--skipped", action="store_true")
     p.add_argument("--confidence", type=int, help="your P(target before stop), 1 to 99")

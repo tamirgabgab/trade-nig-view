@@ -15,6 +15,8 @@ The running ChartLab app's own API on this machine: `POST /api/alerts/plan` (and
 ## Inputs
 An intraday Trade plan drawing (its entry's time in UTC seconds); typed prices override it.
 
+What it sends from the saved Settings, as the screen does: Settings › Day trading › Session clock's flat-by and Alerts' lead, as the "Alert my plan" button; `--flat-by-time` and `--lead-min` override them.
+
 ## Steps
 ```
 uv run --no-project python "${CLAUDE_SKILL_DIR}/run.py" $ARGUMENTS

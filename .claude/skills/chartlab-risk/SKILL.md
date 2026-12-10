@@ -14,6 +14,8 @@ The running ChartLab app's own API on this machine: `GET /api/volatility`, `GET 
 ## Inputs
 The symbol; `--interval`.
 
+What it sends from the saved Settings, as the screen does: Settings › Calculations' VaR levels (sent only when not the default 90/95/99 %), as the Risk card.
+
 ## Steps
 ```
 uv run --no-project python "${CLAUDE_SKILL_DIR}/run.py" $ARGUMENTS

@@ -9,38 +9,23 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from datetime import UTC, date, datetime
-from typing import Any, cast
+from typing import Any
 
 import pytest
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.analysis import trade_plan as tp
-from app.api import agents as agents_api
-from app.data.bar_service import BarService
 from app.data.cache.news_cache import NewsCache
 from app.data.news import Headline
 from app.display import fmt
-from app.models.bars import Interval, date_to_ts
-from tests.skills.conftest import Ran
+from app.models.bars import date_to_ts
+from tests.skills.conftest import NOW, Ran
 
-#: 11:12:30 in New York on the e2e data's last day (as the desk's tests).
-NOW = datetime(2026, 11, 20, 16, 12, 30, tzinfo=UTC)
 Skill = Callable[..., Ran]
 
 
 def ok(response: Any) -> Any:
     assert response.status_code == 200, response.text
     return response.json()
-
-
-@pytest.fixture
-def api(e2e_client: TestClient) -> TestClient:
-    app = cast(FastAPI, e2e_client.app)
-    app.dependency_overrides[agents_api.clock] = lambda: NOW
-    service = cast(BarService, app.state.bar_service)
-    service.history(service.resolve("AAPL"), Interval.MIN1)  # the cache a fresh price reads
-    return e2e_client
 
 
 def seconds(t: str | int) -> int:
@@ -274,13 +259,6 @@ def test_alerts_write_only_with_yes(skill: Skill, api: TestClient) -> None:
 
 
 # --- DT15b ---------------------------------------------------------------------------------------
-
-
-@pytest.fixture
-def few(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The e2e intraday files are short: fewer paths suffice (as ``test_session_clock``)."""
-    monkeypatch.setattr(tp, "MIN_PATHS", 20)
-    monkeypatch.setattr(tp, "MIN_RECENT", 5)
 
 
 @pytest.mark.usefixtures("few")
