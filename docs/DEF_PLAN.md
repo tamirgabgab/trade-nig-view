@@ -112,7 +112,7 @@ formatter:
 Two read-only inventories of `9cc677f..HEAD` (Phase UX, Phase ES, ADRs 0102 to 0118). Each item went to its section
 below; the ones that count most:
 - **The Planner's Equity tab** (Phase ES): dozens of defaults (ESPP, RSU, Worlds, the chart's Equity compare,
-  Sweep), now section 17 and round DEF10.
+  Sweep), now section 17 and round DEF9.
 - **Values copied in several places** that must agree: the 25 % tax rate (7 places, among them
   `planner/equity_rules.py`, `models/layouts.py`, `planner/market.py`, `planner/home.py`, `planner/vehicles.py`,
   `planner/withdraw.py`, `api/planner.py`), the 47 % marginal rate (2), the ESPP defaults 15 / 6 / 10,000 (3: the
@@ -378,7 +378,7 @@ Each entry is:
 14. **Alerts and news** [DEF8]:
     - Alerts: how often they are checked (15 s, indicators 60 s), the cooldown (60 s), the log size.
     - News: the marks under the bars on by default, the headlines per card (5), how often they refresh.
-15. **Keys and privacy** [DEF9]:
+15. **Keys and privacy** [DEF11]:
     - Each key (Alpaca, Anthropic, Tiingo): set or not set, and the command that sets it.
     - What leaves the machine: Claude prompts (symbols and numbers, never keys); Yahoo, Alpaca and BoI requests.
     - The log level.
@@ -388,7 +388,7 @@ Each entry is:
     - The data folder's path.
     - "Copy diagnostics".
 
-17. **Employer equity** [DEF10] (Phase ES, ADRs 0107 to 0118). Defaults of a new Equity plan; a plan already filled
+17. **Employer equity** [DEF9] (Phase ES, ADRs 0107 to 0118). Defaults of a new Equity plan; a plan already filled
     keeps its own, and each run records them:
     - **The base:** salary growth (0 %), credit points (2.25), National Insurance on the work part (on), the
       comparison index (SPY).
@@ -447,7 +447,7 @@ Each entry is:
     - **New sources** [DT9, DT10]: SEC EDGAR and the House Clerk on or off (asked, question 9); SEC's User-Agent
       name and email live in `.env`, shown only as set or not set (section 15).
 
-19. **My indicators and drawings** [DEF11] (the user's answer, 2026-12-06):
+19. **My indicators and drawings** [DEF10] (the user's answer, 2026-12-06):
     - **Each indicator:** its params and its outputs' styles (colour, width, line style, visibility) as my default,
       from "Save as my default" on its settings panel; an indicator added afterwards opens with them. Settings lists
       every indicator with my defaults, each with the values that differ from the app's, Edit, and Delete.
@@ -480,19 +480,22 @@ Each entry is:
 | DEF6 | **Calculations and backtest defaults.** Each run records them, and an ADR for each default that can move a number:<ul><li>Annualisation.</li><li>The risk-free rate.</li><li>VaR levels.</li><li>σ in metrics.</li><li>Monte Carlo draws and seed.</li><li>Holdout.</li><li>Minimum trades.</li><li>One default capital and costs, slippage, spread, auction fills, sizing.</li></ul> | 9, 10 | L | Opus 5.5, high |
 | DEF7 | **Agents and Claude:**<ul><li>The account capital and the kill switch for each profile.</li><li>Recommendations and target volatility.</li><li>The task hours.</li><li>The model and effort for each Claude task.</li><li>Max tokens.</li><li>A monthly budget with a usage meter.</li><li>The internal models' minimums.</li></ul> | 11, 12 | M–L | Opus 5.5, high |
 | DEF8 | **Planner, alerts and news:**<ul><li>The worlds and seed.</li><li>The inflation source.</li><li>A new plan's defaults.</li><li>The background threshold.</li><li>The alert and news timings and counts.</li></ul> | 13, 14 | M | Sonnet 5.5, high |
-| DEF9 | **Keys, privacy and the close:**<ul><li>The key status.</li><li>What leaves the machine.</li><li>The log level.</li><li>The diagnostics.</li><li>The guide read whole.</li><li>Every screenshot retaken.</li><li>The combined demo.</li></ul> | 15, 16 | M | Sonnet 5.5, medium |
-| DEF10 | **Employer equity:** section 17's defaults of a new Equity plan, one constant for each value now copied (the tax rates, the ESPP defaults, the worlds and seed, the block), and the Market plan's dollar rate from section 7 if DEF5 has not moved it yet. An ADR for every default that moves a number. | 17 | M | Opus 5.5, high |
-| DEF11 | **My indicators and drawings:** section 19. Save as my default and Reset on the indicator panel and on each drawing tool's style, the Settings list with edit and delete, the favourites and the drawing options moved in, an indicator added with my defaults (a property test: my defaults never change a value computed for the same params). | 19 | M | Opus 5.5, high |
+| DEF9 | **Employer equity:** section 17's defaults of a new Equity plan, one constant for each value now copied (the tax rates, the ESPP defaults, the worlds and seed, the block), and the Market plan's dollar rate from section 7 if DEF5 has not moved it yet. An ADR for every default that moves a number. | 17 | M | Opus 5.5, high |
+| DEF10 | **My indicators and drawings:** section 19. Save as my default and Reset on the indicator panel and on each drawing tool's style, the Settings list with edit and delete, the favourites and the drawing options moved in, an indicator added with my defaults (a property test: my defaults never change a value computed for the same params). | 19 | M | Opus 5.5, high |
+| DEF11 | **Keys, privacy and the close:**<ul><li>The key status.</li><li>What leaves the machine.</li><li>The log level.</li><li>The diagnostics.</li><li>The guide read whole.</li><li>Every screenshot retaken.</li><li>The combined demo.</li></ul> | 15, 16 | M | Sonnet 5.5, medium |
 
 ### Order
 - DEF0 comes first, because every round adds to its frame.
 - DEF1 extends the formatter UX4 built (2026-12-05, ADR 0105): one module, its table made a setting.
 - DEF6 and DEF7 need DEF0's backend document.
-- DEF2 to DEF5, DEF8, DEF10 and DEF11 may run in any order. DEF4 brings the default chart, which uses DEF11's
-  indicator defaults if DEF11 is in (otherwise the chart's own values).
+- DEF2 to DEF5, DEF8, DEF9 and DEF10 may run in any order. DEF4 brings the default chart, which uses DEF10's
+  indicator defaults if DEF10 is in (otherwise the chart's own values).
 - Each round adds "Save as my default" to the forms of its sections (DEF6: Backtest and Trade plan; DEF8: the
-  Planner; DEF10: Equity; and so on).
-- DEF9 closes the phase: it runs last, after DEF10 and DEF11.
+  Planner; DEF9: Equity; and so on).
+- DEF11 closes the phase: it runs last, after DEF9 and DEF10.
+- **Renumbered on 2026-12-10 (the user's decision)** so the numbers follow the order: the close was DEF9 and is
+  now DEF11, Employer equity was DEF10 and is now DEF9, My indicators and drawings was DEF11 and is now DEF10. Every
+  plan, ADR and HANDOFF line was changed to the new numbers; `docs/history/handoff-log.md` has no mention of them.
 - Phase DT may start once DEF0 is in (the user's decision, 2026-12-06): each DT round puts its settings in
   section 18. Rounds that change the same code (for example DEF6 and DT4 on sizing and costs) do not run at the same
   time.
@@ -522,18 +525,18 @@ Each entry is:
 8. Sounds: yes, off by default: an alert, a fill, a long run's end, with a volume.
 
 Order against Phase ES (user's decision, 2026-12-04, changed the same day): all of Phase ES first (ES0 to ES6), then
-all of Phase DEF (DEF0 to DEF9). DEF1's move to the one formatter therefore covers the Equity tab's screens too.
+all of Phase DEF (DEF0 to DEF11). DEF1's move to the one formatter therefore covers the Equity tab's screens too.
 
 ### Answers (2026-12-06, the review after Phase UX and Phase ES)
 | # | Question | Answer |
 |---|---|---|
-| 1 | The Equity tab's defaults | A new section 17 and a round of its own, DEF10. The tax tables stay data |
+| 1 | The Equity tab's defaults | A new section 17 and a round of its own, DEF9. The tax tables stay data |
 | 2 | Values copied in several places | Each round makes the values it turns into settings one constant first, with a test |
 | 3 | The dollar rate's two sources | One setting in DEF5, the Bank of Israel by default (moves the Market plan: ADR, new runs only) |
 | 4 | The layout's widths | Not settings; documented under "Not offered" |
 | 5 | Phase DT's settings | Listed now as section 18; each DT round adds its own to the DEF frame when it is built |
 | 6 | What Settings is for | Defaults the user sets once, "my defaults", above the app's own, which never change |
-| 7 | Indicators | Save as my default on the panel, and a list in Settings to edit and delete (section 19, DEF11) |
+| 7 | Indicators | Save as my default on the panel, and a list in Settings to edit and delete (section 19, DEF10) |
 | 8 | A new chart | A default chart: its indicators, type, scale and interval (section 6, DEF4) |
 | 9 | Forms and drawing tools | Save as my default on each form and tool, and the same values in Settings |
 
@@ -541,7 +544,7 @@ all of Phase DEF (DEF0 to DEF9). DEF1's move to the one formatter therefore cove
 | # | Question | Answer |
 |---|---|---|
 | 1 | What shows before the server answers | A local copy at once (no theme flash); the server's document wins when it arrives; without a backend the app runs on the copy |
-| 2 | The old keys `chartlab.settings` and `chartlab.theme` | Read once and moved in; kept in the browser as a fallback until DEF9 deletes them |
+| 2 | The old keys `chartlab.settings` and `chartlab.theme` | Read once and moved in; kept in the browser as a fallback until DEF11 deletes them |
 | 3 | Where Settings opens | A full-height dialog on the gear, over any view; the address does not change |
 | 4 | A first real "Save as my default" | The Risk card (Position and side), so the mechanism and the Settings list are tested end to end |
 | 5 | What Export and Import carry | The settings and my defaults only; layouts, drawings and watchlists stay with the `app.db` backup |
@@ -620,7 +623,7 @@ all of Phase DEF (DEF0 to DEF9). DEF1's move to the one formatter therefore cove
 | 3 | How many default charts | One, with its interval |
 | 4 | Chart type and price scale in Settings › Chart | The default chart's own fields: one source. Settings › Chart shows the default chart (interval, type, scale, indicators); Save as default chart overwrites them all |
 | 5 | Restore the last session off | Opens the default chart on the start-up symbol; the start-up interval wins over the default chart's; the last session's indicators are replaced |
-| 6 | The default chart against DEF11's my defaults | The default chart wins: it keeps each indicator's full values, as a saved layout does; my defaults apply to an indicator added from Indicators. The order: what the chart holds, then my default, then the registry |
+| 6 | The default chart against DEF10's my defaults | The default chart wins: it keeps each indicator's full values, as a saved layout does; my defaults apply to an indicator added from Indicators. The order: what the chart holds, then my default, then the registry |
 | 7 | An indicator the registry changed | Dropped quietly: an indicator removed from the registry is left out; a param that no longer exists or is out of its min/max is dropped and the registry's default is used. Nothing is guessed, no toast |
 | 8 | The values | Grid: Both (today), Horizontal, Vertical, Off. Crosshair: Free (today), Magnet to close, Magnet to OHLC. Legend values: O H L C and change (today), OHLC only, change only. Bars at opening: 50-1000, 150 (today). Right margin: 0-50 bars, 5 (today); a forecast still widens it when it needs to |
 | 9 | Countdown | A second line under the last price's label on the price axis (mm:ss, hh:mm:ss from an hour), from 1m to 1D, only while the last bar is still open: none in a closed market, always on for crypto (24/7). Off by default |

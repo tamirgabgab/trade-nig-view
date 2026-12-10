@@ -833,9 +833,9 @@ new runs only and are recorded in each run.
 - [x] DEF7 — Agents and Claude: account and kill-switch defaults, model and effort per task, a monthly budget
   (ADR 0134)
 - [ ] DEF8 — Planner, alerts and news defaults
-- [ ] DEF10 — Employer equity: the defaults of a new Equity plan (ESPP, RSU, Worlds, Compare, Sweep), each copied value one constant first (added 2026-12-06)
-- [ ] DEF11 — My indicators and drawings: Save as my default on the indicator panel and drawing tools, listed in Settings (added 2026-12-06)
-- [ ] DEF9 — Keys, privacy, diagnostics and the close
+- [ ] DEF9 — Employer equity: the defaults of a new Equity plan (ESPP, RSU, Worlds, Compare, Sweep), each copied value one constant first (added 2026-12-06)
+- [ ] DEF10 — My indicators and drawings: Save as my default on the indicator panel and drawing tools, listed in Settings (added 2026-12-06)
+- [ ] DEF11 — Keys, privacy, diagnostics and the close
 
 ### Phase DT — Ideas from the Day Trader skill pack (planned 2026-12-05, after DEF)
 Asked for by the user on 2026-12-05 ([DT_PLAN.md](DT_PLAN.md)): the Day Trader skill pack (MIT) read as inspiration
