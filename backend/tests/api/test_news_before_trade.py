@@ -168,3 +168,17 @@ def test_the_e9_counts_do_not_change(client: TestClient) -> None:
     assert [b["count"] for b in body["bars"]] == [1, 1, 1]
     assert {b["time"] for b in body["bars"]} == {None, "2026-11-20", "2026-11-19"}
     assert Interval.D1.value == body["interval"]
+
+
+def test_an_impossible_or_far_date_is_refused_or_unknown_not_an_error(client: TestClient) -> None:
+    """DT16's review (ADR 0139): 2026-02-30 passed the pattern and crashed the check (500); a
+    trade past the calendar's last session crashed it too."""
+    bad = client.put("/api/earnings/AAPL", json={"date": "2026-02-30", "when": "after_close"})
+    assert bad.status_code == 422
+    far = client.put("/api/earnings/AAPL", json={"date": "2199-01-05", "when": "before_open"})
+    assert far.status_code == 200, far.text
+    late = {"symbol": "AAPL", "interval": "5m", "bars": 30,
+            "entry_time": int(datetime(2199, 1, 5, 3, tzinfo=UTC).timestamp())}  # fmt: skip
+    got = client.post("/api/earnings/check", json=late)
+    assert got.status_code == 200, got.text
+    assert got.json()["status"] == "unknown"
