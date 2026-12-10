@@ -78,6 +78,20 @@ it('freezes no DT11 of a drawing whose entry is an older bar (DT16, DT-D4)', () 
   ).toBeInTheDocument();
 });
 
+it('keeps DT11 of the last closed bar while a bar is still forming (live hours)', () => {
+  useChartDataStore.setState({
+    data: { bars: [{ time: '2026-11-19' }, { time: '2026-11-20' }], decimals: 2 },
+  } as never);
+  useSetupRun.setState({
+    odds: {
+      p: { symbol: 'AAPL', interval: '1D', entry: 100, stop: 97.5, target: 105, h: 20,
+           bar: '2026-11-20', odds: ODDS }, // prettier-ignore
+    },
+  });
+  view();
+  expect(screen.getByText(/43\.00%, frozen with the decision/)).toBeInTheDocument();
+});
+
 it('records with DT11’s last Run on the same drawing and bar', async () => {
   useSetupRun.setState({
     odds: {

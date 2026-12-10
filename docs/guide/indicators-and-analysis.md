@@ -507,8 +507,8 @@ entry. Paper only: ChartLab sends no order anywhere.
     the two levels; thin evidence risks a quarter of the max loss.
 - **Record decision:** **Your P(target before stop), %** (a whole percent, 1 to 99, required), **Units taken**
   (empty: the size above) and a **Note**, then **Record as entered** or **Record as skipped**. The server freezes
-  the size, the check, the regime, the session and the Odds tab's last Run (only on the same drawing and last bar;
-  else none, and why) with it; the line under the fields says which. Not during a Bar Replay. It goes to the
+  the size, the check, the regime, the session and the Odds tab's last Run (only on the same drawing and last bar,
+  with the drawing's entry on the last closed bar; else none, and why) with it; the line under the fields says which. Not during a Bar Replay. It goes to the
   **Journal** tab, never to today's entries.
 - **Today's entries:** what you added, each with **Remove**.
 - **Check a list:** **Add the drawing** (then change each row's **Symbol**, **Entry**, **Stop**, **Target** and

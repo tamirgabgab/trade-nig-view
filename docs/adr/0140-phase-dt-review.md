@@ -22,7 +22,7 @@ checks stay as they were, and the change is a new step with its own harness.
 | D1 (skills) | The skills sent no saved Settings | One helper in `chartlab_api.py` adds the Settings parts each tab sends; a test per skill compares the request with the screen's |
 | D2 (closed trade) | A paper trade closed today was an open position in the correlated bet | In the day's risk and trades only (`Entry.closed`, `pre_trade.open_bet`); `Counted.closed` on the screen |
 | D3 (isotonic ends) | A thin end block mapped to exactly 1 or 0 | `calibration.pool_ends` pools an end block until it holds Settings › Probabilities › `min_end_block` (20) points; `isotonic_fit` unchanged; the walk's default `min_end=0` keeps its golden test |
-| D4 (journal odds) | Any Odds Run's p was frozen | Only one of the last closed bar; else none, "a new bar since the Odds Run" |
+| D4 (journal odds) | Any Odds Run's p was frozen | Only one whose origin (the drawing's entry bar) is the last closed bar; else none, "the drawing's entry is not the last closed bar", and the frozen check reads no p either. Record decision says so before it records (it accepts the bar before a forming one) |
 | D5 (stop flip) | It could name a stop past the reward:risk refusal | None there, with that reason (`refuse_at`); an exact tie follows the row order, as the size does |
 | D6 (daily ρ) | 3 common days (2 returns) gave ±1 | Under 20 common returns not measured, counted as ρ⁺ = 1 (`MIN_RHO_RETURNS`) |
 | D8 (calendars) | History on Tel Aviv or futures intraday bars read the NYSE's close | History and the odds refuse them ("use daily bars"), as the session clock does |
