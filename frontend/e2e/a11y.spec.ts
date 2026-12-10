@@ -1,7 +1,8 @@
 /** axe-core (WCAG 2.1 A and AA) on every screen of the app (Review 3, V6; `expectAccessible`). */
 import { expect, test } from '@playwright/test';
 
-import { expectAccessible, freshStart, openDetails } from './fixtures.ts';
+import { drawnDesk, eachStep } from './deskScan.ts';
+import { clearDrawings, expectAccessible, freshStart, openDetails } from './fixtures.ts';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -25,6 +26,16 @@ test('the chart and every sidebar tab', async ({ page }) => {
     await page.waitForTimeout(500);
     await expectAccessible(page, name);
   }
+});
+
+test('the Desk with a drawn plan, every step open (DT14)', async ({ page }) => {
+  test.setTimeout(180_000);
+  const steps = await drawnDesk(page);
+  await eachStep(steps, async (title) => {
+    await page.waitForTimeout(500);
+    await expectAccessible(page, `Desk: ${title}`);
+  });
+  await clearDrawings(page);
 });
 
 test('the verdict cards and the details under them (G2)', async ({ page }) => {

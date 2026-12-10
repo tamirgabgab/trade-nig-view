@@ -1,3 +1,4 @@
+import type { Locator, Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -76,4 +77,27 @@ export function scanOf(session: Bar[] = lastSession()) {
       survivorship: 'Today’s listed symbols only.',
     },
   };
+}
+
+/** The Desk with the scan's row drawn as a Trade plan (a11y and digits walk its steps). */
+export async function drawnDesk(page: Page): Promise<Locator> {
+  await page.route('**/api/scan/orb', async (route) => {
+    await route.fulfill({ json: scanOf().body });
+  });
+  await page.getByRole('button', { name: 'Show desk' }).click();
+  const steps = page.getByRole('list', { name: 'Desk steps' });
+  await steps.getByRole('button', { name: /^Trigger/ }).click();
+  await steps.getByRole('button', { name: 'Draw the plan' }).click();
+  await steps.getByText('The stop and the target stand').waitFor({ timeout: 30_000 });
+  return steps;
+}
+
+/** Opens the desk's steps one after another and calls `each` on every open one. */
+export async function eachStep(steps: Locator, each: (title: string) => Promise<void>) {
+  const toggles = steps.locator('button[aria-expanded]');
+  for (let i = 0; i < (await toggles.count()); i++) {
+    const toggle = toggles.nth(i);
+    if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
+    await each((await toggle.innerText()).split('\n')[0] ?? '');
+  }
 }

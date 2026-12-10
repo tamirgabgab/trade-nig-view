@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
 import { removeModel, saveEdgeModel, SYMBOLS } from './agentModel.ts';
-import { scanOf } from './deskScan.ts';
+import { drawnDesk } from './deskScan.ts';
 import { clearDrawings, freshStart, openDetails, reload } from './fixtures.ts';
 import { measure, undo } from './guideWalk.ts';
 
@@ -51,26 +51,6 @@ test('equity compare', async ({ page }) => {
   await page.mouse.move(0, 0);
   await page.waitForTimeout(800);
   await page.screenshot(shot('equity-compare'));
-});
-
-test('desk', async ({ page }) => {
-  await clearDrawings(page);
-  await freshStart(page);
-  await page.route('**/api/scan/orb', async (route) => {
-    await route.fulfill({ json: scanOf().body });
-  });
-  await page.getByRole('button', { name: 'Show desk' }).click();
-  const steps = page.getByRole('list', { name: 'Desk steps' });
-  const trigger = steps.getByRole('button', { name: /^Trigger/ });
-  await trigger.click();
-  await steps.getByRole('button', { name: 'Draw the plan' }).click();
-  await steps.getByText('The stop and the target stand').waitFor({ timeout: 30_000 });
-  await trigger.click();
-  await page.getByRole('status').waitFor({ state: 'hidden', timeout: 15_000 });
-  await page.mouse.move(0, 0);
-  await page.waitForTimeout(800);
-  await page.screenshot(shot('desk'));
-  await clearDrawings(page);
 });
 
 test('equity sweep', async ({ page }) => {
@@ -638,4 +618,18 @@ test('agents', async ({ page }) => {
   } finally {
     await removeModel(page.request, name);
   }
+});
+
+// Last: it loads the 5m bars, which Data quality then lists.
+test('desk', async ({ page }) => {
+  await clearDrawings(page);
+  await freshStart(page);
+  const steps = await drawnDesk(page);
+  const trigger = steps.getByRole('button', { name: /^Trigger/ });
+  await trigger.click();
+  await page.getByText(/^Drawn on 5m/).waitFor({ state: 'hidden', timeout: 15_000 });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(800);
+  await page.screenshot(shot('desk'));
+  await clearDrawings(page);
 });
