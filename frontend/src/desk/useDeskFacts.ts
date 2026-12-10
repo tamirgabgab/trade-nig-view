@@ -23,7 +23,7 @@ import { useSetupRun } from '../store/setupRunStore.ts';
 import type { DeskFacts, RunFact } from './deskSteps.ts';
 
 /** Alert my plan's stop and target alerts (`app.data.alerts.plan_alerts`' titles). */
-const PLAN_TITLE = / (?:stop|target) \S+$/;
+const PLAN_TITLE = / (?:stop|target) /; // the price may hold a space (a separator)
 
 /** What a Run was sent for: its drawing and the request's plan. */
 interface Sent {
