@@ -577,3 +577,24 @@ Found in the code first (the plan's endpoint names against `frontend/src/api/ope
 | 14 | `/chartlab-planner` | A request built from the user's words: Claude builds the Market, Withdraw or Equity-plan request by the OpenAPI schema and shows it; the script sends it and prints the API's numbers and notes. Read only, nothing saved |
 | 15 | A price's age | The API's time and the age in minutes ("as of 14:32 UTC, 3 min old"; "stale" when the API says so): the age is the clock minus the API's time, not a market number |
 | 16 | Never called | In-app Claude calls (`research/explain`, `reviews`, `assistant`, any `propose`, the agents' `why`), running agents (`run`, `reconcile`, `accounts/update`, `pause`, `resume`, `retire`), `backfill`, `bars-cache`, saving settings, drawings, backups. Each script declares its endpoints as data; a test checks each against OpenAPI and against a read and write allowlist |
+
+## Answers (before DT16)
+Asked on 2026-12-10, before DT16 was built (one session; the user's brief and the questions the code raised).
+`origin/main` held DEF9 and nothing newer; the round starts at `cecd40e`; ADR 0138 is the next free number and 494
+the next demo step. Decided before asking: DT9 and DT10 stay optional and out; docs and the review only, plus the
+fixes the review finds; no number of F1, G1, AG6, AG7 or DT1 to DT15 moves unless a finding proves it wrong, and then
+only with the user's approval and an ADR; no golden model is touched; paper only; no new dependency. Found in the
+code first: every topic of DT16's learn list already has a section in a DT page (MAE and MFE, and costs, in
+`setup-history`; the session clock in `trade-plan`; Kelly from the lower bound and the ladder in `trade-sizing`;
+survivorship in `orb-scan` and `setup-history`; calibration and conformal ranges in `odds`); `guide-shots` takes six
+DT pictures (`trade-plan`, `setup-history`, `size-check`, `odds`, `journal`, `desk`) and none of the Scan tab, the
+News tab, Alert my plan or Settings › Day trading; the desk's History step says only "The History Run failed", while
+the API gives the reason ("no volatility at the entry yet (a month)").
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | Learn pages | Deepen the existing sections in place (full formulas, a computed example, the honest limits, links to the guide), no page duplicating another; one new index page, "Day trading", that leads to every DT page in the desk's order |
+| 2 | The review | DT1 to DT15 against CLAUDE.md, this plan's rules, the ADRs and the answers, and the pack's honest wording (numbers through `format`, no look-ahead, paper only, settings in section 18, tests); every bug gets a failing test before its fix (as Review 3); the register in `docs/DT_REVIEW.md` |
+| 3 | The guide | Retake the six DT pictures and add four: the Scan tab, the News tab, Alert my plan and Settings › Day trading; a "Day trading: where to start" section at the top of `desk.md` with the path and links to every chapter; no new chapter |
+| 4 | The combined demo | One merged walk in the desk's order (scan, news, trigger, exits, history, odds, size, check, why, alerts, journal, then the skills), deduplicated, numbered from 494; the per-round DT lists move as they are to `docs/history/handoff-log.md` (as UX13) |
+| 5 | The documented gaps | Kept documented (in the review and each learn page's Limits); the desk's History step shows the API's reason and its fix (backfill 5m); the check in real market hours is a [market hours] step of the combined demo |
