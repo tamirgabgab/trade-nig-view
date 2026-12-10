@@ -124,6 +124,9 @@ test('the chart', async ({ page }) => {
   // Settings › Equity (DEF9).
   await page.getByRole('tab', { name: 'Equity', exact: true }).click();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-equity'));
+  // Settings › Planner (DEF8).
+  await page.getByRole('tab', { name: 'Planner', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-planner'));
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: /^Chart grid: / }).click();

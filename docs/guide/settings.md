@@ -408,10 +408,12 @@ costs is typed; its **Save as my default** writes them here and **Reset to app d
 What a new Planner plan starts with (DEF8); a saved plan keeps its own. **Save as my default** on a plan's form
 writes here, and **Reset to app default** puts the app's values back.
 
-- **Worlds:** **Worlds** (1,000) drawn by Compare, Withdraw and the Market plan, **Retire worlds** (500), **Seed**
+![Settings › Planner](img/settings-planner.png)
+
+- **Worlds:** **Worlds** (1,000) drawn by Compare and Withdraw, **Retire worlds** (500), **Seed**
   (1; the same seed gives the same worlds), **Block, months** (12) and **Background from worlds** (0: always): a run
   of this many worlds or more goes to the background with progress and Cancel.
-- **Inflation:** **Inflation source** (**Assumed**, or **Historical (Bank of Israel)**), **Inflation mean %** (2.5),
+- **Inflation:** **Inflation source** (**Assumed**, or **Actual CPI (from 1994)**), **Inflation mean %** (2.5),
   **Inflation σ %** (0) and **Inflation persistence** (0).
 - **Taxes:** **Gains tax %** (25), **Dividend tax %** (25) and **Early study-fund tax %** (47).
 - **Study fund** and **Provident fund:** each one's **Ceiling** (₪18,854 and ₪81,711), **Management fee**
