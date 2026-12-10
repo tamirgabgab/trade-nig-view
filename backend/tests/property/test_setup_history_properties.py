@@ -54,7 +54,10 @@ def test_a_closed_firing_never_changes_when_later_bars_arrive(
     sigma = unit_volatility(frame)
     k = data.draw(st.integers(len(frame) // 3, len(frame) - 1))
     full = _counted(frame, sigma, plan)
-    prefix = _counted(frame.take(slice(0, k + 1)), sigma[: k + 1], plan)
+    # The prefix's own sigma, as the API computes it on the bars it has (DT16's review: the full
+    # frame's sigma hid that the window was set by the last bar's rate).
+    past = frame.take(slice(0, k + 1))
+    prefix = _counted(past, unit_volatility(past), plan)
     assert (prefix.exit <= k).all()
     _same(prefix, full.take(np.arange(len(prefix.bar))))
 

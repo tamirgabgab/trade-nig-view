@@ -223,12 +223,47 @@ def spaced(index: npt.NDArray[np.int64], gap: int) -> int:
     return count
 
 
+def _trailing_mean(x: FloatArray, n: npt.NDArray[np.int64]) -> FloatArray:
+    """The mean of the last ``n[t]`` values of ``x`` at each bar t (its own window at each bar),
+    by prefix sums; NaN until ``n[t]`` values exist or when the window holds a NaN."""
+    bad = ~np.isfinite(x)
+    total = np.concatenate(([0.0], np.cumsum(np.where(bad, 0.0, x))))
+    nans = np.concatenate(([0], np.cumsum(bad)))
+    i = np.arange(len(x))
+    lo = np.maximum(i - n + 1, 0)
+    ok = (i - n + 1 >= 0) & (nans[i + 1] == nans[lo])
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.where(ok, (total[i + 1] - total[lo]) / n, np.nan)
+
+
+def _trailing_variance(x: FloatArray, n: npt.NDArray[np.int64]) -> FloatArray:
+    """Sample variance of the last ``n[t]`` values at each bar."""
+    mean = _trailing_mean(x, n)
+    return np.maximum(_trailing_mean(x * x, n) - mean * mean, 0.0) * n / (n - 1)
+
+
 def unit_volatility(frame: BarFrame) -> FloatArray:
-    """Per-bar volatility over a month (Yang-Zhang) at every bar: the unit the trade plan's
-    paths and the risk's standardised returns are measured in."""
-    per_year = float(hv.bars_per_year(frame.time)[-1]) if len(frame) > 1 else 252.0
-    month = horizon_bars(per_year).get("month", 21)
-    return np.sqrt(np.maximum(hv.rolling_variance(frame, "yang_zhang", month), 0.0))
+    r"""Per-bar volatility over a month (Yang-Zhang) at every bar: the unit the trade plan's
+    paths and the risk's standardised returns are measured in,
+
+    .. math:: \sigma_t^2 = V_o + k V_c + (1 - k)\,\overline{RS}, \qquad
+              k = \frac{0.34}{1.34 + (m_t + 1)/(m_t - 1)}
+
+    over the last :math:`m_t` bars (the gaps' and the bodies' sample variances and the mean
+    Rogers-Satchell term). The month :math:`m_t` is counted at each bar from the bar rate up to
+    it (``hv.bars_per_year``; 252 a year on bar 0), so a later bar moves no earlier sigma (DT16,
+    ADR 0139: it was the last bar's rate for every bar)."""
+    rate = hv.bars_per_year(frame.time)
+    rate = np.where(np.isfinite(rate), rate, 252.0)
+    months = {v: horizon_bars(v).get("month", 21) for v in np.unique(rate).tolist()}
+    m = np.array([months[v] for v in rate.tolist()], dtype=np.int64)
+    k = np.array([hv.yz_weight(int(n)) for n in m.tolist()])
+    var = (
+        _trailing_variance(hv.gaps(frame), m)
+        + k * _trailing_variance(hv.bodies(frame), m)
+        + (1 - k) * _trailing_mean(hv.rogers_satchell_terms(frame), m)
+    )
+    return np.sqrt(np.maximum(var, 0.0))
 
 
 # --- HAR ----------------------------------------------------------------------------------------
