@@ -426,7 +426,9 @@ def rules(
         ),
         Rule(
             "size",
-            "block" if ticket.units <= 0 and "size" not in found else state(["size"], True),
+            ("warn" if verdict.exit else "block")  # an exit only warns, as the check does
+            if ticket.units <= 0 and "size" not in found
+            else state(["size"], True),
             ticket.units,
             0.0,
             ">",

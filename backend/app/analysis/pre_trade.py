@@ -259,7 +259,8 @@ def check(  # noqa: PLR0912, PLR0915 - one ticket's every rule, each a few lines
             Reason(
                 "trades",
                 True,
-                f"This would be trade {len(today) + 1} today; the limit is {s.trades_a_day}",
+                f"This would be trade {fmt(len(today) + 1, 'count')} today; the limit is "
+                f"{fmt(s.trades_a_day, 'count')}",
                 "Wait for tomorrow, or raise Trades a day in Settings, Day trading",
             )
         )
