@@ -21,7 +21,7 @@
 - **‏Phase 5, הסוכן על נייר: גמור, ממתין לדמו (`docs/PHASE5_PLAN.md`, סבבים AG0 עד AG8).** שתי השורות התחתונות של המשתמש: (1) הסוכן ממליץ על השקעות עתידיות לכל סגנון סוחר (Day, Swing, Position, Long-term); (2) הוא רץ בזמן אמת על חשבון נייר שמתחיל בסכום כסף, ורואים לאורך הזמן כמה הרוויח או הפסיד. שתיהן מוכנות אחרי AG0 (המסגרת), ‏AG1a (סוגי פקודות ב-engine), ‏AG1b (לוח ההמלצות ככרטיסי פקודה ומסך Agents) ו-AG2 (חשבונות נייר חיים); ‏AG3 עד AG8 מחזקים את האמון במספרים. הכסף וירטואלי בלבד, ושום פקודה לא נשלחת לשום מקום (CLAUDE.md §10). התשובות של המשתמש ל-18 שאלות התכנון נמצאות בטבלה שבסוף התוכנית. ‏**AG0 הושלם (2026-12-02, ‏ADR 0086, ‏backend בלבד)**, וממתין לדמו. ‏**AG1a (סוגי פקודות כניסה, ‏ADR 0088) ו-AG1b (לוח ההמלצות ככרטיסי פקודה ומסך Agents, ‏ADR 0089) הושלמו ב-session אחד (2026-12-02)**, וממתינים לדמו. ‏**AG2 (חשבונות נייר חיים בשקלים, ‏ADR 0090) הושלם (2026-12-03)**, וממתין לדמו. ‏**AG3 (השוואה מול הנתונים הסופיים וריאליזם של הביצוע, ‏ADR 0092) הושלם (2026-12-03)**, וממתין לדמו. **‏AG4 (תיקים, משקלים, מגבלות ו-kill switch, ‏ADR 0094) הושלם (2026-12-03)**, וממתין לדמו. **‏AG5 (הערכה כנה: רצועת הציפייה, ‏Deflated Sharpe קדימה, כיול ותרגול, ‏ADR 0095) הושלם (2026-12-04)**, וממתין לדמו. **‏AG6 (מסנן meta-label על ההמלצות, מוצג בלבד, ‏ADR 0097) הושלם (2026-12-04)**, וממתין לדמו. **‏AG7 (‏Claude כעוזר מחקר: Why לכל כרטיס וסקירה תקופתית, ‏ADR 0098) הושלם (2026-12-04)**, וממתין לדמו. **‏AG8 (דפי לימוד, קריאת המדריך וסקירה של Phase 5, ‏ADR 0100, ‏`docs/PHASE5_REVIEW.md`) הושלם (2026-12-04)**, וממתין לדמו. ‏**Phase 5 גמור.**
 - **‏Phase UX (‏`docs/UX_PLAN.md`, סבבים UX0 עד UX13): גמור (2026-12-05), ממתין לדמו המשותף** (מסלול UX בראש "דמו שממתין לסוף", צעדים 244 עד 270). ‏**UX0 (תיקונים מהירים והלוגו, ‏ADR 0101) ו-UX1 (מספרים שלמים בשדות) הושלמו ב-session אחד (2026-12-04), וממתינים לדמו.** ‏**UX2 (יחידות, ולידציה ותוויות) ו-UX3 (רכיבים משותפים ופרופיל אחד, ‏ADR 0103) הושלמו ב-session אחד (2026-12-04), וממתינים לדמו.** התשובות לשאלות 1 עד 3 ול-Calendar נרשמו ב-`docs/UX_PLAN.md` ("Answers"). ‏**UX4 (מספרים, תאריכים וצבע) ו-UX5 (דפים ומעטפת), ‏ADR 0105, הושלמו ב-session אחד (2026-12-05), וממתינים לדמו.** כלל קבוע של המשתמש: כל מספר על המסך עם 2 ספרות לכל היותר (‏CLAUDE.md §5). ‏**UX6 (מילים וזרימות) ו-UX7 (ה-Planner), ‏ADR 0108, הושלמו ב-session אחד (2026-12-05), וממתינים לדמו.** התשובות שלפניהם נרשמו ב-`docs/UX_PLAN.md` ("Answers (before UX6 and UX7)"). ‏**UX8 (הטאב Strategy בחלקים, ‏ADR 0110) הושלם (2026-12-05), וממתין לדמו.** התשובות שלפניו נרשמו ב-`docs/UX_PLAN.md` ("Answers (2026-12-05, before UX8)"). שאלה 6 נענתה: ‏UX11 בפנים, ו-UX12 בחוץ. ‏**UX9 (כתובות, Back והמקלדת) ו-UX10 (טקסט, טבלאות וגרפים), ‏ADR 0112, הושלמו ב-session אחד (2026-12-05), וממתינים לדמו.** התשובות שלפניהם נרשמו ב-`docs/UX_PLAN.md` ("Answers (2026-12-05, before UX9 and UX10)"); שאלה 5 נענתה (‏`#/sectors`, ו-`#/research` שם נרדף). ‏**UX11 (מסכים קטנים וגריד הגרפים, ‏ADR 0115) הושלם (2026-12-05), וממתין לדמו.** התשובות שלפניו נרשמו ב-`docs/UX_PLAN.md` ("Answers (2026-12-05, before UX11)"). אחריו נוספו, לבקשת המשתמש, מקור O/H/L/C לקו ולשטח (גם ל-Compare) ואינדיקטור Price (‏ADR 0117), וממתינים לדמו. ‏**UX13 (הסגירה: המדריך מול הממשק החדש, כל הצילומים מחדש, pass אחרון ב-1280 וב-1440 בשני הנושאים, הדמו המשותף) הושלם (2026-12-05).** התשובות שלפניו נרשמו ב-`docs/UX_PLAN.md` ("Answers (2026-12-05, before UX13)"). ‏UX12 בחוץ. כל שש השאלות של התוכנית נענו: שאלה 4 (תוויות מעל השדה), שאלה 5 (‏Sectors, ‏`#/sectors`) ושאלה 6 (‏UX11 בפנים, ‏UX12 בחוץ).
 - **‏Phase ES, הטבות מניות לעובדים: ESPP ו-RSU (‏`docs/ES_PLAN.md`, סבבים ES0 עד ES6): בעבודה. ‏ES0 (כללי המס ממקורות משניים, ‏ADR 0104) ES1 (מנוע מס הכנסה לפי שנים, ‏ADR 0106) ו-ES2 (המניה של המעסיק וטאב Equity, ‏ADR 0107) הושלמו (2026-12-05), וממתינים לדמו. ‏ES3a (האינדיקטור `espp_price` ופאנל Equity compare על הגרף, ‏ADR 0109) הושלם (2026-12-05), וממתין לדמו. ‏ES3b (טאב Tickers) בוטל בהחלטת המשתמש (2026-12-05): מניות שונות הן לא ציר רציף, וה-sweep על יום הקנייה עבר ל-ES3c, עם השוואה רק בין שתי המניות של המעסיק. ‏ES3c (טאב Sweep של Equity compare, ‏ADR 0111) הושלם (2026-12-05), וממתין לדמו. ‏ES3 (מנוע מנות אחד ו-ESPP על ההיסטוריה, ‏ADR 0113) ו-ES4 (‏RSU ושתי התוכניות יחד, ‏ADR 0114) הושלמו ב-session אחד (2026-12-05), וממתינים לדמו; התשובות שלפני ES3 ו-ES4 נרשמו ב-ES_PLAN ("Answers (2026-12-05, before ES3 and ES4)"). ‏ES5 (עולמות, סיכון הריכוז והכסף אל Market plan ו-Withdraw, ‏ADR 0116) הושלם (2026-12-05), וממתין לדמו; התשובות נרשמו ב-ES_PLAN. ‏ES6 (דפי Learn, המדריך, סקירה של השלב והדמו המשותף, ‏ADR 0118) הושלם (2026-12-05); הדמו של כל השלב הוא חלק אחד ב"דמו שממתין לסוף". נשאר רק ES7 (המקורות הראשיים, ‏Opus 5.5, ‏high), והבא בתור הוא Phase DEF.** נוספו סבבים ES3a ו-ES3b (לפני ES3): אינדיקטור `espp_price` על הגרף, פאנל Equity compare שמשווה קונה רגיל, קונה ESPP ומחזיק RSU מאותו יום, ברוטו ונטו, עם break-even; ו-ES3b: אותה השוואה על עד 50 טיקרים; ו-ES3c: sweep של תאריך הקנייה, משך ההחזקה, המס השולי או ה-vest, עם היסטוגרמה ל-פרמטר אחד ו-heatmap לשניים (התשובות ב-ES_PLAN, 2026-12-04). תשובה 3 השתנתה: 24 החודשים נספרים מיום הקנייה. כל כללי המס מבוססים בינתיים על מקורות משניים בלבד. כל השאלות נענו (2026-12-04, "Answers" בתוכנית). הסדר שקבע המשתמש (2026-12-04): כל Phase ES קודם (ES0 עד ES6), ואחריו כל Phase DEF. ‏ES0 עד ES6 בונים על המקורות המשניים, וכל כלל מסומן `verified=False`. הקריאה של המקורות הרשמיים, עם סקריפט שירוץ במחשב של המשתמש, נדחתה ל-ES7 (החלטת המשתמש, 2026-12-04).
-- **‏Phase DEF, מקום אחד להגדרות של כל האפליקציה (‏`docs/DEF_PLAN.md`, סבבים DEF0 עד DEF10): בעבודה.** ‏**DEF0 (המסגרת: מסמך הגדרות אחד ב-`app.db`, הדיאלוג החדש ו-My defaults, ‏ADR 0119) הושלם (2026-12-06), וממתין לדמו** (מסלול DEF בסוף "דמו שממתין לסוף", צעדים 271 עד 280). התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-06, before DEF0)"). ‏**DEF1 (מספרים: סעיף Numbers ב-Settings, ‏ADR 0120) הושלם (2026-12-06), וממתין לדמו** (צעדים 281 עד 290). 15 התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-06, before DEF1)"). ‏**DEF2 (תאריכים, שעה ומטבע: סעיפי Dates & time ו-Currency, ‏ADR 0121) הושלם (2026-12-06), וממתין לדמו** (צעדים 291 עד 300). 16 התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-06, before DEF2)"); מטבע הבית, אירו ולירה עברו ל-DEF5. ‏**DEF3 (הממשק: סעיף General חדש ו-Appearance מורחב, ‏ADR 0123) הושלם (2026-12-06), וממתין לדמו** (צעדים 311 עד 322). 20 התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-06, before DEF3)"). ‏**DEF4 (ברירות מחדל לגרף ו-default chart: סעיף Chart ב-Settings, ‏ADR 0125) הושלם (2026-12-06), וממתין לדמו** (צעדים 335 עד 346). 15 התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-06, before DEF4)"). ‏**DEF5 (נתונים, אחסון וזיכרון: סעיפי Market data ו-Storage, מקור אחד לשער הדולר, מטבע הבית והמטבע השני בסוגריים, ‏ADR 0129) הושלם (2026-12-06), וממתין לדמו** (צעדים 381 עד 392). התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-06, before DEF5)"). ‏ADR 0129 ולא 0128, כי DT8 לקח את 0128. ‏**DEF6 (חישובים וברירות מחדל ל-backtest: סעיפי Calculations ו-Backtests, ‏Save as my default בטפסי Backtest ו-Trade plan, ‏ADR 0131) הושלם (2026-12-07), וממתין לדמו** (צעדים 403 עד 416; 393 עד 402 כבר של DT11). התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-07, before DEF6)"). ‏**DEF7 (סוכנים ו-Claude: סעיפי Agents ו-Claude ב-Settings, ‏Save as my default בטפסים של Accounts ו-Paper agents, מונה ותקציב חודשי ל-Claude, ‏ADR 0134) הושלם (2026-12-07), וממתין לדמו** (צעדים 436 עד 449). 19 התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-07, before DEF7)"). ‏**DEF9 (‏Employer equity: סעיף Equity ב-Settings, טאב Equity שעוקב אחריו, ‏Reset inputs ו-Save as my default בטאב ובפאנל של הגרף, ‏CPI מונח כהגדרה, ‏ADR 0137) הושלם (2026-12-10), וממתין לדמו** (צעדים 480 עד 493). 15 התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-10, before DEF9)"). ‏**DEF8 (‏Planner, התראות וחדשות: סעיף Planner ב-Settings, הטפסים עוקבים אחריו עד שמקלידים, ‏Save as my default ב-Compare, ‏Withdraw, ‏Retire וב-Market plan, הזמנים של שירות ההתראות וספירות החדשות כהגדרות, ‏ADR 0138) הושלם (2026-12-10), וממתין לדמו** (צעדים 494 עד 505). ‏20 התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-10, before DEF8)"). ‏ADR 0138 ולא 0136, כי DT15 לקח את 0136. ‏**DEF10 (האינדיקטורים והציורים שלי: ‏Save as my default ו-Reset to app default בפאנל של כל אינדיקטור ושל כל ציור, סעיף Indicators & drawings ב-Settings, המועדפים ואפשרויות הכלים עברו ל-`app.db`, ‏ADR 0139) הושלם (2026-12-10), וממתין לדמו** (צעדים 506 עד 517). ‏10 התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-10, before DEF10)"). נשאר DEF11 (המספור שונה ב-2026-12-10, החלטת המשתמש, כדי שיתאים לסדר: הסגירה, שהייתה DEF9, היא עכשיו DEF11; ‏Employer equity, שהיה DEF10, הוא DEF9; האינדיקטורים והציורים שלי, שהיו DEF11, הם DEF10). כל השאלות נענו (2026-12-04). ‏DEF1 בונה את ה-formatter בעצמו, בלי תלות ב-UX4. מתחיל אחרי ש-Phase ES נגמר (החלטת המשתמש, 2026-12-04). בסקירה של 2026-12-06 נוספו חלק 17 (Employer equity) עם סבב DEF9, וחלק 18 (Day trading), שאליו כל סבב DT מכניס את ההגדרות שלו. ‏Phase DT יכול להתחיל אחרי DEF0. בנוסף: ערך שמשוכפל בכמה מקומות מאוחד לקבוע אחד לפני שהוא הופך להגדרה, ולשער הדולר יש מקור אחד (בנק ישראל, ב-DEF5).
+- **‏Phase DEF, מקום אחד להגדרות של כל האפליקציה (‏`docs/DEF_PLAN.md`, סבבים DEF0 עד DEF11): הושלם (2026-12-10), וממתין לדמו המשותף** (מסלול Phase DEF ב"דמו שממתין לסוף", צעדים 518 עד 621, לפי סדר הסעיפים ב-Settings; מספרי הצעדים של כל סבב שמופיעים כאן הם של הרשימות שעברו כמו שהן לסוף `docs/history/handoff-log.md`). ‏**DEF0 (המסגרת: מסמך הגדרות אחד ב-`app.db`, הדיאלוג החדש ו-My defaults, ‏ADR 0119) הושלם (2026-12-06), וממתין לדמו** (מסלול DEF בסוף "דמו שממתין לסוף", צעדים 271 עד 280). התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-06, before DEF0)"). ‏**DEF1 (מספרים: סעיף Numbers ב-Settings, ‏ADR 0120) הושלם (2026-12-06), וממתין לדמו** (צעדים 281 עד 290). 15 התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-06, before DEF1)"). ‏**DEF2 (תאריכים, שעה ומטבע: סעיפי Dates & time ו-Currency, ‏ADR 0121) הושלם (2026-12-06), וממתין לדמו** (צעדים 291 עד 300). 16 התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-06, before DEF2)"); מטבע הבית, אירו ולירה עברו ל-DEF5. ‏**DEF3 (הממשק: סעיף General חדש ו-Appearance מורחב, ‏ADR 0123) הושלם (2026-12-06), וממתין לדמו** (צעדים 311 עד 322). 20 התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-06, before DEF3)"). ‏**DEF4 (ברירות מחדל לגרף ו-default chart: סעיף Chart ב-Settings, ‏ADR 0125) הושלם (2026-12-06), וממתין לדמו** (צעדים 335 עד 346). 15 התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-06, before DEF4)"). ‏**DEF5 (נתונים, אחסון וזיכרון: סעיפי Market data ו-Storage, מקור אחד לשער הדולר, מטבע הבית והמטבע השני בסוגריים, ‏ADR 0129) הושלם (2026-12-06), וממתין לדמו** (צעדים 381 עד 392). התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-06, before DEF5)"). ‏ADR 0129 ולא 0128, כי DT8 לקח את 0128. ‏**DEF6 (חישובים וברירות מחדל ל-backtest: סעיפי Calculations ו-Backtests, ‏Save as my default בטפסי Backtest ו-Trade plan, ‏ADR 0131) הושלם (2026-12-07), וממתין לדמו** (צעדים 403 עד 416; 393 עד 402 כבר של DT11). התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-07, before DEF6)"). ‏**DEF7 (סוכנים ו-Claude: סעיפי Agents ו-Claude ב-Settings, ‏Save as my default בטפסים של Accounts ו-Paper agents, מונה ותקציב חודשי ל-Claude, ‏ADR 0134) הושלם (2026-12-07), וממתין לדמו** (צעדים 436 עד 449). 19 התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-07, before DEF7)"). ‏**DEF9 (‏Employer equity: סעיף Equity ב-Settings, טאב Equity שעוקב אחריו, ‏Reset inputs ו-Save as my default בטאב ובפאנל של הגרף, ‏CPI מונח כהגדרה, ‏ADR 0137) הושלם (2026-12-10), וממתין לדמו** (צעדים 480 עד 493). 15 התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-10, before DEF9)"). ‏**DEF8 (‏Planner, התראות וחדשות: סעיף Planner ב-Settings, הטפסים עוקבים אחריו עד שמקלידים, ‏Save as my default ב-Compare, ‏Withdraw, ‏Retire וב-Market plan, הזמנים של שירות ההתראות וספירות החדשות כהגדרות, ‏ADR 0138) הושלם (2026-12-10), וממתין לדמו** (צעדים 494 עד 505). ‏20 התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-10, before DEF8)"). ‏ADR 0138 ולא 0136, כי DT15 לקח את 0136. ‏**DEF10 (האינדיקטורים והציורים שלי: ‏Save as my default ו-Reset to app default בפאנל של כל אינדיקטור ושל כל ציור, סעיף Indicators & drawings ב-Settings, המועדפים ואפשרויות הכלים עברו ל-`app.db`, ‏ADR 0139) הושלם (2026-12-10), וממתין לדמו** (צעדים 506 עד 517). ‏10 התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-10, before DEF10)"). ‏**DEF11 (מפתחות ופרטיות: סעיף Keys & privacy, רמת ה-log כהגדרה, ‏About עם הגרסאות ו-Copy diagnostics, והסגירה של Phase DEF, ‏ADR 0140) הושלם (2026-12-10).** ‏5 התשובות שלפניו נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-10, before DEF11)"). (המספור שונה ב-2026-12-10, החלטת המשתמש, כדי שיתאים לסדר: הסגירה, שהייתה DEF9, היא עכשיו DEF11; ‏Employer equity, שהיה DEF10, הוא DEF9; האינדיקטורים והציורים שלי, שהיו DEF11, הם DEF10). כל השאלות נענו (2026-12-04). ‏DEF1 בונה את ה-formatter בעצמו, בלי תלות ב-UX4. מתחיל אחרי ש-Phase ES נגמר (החלטת המשתמש, 2026-12-04). בסקירה של 2026-12-06 נוספו חלק 17 (Employer equity) עם סבב DEF9, וחלק 18 (Day trading), שאליו כל סבב DT מכניס את ההגדרות שלו. ‏Phase DT יכול להתחיל אחרי DEF0. בנוסף: ערך שמשוכפל בכמה מקומות מאוחד לקבוע אחד לפני שהוא הופך להגדרה, ולשער הדולר יש מקור אחד (בנק ישראל, ב-DEF5).
 - **‏Phase DT, רעיונות מחבילת Day Trader (‏`docs/DT_PLAN.md`): ‏DT1 הושלם (2026-12-06), וממתין לדמו** (מסלול DT בסוף "דמו שממתין לסוף", צעדים 301 עד 310). ‏**DT2 (שעון הסשן) ו-DT3 (כללי יציאה), ‏ADR 0124, הושלמו ב-session אחד (2026-12-06), וממתינים לדמו** (צעדים 323 עד 334). ‏**DT4 (גודל) ו-DT5 (הבדיקה לפני עסקה), ‏ADR 0126, הושלמו ב-session אחד (2026-12-06), וממתינים לדמו** (צעדים 347 עד 357; טאב Size & check ב-Trade plan, נייר בלבד). ‏**DT6 (חמשת הכללים היומיים כאסטרטגיות מובנות וסורק ORB בטאב Scan) ו-DT7 (התראות מהתוכנית ומהשעון: Alert my plan, שעה ביום, פעמון הפתיחה, תנועה ב-%, ‏ORB, ‏re-arm ותאריך), ‏ADR 0127, הושלמו ב-session אחד (2026-12-06), וממתינים לדמו** (צעדים 358 עד 371). ‏**DT8 (חדשות לפני העסקה: תגיות לפי מילות מפתח, "New since you looked" שנשמר ב-app.db, התנועה מסגירת אתמול עם MOVING, ותאריך דוח ידני עם אזהרה ב-Trade plan וב-Size & check), ‏ADR 0128, הושלם (2026-12-06), וממתין לדמו** (צעדים 372 עד 380). ‏**DT11 (הסתברות אחת מכוילת וטווחי conformal: טאב Odds רביעי ב-Trade plan, ‏Settings › Day trading › Probabilities ודף ה-Learn Odds), ‏ADR 0130, הושלם (2026-12-07), וממתין לדמו** (צעדים 393 עד 402; נייר בלבד). ‏**DT14 (שולחן המסחר היומי: טאב Desk בסרגל, ליד Scan, שעובר על עסקה אחת ב-11 שלבים מהסורק עד היומן, ו-Settings › Day trading › Desk), ‏ADR 0135, הושלם (2026-12-10), וממתין לדמו** (צעדים 450 עד 460; נייר בלבד, בלי העברה לחשבון). ‏**DT15 (סקילים של Claude מעל ה-API של ChartLab: 18 סקילים ב-`.claude/skills`, ‏helper משותף וסקריפט התקנה), ‏ADR 0136, הושלם (2026-12-10), וממתין לדמו** (צעדים 461 עד 472; נייר בלבד; כותב רק התראות ויומן ההחלטות, ורק אחרי אישור). התשובות שלפניהם נרשמו ב-`docs/DT_PLAN.md` ("Answers (before DT2/DT3)"). ההיסטוריה של ה-setup: טאב History בתוך Trade plan, וסעיף Day trading ב-Settings (‏ADR 0122). רץ במקביל ל-Phase DEF, ומכניס את ההגדרות שלו לחלק 18 של `docs/DEF_PLAN.md`. המשתמש רוצה לבדוק על ה-setups שלו אם הם מנצחים נר אקראי אחרי עלויות, לפני DT2.
 - **‏Phase QB, בוט כמותי: קשרים בין מניות, פונדמנטלי וסיכון תיק (‏`docs/QB_PLAN.md`, סבבים QB1 עד QB15): מתוכנן (2026-12-10), עוד לא התחיל.** המחקר: `docs/QUANT_RESEARCH.md`. הסדר לפי החלטת המשתמש: הקריטיים קודם (QB1 עד QB4), אחר כך הפחות קריטיים (QB5 עד QB8), ובסוף המסוכנים (QB9 עד QB14). כללי ביצועים בכל סבב: חישוב מראש ברקע, תהליך נפרד, תקציב של 200ms למסך. שמונה שאלות פתוחות לפני QB1 בסוף התוכנית.
 - **‏Phase PU, מדריך המשתמש (2026-12-02, `docs/GUIDE_PLAN.md`, ‏ADR 0087):** ‏**UG0 (המסגרת) ו-UG1 (פרק הגרף) הושלמו (2026-12-02), וממתינים לדמו.** ‏**UG2 (אינדיקטורים וניתוח) ו-UG3 (נתונים) הושלמו ב-session אחד (2026-12-02), וממתינים לדמו.** ‏**UG4 (אסטרטגיות) ו-UG5 (‏Markets, ‏Research ו-Planner) הושלמו ב-session אחד (2026-12-02), וממתינים לדמו.** ‏**UG6 (הסוכן על נייר) ו-UG7 (תקלות ו-FAQ, ‏Reference, קריאה של כל המדריך) הושלמו ב-session אחד (2026-12-03), וממתינים לדמו. ‏Phase PU גמור:** אחד-עשר פרקים, אין "todo" ב-`controls.json` (בדיקה דוחה), וטבלת הקיצורים נבנית מה-registry. המדריך באנגלית, בתוך האפליקציה (Learn pages → Guide, וכפתורי `?`). מעכשיו כל סבב AG מעדכן את `agents.md` ואת `controls.json` לפי ה-DoD.
@@ -101,7 +101,7 @@
 - **‏Phase E** (`docs/SECTORS_PLAN.md`): ‏E0 אושר על ידי המשתמש (2026-11-30). ‏E1, ‏E2 ו-E3 הושלמו ב-session אחד (2026-12-01, ‏ADR 0066 עד 0068) ו**אושרו על ידי המשתמש (2026-12-01)**. ‏E4 (‏ADR 0069), ‏E6 (‏ADR 0071), ‏E7 (‏ADR 0077), ‏E8 (‏ADR 0078), ‏E9 (‏ADR 0080) ו-E10 (‏ADR 0072) **אושרו על ידי המשתמש (2026-12-01)**. עדיין פתוח ל-E7 ול-E8: הרצת `scripts/alpaca_auctions_probe.py` אצל המשתמש (בשעות המסחר, בשביל הסטטוסים): כלל המחיר הרשמי של המכרז וקודי הסטטוס של העצירות לא אומתו מול תשובות אמיתיות, והקבועים משתנים לפי הפלט אם הוא לא מסכים. עדיין פתוח ל-E9: הרצת `scripts/alpaca_news_probe.py` אצל המשתמש (בכל שעה): גודל העמוד (`NEWS_PAGE` = 50), העומק מ-2015 ומספר הכותרות ליום לא אומתו מול תשובות אמיתיות. בכל הסבבים האלה: ההרצה על נרות, ‏trades ו-quotes אמיתיים היא אצל המשתמש (בלוק PowerShell לכל סבב בסיכום ה-session). להחלטת המשתמש ב-E10: רק עסקאות שקובעות מחיר מסווגות, ולכן odd lots והדפסות מכרז נשארים "לא מסווג"; החלק הזה יימדד על ההקלטות. ‏E5 (קריפטו, ‏ADR 0070) הושלם וממתין לדמו; התשובות ל-E5 רשומות ב-`docs/SECTORS_PLAN.md`. לבדוק אצל המשתמש: שהאריחים של המטבעות חיים, ושה-Default השמור מקבל section של Crypto רק כשמוסיפים אותו מתפריט ה-section. ההורדה האמיתית רצה רק אצל המשתמש (בלוק PowerShell ברשימת הדמו). להחלטת המשתמש: ההגדרה של breadth על הנרות של כל חבר (ADR 0068). ‏המשתמש אישר את הסבבים E5 עד E11 (2026-11-30), ואחר כך הוציא את E11 (תנודתיות גלומה) מהתוכנית (2026-12-01): לדעתו לא צריך אותו כרגע.
 
 ## דמו שממתין לסוף
-רשימה אחת לכל הסבבים שהדמו שלהם ממתין (‏AG0, ‏AG1a, ‏AG1b, ‏AG2 עד AG8, ‏UG6, ‏UG7, ‏M0 עד M7; ‏UX0 ו-UX1, ואחריהם M8, ואחריהם UX2 ו-UX3, ואחריהם ES0, ואחריהם UX4 ו-UX5, ואחריהם ES1, ואחריהם ES2, ואחריהם UX6 ו-UX7, ואחריהם ES3a, ואחריהם UX8, ואחריהם ES3c, ואחריהם UX9 ו-UX10, ואחריהם ES3, ואחריהם ES4, ואחריהם UX11, ואחריהם ES5 ו-ES6 (כל Phase ES בחלק אחד), ואחריהם מקור הקו ו-Price ‏[SRC], בחלקים משלהם; ובסוף UX13, שפתח את הרשימה במסלול Phase UX, צעדים 244 עד 270; ואחרי כולם DEF0, צעדים 271 עד 280, ו-DEF1, צעדים 281 עד 290), לפי סדר המסכים באפליקציה, וכל צעד מסומן בסבב שלו. אחרי הבדיקה אפשר לכתוב ל-Claude אילו צעדים נכשלו לפי המספר שלהם.
+רשימה אחת לכל הסבבים שהדמו שלהם ממתין (‏AG0, ‏AG1a, ‏AG1b, ‏AG2 עד AG8, ‏UG6, ‏UG7, ‏M0 עד M7; ‏UX0 ו-UX1, ואחריהם M8, ואחריהם UX2 ו-UX3, ואחריהם ES0, ואחריהם UX4 ו-UX5, ואחריהם ES1, ואחריהם ES2, ואחריהם UX6 ו-UX7, ואחריהם ES3a, ואחריהם UX8, ואחריהם ES3c, ואחריהם UX9 ו-UX10, ואחריהם ES3, ואחריהם ES4, ואחריהם UX11, ואחריהם ES5 ו-ES6 (כל Phase ES בחלק אחד), ואחריהם מקור הקו ו-Price ‏[SRC], בחלקים משלהם; ובסוף UX13, שפתח את הרשימה במסלול Phase UX, צעדים 244 עד 270; ואחרי כולם Phase DEF כולו, ‏DEF0 עד DEF11, במסלול משותף אחד, צעדים 518 עד 621, ובין הסבבים שלו מסלולי DT), לפי סדר המסכים באפליקציה, וכל צעד מסומן בסבב שלו. אחרי הבדיקה אפשר לכתוב ל-Claude אילו צעדים נכשלו לפי המספר שלהם.
 
 **סימונים:** ‏**[המתנה]** = צריך לחכות לסגירה של מסחר ועוד 16 דקות, או ליום מסחר שלם. ‏**[שעות מסחר]** = רק בימי חול בזמן המסחר בארה"ב (המשימה של הרקע רצה 15:00 עד 00:00). כל בלוק PowerShell מתחיל ב-`cd $HOME\chartlab`.
 
@@ -518,62 +518,172 @@
 242. ‏[SRC] ‏Indicators → לחפש **Price** (בקבוצה Structure): להוסיף אותו פעמיים, פעם עם Source = High ופעם עם Source = Low. שני קווים מעל הנרות, ה-high וה-low של כל נר, מהנר הראשון ובלי warm-up. בהגדרות שלו יש גם hl2, ‏hlc3, ‏ohlc4 ו-hlcc4.
 243. ‏[SRC] ‏Learn pages → **Price**: הנוסחה, הטבלה, ההגדרות, ‏How to read it ו-Exercise. במדריך: ‏Guide → Chart, הסעיף "Chart type" עם פריטי ה-Source, ו-Guide → Indicators and analysis, ‏Price ברשימת Structure.
 
-**מסלול Phase DEF: ‏DEF0 (מסמך ההגדרות ו-My defaults, ‏ADR 0119)**
-271. ‏[DEF0] להפעיל את האפליקציה מהאייקון. ה-theme וה-accent שבחרת קודם נשארו (הם עברו מהדפדפן למסמך ב-`app.db` בפתיחה הראשונה).
-272. ‏[DEF0] ללחוץ על גלגל השיניים (**Settings**): הדיאלוג גבוה, ובצד שמאל רשימת סעיפים: ‏Appearance, ‏Chart, ‏My defaults, ‏Storage ו-About. ‏↑ ו-↓ עוברים ביניהם. ה-`?` בכותרת פותח את הסעיף המתאים בפרק החדש **Settings** במדריך.
-273. ‏[DEF0] בשדה **Search settings** להקליד `zone`: מופיע הכפתור "Time zone · Chart". לחיצה עליו פותחת את Chart. להקליד `qwerty`: ‏"No setting matches “qwerty”."
-274. ‏[DEF0] ב-Appearance לבחור Paper, ואחר כך **Reset section**: חוזר ל-Dark, והודעה עם **Undo** מחזירה את Paper. ב-Chart לכבות Volume ואז **Reset all**: הכול חוזר לברירת המחדל, ו-Undo מחזיר.
-275. ‏[DEF0] ‏**Export…**: יורד הקובץ `chartlab-settings.json`. לשנות theme, ואז **Import…** עם הקובץ: ה-theme חוזר למה שהיה בקובץ, ומופיעה ההודעה "Settings imported.". קובץ שאינו JSON (למשל קובץ `.txt` ששמו שונה ל-`.json`): הודעה אדומה "not a settings file", ושום דבר לא משתנה.
-276. ‏[DEF0] סרגל הצד → **Risk**: לבחור Side = Short ו-Confidence = 95%, ואז **Save as my default**: מופיעה ההודעה "Saved as my default; also in Settings › My defaults.".
-277. ‏[DEF0] לרענן (F5) ולפתוח שוב את Risk: הטופס נפתח על Short ו-95%. ב-**Settings → My defaults** מופיע "Risk tab" עם Position, ‏Side ו-Confidence. לשנות שם את Position ל-20,000, לפתוח שוב את Risk ולוודא שהוא נפתח על 20,000.
-278. ‏[DEF0] ב-Risk ללחוץ **Reset to app default**: חוזר ל-10,000, ‏Long ו-99%, והכפתור מושבת. ב-My defaults מופיע "Nothing saved yet". (‏Delete ברשימה עובד באותו אופן, עם Undo.)
-279. ‏[DEF0] לפתוח את האפליקציה בשני חלונות. בחלון אחד לשנות theme, ובשני לכבות Volume. אחרי רענון של שניהם נשמרים גם ה-theme וגם ה-Volume.
-280. ‏[DEF0] הבדיקות של הסבב על Windows:
+**מסלול Phase DEF: הדמו המשותף (‏DEF0 עד DEF11, ‏ADR 0119 עד 0140), לפי סדר הסעיפים ב-Settings**
+מעבר אחד על כל Phase DEF, במקום הרשימות של כל סבב (הן עברו כמו שהן ל-`docs/history/handoff-log.md`, בסוף הקובץ). כל צעד מסומן בסבב שלו. לפני שמתחילים: Settings → **Reset all**, ו-Planner → Market plan → **Reset**, כדי שהערכים יהיו של האפליקציה.
+
+*הדיאלוג*
+518. ‏[DEF0] להפעיל את האפליקציה מהאייקון. ה-theme וה-accent שבחרת לפני Phase DEF נשארו (הם עברו מהדפדפן למסמך ב-`app.db` בפתיחה הראשונה).
+519. ‏[DEF0, ‏DEF11] ללחוץ על גלגל השיניים (**Settings**): הדיאלוג גבוה, ובצד שמאל 19 סעיפים: ‏General, ‏Appearance, ‏Chart, ‏Numbers, ‏Dates & time, ‏Currency, ‏Day trading, ‏Market data, ‏Calculations, ‏Backtests, ‏Planner, ‏Equity, ‏Agents, ‏Claude, ‏Indicators & drawings, ‏My defaults, ‏Storage, ‏Keys & privacy ו-About. הדיאלוג נפתח על General. ‏↑ ו-↓ עוברים ביניהם. בחלון נמוך (למשל 800px גובה) הרשימה נגללת ואפשר להגיע ל-About. ה-`?` בכותרת פותח את הסעיף המתאים בפרק **Settings** במדריך.
+520. ‏[DEF0, ‏DEF1, ‏DEF2, ‏DEF11] בשדה **Search settings**: ‏`zone` נותן "Time zone · Dates & time" (לחיצה פותחת את הסעיף), ‏`round` נותן "Rounding · Numbers", ‏`log` נותן "Log level · Keys & privacy", ו-`qwerty` נותן "No setting matches “qwerty”.".
+
+*General*
+521. ‏[DEF3] בלי שינוי, הכול מתנהג כמו לפני Phase DEF: הגרף בפתיחה, הסשן האחרון חוזר, הודעות נשארות 5 שניות, אין צלילים.
+522. ‏[DEF3] ‏**Start-up view** = Markets: לסגור את הדפדפן ולפתוח את `http://localhost:5173/` (בלי `#`): נפתח Markets. כתובת עם `#/chart` עדיין פותחת את הגרף (כתובת תמיד מנצחת). שינוי ההגדרה עצמו לא מזיז את המסך שמאחורי הדיאלוג. ‏**Planner opens on** = Last tab: ה-Planner נפתח על הטאב האחרון שהיה פתוח. להחזיר את Start-up view ל-Chart.
+523. ‏[DEF3] ‏**Ask before** = Always: הסרה של אינדיקטור אחד (או שרטוט, או התראה) שואלת קודם; Cancel משאיר אותו, Remove מסיר, ו-Undo בהודעה מחזיר. גם Reset section, ‏Reset all, ‏Reset של ה-Planner וטעינת תרחיש שואלים. ‏Never (Undo only): גם הסרה של כמה פריטים יחד לא שואלת.
+524. ‏[DEF3] ‏**Messages stay** = 15 seconds: הודעה נשארת 15 שניות. ‏Until closed: הודעה נשארת עם כפתור × עד שסוגרים אותה. הודעה עם Undo או Show נשארת לפחות 5 שניות גם כשנבחר 3.
+525. ‏[DEF3] ‏**Sounds**: לסמן Alert fired, להזיז את **Volume** וללחוץ **Test sound**: נשמע צליל. לכל אירוע (התראה, ריצה ארוכה שנגמרה, המלצות חדשות) צליל משלו.
+526. ‏[DEF3] ‏**Browser notifications**: ללחוץ **Allow notifications** ולאשר בדפדפן. כשהלשונית של ChartLab מוסתרת והתראה נורית, מופיעה התראה של Windows. אם הדפדפן חסם, מופיעה שורה שמסבירה איך לאפשר.
+
+*Appearance*
+527. ‏[DEF0] לבחור Paper, ואחר כך **Reset section**: חוזר ל-Dark, והודעה עם **Undo** מחזירה את Paper.
+528. ‏[DEF3] ‏**Density** = Comfortable: הכפתורים והשדות גבוהים יותר (‏32px), הטקסט באותו גודל. ‏**Motion** = Reduced: בלי אנימציות, גם כש-Windows לא מבקש. ‏**Focus ring** = Bold: טבעת המיקוד ב-Tab עבה יותר.
+529. ‏[DEF3] ‏**Gain and loss colors** = Red up, green down: הצבעים מתהפכים ב-watchlist, ב-Markets, בטבלאות, בנרות (אם לא נבחרו צבעי נרות משלך) ובתצוגות המקדימות של ה-Theme. ‏Blue up, orange down: כחול/כתום, וזוג ה-Correlation עובר לסגול/טורקיז. שגיאות נשארות אדומות. ‏**Gain and loss text** = Bold.
+530. ‏[DEF3] ‏**Font**, ‏**Numbers font** ו-**Chart text** (‏10 עד 16 px, או Follow text size): הטקסט של האפליקציה ושל הגרף מתעדכן מיד. גופן שלא מותקן במחשב נופל לגופן של היום. ‏**Watchlist heatmap**: ‏Off, ‏Subtle, ‏Normal (היום) או Strong.
+
+*Chart*
+531. ‏[DEF4] מתחת ל-Candles, ‏Last price line ו-Volume: ‏**Grid lines**, ‏**Crosshair**, ‏**Legend values**, ‏**Bars at opening** (150), ‏**Right margin (bars)** (5), ‏**Session breaks** ו-**Countdown** (שניהם כבויים); אחריהם **Grid of charts**, ‏**New chart** ו-**Default chart** ("No default chart"). בלי שינוי, הגרף נראה כמו לפני Phase DEF.
+532. ‏[DEF4] ‏**Grid lines** = Horizontal: הקווים האנכיים נעלמים מיד בכל הגרפים הפתוחים; ‏Off: אין רשת. ‏**Crosshair** = Magnet to close: הקו האופקי נצמד ל-close; ‏Magnet to OHLC: ל-O/H/L/C הקרוב. ‏**Legend values** = Change only: רק השינוי; ‏Prices only: רק O H L C.
+533. ‏[DEF4] ‏**Bars at opening** = 300: אחרי Reset chart view (‏Alt+R) רואים בערך 300 נרות. ‏**Right margin** = 30: רווח של 30 נרות אחרי הנר האחרון, גם אחרי כפתור טווח (1M). ערך כמו 80 מסומן ולא נשמר.
+534. ‏[DEF4] ‏**Session breaks** ב-5m (או 1h): קו מקווקו דק בצבע הרשת לפני הנר הראשון של כל יום (ביום של הבורסה; ב-BTC לפי UTC). ב-1D אין קווים.
+535. ‏[DEF4] ‏**Countdown** בזמן שהשוק פתוח (או על BTC בכל שעה), ב-5m: מתחת לתווית המחיר האחרון יש תווית שסופרת `mm:ss` עד סגירת הנר. ב-1D היא סופרת עד 16:00 (‏`h:mm:ss`). כשהשוק סגור, ב-1W וב-1M אין תווית. על חוזה (ES) בערב, אחרי פתיחת הסשן, היא סופרת עד 17:00 של מחר.
+536. ‏[DEF4] ‏**Grid of charts**: ‏Split, columns = 60%, ולבחור **Two charts side by side**: הקו בין הגרפים ב-60%. לגרור אותו ואז לחיצה כפולה: חוזר ל-60%. לבטל **Small chart**: גרפים קטנים מקבלים legend מלא. ‏Small chart under width = 900: גם גרף ברוחב 640 נחשב קטן.
+537. ‏[DEF4] להוסיף SMA ו-RSI, לעבור ל-1W ול-Line. קליק ימני על הגרף → **Save as default chart**: הודעה עם Undo. ‏Undo: אין default chart. לשמור שוב.
+538. ‏[DEF4] לחזור ל-1D, ‏Candles, בלי האינדיקטורים. ‏**Chart grid → Four charts**: הגרף הפתוח לא השתנה, ושלושת החדשים על אותו סמל ב-1W, ‏Line, עם SMA ו-RSI. עם **Sync interval** פעיל, החדשים מקבלים את ה-interval של הגרף הפעיל. אינדיקטור שנוסף לגרף הפעיל לא מתנגש עם אלה של החדשים (כל אחד נמחק לבד).
+539. ‏[DEF4] ‏**Default chart** בסעיף: ה-interval, ה-type, ה-source, ה-scale והאינדיקטורים מוצגים וניתנים לשינוי (Remove מסיר אינדיקטור). ‏**Layout** (ובחלון צר גם More) מכיל **Save as default chart** ו-**Reset default chart**; ‏Reset default chart (עם Ask before = Always שואל קודם), ו-Undo בהודעה מחזיר. גם Reset section ו-Reset all מאפסים אותו, עם Undo.
+540. ‏[DEF3, ‏DEF4] ‏**General → Restore the last session** כבוי, **Start-up symbol** (אפשר להקליד `spx`, והשדה מראה SPX) ו-**Start-up interval** = 1W, ולרענן: גרף אחד לפי ה-default chart, על הסמל וה-interval שנבחרו. להחזיר את Restore the last session.
+
+*Numbers*
+541. ‏[DEF1] בראש הסעיף טבלת **Preview**, שורה לכל סוג (Price, ‏Change, ‏P&L, ‏Ratio וכו') ועמודות 2.345, ‏−2.345, ‏1,234,567.891 ו-0. בלי שינוי, הכול נראה כמו לפני Phase DEF (2.35, ‏+2.35%, ‏0.00).
+542. ‏[DEF1] ‏**Rounding** = Half to even: בשורה Number, ‏2.345 הופך ל-2.34. ‏**Digits after the point › Ratio** = 0: השורה Ratio מראה 2 ו-1,234,568. ב-Percent ו-Money יש רק 0 עד 2; ב-Statistic וב-₪/$ rate עד 4.
+543. ‏[DEF1] ‏**Thousands separator** = Narrow space, ‏**Negative numbers** = Brackets, ‏**Zero** = Bare: ‏(2.34), ‏1 234 567.89 ו-0. לסגור את הדיאלוג: ה-watchlist, ה-Data window וה-KPI של Backtest מתעדכנים מיד, בלי רענון.
+544. ‏[DEF1] ‏**Prices** = Fixed digits for every price, ‏**Price digits** = 4: המקרא, ציר המחיר וה-crosshair מראים 4 ספרות. לחזור ל-By the symbol’s tick.
+545. ‏[DEF1] ‏**Negative numbers** = Red only, where coloured: השינוי היומי ב-watchlist וב-legend באדום בלי מינוס; טקסט שאינו צבוע (השורה Number בתצוגה) שומר את המינוס. לכבות **Color gains and losses**: רווח והפסד בצבע הטקסט הרגיל, והמינוס חוזר. לכבות **Plus sign on gains**: ‏+2.35% הופך ל-2.35%.
+546. ‏[DEF1] ‏**Large numbers** = Compact from 1M: בשורה Number, ‏1,234,567.891 הופך ל-1.23M; ה-Volume תמיד מקוצר.
+547. ‏[DEF1] קליק ימני על הגרף → **Copy price** (עם Narrow space): בלוח נשאר מספר נקי בלי רווחים. ב-Agents, הטקסט של הערה חדשה כתוב לפי ההגדרות (למשל סוגריים).
+548. ‏[DEF1] ‏**Reset section**: הכול חוזר לברירת המחדל, ו-Undo מחזיר.
+
+*Dates & time*
+549. ‏[DEF2] ‏**Time zone** נמצא כאן (עבר מ-Chart, והערך השמור עבר איתו). בלי שינוי: ‏20/11/2026, שעון 24 שעות, השבוע מתחיל ביום ראשון.
+550. ‏[DEF2] ‏**Date format** = YYYY-MM-DD: התצוגה, ה-Data window, טבלאות ה-trades, ה-crosshair (‏2026-11-20 16:30) ושדות התאריך (ה-placeholder ‏YYYY-MM-DD) מתעדכנים מיד. בשדה תאריך אפשר להקליד 20261120 והוא הופך ל-2026-11-20. ‏ISO נקרא תמיד, בכל פורמט.
+551. ‏[DEF2] ‏**Date format** = Month’s name: ‏"20 Nov 2026", וחודש לבד ‏"Nov 2026" (ב-Planner, ‏Rate scenario › Period from). ‏MM/DD/YYYY: ‏11/20/2026, ו-11/20/2026 שמוקלד נקרא נכון.
+552. ‏[DEF2] ‏**Clock** = 12 hours: השעון בשורה התחתונה (‏4:30:05 PM UTC+2), שעות הציר של גרף תוך-יומי וה-crosshair ב-AM/PM. התוויות הקצרות של הציר (שנה, חודש, יום) נשארות.
+553. ‏[DEF2] ‏**Week starts on** = Monday: ה-DatePicker מתחיל ב-Mo. ב-Backtest על BTC-USD, בטאב Performance, הריבועים היומיים מתחילים ביום שני (ובראשון כשההגדרה היא Sunday). במניה (שני עד שישי) אין שורת ראשון.
+554. ‏[DEF2] ‏**Seconds**: בברירת המחדל, התראה שנורתה ב-14:30:05 מראה את השניות. ‏Clock and every event: כל זמן אירוע עם שניות. ‏Nowhere: השעון בלי שניות, אבל נרות של 1s עד 30s עדיין מראים אותן.
+555. ‏[DEF2] לסמן **Relative times on events**: בהתראות, בחדשות, ב-Practice (saved), ב-Recommendations ("made by the scheduled run at") ובביקורות של הסוכן מופיע "3 min ago" עד שבוע, ומעבר לשבוע התאריך. מעבר עם העכבר מראה את הזמן המלא. מתעדכן כל דקה.
+556. ‏[DEF2] ‏**Reset section** מחזיר גם את ה-Time zone, ו-Undo מחזיר.
+
+*Currency*
+557. ‏[DEF2] ‏**Shekel sign** = ILS נותן ‏ILS 1,234.00 (עם רווח), ו-**Sign’s place** = After נותן ‏1,234.00 ILS ו-‏−1,234.00 ILS. ב-Planner וב-Agents הסכומים מתעדכנים מיד, וגם היחידה בתוך שדות הכסף (‏₪ הופך ל-ILS). ‏**Dollar sign** = USD: ‏USD 5.00. הערה חדשה של הסוכן נכתבת באותה צורה.
+558. ‏[DEF5] ‏**Home currency** = Dollars, ו-**Totals in both currencies on the summary cards**: בתצוגה המקדימה "A card’s total" = `$… (₪12,345.00)`. בכרטיסים של Market plan, ‏Equity וחשבון הנייר הסכומים בדולר, והשקלים בסוגריים. ‏**Euro sign** ו-**Pound sign** משנים את שורות Euros ו-Pounds, ו-"Pence (London)" נכתב `1,234.50p`. ‏Reset section.
+
+*Day trading* (שאר הסעיף נבדק במסלולי DT)
+559. ‏[DEF8] ‏**Alert checks**: ‏Price check, ‏Indicator check, ‏Cooldown, ‏Screen refresh, ‏History size ו-Delete dated alerts after, עם הערכים של לפני Phase DEF (15 ש', 60 ש', 60 ש', 5 ש', 200, 7). ‏Price check = 60: התראת זמן (opening bell) עדיין מצלצלת בזמן.
+560. ‏[DEF8] ‏**News**: ‏Show news marks (כבוי) הוא אותו מתג כמו זה שבמקרא של הגרף; להדליק באחד ולראות שהשני דלוק. ‏Earnings headlines shown = 5: בטאב News מופיעות 5 כותרות earnings.
+
+*Market data*
+561. ‏[DEF5, ‏DEF11] רשימת ה-providers לפי הסדר (Yahoo, ‏Alpaca, ‏Tiingo). ליד כל אחד רק "No key needed", ‏"Key set" או "No key:" עם הפקודה (`.\scripts\alpaca-keys.ps1`), מאותה רשימה כמו ב-Keys & privacy (צעד 597). המפתח עצמו לא מופיע בשום מקום. ‏provider בלי מפתח כבוי, ואי אפשר לסמן אותו.
+562. ‏[DEF5] ‏**Move Alpaca up** (או לבטל את Tiingo): ההודעה "The providers and Offline apply after a restart of ChartLab.". לסגור את ChartLab ולפתוח מהקיצור: ההודעה נעלמה והשרשרת החדשה פועלת. ‏**Use .env’s order** מחזיר ל-`DATA_PROVIDERS`. גם **Offline** מחכה ל-restart, ו-`OFFLINE=1` ב-`.env` תמיד גובר.
+563. ‏[DEF5] ‏**Watchlist prices every** = 5 seconds: ה-watchlist מתעדכן כל 5 שניות מיד, בלי restart. ‏**Headlines every** = 15. ‏**Other bars cached** ו-**Bank of Israel series kept** מראים את הערך של `.env` עם **Use .env’s (…)**. ‏**Backfill from**: השנים כתובות בלי פסיק (2016).
+564. ‏[DEF5] ‏**Dollar rate source**: מתחת לשדה "USD/ILS 3.xxx on <date> (Bank of Israel)". לבחור **Yahoo**: השורה מתחלפת מיד לשער ולמקור של Yahoo.
+565. ‏[DEF5] ‏Planner → Market plan (אחרי ה-Reset שבפתיחה), להריץ. בכרטיס Net value, ב-hover: "Dollar rate: the Bank of Israel (Yahoo after its last day)…". לשנות ב-Settings ל-Yahoo: תוכנית שלא נערכה עוברת ל-Yahoo. לערוך שדה אחד (או משיכה ב-Withdraw), ולהחזיר את Settings ל-Bank of Israel: התוכנית נשארת עם Yahoo. תוכנית ששמורה מלפני DEF5 נשארת עם Yahoo, עד Reset. חשבונות הנייר (Agents) ו-Evaluation נשארים על השער הרשמי של בנק ישראל.
+
+*Calculations*
+566. ‏[DEF6] שלוש קבוצות. ‏**Metrics of a run**: ‏Annualisation = "Measured from the bars (365.25 days)", ‏Risk-free rate = 0, ‏Standard deviation = "Sample (n − 1)". ‏**VaR levels**: שש תיבות (80.00% עד 99.50%), ‏90.00%, ‏95.00% ו-99.00% מסומנות; אי אפשר לסמן רביעית או לבטל את האחרונה. ‏**Resampling and holdout**: ‏Luck check draws = 1,000, ‏Seed = 0, ‏Held out = 30, ‏Trades a leaderboard row needs = 30.
+567. ‏[DEF6] בטאב Strategy לבחור את "Example: MA 20/50 cross with the weekly trend" על AAPL ‏1D, ובאזור Backtest ללחוץ **Reset to app default** ("Back to the app’s default."). ‏**Run backtest**: להעתיק את ה-Sharpe מטאב Performance. מתחת לתוצאות אין שורה "computed with".
+568. ‏[DEF6] ‏Risk-free rate = 4 ו-Enter: התוצאה שעל המסך לא זזה. ‏**Run backtest** שוב: ה-Sharpe וה-Sortino נמוכים יותר, ה-CAGR, העסקאות וההון זהים, ומתחת לתוצאות: "The volatility, Sharpe and Sortino computed with a risk-free rate of 4.00% a year (Settings › Calculations)." גם ב-Sweep, ב-Walk-forward וב-Research מופיעה אותה שורה.
+569. ‏[DEF6] ‏Annualisation = "252 trading days" ו-Standard deviation = "Population (n)": ריצה חדשה אומרת "computed with years of 252 trading days, a risk-free rate of 4.00% a year, the population standard deviation (n)". ה-Deflated Sharpe ומספר ה-trials לא משתנים בגלל ההגדרה.
+570. ‏[DEF6] ‏Luck check draws = 500 ו-Seed = 7, ואז Evaluate → Luck: "Redrawn 500 times from seed 7.". שתי ריצות עם אותו seed נותנות בדיוק אותם מספרים.
+571. ‏[DEF6] ‏VaR levels: לבטל 90.00% ולסמן 97.50%. בטאב Risk ה-Confidence מציע רק 95.00%, ‏97.50% ו-99.00%, וכל הטבלאות (כולל ה-backtest של ה-VaR) בשלוש הרמות האלה. ‏My default של Risk עם רמה שלא נבחרה נפתח ברמה הקרובה ביותר.
+572. ‏[DEF6] ‏Held out = 20: ב-Ideas הטקסט אומר "80%" in sample; ב-Leaderboard הפופאפ "How the leaderboard ranks" אומר "the last 20% of the span" ושההגדרות שייכות לריצה חדשה. ריצה שנעצרה עם 30: הכפתור הופך מ-Resume ל-Run, עם ההערה ש-Run מחליף את הריצה האחרונה. ‏Trades a leaderboard row needs = 40: שורה עם פחות עסקאות בריצה חדשה אומרת "(40 needed)". ‏Reset section: הכול חוזר, וריצה חדשה בלי השורה "computed with".
+
+*Backtests*
+573. ‏[DEF6] ‏Capital 100,000, ‏Commission 0.05%, ‏A coin’s commission 0.25%, ‏Slippage 0, ‏Commission a unit ו-a fill 0, ‏Measured spread = "Quoted (bid-ask)", ‏Auction fills כבוי; ‏A new strategy: ‏Sizing = "A share of the equity (%)", ‏Sizing value 100, ‏Profile at start-up = Position.
+574. ‏[DEF6] ‏Capital = 50000: בטאב Strategy (אחרי ה-Reset של 567) ה-Capital של הטופס 50000 מיד. לכתוב בטופס 7000 ו-Enter, ואז לשנות ב-Settings ל-60000: הטופס נשאר 7000. ‏**Save as my default** בטופס: ב-Settings ה-Capital הוא 7,000. ‏**Reset to app default**: הטופס וה-Settings חוזרים ל-100,000, כולל ה-More costs (borrow ו-range slippage).
+575. ‏[DEF6] על BTC: עמלת הטופס 0.25%; חזרה ל-AAPL: ‏0.05%. ‏Save as my default על BTC כותב את A coin’s commission, לא את של המניה.
+576. ‏[DEF6] ‏Profile at start-up = Swing, לסגור ולפתוח את ChartLab: ‏Strategy וה-Leaderboard נפתחים על Swing (אם אין אסטרטגיה פתוחה; כתובת תמיד גוברת). ‏"The last one": נפתח על הפרופיל האחרון.
+
+*Planner*
+577. ‏[DEF8] הקבוצות Worlds, ‏Inflation, ‏Taxes, ‏Study fund, ‏Provident fund ו-Retirement, עם הערכים של לפני Phase DEF: ‏Worlds 1,000, ‏Retire worlds 500, ‏Seed 1, ‏Block 12, ‏Background from worlds 0, ‏Inflation source ‏Assumed, ‏mean 2.5, ‏σ 0, ‏persistence 0, ‏Gains tax 25, ‏Dividend tax 25, ‏Early study-fund tax 47, ‏Retirement age 67.
+578. ‏[DEF8] טאב **Planner → Compare**: ‏Worlds, ‏Seed ו-Block של Simulate מראים את מה שב-Settings. לשנות ב-Settings את Seed ל-7: השדה הופך ל-7 בלי רענון. להקליד ב-Compare ‏Seed 3: שינוי נוסף ב-Settings כבר לא נוגע בו. ‏**Simulate**: הכותרת "Simulation: 1,000 worlds, block bootstrap, seed 3".
+579. ‏[DEF8] ‏**Save as my default** ליד Simulate: ‏"Saved as my default; also in Settings › Planner.", והערכים ב-Settings. ‏**Reset to app default** מחזיר 1,000, ‏1 ו-12 בשניהם.
+580. ‏[DEF8] טאב **Market**: ‏Inflation mean 3 ואז **Save as my default** בתחתית הטופס, ואחר כך **Reset to app default**: האינפלציה חוזרת ל-2.5 בשתי האפשרויות (A ו-B), גם אחרי "apply as option B" מתוכנית שמורה.
+581. ‏[DEF8] ‏Background from worlds = 5000, ואז Simulate עם 1,000 עולמות: הכפתור כותב "Simulating…", בלי פס התקדמות ובלי Cancel. עם 0 חוזרים פס ההתקדמות ו-Cancel.
+582. ‏[DEF8] טאב **Withdraw**: ‏Save as my default ליד Simulate ו-Retire (‏Worlds, ‏Retirement age, ‏Provident fund taken as, ‏Early study-fund tax) כותבים ל-Settings רק את השדות של הקבוצה שלהם. תוכנית שמורה ב-My plans נפתחת עם הערכים שלה ולא עוקבת אחרי Settings; תוכנית ישנה בלי הגדרות Withdraw נשארת כמו שהייתה.
+
+*Equity*
+583. ‏[DEF9] שבע קבוצות: ‏A new plan, ‏ESPP, ‏RSU, ‏Worlds, ‏Tax and Market, ‏The chart’s Equity compare ו-Display, עם הערכים של לפני Phase DEF: ‏Credit points 2.25, ‏Start, years back 5, ‏Start month ‏January, ‏Contribution 15%, ‏Discount 15%, ‏Offering 6, ‏Hold 3, ‏Grant 10,000, ‏Grants 5, ‏Vest 4, ‏Cliff 12, ‏Vests ‏Every quarter, ‏Equity worlds 1000, ‏Equity seed 1, ‏Equity block 12, ‏Years 10, ‏Assumed CPI 2, ‏Lookback 6, ‏Capital rate 25, ‏Marginal rate 47, ‏Sweep months back 60.
+584. ‏[DEF9] טאב **Planner → Equity**: השדות מראים את מה שב-Settings. ‏Credit points = 3 ב-Settings: השדה בטאב הופך ל-3 בלי רענון. להקליד בטאב 4: שינוי נוסף ב-Settings כבר לא נוגע בו. ‏**Reset inputs**: כל השדות חוזרים לערכי Settings, המניות, המשכורת והחיסכון נשארים, ו-toast "Inputs reset" עם **Undo**.
+585. ‏[DEF9] ‏**Save as my default** בטאב: ‏"Saved as my default; also in Settings › Equity.". מספר שלם עם שבר (Worlds 250.6) נשמר מעוגל (251). ‏**Reset to app default** מחזיר בשניהם. רק מניית RSU, עם התחלה ינואר לפני 7 שנים: ‏Save as my default שומר Start, years back = 7, וההתחלה של ה-RSU לא זזה.
+586. ‏[DEF9] ‏Assumed CPI = 3, ובטאב לבחור Tax year של שלוש שנים קדימה ומשכורת: מתחת לטבלה "move by an assumed 3.00% CPI a year". שנה ידועה (2026, 2027) לא משתנה. תוצאת **Worlds** לא משתנה עם ה-CPI ולא הופכת ל-stale.
+587. ‏[DEF9] ‏Display: ‏Worlds values first = Nominal: תוצאת Worlds חדשה נפתחת על Nominal. לבטל את Show the concentration line: הקו של 10% נעלם. ‏Equity opens on = RSU: הטאב נפתח על RSU; ‏The last one shown זוכר את האחרון. ‏A new Market plan adds the Equity sales = on, ואז Reset inputs ב-Market: ‏"Add the Equity tab’s sales as deposits" מסומן.
+588. ‏[DEF9] גרף חדש, ‏**Equity compare** בסרגל: הפאנל נפתח עם ה-Discount, ה-Lookback והמסים של Settings. ‏Save as my default ו-Reset to app default (בלשונית Compare ובלשונית Sweep) כותבים ל-Settings › Equity › The chart’s Equity compare. גרף שכבר פתח פאנל ו-layout שמור שומרים את שלהם.
+589. ‏[DEF9] ‏Capital rate 100 לא נכנס (השדה עוצר ב-99), ובקשה ל-API עם `assumed_cpi_pct: 11` מחזירה 422. תוכנית שמורה מלפני DEF9 מראה אותם מספרים בדיוק, וההתחלה שלה לא זזה כשמשנים את Start, years back (‏Reset inputs מחזיר אותה לעקוב).
+
+*Agents*
+590. ‏[DEF7] ארבע קבוצות. ‏**A new account**: ‏Account capital ‏₪100,000.00, ‏Portfolio target volatility % = 10, ‏Limits of = Position, והגבולות שלו (Exposure 100, ‏Per symbol 25, ‏Positions 12, ‏Daily loss כבוי, ‏Kill switch 20). ‏**Recommendations**: ‏Recommendations a board = 5, ‏Board capital ‏$100,000.00, ‏Board target volatility % = 10, ‏Show the meta-label filter מסומן. ‏**The paper service**: ‏Checks every (seconds) = 30, ‏Background from = 15:00, ‏Background hours = 9. ‏**Meta-label filter**: ‏50, ‏10, ‏12, ‏8.
+591. ‏[DEF7] ‏Limits of = Day: הגבולות של Day (‏Positions 8, ‏Daily loss 2, ‏Kill switch 10). לכבות את Daily loss limit: רק Day משתנה. לכתוב 2.5 ב-Recommendations a board: נשמר 3. ‏Events a variable for GAM לא עולה מעל Up to GAM above ולא יורד מתחת ל-Down to linear below.
+592. ‏[DEF7] ‏Recommendations a board = 3 ו-Board capital = 20000: בטאב Recommendations ה-Capital הוא 20000, ‏board חדש מראה 3 כרטיסים, כל כרטיס "Capital (1/3)", ובכרטיס Capital split "over 3 times". ‏board ששמור מלפני נשאר עם המספרים שלו. לכבות את Show the meta-label filter: שורת המסנן וכרטיס Filter נעלמים; להדליק: חוזרים. ‏Events a model needs = 60: המסנן מחושב מחדש ונשמר ליד זה של היום.
+593. ‏[DEF7] טאב Accounts → **Portfolio** → **Start a portfolio**: ‏Amount ₪ ו-Target volatility % מ-Settings, והגבולות המחמירים מבין הפרופילים שנבחרו. ‏70000 ו-**Save as my default**: ב-Settings ה-Account capital הוא 70,000.00. ‏**Reset to app default**: חוזר ל-100,000. אותו דבר ב-**Start an account** וב-**New paper agent**. חשבון שכבר רץ לא משתנה (אותה הגדרה, אותו hash ואותו P&L).
+594. ‏[DEF7] ‏Background from = 16:00 ו-Background hours = 8, ואז:
    ```powershell
    cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/api/test_settings.py tests/unit/test_guide.py; cd ..
-   cd frontend; npx vitest run src/store src/components/SettingsDialog.test.tsx src/components/MyDefaultButtons.test.tsx
-   npm run e2e -- --trace off e2e/shell.spec.ts e2e/guide-coverage.spec.ts
+   .\scripts\install-agents.ps1
+   ```
+   המשימה המתוזמנת נקבעת לימי חול 16:00 עד 00:00 (‏`-At`/`-Hours` מפורשים גוברים). ‏Checks every = 60: טאב Accounts מתרענן כל דקה.
+
+*Claude*
+595. ‏[DEF7] לכל אחת משש המשימות (Strategy text to rules, ‏Ideas, ‏Research, ‏Leaderboard, ‏Agent reviews, ‏Why this ticket) ‏Model = Claude Opus 5.5 ו-Effort = medium; ‏Longest answer = 16,000 tokens. בלי מפתח ב-`.env`: ‏"No key in .env: Claude is off". ‏Agent reviews = Claude Haiku 5.5 ו-low: הבוחר ליד **Review now** נפתח על Haiku ו-low; שינוי שם ל-Sonnet הוא רק לתשובה הזאת.
+596. ‏[DEF7] ‏Stop Claude above a monthly budget, ‏Budget a month = 20: ‏"2026-12: $0.00 of $20.00 · 0 calls", ואחרי קריאות טבלאות Task ו-Model. מתחת לכל כפתור של Claude: ‏"This month: $X of $20.00 · N calls". ‏Budget = 1 אחרי קריאה שעברה דולר: ‏"This month’s Claude budget ($1.00) is spent", וכל קריאה נעצרת לפני שהיא נשלחת (402). ‏Longest answer = 4000: תשובה שנחתכה אומרת שהגיעה לגבול ואיפה לשנות אותו. ‏Reset section של Agents ושל Claude מחזיר הכול.
+
+*Keys & privacy* (חדש ב-DEF11)
+597. ‏[DEF11] ‏**Settings → Keys & privacy**, הקבוצה **Keys**: ‏Alpaca market data, ‏Anthropic (Claude) ו-Tiingo. ליד כל אחד Set או Not set, למה הוא משמש, ו-"In .env as ALPACA_API_KEY_ID, ALPACA_API_SECRET_KEY" (שמות המשתנים, לא הערכים) או "To set it:" עם הפקודה (`.\scripts\alpaca-keys.ps1`, או "Add ANTHROPIC_API_KEY to .env"). ‏Alpaca מסומן Set רק כששני החלקים ב-`.env`.
+598. ‏[DEF11] להריץ (אם Alpaca עוד לא Set):
+   ```powershell
+   cd $HOME\chartlab
+   .\scripts\alpaca-keys.ps1
+   ```
+   לסגור את ChartLab ולפתוח מהקיצור: Alpaca הופך ל-Set גם כאן וגם ב-Market data. שום ערך של מפתח לא מופיע במסך.
+599. ‏[DEF11] הקבוצה **What leaves the machine**: שישה יעדים, לכל אחד ה-host, מה נשלח, מתי ואיזה מפתח: ‏Yahoo Finance (`*.finance.yahoo.com`), ‏Alpaca market data (`data.alpaca.markets`), ‏Alpaca stream (`stream.data.alpaca.markets`), ‏Tiingo (`api.tiingo.com`), ‏Bank of Israel (`edge.boi.gov.il`) ו-Anthropic (`api.anthropic.com`). בשורה של Claude: סמלים ומספרים, אף פעם לא מפתח, ורק כשמבקשים (שש המשימות). אין שום host אחר של Alpaca.
+600. ‏[DEF11] הקבוצה **Log**: ‏**Log level** = "As .env says (INFO)". לבחור DEBUG: חלון ה-backend (הקונסול של `dev.ps1`) מתחיל להראות שורות DEBUG מיד, בלי restart. ‏ERROR: השורות של INFO נעלמות. ‏**Reset section** מחזיר ל-"As .env says", ו-Undo מחזיר. רענון: הרמה נשארת (ב-`app.db`), וגם אחרי restart של ChartLab.
+
+*Indicators & drawings*
+601. ‏[DEF10] ‏Drawing tools (‏Magnet, ‏Stay in drawing mode), ‏Favourite indicators, ‏My indicators ו-My drawing tools. בלי שום דבר שמור, כל רשימה כותבת איפה מתחילים. המועדפים וה-Magnet שהיו בדפדפן לפני DEF10 מופיעים כאן (עברו פעם אחת ל-`app.db`).
+602. ‏[DEF10] להוסיף EMA, ‏Edit settings, ‏Length 20, ‏Line style ‏Dashed, ולבטל Visible של קו אחד אם יש כמה. ‏**Save as my default**: ההודעה מזכירה את Settings › Indicators & drawings, ושם מופיעים רק Length 20 והקו שהשתנה. ‏EMA נוסף (מ-Indicators, מה-command palette או מהתפריט של הגרף) נפתח כ-EMA 20 מקווקו; הראשון, ‏layout שמור וה-default chart לא זזים.
+603. ‏[DEF10] בפאנל של EMA: ‏**Reset to defaults** מחזיר ל-20 (שלי). ‏**Reset to app default** מחזיר ל-9 ומוחק את שלי, ו-**Undo** מחזיר גם את האינדיקטור וגם את השדות ל-20. ב-Settings: ‏Length = 30 (השדה עוצר ב-0 וב-5001), צבע של קו, ואז **Delete** עם Undo.
+604. ‏[DEF10] ‏Trend line, לחיצה כפולה, ‏Line width 3 ו-Line style ‏Dashed, ואז **Save as my default** מתחת ל-Style: ה-Trend line הבא עבה ומקווקו, והראשון לא זז. ‏Rectangle בלי מילוי ו-Text בגודל 24 עובדים אותו דבר. ‏**Reset to app default** בפאנל: הציור חוזר למראה של האפליקציה, ו-Undo מחזיר גם אותו וגם את ברירת המחדל שלי.
+605. ‏[DEF10] ‏Magnet ו-Stay in drawing mode משתנים יחד ב-Settings ובסרגל הציור. ‏**Reset section** מחזיר אותם לכבוי, ומשאיר את המועדפים ואת ברירות המחדל שלי.
+
+*My defaults*
+606. ‏[DEF0] סרגל הצד → **Risk**: ‏Side = Short ו-Confidence = 95%, ‏**Save as my default**: ‏"Saved as my default; also in Settings › My defaults.". רענון: ‏Risk נפתח על Short ו-95%. ב-**My defaults** מופיע "Risk tab" עם Position, ‏Side ו-Confidence; ‏Position = 20,000 שם, ו-Risk נפתח על 20,000.
+607. ‏[DEF6] ‏Trade plan, בטאב Plan: ‏Account = 25000 ו-Risk % = 0.5, ‏**Save as my default**: ציור Trade plan חדש נפתח עם 25,000 ו-0.5, וב-My defaults קבוצה "Trade plan" עם Delete (שואל, עם Undo).
+608. ‏[DEF0] ב-Risk, ‏**Reset to app default**: חוזר ל-10,000, ‏Long ו-99%, והכפתור מושבת. ב-My defaults רק Trade plan נשאר (‏Delete עובד באותו אופן, עם Undo).
+
+*Storage*
+609. ‏[DEF5] ‏**On disk**: הגדלים של `app.db`, ‏`bars.db` והגיבויים. ‏**Clear the bars cache** שואל קודם, ו-Cancel לא עושה כלום. אחרי אישור: ‏"Cleared N bars." עם Undo, ואחרי Undo: ‏"Put N bars back.". לנקות שוב, לסגור ולפתוח: הגרף מוריד מחדש; האסטרטגיות, החשבונות וההגדרות לא נגעו.
+610. ‏[DEF5] ‏**Backup policy**: ‏**Back app.db up** = From 03:00, ‏**Keep daily** = 14. ‏**Second backup folder** = `Z:\nothing` ו-Enter: שגיאה מתחת לשדה, ושאר ההגדרות נשמרות. תיקייה אמיתית (למשל ב-OneDrive): "Backups also go to …", ו-**Back up now** מעתיק גם לשם.
+611. ‏[DEF5] ‏**Limits**: ‏**Memory a request may use** = 0.5: ‏Withdraw → simulate עם הרבה worlds נדחה עם "0.5 GB at most"; להחזיר ל-2. ‏**Bars a strategy run reads** = 100,000: אסטרטגיה שכבר רצה על 1m רצה שוב (לא מה-cache), על 100,000 bars.
+612. ‏[DEF5] ‏**This browser**: רשימת המפתחות `chartlab.*` עם הגודל של כל אחד (הם העותק המקומי של המסמך, ונשארים, ‏ADR 0140). ‏**Forget local layout state** שואל, ואז רוחבי הפאנלים והקיפולים חוזרים לברירת המחדל; ‏Undo מחזיר. ההגדרות וה-layouts לא נגעו. ‏Reset section של Market data ושל Storage מחזיר הכול.
+
+*About* (‏DEF11)
+613. ‏[DEF11] ‏**Versions**: ‏ChartLab, ‏Python, ‏Lightweight Charts ו-**Data folder** (הנתיב המלא של תיקיית הנתונים). מתחת, ה-attribution של TradingView והרישיונות, כמו קודם (‏ADR 0101).
+614. ‏[DEF11] ‏**Copy diagnostics**: ההודעה "Copied the diagnostics (no key is in them)". להדביק ב-Notepad: ‏JSON עם הגרסאות, מערכת ההפעלה, תיקיית הנתונים, `keys` (רק true/false לכל מפתח), ‏offline, ה-providers, רמת ה-log, ה-revision וה-schema של ההגדרות, ו-`changed`: רק ההגדרות ששינית מברירת המחדל (למשל `"chart.grid": "off"` אם כיבית את הרשת). לחפש בו את תחילת המפתח של Alpaca מ-`.env`: לא נמצא.
+
+*לרוחב כל הסעיפים*
+615. ‏[DEF0] ‏**Reset all**: הכול חוזר לברירת המחדל (כולל ה-default chart), ו-Undo מחזיר.
+616. ‏[DEF0, ‏DEF2, ‏DEF3, ‏DEF10] ‏**Export…**: יורד `chartlab-settings.json`, בלי אף מפתח. לשנות theme ו-Log level, ואז **Import…** עם הקובץ: הם חוזרים, וגם ברירות המחדל של האינדיקטורים והציורים, ומופיעה "Settings imported.". קובץ שאינו JSON: הודעה אדומה "not a settings file", ושום דבר לא משתנה. קובץ עם `rsi` ו-`length: 0`, או עם `fill` ל-Trend line, נדחה עם הסיבה. קובץ שיוצא לפני DEF2 (ה-Time zone שלו עובר ל-Dates & time) או לפני DEF3 (ה-heatmap כן/לא הופך ל-Normal/Off) עדיין נטען.
+617. ‏[DEF0] לפתוח את האפליקציה בשני חלונות. בחלון אחד לשנות theme, ובשני לכבות Volume. אחרי רענון של שניהם נשמרים גם ה-theme וגם ה-Volume.
+618. ‏[DEF1 עד DEF11] דפדפן נקי (חלון InPrivate): כל מה ששינית בסעיפים שם, כי זה ב-`app.db`. ריצה ששמורה מלפני DEF6 (‏Research שמור) נפתחת בלי שורת "computed with"; ‏board, חשבון ותוכנית שמורים מראים את המספרים שלהם.
+619. ‏[DEF4, ‏DEF8, ‏DEF9, ‏DEF10, ‏DEF11] ‏375px, ‏Comfortable ו-140% טקסט: כל סעיף ב-Settings (בפרט Chart, ‏Planner, ‏Equity, ‏Indicators & drawings, ‏Keys & privacy ו-About) והטאבים של Planner נכנסים בלי גלילה הצידה, והכפתורים נראים. ‏host ארוך ונתיב ארוך נשברים לשורה הבאה.
+620. ‏[DEF0 עד DEF11] במדריך, הפרק **Settings** (`docs/guide/settings.md`): סעיף לכל אחד מ-19 הסעיפים, באותו סדר, עם צילום לכל אחד (בפרט `settings-privacy.png` ו-`settings-about.png` החדשים). ‏My default מופיע גם בהגדרות האינדיקטור (`indicators-and-analysis.md`) ובסרגל הציור (`chart.md`).
+621. ‏[DEF0 עד DEF11] הבדיקות של Phase DEF על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/api/test_settings.py tests/api/test_data_settings.py tests/api/test_privacy_settings.py tests/api/test_calc_defaults.py tests/api/test_agent_settings.py tests/api/test_claude_meter.py tests/api/test_planner_settings.py tests/api/test_equity_settings.py tests/api/test_my_indicator_defaults.py tests/property/test_default_chart_properties.py tests/property/test_my_defaults_properties.py tests/unit/test_display.py tests/unit/test_settings_live.py tests/unit/test_guide.py tests/unit/test_alpaca_safety.py; cd ..
+   cd frontend; npx vitest run src/store src/components src/planner src/drawings
+   npm run e2e -- --trace off e2e/shell.spec.ts e2e/digits.spec.ts e2e/dates.spec.ts e2e/interface.spec.ts e2e/chart-defaults.spec.ts e2e/data-settings.spec.ts e2e/calculations-settings.spec.ts e2e/agents-settings.spec.ts e2e/planner-settings.spec.ts e2e/equity-settings.spec.ts e2e/my-tools-defaults.spec.ts e2e/keys-privacy.spec.ts e2e/guide-coverage.spec.ts e2e/a11y.spec.ts
    ```
    צפוי: הכול passed.
 
-**מסלול Phase DEF: ‏DEF1 (מספרים, ‏ADR 0120)**
-281. ‏[DEF1] ‏**Settings → Numbers**: בראש הסעיף טבלת **Preview**, שורה לכל סוג (Price, ‏Change, ‏P&L, ‏Ratio וכו') ועמודות 2.345, ‏−2.345, ‏1,234,567.891 ו-0. בלי שינוי, הכול נראה כמו היום (2.35, ‏+2.35%, ‏0.00).
-282. ‏[DEF1] ‏**Rounding** = Half to even: בשורה Number, ‏2.345 הופך ל-2.34. ‏**Digits after the point › Ratio** = 0: השורה Ratio מראה 2 ו-1,234,568. ב-Percent ו-Money יש רק 0 עד 2; ב-Statistic וב-₪/$ rate עד 4.
-283. ‏[DEF1] ‏**Thousands separator** = Narrow space, ‏**Negative numbers** = Brackets, ‏**Zero** = Bare: ‏(2.34), ‏1 234 567.89 ו-0. לסגור את הדיאלוג: ה-watchlist, ה-Data window וה-KPI של Backtest מתעדכנים מיד, בלי רענון.
-284. ‏[DEF1] ‏**Prices** = Fixed digits for every price, ‏**Price digits** = 4: המקרא, ציר המחיר וה-crosshair מראים 4 ספרות. לחזור ל-By the symbol’s tick.
-285. ‏[DEF1] ‏**Negative numbers** = Red only, where coloured: השינוי היומי ב-watchlist וב-legend מופיע באדום בלי מינוס; טקסט שאינו צבוע (למשל השורה Number בתצוגה) שומר את המינוס.
-286. ‏[DEF1] לכבות **Color gains and losses**: רווח והפסד בצבע הטקסט הרגיל, והמינוס חוזר. לכבות **Plus sign on gains**: ‏+2.35% הופך ל-2.35%.
-287. ‏[DEF1] ‏**Large numbers** = Compact from 1M: בשורה Number, ‏1,234,567.891 הופך ל-1.23M; ה-Volume תמיד מקוצר.
-288. ‏[DEF1] קליק ימני על הגרף → **Copy price** (עם Narrow space): בלוח נשאר מספר נקי בלי רווחים. ב-Agents, הטקסט של הערה חדשה כתוב לפי ההגדרות (למשל סוגריים).
-289. ‏[DEF1] ‏**Reset section** ב-Numbers: הכול חוזר לברירת המחדל, ו-Undo מחזיר. רענון (F5) וגם ניקוי של נתוני הדפדפן: ההגדרות נשארות (הן ב-`app.db`). בחיפוש להקליד `round`: מופיע "Rounding · Numbers".
-290. ‏[DEF1] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/test_display.py tests/api/test_settings.py; cd ..
-   cd frontend; npx vitest run src/components/formatNumber.test.ts src/components/NumbersSettings.test.tsx src/components/ChartContextMenu.test.tsx
-   npm run e2e -- --trace off e2e/digits.spec.ts e2e/guide-coverage.spec.ts
-   ```
-   צפוי: הכול passed.
-
-**מסלול Phase DEF: ‏DEF2 (תאריכים, שעה ומטבע, ‏ADR 0121)**
-291. ‏[DEF2] ‏**Settings**: ברשימת הסעיפים יש עכשיו **Dates & time** ו-**Currency**. ‏**Time zone** עבר מ-Chart ל-Dates & time, והערך השמור עבר איתו (מסמך ההגדרות בגרסה 2). בלי שינוי, הכול נראה כמו היום: ‏20/11/2026, שעון 24 שעות, השבוע מתחיל ביום ראשון, ‏₪ לפני המספר.
-292. ‏[DEF2] ‏**Date format** = YYYY-MM-DD: התצוגה, ה-Data window, טבלאות ה-trades, ה-crosshair של הגרף (‏2026-11-20 16:30) ושדות התאריך (ה-placeholder ‏YYYY-MM-DD) מתעדכנים מיד. בשדה תאריך אפשר להקליד 20261120 והוא הופך ל-2026-11-20. ‏ISO נקרא תמיד, בכל פורמט.
-293. ‏[DEF2] ‏**Date format** = Month’s name: ‏"20 Nov 2026", וחודש לבד ‏"Nov 2026" (ב-Planner, ‏Rate scenario › Period from). ‏MM/DD/YYYY: ‏11/20/2026, ו-11/20/2026 שמוקלד נקרא נכון.
-294. ‏[DEF2] ‏**Clock** = 12 hours: השעון בשורה התחתונה (‏4:30:05 PM UTC+2), שעות הציר של גרף תוך-יומי וה-crosshair ב-AM/PM. התוויות הקצרות של הציר (שנה, חודש, יום) נשארות כמו שהן.
-295. ‏[DEF2] ‏**Week starts on** = Monday: ה-DatePicker (לחצן היומן ליד שדה תאריך) מתחיל ב-Mo. ב-Backtest על BTC-USD, בטאב Performance, הריבועים היומיים מתחילים ביום שני (ובראשון כשההגדרה היא Sunday). במניה (שני עד שישי) אין שורת ראשון.
-296. ‏[DEF2] ‏**Seconds**: בברירת המחדל, התראה שנורתה ב-14:30:05 מראה את השניות, כמו היום. ‏Clock and every event: כל זמן אירוע עם שניות. ‏Nowhere: השעון בלי שניות, אבל נרות של 1s עד 30s עדיין מראים אותן.
-297. ‏[DEF2] לסמן **Relative times on events**: בהתראות (Alerts), בחדשות, ב-Practice (saved), ב-Recommendations ("made by the scheduled run at") ובביקורות של הסוכן מופיע "3 min ago" עד שבוע, ומעבר לשבוע התאריך. מעבר עם העכבר מראה את הזמן המלא. מתעדכן כל דקה.
-298. ‏[DEF2] ‏**Currency**: ‏**Shekel sign** = ILS נותן ‏ILS 1,234.00 (עם רווח), ו-**Sign’s place** = After נותן ‏1,234.00 ILS ו-‏−1,234.00 ILS. ב-Planner וב-Agents הסכומים מתעדכנים מיד, וכך גם היחידה בתוך שדות הכסף (‏₪ הופך ל-ILS). ‏**Dollar sign** = USD: ‏USD 5.00. הערה חדשה של הסוכן נכתבת באותה צורה.
-299. ‏[DEF2] ‏**Reset section** ב-Dates & time מחזיר גם את ה-Time zone, ו-Undo מחזיר. רענון וניקוי נתוני הדפדפן: ההגדרות נשארות (ב-`app.db`). קובץ שיוצא ב-DEF1 (‏Export…) עדיין נטען ב-Import, וה-Time zone שלו עובר ל-Dates & time. בחיפוש להקליד `zone`: מופיע "Time zone · Dates & time".
-300. ‏[DEF2] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/test_display.py tests/api/test_settings.py tests/unit/test_guide.py; cd ..
-   cd frontend; npx vitest run src/components/dateSettings.test.ts src/components/DatesSettings.test.tsx src/components/formatNumber.test.ts src/components/dayReturns.test.ts src/store/settingsSync.test.ts
-   npm run e2e -- --trace off e2e/dates.spec.ts e2e/digits.spec.ts e2e/guide-coverage.spec.ts
-   ```
-   צפוי: הכול passed.
 **מסלול Phase DT: ‏DT1 (ההיסטוריה של ה-setup, ‏ADR 0122)**
 301. ‏[DT1] על AAPL ב-1D לצייר Trade plan (‏Long, יעד בערך 2 ATR למעלה, סטופ 1 ATR למטה, 20 נרות). בסרגל הצד, בטאב Trade plan יש עכשיו שני טאבים: **Plan** (בדיוק כמו קודם, אותם מספרים) ו-**History**.
 302. ‏[DT1] ב-History: באינטרוול יומי האפשרות "Opening-range breakout (intraday bars)" מושבתת, ו-Setup = Close crosses a level. השדה **Level** מתחיל במחיר הכניסה של הציור, מעוגל ל-tick (למשל 21.44). ללחוץ **Run**: מופיע שלד טעינה, ואחריו כרטיס **Setup history**.
@@ -590,27 +700,6 @@
    cd backend; uv run python -m pytest tests/unit/test_setup_history.py tests/golden/test_golden_setup_history.py tests/property/test_setup_history_properties.py tests/api/test_setup_history.py tests/api/test_settings.py; cd ..
    cd frontend; npx vitest run src/components/SetupHistoryPanel.test.tsx src/components/setupHistoryView.test.ts src/store
    npm run e2e -- --trace off e2e/guide-coverage.spec.ts e2e/digits.spec.ts
-   ```
-   צפוי: הכול passed.
-
-**מסלול Phase DEF, המשך: ‏DEF3 (הממשק, ‏ADR 0123)**
-311. ‏[DEF3] ‏**Settings**: הסעיף הראשון ברשימה הוא עכשיו **General**, והדיאלוג נפתח עליו. בלי שינוי, הכול נראה ומתנהג כמו היום: הגרף בפתיחה, הסשן האחרון חוזר, הודעות נשארות 5 שניות, אין צלילים.
-312. ‏[DEF3] ‏**Start-up view** = Markets: לסגור את הדפדפן ולפתוח את `http://localhost:5173/` (בלי `#`): נפתח Markets. כתובת עם `#/chart` עדיין פותחת את הגרף (כתובת תמיד מנצחת). שינוי ההגדרה עצמו לא מזיז את המסך שמאחורי הדיאלוג. ‏**Planner opens on** = Last tab: ה-Planner נפתח על הטאב האחרון שהיה פתוח.
-313. ‏[DEF3] לבטל **Restore the last session**, לבחור **Start-up symbol** (אפשר להקליד `spx`, והשדה מראה SPX) ו-**Start-up interval** = 1W, ולרענן: גרף אחד על הסמל וה-interval שנבחרו. האינדיקטורים והשרטוטים נשארים.
-314. ‏[DEF3] ‏**Ask before** = Always: הסרה של אינדיקטור אחד (או שרטוט, או התראה) שואלת קודם; Cancel משאיר אותו, Remove מסיר, ו-Undo בהודעה מחזיר. גם Reset section, ‏Reset all, ‏Reset של ה-Planner וטעינת תרחיש שואלים. ‏Never (Undo only): גם הסרה של כמה פריטים יחד לא שואלת.
-315. ‏[DEF3] ‏**Messages stay** = 15 seconds: הודעה נשארת 15 שניות. ‏Until closed: הודעה נשארת עם כפתור × עד שסוגרים אותה. הודעה עם Undo או Show נשארת לפחות 5 שניות גם כשנבחר 3.
-316. ‏[DEF3] ‏**Sounds**: לסמן Alert fired, להזיז את **Volume** וללחוץ **Test sound**: נשמע צליל. לכל אירוע (התראה, ריצה ארוכה שנגמרה, המלצות חדשות) צליל משלו.
-317. ‏[DEF3] ‏**Browser notifications**: ללחוץ **Allow notifications** ולאשר בדפדפן. כשהלשונית של ChartLab מוסתרת והתראה נורית, מופיעה התראה של Windows. אם הדפדפן חסם, מופיעה שורה שמסבירה איך לאפשר.
-318. ‏[DEF3] ‏**Appearance › Density** = Comfortable: הכפתורים והשדות גבוהים יותר (‏32px), הטקסט באותו גודל. ‏**Motion** = Reduced: בלי אנימציות, גם כש-Windows לא מבקש. ‏**Focus ring** = Bold: טבעת המיקוד ב-Tab עבה יותר.
-319. ‏[DEF3] ‏**Gain and loss colors** = Red up, green down: הצבעים מתהפכים ב-watchlist, ב-Markets, בטבלאות, בנרות (אם לא נבחרו צבעי נרות משלך) ובתצוגות המקדימות של ה-Theme. ‏Blue up, orange down: כחול/כתום, וזוג ה-Correlation עובר לסגול/טורקיז. שגיאות נשארות אדומות. ‏**Gain and loss text** = Bold.
-320. ‏[DEF3] ‏**Font**, ‏**Numbers font** ו-**Chart text** (‏10 עד 16 px, או Follow text size): הטקסט של האפליקציה ושל הגרף מתעדכן מיד. גופן שלא מותקן במחשב נופל לגופן של היום. ‏**Watchlist heatmap**: ‏Off, ‏Subtle, ‏Normal (היום) או Strong.
-321. ‏[DEF3] לרענן, ואז לנקות את נתוני הדפדפן ולרענן שוב: כל ההגדרות נשארות (ב-`app.db`). קובץ שיוצא ב-DEF2 נטען ב-Import, וה-heatmap שלו (כן/לא) הופך ל-Normal/Off.
-322. ‏[DEF3] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/api/test_settings.py tests/unit/test_guide.py; cd ..
-   cd frontend; npx vitest run src/components/SettingsDialog.test.tsx src/components/useSessionStart.test.tsx src/store/startPlace.test.ts src/store/notify.test.ts src/store/generalSettings.test.ts src/store/settingsSync.test.ts src/styles/tokens.test.ts
-   npm run e2e -- --trace off e2e/interface.spec.ts e2e/a11y.spec.ts e2e/guide-coverage.spec.ts
    ```
    צפוי: הכול passed.
 
@@ -632,27 +721,6 @@
    cd backend; uv run python -m pytest tests/unit/analysis tests/golden/test_golden_session_clock.py tests/property/test_session_clock_properties.py tests/api/test_session_clock.py tests/api/test_setup_history.py tests/api/test_trade_plan.py tests/api/test_settings.py; cd ..
    cd frontend; npx vitest run src/components/TradePlanPanel.test.tsx src/components/SetupHistoryPanel.test.tsx src/components/exitRulesView.test.ts src/components/SettingsDialog.test.tsx src/store
    npm run e2e -- --trace off e2e/guide-coverage.spec.ts e2e/drawings.spec.ts e2e/digits.spec.ts
-   ```
-   צפוי: הכול passed.
-
-**מסלול Phase DEF, המשך: ‏DEF4 (ברירות מחדל לגרף ו-default chart, ‏ADR 0125)**
-335. ‏[DEF4] ‏**Settings → Chart**: מתחת ל-Candles, ‏Last price line ו-Volume יש שדות חדשים: **Grid lines**, ‏**Crosshair**, ‏**Legend values**, ‏**Bars at opening** (150), ‏**Right margin (bars)** (5), ‏**Session breaks** ו-**Countdown** (שניהם כבויים). אחריהם הקבוצות **Grid of charts** ו-**New chart**, והחלק **Default chart** ("No default chart"). בלי שינוי, הגרף נראה ומתנהג כמו היום.
-336. ‏[DEF4] ‏**Grid lines** = Horizontal: הקווים האנכיים נעלמים מיד בכל הגרפים הפתוחים. ‏Off: אין רשת. ‏**Crosshair** = Magnet to close: הקו האופקי נצמד ל-close של הנר. ‏Magnet to OHLC: נצמד ל-O/H/L/C הקרוב.
-337. ‏[DEF4] ‏**Legend values** = Change only: ב-legend אין O H L C, רק השינוי. ‏Prices only: רק O H L C.
-338. ‏[DEF4] ‏**Bars at opening** = 300: אחרי Reset chart view (‏Alt+R) רואים בערך 300 נרות. ‏**Right margin** = 30: רווח של 30 נרות אחרי הנר האחרון, גם אחרי לחיצה על כפתור טווח (1M). ערך כמו 80 מסומן ולא נשמר.
-339. ‏[DEF4] ‏**Session breaks** ב-5m (או 1h): קו מקווקו דק בצבע הרשת לפני הנר הראשון של כל יום (ביום של הבורסה; ב-BTC לפי UTC). ב-1D אין קווים.
-340. ‏[DEF4] ‏**Countdown** בזמן שהשוק פתוח (או על BTC בכל שעה), ב-5m: מתחת לתווית המחיר האחרון בציר יש תווית שנייה שסופרת `mm:ss` עד סגירת הנר. ב-1D היא סופרת עד 16:00 (‏`h:mm:ss`). כשהשוק סגור, ב-1W וב-1M אין תווית. על חוזה (ES) בערב, אחרי פתיחת הסשן, היא סופרת עד 17:00 של מחר.
-341. ‏[DEF4] ‏**Grid of charts**: ‏Split, columns = 60%, ולבחור **Two charts side by side**: הקו בין הגרפים ב-60%. לגרור אותו ואז לחיצה כפולה: חוזר ל-60% (לא ל-50%). לבטל **Small chart**: גרפים קטנים מקבלים legend מלא. להגדיר Small chart under width = 900: גם גרף ברוחב 640 נחשב קטן.
-342. ‏[DEF4] להוסיף SMA ו-RSI, לעבור ל-1W ול-Line. קליק ימני על הגרף → **Save as default chart**: הודעה עם Undo. ‏Undo: אין default chart. לשמור שוב.
-343. ‏[DEF4] לחזור ל-1D, ‏Candles, בלי האינדיקטורים. ‏**Chart grid → Four charts**: הגרף הפתוח לא השתנה, ושלושת החדשים על אותו סמל ב-1W, ‏Line, עם SMA ו-RSI. עם **Sync interval** פעיל, החדשים מקבלים את ה-interval של הגרף הפעיל. להוסיף אינדיקטור לגרף הפעיל: אין התנגשות עם אלה של הגרפים החדשים (כל אחד נמחק לבד).
-344. ‏[DEF4] ‏**Settings → Chart → Default chart**: ה-interval, ה-type, ה-source, ה-scale והאינדיקטורים מוצגים וניתנים לשינוי (Remove מסיר אינדיקטור). ‏**Layout** (ובחלון צר גם More) מכיל **Save as default chart** ו-**Reset default chart**. ‏Reset default chart (עם Ask before = Always שואל קודם) ו-Undo בהודעה (אחרי סגירת הדיאלוג) מחזיר. גם Reset section ו-Reset all מאפסים אותו, עם Undo.
-345. ‏[DEF4] ‏**General → Restore the last session** כבוי, ורענון: גרף אחד לפי ה-default chart, על ה-Start-up symbol וה-Start-up interval. לנקות את נתוני הדפדפן ולרענן: כל הגדרות ה-Chart וה-default chart נשארים (ב-`app.db`). ב-375px, עם Comfortable ו-140%, הסעיף Chart נכנס בלי גלילה הצידה.
-346. ‏[DEF4] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/api/test_settings.py tests/property/test_default_chart_properties.py tests/unit/test_guide.py; cd ..
-   cd frontend; npx vitest run src/store src/chart src/components/ChartSettings.test.tsx src/components/ChartContextMenu.test.tsx src/components/useSessionStart.test.tsx src/components/useDefaultChartCheck.test.tsx src/components/GridSplitter.test.tsx src/components/LegendOHLC.test.tsx
-   npm run e2e -- --trace off e2e/chart-defaults.spec.ts e2e/multichart.spec.ts e2e/guide-coverage.spec.ts
    ```
    צפוי: הכול passed.
 
@@ -717,27 +785,6 @@
    ```
    צפוי: הכול passed.
 
-**מסלול Phase DEF, המשך: ‏DEF5 (נתונים, אחסון וזיכרון, ‏ADR 0129)**
-381. ‏[DEF5] ‏**Settings → Market data**: רשימת ה-providers לפי הסדר (Yahoo, ‏Alpaca, ‏Tiingo). ליד כל אחד רק "No key needed", ‏"Key set" או "No key:" עם הפקודה (`.\scripts\alpaca-keys.ps1`). המפתח עצמו לא מופיע בשום מקום: לא במסך, לא ב-Export… ולא ב-`/api/settings/status`. ‏provider בלי מפתח כבוי, ואי אפשר לסמן אותו.
-382. ‏[DEF5] ‏**Move Alpaca up** (או לבטל את Tiingo): מופיעה ההודעה "The providers and Offline apply after a restart of ChartLab." לסגור את ChartLab ולפתוח מהקיצור: ההודעה נעלמה והשרשרת החדשה פועלת. ‏**Use .env’s order** מחזיר ל-`DATA_PROVIDERS`. גם **Offline** מחכה ל-restart, ו-`OFFLINE=1` ב-`.env` תמיד גובר.
-383. ‏[DEF5] ‏**Watchlist prices every** = 5 seconds: ה-watchlist מתעדכן כל 5 שניות מיד, בלי restart. ‏**Headlines every** = 15. ‏**Other bars cached** ו-**Bank of Israel series kept** מראים את הערך של `.env` עם **Use .env’s (…)**. ‏**Backfill from**: השנים כתובות בלי פסיק (2016).
-384. ‏[DEF5] ‏**Dollar rate source**: מתחת לשדה "USD/ILS 3.xxx on <date> (Bank of Israel)". לבחור **Yahoo**: השורה מתחלפת מיד לשער ולמקור של Yahoo.
-385. ‏[DEF5] **קודם Reset לתוכנית:** ‏Planner → Market plan → **Reset**, ואז להריץ. בכרטיס Net value, ב-hover: "Dollar rate: the Bank of Israel (Yahoo after its last day)…". לשנות ב-Settings ל-Yahoo: תוכנית שלא נערכה עוברת ל-Yahoo. לערוך שדה אחד (או משיכה ב-Withdraw), ולהחזיר את Settings ל-Bank of Israel: התוכנית נשארת עם Yahoo. תוכנית ששמורה מלפני DEF5 נשארת עם Yahoo כמו קודם, עד Reset. חשבונות הנייר (Agents) ו-Evaluation נשארים על השער הרשמי של בנק ישראל, בלי קשר להגדרה.
-386. ‏[DEF5] ‏**Settings → Storage → On disk**: הגדלים של `app.db`, ‏`bars.db` והגיבויים. ‏**Clear the bars cache** שואל קודם, ו-Cancel לא עושה כלום. אחרי אישור: "Cleared N bars." עם Undo, ואחרי Undo: "Put N bars back.". לנקות שוב, לסגור ולפתוח את ChartLab: הגרף מוריד מחדש. האסטרטגיות, החשבונות וההגדרות לא נגעו.
-387. ‏[DEF5] ‏**Backup policy**: ‏**Back app.db up** = From 03:00, ו-**Keep daily** = 14. ‏**Second backup folder** = `Z:\nothing`, ואז Enter: שגיאה מתחת לשדה, ושאר ההגדרות עדיין נשמרות. תיקייה אמיתית (למשל ב-OneDrive): "Backups also go to …", ו-**Back up now** מעתיק גם לשם.
-388. ‏[DEF5] ‏**Limits**: ‏**Memory a request may use** = 0.5: ‏Withdraw → simulate עם הרבה worlds נדחה עם "0.5 GB at most". להחזיר ל-2. ‏**Bars a strategy run reads** = 100,000: אסטרטגיה שכבר רצה על 1m רצה שוב (לא מה-cache), על 100,000 bars.
-389. ‏[DEF5] ‏**This browser**: רשימת המפתחות `chartlab.*` עם הגודל של כל אחד. ‏**Forget local layout state** שואל, ואז רוחבי הפאנלים והקיפולים חוזרים לברירת המחדל. ‏Undo מחזיר אותם. ההגדרות וה-layouts לא נגעו.
-390. ‏[DEF5] ‏**Settings → Currency**: ‏**Home currency** = Dollars, ו-**Totals in both currencies on the summary cards**: בתצוגה המקדימה "A card’s total" = `$… (₪12,345.00)`. בכרטיסים של Market plan, ‏Equity וחשבון הנייר הסכומים בדולר, והשקלים בסוגריים. ‏**Euro sign** ו-**Pound sign** משנים את שורות Euros ו-Pounds, ו-"Pence (London)" נכתב `1,234.50p`.
-391. ‏[DEF5] דפדפן נקי (חלון InPrivate): כל מה ששונה ב-381 עד 390 שם, כי זה שמור ב-`app.db`. ‏Reset section של Market data ושל Storage מחזיר הכול לברירת המחדל.
-392. ‏[DEF5] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/test_settings_live.py tests/api/test_data_settings.py tests/unit/planner/test_usd_ils.py tests/unit/data/test_bar_cache.py tests/unit/test_backup.py tests/api/test_planner.py tests/unit/test_alpaca_safety.py; cd ..
-   cd frontend; npx vitest run src/components/MarketDataSettings.test.tsx src/components/StorageSettings.test.tsx src/components/DatesSettings.test.tsx src/store/settingsSync.test.ts src/store/dataSettings.test.ts src/store/plannerStore.test.ts src/store/equityStore.test.ts src/api/historyLimit.test.ts
-   npm run e2e -- --trace off e2e/data-settings.spec.ts e2e/interface.spec.ts e2e/guide-coverage.spec.ts
-   ```
-   צפוי: הכול passed.
-
 **מסלול DT, המשך: ‏DT11 (הסתברות אחת מכוילת וטווחי conformal, ‏ADR 0130)**
 393. ‏[DT11] על AAPL ‏1D לצייר Trade plan (כניסה, target ו-stop). ב-Trade plan יש עכשיו ארבעה טאבים: ‏Plan, ‏History, ‏Size & check ו-**Odds**. בטאב Odds: ‏Meta-label model = None, כפתור Run, ומתחתיו "The setup input is the History tab’s form: …" עם ה-setup של הטופס ב-History.
 394. ‏[DT11] ‏**Run**: ‏Skeleton קצר, ואז כרטיס Odds: אחוז אחד, "P(target before stop), calibrated", ‏Badge "Beats the constant" או "Does not beat the constant", ו-Brier combined ו-constant עם 3 ספרות, ‏Break-even, before costs ו-Events now. אם לא מנצח את הקבוע, הכיתוב אומר שהמספר הוא ה-base rate ולא edge (שום דבר לא מוסתר).
@@ -754,29 +801,6 @@
    cd backend; uv run python -m pytest tests/unit/test_odds.py tests/golden/test_golden_odds.py tests/api/test_odds.py tests/api/test_setup_history.py tests/unit/test_meta_filter.py tests/golden/test_golden_setup_history.py; cd ..
    cd frontend; npx vitest run src/components/OddsPanel.test.tsx src/components/oddsView.test.ts src/components/SetupHistoryPanel.test.tsx src/store
    npm run e2e -- --trace off e2e/drawings.spec.ts e2e/guide-coverage.spec.ts e2e/digits.spec.ts e2e/a11y.spec.ts
-   ```
-   צפוי: הכול passed.
-
-**מסלול Phase DEF, המשך: ‏DEF6 (חישובים וברירות מחדל ל-backtest, ‏ADR 0131)**
-403. ‏[DEF6] ‏**Settings → Calculations**: שלוש קבוצות. ‏**Metrics of a run**: ‏Annualisation = "Measured from the bars (365.25 days)", ‏Risk-free rate = 0, ‏Standard deviation = "Sample (n − 1)". ‏**VaR levels**: שש תיבות (80.00% עד 99.50%), ‏90.00%, ‏95.00% ו-99.00% מסומנות; אי אפשר לסמן רביעית או לבטל את האחרונה. ‏**Resampling and holdout**: ‏Luck check draws = 1,000, ‏Seed = 0, ‏Held out = 30, ‏Trades a leaderboard row needs = 30.
-404. ‏[DEF6] ‏**Settings → Backtests**: ‏Capital 100,000, ‏Commission 0.05%, ‏A coin’s commission 0.25%, ‏Slippage 0, ‏Commission a unit ו-a fill 0, ‏Measured spread = "Quoted (bid-ask)", ‏Auction fills כבוי; ‏A new strategy: ‏Sizing = "A share of the equity (%)", ‏Sizing value 100, ‏Profile at start-up = Position.
-405. ‏[DEF6] **קודם Reset לטופס:** בטאב Strategy לבחור את "Example: MA 20/50 cross with the weekly trend" על AAPL ‏1D, ובאזור Backtest ללחוץ **Reset to app default** (הודעה "Back to the app’s default."). ‏**Run backtest**: להעתיק את ה-Sharpe מטאב Performance. מתחת לתוצאות אין שורה "computed with".
-406. ‏[DEF6] ב-Settings → Calculations לשים Risk-free rate = 4 ו-Enter: התוצאה שעל המסך לא זזה (אותו Sharpe). ‏**Run backtest** שוב: ה-Sharpe וה-Sortino נמוכים יותר, ה-CAGR, העסקאות וההון זהים, ומתחת לתוצאות: "The volatility, Sharpe and Sortino computed with a risk-free rate of 4.00% a year (Settings › Calculations)." גם ב-Sweep, ב-Walk-forward וב-Research מופיעה אותה שורה.
-407. ‏[DEF6] ‏Annualisation = "252 trading days" ו-Standard deviation = "Population (n)": ריצה חדשה אומרת "computed with years of 252 trading days, a risk-free rate of 4.00% a year, the population standard deviation (n)". ה-Deflated Sharpe ומספר ה-trials לא משתנים בגלל ההגדרה (הם תמיד על המוסכמה של האפליקציה). ‏Reset section של Calculations מחזיר הכול, וריצה חדשה בלי השורה.
-408. ‏[DEF6] ‏Luck check draws = 500 ו-Seed = 7, ואז Evaluate → Luck: "Redrawn 500 times from seed 7.". שתי ריצות עם אותו seed נותנות בדיוק אותם מספרים.
-409. ‏[DEF6] ‏VaR levels: לבטל 90.00% ולסמן 97.50%. בטאב Risk ה-Confidence מציע רק 95.00%, ‏97.50% ו-99.00%, וכל הטבלאות (כולל ה-backtest של ה-VaR) בשלוש הרמות האלה. ‏My default של Risk עם רמה שלא נבחרה נפתח ברמה הקרובה ביותר.
-410. ‏[DEF6] ‏Held out = 20: ב-Ideas הטקסט אומר "80%" in sample; ב-Leaderboard הפופאפ "How the leaderboard ranks" אומר "the last 20% of the span" ושההגדרות שייכות לריצה חדשה. ריצה שנעצרה עם 30: הכפתור הופך מ-Resume ל-Run, עם ההערה ש-Run מחליף את הריצה האחרונה. ‏Trades a leaderboard row needs = 40: שורה עם פחות עסקאות בריצה חדשה אומרת "(40 needed)".
-411. ‏[DEF6] ‏Settings → Backtests → Capital = 50000: בטאב Strategy (אחרי Reset ב-405) ה-Capital של הטופס 50000 מיד. לכתוב בטופס Capital = 7000 ו-Enter, ואז לשנות ב-Settings ל-60000: הטופס נשאר 7000 (נערך). ‏**Save as my default** בטופס: ב-Settings → Backtests ה-Capital הוא 7,000. ‏**Reset to app default**: הטופס וה-Settings חוזרים ל-100,000, כולל ה-More costs (borrow ו-range slippage).
-412. ‏[DEF6] על BTC: עמלת הטופס 0.25% (A coin’s commission); חזרה ל-AAPL: ‏0.05%. ‏Save as my default על BTC כותב את A coin’s commission ב-Settings, לא את של המניה.
-413. ‏[DEF6] ‏Profile at start-up = Swing, לסגור ולפתוח את ChartLab: ‏Strategy וה-Leaderboard נפתחים על Swing (אם אין אסטרטגיה פתוחה; כתובת תמיד גוברת). ‏"The last one": נפתח על הפרופיל האחרון.
-414. ‏[DEF6] ‏Trade plan: בטאב Plan, ‏Account = 25000 ו-Risk % = 0.5, ואז **Save as my default**. ציור Trade plan חדש נפתח עם 25,000 ו-0.5. ב-Settings → My defaults יש קבוצה "Trade plan" עם Account, ‏Risk % ו-Delete (שואל, עם Undo).
-415. ‏[DEF6] דפדפן נקי (חלון InPrivate): ההגדרות של Calculations ו-Backtests שם, כי הן ב-`app.db`. ריצה ששמורה מלפני DEF6 (Research שמור) נפתחת כמו שהייתה, בלי שורת "computed with".
-416. ‏[DEF6] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/test_calc.py tests/api/test_calc_defaults.py tests/api/test_settings.py tests/api/test_agent_limits.py tests/api/test_leaderboard.py tests/api/test_risk.py tests/unit/test_alpaca_safety.py; cd ..
-   cd frontend; npx vitest run src/store src/components/CalculationsSettings.test.tsx src/components/calcText.test.ts src/components/StrategyBacktest.test.tsx src/components/Leaderboard.test.tsx
-   npm run e2e -- --trace off e2e/calculations-settings.spec.ts e2e/strategy.spec.ts e2e/interface.spec.ts e2e/digits.spec.ts e2e/guide-coverage.spec.ts
    ```
    צפוי: הכול passed.
 
@@ -814,34 +838,6 @@
    cd backend; uv run python -m pytest tests/golden/test_golden_decisions.py tests/property/test_decisions_properties.py tests/unit/analysis/test_decisions.py tests/unit/storage/test_decisions_store.py tests/api/test_journal.py tests/unit/test_alpaca_safety.py; cd ..
    cd frontend; npx vitest run src/store src/components/journalView.test.ts src/components/JournalPanel.test.tsx src/components/RecordDecision.test.tsx src/components/SizeCheckPanel.test.tsx src/components/OddsPanel.test.tsx
    npm run e2e -- --trace off e2e/drawings.spec.ts e2e/guide-coverage.spec.ts e2e/digits.spec.ts e2e/a11y.spec.ts
-   ```
-   צפוי: הכול passed.
-
-**מסלול Phase DEF, המשך: ‏DEF7 (סוכנים ו-Claude, ‏ADR 0134)**
-436. ‏[DEF7] ‏**Settings → Agents**: ארבע קבוצות. ‏**A new account**: ‏Account capital ‏₪100,000.00, ‏Portfolio target volatility % = 10, ‏Limits of = Position, והגבולות שלו (Exposure 100, ‏Per symbol 25, ‏Positions 12, ‏Daily loss כבוי, ‏Kill switch 20). ‏**Recommendations**: ‏Recommendations a board = 5, ‏Board capital ‏$100,000.00, ‏Board target volatility % = 10, ‏Show the meta-label filter מסומן. ‏**The paper service**: ‏Checks every (seconds) = 30, ‏Background from = 15:00, ‏Background hours = 9. ‏**Meta-label filter**: ‏50, ‏10, ‏12, ‏8.
-437. ‏[DEF7] ‏Limits of = Day: הגבולות של Day (‏Positions 8, ‏Daily loss 2, ‏Kill switch 10). לכבות את Daily loss limit: רק Day משתנה, ‏Position נשאר. לכתוב 2.5 ב-Recommendations a board: נשמר 3 (מספר שלם). ‏Events a variable for GAM לא עולה מעל Up to GAM above ולא יורד מתחת ל-Down to linear below.
-438. ‏[DEF7] ‏Recommendations a board = 3 ו-Board capital = 20000: בטאב Recommendations של Agents ה-Capital הוא 20000, ‏board חדש מראה 3 כרטיסים, כל כרטיס "Capital (1/3)", ובכרטיס Capital split "over 3 times". ‏board ששמור מלפני השינוי נשאר עם המספרים שלו.
-439. ‏[DEF7] לכבות את Show the meta-label filter: אף כרטיס לא מראה את שורת המסנן, וכרטיס Filter נעלם. להדליק בחזרה: הכול חוזר. ‏Events a model needs = 60: המסנן מחושב מחדש לכלל החדש, ונשמר ליד זה של היום (בחזרה ל-50 הישן נמצא מיד).
-440. ‏[DEF7] טאב Accounts → כרטיס **Portfolio** → **Start a portfolio**: ‏Amount ₪ = מה שב-Settings (‏Account capital), ה-Target volatility % מ-Settings, והגבולות הם המחמירים מבין הפרופילים שנבחרו. לכתוב 70000 ולחצו **Save as my default**: הודעה, וב-Settings → Agents ה-Account capital הוא 70,000.00. ‏**Reset to app default**: הטופס ו-Settings חוזרים ל-100,000. אותו דבר ב-**Start an account** (ההון והגבולות של הפרופיל) וב-**New paper agent** (ה-target, כשיש שני מודלים או יותר).
-441. ‏[DEF7] חשבון שכבר רץ לא משתנה כשמשנים את Settings: אותה הגדרה, אותו hash ואותו P&L. תיק עם Equal או Fixed נשלח עם target 10 גם כש-Settings אומר אחרת (ה-target הוא רק של risk parity).
-442. ‏[DEF7] ‏Background from = 16:00 ו-Background hours = 8, ואז:
-   ```powershell
-   cd $HOME\chartlab
-   .\scripts\install-agents.ps1
-   ```
-   המשימה המתוזמנת נקבעת לימי חול 16:00 עד 00:00 (‏`-At`/`-Hours` מפורשים גוברים). ‏Checks every = 60: טאב Accounts מתרענן כל דקה.
-443. ‏[DEF7] ‏**Settings → Claude**: לכל אחת משש המשימות (Strategy text to rules, ‏Ideas, ‏Research, ‏Leaderboard, ‏Agent reviews, ‏Why this ticket) ‏Model = Claude Opus 5.5 ו-Effort = medium; ‏Longest answer = 16,000 tokens; ‏Stop Claude above a monthly budget לא מסומן. בלי מפתח ב-`.env` מופיע "No key in .env: Claude is off".
-444. ‏[DEF7] ‏Agent reviews = Claude Haiku 5.5 ו-low: הבוחר ליד **Review now** בטאב Reviews נפתח על Haiku ו-low (גם אם הטאב כבר היה פתוח). לשנות שם ל-Sonnet: רק התשובה הזאת, ‏Settings לא משתנה. ‏Why this ticket: הכרטיס Why שואל עם מה שנבחר.
-445. ‏[DEF7] לסמן Stop Claude above a monthly budget: ‏Budget a month = 20. מתחת: "2026-12 (האזור של Dates & time): $0.00 of $20.00 · 0 calls", ואחרי קריאות טבלאות Task ו-Model עם Calls ו-Cost. מתחת לכל כפתור של Claude: "This month: $X of $20.00 · N calls".
-446. ‏[DEF7] ‏Budget a month = 1 (אחרי קריאה אחת או שתיים שעברו את הדולר): מתחת לכפתורים מופיעה התראה "This month’s Claude budget ($1.00) is spent", וכל קריאה ל-Claude נעצרת לפני שהיא נשלחת (402). להעלות את התקציב: חוזר לעבוד. ההערכה היא לפי מחירון, לא החשבונית.
-447. ‏[DEF7] ‏Longest answer = 4000 ובקשה ארוכה ב-Research: תשובה שנחתכה אומרת שהגיעה לגבול ואיפה לשנות אותו, והיא נספרת במונה.
-448. ‏[DEF7] ‏Reset section של Agents ושל Claude מחזיר הכול. דפדפן נקי (InPrivate): ההגדרות שם, כי הן ב-`app.db`. המפתח עצמו לא מופיע בשום מקום (‏Export של Settings מראה רק את ההגדרות).
-449. ‏[DEF7] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/api/test_agent_settings.py tests/api/test_agent_defaults.py tests/api/test_claude_meter.py tests/api/test_accounts.py tests/api/test_recommendations.py tests/api/test_settings.py tests/unit/test_alpaca_safety.py; cd ..
-   cd frontend; npx vitest run src/store src/agents src/components/AgentsClaudeSettings.test.tsx
-   npm run e2e -- --trace off e2e/agents-settings.spec.ts e2e/agents.spec.ts e2e/guide-coverage.spec.ts e2e/digits.spec.ts
    ```
    צפוי: הכול passed.
 
@@ -890,69 +886,6 @@
    .\scripts\install-skills.ps1 -Remove
    ```
    צפוי: הכול passed, ‏ruff ו-pyright נקיים, ו-"Removed the ChartLab skills from …".
-**מסלול Phase DEF, המשך: ‏DEF9 (‏Employer equity, ‏ADR 0137)**
-480. ‏[DEF9] ‏**Settings → Equity**: שבע קבוצות: ‏A new plan, ‏ESPP, ‏RSU, ‏Worlds, ‏Tax and Market, ‏The chart’s Equity compare ו-Display. הערכים כמו לפני הסבב: ‏Credit points 2.25, ‏Start, years back 5, ‏Start month ‏January (12 חודשים ברשימה), ‏Contribution 15%, ‏Discount 15%, ‏Offering 6, ‏Hold 3, ‏Grant 10,000, ‏Grants 5, ‏Vest 4, ‏Cliff 12, ‏Vests ‏Every quarter, ‏Equity worlds 1000, ‏Equity seed 1, ‏Equity block 12, ‏Years 10, ‏Assumed CPI 2, ‏Lookback 6, ‏Capital rate 25, ‏Marginal rate 47, ‏Sweep months back 60.
-481. ‏[DEF9] טאב **Planner → Equity** בדפדפן נקי (InPrivate): השדות מראים את מה שב-Settings. לשנות ב-Settings את Credit points ל-3: השדה בטאב הופך ל-3 בלי רענון. להקליד בטאב 4: שינוי נוסף ב-Settings (2.5) כבר לא נוגע בו.
-482. ‏[DEF9] ‏**Reset inputs** בטאב: כל השדות חוזרים לערכי Settings, המניות, המשכורת והחיסכון נשארים, ומופיע toast "Inputs reset" עם **Undo** שמחזיר את מה שהיה.
-483. ‏[DEF9] ‏**Save as my default** בטאב: ההודעה "Saved as my default; also in Settings › Equity.", והערכים מופיעים ב-Settings › Equity. מספר שלם עם שבר (Worlds 250.6) נשמר מעוגל (251). ‏**Reset to app default** מחזיר את ערכי האפליקציה גם ב-Settings וגם בטאב.
-484. ‏[DEF9] רק מניית RSU (בלי ESPP), עם התחלה שהוקלדה (למשל ינואר לפני 7 שנים): ‏Save as my default שומר ב-Settings ‏Start, years back = 7, וההתחלה של ה-RSU לא זזה.
-485. ‏[DEF9] ‏Assumed CPI = 3 ב-Settings, ואז בטאב Equity לבחור Tax year של שלוש שנים קדימה ומשכורת: מתחת לטבלה מופיע "move by an assumed 3.00% CPI a year". שנה ידועה (2026, 2027) לא משתנה עם ה-CPI. תוצאת **Worlds** לא משתנה עם ה-CPI ולא הופכת ל-stale (כל עולם זז לפי ה-CPI שלו).
-486. ‏[DEF9] ב-Display: ‏Worlds values first = Nominal, ותוצאת Worlds חדשה נפתחת על Nominal. לבטל את Show the concentration line: הקו של 10% נעלם מהגרף של Worlds. ‏Equity opens on = RSU: פתיחה של הטאב פותחת את RSU; ‏The last one shown זוכר את האחרון.
-487. ‏[DEF9] ‏A new Market plan adds the Equity sales = on, ואז ‏Reset inputs ב-Market: ‏"Add the Equity tab’s sales as deposits" מסומן. תוכנית Market שמורה לא משתנה.
-488. ‏[DEF9] גרף חדש, ‏**Equity compare** בסרגל: הפאנל נפתח עם ה-Discount, ה-Lookback והמסים של Settings. ‏Save as my default ו-Reset to app default של הפאנל (בלשונית Compare ובלשונית Sweep) כותבים ל-Settings › Equity › The chart’s Equity compare. גרף שכבר פתח פאנל ו-layout שמור שומרים את שלהם.
-489. ‏[DEF9] ערך מחוץ לטווח: ‏Capital rate 100 לא נכנס (השדה עוצר ב-99), ובקשה ל-API עם `assumed_cpi_pct: 11` מחזירה 422. תוכנית שמורה מלפני הסבב מראה אותם מספרים בדיוק.
-490. ‏[DEF9] התחלה של תוכנית שמורה: אחרי רענון, שינוי של Start, years back ב-Settings לא מזיז את ההתחלה של התוכנית (היא שלה, כדי שלא תזוז שנה כל ינואר). ‏Reset inputs מחזיר אותה לעקוב.
-491. ‏[DEF9] ‏375px, ‏Comfortable ו-140% טקסט: ‏Settings › Equity והטאב Equity נכנסים בלי גלילה הצידה, והכפתורים נראים.
-492. ‏[DEF9] במדריך: ‏Settings › Equity עם הצילום החדש, ‏Settings › Planner (חסר מ-DEF8, נוסף עכשיו), ושורות Alert checks ו-News ב-Day trading.
-493. ‏[DEF9] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/api/test_equity_settings.py tests/api/test_equity_defaults.py tests/property/test_assumed_cpi_properties.py tests/unit/test_calc.py tests/api/test_settings.py tests/unit/test_guide.py tests/unit/test_alpaca_safety.py; cd ..
-   cd frontend; npx vitest run src/store src/planner src/components/EquitySettings.test.tsx src/api
-   npm run e2e -- --trace off e2e/equity-settings.spec.ts e2e/equity-compare.spec.ts e2e/equity-sweep.spec.ts e2e/digits.spec.ts e2e/guide-coverage.spec.ts
-   ```
-   צפוי: הכול passed.
-494. ‏[DEF8] ‏**Settings → Planner**: הקבוצות Worlds, ‏Inflation, ‏Taxes, ‏Study fund, ‏Provident fund ו-Retirement. הערכים כמו לפני הסבב: ‏Worlds 1,000, ‏Retire worlds 500, ‏Seed 1, ‏Block 12, ‏Background from worlds 0, ‏Inflation source ‏Assumed, ‏mean 2.5, ‏σ 0, ‏persistence 0, ‏Gains tax 25, ‏Dividend tax 25, ‏Early study-fund tax 47, ‏Retirement age 67.
-495. ‏[DEF8] טאב **Planner → Compare** בדפדפן נקי (InPrivate): ‏Worlds, ‏Seed ו-Block של Simulate מראים את מה שב-Settings. לשנות ב-Settings את Seed ל-7: השדה ב-Compare הופך ל-7 בלי רענון. להקליד ב-Compare ‏Seed 3: שינוי נוסף ב-Settings כבר לא נוגע בו.
-496. ‏[DEF8] ‏**Simulate** ב-Compare: הכותרת של התוצאה היא "Simulation: 1,000 worlds, block bootstrap, seed 3" (ה-seed שבו העולמות הוגרלו).
-497. ‏[DEF8] ‏**Save as my default** ליד Simulate ב-Compare: ההודעה "Saved as my default; also in Settings › Planner.", והערכים מופיעים ב-Settings › Planner. ‏**Reset to app default** מחזיר 1,000, ‏1 ו-12 גם ב-Settings וגם בטופס.
-498. ‏[DEF8] טאב **Market**: ‏Inflation mean 3 ואז **Save as my default** בתחתית הטופס, ואחר כך **Reset to app default**: האינפלציה חוזרת ל-2.5 בשתי האפשרויות (A ו-B), גם אחרי "apply as option B" מתוכנית שמורה.
-499. ‏[DEF8] ‏Background from worlds = 5000 ב-Settings, ואז Simulate ב-Compare עם 1,000 עולמות: הכפתור כותב "Simulating…", ואין פס התקדמות ואין Cancel. עם 0 (ברירת המחדל) חוזרים פס ההתקדמות ו-Cancel.
-500. ‏[DEF8] טאב **Withdraw**: ‏Save as my default ליד Simulate ו-Retire (‏Worlds, ‏Retirement age, ‏Provident fund taken as, ‏Early study-fund tax) כותבים ל-Settings › Planner רק את השדות של הקבוצה שלהם.
-501. ‏[DEF8] תוכנית שמורה ב-My plans נפתחת עם הערכים שלה ולא עוקבת אחרי Settings. תוכנית ישנה בלי הגדרות Withdraw משאירה את Withdraw כמו שהיה, כולל מה שעקב.
-502. ‏[DEF8] ‏**Settings → Day trading → Alert checks**: ‏Price check, ‏Indicator check, ‏Cooldown, ‏Screen refresh, ‏History size ו-Delete dated alerts after, כולם עם הערכים של לפני הסבב (15 ש', 60 ש', 60 ש', 5 ש', 200, 7). ‏Price check = 60: התראת זמן (opening bell) עדיין מצלצלת בזמן.
-503. ‏[DEF8] ‏**Settings → Day trading → News**: ‏Show news marks (כבוי) הוא אותו מתג כמו זה שבמקרא של הגרף. להדליק באחד ולראות שהשני דלוק. ‏Earnings headlines shown = 5: בטאב News מופיעות 5 כותרות earnings.
-504. ‏[DEF8] ‏375px, ‏Comfortable ו-140% טקסט: ‏Settings › Planner והטאבים של Planner נכנסים בלי גלילה הצידה. במדריך, פרק Planner ב-`settings.md` עם הצילום החדש `settings-planner.png`.
-505. ‏[DEF8] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/api/test_planner_settings.py tests/api/test_planner_defaults.py tests/api/test_rates_scenario.py tests/unit/data/test_alerts.py tests/unit/test_calc.py tests/unit/test_alpaca_safety.py; cd ..
-   cd frontend; npx vitest run src/store src/planner src/components
-   npm run e2e -- --trace off e2e/planner-settings.spec.ts e2e/planner.spec.ts e2e/digits.spec.ts e2e/guide-coverage.spec.ts
-   ```
-   צפוי: הכול passed.
-
-**מסלול Phase DEF, המשך: ‏DEF10 (האינדיקטורים והציורים שלי, ‏ADR 0139)**
-506. ‏[DEF10] ‏**Settings → Indicators & drawings**: ‏Drawing tools (‏Magnet, ‏Stay in drawing mode), ‏Favourite indicators, ‏My indicators ו-My drawing tools. בלי שום דבר שמור, כל רשימה כותבת איפה מתחילים. המועדפים וה-Magnet שהיו בדפדפן לפני הסבב מופיעים כאן (עברו פעם אחת ל-`app.db`).
-507. ‏[DEF10] להוסיף EMA, לפתוח את ההגדרות שלו (‏Edit settings), ‏Length 20, ‏Line style ‏Dashed, ולבטל Visible של קו אחד אם יש כמה. ‏**Save as my default**: ההודעה מזכירה את Settings › Indicators & drawings, ושם מופיעים רק Length 20 והקו שהשתנה.
-508. ‏[DEF10] להוסיף EMA נוסף (מ-Indicators, מה-command palette או מהתפריט של הגרף): הוא נפתח כ-EMA 20 מקווקו. ה-EMA הראשון, ‏layout שמור וה-default chart לא זזים.
-509. ‏[DEF10] בפאנל של EMA: ‏**Reset to defaults** מחזיר לברירת המחדל שלי (20). ‏**Reset to app default** מחזיר ל-9 ומוחק את שלי, ו-**Undo** בהודעה מחזיר גם את האינדיקטור וגם את השדות ל-20.
-510. ‏[DEF10] ב-Settings › Indicators & drawings: לשנות את Length של EMA ל-30 (השדה עוצר ב-0 וב-5001), לשנות צבע של קו, ואז **Delete** עם Undo.
-511. ‏[DEF10] לצייר Trend line, לפתוח את ההגדרות שלו (לחיצה כפולה), ‏Line width 3 ו-Line style ‏Dashed, ואז **Save as my default** מתחת ל-Style. ה-Trend line הבא נפתח עבה ומקווקו, והראשון לא זז. ‏Rectangle בלי מילוי ו-Text בגודל 24 עובדים אותו דבר.
-512. ‏[DEF10] ‏**Reset to app default** בפאנל של הציור: הציור חוזר למראה של האפליקציה, ו-Undo מחזיר גם אותו וגם את ברירת המחדל שלי.
-513. ‏[DEF10] ‏Magnet ו-Stay in drawing mode שמשנים ב-Settings משתנים גם בסרגל הציור, וההפך. אחרי ניקוי של הדפדפן (InPrivate) הם, המועדפים וברירות המחדל שלי עדיין שם. ‏**Reset section** מחזיר את Magnet ו-Stay למצב כבוי, ומשאיר את המועדפים ואת ברירות המחדל שלי.
-514. ‏[DEF10] ‏Export… ואז Import… של קובץ ההגדרות: ברירות המחדל של האינדיקטורים והציורים חוזרות. קובץ עם `rsi` ו-`length: 0`, או עם `fill` ל-Trend line, נדחה עם הסיבה.
-515. ‏[DEF10] ‏375px, ‏Comfortable ו-140% טקסט: ‏Settings › Indicators & drawings נכנס בלי גלילה הצידה.
-516. ‏[DEF10] במדריך: הסעיף Indicators & drawings ב-`settings.md` עם הצילום החדש `settings-tools.png`, ‏My default בהגדרות האינדיקטור (`indicators-and-analysis.md`) ובסרגל הציור (`chart.md`).
-517. ‏[DEF10] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/api/test_my_indicator_defaults.py tests/property/test_my_defaults_properties.py tests/api/test_settings.py tests/api/test_layouts.py tests/unit/test_guide.py tests/unit/test_alpaca_safety.py; cd ..
-   cd frontend; npx vitest run src/store src/drawings src/components
-   npm run e2e -- --trace off e2e/my-tools-defaults.spec.ts e2e/drawings.spec.ts e2e/indicators.spec.ts e2e/chart-defaults.spec.ts e2e/digits.spec.ts e2e/guide-coverage.spec.ts
-   ```
-   צפוי: הכול passed.
-
 ## כללים קבועים
 הכללים עצמם (שפה, ‏Git ומיזוג `origin/main` לפני push, ה-pipeline אחרי מימוש, סוף סבב ובדיקת ה-CI, ‏Smart App Control, נתונים, ‏Alpaca) נמצאים ב-`CLAUDE.md`, ולא חוזרים כאן (‏V8-8). כאן רק מה שאין שם:
 - **‏Review 3:** לכל ממצא חשוב יש בדיקה שנכשלת לפני התיקון. הממצאים נרשמים ב-`docs/REVIEW3.md`.
@@ -987,6 +920,18 @@
 - **גיבויים (‏M0):** בבדיקות ה-thread כבוי (`backup_thread=False` ב-conftest, ‏`BACKUP_THREAD=0` ב-E2E), ולכן אין אזהרה לפני הגיבוי הראשון.
 
 ## יומן sessions
+### 2026-12-10 — ‏Phase DEF: ‏DEF11, מפתחות, פרטיות, diagnostics והסגירה (‏ADR 0140)
+- **לפני הסבב:** ‏5 התשובות נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-10, before DEF11)"): המפתחות מוצגים גם ב-Market data וגם ב-Keys & privacy מרשימה אחת; ‏Log level הוא רשימה שחלה מיד, ו-`.env` הוא ברירת המחדל; ה-diagnostics הם גרסאות, נתיב וסיכום ההגדרות; טבלת היעדים נבנית ב-backend, ובדיקה נכשלת על URL בקוד שהטבלה לא מכירה; מפתחות ה-localStorage הישנים נשארים לתמיד כעותק המקומי (סוגר את הקצה הפתוח של ADR 0119, בלי שינוי קוד).
+- **מה נבנה:**
+  - **‏`app/privacy.py`:** ‏`KEYS` (‏Alpaca, ‏Anthropic, ‏Tiingo: משתני ה-`.env`, הפקודה ולמה הוא משמש) ו-`keys_set` (רק כן/לא; מפתח של שני חלקים צריך את שניהם), ש-Market data קורא עכשיו גם הוא. ‏`DESTINATIONS`: ‏Yahoo, ‏`data.alpaca.markets`, ‏`stream.data.alpaca.markets`, ‏`api.tiingo.com`, ‏`edge.boi.gov.il` ו-`api.anthropic.com`, ה-hosts נלקחים מהקבועים של המודולים עצמם. ‏`apply_log_level` מחיל את רמת ה-log מיד (ב-PUT, ב-DELETE ובהפעלה).
+  - **המסמך:** ‏`privacy.log_level` (‏DEBUG/INFO/WARNING/ERROR, או `null` = מה ש-`.env` אומר). ‏`SCHEMA_VERSION` נשאר 3, ומסמך v3 מלפני הסבב נקרא עם `null` (בדיקה ב-pytest וב-vitest).
+  - **‏API:** ‏`GET /api/settings/privacy` (המפתחות כ-booleans, היעדים ורמת ה-log של `.env`) ו-`GET /api/diagnostics` (גרסאות, מערכת ההפעלה, תיקיית הנתונים, המפתחות כ-booleans, ‏offline, ה-providers, רמת ה-log, ה-revision, ה-schema ו-`changed`: רק הנתיבים ששונים מברירת המחדל).
+  - **הממשק:** סעיף **Keys & privacy** (‏Keys, ‏What leaves the machine, ‏Log) בין Storage ל-About; ב-About הקבוצה Versions (‏ChartLab, ‏Python, ‏Lightweight Charts, ‏Data folder) והכפתור **Copy diagnostics**. ה-attribution נשאר (‏ADR 0101).
+  - **תיקון שה-E2E מצא:** בחלון בגובה 800px הסעיף ה-19 ברשימה ישב מתחת לשורה התחתונה ואי אפשר היה ללחוץ עליו. עכשיו הרשימה נגללת. ב-375px, ‏fieldset והרשימות החדשות נשברים לשורות בלי גלילה הצידה.
+- **בדיקות חדשות:** ‏`tests/api/test_privacy_settings.py` (מצב המפתחות, היעדים מול כל URL בקוד, ה-base URL של ה-SDK, רמת ה-log ב-PUT/DELETE/הפעלה, ‏422, מסמך v3 ישן, ‏diagnostics, ושום מפתח לא בתשובה של אף GET, לא ב-`app.db` ולא ב-log ב-DEBUG), ‏vitest (`PrivacySettings.test.tsx`, ‏`AboutSettings.test.tsx`, ‏`settingsSync.test.ts`), ‏E2E חדש `e2e/keys-privacy.spec.ts`.
+- **הסגירה של Phase DEF:** ‏`settings.md` נקרא כולו מול המסך ותוקן; כל הצילומים צולמו מחדש, ואלה שהשתנו רק בשעון הוחזרו; הדמו של כל סבב עבר כמו שהוא לסוף `docs/history/handoff-log.md`, ובמקומו מסלול משותף אחד לפי סדר הסעיפים (צעדים 518 עד 621). ‏ROADMAP: ‏Phase DEF גמור.
+- **מסמכים:** ‏ADR 0140 ושורה ב-`docs/adr/README.md`, ‏README, ‏ROADMAP, ‏DEF_PLAN חלקים 15 ו-16, המדריך (`settings.md`), ‏`controls.json`, הצילומים `settings-privacy.png` ו-`settings-about.png`.
+- **הבא:** ‏Phase DEF גמור. הדמו המשותף ממתין.
 ### 2026-12-10 — ‏Phase DEF: ‏DEF10, האינדיקטורים והציורים שלי (‏ADR 0139)
 - **לפני הסבב:** 10 התשובות נרשמו ב-`docs/DEF_PLAN.md` ("Answers (2026-12-10, before DEF10)"). ‏ADR 0139 היה הפנוי הבא (‏DT16 לא לקח מספר). ‏fixtures של "לפני" הוקלטו על הקוד הישן (`def10_{registry,indicators,layout,settings}_before.json`: ה-registry, כל אינדיקטור בברירות המחדל, layout שמור וה-default chart), והם תואמים אחרי הסבב.
 - **מה נבנה:**
@@ -1435,15 +1380,3 @@
   - **specs ששונו:** ‏multichart (ה-legend בגריד, More ב-1280 וב-850, גרירת הקווים, הפאנל המעוגן ב-1050, ובדיקת גלישה ב-850 עד 1280), ‏smoke (בדיקת המצלמה ב-1440) ו-`guideWalk.ts` (ביקור ב-More ב-850).
 - **צילומים:** 11 שהשתנו באמת נשמרו (More במקום המצלמה בסרגל של 1280, ‏several-charts, ו-planner-equity-rsu שהיה ישן מ-ES4). ‏bottom-bar, ‏data-quality (רק השעון) ו-leaderboard (קו של 2 פיקסלים) הוחזרו.
 - **הבא:** ‏UX13. אחרי UX11 המשתמש ביקש: מקור O/H/L/C לקו ולשטח בתפריט Chart type, וקווי Compare שהולכים אחריו, ואינדיקטור "Price" עם param `source`.
-
-### 2026-12-05 — ‏Phase ES: ‏ES4, ‏RSU ושתי התוכניות יחד (‏ADR 0114)
-- **המסגרת:** הסבב השני של ה-session (דרך B, אחרי ES3). השאלות נשאלו לפני ES3, והתשובות ב-`docs/ES_PLAN.md`.
-- **מה נבנה:**
-  - **המנוע** (`equity_lots.py`): ‏`settle` פוצל ל-`split` (לכל מניה, על הנרות שלה) ול-`tax_lots` (מס השנה על כל המנות יחד), ו-`join` מחבר מנות של שתי מניות. ‏`rsu_lots`: מענק כל שנה מהראשון, שוויו ממוצע 30 ימי המסחר שלפניו (`rsu_reference`), הבשלות שוות כל f חודשים, וה-cliff אוסף את ההבשלות שלפניו. הבשלה ביום שאינו יום מסחר עוברת לנר הבא, ומנה שמבשילה אחרי הנר האחרון נספרת כ-unvested. ל-`Lots` נוספו `start` (תחילת ההצעה או המענק) ו-`invested` (הסכום שנכנס למדד). ‏`curve` רץ על כמה החזקות (`Holding`) לפי הזמן.
-  - **API:** ‏`/api/planner/equity-plan` מקבל `espp`, ‏`rsu` או את שניהם. מנה נושאת `kind`, ‏`symbol`, ‏`currency` ו-`start`; בסיכום יש `unvested` ו-`apart_tax` (כל תוכנית לבד); כלל מסומן `chosen` כשכל התוכניות בחרו בו.
-  - **Frontend:** כרטיס Both plans (המדד וביטוח לאומי עברו אליו), לשוניות ESPP / RSU / Together (רכיב `Tabs` של UX10), כרטיס RSU plan, ותצוגת תוצאות אחת לשלוש הלשוניות (`PlannerEquityResults`), עם עמודות לפי התוכנית.
-- **בדיקות:** ‏8 וקטורים ידניים חדשים (`test_equity_rsu.py`); מודל ה-golden קיבל את `golden_rsu` (הליכה בלוח השנה), ושתי התוכניות על מניה אחת ממוסות יחד בכל כלל ובכל קובץ נתונים, ב-`rtol=1e-9`. וקטורי ה-ESPP לא השתנו. ‏hypothesis: אין lookahead בהבשלות ובעקומה, כל מניה שהוענקה הבשילה או ממתינה, ומס שתי התוכניות מסתכם לפי השנים בכל סדר. ארבע בדיקות API חדשות, ‏vitest ללשוניות, ‏E2E ל-ES4, ‏guide-coverage וצילום חדש.
-- **ניקוי:** ‏ponytail ‏(full) קיצר את לולאת הכללים ב-API והסיר `.copy()` מיותר. ‏code-review ‏(high, ‏`84f2935..HEAD`) מצא 4 ממצאים, וכולם תוקנו: (1) העקומה הכניסה למדד את הנטו של מנת RSU אילו נמכרה בהבשלה, אבל מחושב על כל ההיסטוריה, כולל הבשלות מאוחרות באותה שנה שמעלות את המדרגה. זו הייתה הצצה קדימה. עכשיו `at_vest` מחושב מחדש בכל נקודה רק מהנרות שעד אליה (`Holding.vest_net`), ובדיקת תכונה חדשה משווה עקומה על נרות חתוכים לעקומה המלאה. וידאתי שהבדיקה נכשלת על הקוד הישן; (2) שדה ספירה קיבל שבר (2.5), והשרת החזיר 422. עכשיו `PlannerNumber` מציג "Enter a whole number."; (3) מנות ה-RSU יצאו לפי סדר המענקים. עכשיו הם לפי תאריך ההבשלה ואחר כך המענק, וההשוואה למודל ה-golden ממיינת את הפלט שלו באותו סדר (המודל עצמו והערכים שלו לא השתנו); (4) ‏`summary.shares` חיבר מניות של שתי חברות שונות. עכשיו הוא `null` כשהמניות שונות. ‏simplify לא רץ: ‏ponytail כבר קיצר, והכפילות היחידה (חישוב הנטו בהבשלה ב-API ובעקומה) הפכה לפונקציה אחת, `at_vest`.
-- **בדיקות אחרי התיקונים:** כל ה-vitest ‏(1665), כל ה-pytest, ‏pyright מלא, ‏`planner.spec.ts` ו-`digits.spec.ts` ‏(20 E2E). בבדיקת ה-API של RSU לבד נוסף עוגן: הנקודה האחרונה של קו המדד בעקומה שווה ל-`index_net` של הסיכום. זמן: המקרה הקיצוני (37 שנים, ‏20 מענקים, הבשלה חודשית, 2,180 מנות) לוקח 1.1 שניות במקום 0.54; עם ברירות המחדל זה אלפיות שנייה, ולכן אין צורך ב-job.
-- **החלטות שלי (רשומות ב-ADR 0114):** הבשלה ביום שאינו יום מסחר עוברת לנר הבא; מנות שומרות שברים של מניה; שווי המענק רק ממחיר הסגירה היומי; הסכום של מנת RSU שנכנס למדד ממוסה עם מנות ה-RSU לבד; הלשונית הנבחרת לא נשמרת ברענון; בטבלת המנות, ‏`index_net` מחושב על כל ההיסטוריה (הטבלה נקראת בנר האחרון).
-- **הבא:** ‏ES5 (עולמות, סיכון הריכוז, והכסף אל Market plan ו-Withdraw). מודל מומלץ: ‏Opus 5.5, ‏high.
