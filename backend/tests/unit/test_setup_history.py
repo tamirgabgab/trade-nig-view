@@ -59,7 +59,7 @@ def test_a_bar_touching_both_levels_is_the_stop_and_the_bridge_splits_it() -> No
 
 
 def test_a_both_bars_held_mfe_stops_at_the_target() -> None:
-    """DT16's review (DT-D9, ADR 0139): the bar is the stop, so the high past the target (103,
+    """DT16's review (DT-D9, ADR 0140): the bar is the stop, so the high past the target (103,
     3.0 R) was never held; the MFE the quantiles read stops at the target's 2.03 R."""
     p = one([(100, 100, 100, 100), (100, 103, 98, 100.5)])
     assert p.mfe[0] == pytest.approx(0.03 / UNIT, rel=1e-12)  # the high, as the golden model

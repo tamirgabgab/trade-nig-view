@@ -1,18 +1,13 @@
 import { useId, useState } from 'react';
 
-import {
-  defaultParams,
-  useIndicatorList,
-  type IndicatorInfo,
-  type Params,
-} from '../api/indicators.ts';
+import { useIndicatorList, type IndicatorInfo, type Params } from '../api/indicators.ts';
 import { useFilterResponse, type OutputResponse } from '../api/learn.ts';
-import { useIndicatorStore } from '../store/indicatorStore.ts';
 import styles from './FilterView.module.css';
 import { format } from './formatNumber.ts';
 import { ResponsePlot, type PlotSeries } from './ResponsePlot.tsx';
 import { NumberInput } from './NumberInput.tsx';
 import { Button } from './Button.tsx';
+import { addIndicator } from './indicatorActions.ts';
 
 interface FilterViewProps {
   spec: IndicatorInfo;
@@ -87,7 +82,6 @@ function byPeriod(out: OutputResponse, pick: 'magnitudeDb' | 'groupDelay'): Curv
 export function FilterView({ spec, params, output }: FilterViewProps) {
   const id = useId();
   const registry = useIndicatorList().data ?? [];
-  const add = useIndicatorStore((s) => s.add);
   const [outputName, setOutputName] = useState<string | null>(output ?? null);
   const [compareId, setCompareId] = useState('');
   const length = typeof params['length'] === 'number' ? params['length'] : 20;
@@ -202,7 +196,7 @@ export function FilterView({ spec, params, output }: FilterViewProps) {
         {compareSpec !== undefined && otherParams !== null && (
           <Button
             onClick={() => {
-              add(compareSpec.id, { ...defaultParams(compareSpec), ...otherParams });
+              addIndicator(compareSpec, otherParams);
             }}
           >
             Add {compareSpec.shortName} to chart

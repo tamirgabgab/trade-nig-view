@@ -153,7 +153,7 @@ def test_knobs_out_of_range_are_refused(client: TestClient, knobs: dict[str, Any
 
 
 def test_the_firing_on_the_drawings_own_bar_is_not_skipped(e2e_client: TestClient) -> None:
-    """DT16's review (DT-D10, ADR 0139): the origin bar's firing has no next bar to enter on
+    """DT16's review (DT-D10, ADR 0140): the origin bar's firing has no next bar to enter on
     yet; it is the drawing itself, not a firing that could not enter."""
     i = next(i for i in range(-300, -200) if bars("daily", i)[1] > bars("daily", i - 1)[1])
     (time, close), (before, prev) = bars("daily", i), bars("daily", i - 1)
@@ -168,7 +168,7 @@ def test_the_firing_on_the_drawings_own_bar_is_not_skipped(e2e_client: TestClien
 def test_history_refuses_an_intraday_calendar_it_does_not_model(
     e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """DT16's review (DT-D8, ADR 0139): Tel Aviv's and futures' intraday sessions are not the
+    """DT16's review (DT-D8, ADR 0140): Tel Aviv's and futures' intraday sessions are not the
     NYSE's, so History would read the wrong close; it refuses as the clock and the exits do."""
 
     def supported(_info: object) -> bool:
@@ -183,5 +183,5 @@ def test_history_refuses_an_intraday_calendar_it_does_not_model(
 
 
 def test_the_opening_range_is_15_minutes_by_default() -> None:
-    """DT16's review (DT-D11, ADR 0139): the scan's and Draw the plan's range, everywhere."""
+    """DT16's review (DT-D11, ADR 0140): the scan's and Draw the plan's range, everywhere."""
     assert SetupSpec(kind="orb").minutes == 15

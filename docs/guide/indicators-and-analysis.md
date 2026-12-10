@@ -70,9 +70,15 @@ a change back.
     close, open, high, low, hl2 (the high and low's middle), hlc3, ohlc4 or hlcc4.
   - An input that only matters when another is on is greyed out until it is (RSI's **Smoothing length** while
     **Smoothing** is None).
-- **Style:** for each line, its **colour** and **line width** (1 to 4 px). Markers and background tints have no
-  style.
-- **Reset to defaults:** the inputs and the style back to the indicator's own defaults.
+- **Style:** for each output, **Visible** (shown or hidden), its **colour** and **line width** (1 to 4 px), and for
+  a line its **line style** (solid, dashed or dotted). Markers and background tints have no style.
+- **Reset to defaults:** the inputs and the style back to my default of this indicator, or its own defaults when
+  none is saved.
+- **My default:** **Save as my default** keeps the inputs and the style that differ from the indicator's own
+  defaults; a new one of this indicator opens with them, while the ones already on a chart, in a layout or in
+  the default chart keep theirs. **Reset to app default** forgets my default and puts this one back on the
+  indicator's own defaults, with **Undo**. Both are listed in
+  [Settings › Indicators & drawings](learn:guide-settings#indicators-drawings).
 - **Close**, the `×` or `Esc` close the panel; a number still being typed is applied first.
 
 ## Reading the indicators by family

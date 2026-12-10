@@ -171,7 +171,7 @@ def test_the_e9_counts_do_not_change(client: TestClient) -> None:
 
 
 def test_an_impossible_or_far_date_is_refused_or_unknown_not_an_error(client: TestClient) -> None:
-    """DT16's review (ADR 0139): 2026-02-30 passed the pattern and crashed the check (500); a
+    """DT16's review (ADR 0140): 2026-02-30 passed the pattern and crashed the check (500); a
     trade past the calendar's last session crashed it too."""
     bad = client.put("/api/earnings/AAPL", json={"date": "2026-02-30", "when": "after_close"})
     assert bad.status_code == 422

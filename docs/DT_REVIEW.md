@@ -52,7 +52,7 @@ its fix.
 ### Decisions (each would change a number: they wait for the user, then an ADR)
 
 The user's answers are in [DT_PLAN.md](DT_PLAN.md) ("Answers (DT16's review: the findings that change a number)");
-every fix is recorded in [ADR 0139](adr/0139-phase-dt-review.md).
+every fix is recorded in [ADR 0140](adr/0140-phase-dt-review.md).
 
 | Id | Sev | Where | Finding (reproduced) | Status |
 |---|---|---|---|---|

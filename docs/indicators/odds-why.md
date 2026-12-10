@@ -110,7 +110,7 @@ computed as this screen would size after the stop moves: with no History Run, so
 **The stop for the minimum reward to risk:** $\text{price} - s\,W / R_{\min}$, with the reward a unit
 $W = s\,(\text{target} - \text{price})$;
 farther from the entry, the check blocks. So a stop where the binding kind changes that lies farther than this one
-is not shown: reward:risk refuses first, and the size there is 0 (DT16, ADR 0139). On an exact tie of the two kinds
+is not shown: reward:risk refuses first, and the size there is 0 (DT16, ADR 0140). On an exact tie of the two kinds
 the earlier limit in the table binds, as the size does.
 
 ## The check

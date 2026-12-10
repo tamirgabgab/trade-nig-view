@@ -4,12 +4,14 @@ import userEvent from '@testing-library/user-event';
 import { newDrawing } from '../drawings/manager.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
+import { useMyDefaults } from '../store/myDefaultsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { DrawingSettingsPanel } from './DrawingSettingsPanel.tsx';
 
 const line = newDrawing('horizontal_line', [{ time: 1, price: 10 }], 'a');
 
 beforeEach(() => {
+  useMyDefaults.setState(useMyDefaults.getInitialState());
   useDrawingStore.setState(useDrawingStore.getInitialState(), true);
   useDrawingStore.getState().load('AAPL', 1, [line]);
   useUiStore.setState(useUiStore.getInitialState());
@@ -51,5 +53,26 @@ describe('DrawingSettingsPanel', () => {
     expect(screen.getByRole('spinbutton')).toHaveValue(22.42);
     expect(useDrawingStore.getState().drawings[0]?.points[0]?.price).toBe(22.422522013);
     useChartDataStore.setState(useChartDataStore.getInitialState());
+  });
+  it('saves its look as the tool’s my default; Reset puts the app’s back, with Undo (DEF10)', async () => {
+    const user = userEvent.setup();
+    render(<DrawingSettingsPanel />);
+    await user.selectOptions(screen.getByLabelText('Line width'), '3');
+    await user.click(screen.getByRole('button', { name: 'Save as my default' }));
+    expect(useMyDefaults.getState().drawings.horizontal_line).toEqual({
+      line_color: '#2962FF',
+      line_width: 3,
+      line_style: 'solid',
+    });
+    expect(newDrawing('horizontal_line', [], 'b').style.line_width).toBe(3);
+
+    await user.click(screen.getByRole('button', { name: 'Reset to app default' }));
+    expect(useMyDefaults.getState().drawings.horizontal_line).toBeUndefined();
+    expect(useDrawingStore.getState().drawings[0]?.style.line_width).toBe(2);
+    act(() => {
+      useUiStore.getState().toast?.action?.run();
+    });
+    expect(useMyDefaults.getState().drawings.horizontal_line?.line_width).toBe(3);
+    expect(useDrawingStore.getState().drawings[0]?.style.line_width).toBe(3);
   });
 });

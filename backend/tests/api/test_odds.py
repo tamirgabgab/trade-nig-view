@@ -67,7 +67,7 @@ def test_too_few_events_or_residuals_give_no_number(e2e_client: TestClient) -> N
 
 
 def test_the_isotonic_end_block_setting_reaches_the_map(e2e_client: TestClient) -> None:
-    """DT16's review (DT-D3, ADR 0139): Settings > Probabilities' least points in an end block
+    """DT16's review (DT-D3, ADR 0140): Settings > Probabilities' least points in an end block
     reaches the isotonic map (one block of every point: the map is the rows' base rate)."""
     one = run(e2e_client, settings={"min_end_block": 1})
     pooled = run(e2e_client, settings={"min_end_block": 10_000})

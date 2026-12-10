@@ -160,7 +160,7 @@ def test_odds_of_a_later_bar_are_refused(api: TestClient) -> None:
 
 
 def test_odds_of_an_older_bar_are_not_frozen(api: TestClient) -> None:
-    """DT16's review (DT-D4, ADR 0139): only the Odds Run of the last closed bar is the model's p at
+    """DT16's review (DT-D4, ADR 0140): only the Odds Run of the last closed bar is the model's p at
     the decision; an older one is left out with its reason."""
     at(api, MORNING)
     got = record(api, odds={"p": 0.41, "origin_time": 1795186740 - 60}, size={"odds_p": 0.2})

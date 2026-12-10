@@ -252,7 +252,7 @@ def unit_volatility(frame: BarFrame) -> FloatArray:
     over the last :math:`m_t` bars (the gaps' and the bodies' sample variances and the mean
     Rogers-Satchell term). The month :math:`m_t` is counted at each bar from the bar rate up to
     it (``hv.bars_per_year``; 252 a year on bar 0), so a later bar moves no earlier sigma (DT16,
-    ADR 0139: it was the last bar's rate for every bar)."""
+    ADR 0140: it was the last bar's rate for every bar)."""
     rate = hv.bars_per_year(frame.time)
     rate = np.where(np.isfinite(rate), rate, 252.0)
     months = {v: horizon_bars(v).get("month", 21) for v in np.unique(rate).tolist()}

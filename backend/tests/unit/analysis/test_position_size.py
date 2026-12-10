@@ -152,7 +152,7 @@ def test_daily_rho() -> None:
     )
     frame = BarFrame(t, a, a, a, a, a, np.ones(30))
     assert ps.daily_rho(frame, frame, 60, int(t[-1])) == pytest.approx(1.0)
-    # DT16's review (DT-D6, ADR 0139): under 20 common returns it is not measured (3 days gave
+    # DT16's review (DT-D6, ADR 0140): under 20 common returns it is not measured (3 days gave
     # +-1 from 2 returns); 21 days are 20 returns.
     assert math.isnan(ps.daily_rho(frame, frame, 60, int(t[19])))
     assert ps.daily_rho(frame, frame, 60, int(t[20])) == pytest.approx(1.0)

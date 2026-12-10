@@ -20,11 +20,13 @@ The background picture of **My image** stays in this browser only (it is large).
 - **Search settings:** type part of a setting's name; each match shows its name and section, and a click opens
   that section.
 - **The sections**, down the left: **General**, **Appearance**, **Chart**, **Numbers**, **Dates & time**, **Currency**, **Day trading**,
-  **Market data**, **Calculations**, **Backtests**, **Agents**, **Claude**, **My defaults**, **Storage** and **About** (↑ and ↓
+  **Market data**, **Calculations**, **Backtests**, **Agents**, **Claude**, **Indicators & drawings**, **My defaults**,
+  **Storage** and **About** (↑ and ↓
   move between them). The header's `?` opens the section of this chapter that is shown.
 - **Reset section** (General, Appearance, Chart, Numbers, Dates & time, Currency, Day trading, Market data,
-  Calculations, Backtests, Agents, Claude and Storage): that section's settings back to the app's defaults. **Undo** in the
-  message puts them back.
+  Calculations, Backtests, Agents, Claude, Indicators & drawings and Storage): that section's settings back to the
+  app's defaults. **Undo** in the message puts them back. Indicators & drawings keeps its favourites, the recently
+  added indicators and my defaults.
 - **Reset all:** every setting back to the app's defaults, with **Undo**. My defaults are kept: each has its own
   **Delete**.
 - **Export…:** saves `chartlab-settings.json`, the settings and my defaults (not your layouts, drawings or
@@ -506,6 +508,27 @@ in `.env` and never leaves the backend; this section only says whether one is se
   makes the sum "at least". The month is the calendar month of [Dates & time](#dates-time)'s zone (UTC when it is
   the exchange's).
 
+## Indicators & drawings
+
+![Settings › Indicators & drawings](img/settings-tools.png)
+
+- **Drawing tools:** **Magnet** (Off, **Weak** near a bar's price, **Strong** always a bar's price) and **Stay in
+  drawing mode**, the same switches as the [drawing toolbar](learn:guide-chart#the-drawing-toolbar). They, the
+  last tool of each toolbar group and the Icon tool's icon are kept in `app.db`.
+- **Favourite indicators:** the ones starred in the [indicators dialog](learn:guide-indicators-and-analysis#the-indicators-dialog),
+  also kept in `app.db` with the recently added ones.
+- **My indicators:** an indicator's **Save as my default** (its
+  [settings panel](learn:guide-indicators-and-analysis#indicator-settings)) keeps its inputs and its lines' style
+  (colour, width, line style, shown or hidden); only what differs from the indicator's own defaults is kept and
+  listed. A new one of that indicator, from Indicators, the command palette or the chart menu, opens with them;
+  one already on a chart, in a saved layout or in the default chart keeps its own values. Each entry's inputs and
+  lines can be changed here, within the indicator's limits, or **Delete**d (with **Undo**).
+- **My drawing tools:** a drawing's **Save as my default** keeps its colour, line width and line style, a
+  rectangle's fill and a text's size; the next drawing of that tool starts with them, and the drawings already
+  made keep theirs. Each entry can be changed here or **Delete**d (with **Undo**).
+
+With nothing saved, each list says where to start. A value out of an indicator's limits is not saved.
+
 ## My defaults
 
 A form's **Save as my default** keeps its current values as the ones it opens with; **Reset to app default**
@@ -523,7 +546,7 @@ them, checked against the same limits. This section lists what you saved, to rea
 
 The Strategy tab's costs are saved in [Backtests](#backtests).
 
-Later rounds add the other forms, the indicators and the drawing tools.
+The indicators' and the drawing tools' my defaults are in [Indicators & drawings](#indicators-drawings).
 
 ## Storage
 

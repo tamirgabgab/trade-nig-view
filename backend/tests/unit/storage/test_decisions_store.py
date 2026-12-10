@@ -33,7 +33,7 @@ def test_rows_are_never_updated_or_deleted(tmp_path: Path) -> None:
 
 
 def test_a_replace_cannot_rewrite_a_row(tmp_path: Path) -> None:
-    """DT16's review (ADR 0139): INSERT OR REPLACE deletes the row it collides with, and SQLite
+    """DT16's review (ADR 0140): INSERT OR REPLACE deletes the row it collides with, and SQLite
     fires no delete trigger for that, so a decision's frozen row could be rewritten."""
     path = tmp_path / "app.db"
     store = Decisions(path)

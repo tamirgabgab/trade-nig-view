@@ -87,6 +87,11 @@ user's machine.
   Market plan adds the Equity sales, and the Worlds' concentration line, Real or Nominal first and the opening view.
 - **Save as my default** on a form (the Risk tab first) keeps its values as the ones it opens with; **Reset to app
   default** forgets them. Settings › My defaults lists, edits and deletes them. The app's own defaults never change.
+- **My indicators and drawing tools** (ADR 0139): Save as my default on an indicator's settings (its inputs, and each
+  line's colour, width, line style and visibility) and on a drawing's (colour, width, line style, fill, text size);
+  a new one opens with them while what is on a chart, in a layout or the default chart keeps its own. **Settings ›
+  Indicators & drawings** lists, edits and deletes them, with the magnet, Stay in drawing mode and the favourite
+  indicators, all in `app.db`.
 
 **Your data, backed up**
 - The backend backs up `app.db` (strategies, layouts, agents, accounts and their journals) once a day and `bars.db`
@@ -190,7 +195,7 @@ user's machine.
   and print them as the screen writes them, computing none. A skill that writes (an alert, a journal entry) shows
   the request and sends it only after a yes. They send the saved Settings as the screen does, so a skill and its
   tab answer the same question. `scripts/install-skills` copies them to `~/.claude/skills`.
-- **Day trading, reviewed** (ADR 0139): the Phase DT review register (`docs/DT_REVIEW.md`), a learn index page
+- **Day trading, reviewed** (ADR 0140): the Phase DT review register (`docs/DT_REVIEW.md`), a learn index page
   ("Day trading: the path, page by page") and the guide's "Day trading: where to start".
 - VaR and ES by four methods with their backtests (Kupiec, Christoffersen, Acerbi-Szekely); market-regime tests
   (variance ratio, Hurst by DFA, multifractal spectrum).

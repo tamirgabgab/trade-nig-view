@@ -15,6 +15,8 @@ import { oneOf } from '../components/formatNumber.ts';
 import { sanitizePersisted as sanitizeChart, type ChartSettings } from './chartStore.ts';
 import {
   sanitizePersisted as sanitizeIndicators,
+  stylesDoc,
+  stylesOf,
   uidSeq,
   type IndicatorInstance,
 } from './indicatorStore.ts';
@@ -156,12 +158,7 @@ export function chartDefaultsDoc(c: ChartDefaults): Omit<ChartDoc, keyof LookDoc
               uid: i.uid,
               id: i.id,
               params: i.params,
-              styles: Object.fromEntries(
-                Object.entries(i.styles).map(([name, s]) => [
-                  name,
-                  { color: s.color, line_width: s.lineWidth },
-                ]),
-              ),
+              styles: stylesDoc(i.styles),
               visible: i.visible,
             })),
           },
@@ -198,12 +195,7 @@ export function chartDefaultsOf(doc: ChartDoc): ChartDefaults {
             scaleMode: dc.scale_mode,
             indicators: (dc.indicators ?? []).map((i) => ({
               ...i,
-              styles: Object.fromEntries(
-                Object.entries(i.styles ?? {}).map(([name, s]) => [
-                  name,
-                  { color: s.color, lineWidth: s.line_width },
-                ]),
-              ),
+              styles: stylesOf(i.styles),
             })),
           },
   });
@@ -220,7 +212,8 @@ export function defaultChartOf(chart: ChartSettings, instances: IndicatorInstanc
   };
 }
 
-function validParam(spec: ParamInfo, value: ParamValue): boolean {
+/** A value the param takes: its type, within its limits, one of its options. */
+export function validParam(spec: ParamInfo, value: ParamValue): boolean {
   if (typeof value !== typeof spec.default) return false;
   if (typeof value === 'number') {
     if (spec.type === 'int' && !Number.isInteger(value)) return false;

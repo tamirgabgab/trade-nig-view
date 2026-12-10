@@ -180,7 +180,7 @@ def test_the_session_clock_input() -> None:
 
 
 def test_thin_isotonic_end_blocks_pool_with_their_neighbours() -> None:
-    """DT16's review (DT-D3, ADR 0139): three top scores that all hit made p = 1.0; an end block
+    """DT16's review (DT-D3, ADR 0140): three top scores that all hit made p = 1.0; an end block
     pools inward until it holds ``min_end`` points."""
     s = np.linspace(0.1, 0.95, 12)
     y = np.array([0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1], dtype=np.float64)

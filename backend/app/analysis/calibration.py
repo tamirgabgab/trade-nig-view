@@ -105,7 +105,7 @@ def isotonic_fit(s: FloatArray, y: FloatArray) -> Isotonic:
 
 def pool_ends(m: Isotonic, s: FloatArray, min_end: int) -> Isotonic:
     r"""The fit with each end block pooled inward until it holds ``min_end`` of the points ``s``
-    (DT16, ADR 0139): the weighted mean of the two outermost blocks replaces both, which keeps the
+    (DT16, ADR 0140): the weighted mean of the two outermost blocks replaces both, which keeps the
     fit non-decreasing and its weighted mean. A thin end block of all hits (or misses) maps to
     exactly 1 (or 0); pooled, it reads the rate of the points around it."""
     if min_end <= 0 or len(m.y) == 0:

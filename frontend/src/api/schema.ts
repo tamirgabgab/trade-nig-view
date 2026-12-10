@@ -3380,7 +3380,8 @@ export interface paths {
         /**
          * Put Settings
          * @description Save the whole document on top of ``revision`` (0 the first time); a stale one is a 409, a
-         *     second backup folder that cannot take the backups a 422.
+         *     second backup folder that cannot take the backups or an indicator's my default out of its
+         *     limits a 422.
          */
         put: operations["put_settings_api_settings_put"];
         post?: never;
@@ -4138,6 +4139,7 @@ export interface components {
             claude?: components["schemas"]["Claude"];
             planner?: components["schemas"]["Planner"];
             equity?: components["schemas"]["Equity"];
+            tools?: components["schemas"]["Tools"];
             my_defaults?: components["schemas"]["MyDefaults"];
         };
         /**
@@ -6673,6 +6675,39 @@ export interface components {
              * @default
              */
             updated_at: string;
+        };
+        /**
+         * DrawingDefaults
+         * @description A drawing tool's my default (DEF10): its colour, width and line style, the rectangle's fill
+         *     and the text's size; copied into a drawing when it is drawn.
+         */
+        DrawingDefaults: {
+            /**
+             * Line Color
+             * @default #2962FF
+             */
+            line_color: string;
+            /**
+             * Line Width
+             * @default 2
+             */
+            line_width: number;
+            /**
+             * Line Style
+             * @default solid
+             * @enum {string}
+             */
+            line_style: "solid" | "dashed" | "dotted";
+            /**
+             * Fill
+             * @description Rectangle: shade the inside
+             */
+            fill?: boolean | null;
+            /**
+             * Font Size
+             * @description Text: its size (px)
+             */
+            font_size?: number | null;
         };
         /** DrawingPoint */
         DrawingPoint: {
@@ -9906,6 +9941,23 @@ export interface components {
             /** @description The ETF that tracks it (priced live) */
             proxy: components["schemas"]["MarketQuote"] | null;
         };
+        /**
+         * IndicatorDefaults
+         * @description An indicator's my default (DEF10, ADR 0139): the params and the outputs' styles that differ
+         *     from the registry's, copied into an indicator when it is added (never read when drawing, so a
+         *     saved layout never moves). ``PUT`` checks an entry it changes against ``IndicatorSpec``; one the
+         *     registry no longer takes is dropped quietly where it is used.
+         */
+        IndicatorDefaults: {
+            /** Params */
+            params?: {
+                [key: string]: boolean | number | string;
+            };
+            /** Styles */
+            styles?: {
+                [key: string]: components["schemas"]["LayoutStyle"];
+            };
+        };
         /** IndicatorInfo */
         IndicatorInfo: {
             /**
@@ -10597,12 +10649,26 @@ export interface components {
              */
             layouts: components["schemas"]["LayoutSummary"][];
         };
-        /** LayoutStyle */
+        /**
+         * LayoutStyle
+         * @description One output's look on the chart; ``line_style`` and ``visible`` came with DEF10, so a style
+         *     saved before reads as the registry's dash, shown.
+         */
         LayoutStyle: {
             /** Color */
             color: string;
             /** Line Width */
             line_width: number;
+            /**
+             * Line Style
+             * @description A line output's dash; None = the registry's
+             */
+            line_style?: ("solid" | "dashed" | "dotted") | null;
+            /**
+             * Visible
+             * @default true
+             */
+            visible: boolean;
         };
         /** LayoutSummary */
         LayoutSummary: {
@@ -11921,6 +11987,14 @@ export interface components {
             trade_plan?: components["schemas"]["TradePlanDefaults"] | null;
             setup_history?: components["schemas"]["SetupHistoryDefaults"] | null;
             exits?: components["schemas"]["ExitDefaults"] | null;
+            /** Indicators */
+            indicators?: {
+                [key: string]: components["schemas"]["IndicatorDefaults"];
+            };
+            /** Drawings */
+            drawings?: {
+                [key: string]: components["schemas"]["DrawingDefaults"];
+            };
         };
         /** Named */
         Named: {
@@ -19481,6 +19555,38 @@ export interface components {
              * @default false
              */
             before_close: boolean;
+        };
+        /**
+         * Tools
+         * @description Settings > Indicators & drawings (DEF10, ADR 0139): the indicators dialog's favourites and
+         *     recently added, and the drawing tools' options, moved in from the browser.
+         */
+        Tools: {
+            /** Favourites */
+            favourites?: string[];
+            /** Recent */
+            recent?: string[];
+            /**
+             * Magnet
+             * @default off
+             * @enum {string}
+             */
+            magnet: "off" | "weak" | "strong";
+            /**
+             * Stay In Drawing
+             * @default false
+             */
+            stay_in_drawing: boolean;
+            /** Last Tool */
+            last_tool?: {
+                [key: string]: "trend_line" | "ray" | "extended_line" | "horizontal_line" | "horizontal_ray" | "vertical_line" | "rectangle" | "text" | "fib_retracement" | "fib_extension" | "parallel_channel" | "price_range" | "date_range" | "date_price_range" | "return_range" | "stats_range" | "trade_plan" | "icon" | "xabcd" | "abcd" | "head_shoulders";
+            };
+            /**
+             * Icon
+             * @default arrow-up
+             * @enum {string}
+             */
+            icon: "arrow-up" | "arrow-down" | "arrow-left" | "arrow-right" | "trending-up" | "trending-down" | "circle-check" | "circle-x" | "alert" | "info" | "flag" | "star" | "bell" | "zap";
         };
         /** TrackIn */
         TrackIn: {
@@ -27652,7 +27758,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The second backup folder cannot be used */
+            /** @description The second backup folder cannot be used, or an indicator's my default is not one the registry takes */
             422: {
                 headers: {
                     [name: string]: unknown;

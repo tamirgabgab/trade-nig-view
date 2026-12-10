@@ -86,7 +86,7 @@ $$
 A hedge (a negative $s\,s_j\,\rho_j$) adds nothing; it never loosens a limit. The day's limit is the plain sum of the
 losses at the stops.
 
-Two cases are set apart (DT16, ADR 0139). A correlation from fewer than 20 common daily returns is **not measured**
+Two cases are set apart (DT16, ADR 0140). A correlation from fewer than 20 common daily returns is **not measured**
 (two returns always give $\pm 1$): it counts as $\rho^+_j = 1$, the whole loss, the cautious side, and the check's line
 says "not measured: counted whole". A trade a paper account **closed today** is no longer a position: its realised
 loss counts in the day's risk and trades, never in the correlated bet.

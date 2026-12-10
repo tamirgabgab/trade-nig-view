@@ -290,7 +290,7 @@ def test_an_exit_is_shown_first() -> None:
 
 
 def test_a_zero_size_on_an_exit_is_a_warning_as_the_check_says() -> None:
-    """DT16's review (ADR 0139): on an exit every reason only warns, but the card's size rule said
+    """DT16's review (ADR 0140): on an exit every reason only warns, but the card's size rule said
     "block" for a size of 0, so the card disagreed with the check."""
     ticket = pt.Ticket("AAPL", 1, 100.0, 98.0, 104.0, 0.0, 30.0)
     warned = pt.Reason("max_loss", False, "Over the max loss", "Smaller")
@@ -300,7 +300,7 @@ def test_a_zero_size_on_an_exit_is_a_warning_as_the_check_says() -> None:
 
 
 def test_a_stop_flip_past_the_reward_risk_stop_is_none() -> None:
-    """DT16's review (DT-D5, ADR 0139): past the stop where reward:risk refuses the size is 0, so
+    """DT16's review (DT-D5, ADR 0140): past the stop where reward:risk refuses the size is 0, so
     a flip there names a stop that sizes nothing."""
     sized = ps.Size(100.0, 2.0, 10, "max_loss",
                     (ps.Row("max_loss", 100.0, 10), ps.Row("cash", 2_000.0, 20)), None,

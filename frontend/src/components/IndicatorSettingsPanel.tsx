@@ -10,15 +10,30 @@ import {
   type ParamInfo,
   type Params,
 } from '../api/indicators.ts';
-import { LINE_WIDTHS, useIndicatorStore } from '../store/indicatorStore.ts';
+import {
+  LINE_WIDTHS,
+  OUTPUT_LINE_STYLES,
+  useIndicatorStore,
+  type OutputStyle,
+} from '../store/indicatorStore.ts';
+import { useMyDefaults } from '../store/myDefaultsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { GuideButton } from './GuideButton.tsx';
 import styles from './IndicatorSettingsPanel.module.css';
 import { parseParamInput } from './paramInput.ts';
 import { restoreFocus, usePresence, type OverlayAttrs } from './usePresence.ts';
-import { valueOutputs, type IndicatorView } from './useChartIndicators.ts';
+import { valueOutputs, type IndicatorView, type OutputView } from './useChartIndicators.ts';
+import { DASH_LABELS, differences, isSet, mineFor, registryDash } from './myIndicatorDefaults.ts';
 import { NumberInput } from './NumberInput.tsx';
 import { Button } from './Button.tsx';
+
+/** The style an output shows now, as the store keeps it. */
+const styleOf = (output: OutputView): OutputStyle => ({
+  color: output.color,
+  lineWidth: output.lineWidth,
+  ...(output.lineStyle === undefined ? {} : { lineStyle: output.lineStyle }),
+  ...(output.shown ? {} : { visible: false }),
+});
 
 /** Changes to number fields reach the chart this long after the last keystroke. */
 const APPLY_DELAY_MS = 250;
@@ -116,14 +131,52 @@ function SettingsForm({
     timer.current = window.setTimeout(flush, APPLY_DELAY_MS);
   };
 
-  const reset = () => {
+  /** Put the indicator on these params and styles (the fields follow). */
+  const putOn = (params: Params, styles: Record<string, OutputStyle>) => {
     window.clearTimeout(timer.current);
     pending.current = {};
-    const defaults = defaultParams(spec);
-    setParams(uid, defaults);
-    resetStyles(uid);
-    setDraft(draftOf(spec, defaults));
+    setParams(uid, params);
+    resetStyles(uid, styles);
+    setDraft(draftOf(spec, params));
     setTouched(new Set());
+  };
+
+  // Reset to defaults: my default when there is one (what a new one opens with), else the app's.
+  const reset = () => {
+    const mine = mineFor(spec);
+    putOn({ ...defaultParams(spec), ...mine.params }, mine.styles);
+  };
+
+  const showToast = useUiStore((s) => s.showToast);
+  const saveIndicator = useMyDefaults((s) => s.saveIndicator);
+  const saved = useMyDefaults((s) => s.indicators[spec.id]);
+  // A number field that does not parse holds the save (it would not be the value shown).
+  const invalid = spec.params
+    .filter(isNumeric)
+    .some((p) => !parseParamInput(p, draft[p.name] ?? '').ok);
+
+  const saveMine = () => {
+    flush();
+    const current = useIndicatorStore.getState().instances.find((i) => i.uid === uid);
+    if (current === undefined) return;
+    const mine = differences(spec, effectiveParams(spec, current.params), current.styles);
+    saveIndicator(spec.id, isSet(mine) ? mine : null);
+    showToast(
+      isSet(mine)
+        ? `Saved as my default: a new ${spec.shortName} opens this way; also in Settings › Indicators & drawings.`
+        : `${spec.shortName} is as the app’s: nothing to save.`,
+    );
+  };
+
+  const forgetMine = () => {
+    if (saved === undefined) return;
+    const current = useIndicatorStore.getState().instances.find((i) => i.uid === uid);
+    saveIndicator(spec.id, null);
+    putOn(defaultParams(spec), {});
+    showToast(`Back to the app’s default for ${spec.shortName}.`, () => {
+      saveIndicator(spec.id, saved);
+      if (current !== undefined) putOn(current.params, current.styles); // the fields follow
+    });
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -253,40 +306,87 @@ function SettingsForm({
           <h3 id={`${titleId}-style`} className={styles.section}>
             Style
           </h3>
-          {valueOutputs(view).map((output) => (
-            <div key={output.name} className={styles.styleRow}>
-              <span className={styles.label}>{output.label}</span>
-              <input
-                type="color"
-                className={styles.color}
-                aria-label={`${output.label} colour`}
-                value={output.color}
-                onChange={(event) => {
-                  setStyle(uid, output.name, {
-                    color: event.target.value,
-                    lineWidth: output.lineWidth,
-                  });
-                }}
-              />
-              <select
-                className={styles.control}
-                aria-label={`${output.label} line width`}
-                value={output.lineWidth}
-                onChange={(event) => {
-                  setStyle(uid, output.name, {
-                    color: output.color,
-                    lineWidth: Number(event.target.value),
-                  });
-                }}
-              >
-                {LINE_WIDTHS.map((width) => (
-                  <option key={width} value={width}>
-                    {width}px
-                  </option>
-                ))}
-              </select>
-            </div>
-          ))}
+          {valueOutputs(view).map((output) => {
+            const change = (patch: Partial<OutputStyle>) => {
+              const next: OutputStyle = { ...styleOf(output), ...patch };
+              if (next.visible !== false) delete next.visible;
+              setStyle(uid, output.name, next);
+            };
+            const info = spec.outputs.find((o) => o.name === output.name);
+            return (
+              <div key={output.name} className={styles.styleRow}>
+                <label className={styles.outputName}>
+                  <input
+                    type="checkbox"
+                    aria-label={`${output.label} visible`}
+                    checked={output.shown}
+                    onChange={(event) => {
+                      change({ visible: event.target.checked });
+                    }}
+                  />
+                  <span className={styles.label}>{output.label}</span>
+                </label>
+                <input
+                  type="color"
+                  className={styles.color}
+                  aria-label={`${output.label} colour`}
+                  value={output.color}
+                  onChange={(event) => {
+                    change({ color: event.target.value });
+                  }}
+                />
+                <select
+                  className={styles.control}
+                  aria-label={`${output.label} line width`}
+                  value={output.lineWidth}
+                  onChange={(event) => {
+                    change({ lineWidth: Number(event.target.value) });
+                  }}
+                >
+                  {LINE_WIDTHS.map((width) => (
+                    <option key={width} value={width}>
+                      {width}px
+                    </option>
+                  ))}
+                </select>
+                {output.plot === 'line' && info !== undefined && (
+                  <select
+                    className={`${styles.control} ${styles.dash}`}
+                    aria-label={`${output.label} line style`}
+                    value={output.lineStyle ?? registryDash(info)}
+                    onChange={(event) => {
+                      const lineStyle = OUTPUT_LINE_STYLES.find((l) => l === event.target.value);
+                      if (lineStyle !== undefined) change({ lineStyle });
+                    }}
+                  >
+                    {OUTPUT_LINE_STYLES.map((dash) => (
+                      <option key={dash} value={dash}>
+                        {DASH_LABELS[dash]}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            );
+          })}
+        </section>
+        <section aria-labelledby={`${titleId}-mine`}>
+          <h3 id={`${titleId}-mine`} className={styles.section}>
+            My default
+          </h3>
+          <p className={styles.hint}>
+            {saved === undefined
+              ? `A new ${spec.shortName} opens with the app’s inputs and style.`
+              : `A new ${spec.shortName} opens with yours (Settings › Indicators & drawings).`}
+          </p>
+          <div className={styles.mine}>
+            <Button size="sm" disabled={invalid} onClick={saveMine}>
+              Save as my default
+            </Button>
+            <Button size="sm" disabled={saved === undefined} onClick={forgetMine}>
+              Reset to app default
+            </Button>
+          </div>
         </section>
       </div>
       <div className={styles.footer}>

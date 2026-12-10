@@ -4,7 +4,7 @@ Each ``fixtures/def6_<run>_before.json`` is a response as the code before DEF6 (
 ``eea167b3``) gave it, recorded where today's matched it to the last bit (SHA-256). A request
 without the new fields must read as it did, its floats within the golden tolerance: numpy's SIMD
 ``exp`` and ``log`` differ in the last bits between CPUs, so a digest held on one machine only.
-The risk card's was re-recorded by DT16 (ADR 0139): the volatility's month window became each
+The risk card's was re-recorded by DT16 (ADR 0140): the volatility's month window became each
 bar's own (DT-D13), which moved its estimates by up to 1.3e-4 relative.
 """
 

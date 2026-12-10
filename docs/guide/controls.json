@@ -1402,7 +1402,11 @@
     "Planner › Withdraw › The withdrawals › Save as my default": "guide-planner#withdraw",
     "Planner › Withdraw › The withdrawals › Reset to app default": "guide-planner#withdraw",
     "Planner › Withdraw › The account › Save as my default": "guide-planner#withdraw",
-    "Planner › Withdraw › The account › Reset to app default": "guide-planner#withdraw"
+    "Planner › Withdraw › The account › Reset to app default": "guide-planner#withdraw",
+    "Settings › Settings sections › Indicators & drawings": "guide-settings#search-reset-export-and-import",
+    "Settings › Indicators & drawings › Drawing tools › Magnet": "guide-settings#indicators-drawings",
+    "Settings › Indicators & drawings › Drawing tools › Stay in drawing mode": "guide-settings#indicators-drawings",
+    "Settings › Indicators & drawings › Reset section": "guide-settings#search-reset-export-and-import"
   },
   "manual": {
     "Planner › Compare › Cancel (while Simulate runs)": "guide-planner#compare",
@@ -1571,6 +1575,11 @@
     "Watchlist and details › News › Earnings date › Next earnings › Clear date (a date saved)": "guide-indicators-and-analysis#news",
     "Watchlist and details › News › Mark all seen (N new) (headlines new since the last look)": "guide-indicators-and-analysis#news",
     "Settings › My defaults › Trade plan › (Account, Risk %, Delete my default: Trade plan)": "guide-settings#my-defaults",
+    "Settings › Indicators & drawings › (an indicator saved) › (its inputs, each output's colour and width, Delete my default)": "guide-settings#indicators-drawings",
+    "Settings › Indicators & drawings › (a drawing tool saved) › (Color, line width, line style, Fill the inside, Font size, Delete my default)": "guide-settings#indicators-drawings",
+    "Indicator settings › My default › (Save as my default, Reset to app default)": "guide-indicators-and-analysis#indicator-settings",
+    "Indicator settings › Style › (each output's Visible, Line style)": "guide-indicators-and-analysis#indicator-settings",
+    "Drawing settings › Style › (Save as my default, Reset to app default)": "guide-chart#the-drawing-toolbar",
     "Settings › Agents › A new account › Limits › Daily loss % (with Daily loss limit on)": "guide-settings#agents",
     "Settings › Claude › Monthly budget › Budget a month (with the budget on)": "guide-settings#claude",
     "Agents › Accounts › Start an account › Save as my default / Reset to app default": "guide-agents#starting-an-account",

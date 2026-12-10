@@ -2,11 +2,12 @@ import { Trash2, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { DEFAULT_FIB_LEVELS } from '../drawings/fib.ts';
-import { TOOL_LABELS } from '../drawings/manager.ts';
+import { appDrawingDefault, lookOf, TOOL_LABELS, withLook } from '../drawings/manager.ts';
 import { RETURN_UNITS } from '../drawings/measure.ts';
 import { ICON_NAMES } from '../drawings/iconPaths.ts';
 import type { Drawing, LineStyle, ReturnUnit } from '../drawings/types.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
+import { useMyDefaults } from '../store/myDefaultsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { askFirst, removeAsk } from './askFirst.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
@@ -69,6 +70,24 @@ export function DrawingSettingsPanel() {
     update(shown.id, patch);
   };
   const label = TOOL_LABELS[shown.type];
+  const saveDrawing = useMyDefaults.getState().saveDrawing;
+  // DEF10: this drawing's look becomes the tool's my default; Reset forgets it (with Undo).
+  const saveMine = () => {
+    const look = lookOf(shown);
+    const same = JSON.stringify(look) === JSON.stringify(appDrawingDefault(shown.type));
+    saveDrawing(shown.type, same ? null : look);
+    showToast(`Saved as my default for ${label}`);
+  };
+  const forgetMine = () => {
+    const before = useMyDefaults.getState().drawings[shown.type] ?? null;
+    const was = shown;
+    saveDrawing(shown.type, null);
+    change((d) => withLook(d, appDrawingDefault(d.type)));
+    showToast(`${label} is back on the app default`, () => {
+      saveDrawing(was.type, before);
+      update(was.id, (d) => withLook(d, lookOf(was)));
+    });
+  };
 
   return (
     <aside
@@ -211,6 +230,14 @@ export function DrawingSettingsPanel() {
               Fill the inside
             </label>
           )}
+          <p className={styles.hint}>
+            My default: new {label} drawings start with this look. Drawings already on a chart keep
+            theirs.
+          </p>
+          <div className={styles.mine}>
+            <Button onClick={saveMine}>Save as my default</Button>
+            <Button onClick={forgetMine}>Reset to app default</Button>
+          </div>
         </section>
         {shown.type === 'icon' && (
           <section aria-label="Icon">

@@ -26,6 +26,7 @@ import { GeneralSettings } from './GeneralSettings.tsx';
 import panel from './IndicatorSettingsPanel.module.css';
 import { ModalShell } from './ModalShell.tsx';
 import { MyDefaultsSettings } from './MyDefaultsSettings.tsx';
+import { IndicatorsDrawingsSettings } from './IndicatorsDrawingsSettings.tsx';
 import { MarketDataSettings } from './MarketDataSettings.tsx';
 import { NumbersSettings } from './NumbersSettings.tsx';
 import { PlannerSettings } from './PlannerSettings.tsx';
@@ -51,11 +52,18 @@ const SECTIONS = [
   ['equity', 'Equity'],
   ['agents', 'Agents'],
   ['claude', 'Claude'],
+  ['tools', 'Indicators & drawings'],
   ['my-defaults', 'My defaults'],
   ['storage', 'Storage'],
   ['about', 'About'],
 ] as const;
 type Section = (typeof SECTIONS)[number][0];
+
+/** The guide's heading anchor where it differs from the section id. */
+const GUIDE_ANCHORS: Partial<Record<Section, string>> = {
+  dates: 'dates-time',
+  tools: 'indicators-drawings',
+};
 
 /** What Search finds: each setting's name and its section (its id is the guide's anchor) (shortcut: a fixed list, kept by hand
  *  with the sections; a later round may build it from the controls). */
@@ -155,6 +163,11 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Tags shown', 'day-trading'],
   ['Require a History Run before a decision', 'day-trading'],
   ['Desk steps shown', 'day-trading'],
+  ['Magnet', 'tools'],
+  ['Stay in drawing mode', 'tools'],
+  ['Favourite indicators', 'tools'],
+  ['My indicators', 'tools'],
+  ['My drawing tools', 'tools'],
   ['Risk tab defaults', 'my-defaults'],
   ['Setup history defaults', 'my-defaults'],
   ['Trade plan defaults', 'my-defaults'],
@@ -283,7 +296,8 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Chart library attribution', 'about'],
 ];
 
-/** The sections Reset section and Reset all put back (my defaults keep their own Delete). */
+/** The sections Reset section and Reset all put back (my defaults keep their own Delete; the
+ *  tools keep their favourites and recent indicators, DEF10). */
 const RESETTABLE = [
   'general',
   'appearance',
@@ -300,6 +314,7 @@ const RESETTABLE = [
   'equity',
   'agents',
   'claude',
+  'tools',
 ] as const;
 
 function download(settings: AppSettings) {
@@ -339,6 +354,11 @@ export function SettingsDialog() {
         const defaults = appDefaults();
         const next = { ...before };
         for (const part of parts) Object.assign(next, { [part]: defaults[part] });
+        next.tools = {
+          ...next.tools,
+          favourites: before.tools.favourites ?? [],
+          recent: before.tools.recent ?? [],
+        };
         setDocument(next);
         showToast(message, () => {
           setDocument(before);
@@ -352,7 +372,7 @@ export function SettingsDialog() {
       key={key}
       title="Settings"
       attrs={attrs}
-      guide={`guide-settings#${section === 'dates' ? 'dates-time' : section}`}
+      guide={`guide-settings#${GUIDE_ANCHORS[section] ?? section}`}
       className={styles.dialog}
       onClose={() => {
         closeModal('settings');
@@ -420,6 +440,8 @@ export function SettingsDialog() {
             <CurrencySettings />
           ) : section === 'day-trading' ? (
             <DayTradingSettings />
+          ) : section === 'tools' ? (
+            <IndicatorsDrawingsSettings />
           ) : section === 'my-defaults' ? (
             <MyDefaultsSettings />
           ) : section === 'market-data' ? (

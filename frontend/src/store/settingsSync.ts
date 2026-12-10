@@ -14,6 +14,15 @@ import { sanitizeEquity } from './equitySettings.ts';
 import { sanitizeBacktests, sanitizeCalculations } from './calcSettings.ts';
 import { sanitizeMarketData, sanitizeStorage } from './dataSettings.ts';
 import { sanitizeMyDefaults, useMyDefaults, type MyDefaults } from './myDefaultsStore.ts';
+import { stylesDoc } from './indicatorStore.ts';
+import {
+  appTools,
+  moveOldTools,
+  setTools,
+  subscribeTools,
+  toolsNow,
+  type ToolsDoc,
+} from './toolsSettings.ts';
 import { takeOldMarks } from './newsStore.ts';
 import { sanitizePersisted, useSettingsStore, type SettingsState } from './settingsStore.ts';
 import { sanitizePersisted as sanitizeTheme, useThemeStore, type Theme } from './themeStore.ts';
@@ -37,7 +46,12 @@ const OLD_KEYS = ['chartlab.settings', 'chartlab.theme', 'chartlab.myDefaults'];
 type Prefs = Omit<SettingsState, 'set'>;
 
 /** The document of these values (the stores' fields in the API's names). */
-export function documentOf(s: Prefs, theme: Theme, mine: MyDefaults): AppSettings {
+export function documentOf(
+  s: Prefs,
+  theme: Theme,
+  mine: MyDefaults,
+  tools: ToolsDoc = appTools(),
+): AppSettings {
   const { priceDigits, colorGains, ...numbers } = s.numbers;
   const g = s.general;
   return {
@@ -113,11 +127,31 @@ export function documentOf(s: Prefs, theme: Theme, mine: MyDefaults): AppSetting
     claude: s.claude,
     planner: s.planner,
     equity: s.equity,
+    tools,
     my_defaults: {
       risk: mine.risk,
       setup_history: mine.setup_history,
       exits: mine.exits,
       trade_plan: mine.trade_plan,
+      indicators: Object.fromEntries(
+        Object.entries(mine.indicators).map(([id, d]) => [
+          id,
+          { params: d.params, styles: stylesDoc(d.styles) },
+        ]),
+      ),
+      // As the server returns them (null where unset): an unchanged entry is not a change.
+      drawings: Object.fromEntries(
+        Object.entries(mine.drawings).map(([tool, d]) => [
+          tool,
+          {
+            line_color: d.line_color,
+            line_width: d.line_width,
+            line_style: d.line_style,
+            fill: d.fill ?? null,
+            font_size: d.font_size ?? null,
+          },
+        ]),
+      ),
     },
   };
 }
@@ -128,7 +162,12 @@ export const appDefaults = (): AppSettings =>
 
 /** The document the stores hold now. */
 export const currentDocument = (): AppSettings =>
-  documentOf(useSettingsStore.getState(), useThemeStore.getState().theme, useMyDefaults.getState());
+  documentOf(
+    useSettingsStore.getState(),
+    useThemeStore.getState().theme,
+    useMyDefaults.getState(),
+    toolsNow(),
+  );
 
 /** Put `doc` in the stores, each value checked by its store's sanitizer. */
 export function setDocument(doc: AppSettings): void {
@@ -205,6 +244,7 @@ export function setDocument(doc: AppSettings): void {
   );
   useThemeStore.setState(sanitizeTheme({ theme: a.theme }));
   useMyDefaults.setState(sanitizeMyDefaults(doc.my_defaults));
+  setTools(doc.tools);
 }
 
 type Flat = Map<string, string>;
@@ -276,6 +316,9 @@ function fromServer(doc: AppSettings): void {
   }
 }
 
+/** What a 422 may refuse besides the backup folder: put back to the saved values, not retried. */
+const REFUSABLE = ['my_defaults.indicators', 'my_defaults.drawings', 'tools.'];
+
 /** Save the fields changed since the last sync, merged on a conflict (three tries). */
 async function save(keepalive = false): Promise<void> {
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -293,11 +336,19 @@ async function save(keepalive = false): Promise<void> {
       if (
         error instanceof ApiError &&
         error.status === 422 &&
+        error.code === 'backup_folder' &&
         folder !== synced.storage.backup_dir
       ) {
         // A second backup folder the disk refuses (an Undo after it was unplugged): the saved one
         // stays, so it never holds up the other settings (DEF5).
         keepSavedFolder(synced.storage.backup_dir ?? null);
+        continue;
+      }
+      // An indicator's my default or a tool option the backend refuses (its registry or limits
+      // moved): the saved ones stay, so it never holds up the other settings (DEF10).
+      const refused = paths.filter((p) => REFUSABLE.some((r) => p.startsWith(r)));
+      if (error instanceof ApiError && error.status === 422 && refused.length > 0) {
+        fromServer(overlay(local, synced, refused));
         continue;
       }
       if (!(error instanceof ApiError && error.status === 409)) throw error;
@@ -344,6 +395,8 @@ async function load(started: AppSettings): Promise<void> {
     const { news, set } = useSettingsStore.getState();
     set({ news: { ...news, marks: true } });
   }
+  // So do the indicators dialog's picks and the drawing tools' options it kept before DEF10.
+  moveOldTools();
   if (
     changed.length > 0 ||
     (got.revision === 0 && OLD_KEYS.some((k) => localStorage.getItem(k) !== null))
@@ -375,6 +428,7 @@ export function startSettingsSync(retryMs = [2000, 5000, 10_000, 30_000]): () =>
     useSettingsStore.subscribe(schedule),
     useThemeStore.subscribe(schedule),
     useMyDefaults.subscribe(schedule),
+    subscribeTools(schedule),
   ];
   const flush = () => {
     if (timer === null) return;

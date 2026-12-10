@@ -48,7 +48,7 @@ for a gap, at its close for *neither*, and the larger of the two for an exit ins
 bar's own exit side taken at the exit price (a target exit's MFE is the target, a stop exit's MAE
 the stop or its gap), its other side whole (conservative). The MFE *held*, which the quantiles and
 "From history" read, stops a both bar's and a stop gap's at the target: the bar is the stop, so a
-high past the target was never held (DT16, ADR 0139).
+high past the target was never held (DT16, ADR 0140).
 
 **Overlaps.** A firing counts only once the previous counted one has exited (:math:`f \ge` its exit
 bar), so the counted trades never overlap and the hit rate's interval holds. The **random bar**

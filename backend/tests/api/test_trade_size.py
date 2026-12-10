@@ -191,7 +191,7 @@ def test_the_odds_under_break_even_warn_and_never_block(api: TestClient) -> None
 def test_a_trade_closed_today_is_not_in_the_correlated_bet(
     api: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """DT16's review (DT-D2, ADR 0139): a paper account's trade closed today counts in the day's
+    """DT16's review (DT-D2, ADR 0140): a paper account's trade closed today counts in the day's
     risk and trades (ADR 0126), not as an open position the new one is correlated with."""
     closed = BookClosed("AAPL", 1, 23.0, int(NOW.timestamp()) - 3600, 90.0)
     book = Book("paper", 10_000.0, 10_000.0, [], [closed])

@@ -174,7 +174,7 @@ def test_a_move_already_made_is_silent_today(store: DocumentStore) -> None:
 def test_a_move_armed_before_any_price_is_still_silent_if_already_made(
     store: DocumentStore,
 ) -> None:
-    """DT16's review (ADR 0139): with no price yet at its arming, the first price later counted
+    """DT16's review (ADR 0140): with no price yet at its arming, the first price later counted
     as a new move and rang for a move made before the alert existed."""
     data, clock = Bars(price=None, daily=bars(NOV, [90.0, 95.0, 98.0, 100.0])), Clock(ny(20, 10))
     alerts = service(store, data, clock)

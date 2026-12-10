@@ -9570,7 +9570,7 @@
           "settings"
         ],
         "summary": "Put Settings",
-        "description": "Save the whole document on top of ``revision`` (0 the first time); a stale one is a 409, a\nsecond backup folder that cannot take the backups a 422.",
+        "description": "Save the whole document on top of ``revision`` (0 the first time); a stale one is a 409, a\nsecond backup folder that cannot take the backups or an indicator's my default out of its\nlimits a 422.",
         "operationId": "put_settings_api_settings_put",
         "requestBody": {
           "required": true,
@@ -9597,7 +9597,7 @@
             "description": "Saved meanwhile in another window: read it again (problem+json)"
           },
           "422": {
-            "description": "The second backup folder cannot be used"
+            "description": "The second backup folder cannot be used, or an indicator's my default is not one the registry takes"
           }
         }
       },
@@ -11166,6 +11166,9 @@
           },
           "equity": {
             "$ref": "#/components/schemas/Equity"
+          },
+          "tools": {
+            "$ref": "#/components/schemas/Tools"
           },
           "my_defaults": {
             "$ref": "#/components/schemas/MyDefaults"
@@ -16786,6 +16789,63 @@
           "points"
         ],
         "title": "Drawing"
+      },
+      "DrawingDefaults": {
+        "properties": {
+          "line_color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "title": "Line Color",
+            "default": "#2962FF"
+          },
+          "line_width": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 1.0,
+            "title": "Line Width",
+            "default": 2
+          },
+          "line_style": {
+            "type": "string",
+            "enum": [
+              "solid",
+              "dashed",
+              "dotted"
+            ],
+            "title": "Line Style",
+            "default": "solid"
+          },
+          "fill": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill",
+            "description": "Rectangle: shade the inside"
+          },
+          "font_size": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 48.0,
+                "minimum": 8.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Font Size",
+            "description": "Text: its size (px)"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DrawingDefaults",
+        "description": "A drawing tool's my default (DEF10): its colour, width and line style, the rectangle's fill\nand the text's size; copied into a drawing when it is drawn."
       },
       "DrawingPoint": {
         "properties": {
@@ -23642,6 +23702,41 @@
         ],
         "title": "IndexTile"
       },
+      "IndicatorDefaults": {
+        "properties": {
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Params"
+          },
+          "styles": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LayoutStyle"
+            },
+            "type": "object",
+            "title": "Styles"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "IndicatorDefaults",
+        "description": "An indicator's my default (DEF10, ADR 0139): the params and the outputs' styles that differ\nfrom the registry's, copied into an indicator when it is added (never read when drawing, so a\nsaved layout never moves). ``PUT`` checks an entry it changes against ``IndicatorSpec``; one the\nregistry no longer takes is dropped quietly where it is used."
+      },
       "IndicatorInfo": {
         "properties": {
           "id": {
@@ -25390,6 +25485,28 @@
             "maximum": 4.0,
             "minimum": 1.0,
             "title": "Line Width"
+          },
+          "line_style": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "solid",
+                  "dashed",
+                  "dotted"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Style",
+            "description": "A line output's dash; None = the registry's"
+          },
+          "visible": {
+            "type": "boolean",
+            "title": "Visible",
+            "default": true
           }
         },
         "additionalProperties": false,
@@ -25398,7 +25515,8 @@
           "color",
           "line_width"
         ],
-        "title": "LayoutStyle"
+        "title": "LayoutStyle",
+        "description": "One output's look on the chart; ``line_style`` and ``visible`` came with DEF10, so a style\nsaved before reads as the registry's dash, shown."
       },
       "LayoutSummary": {
         "properties": {
@@ -28566,6 +28684,49 @@
                 "type": "null"
               }
             ]
+          },
+          "indicators": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/IndicatorDefaults"
+            },
+            "propertyNames": {
+              "maxLength": 40,
+              "minLength": 1
+            },
+            "type": "object",
+            "title": "Indicators"
+          },
+          "drawings": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/DrawingDefaults"
+            },
+            "propertyNames": {
+              "enum": [
+                "trend_line",
+                "ray",
+                "extended_line",
+                "horizontal_line",
+                "horizontal_ray",
+                "vertical_line",
+                "rectangle",
+                "text",
+                "fib_retracement",
+                "fib_extension",
+                "parallel_channel",
+                "price_range",
+                "date_range",
+                "date_price_range",
+                "return_range",
+                "stats_range",
+                "trade_plan",
+                "icon",
+                "xabcd",
+                "abcd",
+                "head_shoulders"
+              ]
+            },
+            "type": "object",
+            "title": "Drawings"
           }
         },
         "additionalProperties": false,
@@ -45600,6 +45761,103 @@
           "at"
         ],
         "title": "TimeRule"
+      },
+      "Tools": {
+        "properties": {
+          "favourites": {
+            "items": {
+              "type": "string",
+              "maxLength": 40,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Favourites"
+          },
+          "recent": {
+            "items": {
+              "type": "string",
+              "maxLength": 40,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Recent"
+          },
+          "magnet": {
+            "type": "string",
+            "enum": [
+              "off",
+              "weak",
+              "strong"
+            ],
+            "title": "Magnet",
+            "default": "off"
+          },
+          "stay_in_drawing": {
+            "type": "boolean",
+            "title": "Stay In Drawing",
+            "default": false
+          },
+          "last_tool": {
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "trend_line",
+                "ray",
+                "extended_line",
+                "horizontal_line",
+                "horizontal_ray",
+                "vertical_line",
+                "rectangle",
+                "text",
+                "fib_retracement",
+                "fib_extension",
+                "parallel_channel",
+                "price_range",
+                "date_range",
+                "date_price_range",
+                "return_range",
+                "stats_range",
+                "trade_plan",
+                "icon",
+                "xabcd",
+                "abcd",
+                "head_shoulders"
+              ]
+            },
+            "propertyNames": {
+              "maxLength": 40
+            },
+            "type": "object",
+            "title": "Last Tool"
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "arrow-up",
+              "arrow-down",
+              "arrow-left",
+              "arrow-right",
+              "trending-up",
+              "trending-down",
+              "circle-check",
+              "circle-x",
+              "alert",
+              "info",
+              "flag",
+              "star",
+              "bell",
+              "zap"
+            ],
+            "title": "Icon",
+            "default": "arrow-up"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Tools",
+        "description": "Settings > Indicators & drawings (DEF10, ADR 0139): the indicators dialog's favourites and\nrecently added, and the drawing tools' options, moved in from the browser."
       },
       "TrackIn": {
         "properties": {
