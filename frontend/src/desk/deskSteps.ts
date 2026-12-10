@@ -328,7 +328,8 @@ export function enteredBar(f: DeskFacts): string | undefined {
 
 function journal(f: DeskFacts): Verdict {
   if (!f.drawn) return NO_DRAWING;
-  if (f.recorded) return ['done', 'A decision on this drawing is in the journal today'];
+  if (f.recorded)
+    return ['done', 'A decision on this drawing is in the journal, since its entry bar'];
   const bar = recordBar(f);
   if (bar !== undefined) return ['blocked', bar];
   return [

@@ -253,7 +253,8 @@ export function useDeskFacts() {
     historyError: runError(historyState, plan),
     historyKept: keptHistory === 'fresh' || keptHistory === 'new_bar',
     odds: runFact(oddsState, plan, keptOdds),
-    oddsWhy: found.odds === null || found.odds.p !== null ? null : (found.odds.why ?? 'none yet'),
+    oddsWhy:
+      found.odds === null || found.odds.p !== null ? null : (found.odds.why ?? 'the Run gave none'),
     oddsError: runError(oddsState, plan),
     // The Why step's odds card is the newest Odds Run's, shown only when it is this drawing's.
     oddsCard: oddsState.variables?.id === drawn?.id && oddsState.data !== undefined,

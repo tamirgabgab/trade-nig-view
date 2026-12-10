@@ -21,7 +21,8 @@ export function EarningsWarning() {
       {found.status !== 'outside' && (
         <Badge tone="warning">{found.status === 'inside' ? 'Earnings' : 'Unknown'}</Badge>
       )}{' '}
-      {datesIn(found.text)} (<LearnLink target="news-before-the-trade">how it is checked</LearnLink>).
+      {datesIn(found.text)} (<LearnLink target="news-before-the-trade">how it is checked</LearnLink>
+      ).
     </p>
   );
 }

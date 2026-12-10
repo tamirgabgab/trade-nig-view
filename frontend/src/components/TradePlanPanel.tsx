@@ -162,8 +162,8 @@ export function TradePlanPanel({ embedded = false }: { embedded?: boolean }) {
         </label>
       </div>
       <p className={`${styles.summary} ${styles.section}`}>
-        {target.price > entry.price ? 'Long' : 'Short'} for {h} bars: {format(shares, 'count')}{' '}
-        shares risk{' '}
+        {target.price > entry.price ? 'Long' : 'Short'} for {format(h, 'count')} bars:{' '}
+        {format(shares, 'count')} shares risk{' '}
         {format((account * riskPct) / 100, 'money', currency === undefined ? {} : { currency })} to
         the stop.
         {plan !== undefined && Math.abs(entry.price - plan.originClose) > 1e-9 * entry.price && (

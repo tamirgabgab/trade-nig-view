@@ -40,4 +40,9 @@ describe('historyDepth', () => {
     const lateEvening = Date.UTC(2026, 9, 2, 2, 0) / 1000; // 22:00 on Oct 1 in New York
     expect(historyDepth('1m', lateEvening, 30, lateEvening + 86_400, NY)).toContain('01/10/2026');
   });
+
+  it('writes the days through the number format (DT16)', () => {
+    const last = OCT_1_1330_UTC + 3800 * 86_400;
+    expect(historyDepth('1h', OCT_1_1330_UTC, null, last, NY)).toContain('(3,800 days)');
+  });
 });

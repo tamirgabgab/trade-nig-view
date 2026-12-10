@@ -2,6 +2,7 @@ import { historyStart, sourceLabel, type Bar } from '../api/bars.ts';
 import { barSeconds } from '../chart/visibleRange.ts';
 import { localDate } from './formatClock.ts';
 import { datesIn } from './calendar.ts';
+import { format } from './formatNumber.ts';
 
 const DAY = 86_400;
 
@@ -25,9 +26,9 @@ export function historyDepth(
       ? `; ${sourceLabel(source, type)}, older bars load as you scroll back (to ${historyStart(type)})`
       : windowDays === null
         ? ''
-        : `; the provider keeps ~${String(windowDays)} days`;
+        : `; the provider keeps ~${format(windowDays, 'count')} days`;
   if (start === null || last === undefined) return `${interval}: no data yet${keeps}`;
   const days = Math.max(1, Math.round((barSeconds(last) - start) / DAY));
   const plural = days === 1 ? 'day' : 'days';
-  return `${interval} data since ${datesIn(localDate(start, zone))} (${String(days)} ${plural})${keeps}`;
+  return `${interval} data since ${datesIn(localDate(start, zone))} (${format(days, 'count')} ${plural})${keeps}`;
 }

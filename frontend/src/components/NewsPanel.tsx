@@ -181,7 +181,9 @@ export function NewsPanel() {
               <h4 className={styles.when}>
                 <span>{label(bar)}</span>
                 <span className={styles.count}>
-                  {bar.count ?? `${String(bar.headlines.length)}+`}
+                  {bar.count === null
+                    ? `${format(bar.headlines.length, 'count')}+`
+                    : format(bar.count, 'count')}
                   {bar.ratio !== null && ` · ×${f2(bar.ratio)} usual`}
                 </span>
                 {bar.unusual && <span className={styles.unusual}>Unusual</span>}

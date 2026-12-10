@@ -151,7 +151,11 @@ function Briers({
 
 function Bins({ user, model }: { user: JournalDiagram; model: JournalDiagram }) {
   const k = user.bins.length;
-  const whole = (x: number) => format((100 * x) / k, 'count');
+  // A bin's edge in percent: whole with 10 bins, 12.50 with 8.
+  const whole = (x: number) => {
+    const v = (100 * x) / k;
+    return format(v, Number.isInteger(v) ? 'count' : 'number');
+  };
   const cell = (d: JournalDiagram, i: number) => {
     const b = d.bins[i];
     if (b === undefined) return '—';

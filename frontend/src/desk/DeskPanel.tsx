@@ -35,7 +35,8 @@ export function DeskPanel() {
     <div className={panel.panel}>
       <p className={`${panel.summary} ${panel.section}`}>
         {desk.facts.symbol}: {format(done, 'count')} of {format(steps.length, 'count')} steps done.
-        {desk.facts.replay && ' Bar Replay: read only, nothing is recorded or added.'}
+        {desk.facts.replay &&
+          ' Bar Replay: read only, nothing is recorded or added; a replay shows the past, not a prediction.'}
       </p>
       <ol className={styles.steps} aria-label="Desk steps">
         {steps.map((s) => {

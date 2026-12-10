@@ -166,3 +166,15 @@ it('voids a decision with its reason', async () => {
   const post = calls.find((c) => c.url === '/api/journal/a/void');
   expect(JSON.parse(post?.init?.body as string)).toEqual({ text: 'misclick' });
 });
+
+it('writes a bin’s edges as they are with 8 bins, not rounded (DT16)', async () => {
+  const j = journal();
+  j.user.bins = j.user.bins.slice(0, 8);
+  j.paired_user.bins = j.paired_user.bins.slice(0, 8);
+  j.model.bins = j.model.bins.slice(0, 8);
+  answer = j;
+  renderWithQuery(<JournalPanel />);
+  const bins = await screen.findByRole('table', { name: 'Reliability bins' });
+  expect(within(bins).getByRole('row', { name: /^0 to 12\.50%/ })).toBeInTheDocument();
+  expect(within(bins).getByRole('row', { name: /^12\.50 to 25%/ })).toBeInTheDocument();
+});

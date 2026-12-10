@@ -25,7 +25,9 @@ function chanceRows(
     ],
     ['Stop first', undefined, (s) => pct(s.pStop)],
     [
-      clock ? `Neither by bar ${h} or flat-by` : `Neither by bar ${h}`,
+      clock
+        ? `Neither by bar ${format(h, 'count')} or flat-by`
+        : `Neither by bar ${format(h, 'count')}`,
       undefined,
       (s) => pct(s.pNeither),
     ],

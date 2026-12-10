@@ -64,7 +64,7 @@ export function SizeWhy({ e, decimals }: { e: SizeExplain; decimals: number }) {
         </div>
         <p className={styles.note}>
           {f.stop === null
-            ? `The stop that would change the binding kind of limit: none, ${f.why ?? ''}.`
+            ? `The stop that would change the binding kind of limit: none${f.why === null ? '' : `, ${f.why}`}.`
             : `Sized as this screen would after the stop moves (no History Run, so no Kelly and a thin ladder), a limit on ${kind(f.now)} binds now; with the stop at ${price(f.stop)} (a risk of ${price(f.risk)} a unit) the other kind would.`}{' '}
           {e.stop_reward_risk === null
             ? 'No stop gives the minimum reward to risk: the target is not past the entry.'
