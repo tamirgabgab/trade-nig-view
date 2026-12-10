@@ -36,6 +36,11 @@ advice.
   switches to the input's tab and option, scrolls to it and focuses it; it reads **Go to the field (option B)** when
   the input is option B's. When that input is on screen, the message stands under it and the results side says only
   "One input stops the run: …". A date button such as **Start on 22/02/2021** applies the first date the data allows.
+- **Save as my default** and **Reset to app default** (on the Market tab, under Compare's **Simulation**, and under
+  Withdraw's **The account** and **The withdrawals**) write the form's worlds, seed, taxes and fees to
+  [Settings › Planner](learn:guide-settings#planner), or put the app's values back there and on the form; a new
+  plan opens with what Settings holds, a saved plan keeps its own. Compare's **Seed** is the simulation's (the same
+  seed gives the same worlds).
 - **Compare**, **Withdraw** and the Equity tab's **Worlds** runs go on when you leave the Planner: the top bar shows
   their share done, and a toast with **Show** says when one is done ([The right end of the toolbar](learn:guide-chart#the-right-end-of-the-toolbar)).
   Loading a saved scenario stops them.
@@ -94,7 +99,8 @@ every year.
   - recurring: **Recurring start 1**, **Recurring amount 1**, **Months between deposits 1** (1 to 12),
     **Number of deposits 1**, **Index to the CPI 1** (raises the amount once a year by the CPI),
     **Remove recurring deposit 1**, **Add recurring deposit**;
-  - **Add the Equity tab's sales as deposits:** the Equity tab's plans as they are set (both taxed together when both
+  - **Add the Equity tab's sales as deposits** (off in a new plan, or on with **A new Market plan adds the Equity
+    sales** of Settings › Equity): the Equity tab's plans as they are set (both taxed together when both
     stocks are) add each lot's net on its sale day, the lots still held sold on the last trading day before the end,
     and the ESPP's refunds, as deposits; **Deposits from the Equity tab** lists them under the results, and the
     warnings say **Not verified** (the section 102 rules are not yet checked). Withdraw, and its **Run the deposit
@@ -319,6 +325,12 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
 Your employer's stock and your salary, for the employee equity plans, and the ESPP and the RSU over history, each
 alone or both taxed together. Kept in this browser.
 
+A new plan's terms, start and Worlds come from [Settings › Equity](learn:guide-settings#equity) and follow it until
+a field is typed. At the bottom of the form, **Reset inputs** puts every field back on those settings (the stocks
+stay; **Undo** in the message puts yours back), **Save as my default** writes the tab's terms, start and Worlds
+there (not the stocks, the salary or the savings; a value out of its range is not saved), and **Reset to app
+default** puts the app's back.
+
 What each part answers, in the order you would use them:
 
 - **The year's tax:** what a shekel more of salary or of a sale's work income costs you this year (the marginal
@@ -346,8 +358,9 @@ and [Simulated worlds](learn:simulated-worlds).
 - **The year's tax:** for the **Tax year** picked (this year's salary grown to it), the income tax, the surtax, National
   Insurance and health, the net, and **the marginal rate**: the tax on 1,000 ₪ more paid in one month, surtax and
   insurance included. The tables of 2022–2026 are copied from the Tax Authority's and National Insurance's and not
-  yet checked. From 2027 National Insurance's limits, and from 2028 the tax amounts, move by an assumed 2% CPI a
-  year (the tax amounts are frozen through 2027). More in [Income tax](learn:income-tax).
+  yet checked. From 2027 National Insurance's limits, and from 2028 the tax amounts, move by an assumed CPI a
+  year (2 % unless **Assumed CPI** in Settings › Equity says otherwise; the tax amounts are frozen through 2027);
+  the note names the CPI used. More in [Income tax](learn:income-tax).
 
   ![The Equity tab: the employer's stock, the salary and the year's tax](img/planner-equity.png)
 
@@ -355,7 +368,7 @@ and [Simulated worlds](learn:simulated-worlds).
 
 Under the year's tax, **Both plans** holds what the plans share. The **Plan** tabs, on the results side (the right
 column), show one plan at a time: **ESPP**, **RSU**, **Together**, or **Worlds**; each plan's terms and results are
-under its tab.
+under its tab. The tab opens on **Equity opens on** of Settings › Equity (ESPP, or the last one shown).
 
 - **Compared index:** the same shekels as each lot's, put in this symbol (SPY by default) on the lot's day and sold
   the same day as the lot, 25% on its gain in its currency at the sale day's rate. An ESPP lot's shekels are what it
@@ -458,8 +471,9 @@ tax, plus the plan's cash and the other savings. The result is a spread, not one
   browser; once a field changes it says so until you run again.
 - The results: the share of worlds where diversify ended above hold, each way's median end with its P10 and P90,
   the wealth's and the concentration's bands over the years (P10 to P90 and P25 to P75; a dashed line at 10% of the
-  wealth), the end values' histogram and table, and with **A model** its yearly means, volatilities and
-  correlations. **Values** switches between real (today's shekels, by each world's CPI) and nominal.
+  wealth, or the **Concentration line %** of Settings › Equity, or none), the end values' histogram and table, and
+  with **A model** its yearly means, volatilities and correlations. **Values** switches between real (today's
+  shekels, by each world's CPI) and nominal, real first unless Settings › Equity says otherwise.
 
   ![The Worlds view: hold against diversify over simulated worlds](img/planner-equity-worlds.png)
 

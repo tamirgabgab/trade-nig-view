@@ -121,6 +121,9 @@ test('the chart', async ({ page }) => {
   await page.getByRole('tab', { name: 'Claude', exact: true }).click();
   await page.getByText(/^Estimated from list prices/).waitFor();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-claude'));
+  // Settings › Equity (DEF9).
+  await page.getByRole('tab', { name: 'Equity', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-equity'));
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: /^Chart grid: / }).click();

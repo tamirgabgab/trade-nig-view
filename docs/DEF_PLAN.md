@@ -388,7 +388,7 @@ Each entry is:
     - The data folder's path.
     - "Copy diagnostics".
 
-17. **Employer equity** [DEF9] (Phase ES, ADRs 0107 to 0118). Defaults of a new Equity plan; a plan already filled
+17. **Employer equity** [DEF9] *(done in DEF9, ADR 0137; the bands stay fixed and the savings are the plan's own, answers 7 and 13)* (Phase ES, ADRs 0107 to 0118). Defaults of a new Equity plan; a plan already filled
     keeps its own, and each run records them:
     - **The base:** salary growth (0 %), credit points (2.25), National Insurance on the work part (on), the
       comparison index (SPY).
