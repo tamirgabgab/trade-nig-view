@@ -114,7 +114,7 @@ test('DT14: one trade on the Desk, from the scan to the journal', async ({ page 
   await decision.getByRole('button', { name: 'Record as skipped' }).click();
   await expect(decision.getByRole('status')).toContainText('Recorded as skipped');
   await expect(step('Record in the journal')).toContainText(
-    'A decision on this drawing is in the journal today',
+    'A decision on this drawing is in the journal, since its entry bar',
   );
   await page.screenshot({ path: 'test-results/desk-recorded.png' });
 
