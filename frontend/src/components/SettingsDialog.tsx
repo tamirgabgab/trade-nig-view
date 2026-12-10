@@ -206,6 +206,34 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Earnings headlines shown', 'day-trading'],
   ['Bars with headlines listed', 'day-trading'],
   ['Show news marks on the chart', 'day-trading'],
+  ['Same time of day', 'day-trading'],
+  ['Flat by', 'day-trading'],
+  ['Target with a stop rule', 'day-trading'],
+  ['Stop beyond the winners’ MAE', 'day-trading'],
+  ['Target at the firings’ MFE', 'day-trading'],
+  ['Stop at least × the spread', 'day-trading'],
+  ['Opening range (minutes)', 'day-trading'],
+  ['Volume multiple', 'day-trading'],
+  ['Rank by', 'day-trading'],
+  ['Relative volume over (days)', 'day-trading'],
+  ['Liquidity minimum', 'day-trading'],
+  ['Scan the universe', 'day-trading'],
+  ['Re-arm distance', 'day-trading'],
+  ['% move', 'day-trading'],
+  ['Flat-by alert', 'day-trading'],
+  ['Opening bell', 'day-trading'],
+  ['Range coverage', 'day-trading'],
+  ['Calibration', 'day-trading'],
+  ['Least events', 'day-trading'],
+  ['Least residuals', 'day-trading'],
+  ['Close searched', 'day-trading'],
+  ['Wicks up to', 'day-trading'],
+  ['Range’s tolerance', 'day-trading'],
+  ['Grid points each side', 'day-trading'],
+  ['Reliability bins', 'day-trading'],
+  ['Decisions a bin needs', 'day-trading'],
+  ['Decisions a Brier score needs', 'day-trading'],
+  ['No “entered” on a BLOCK', 'day-trading'],
   ['Worlds', 'planner'],
   ['Retire worlds', 'planner'],
   ['Seed', 'planner'],
@@ -422,7 +450,7 @@ export function SettingsDialog() {
             ) : (
               <ul className={styles.results} aria-label="Search results">
                 {found.map(([name, at]) => (
-                  <li key={name}>
+                  <li key={`${name} ${at}`}>
                     <Button
                       variant="ghost"
                       onClick={() => {

@@ -84,7 +84,7 @@ test('About copies the diagnostics: versions, data folder, keys as yes or no, ch
     keys: { alpaca: false, anthropic: false, tiingo: false },
     log_level: 'ERROR',
     changed: { 'privacy.log_level': 'ERROR' },
-    lightweight_charts: expect.stringMatching(/^5\./) as unknown,
+    lightweight_charts: expect.stringMatching(/^5\./),
   });
   expect(String(copied['data_dir'])).not.toBe('');
 });

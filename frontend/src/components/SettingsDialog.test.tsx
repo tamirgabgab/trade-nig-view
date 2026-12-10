@@ -53,6 +53,19 @@ describe('SettingsDialog (DEF0)', () => {
     expect(screen.getByText('No setting matches “qwerty”.')).toBeInTheDocument();
   });
 
+  it('search finds the Day trading tab’s own groups too (DEF11)', async () => {
+    renderWithQuery(<SettingsDialog />);
+    const box = screen.getByRole('searchbox', { name: 'Search settings' });
+    await userEvent.type(box, 'flat');
+    expect(screen.getByRole('button', { name: 'Flat by · Day trading' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Flat-by alert · Day trading' })).toBeVisible();
+    await userEvent.clear(box);
+    await userEvent.type(box, 'block');
+    expect(
+      screen.getByRole('button', { name: 'No “entered” on a BLOCK · Day trading' }),
+    ).toBeVisible();
+  });
+
   it('Market data and Storage: search finds them, Reset section puts them back (DEF5)', async () => {
     stubApi({});
     renderWithQuery(<SettingsDialog />);
@@ -270,6 +283,23 @@ describe('SettingsDialog (DEF0)', () => {
     fireEvent.change(screen.getByLabelText('Stop rule'), { target: { value: 'atr' } });
     expect(useMyDefaults.getState().exits).toEqual({ rule: 'atr', percent: 1, k: 2 });
     fireEvent.click(screen.getByRole('button', { name: 'Delete my default: Exit rules' }));
+    expect(useMyDefaults.getState().exits).toBeNull();
+  });
+
+  it('under Ask before = Always, every My defaults delete asks first (DEF11)', () => {
+    const general = useSettingsStore.getState().general;
+    useSettingsStore.getState().set({ general: { ...general, confirm: 'always' } });
+    renderWithQuery(<SettingsDialog />);
+    fireEvent.click(screen.getByRole('tab', { name: 'My defaults' }));
+    act(() => {
+      useMyDefaults.getState().save('exits', { rule: 'percent', percent: 1, k: 2 });
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete my default: Exit rules' }));
+    expect(useMyDefaults.getState().exits).not.toBeNull();
+    expect(useUiStore.getState().ask?.title).toBe('Delete my default for Exit rules?');
+    act(() => {
+      useUiStore.getState().ask?.run();
+    });
     expect(useMyDefaults.getState().exits).toBeNull();
   });
 

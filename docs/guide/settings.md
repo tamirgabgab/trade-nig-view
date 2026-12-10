@@ -82,8 +82,9 @@ The background picture of **My image** stays in this browser only (it is large).
   loss text:** **Normal** or **Bold**. **Correlation colors:** **Blue and orange** (the default) or **Purple and
   teal**; with blue and orange gains, correlation takes purple and teal by itself.
 - **Chart background:** **Solid**, **Gradient**, **Topographic lines**, **Ghost history** (the symbol's weekly
-  closes as a faint silhouette, cut at a replay's cursor), **My image** (a picture of yours, with **Dim** and
-  **Blur**, kept in this browser and never uploaded), and three animated ones, **Drifting candles (animated)**,
+  closes as a faint silhouette, cut at a replay's cursor), **My image** (a picture of yours, picked with **Choose an
+  image…** (then **Replace the image…**) and dropped with **Remove image**, with **Dim** and **Blur**, kept in this
+  browser and never uploaded), and three animated ones, **Drifting candles (animated)**,
   **Ticker tape (animated)** (the watchlist's prices) and **Aurora (animated)**, which pause when the tab is
   hidden or a replay plays and stand still when motion is reduced (**Motion**).
 - **Symbol watermark:** the symbol and interval written large behind the bars (not on a grid's small charts). A
@@ -207,7 +208,7 @@ and which currency the totals of the summary cards are shown in.
   (1,234.50p).
 - **Sign’s place:** **Before the number (₪1,234.00)** at first, or **After the number (1,234.00 ₪)**. The minus
   stays first (−₪1,234.00, −1,234.00 ₪) and brackets go around both ((1,234.00 ₪)).
-- **Home currency:** **Shekels (as kept)** at first, or **Dollars**: the shekel totals of the summary cards (the
+- **Home currency:** **Shekels (as kept)** at first, or **Dollars (shekel totals converted at the day’s rate)**: the shekel totals of the summary cards (the
   Market plan's, the Equity plan's and a paper account's) are shown in dollars at the run's last rate (an
   account's: its rate of the day). Display only: what is stored, sent and exported stays in shekels.
 - **Totals in both currencies on the summary cards:** the other currency in brackets after each card's total,
@@ -249,11 +250,13 @@ what it costs are set on the tab itself.
 in $ takes the stricter, and 0 turns a limit off:
 
 - **Account** ($10,000 at first) and **Cash** (0: all of it): what the tab sizes on with Settings as its account.
-- **Max loss a trade** (1 %), **Position cap** (25 %), **Largest order** ($25,000), **Cash buffer** (5 %).
+- **Max loss a trade %** (1 %) and **$**, **Position cap %** (25 %) and **$**, **Largest order $** ($25,000),
+  **Cash buffer %** (5 %).
 - **Least reward to risk** (1.5) and **Oldest price to size on** (15 minutes).
-- **Kelly share** (50 %): the share of Kelly at the low end of the hit rate's interval.
+- **Kelly share %** (50 %): the share of Kelly at the low end of the hit rate's interval.
 - The evidence ladder: **Moderate** and **Strong** firings (30, 100), widest interval (30 %, 15 %) and highest PBO
-  (50 %, 20 %), **Recent firings to agree** (10), and each level's **share of the max loss** (25 %, 50 %, 100 %).
+  (50 %, 20 %), **Recent firings to agree** (10), and each level's **share of the max loss** (**Thin** 25 %, moderate 50 %,
+  strong 100 %).
   Moderate never asks more than strong.
 - **Correlation, daily returns** (60 days) and **Smallest slice of a list** (2 % and $500).
 
@@ -265,15 +268,16 @@ in $ takes the stricter, and 0 turns a limit off:
 
 **Scan** (the [Scan tab](learn:guide-chart#scan)):
 
-- **Opening range (minutes)** (15) on 5m bars, and **Volume multiple (0: off)** (off): a trigger bar's volume over
+- **Opening range (minutes)** (15) on 5m bars, and **Volume multiple** (0: off, at first): a trigger bar's volume over
   the range bars' mean.
 - **Rank by** (**Relative volume** at first, or **Dollar volume today**) and **Relative volume over (days)** (20).
-- **Liquidity minimum $ a day (0: off)** ($5,000,000): the mean daily dollar volume of those days.
+- **Liquidity minimum** ($5,000,000 a day; 0: off): the mean daily dollar volume of those days.
 - **Scan the universe (not the open watchlist)** (off).
 
 **Alerts** (what a new alert starts with; an alert keeps the values it was made with):
 
-- **Re-arm when the price is back by %** (0.2 %), **% move from yesterday's close** (3 %).
+- **Re-arm distance** (0.2 %): how far the price must come back before an alert can fire again; **% move** (3 %):
+  a new % move alert's move from yesterday's close.
 - **Flat-by alert, minutes before** (5): Alert my plan's flat-by alert rings this early.
 - **Opening bell, minutes after the open** (0).
 
@@ -287,7 +291,7 @@ in $ takes the stricter, and 0 turns a limit off:
 
 **News** (the [News tab](learn:guide-indicators-and-analysis#news)):
 
-- **MOVING at % from yesterday’s close** (3 %): a headline whose day moved at least this much either way is marked
+- **MOVING** (3 % from yesterday’s close): a headline whose day moved at least this much either way is marked
   MOVING.
 - **New and earnings headlines, days back** (7): how far back a headline can be New, and the earnings headlines
   shown under the earnings date.
@@ -297,21 +301,21 @@ in $ takes the stricter, and 0 turns a limit off:
 
 **Probabilities** (the [Odds tab](learn:guide-indicators-and-analysis#odds)):
 
-- **Range coverage, lower %** (80 %) and **Range coverage, higher %** (90 %): the two coverages of the conformal
+- **Coverage, lower** (80 %) and **Coverage, higher** (90 %): the two coverages of the conformal
   ranges; the lower stays under the higher.
 - **Calibration** (**Auto (Platt on few points)**): **Isotonic**, **Platt**, or Auto: Platt under **Platt below,
   calibration points** (500), isotonic from there.
-- **Least events (target or stop) for a probability** (50): fewer of the rarer outcome and the tab says how many
+- **Least events** (target or stop, for a probability; 50): fewer of the rarer outcome and the tab says how many
   are missing, with no probability.
-- **Least residuals for a range** (100): the same for a conformal range.
+- **Least residuals** (for a range; 100): the same for a conformal range.
 
 **What would change it** (the Odds tab's [why card](learn:odds-why)):
 
-- **Close searched, sigmas times the square root of the horizon** (4): the last close is searched this many
+- **Close searched, σ√h** (4): the last close is searched this many
   sigma times the square root of the holding time either side, to one tick.
-- **Range searched, up to this multiple of the wicks** (4) and **Range's tolerance** (0.01): the last bar's wicks are
+- **Wicks up to, times** (4) and **Range's tolerance** (0.01): the last bar's wicks are
   searched from 0 to this multiple, to this tolerance.
-- **Grid points each side before the bisection** (40): finer finds a narrower flip and takes longer; with no flip
+- **Grid points each side** (40, before the bisection): finer finds a narrower flip and takes longer; with no flip
   on the grid the tab says none, with no number.
 
 **Journal** (the Trade plan's [Journal tab](learn:decision-journal)):
@@ -342,7 +346,7 @@ field left empty takes `.env`'s value, shown beside it.
 - **Providers, in order:** Yahoo, Alpaca and Tiingo, each with whether its key is in `.env`: **No key needed**,
   **Key set**, or **No key:** and how to set it (`.\scripts\alpaca-keys.ps1`, or `TIINGO_API_KEY` in `.env`). The
   key itself is never shown, sent or exported. A provider without a key stays off. Tick a provider to use it and
-  order them with **Move up** and **Move down** (one at least). **Use .env’s order** goes back to
+  order them with **↑** and **↓** (one at least). **Use .env’s order** goes back to
   `DATA_PROVIDERS`.
 - **Offline (the committed fixtures only):** as `OFFLINE=1` ([Offline mode](learn:guide-data#offline-mode)); with
   `OFFLINE=1` in `.env` it is on whatever this says.
@@ -351,8 +355,8 @@ field left empty takes `.env`'s value, shown beside it.
   source is asked again. **Other bars cached** (minutes, `REFRESH_TTL_S` at first) and **Bank of Israel series
   kept** (hours, `MACRO_TTL_S` at first), each with **Use .env’s** to go back.
 - **Headlines every** (5 minutes): how often the backend asks for news, and the chart for headlines.
-- **Backfill from:** the first year of the 1h, 5m and 1m [backfill](learn:guide-data#the-backfill) (2016 at first);
-  bars already kept stay.
+- **Backfill from:** **1h bars from**, **5m bars from** and **1m bars from**, the first year of each interval's
+  [backfill](learn:guide-data#the-backfill) (2016 at first); bars already kept stay.
 - **Dollar rate source:** **Bank of Israel (Yahoo after its last day)** at first, or **Yahoo (Bank of Israel
   before Yahoo’s first day)**; under it, the rate now with its day and source. The Market plan, Withdraw, Compare
   and the Equity plan use it: a plan never edited follows this, and takes it as its own on its first edit; a plan
@@ -371,19 +375,20 @@ as it was.
 - **Metrics of a run:**
   - **Annualisation:** **Measured from the bars (365.25 days)** at first (the bars a year measured over the
     run's calendar span), **365 days**, or **252 trading days** (365 for a coin), times the bars a day.
-  - **Risk-free rate, a year (%)** (0 at first, 0 to 20): taken off each bar's return before the Sharpe and the
+  - **Risk-free rate, a year** (%, 0 at first, 0 to 20): taken off each bar's return before the Sharpe and the
     Sortino.
   - **Standard deviation:** **Sample (n − 1)** at first, or **Population (n)**.
 
   They move the volatility, the Sharpe and the Sortino of a backtest, research and the evaluations. The CAGR, the
   trades, the trial count and the Deflated Sharpe (always on the app's convention) and the leaderboard's rows do
   not move.
+
 - **VaR levels:** one to three of 80 %, 90 %, 95 %, 97.5 %, 99 % and 99.5 % (90 %, 95 % and 99 % at first): the
   confidences the [Risk tab](learn:guide-indicators-and-analysis#risk) offers.
 - **Resampling and holdout:**
-  - **Luck check draws** (1,000 at first, 200 to 10,000) and **Seed** (0): the
+  - **Luck check draws** (200, 500, 1,000 at first, 2,000, 5,000 or 10,000) and **Seed** (0): the
     [luck check](learn:guide-strategies#luck-and-skill)'s resamples; the same seed gives the same result.
-  - **Held out (%)** (30 at first, 10 to 50): the last part of the history that Ideas and a new leaderboard run
+  - **Held out** (%, 30 at first, 10 to 50): the last part of the history that Ideas and a new leaderboard run
     never fit on.
   - **Trades a leaderboard row needs** (30, 10 to 200).
 
@@ -394,15 +399,15 @@ costs is typed; its **Save as my default** writes them here and **Reset to app d
 
 ![Settings › Backtests](img/settings-backtests.png)
 
-- **Capital and costs:** **Capital** (100,000.00 at first), **Commission % a fill** (0.05 %), **A coin’s
-  commission % a fill** (0.25 %, used on a coin), **Slippage, bps** (0), **Commission a unit** and **Commission a
+- **Capital and costs:** **Capital** (100,000.00 at first), **Commission** (% a fill, 0.05 %), **A coin’s
+  commission** (% a fill, 0.25 %, used on a coin), **Slippage** (bps, 0), **Commission a unit** and **Commission a
   fill** (0), **Measured spread** (**Quoted (bid-ask)**) and **Auction fills** (off). See
   [Costs](learn:guide-strategies#costs).
 - **A new strategy:**
   - **Sizing** (**A share of the equity (%)** at first) and **Sizing value** (100): what a new strategy's rules
     open with; a saved strategy keeps its own.
-  - **Profile at start-up:** the profile the Strategy tab opens on, **Position** at first, or **The last one**
-    (the one used last). An open strategy draft keeps its own.
+  - **Profile at start-up:** the profile the Strategy tab opens on: **Position** at first, **Day**, **Swing**,
+    **Long-term**, or **The last one** (the one used last). An open strategy draft keeps its own.
 
 ## Planner
 
@@ -414,9 +419,9 @@ writes here, and **Reset to app default** puts the app's values back.
 - **Worlds:** **Worlds** (1,000) drawn by Compare and Withdraw, **Retire worlds** (500), **Seed**
   (1; the same seed gives the same worlds), **Block, months** (12) and **Background from worlds** (0: always): a run
   of this many worlds or more goes to the background with progress and Cancel.
-- **Inflation:** **Inflation source** (**Assumed**, or **Actual CPI (from 1994)**), **Inflation mean %** (2.5),
-  **Inflation σ %** (0) and **Inflation persistence** (0).
-- **Taxes:** **Gains tax %** (25), **Dividend tax %** (25) and **Early study-fund tax %** (47).
+- **Inflation:** **Inflation source** (**Assumed**, or **Actual CPI (from 1994)**), **Inflation mean** (%, 2.5),
+  **Inflation σ** (%, 0) and **Inflation persistence** (0).
+- **Taxes** (%): **Gains tax** (25), **Dividend tax** (25) and **Early study-fund tax** (47).
 - **Study fund** and **Provident fund:** each one's **Ceiling** (₪18,854 and ₪81,711), **Management fee**
   (0.55 % and 0.64 %) and **Deposit fee** (0).
 - **Retirement:** **Retirement age** (67) and **Provident fund at retirement** (**Lump sum** or **Annuity**).
@@ -442,8 +447,7 @@ already set keeps the values typed in it; the stocks, the salary and the savings
   seed** (1), **Equity block, months** (12), **Years from the start** (10), **Stock mean** (7 % a year), **Stock
   volatility** (30 % a year) and **Estimate the stock from its history** (on: the two above are used only when it
   is off). A run of the Worlds always goes to the background, as before.
-- **Tax and Market:** **Assumed CPI** (2 % a year): after the known tax years, National Insurance's limits (from
-  2027) and the tax amounts (from 2028) move by it, in a new run of an Equity plan and in the year's tax, which
+- **Tax and Market:** **Assumed CPI** (2 % a year): after the known tax years, National Insurance's limits (from 2027) and the tax amounts (from 2028) move by it, in a new run of an Equity plan and in the year's tax, which
   names the CPI it used; the Worlds keep each world's own CPI. **A new Market plan adds the Equity sales** (off):
   a Market plan made after it is on (**Reset inputs** on the Market tab) has **Add the Equity tab's sales as
   deposits** on.
@@ -532,10 +536,10 @@ them, checked against the same limits. This section lists what you saved, to rea
 
 - **Risk tab** ([Risk](learn:guide-indicators-and-analysis#risk)): **Position**, **Side** and **Confidence**.
 - **Setup history** ([the History tab](learn:guide-indicators-and-analysis#setup-history)): **Setup**,
-  **Opening range (minutes)**, **Commission %**, **Slippage (bps)** and **Spread**.
-- **Exit rules** ([the Plan tab](learn:guide-indicators-and-analysis#trade-plan)): **Stop rule**, **Stop distance %**
+  **Opening range (minutes)**, **Commission** (%), **Slippage** (bps) and **Spread**.
+- **Exit rules** ([the Plan tab](learn:guide-indicators-and-analysis#trade-plan)): **Stop rule**, **Stop distance** (%)
   and **K × ATR(14)**.
-- **Trade plan** ([the Plan tab](learn:guide-indicators-and-analysis#trade-plan)): **Account** and **Risk %**, what a
+- **Trade plan** ([the Plan tab](learn:guide-indicators-and-analysis#trade-plan)): **Account** and **Risk** (%), what a
   new plan opens with.
 
 The Strategy tab's costs are saved in [Backtests](#backtests).
@@ -567,7 +571,7 @@ field below applies at once.
   history reads its newest bars up to this and records the number; a saved run keeps its own.
 - **This browser:** what ChartLab keeps in this browser (each `chartlab.*` key and its size), and **Forget local
   layout state**: the panels' widths, the folds and the last Equity worlds result go (never the settings, the
-  layouts or `app.db`), with **Undo**.
+  layouts or `app.db`), with **Undo**; under **Ask before** = Bulk removals or Always it asks first.
 
 ## Keys & privacy
 

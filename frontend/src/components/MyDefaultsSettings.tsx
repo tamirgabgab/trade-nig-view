@@ -1,9 +1,7 @@
 import type { RiskDefaults } from '../api/settings.ts';
 import type { SetupDefaults } from '../api/setupHistory.ts';
 import { useMyDefaults, type TradePlanDefaults } from '../store/myDefaultsStore.ts';
-import { useUiStore } from '../store/uiStore.ts';
-import { askFirst } from './askFirst.ts';
-import { Button } from './Button.tsx';
+import { MyDefaultDelete } from './MyDefaultDelete.tsx';
 import panel from './IndicatorSettingsPanel.module.css';
 import { NumberField } from './NumberField.tsx';
 import { VAR_LEVEL_CHOICES } from '../store/calcSettings.ts';
@@ -43,7 +41,6 @@ export function MyDefaultsSettings() {
 /** The Trade plan's Account and Risk % (DEF6): what a new plan opens with. */
 function TradePlanEntry({ plan }: { plan: TradePlanDefaults }) {
   const save = useMyDefaults((s) => s.save);
-  const showToast = useUiStore((s) => s.showToast);
   return (
     <fieldset className={styles.group}>
       <legend className={panel.label}>Trade plan</legend>
@@ -72,32 +69,21 @@ function TradePlanEntry({ plan }: { plan: TradePlanDefaults }) {
           save('trade_plan', { ...plan, risk_pct });
         }}
       />
-      <Button
-        variant="danger"
-        aria-label="Delete my default: Trade plan"
-        onClick={() => {
-          askFirst({
-            title: 'Delete my default for the Trade plan?',
-            message: 'Undo in the next message puts it back.',
-            confirmLabel: 'Delete my default',
-            run: () => {
-              save('trade_plan', null);
-              showToast('Deleted my default: Trade plan.', () => {
-                save('trade_plan', plan);
-              });
-            },
-          });
+      <MyDefaultDelete
+        name="Trade plan"
+        forget={() => {
+          save('trade_plan', null);
         }}
-      >
-        Delete
-      </Button>
+        restore={() => {
+          save('trade_plan', plan);
+        }}
+      />
     </fieldset>
   );
 }
 
 function RiskEntry({ risk }: { risk: RiskDefaults }) {
   const save = useMyDefaults((s) => s.save);
-  const showToast = useUiStore((s) => s.showToast);
   const edit = (change: Partial<RiskDefaults>) => {
     save('risk', { ...risk, ...change });
   };
@@ -151,25 +137,15 @@ function RiskEntry({ risk }: { risk: RiskDefaults }) {
           ))}
         </select>
       </div>
-      <Button
-        variant="danger"
-        aria-label="Delete my default: Risk tab"
-        onClick={() => {
-          askFirst({
-            title: 'Delete my default for the Risk tab?',
-            message: 'Undo in the next message puts it back.',
-            confirmLabel: 'Delete my default',
-            run: () => {
-              save('risk', null);
-              showToast('Deleted my default: Risk tab.', () => {
-                save('risk', risk);
-              });
-            },
-          });
+      <MyDefaultDelete
+        name="Risk tab"
+        forget={() => {
+          save('risk', null);
         }}
-      >
-        Delete
-      </Button>
+        restore={() => {
+          save('risk', risk);
+        }}
+      />
     </fieldset>
   );
 }
@@ -177,7 +153,6 @@ function RiskEntry({ risk }: { risk: RiskDefaults }) {
 /** The Trade plan's History tab (DT1): its setup and costs. */
 function SetupHistoryEntry({ setup }: { setup: SetupDefaults }) {
   const save = useMyDefaults((s) => s.save);
-  const showToast = useUiStore((s) => s.showToast);
   const edit = (change: Partial<SetupDefaults>) => {
     save('setup_history', { ...setup, ...change });
   };
@@ -262,18 +237,15 @@ function SetupHistoryEntry({ setup }: { setup: SetupDefaults }) {
           ))}
         </select>
       </div>
-      <Button
-        variant="danger"
-        aria-label="Delete my default: Setup history"
-        onClick={() => {
+      <MyDefaultDelete
+        name="Setup history"
+        forget={() => {
           save('setup_history', null);
-          showToast('Deleted my default: Setup history.', () => {
-            save('setup_history', setup);
-          });
         }}
-      >
-        Delete
-      </Button>
+        restore={() => {
+          save('setup_history', setup);
+        }}
+      />
     </fieldset>
   );
 }
@@ -281,7 +253,6 @@ function SetupHistoryEntry({ setup }: { setup: SetupDefaults }) {
 /** The Trade plan's exit form (DT3): its stop rule and the % and ATR rules' numbers. */
 function ExitsEntry({ exits }: { exits: ExitDefaults }) {
   const save = useMyDefaults((s) => s.save);
-  const showToast = useUiStore((s) => s.showToast);
   const edit = (change: Partial<ExitDefaults>) => {
     save('exits', { ...exits, ...change });
   };
@@ -332,18 +303,15 @@ function ExitsEntry({ exits }: { exits: ExitDefaults }) {
           edit({ k });
         }}
       />
-      <Button
-        variant="danger"
-        aria-label="Delete my default: Exit rules"
-        onClick={() => {
+      <MyDefaultDelete
+        name="Exit rules"
+        forget={() => {
           save('exits', null);
-          showToast('Deleted my default: Exit rules.', () => {
-            save('exits', exits);
-          });
         }}
-      >
-        Delete
-      </Button>
+        restore={() => {
+          save('exits', exits);
+        }}
+      />
     </fieldset>
   );
 }
