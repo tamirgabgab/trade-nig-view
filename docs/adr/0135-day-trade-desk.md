@@ -29,12 +29,14 @@ dependency. Paper only: no trading, account or order endpoint.
   parts' answers and their Runs.
 - **Stale** follows the parts' own rules: a History Run belongs to its drawing (symbol, entry, stop, target), and
   the step says how many bars ago it ran; an Odds Run belongs to its drawing, horizon and last bar (`oddsFor`);
-  the alerts are stale once the dated price alerts on the symbol are not at the drawing's stop and target. A stale
+  the alerts are stale once the dated price alerts on the symbol are not at the drawing's stop and target (one
+  paused, fired or deleted is waiting, not stale). A stale
   step is never shown as done (a property test) and feeds no later step: the size reads no History Run of another
   drawing, the why card and the journal read no Odds Run of another drawing or bar.
 - **The order guides, it does not gate** (answer 4): any step opens at any time. A step is marked **Skipped** when
-  it is not done and the user acted on a later one (drew the plan, ran the History or the Odds, armed the alerts,
-  recorded the decision). Steps that answer on their own (size, check, why) mark nothing.
+  it waits or is missing and the user acted on a later one (drew the plan, ran the History or the Odds, armed the
+  alerts, recorded the decision); a blocked step said no, and a stale one was done before the drawing or the bar
+  moved on, so neither is marked. Steps that answer on their own (size, check, why) mark nothing.
 - **Runs are shared across tabs**: the sidebar mounts only the active tab, so a Run started in the History or Odds
   tab must be visible on the desk and the other way. Both use one react-query mutation per kind
   (`useSharedRun`, key `['run', kind]`, kept for the session), so a Run in flight, its result and its failure are
