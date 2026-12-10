@@ -94,7 +94,11 @@ def test_withdraws_simulation_reads_as_before(client: TestClient) -> None:
 
 
 def test_a_retirement_reads_as_before(client: TestClient) -> None:
-    got = _post(client, "withdraw/retire/simulate", {**_plain(RETIRE), "vehicles": {}})
+    got = _post(
+        client,
+        "withdraw/retire/simulate",
+        {**_plain(RETIRE), "plan": {**_plain(RETIRE["plan"]), "vehicles": {}}},
+    )
     _close(got, _before("retire", got))
 
 
