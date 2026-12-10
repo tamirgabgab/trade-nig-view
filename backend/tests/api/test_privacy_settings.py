@@ -1,4 +1,4 @@
-"""Settings > Keys & privacy and About's diagnostics (DEF11, ADR 0140): the keys as set or not and
+"""Settings > Keys & privacy and About's diagnostics (DEF11, ADR 0141): the keys as set or not and
 never a key (in any response, the diagnostics, the export or the log), what leaves the machine
 named for every URL in the code, and the log level applied at once."""
 

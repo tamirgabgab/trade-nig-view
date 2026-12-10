@@ -173,8 +173,10 @@ every firing's MFE at its percentile (50), both in units of that Run's risk $R_0
 the same firings the History verdict reads, so they flatter the history they were cut to.
 
 **Refusals.** A plan is not applied while any holds, each with its fix: the stop or the target on the wrong side of
-the entry; the target already passed by the last close; the entry's bar ending after flat-by; an opening range still
-forming at the entry (or on daily bars); no ATR yet; and the **spread floor**:
+the entry; the target already passed by the last close; the entry's bar ending at or after flat-by (the last bar that
+may enter ends before it, as the Plan tab's clock says); a stop or a target from R at or below zero (a short's 20 R
+target off a 10 % stop: "not a price", use a smaller R or a nearer stop); an opening range still forming at the entry
+(or on daily bars); no ATR yet; and the **spread floor**:
 
 $$
 \frac{|E - S|}{E} < m \cdot \text{spread}(t_0),

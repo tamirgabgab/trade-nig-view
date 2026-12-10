@@ -8,7 +8,7 @@ import panel from './IndicatorSettingsPanel.module.css';
 import styles from './SettingsDialog.module.css';
 
 /**
- * Settings › About: the versions, the data folder and Copy diagnostics (DEF11, ADR 0140: the keys
+ * Settings › About: the versions, the data folder and Copy diagnostics (DEF11, ADR 0141: the keys
  * as yes or no only), and the chart library's attribution, its link and its licence (ADR 0101).
  */
 export function AboutSettings() {

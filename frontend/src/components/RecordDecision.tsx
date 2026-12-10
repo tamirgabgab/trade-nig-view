@@ -45,6 +45,7 @@ export function RecordDecision({
   const form = useSetupRun((s) => s.setup);
   const run = useSetupRun((s) => s.odds[drawingId]);
   const bar = useChartDataStore((s) => s.data?.bars.at(-1)?.time);
+  const before = useChartDataStore((s) => s.data?.bars.at(-2)?.time);
   const { record } = useJournalActions();
   const [confidence, setConfidence] = useState('');
   const [units, setUnits] = useState('');
@@ -55,7 +56,7 @@ export function RecordDecision({
   const okP = confidence.trim() !== '' && Number.isInteger(p) && p >= 1 && p <= 99;
   const u = Number(units);
   const okUnits = units.trim() === '' || (Number.isFinite(u) && u > 0);
-  const { odds, missing } = oddsFor(run, {
+  const found = oddsFor(run, {
     symbol: request.symbol,
     interval,
     entry: request.entry,
@@ -64,6 +65,13 @@ export function RecordDecision({
     h,
     bar,
   });
+  // Only an Odds Run whose origin is the last closed bar is the model's p now: the journal leaves
+  // any other out (DT16, DT-D4). The chart's last bar may still be forming (live), so the bar
+  // before it counts too; the journal itself decides on the closed bars.
+  const { odds, missing } =
+    found.odds !== null && found.odds.origin_time !== bar && found.odds.origin_time !== before
+      ? { odds: null, missing: 'the drawing’s entry is not the last closed bar' }
+      : found;
   const why = replay
     ? 'A Bar Replay is in the past: a decision is recorded only live'
     : isSecondInterval(interval)

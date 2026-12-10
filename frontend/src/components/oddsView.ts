@@ -13,6 +13,7 @@ export const ODDS_DEFAULTS: OddsKnobs = {
   platt_below: 500,
   min_events: 50,
   min_residuals: 100,
+  min_end_block: 20,
 };
 
 export const CALIBRATIONS = [
@@ -26,6 +27,7 @@ const COUNTS = [
   ['platt_below', 10, 100_000],
   ['min_events', 5, 10_000],
   ['min_residuals', 10, 100_000],
+  ['min_end_block', 1, 10_000],
 ] as const;
 
 /** Only well-formed knobs survive (storage, the server, a file); the rest are the defaults. */

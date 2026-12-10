@@ -35,6 +35,7 @@ from app.analysis import setup_history as sh
 from app.api.agents import Desk, clock, get_desk
 from app.api.deps import get_bar_service, get_earnings, get_live_feed
 from app.api.setup_history import SetupSpec, flat_last
+from app.api.strategies import bar_times
 from app.api.trade_size import EdgeIn, SizeRequest, get_day_entries, post_size
 from app.backtest.market import close_times, open_times
 from app.data.bar_service import BarService, LiveMinutes
@@ -220,10 +221,18 @@ def post_decision(
     now = int(now_.timestamp())
     if body.odds is not None and _origin_seconds(body.odds.origin_time) > now:
         raise InvalidDecisionError("The Odds Run is of a bar after now")
-    sized = post_size(body.size, service, live, desk, entries, earnings, now_)
     got = service.get_bars(body.size.symbol, body.interval, adjusted=body.adjusted, limit=5000)
     info = got.symbol
     past = _closed(got.frame, body.interval, info, now)
+    # DT11's p is the model's at the decision only on the last closed bar (DT16, DT-D4); the
+    # check then reads no p either.
+    odds, size = body.odds, body.size
+    odds_missing = None if odds is not None else body.odds_missing or "not run"
+    last = bar_times(past.time[-1:], body.interval) if len(past) else []
+    if odds is not None and [odds.origin_time] != last:
+        odds, odds_missing = None, "the drawing's entry is not the last closed bar"
+        size = size.model_copy(update={"odds_p": None})
+    sized = post_size(size, service, live, desk, entries, earnings, now_)
     # A stale price would misclass a resting order (limit or stop): the last close then.
     reference = sized.fresh.price if sized.fresh.fresh else None
     if reference is None and len(past) > 0:
@@ -255,8 +264,8 @@ def post_decision(
         confidence=body.confidence,
         units=units,
         note=body.note,
-        odds=body.odds,
-        odds_missing=None if body.odds is not None else body.odds_missing or "not run",
+        odds=odds,
+        odds_missing=odds_missing,
         size=DecisionSize(
             price=sized.price,
             units=sized.units,

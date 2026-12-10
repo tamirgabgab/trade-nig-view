@@ -14,6 +14,8 @@ The running ChartLab app's own API on this machine: `POST /api/odds` and `POST /
 ## Inputs
 The entry, stop and target come from the symbol's last visible Trade plan drawing (read only); `--entry`, `--stop`, `--target` and `--time` override it, and with no drawing they are required. The drawing keeps no holding time or interval: type `--interval` and `--h` (the box's width in bars) as the chart shows them.
 
+What it sends from the saved Settings, as the screen does: the Odds tab's request (as `/chartlab-odds`), then the Size & check tab's (Sizing and Pre-trade check) with the drawing's span for the earnings check and this Odds Run's probability.
+
 ## Steps
 ```
 uv run --no-project python "${CLAUDE_SKILL_DIR}/run.py" $ARGUMENTS

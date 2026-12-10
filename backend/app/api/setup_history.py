@@ -61,7 +61,7 @@ class SetupStrategy(BaseModel):
 
 class SetupSpec(BaseModel):
     kind: Literal["orb", "level", "strategy"]
-    minutes: int = Field(default=30, ge=1, le=390, description="The opening range's length")
+    minutes: int = Field(default=15, ge=1, le=390, description="The opening range's length")
     level: float | None = Field(default=None, gt=0, le=LARGEST, description="The level's price")
     strategy: SetupStrategy | None = None
 
@@ -393,6 +393,11 @@ def drawn(
     if origin < 1:
         raise NotEnoughHistoryError(f"{body.symbol}: no history before the entry")
     past = frame.take(slice(0, origin + 1))
+    if past.session is not None and not sc.supported(info):  # DT16, DT-D8: as the clock
+        raise InvalidPlanError(
+            f"{body.symbol}: on intraday bars the history reads the NYSE's sessions or a coin's "
+            "UTC days, not this exchange's: use daily bars"
+        )
     sigma = unit_volatility(past)
     sigma0 = float(sigma[-1])
     if not math.isfinite(sigma0) or sigma0 <= 0:
@@ -412,7 +417,7 @@ def drawn(
         fired = sh.level_firings(past, cast("float", setup.level), side)
     closes = last = None
     # DT2: my flat-by on the calendars it models (intraday only), else the close as before.
-    flat_by = body.flat_by if past.session is not None and sc.supported(info) else None
+    flat_by = body.flat_by if past.session is not None else None
     if past.session is not None:
         _, opens, ends = hours_of(info)
         closes = sh.session_closes(past, opens, ends)
@@ -540,7 +545,7 @@ def _exit_levels(firings: sh.Played, quantiles: tuple[float, float]) -> ExitLeve
 
     return ExitLevels(
         stop_r=at(firings.mae[winners], q_stop),
-        target_r=at(firings.mfe, q_target),
+        target_r=at(firings.mfe_held, q_target),
         stop_quantile=q_stop,
         target_quantile=q_target,
         winners=int(winners.sum()),

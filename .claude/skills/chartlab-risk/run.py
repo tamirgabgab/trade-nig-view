@@ -19,7 +19,15 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
     f = ca.formatter(api)
     d = ca.decimals_of(api, args.symbol)
     v = api.call("GET /volatility", query={"symbol": args.symbol, "interval": args.interval})
-    r = api.call("GET /risk", query={"symbol": args.symbol, "interval": args.interval})
+    r = api.call(
+        "GET /risk",
+        query={
+            "symbol": args.symbol,
+            "interval": args.interval,
+            "adjusted": True,
+            **ca.screen_parts(api.settings(), "risk"),  # Settings > Calculations' VaR levels
+        },
+    )
     cone = [
         [
             h["label"],

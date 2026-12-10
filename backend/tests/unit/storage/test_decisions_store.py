@@ -32,6 +32,28 @@ def test_rows_are_never_updated_or_deleted(tmp_path: Path) -> None:
     store.close()
 
 
+def test_a_replace_cannot_rewrite_a_row(tmp_path: Path) -> None:
+    """DT16's review (ADR 0140): INSERT OR REPLACE deletes the row it collides with, and SQLite
+    fires no delete trigger for that, so a decision's frozen row could be rewritten."""
+    path = tmp_path / "app.db"
+    store = Decisions(path)
+    assert store.append("c" * 12, "decision", 1, {"confidence": 60})
+    raw = sqlite3.connect(path)
+    for sql in (
+        "INSERT OR REPLACE INTO decision_journal (id, decision, kind, wall, body) "
+        "VALUES (1, 'cccccccccccc', 'decision', 9, '{}')",
+        "INSERT OR REPLACE INTO decision_journal (decision, kind, wall, body) "
+        "VALUES ('cccccccccccc', 'decision', 9, '{}')",
+        "REPLACE INTO decision_journal (id, decision, kind, wall, body) "
+        "VALUES (1, 'x', 'note', 9, '{}')",
+    ):
+        with pytest.raises(sqlite3.DatabaseError, match="append-only"):
+            raw.execute(sql)
+    raw.close()
+    assert [(r.wall, r.body) for r in store.rows()] == [(1, {"confidence": 60})]
+    store.close()
+
+
 def test_a_nan_is_refused(tmp_path: Path) -> None:
     store = Decisions(tmp_path / "app.db")
     with pytest.raises(ValueError, match="JSON compliant"):

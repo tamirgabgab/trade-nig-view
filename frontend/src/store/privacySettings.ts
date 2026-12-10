@@ -1,6 +1,6 @@
 import { isRecord, type Schemas } from '../api/client.ts';
 
-/** Settings › Keys & privacy (DEF11, ADR 0140): the log level (null: `LOG_LEVEL` of `.env`). */
+/** Settings › Keys & privacy (DEF11, ADR 0141): the log level (null: `LOG_LEVEL` of `.env`). */
 export type PrivacySettings = Required<Schemas['Privacy']>;
 export type LogLevel = NonNullable<PrivacySettings['log_level']>;
 

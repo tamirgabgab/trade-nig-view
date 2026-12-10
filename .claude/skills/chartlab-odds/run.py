@@ -7,27 +7,25 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
-from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "chartlab-common"))
 import chartlab_api as ca
 
-ENDPOINTS = {"GET /settings", "GET /symbols", "GET /drawings/{symbol}", "POST /odds"}
+ENDPOINTS = {
+    "GET /settings",
+    "GET /symbols",
+    "GET /drawings/{symbol}",
+    "GET /strategies",
+    "POST /odds",
+}
 WRITES: set[str] = set()
-
-
-def odds_body(args: argparse.Namespace, plan: dict[str, Any]) -> dict[str, Any]:
-    body: dict[str, Any] = ca.plan_request(args, plan)
-    if args.meta_model:
-        body["meta_model"] = args.meta_model
-    return body
 
 
 def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
     plan = ca.drawn_plan(api, args)
     f = ca.formatter(api)
     d = ca.decimals_of(api, args.symbol)
-    o = api.call("POST /odds", body=odds_body(args, plan))
+    o = api.call("POST /odds", body=ca.odds_body(api, args, plan, d))
     out = [
         f"Odds on {o['symbol']} ({o['interval']}, at most {f(o['h'], 'count')} bars), "
         f"{o['side']}, from "

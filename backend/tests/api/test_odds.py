@@ -66,6 +66,17 @@ def test_too_few_events_or_residuals_give_no_number(e2e_client: TestClient) -> N
     assert all(r["low"] is None and r["why"].startswith("Not enough yet (") for r in body["ranges"])
 
 
+def test_the_isotonic_end_block_setting_reaches_the_map(e2e_client: TestClient) -> None:
+    """DT16's review (DT-D3, ADR 0140): Settings > Probabilities' least points in an end block
+    reaches the isotonic map (one block of every point: the map is the rows' base rate)."""
+    one = run(e2e_client, settings={"min_end_block": 1})
+    pooled = run(e2e_client, settings={"min_end_block": 10_000})
+    assert pooled["calibration"] == one["calibration"] == "isotonic"
+    assert pooled["p"] != one["p"]
+    filled = [sum(b["count"] > 0 for b in r["reliability"]) for r in (pooled, one)]
+    assert filled[0] < filled[1]  # each window's map is one level: fewer bins hold forecasts
+
+
 def test_without_a_setup_or_beyond_the_forecast_horizon(e2e_client: TestClient) -> None:
     body = run(e2e_client, setup=None, h=80)
     by_id = {s["id"]: s for s in body["sources"]}

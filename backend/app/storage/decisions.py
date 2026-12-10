@@ -4,8 +4,10 @@ One row per event, in the order written: ``decision`` (the user's decision and e
 at that moment), ``outcome`` (joined once its exit or horizon has closed; never recomputed, so a
 later dividend or split that re-adjusts the bars cannot move it), ``note`` (a line added later)
 and ``void`` (a mistake marked with its reason: it stays visible and leaves the scores). SQLite
-enforces it: a row is never updated or deleted, and a decision has at most one outcome and one
-void. The agents' journal (``app.agent.journal``) is another table, never read or written here.
+enforces it: a row is never updated or deleted, not even by an ``INSERT OR REPLACE`` (whose delete
+fires no trigger: a ``BEFORE INSERT`` one refuses the collision first), and a decision has at most
+one outcome and one void. The agents' journal (``app.agent.journal``) is another table, never
+read or written here.
 """
 
 from __future__ import annotations
@@ -37,6 +39,13 @@ BEGIN
     SELECT RAISE(ABORT, 'decision_journal is append-only');
 END;
 CREATE TRIGGER IF NOT EXISTS decision_journal_no_delete BEFORE DELETE ON decision_journal
+BEGIN
+    SELECT RAISE(ABORT, 'decision_journal is append-only');
+END;
+CREATE TRIGGER IF NOT EXISTS decision_journal_no_replace BEFORE INSERT ON decision_journal
+WHEN EXISTS (SELECT 1 FROM decision_journal WHERE id = NEW.id)
+    OR (NEW.kind IN ('decision', 'outcome', 'void') AND EXISTS (
+        SELECT 1 FROM decision_journal WHERE decision = NEW.decision AND kind = NEW.kind))
 BEGIN
     SELECT RAISE(ABORT, 'decision_journal is append-only');
 END;

@@ -19,7 +19,13 @@ WRITES: set[str] = set()
 def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
     f = ca.formatter(api)
     n = api.call(
-        "GET /news", query={"symbol": args.symbol, "interval": args.interval, "limit": args.limit}
+        "GET /news",
+        query={
+            "symbol": args.symbol,
+            "interval": args.interval,
+            **ca.screen_parts(api.settings(), "news"),  # Settings > Day trading > News' bars
+            **({} if args.limit is None else {"limit": args.limit}),
+        },
     )
     report = api.call("GET /earnings/{symbol}", {"symbol": args.symbol})["report"]
     out = [f"News on {n['symbol']} ({n['interval']} bars)."]
@@ -74,7 +80,7 @@ def main(argv: list[str] | None = None) -> int:
     p = ca.parser(__doc__ or "")
     p.add_argument("symbol")
     p.add_argument("--interval", default="1D")
-    p.add_argument("--limit", type=int, default=10, help="bars with headlines")
+    p.add_argument("--limit", type=int, help="bars with headlines (default: Settings')")
     return ca.main(p, run, ENDPOINTS, WRITES, argv)
 
 

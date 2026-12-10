@@ -31,7 +31,7 @@ from typing import Literal
 from zoneinfo import ZoneInfo
 
 import numpy as np
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.analysis import session_clock as sc
 from app.data.trading_calendar import TIMEZONES, calendar_for
@@ -57,6 +57,12 @@ class EarningsDate(BaseModel):
     date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$", description="The report's day (exchange's)")
     when: When = "unknown"
 
+    @field_validator("date")
+    @classmethod
+    def _a_real_day(cls, v: str) -> str:
+        date.fromisoformat(v)  # 2026-02-30 matches the pattern: a 422, not a 500 later
+        return v
+
 
 class Exposure(BaseModel):
     status: Status
@@ -66,8 +72,9 @@ class Exposure(BaseModel):
 def trade_end(
     info: SymbolInfo, interval: Interval, entry_time: int, bars: int, flat_by: str | None
 ) -> int | None:
-    """:math:`t_1`, UTC s (module docstring); None on a calendar not modelled. ``flat_by`` is
-    DT2's flat-by when the plan's Same time of day is on ('close', 'HH:MM'), else None."""
+    """:math:`t_1`, UTC s (module docstring); None on a calendar not modelled or past its end.
+    ``flat_by`` is DT2's flat-by when the plan's Same time of day is on ('close', 'HH:MM'), else
+    None."""
     if not sc.supported(info):
         return None
     mine = None if flat_by in (None, "close") else flat_by
@@ -81,6 +88,8 @@ def trade_end(
     step = interval.seconds
     day = int(np.searchsorted(opens, entry_time, side="right")) - 1
     if day < 0 or entry_time >= closes[day]:  # out of hours: count from the next session
+        if day + 1 >= len(opens):
+            return None  # past the calendar's last session: not checked
         day, t = day + 1, int(opens[day + 1]) - step
     else:
         t = entry_time
@@ -120,7 +129,7 @@ def exposure(  # noqa: PLR0911 - one return for each case of the docstring
         return Exposure(status="none", text=f"No earnings: {info.symbol} is not a stock")
     if end is None:
         return Exposure(status="unknown", text="Earnings not checked: this exchange's calendar "
-                        "is not modelled")  # fmt: skip
+                        "is not modelled, or the trade is past its end")  # fmt: skip
     if report is None:
         return Exposure(status="unknown", text="Earnings date unknown: none entered (News tab)")
     on = f"{report.date}, {WHEN_TEXT[report.when]}"

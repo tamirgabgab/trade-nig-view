@@ -10809,7 +10809,7 @@
               }
             ],
             "title": "Checked",
-            "description": "Indicator: the last closed bar checked (UTC epoch seconds)"
+            "description": "Indicator: the last closed bar checked; % move: when it first read a price (UTC epoch seconds)"
           },
           "armed_at": {
             "anyOf": [
@@ -15018,6 +15018,12 @@
             ],
             "title": "Rho",
             "description": "Its correlation to the ticket (null: not measured)"
+          },
+          "closed": {
+            "type": "boolean",
+            "title": "Closed",
+            "description": "Closed today: in the day's risk and trades, not the bet",
+            "default": false
           }
         },
         "type": "object",
@@ -33599,7 +33605,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Privacy",
-        "description": "Settings > Keys & privacy (DEF11, ADR 0140): the log level, applied at once."
+        "description": "Settings > Keys & privacy (DEF11, ADR 0141): the log level, applied at once."
       },
       "PrivacyOut": {
         "properties": {
@@ -33676,6 +33682,13 @@
             "minimum": 10.0,
             "title": "Min Residuals",
             "default": 100
+          },
+          "min_end_block": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Min End Block",
+            "default": 20
           }
         },
         "additionalProperties": false,
@@ -40186,7 +40199,7 @@
             "minimum": 1.0,
             "title": "Minutes",
             "description": "The opening range's length",
-            "default": 30
+            "default": 15
           },
           "level": {
             "anyOf": [

@@ -12,7 +12,7 @@ An intraday plan, when the user asks how trades entered at this time of day went
 The running ChartLab app's own API on this machine: `GET /api/trade-plan` with `same_time` (and the drawing, the settings and the tick).
 
 ## Inputs
-The entry, stop and target come from the symbol's last visible Trade plan drawing (read only); `--entry`, `--stop`, `--target` and `--time` override it, and with no drawing they are required. The drawing keeps no holding time or interval: type `--interval` and `--h` (the box's width in bars) as the chart shows them. `--k`, `--flat-by` and `--recent-days` default to the API's.
+The entry, stop and target come from the symbol's last visible Trade plan drawing (read only); `--entry`, `--stop`, `--target` and `--time` override it, and with no drawing they are required. The drawing keeps no holding time or interval: type `--interval` and `--h` (the box's width in bars) as the chart shows them. `--k`, `--flat-by` and `--recent-days` default to Settings › Day trading's Session clock and Setup history's intraday window, as the Plan tab sends them with Same time of day; on daily bars no clock is sent, as the screen offers none.
 
 ## Steps
 ```

@@ -380,6 +380,8 @@ background: see [Settings](learn:guide-settings#chart).
 The opening-range (ORB) scan of the open watchlist, or of the universe (DT6, [learn page](learn:orb-scan)). A row
 **matched a rule**; it is not a buy and not advice. Paper only.
 
+![The Scan tab on the open watchlist: one row matched](img/scan.png)
+
 - **Side:** **Long** (a 5m close above the range) at first, **Short** or **Both**; **Universe** scans the universe
   instead of the open watchlist (up to 200 symbols); **Scan now** scans again. While the entry window is open the
   tab scans again at each 5m bar's close.

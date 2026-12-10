@@ -8,6 +8,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
+import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
@@ -176,3 +177,33 @@ def test_the_session_clock_input() -> None:
         np.array([c]), np.array([c + 300]), np.array([o]), np.array([c])
     )
     assert np.isnan(outside[0])
+
+
+def test_thin_isotonic_end_blocks_pool_with_their_neighbours() -> None:
+    """DT16's review (DT-D3, ADR 0140): three top scores that all hit made p = 1.0; an end block
+    pools inward until it holds ``min_end`` points."""
+    s = np.linspace(0.1, 0.95, 12)
+    y = np.array([0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1], dtype=np.float64)
+    plain = cb.isotonic_fit(s, y)  # blocks: 0 (6 points), 0.5 (2), 1 (4)
+    assert plain.y[-1] == 1.0
+    pooled = cb.pool_ends(plain, s, 5)  # the top block's 4 < 5: pooled with the 0.5 block
+    assert pooled.y.tolist() == pytest.approx([0.0] * 6 + [5 / 6] * 6)
+    assert cb.pool_ends(plain, s, 0) == plain
+    assert np.all(cb.pool_ends(plain, s, 100).y == y.mean())
+
+
+@settings(max_examples=60, deadline=None)
+@given(st.lists(st.tuples(st.floats(0, 1), st.booleans()), min_size=1, max_size=60),
+       st.integers(0, 30))  # fmt: skip
+def test_pooled_ends_hold_their_minimum_and_stay_monotone(
+    points: list[tuple[float, bool]], min_end: int
+) -> None:
+    s = np.array([p for p, _ in points])
+    y = np.array([float(h) for _, h in points])
+    m = cb.pool_ends(cb.isotonic_fit(s, y), s, min_end)
+    assert np.all(np.diff(m.y) >= -1e-12)
+    fitted = cb.isotonic_predict(m, s)
+    assert np.isclose(fitted.mean(), y.mean())  # pooling keeps the weighted mean
+    for end in (m.y[0], m.y[-1]):
+        held = int(np.isclose(fitted, end).sum())
+        assert held >= min(min_end, len(s)) or len(np.unique(m.y)) == 1

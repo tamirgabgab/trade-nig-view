@@ -46,7 +46,9 @@ for a gap, at its close for *neither*, and the larger of the two for an exit ins
 
 **Excursions.** MAE and MFE in R over the bars held: the lowest low and the highest high, the exit
 bar's own exit side taken at the exit price (a target exit's MFE is the target, a stop exit's MAE
-the stop or its gap), its other side whole (conservative).
+the stop or its gap), its other side whole (conservative). The MFE *held*, which the quantiles and
+"From history" read, stops a both bar's at the target: the bar is the stop, so a high past the
+target was never held (DT16, ADR 0140).
 
 **Overlaps.** A firing counts only once the previous counted one has exited (:math:`f \ge` its exit
 bar), so the counted trades never overlap and the hit rate's interval holds. The **random bar**
@@ -187,7 +189,8 @@ class Costs:
 @dataclass(frozen=True, slots=True)
 class Played:
     """One row per firing bar ``bar``: its outcome code, exit bar, R gross and net (both bars as
-    the stop), the bridge's ``p_up`` and the net R at the target for those bars, MAE and MFE."""
+    the stop), the bridge's ``p_up`` and the net R at the target for those bars, MAE and MFE
+    (and the MFE held)."""
 
     bar: Ints
     code: Ints
@@ -198,6 +201,9 @@ class Played:
     r_net_target: FloatArray  # the net R had the firing exited at its target in its exit bar
     mae: FloatArray
     mfe: FloatArray
+    #: The MFE held: a both bar's stops at the target, since the bar is the stop and a high past
+    #: the target was never held (DT16, DT-D9); what the quantiles and "From history" read.
+    mfe_held: FloatArray
 
     def take(self, keep: Ints | Bools) -> Played:
         return Played(*(getattr(self, f)[keep] for f in Played.__slots__))
@@ -341,6 +347,7 @@ def walk(
         r_net_target=net(up),
         mae=r_of(np.zeros(rows)) - r_of(worst),
         mfe=r_of(best),
+        mfe_held=np.where(both, np.minimum(r_of(best), r_of(up)), r_of(best)),
     )
 
 
@@ -498,7 +505,7 @@ def excursions(p: Played) -> dict[str, tuple[tuple[float, ...], tuple[float, ...
     def q(x: FloatArray) -> tuple[float, ...]:
         return tuple(float(v) for v in np.quantile(x, QUANTILES)) if len(x) else ()
 
-    return {k: (q(p.mae[m]), q(p.mfe[m])) for k, m in groups.items()}
+    return {k: (q(p.mae[m]), q(p.mfe_held[m])) for k, m in groups.items()}
 
 
 # --- the whole history --------------------------------------------------------------------------
@@ -521,7 +528,7 @@ class History:
     cells: tuple[Cell, ...]
     excursions: dict[str, tuple[tuple[float, ...], tuple[float, ...]]]
     firings: Played  # the counted ones, in time order
-    skipped: int  # firings that could not enter (no volatility yet, too late in the session)
+    skipped: int  # firings before the origin that could not enter (no volatility, too late)
     open: int  # a firing still running at the last bar
 
 
@@ -580,6 +587,6 @@ def history(
         cells=tuple(cells),
         excursions=excursions(firings),
         firings=firings,
-        skipped=int((fired & ~ok).sum()),
+        skipped=int((fired & ~ok)[:-1].sum()),  # the origin bar is the drawing (DT16, DT-D10)
         open=still_open,
     )

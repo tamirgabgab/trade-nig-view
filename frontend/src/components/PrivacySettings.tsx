@@ -8,7 +8,7 @@ import styles from './SettingsDialog.module.css';
 const LEVELS = ['env', ...LOG_LEVELS] as const;
 
 /**
- * Settings › Keys & privacy (DEF11, ADR 0140): each key set or not with the command that sets it
+ * Settings › Keys & privacy (DEF11, ADR 0141): each key set or not with the command that sets it
  * (a key lives only in `.env` and never reaches this screen), where the backend sends what, and
  * the log level (at once).
  */

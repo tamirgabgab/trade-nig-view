@@ -200,3 +200,44 @@ it('says when a resting order’s price is already past', async () => {
   // a long at 100 and the last price 99.5: a limit buy would fill at once
   expect(await screen.findByText(/already past it/)).toBeInTheDocument();
 });
+
+it('says a trade closed today is in the day’s risk, not the correlated bet', async () => {
+  answer = sizeBody({
+    counted: [
+      {
+        symbol: 'MSFT',
+        side: 'long',
+        loss: 90,
+        today: true,
+        source: 'account',
+        no_stop: false,
+        rho: 0.8,
+        closed: true,
+      },
+    ],
+  });
+  renderWithQuery(<SizeCheckPanel />);
+  const line = await screen.findByText(/Counted: MSFT long/);
+  expect(line).toHaveTextContent('(closed today: in the day’s risk, not the correlated bet)');
+  expect(line).not.toHaveTextContent('ρ');
+});
+
+it('says an unmeasured correlation is counted whole (DT16, DT-D6)', async () => {
+  answer = sizeBody({
+    counted: [
+      {
+        symbol: 'NEW',
+        side: 'short',
+        loss: 40,
+        today: false,
+        source: 'account',
+        no_stop: false,
+        rho: null,
+        closed: false,
+      },
+    ],
+  });
+  renderWithQuery(<SizeCheckPanel />);
+  const line = await screen.findByText(/Counted: NEW short/);
+  expect(line).toHaveTextContent('ρ not measured: counted whole');
+});

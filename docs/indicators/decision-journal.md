@@ -18,8 +18,9 @@ The server stamps the moment with its own clock and keeps, as they were then:
 * your probability, the units you took (empty: the size), and a note;
 * the size (DT4) and its evidence level, and the pre-trade check (DT5) with every reason, computed again by the
   server at that moment;
-* DT11's calibrated probability, only from the Odds tab's last Run on the same drawing and the same last bar; else
-  none, with the reason (not run, the drawing changed, a new bar since);
+* DT11's calibrated probability, only from the Odds tab's last Run on the same drawing and the same last bar, and
+  only when the drawing's entry is the last closed bar (the model's p *now*; DT16); else none, with the reason (not
+  run, the drawing changed, a new bar since, the drawing's entry is not the last closed bar);
 * the regime and the volatility's percentile (G1) and the minutes into and left in the session (DT2);
 * which of your rules it broke: entered against a BLOCK, or with more units than the size.
 

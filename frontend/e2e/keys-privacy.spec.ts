@@ -1,5 +1,5 @@
 /**
- * Settings › Keys & privacy and About (DEF11, ADR 0140): each key shows as set or not with its
+ * Settings › Keys & privacy and About (DEF11, ADR 0141): each key shows as set or not with its
  * command (never a key), the destinations come from the backend, the log level saves to `app.db`
  * and Reset section puts `.env`'s back; Copy diagnostics copies the versions, the data folder,
  * the keys as yes or no and the changed settings; both sections fit a phone.

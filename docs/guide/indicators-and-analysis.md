@@ -378,6 +378,9 @@ the target before the stop within the holding time, and what that was worth on a
   next one when it has passed): the stop, the target (their directions from the drawing's side) and flat-by, 5
   minutes before the close or your flat-by time ([Settings › Day trading](learn:guide-settings#day-trading)). All or
   none: over the 100 alerts it says how many to delete. See [Alerts](learn:guide-chart#alerts).
+
+  ![Alert my plan from the desk's Alerts step: the stop and the target armed](img/alert-my-plan.png)
+
 - **Same time of day** (intraday bars of a symbol on the NYSE's hours, or a coin): instead of every past stretch, only
   the stretches that started within ± k bars of the entry's place in its session (± 2 at first, [Day
   trading](learn:guide-settings#day-trading)), each closed at its session's **flat-by**: the exchange's close, an
@@ -504,8 +507,8 @@ entry. Paper only: ChartLab sends no order anywhere.
     the two levels; thin evidence risks a quarter of the max loss.
 - **Record decision:** **Your P(target before stop), %** (a whole percent, 1 to 99, required), **Units taken**
   (empty: the size above) and a **Note**, then **Record as entered** or **Record as skipped**. The server freezes
-  the size, the check, the regime, the session and the Odds tab's last Run (only on the same drawing and last bar;
-  else none, and why) with it; the line under the fields says which. Not during a Bar Replay. It goes to the
+  the size, the check, the regime, the session and the Odds tab's last Run (only on the same drawing and last bar,
+  with the drawing's entry on the last closed bar; else none, and why) with it; the line under the fields says which. Not during a Bar Replay. It goes to the
   **Journal** tab, never to today's entries.
 - **Today's entries:** what you added, each with **Remove**.
 - **Check a list:** **Add the drawing** (then change each row's **Symbol**, **Entry**, **Stop**, **Target** and
@@ -664,6 +667,8 @@ What it does not tell you:
 What it is for: whether this symbol's days with unusually many headlines were followed by bigger moves than its
 other days, and the headlines themselves. US stocks and ETFs only, from Alpaca's news feed (Benzinga), with Alpaca
 keys.
+
+![The News tab before a trade: tags, New since you looked, the day's move and the earnings date](img/news.png)
 
 - A click on a bar while the tab is open (or under a news mark on the chart) lists that bar's headlines; **Show
   the latest** goes back to the newest.

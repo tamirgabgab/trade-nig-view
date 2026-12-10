@@ -188,8 +188,6 @@ def _session(d: Drawn) -> tuple[FloatArray, FloatArray, str | None]:
     n = len(d.past)
     if d.past.session is None:
         return np.full(n, np.nan), np.full(n, np.nan), "intraday bars only"
-    if not sc.supported(d.info):
-        return np.full(n, np.nan), np.full(n, np.nan), "not checked on this exchange's calendar"
     _, opens, closes = hours_of(d.info)
     day = sc.session_index(d.past.time, opens)
     ends = sc.bar_ends(d.past.time, sc.step_of(d.past.time), closes, day)
@@ -310,9 +308,10 @@ def post_odds(
     period = "week" if body.interval.is_intraday else "month"
     firsts = np.array([s for s, _ in refit_spans(d.past, period)], dtype=np.int64)
     method, below, events = cfg.calibration, cfg.platt_below, cfg.min_events
-    walked = odds.walk(rows, COLUMNS, firsts, method, below, events)
+    end = cfg.min_end_block
+    walked = odds.walk(rows, COLUMNS, firsts, method, below, events, min_end=end)
     current = odds.now(
-        rows, walked, COLUMNS, origin, raw[origin : origin + 1], method, below, events
+        rows, walked, COLUMNS, origin, raw[origin : origin + 1], method, below, events, min_end=end
     )
 
     scored = np.isfinite(walked.combined)

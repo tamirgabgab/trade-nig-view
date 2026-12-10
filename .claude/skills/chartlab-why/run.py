@@ -17,6 +17,7 @@ ENDPOINTS = {
     "GET /settings",
     "GET /symbols",
     "GET /drawings/{symbol}",
+    "GET /strategies",
     "POST /odds",
     "POST /trade-plan/size",
 }
@@ -146,11 +147,11 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
     plan = ca.drawn_plan(api, args)
     f = ca.formatter(api)
     d = ca.decimals_of(api, args.symbol)
-    o = api.call(
-        "POST /odds",
-        body=ca.plan_request(args, plan),
-    )
-    s = api.call("POST /trade-plan/size", body=ca.size_body(args, plan))
+    settings = api.settings()
+    o = api.call("POST /odds", body=ca.odds_body(api, args, plan, d))
+    # The Size & check tab after this Odds Run: its probability joins the check (DT14).
+    body = ca.size_body(args, plan, settings, trade=ca.trade_span(args, plan), odds_p=o["p"])
+    s = api.call("POST /trade-plan/size", body=body)
     return [
         f"Why, on {args.symbol} ({args.interval}, at most {f(args.h, 'count')} bars), "
         f"{o['side']}, from "

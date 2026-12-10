@@ -319,7 +319,7 @@ test('no “entered” while the check has no answer, as on a BLOCK (DT16)', () 
 
 test('the why step waits when the newest Odds Run, whose card it shows, is another drawing’s', () => {
   expect(step({ oddsCard: false }, 'why')).toMatchObject({ state: 'waiting' });
-  expect(step({ oddsCard: false }, 'why').reason).toMatch(/another drawing/);
+  expect(step({ oddsCard: false }, 'why').reason).toMatch(/another drawing’s, or it failed/);
 });
 
 test('a blocked exit says its fix (DT16)', () => {

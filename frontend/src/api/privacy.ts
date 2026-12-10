@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { apiGet, isRecord, type Schemas } from './client.ts';
 
 /**
- * Settings › Keys & privacy and About (DEF11, ADR 0140): each key set or not (never a key), what
+ * Settings › Keys & privacy and About (DEF11, ADR 0141): each key set or not (never a key), what
  * leaves the machine, and the diagnostics About copies.
  */
 

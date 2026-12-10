@@ -220,6 +220,8 @@ How the Trade plan's [History tab](learn:guide-indicators-and-analysis#setup-his
 the [Plan tab](learn:guide-indicators-and-analysis#trade-plan)'s session clock and exit rules. What the setup is and
 what it costs are set on the tab itself.
 
+![Settings › Day trading](img/settings-day-trading.png)
+
 **Setup history:**
 
 - **Interval confidence:** the Wilson interval of the hit rate, 80 % to 99.9999 % (95 % at first). It is widened
@@ -308,6 +310,9 @@ in $ takes the stricter, and 0 turns a limit off:
 - **Least events** (target or stop, for a probability; 50): fewer of the rarer outcome and the tab says how many
   are missing, with no probability.
 - **Least residuals** (for a range; 100): the same for a conformal range.
+- **Least points at an end** (in an isotonic end block; 20): the isotonic map's lowest and highest blocks pool with their
+  neighbour until each holds this many calibration points, so a few top scores that all hit do not map to a certain
+  100% (or a few bottom ones to 0%).
 
 **What would change it** (the Odds tab's [why card](learn:odds-why)):
 

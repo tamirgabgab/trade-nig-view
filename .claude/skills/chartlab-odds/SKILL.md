@@ -14,6 +14,8 @@ The running ChartLab app's own API on this machine: `POST /api/odds` (and the dr
 ## Inputs
 The entry, stop and target come from the symbol's last visible Trade plan drawing (read only); `--entry`, `--stop`, `--target` and `--time` override it, and with no drawing they are required. The drawing keeps no holding time or interval: type `--interval` and `--h` (the box's width in bars) as the chart shows them.
 
+What it sends from the saved Settings, as the screen does: the History tab's setup (its saved "my default", else an opening range of 15 minutes; on daily bars a level at the entry), Settings › Day trading › Probabilities and What would change it, Session clock's flat-by on intraday bars and Storage's history limit, as the Odds tab sends them.
+
 ## Steps
 ```
 uv run --no-project python "${CLAUDE_SKILL_DIR}/run.py" $ARGUMENTS

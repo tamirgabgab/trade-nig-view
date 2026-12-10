@@ -3983,7 +3983,7 @@ export interface components {
             side?: ("above" | "below") | null;
             /**
              * Checked
-             * @description Indicator: the last closed bar checked (UTC epoch seconds)
+             * @description Indicator: the last closed bar checked; % move: when it first read a price (UTC epoch seconds)
              */
             checked?: number | null;
             /**
@@ -5903,6 +5903,12 @@ export interface components {
              * @description Its correlation to the ticket (null: not measured)
              */
             rho: number | null;
+            /**
+             * Closed
+             * @description Closed today: in the day's risk and trades, not the bet
+             * @default false
+             */
+            closed: boolean;
         };
         /** CriterionOut */
         CriterionOut: {
@@ -14182,7 +14188,7 @@ export interface components {
         };
         /**
          * Privacy
-         * @description Settings > Keys & privacy (DEF11, ADR 0140): the log level, applied at once.
+         * @description Settings > Keys & privacy (DEF11, ADR 0141): the log level, applied at once.
          */
         Privacy: {
             /** Log Level */
@@ -14234,6 +14240,11 @@ export interface components {
              * @default 100
              */
             min_residuals: number;
+            /**
+             * Min End Block
+             * @default 20
+             */
+            min_end_block: number;
         };
         /**
          * ProfileId
@@ -17149,7 +17160,7 @@ export interface components {
             /**
              * Minutes
              * @description The opening range's length
-             * @default 30
+             * @default 15
              */
             minutes: number;
             /**

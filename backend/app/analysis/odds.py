@@ -100,13 +100,15 @@ def calibrated(
     platt_below: int,
     min_events: int,
     cap: int = CAP,
+    min_end: int = 0,
 ) -> cb.Calibrator | None:
-    """The map fitted on the out-of-sample ``p`` of the rows that may train ``first``."""
+    """The map fitted on the out-of-sample ``p`` of the rows that may train ``first``; an
+    isotonic end block holds ``min_end`` points (``calibration.pool_ends``)."""
     idx = np.flatnonzero(np.isfinite(p) & trainable(rows.known, first))[-cap:]
     y = rows.y[idx]
     if min(y.sum(), len(y) - y.sum()) < min_events:
         return None
-    return cb.calibrator(p[idx], y, method, platt_below)
+    return cb.calibrator(p[idx], y, method, platt_below, min_end)
 
 
 @dataclass(frozen=True, slots=True)
@@ -126,6 +128,7 @@ def walk(
     platt_below: int,
     min_events: int,
     cap: int = CAP,
+    min_end: int = 0,
 ) -> Walked:
     """The walk and its nested calibration (module docstring)."""
     n, sources = len(rows.y), range(len(columns))
@@ -148,12 +151,12 @@ def walk(
     combined = np.full(n, np.nan)
     alone = {k: np.full(n, np.nan) for k in sources}
     for first, (lo, hi) in zip(firsts.tolist(), bounds, strict=True):
-        cal = calibrated(rows, raw, first, method, platt_below, min_events, cap)
+        cal = calibrated(rows, raw, first, method, platt_below, min_events, cap, min_end)
         if cal is None or hi <= lo:
             continue
         combined[lo:hi] = cal(raw[lo:hi])
         for k in sources:
-            c = calibrated(rows, single[k], first, method, platt_below, min_events, cap)
+            c = calibrated(rows, single[k], first, method, platt_below, min_events, cap, min_end)
             if c is not None:
                 alone[k][lo:hi] = c(single[k][lo:hi])
     return Walked(refits, combined, alone, constant, raw)
@@ -177,11 +180,12 @@ def now(
     platt_below: int,
     min_events: int,
     cap: int = CAP,
+    min_end: int = 0,
 ) -> Now:
     """The model on every row known by bar ``origin``, its map from the walk's out-of-sample
     probabilities, at the origin's inputs ``x`` (one row)."""
     r = refit(rows, origin + 1, columns, min_events, cap)
-    cal = calibrated(rows, walked.raw, origin + 1, method, platt_below, min_events, cap)
+    cal = calibrated(rows, walked.raw, origin + 1, method, platt_below, min_events, cap, min_end)
     if r.stack is None:
         return Now(r, cal, math.nan, math.nan)
     p = float(r.stack.predict(x)[0])

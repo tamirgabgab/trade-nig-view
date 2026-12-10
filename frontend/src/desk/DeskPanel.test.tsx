@@ -58,7 +58,7 @@ const GROUP = { decisions: 0, target: 0, stop: 0, neither: 0, not_filled: 0, ope
 const EDGE = { firings: 80, hit: 0.5, low: 0.4, high: 0.6, neither: 0.1 };
 const RUN = { symbol: 'AAPL', interval: '5m', entry: 100, stop: 97.5, target: 105,
               levels: {}, edge: EDGE, bar: LAST }; // prettier-ignore
-const ODDS = { p: 0.2, why: null, origin_time: T0, beats_constant: true, brier: 0.2,
+const ODDS = { p: 0.2, why: null, origin_time: LAST ?? T0, beats_constant: true, brier: 0.2,
                brier_constant: 0.25 }; // prettier-ignore
 const ODDS_RUN = { symbol: 'AAPL', interval: '5m', entry: 100, stop: 97.5, target: 105, h: 20,
                    bar: LAST, odds: ODDS }; // prettier-ignore
@@ -321,10 +321,10 @@ const NO_VOL = { type: 'about:blank', title: 'Not enough history', status: 422,
 
 it('a failed History Run is said for its own drawing only; the kept Run still sizes', async () => {
   stubApi({ ...routes, '/api/setup-history': () => jsonResponse(NO_VOL, 422) });
-  useSetupRun.setState({ runs: { p: RUN } });
+  useSetupRun.setState({ runs: { p: RUN as never } });
   renderWithQuery(<DeskPanel />);
   const history = open('Setup history and session clock');
-  fireEvent.click(within(history).getByRole('button', { name: 'Run', exact: true }));
+  fireEvent.click(within(history).getByRole('button', { name: /^Run$/ }));
   await waitFor(() => {
     expect(step('Setup history')).toHaveTextContent('no volatility at the entry yet');
   });
@@ -333,7 +333,9 @@ it('a failed History Run is said for its own drawing only; the kept Run still si
   expect(step('Size and evidence')).not.toHaveTextContent('without a History Run');
   // The stop moves: the failure was of another request, so it is not shown any more.
   useDrawingStore.setState({
-    drawings: [{ ...PLAN, points: [PLAN.points[0], PLAN.points[1], { time: T0, price: 97 }] }],
+    drawings: [
+      { ...PLAN, points: PLAN.points.map((p, i) => (i === 2 ? { time: T0, price: 97 } : p)) },
+    ],
   });
   await waitFor(() => {
     expect(step('Setup history')).not.toHaveTextContent('no volatility');

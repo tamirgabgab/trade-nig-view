@@ -17,19 +17,26 @@ ENDPOINTS = {"GET /settings", "GET /symbols", "GET /drawings/{symbol}", "POST /s
 WRITES: set[str] = set()
 
 
-def setup_of(args: argparse.Namespace) -> dict[str, Any]:
-    if args.setup == "orb":
-        return {"kind": "orb", "minutes": args.minutes}
+def setup_of(args: argparse.Namespace, minutes: int) -> dict[str, Any]:
+    """The History form's setup: every key, the opening range's minutes with each kind."""
+    setup: dict[str, Any] = {
+        "kind": args.setup,
+        "minutes": minutes,
+        "level": None,
+        "strategy": None,
+    }
     if args.setup == "level":
         if args.level is None:
             raise ca.RefusedError("The level setup needs --level PRICE.")
-        return {"kind": "level", "level": args.level}
-    if args.strategy is None:
-        raise ca.RefusedError(
-            "The strategy setup needs --strategy NAME (a saved one or a Python file)."
-        )
-    source = "python" if args.python else "saved"
-    return {"kind": "strategy", "strategy": {"source": source, "name": args.strategy}}
+        setup["level"] = args.level
+    elif args.setup == "strategy":
+        if args.strategy is None:
+            raise ca.RefusedError(
+                "The strategy setup needs --strategy NAME (a saved one or a Python file)."
+            )
+        source = "python" if args.python else "saved"
+        setup["strategy"] = {"source": source, "name": args.strategy}
+    return setup
 
 
 def group_row(f: ca.Formatter, name: str, g: dict[str, Any]) -> list[str]:
@@ -51,11 +58,14 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
     plan = ca.drawn_plan(api, args)
     f = ca.formatter(api)
     d = ca.decimals_of(api, args.symbol)
+    settings = api.settings()
+    minutes = ca.setup_form(settings)["minutes"] if args.minutes is None else args.minutes
     body: dict[str, Any] = {
         **ca.plan_request(args, plan),
-        "setup": setup_of(args),
+        "setup": setup_of(args, minutes),
+        **ca.screen_parts(settings, "setup-history", args.interval),
     }
-    for key in ("flat_by", "cost_pct", "slippage_bps"):
+    for key in ("flat_by", "cost_pct", "slippage_bps"):  # a typed value wins
         if getattr(args, key) is not None:
             body[key] = getattr(args, key)
     r = api.call("POST /setup-history", body=body)
@@ -109,13 +119,19 @@ def main(argv: list[str] | None = None) -> int:
     p = ca.parser(__doc__ or "")
     ca.plan_arguments(p)
     p.add_argument("--setup", choices=["orb", "level", "strategy"], required=True)
-    p.add_argument("--minutes", type=int, default=30, help="the opening range's length")
+    p.add_argument(
+        "--minutes", type=int, help="the opening range's length (default: the History tab's)"
+    )
     p.add_argument("--level", type=float, help="the level a close crosses")
     p.add_argument("--strategy", help="a saved strategy's name, or a Python file's module")
     p.add_argument("--python", action="store_true", help="--strategy is a Python file")
-    p.add_argument("--flat-by", dest="flat_by", help="HH:MM on the exchange's clock")
-    p.add_argument("--cost-pct", dest="cost_pct", type=float)
-    p.add_argument("--slippage-bps", dest="slippage_bps", type=float)
+    p.add_argument(
+        "--flat-by", dest="flat_by", help="HH:MM on the exchange's clock (default: Settings')"
+    )
+    p.add_argument("--cost-pct", dest="cost_pct", type=float, help="default: the History tab's")
+    p.add_argument(
+        "--slippage-bps", dest="slippage_bps", type=float, help="default: the History tab's"
+    )
     return ca.main(p, run, ENDPOINTS, WRITES, argv)
 
 

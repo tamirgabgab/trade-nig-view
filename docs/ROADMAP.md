@@ -836,9 +836,9 @@ new runs only and are recorded in each run.
 - [x] DEF9 — Employer equity: the defaults of a new Equity plan (ESPP, RSU, Worlds, Compare, Sweep), each copied value one constant first (added 2026-12-06)
 - [x] DEF10 — My indicators and drawings: Save as my default on the indicator panel and drawing tools, listed in Settings (added 2026-12-06)
 - [x] DEF11 — Keys, privacy, diagnostics and the close: each key set or not, what leaves the machine, the log level,
-  About's versions and Copy diagnostics; the guide read whole, every screenshot retaken, one combined demo (ADR 0140)
+  About's versions and Copy diagnostics; the guide read whole, every screenshot retaken, one combined demo (ADR 0141)
 
-### Phase DT — Ideas from the Day Trader skill pack (planned 2026-12-05, after DEF)
+### Phase DT — Ideas from the Day Trader skill pack (planned 2026-12-05, after DEF; done 2026-12-10)
 Asked for by the user on 2026-12-05 ([DT_PLAN.md](DT_PLAN.md)): the Day Trader skill pack (MIT) read as inspiration
 for predicting entries and exits and sizing positions; everything that fits ChartLab, paper only, never a broker.
 - [x] DT1 — The setup's own history (every past firing to target, stop or neither), by regime and volatility, with
@@ -860,37 +860,25 @@ for predicting entries and exits and sizing positions; everything that fits Char
 - [x] DT13 — The decision journal and the calibration of the user's own confidence (ADR 0133)
 - [x] DT14 — The day-trade desk: one screen through the steps, each the tab's own part, with no hand-off (ADR 0135)
 - [x] DT15 — Claude skills over ChartLab's own API, like the pack's (DT15a over today's API, DT15b over DT's tools; ADR 0136)
-- [ ] DT16 — The close: learn pages, the guide, a review, one combined demo
+- [x] DT16 — The close: learn pages, the guide, a review, one combined demo (2026-12-10, ADR 0140): the DT learn pages deepened and an index page, the guide's "Day trading: where to start" and four new pictures, [DT_REVIEW.md](DT_REVIEW.md) (DT-1 to DT-23 fixed; the eleven number-changing decisions the user approved fixed, D7 and D12 open), one combined demo. **Phase DT done** (DT9 and DT10, optional, not built).
 
 ### Phase QB — The quant bot: relationships between stocks, fundamentals, portfolio risk (planned 2026-12-10)
 Asked for by the user on 2026-12-10 ([QB_PLAN.md](QB_PLAN.md), the research in
 [QUANT_RESEARCH.md](QUANT_RESEARCH.md)): methods and repos for a bot that finds relationships between stocks and uses
-fundamentals, ordered critical first, then less critical, the riskiest last; the interface must not get slower.
-- [ ] QB1 — Beta and residuals against SPY and the sector ETF, idiosyncratic volatility (critical)
-- [ ] QB2a — Covariance (sample, Ledoit-Wolf, EWMA), portfolio VaR/ES, component VaR (critical)
-- [ ] QB2b — True risk parity (ERC) and HRP weighting modes (critical)
-- [ ] QB3a — Family-wise tests: Benjamini-Hochberg FDR, Hansen SPA, Romano-Wolf StepM (critical)
-- [ ] QB3b — Combinatorial purged CV for fitted models (high)
-- [ ] QB4a — Residual mean reversion (Avellaneda-Lee): OU s-score and half-life, a rule family (critical)
-- [ ] QB4b — The s-score as a source in DT11's stacked odds (high)
-- [ ] QB5a — Denoised correlation clusters and the MST map (high)
-- [ ] QB5b — Correlation breaks as alerts, lead-lag with FDR (medium)
-- [ ] QB6a — ADX/DMI, Supertrend, Keltner and the squeeze (medium)
-- [ ] QB6b — ROC, 12-1 momentum, 52-week high, RVOL, MFI, CMF, anchored VWAP (medium)
-- [ ] QB6c — A benchmark input for indicators: beta, correlation, RS on the chart (medium)
-- [ ] QB7 — Factor attribution on Fama-French 5 + momentum (high)
-- [ ] QB8 — US macro from FRED as regime features (medium)
-- [ ] QB9a — The S&P 500 with membership as of each date, survivorship stated (high, risky)
-- [ ] QB9b — The backfill at scale (high, risky)
-- [ ] QB10a — SEC EDGAR provider and the point-in-time store (high, risky; DT9 widened)
-- [ ] QB10b — DT9's quarterly report on screen (medium)
-- [ ] QB10c — Fundamental ratios for the factor lab (high)
-- [ ] QB11 — The factor lab: rank-IC, quantile returns, turnover, IC decay (high)
-- [ ] QB12 — Ranking across symbols for the paper agent, shown only first (high)
-- [ ] QB13a — Pair selection: cointegration, Kalman beta, FDR (medium)
-- [ ] QB13b — Two-leg sleeves in the engine (medium, risky: the engine)
-- [ ] QB14a–e — Optional: LightGBM ranker, DCC, peer momentum, headline sentiment, HMM and GARCH (low, each asked first)
-- [ ] QB15 — The close: learn pages, the guide, a review, one combined demo
+fundamentals, ordered critical first, the riskiest last, filtered to the rounds that add real value to the agent;
+the interface must not get slower. The deferred ideas are listed in the plan.
+- [ ] QB1 — Beta and residuals against SPY and the sector ETF; residual mean reversion (OU s-score, half-life, a rule
+  family, a DT11 source) (critical)
+- [ ] QB2 — Covariance (sample, Ledoit-Wolf, EWMA), portfolio VaR/ES and component VaR, true risk parity and HRP (critical)
+- [ ] QB3 — Family-wise tests: Benjamini-Hochberg FDR, Hansen SPA, Romano-Wolf StepM (critical)
+- [ ] QB4 — The research universe: all of the S&P 500 and about 25 ETFs (industry, factor, cross-asset), daily bars
+  only, apart from the trading universe, loaded in stages (high)
+- [ ] QB5 — The relationships lab: denoised clusters, the MST map, correlation breaks, exposure to factor ETFs (high)
+- [ ] QB6 — Indicators: ADX/DMI, Supertrend, Keltner and the squeeze, 12-1 momentum, 52-week high, RVOL, anchored
+  VWAP; beta, correlation and RS against a benchmark (high)
+- [ ] QB7 — Point-in-time fundamentals from SEC EDGAR: the store, DT9's report, the ratios (high; DT9 widened)
+- [ ] QB8 — Ranking across symbols for the paper agent, limited by the covariance, shown only first (high)
+- [ ] QB9 — The close: learn pages, the guide, a review, one combined demo
 
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their

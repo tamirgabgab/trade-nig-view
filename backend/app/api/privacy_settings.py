@@ -1,4 +1,4 @@
-"""Settings > Keys & privacy and About's diagnostics (DEF11, ADR 0140).
+"""Settings > Keys & privacy and About's diagnostics (DEF11, ADR 0141).
 
 ``GET /api/settings/privacy``: each key set or not (never a key) with its command, and where the
 backend sends what (:mod:`app.privacy`). ``GET /api/diagnostics``: the facts About copies (the

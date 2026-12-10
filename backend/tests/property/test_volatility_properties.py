@@ -8,10 +8,13 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from hypothesis.extra.numpy import arrays
 
+from app.analysis.volatility import horizon_bars, unit_volatility
+from app.data.trading_calendar import nyse_hours
 from app.indicators import hv
 from app.indicators.catalog import CATALOG
 from app.models.bars import BarFrame
 from tests.golden.harness import check_no_lookahead
+from tests.golden.realized_models import five_minute_bars
 
 ESTIMATORS = sorted(hv.ESTIMATORS)
 
@@ -113,3 +116,37 @@ def test_regime_indicators_have_no_lookahead(data: st.DataObject, frame: BarFram
     check_no_lookahead(CATALOG["hurst_dfa"], frame, {"length": 64}, ks)
     labels = CATALOG["regime"].run(frame, {"length": 64})["regime"]
     assert set(labels[np.isfinite(labels)].tolist()) <= {-1.0, 0.0, 1.0}
+
+
+@st.composite
+def _intraday(draw: st.DrawFn, days: int = 300) -> BarFrame:
+    calendar = nyse_hours()
+    first = int(np.searchsorted(calendar[0], draw(st.integers(17_000, 19_500))))
+    return five_minute_bars(calendar, first, draw(st.integers(30, days)), draw(st.integers(0, 999)))
+
+
+@settings(max_examples=25, deadline=None)
+@given(frame=_intraday(), data=st.data())
+def test_unit_volatility_reads_no_later_bar(frame: BarFrame, data: st.DataObject) -> None:
+    """Sigma at bar t is the same on the bars up to t as on the whole history (DT16's review: its
+    month window was set by the last bar's rate, so a new bar moved every past sigma)."""
+    k = data.draw(st.integers(len(frame) // 4, len(frame) - 1))
+    np.testing.assert_allclose(
+        unit_volatility(frame.take(slice(0, k + 1))), unit_volatility(frame)[: k + 1],
+        rtol=1e-12, atol=1e-15,
+    )  # fmt: skip
+
+
+@settings(max_examples=5, deadline=None)
+@given(frame=_intraday(days=40))
+def test_unit_volatility_matches_the_rolling_yang_zhang(frame: BarFrame) -> None:
+    """Scoreboard: the prefix-sum sigma against ``hv.rolling_variance`` run once per month window,
+    each bar read from the run of its own window."""
+    rate = hv.bars_per_year(frame.time)
+    rate = np.where(np.isfinite(rate), rate, 252.0)
+    month = np.array([horizon_bars(float(r)).get("month", 21) for r in rate])
+    want = np.full(len(frame), np.nan)
+    for n in np.unique(month).tolist():
+        at = month == n
+        want[at] = np.sqrt(np.maximum(hv.rolling_variance(frame, "yang_zhang", int(n)), 0.0))[at]
+    np.testing.assert_allclose(unit_volatility(frame), want, rtol=1e-9, atol=1e-12)

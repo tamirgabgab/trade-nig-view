@@ -8,6 +8,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.analysis import session_clock
+from app.api.setup_history import SetupSpec
 from tests.api.conftest import E2E_DATA
 
 
@@ -148,3 +150,38 @@ def test_knobs_out_of_range_are_refused(client: TestClient, knobs: dict[str, Any
     settings["day_trading"]["setup_history"].update(knobs)
     response = client.put("/api/settings", json={"revision": 0, "settings": settings})
     assert response.status_code == 422
+
+
+def test_the_firing_on_the_drawings_own_bar_is_not_skipped(e2e_client: TestClient) -> None:
+    """DT16's review (DT-D10, ADR 0140): the origin bar's firing has no next bar to enter on
+    yet; it is the drawing itself, not a firing that could not enter."""
+    i = next(i for i in range(-300, -200) if bars("daily", i)[1] > bars("daily", i - 1)[1])
+    (time, close), (before, prev) = bars("daily", i), bars("daily", i - 1)
+    level = {"kind": "level", "level": (close + prev) / 2}  # the origin bar crosses it upward
+    fires = run(e2e_client, time=time, entry=close, target=close * 1.05, stop=close * 0.975,
+                setup=level)  # fmt: skip
+    quiet = run(e2e_client, time=before, entry=prev, target=prev * 1.05, stop=prev * 0.975,
+                setup=level)  # fmt: skip
+    assert fires["skipped"] == quiet["skipped"]
+
+
+def test_history_refuses_an_intraday_calendar_it_does_not_model(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """DT16's review (DT-D8, ADR 0140): Tel Aviv's and futures' intraday sessions are not the
+    NYSE's, so History would read the wrong close; it refuses as the clock and the exits do."""
+
+    def supported(_info: object) -> bool:
+        return False
+
+    monkeypatch.setattr(session_clock, "supported", supported)
+    time, close = bars("1h", -10)
+    got = run(e2e_client, 422, interval="1h", time=time, entry=close, target=close * 0.99,
+              stop=close * 1.005, h=4, setup={"kind": "orb", "minutes": 60})  # fmt: skip
+    assert "daily bars" in got["detail"]
+    run(e2e_client)  # daily bars still run
+
+
+def test_the_opening_range_is_15_minutes_by_default() -> None:
+    """DT16's review (DT-D11, ADR 0140): the scan's and Draw the plan's range, everywhere."""
+    assert SetupSpec(kind="orb").minutes == 15

@@ -10,6 +10,7 @@ import pytest
 
 from app.analysis import budget_split as bs
 from app.analysis import position_size as ps
+from app.analysis import pre_trade as pt
 from app.models.bars import BarFrame
 from app.models.settings import SizingSettings
 
@@ -145,11 +146,29 @@ def test_a_coin_sizes_in_fractions() -> None:
 
 def test_daily_rho() -> None:
     day = 86_400
-    t = np.arange(10, dtype=np.int64) * day
-    a = 100 * np.exp(np.cumsum([0, 0.01, -0.02, 0.03, 0.0, 0.01, -0.01, 0.02, 0.0, 0.01]))
-    frame = BarFrame(t, a, a, a, a, a, np.ones(10))
+    t = np.arange(30, dtype=np.int64) * day
+    a = 100 * np.exp(
+        np.cumsum(np.tile([0, 0.01, -0.02, 0.03, 0.0, 0.01, -0.01, 0.02, 0.0, 0.01], 3))
+    )
+    frame = BarFrame(t, a, a, a, a, a, np.ones(30))
     assert ps.daily_rho(frame, frame, 60, int(t[-1])) == pytest.approx(1.0)
-    assert math.isnan(ps.daily_rho(frame, frame, 60, int(t[1])))  # 2 days: 1 return
+    # DT16's review (DT-D6, ADR 0140): under 20 common returns it is not measured (3 days gave
+    # +-1 from 2 returns); 21 days are 20 returns.
+    assert math.isnan(ps.daily_rho(frame, frame, 60, int(t[19])))
+    assert ps.daily_rho(frame, frame, 60, int(t[20])) == pytest.approx(1.0)
+
+
+def test_an_unmeasured_correlation_counts_whole() -> None:
+    """DT-D6: an open entry whose correlation is not measured adds its whole loss (rho+ = 1, the
+    cautious side), whatever its side; a measured hedge adds nothing."""
+    long_, short = (
+        pt.Entry("NEW", 1, 10.0, 9.0, 5, True, 5.0),
+        pt.Entry("NEW", -1, 10.0, 11.0, 5, True, 5.0),
+    )
+    risks, rho = pt.open_bet([long_, short], [math.nan, math.nan], 1)
+    assert ps.correlated_loss(1, risks, rho) == pytest.approx(10.0)
+    risks, rho = pt.open_bet([short], [0.9], 1)
+    assert ps.correlated_loss(1, risks, rho) == 0
 
 
 def test_split_by_hand() -> None:

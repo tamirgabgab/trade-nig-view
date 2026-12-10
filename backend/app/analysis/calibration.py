@@ -11,7 +11,9 @@ the fit, so merging every decreasing run at once gives the same fit as one pair 
 
 .. math:: \hat g = \arg\min_{g \text{ non-decreasing}} \sum_j w_j (\bar y_j - g_j)^2
 
-A new score maps by linear interpolation between the fitted knots, flat beyond the ends.
+A new score maps by linear interpolation between the fitted knots, flat beyond the ends. An end
+block under a minimum of points pools with its neighbour (``pool_ends``, DT16): three top scores
+that all hit would otherwise map to exactly 1.
 
 **Platt scaling.** :math:`\hat p = \sigma(a\, \operatorname{logit}(s) + b)`, :math:`(a, b)` by
 maximum likelihood (Newton's IRLS, ``meta_models.irls``) with a ridge of ``PLATT_RIDGE`` on
@@ -101,6 +103,33 @@ def isotonic_fit(s: FloatArray, y: FloatArray) -> Isotonic:
     return Isotonic(x, pava(mean, count.astype(np.float64)))
 
 
+def pool_ends(m: Isotonic, s: FloatArray, min_end: int) -> Isotonic:
+    r"""The fit with each end block pooled inward until it holds ``min_end`` of the points ``s``
+    (DT16, ADR 0140): the weighted mean of the two outermost blocks replaces both, which keeps the
+    fit non-decreasing and its weighted mean. A thin end block of all hits (or misses) maps to
+    exactly 1 (or 0); pooled, it reads the rate of the points around it."""
+    if min_end <= 0 or len(m.y) == 0:
+        return m
+    weight = np.bincount(np.searchsorted(m.x, s), minlength=len(m.x)).astype(np.float64)
+    starts = np.flatnonzero(np.concatenate(([True], np.diff(m.y) != 0)))
+    sizes = np.diff(np.append(starts, len(m.y)))
+    means = m.y[starts].astype(np.float64)
+    weights = np.add.reduceat(weight, starts)
+    blocks = [[float(a), float(b), int(c)] for a, b, c in zip(means, weights, sizes, strict=True)]
+
+    def merge(i: int, j: int) -> list[float | int]:
+        (ma, wa, na), (mb, wb, nb) = blocks[i], blocks[j]
+        total = wa + wb
+        return [(ma * wa + mb * wb) / total if total else ma, total, int(na) + int(nb)]
+
+    while len(blocks) > 1 and blocks[0][1] < min_end:
+        blocks[:2] = [merge(0, 1)]
+    while len(blocks) > 1 and blocks[-1][1] < min_end:
+        blocks[-2:] = [merge(-2, -1)]
+    y = np.concatenate([np.full(int(n), mean) for mean, _, n in blocks])
+    return Isotonic(m.x, y)
+
+
 def isotonic_predict(m: Isotonic, s: FloatArray) -> FloatArray:
     return np.interp(s, m.x, m.y)
 
@@ -135,10 +164,13 @@ class Calibrator:
         return platt_predict(self.model, s)
 
 
-def calibrator(s: FloatArray, y: FloatArray, method: Method, platt_below: int) -> Calibrator:
-    """Isotonic, Platt, or (auto) isotonic from ``platt_below`` points and Platt under it."""
+def calibrator(
+    s: FloatArray, y: FloatArray, method: Method, platt_below: int, min_end: int = 0
+) -> Calibrator:
+    """Isotonic, Platt, or (auto) isotonic from ``platt_below`` points and Platt under it; an
+    isotonic end block holds ``min_end`` points at least (``pool_ends``)."""
     if method == "isotonic" or (method == "auto" and len(s) >= platt_below):
-        return Calibrator("isotonic", isotonic_fit(s, y))
+        return Calibrator("isotonic", pool_ends(isotonic_fit(s, y), s, min_end))
     return Calibrator("platt", platt_fit(s, y))
 
 

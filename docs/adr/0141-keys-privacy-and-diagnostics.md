@@ -1,4 +1,4 @@
-# ADR 0140 — Keys & privacy, the log level as a setting, About's diagnostics, and the close of Phase DEF (DEF11)
+# ADR 0141 — Keys & privacy, the log level as a setting, About's diagnostics, and the close of Phase DEF (DEF11)
 
 - Status: Accepted (2026-12-10). Round DEF11 of `docs/DEF_PLAN.md` (sections 15 and 16); the user's answers are in
   "Answers (2026-12-10, before DEF11)". Builds on ADR 0119 (the settings document), 0129 (Market data's key status),

@@ -13,7 +13,7 @@ The user asks how their decisions turned out, how calibrated their confidence is
 The running ChartLab app's own API on this machine: `GET /api/journal`; writes `POST /api/journal`, `POST /api/journal/{id}/note`, `POST /api/journal/{id}/void` (and `POST /api/odds` with `--with-odds`).
 
 ## Inputs
-`record` reads the drawing as the other plan skills do. A recorded decision never changes: a mistake is voided with its reason and stays visible.
+`record` reads the drawing as the other plan skills do. What it sends from the saved Settings, as the screen does: the Size & check request (Sizing and Pre-trade check, with the drawing's span), Session clock's flat-by on intraday bars (`--flat-by` overrides it), the History tab's setup, and with `--with-odds` the Odds tab's request; `list` sends Settings › Day trading › Journal's bins and minimums and Setup history's confidence. A recorded decision never changes: a mistake is voided with its reason and stays visible.
 
 ## Steps
 ```

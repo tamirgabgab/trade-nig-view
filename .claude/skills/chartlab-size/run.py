@@ -19,7 +19,7 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
     plan = ca.drawn_plan(api, args)
     f = ca.formatter(api)
     d = ca.decimals_of(api, args.symbol)
-    s = api.call("POST /trade-plan/size", body=ca.size_body(args, plan))
+    s = api.call("POST /trade-plan/size", body=ca.size_body(args, plan, api.settings()))
     fresh = s["fresh"]
     acct = s["account"]
     out = [

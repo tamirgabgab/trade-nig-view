@@ -1,7 +1,7 @@
 ---
 name: chartlab-news
 description: "ChartLab's news before the trade (DT8): the newest headlines with their tags, which are new since the News tab last showed them, the day's move from the previous close, and the earnings date entered by hand. Use before a trade, when the user asks what is new on a symbol."
-argument-hint: "SYMBOL [--interval 1D] [--limit 10]"
+argument-hint: "SYMBOL [--interval 1D] [--limit N]"
 ---
 # /chartlab-news
 
@@ -12,7 +12,7 @@ The user asks for a symbol's news, whether anything new came out, or whether an 
 The running ChartLab app's own API on this machine: `GET /api/news`, `GET /api/earnings/{symbol}` (and the settings).
 
 ## Inputs
-The symbol; `--interval` and `--limit` as the News tab's.
+The symbol; `--interval` and `--limit` as the News tab's (`--limit` defaults to Settings › Day trading › News' bars listed, as the screen sends it).
 
 ## Steps
 ```

@@ -5091,8 +5091,206 @@
 - **החלטות שלי (רשומות ב-ADR 0114):** הבשלה ביום שאינו יום מסחר עוברת לנר הבא; מנות שומרות שברים של מניה; שווי המענק רק ממחיר הסגירה היומי; הסכום של מנת RSU שנכנס למדד ממוסה עם מנות ה-RSU לבד; הלשונית הנבחרת לא נשמרת ברענון; בטבלת המנות, ‏`index_net` מחושב על כל ההיסטוריה (הטבלה נקראת בנר האחרון).
 - **הבא:** ‏ES5 (עולמות, סיכון הריכוז, והכסף אל Market plan ו-Withdraw). מודל מומלץ: ‏Opus 5.5, ‏high.
 
+## דמו של Phase DT לפי סבבים (צעדים 301 עד 472; הועבר כמו שהוא מ-HANDOFF ב-DT16, 2026-12-10)
+
+‏המסלול המאוחד נמצא ב-HANDOFF.md ("דמו שממתין לסוף", מסלול Phase DT).
+
+**מסלול Phase DT: ‏DT1 (ההיסטוריה של ה-setup, ‏ADR 0122)**
+301. ‏[DT1] על AAPL ב-1D לצייר Trade plan (‏Long, יעד בערך 2 ATR למעלה, סטופ 1 ATR למטה, 20 נרות). בסרגל הצד, בטאב Trade plan יש עכשיו שני טאבים: **Plan** (בדיוק כמו קודם, אותם מספרים) ו-**History**.
+302. ‏[DT1] ב-History: באינטרוול יומי האפשרות "Opening-range breakout (intraday bars)" מושבתת, ו-Setup = Close crosses a level. השדה **Level** מתחיל במחיר הכניסה של הציור, מעוגל ל-tick (למשל 21.44). ללחוץ **Run**: מופיע שלד טעינה, ואחריו כרטיס **Setup history**.
+303. ‏[DT1] בכרטיס: ה-hit rate נטו, ה-break-even, רווח הבר-סמך של Wilson ומספר ה-configurations שנוסו, ופסק דין (‏Above / Below / Cannot tell yet / Costs). בטבלה שורות All history, ‏Since…, ‏Random bar ו-Random bar, recent, עם עמודות **R gross** ו-**R net** זו ליד זו. ‏"Against a random bar" מראה את ה-lift נטו ואת ה-t שלו. זו התשובה לשאלה אם ה-setup מנצח נר אקראי אחרי עלויות.
+304. ‏[DT1] לשנות Commission ל-0: מופיעה ההערה "The drawing or the fields changed since this Run". ללחוץ Run: ה-break-even יורד, ו-"configurations tried" עולה ל-2. ‏Run נוסף על אותו טופס לא מעלה את המספר.
+305. ‏[DT1] לעבור ל-5m (בשעות שיש נתונים): **Opening-range breakout** פעיל, עם Range = 30 min. ‏Run. אם טבלת ה-spread של הסימבול מוכנה, ה-spread נגבה; אחרת מופיעה ההודעה "Spread not charged: …". לפתוח **Details**: טבלת regime × volatility (תא עם פחות מ-20 כניסות מראה "too few"), ה-MAE/MFE והכניסות האחרונות עם ה-R שלהן.
+306. ‏[DT1] ‏Setup = A strategy's entries: לבחור אסטרטגיה שמורה או קובץ Python, ואז Run. ה-Random bar זהה לזה של ה-level באותו סימבול ואינטרוול. לעבור ל-SPY: ה-Level חוזר למחיר הכניסה של הציור, ולא נשאר הערך שהוקלד ב-AAPL.
+307. ‏[DT1] ‏**Save as my default**: ב-**Settings → My defaults** מופיע "Setup history" עם Setup, ‏Commission, ‏Slippage ו-Spread. לשנות שם את Commission, לחזור ל-History ולוודא שהטופס התעדכן. ‏**Reset to app default** מחזיר את ה-Opening range, ‏0.05% ו-Paid.
+308. ‏[DT1] ‏**Settings → Day trading**: ‏Interval confidence = 99%, ואז Run: הרווח רחב יותר. ‏Reset section מחזיר ל-95%, ו-Undo מחזיר. בחיפוש להקליד `confidence`: מופיע "Interval confidence · Day trading". ‏Near (‏5) גדול או שווה ל-Far (‏15) לא נשמר.
+309. ‏[DT1] בתחתית הטאב, הערת survivorship והקישור "how it is measured" פותח את דף ה-Learn **Setup history**: הדוגמה המחושבת (‏p* ברוטו 33.0%, נטו 36.3%), ‏Wilson ו-Šidák, ‏MAE/MFE והמגבלות.
+310. ‏[DT1] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/test_setup_history.py tests/golden/test_golden_setup_history.py tests/property/test_setup_history_properties.py tests/api/test_setup_history.py tests/api/test_settings.py; cd ..
+   cd frontend; npx vitest run src/components/SetupHistoryPanel.test.tsx src/components/setupHistoryView.test.ts src/store
+   npm run e2e -- --trace off e2e/guide-coverage.spec.ts e2e/digits.spec.ts
+   ```
+   צפוי: הכול passed.
+**מסלול Phase DT, המשך: ‏DT2 (שעון הסשן) ו-DT3 (כללי יציאה), ‏ADR 0124**
+323. ‏[DT2] על AAPL ב-1D לצייר Trade plan: בטאב Plan יש תיבה **Same time of day (intraday bars only)** מושבתת, ובחלק החדש **Exit rules** ה-Stop rule הוא Manual עם ההודעה "The stop and target as drawn". הטבלה Chances והמספרים זהים למה שהיה לפני הסבב.
+324. ‏[DT2] לעבור ל-5m (בשעות שיש נתונים, עם חודש של נרות לפחות) ולצייר Trade plan בבוקר. לסמן **Same time of day**: מופיעה שורה "Same time of day: paths that started within ±2 bars…", עם שעת ה-flat-by של אותו יום ומספר הנרות שנשארו. בטבלה עמודות **All history** ו-**Since …** (60 ימים), השורה **Still open at flat-by** ו-**Price at flat-by** (‏5%, ‏median, ‏95%) במחירים עולים, גם ב-Short. ‏"Neither by bar … or flat-by". מתחת ל-Calibration הערה שהיא של התוכנית הרגילה.
+325. ‏[DT2] כשאין מספיק מסלולים מופיע "No plan: … fewer than 100 past paths at this time of day: widen ± k". ב-**Settings → Day trading → Session clock** להעלות את **Same time of day, ± bars** ל-5: מספר המסלולים עולה.
+326. ‏[DT2] ‏**Flat by** = My time, ו-**My flat-by time** = 15:30 (שעון ניו יורק). שעה לא חוקית (25:00) מסומנת ולא נשמרת. בטאב Plan שעת ה-flat-by זזה ל-15:30, והאופק מתקצר. כניסה אחרי 15:30 נותנת "No plan: … draw the entry earlier, or turn Same time of day off". ביום מסחר מקוצר (למשל 2025-11-28) ה-close של 13:00 קובע.
+327. ‏[DT2] בטאב **History** עם flat-by של 15:30, ‏Run: הכניסות נסגרות ב-15:30, ו-"configurations tried" עולה ב-1. עם Flat by = The close, המספרים ומספר ה-configurations כמו ב-DT1.
+328. ‏[DT3] ב-**Exit rules**, ‏Stop rule = **% from the entry**, ‏Distance = 1%, ‏Target = 2R: מופיעים הסטופ והיעד על ה-tick, ובדיקת ה-spread ("The spread at that time of day is …: a stop at … or beyond passes", או "Spread floor not checked: …"). ‏**Apply to the drawing** מזיז את היעד והסטופ של הציור פעם אחת. לחיצה נוספת לא מזיזה שוב.
+329. ‏[DT3] ‏Stop rule = **K × ATR(14)** עם K = 2: מופיע ה-ATR. ‏**Opening range: mid** ו-**low (long) / high (short)** ב-5m: מופיע הטווח של 30 הדקות (ה-Range של טאב History). כניסה לפני שהטווח נגמר: "The 30-minute opening range is still forming at the entry", ו-Apply כבוי. ב-1D שתי האפשרויות מושבתות עם "(intraday bars only)".
+330. ‏[DT3] הסירובים, כל אחד עם התיקון שלו, ו-Apply כבוי: סטופ צמוד מדי (ה-mid של טווח צר) נותן "The stop is too close to the entry for the spread…"; יעד שה-close האחרון כבר עבר נותן "The last close is already beyond the target"; כניסה אחרי flat-by נותנת "The entry is at or after flat-by…".
+331. ‏[DT3] ‏Stop rule = **From history (MAE/MFE)** לפני Run: "Run the History tab first". ‏Run ב-History, וחזרה ל-Plan: הסטופ מעבר ל-MAE של המנצחים ב-90% והיעד ב-MFE של כל הכניסות ב-50%, עם הסימון in-sample. אחרי Apply ה-R של הציור משתנה, אבל ה-From history נשאר באותם מחירים. אם מזיזים את הכניסה: "The entry moved since the History tab's Run: Run it again".
+332. ‏[DT3] ‏**Save as my default** בטופס: ב-**Settings → My defaults** מופיע **Exit rules** (‏Stop rule, ‏Stop distance %, ‏K × ATR(14)). ב-**Settings → Day trading → Exit rules**: ‏Target with a stop rule (R), האחוזונים של MAE ו-MFE ו-**Stop at least × the spread**. כשמשנים את הכפולה ל-1, הסטופ הצמוד עובר.
+333. ‏[DT2/DT3] הקישור "how it is measured" פותח את דף ה-Learn **Trade plan**, עם הסעיפים החדשים "Same time of day and flat-by" (דוגמה: ‏10:30, ‏205 מסלולים, ‏64 נרות עד 15:55, ‏28 ביום המקוצר) ו-"Exit rules" (טבלת הדוגמה: ‏99.00, ‏99.14, ‏99.97 נדחה, ‏99.55, ‏99.38).
+334. ‏[DT2/DT3] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/analysis tests/golden/test_golden_session_clock.py tests/property/test_session_clock_properties.py tests/api/test_session_clock.py tests/api/test_setup_history.py tests/api/test_trade_plan.py tests/api/test_settings.py; cd ..
+   cd frontend; npx vitest run src/components/TradePlanPanel.test.tsx src/components/SetupHistoryPanel.test.tsx src/components/exitRulesView.test.ts src/components/SettingsDialog.test.tsx src/store
+   npm run e2e -- --trace off e2e/guide-coverage.spec.ts e2e/drawings.spec.ts e2e/digits.spec.ts
+   ```
+   צפוי: הכול passed.
+**מסלול DT, המשך: ‏DT4 ו-DT5 (גודל והבדיקה לפני עסקה, ‏ADR 0126)**
+347. ‏[DT4] לצייר Trade plan על AAPL (‏1D), ולפתוח בטאב **Size & check**: שורת הגודל ("Long N at …: −$… at the stop (a plan, not a guarantee), bound by …"), המחיר האחרון עם הגיל שלו ("Last price: …, 3 min old"), וטבלת **Sizing limits** עם השורה הקובעת מסומנת "(binding)". בלי Run ב-History, שורת Kelly היא **Not computed** והסולם Thin (רבע מה-max loss).
+348. ‏[DT4] בטאב **History**, ‏Run על אותו ציור, וחזרה ל-Size & check: שורת Kelly ("Kelly at the hit rate's lower bound: …"), חלק ה-neither, וטבלת **Evidence criteria** (‏Firings, ‏Interval width, ‏Recent hit, ‏PBO "Skipped"). להזיז את הציור: Kelly חוזר ל-Not computed עד Run חדש.
+349. ‏[DT4] לבטל **Enter now, at the market** כשהמחיר כבר מעבר לכניסה (long שהכניסה שלו מעל המחיר): שורה "A resting order at … is already past it". לסמן שוב, כשהמחיר הטרי גרוע מהכניסה: הגודל לפי המחיר הטרי ("Sized at it, the worse price"), ואם reward to risk יורד מתחת למינימום, הגודל 0 עם ההסבר. ב-Replay התיבה כבויה.
+350. ‏[DT5] ‏**Pre-trade check**: ‏PASS או BLOCK, וכל סיבה עם **Blocks:** או **Warning:** ו-**Fix:**. מחוץ ל-09:45 עד 15:30 (שעון ניו יורק): ‏BLOCK על החלון. מחיר ישן מ-15 דקות: ‏BLOCK על גיל המחיר ("The price is 2 days old (at most 15 minutes)").
+351. ‏[DT5] ‏PASS (בשעות המסחר) → **Add to today’s entries** → **Add it**: הרשומה ב-**Today’s entries**, והשורה "Today at the stops with this one" גדלה. אותו ציור שוב: ‏BLOCK על duplicate. ‏**Remove** מחזיר. להזיז את הציור כשהאישור פתוח: האישור נסגר.
+352. ‏[DT5] ‏**Account** = חשבון paper (מ-Agents): ההון והמזומן שלו בשורה "Account: paper account …", הפוזיציות שלו ב-"Counted" (בלי סטופ: "1-day 99% VaR"), ועסקאות שסגר היום נספרות בעסקאות היום. ביצוע בצד ההפוך של פוזיציה שהחשבון מחזיק: "an exit, only warned" (ובצד ההפוך של רשומה ב-Today’s entries אין exit). שום דבר לא נכתב לחשבון.
+353. ‏[DT5] ‏**Check a list**: ‏Add the drawing שלוש פעמים, לשנות סמל ומשקל (למשל MSFT, ‏3), ‏Budget, ‏**Check the list**: טבלת **Checked list** עם הפרוסה ("capped" או "dropped"), היחידות, הגבול הקובע (גם "Slice"), גיל המחיר ו-PASS/BLOCK עם הסיבות. שורה חוזרת על אותו סמל וצד: duplicate. עם מזומן קטן ב-Settings, השורה השנייה קטנה, כי הראשונה כבר השתמשה במזומן.
+354. ‏[DT4/DT5] ‏**Settings → Day trading**: החלקים **Sizing** ו-**Pre-trade check** (‏1% ו-3%, ‏cap ‏25%, הזמנה עד $25,000, ‏buffer ‏5%, ‏rr ‏1.5, חמש עסקאות ביום, החלון). ‏0 בשדה = כבוי. שינוי משנה מיד את הטאב; סולם שלא בסדר (moderate מעל strong) חוזר לברירת המחדל.
+355. ‏[DT5] ב-Agents, כרטיס של פקודה (ticket), בחלק Size: ‏**Check against my limits** מציג את אותו גודל ובדיקה למספרים של המודל (בלי Kelly ובלי סולם), והמספרים של הכרטיס לא משתנים.
+356. ‏[DT4/DT5] הקישור "how it is sized and checked" פותח את דף ה-Learn **Sizing a trade and the pre-trade check**, עם ההערה על כלל ה-PDT (‏FINRA ביטלה אותו, ולכן אין שמירה כזו).
+357. ‏[DT4/DT5] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/analysis/test_position_size.py tests/unit/analysis/test_pre_trade.py tests/api/test_trade_size.py tests/api/test_accounts.py tests/api/test_settings.py; cd ..
+   cd frontend; npx vitest run src/components/SizeCheckPanel.test.tsx src/components/CheckListSection.test.tsx src/components/sizingView.test.ts src/agents/TicketCheck.test.tsx src/components/SettingsDialog.test.tsx
+   npm run e2e -- --trace off e2e/guide-coverage.spec.ts e2e/drawings.spec.ts e2e/number-fields.spec.ts e2e/digits.spec.ts e2e/a11y.spec.ts
+   ```
+   צפוי: הכול passed.
+**מסלול DT, המשך: ‏DT6 ו-DT7 (סורק ORB, הכללים היומיים והתראות מהתוכנית ומהשעון, ‏ADR 0127)**
+358. ‏[DT6] ב-Strategy, ברשימת הקבצים: קבוצה **Built-in daily rules (read only)** עם חמשת הכללים (‏`daily_close_high`, ‏`daily_bull_flag`, ‏`daily_reclaim_mean`, ‏`daily_rsi_oversold`, ‏`daily_oversold_bounce`). להריץ אחד מהם ב-backtest על AAPL (‏1D): הוא רץ כמו קובץ Python רגיל. שמירת קובץ בשם של כלל מובנה נדחית ("is a built-in strategy").
+359. ‏[DT6] ברצועת הצד, הכפתור **Scan** (קבוצת Market): טבלה של הרשימה הפתוחה, הכי נסחרים קודם, עם State (‏Not open yet, ‏Range forming, ‏Waiting, ‏Matched the rule, ‏Expired, ‏No data), ‏Level, ‏Last עם הגיל שלו ("2 min old"), ‏Distance ו-Rel. volume. בתחתית: הטקסט על הטיית הניצולים, ו-"A row matched a rule; it is not a buy and not advice. Paper only."
+360. ‏[DT6] ‏**Side** = Both: שורה ל-long (↑) ושורה ל-short (↓) לכל סמל. ‏**Universe**: הסריקה עוברת ל-universe (רק מניות ו-ETF של ארה"ב; השאר תחת "Left out" עם הסיבה). ‏**Scan now** סורק שוב. בשעות המסחר הטאב מתרענן לבד בכל סגירה של נר 5m, עד סוף חלון הכניסה.
+361. ‏[DT6] ‏**Settings → Day trading → Scan**: ‏Opening range, ‏Volume multiple (‏0: כבוי), ‏Rank by, ‏Relative volume over, ‏Liquidity minimum ו-Scan the universe. שינוי Side ב-Settings משנה מיד את הטאב (כל עוד לא שונה בטאב עצמו).
+362. ‏[DT6] בשעות המסחר, על שורה ב-Waiting: ‏**Alert me** יוצר התראת ORB להיום ("Alert set: … ORB long trigger (15 min)"), והיא מופיעה בטאב Alerts עם "on <היום>".
+363. ‏[DT7] לצייר Trade plan על AAPL, ובטאב Plan: ‏**Alert my plan**. ההודעה "Alerts set for <יום>: the stop, the target and flat-by." ובטאב Alerts שלוש התראות: "AAPL stop …", ‏"AAPL target …", ‏"AAPL flat by 15:55", כולן "on <יום>". ב-long הסטופ crossing down והיעד crossing up; ב-short הפוך. תוכנית של יום שעבר מתוארכת להיום, או לסשן הבא אחרי הסגירה.
+364. ‏[DT7] ‏**Create alert** (‏Alt+A), ‏Watch = **Time of day**: ‏At (exchange clock) ו-Before the close (מסומן לבד לשעה אחרי 15:00). ‏Trigger = Every day. שעה שכבר עברה היום: ההודעה אומרת "Its time had passed today: from the next trading day". אין צלצול בסוף שבוע או בחג.
+365. ‏[DT7] ‏Watch = **Opening bell** (‏Minutes after the open), ‏**% move from yesterday's close** (‏Direction ו-Move %, פעם ביום), ‏**ORB trigger** (‏Side, בלי Trigger ובלי תאריך). ב-Price: ‏Trigger = **Re-arm when the price is back** (רק למחיר; מעבר ל-Watch אחר מחזיר ל-Only once).
+366. ‏[DT7] ‏**Only on (exchange date, optional)**: התראה מתוארכת ליום עתידי מראה "on <תאריך>", ולא מצלצלת לפניו. תאריך של יותר משבעה ימים אחורה נדחה עם הסבר.
+367. ‏[DT7] בטאב Alerts: התראה שהיום שלה עבר מסומנת **Expired**, ‏Resume כבוי, והכפתור **Delete expired (n)** מוחק את כולן. ‏re-arm אחרי צלצול: "Waiting for the price back". צלצול שהוחמץ כש-ChartLab היה סגור (באותו יום): ביומן "late, due <שעה>".
+368. ‏[DT7] ‏**Settings → Day trading → Alerts**: ‏Re-arm when the price is back by %, ‏% move from yesterday's close, ‏Flat-by alert minutes before, ‏Opening bell minutes after the open. התראה חדשה מתחילה מהערכים האלה.
+369. ‏[DT7] התראות שנוצרו לפני הסבב (מחיר ואינדיקטור) נשארות כמו שהיו, ומתנהגות אותו דבר. 100 התראות לכל היותר: ההודעה אומרת כמה למחוק, ואם יש expired, מציעה למחוק אותן. מעל 30 סמלים ב-stream, הטאב כותב אילו נקראים כל 15 שניות.
+370. ‏[DT6/DT7] דפי ה-Learn: חמשת הכללים (‏20-day closing high ועוד), **The ORB scan** (עם הטיית הניצולים) ו-**Alerts of the plan and the clock**.
+371. ‏[DT6/DT7] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/data/test_alerts_clock.py tests/unit/data/test_alerts.py tests/api/test_alerts.py tests/api/test_scan.py tests/api/test_strategies.py tests/golden/test_golden_daily_rules.py tests/golden/test_golden_orb_scan.py tests/property/test_daily_rules_properties.py tests/property/test_orb_scan_properties.py; cd ..
+   cd frontend; npx vitest run src/components/ScanPanel.test.tsx src/components/AlertForm.test.tsx src/components/AlertMyPlan.test.tsx src/components/scanView.test.ts src/api/alerts.test.tsx src/api/scan.test.ts
+   npm run e2e -- --trace off e2e/scan.spec.ts e2e/alerts.spec.ts e2e/guide-coverage.spec.ts e2e/drawings.spec.ts e2e/digits.spec.ts e2e/a11y.spec.ts
+   ```
+   צפוי: הכול passed.
+**מסלול DT, המשך: ‏DT8 (חדשות לפני העסקה, ‏ADR 0128)**
+372. ‏[DT8] בטאב News של AAPL: ליד כל כותרת, אחרי המקור והשעה, התנועה של יום הכותרת מסגירת אתמול: "-1.23% from yesterday’s close" (ובזמן המסחר גם "…, 30 s old"). כותרת אחרי הסגירה או בסוף שבוע שייכת ליום המסחר הבא, ולפני הפתיחה כתוב "not open yet", אף פעם לא 0% של שבת.
+373. ‏[DT8] יום שזז 3% או יותר לכל כיוון מסומן **MOVING**. מתחת לכל כותרת התגיות שלה (למשל `earnings`, `people`, `regulatory`), ובלי שום "חיובי" או "שלילי".
+374. ‏[DT8] ‏**New since you looked:** לסגור את הטאב, לחכות לכותרת חדשה (או לבחור סמל שלא נפתח שבוע), ולפתוח שוב: הכותרות שהגיעו מאז מסומנות **New**, וליד הכותרת "Latest headlines" הכפתור **Mark all seen (n new)** מנקה אותן. אחרי restart של ChartLab הסימון נשמר (הוא ב-app.db). ב-replay אין New.
+375. ‏[DT8] ‏**Next earnings** (מניה בלבד, לא ETF): להקליד תאריך, לבחור When (‏Time unknown, ‏Before the open, ‏After the close) ו-**Save date**. אחרי רענון הדף התאריך עדיין שם, ו-**Clear date** מוחק אותו. מתחת לטופס מוצגות כותרות ה-earnings של הימים האחרונים.
+376. ‏[DT8] לצייר Trade plan שמחזיק את התאריך (למשל כניסה יום לפני דוח After the close): בטאב Plan, מתחת ל-Alert my plan, מופיע **Earnings** עם "Earnings inside the trade: <תאריך>, after the close". בלי תאריך: **Unknown**, "Earnings date unknown: none entered (News tab)". עסקה שנגמרת לפני הדוח: "Next earnings after the trade". עם Same time of day העסקה נגמרת ב-flat-by, ודוח After the close של אותו יום יוצא "after the trade".
+377. ‏[DT8] ב-**Size & check** אותה אזהרה מופיעה ברשימת הסיבות כ-**Warning** עם Fix, וה-PASS נשאר PASS (אף פעם לא BLOCK).
+378. ‏[DT8] ‏**Settings → Day trading → News:** ‏MOVING at % from yesterday’s close, ‏New and earnings headlines, days back, ו-Tags shown (עשר תיבות). להסתיר תגית: היא נעלמת מהטאב, והספירה לפי נר, הסימונים בגרף וה-event study לא משתנים. החיפוש בהגדרות מוצא את שלושתן.
+379. ‏[DT8] דף ה-Learn **News before the trade**: טבלת המילים של כל תגית (בדיוק כמו בקוד), "חדש מאז", הנוסחה של התנועה, ‏MOVING ואזהרת הדוח.
+380. ‏[DT8] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/data/test_day_move.py tests/unit/data/test_news_tags.py tests/unit/data/test_earnings.py tests/api/test_news_before_trade.py tests/api/test_news.py tests/api/test_trade_size.py tests/unit/data/test_alerts.py; cd ..
+   cd frontend; npx vitest run src/components/NewsPanel.test.tsx src/components/newsView.test.ts src/components/EarningsWarning.test.tsx src/components/SizeCheckPanel.test.tsx src/components/TradePlanPanel.test.tsx src/api/news.test.ts
+   npm run e2e -- --trace off e2e/news.spec.ts e2e/guide-coverage.spec.ts e2e/drawings.spec.ts e2e/digits.spec.ts e2e/a11y.spec.ts
+   ```
+   צפוי: הכול passed.
+**מסלול DT, המשך: ‏DT11 (הסתברות אחת מכוילת וטווחי conformal, ‏ADR 0130)**
+393. ‏[DT11] על AAPL ‏1D לצייר Trade plan (כניסה, target ו-stop). ב-Trade plan יש עכשיו ארבעה טאבים: ‏Plan, ‏History, ‏Size & check ו-**Odds**. בטאב Odds: ‏Meta-label model = None, כפתור Run, ומתחתיו "The setup input is the History tab’s form: …" עם ה-setup של הטופס ב-History.
+394. ‏[DT11] ‏**Run**: ‏Skeleton קצר, ואז כרטיס Odds: אחוז אחד, "P(target before stop), calibrated", ‏Badge "Beats the constant" או "Does not beat the constant", ו-Brier combined ו-constant עם 3 ספרות, ‏Break-even, before costs ו-Events now. אם לא מנצח את הקבוע, הכיתוב אומר שהמספר הוא ה-base rate ולא edge (שום דבר לא מוסתר).
+395. ‏[DT11] טבלת **Out of sample**: ‏Combined, כל מקור לבד (‏Forecast, ‏Meta-label, ‏Regime, ‏Setup history, ‏Session clock) ו-Constant (the base rate), עם Brier ומספר הנרות, ומתחתיה דיאגרמת ה-Reliability.
+396. ‏[DT11] טבלת **The sources now**: כל מקור Kept עם המשקלים שלו, ‏"Weight 0: adds nothing" (הוסר כי המודל הצליח באותה מידה בלעדיו), או "Left out" עם הסיבה (ב-1D: ‏Session clock "intraday bars only"; ‏Meta-label "no saved model chosen"), ועמודה Kept in refits באחוזים.
+397. ‏[DT11] טבלת הטווחים: שמונה שורות (‏Forecast ו-Zero, ‏Split ו-Normalised by volatility, ‏80% ו-90%), עם Stated ליד Measured ("…% of n"), הטווח עכשיו ב-% ובמחירים. לגרור את ה-target כך שהציור יהיה ארוך מ-60 נרות ו-Run: שורות ה-Forecast נעלמות, ו-Forecast "Left out: the forecast's horizon is 60 bars at most".
+398. ‏[DT11] לבחור מודל שמור ב-**Meta-label model** ו-Run: בלי כרטיס Meta-label filter שחושב, השורה אומרת "not computed yet: open the model's Meta-label filter card". אחרי פתיחת הכרטיס ו-Run נוסף, המקור נכנס (או "the model has no walked trade on this symbol and side").
+399. ‏[DT11] ב-History לשנות את ה-Setup (למשל ל-Close crosses a level), לחזור ל-Odds: השורה מתחת לשדות מתעדכנת, וכתוב "The drawing or the fields changed since this Run". ב-5m (‏intraday) מקור ה-Session clock נכנס.
+400. ‏[DT11] ‏**Settings → Day trading → Probabilities**: ‏Range coverage, lower % (80) ו-higher % (90), ‏Calibration (‏Auto, ‏Isotonic, ‏Platt), ‏Platt below, calibration points (500), ‏Least events (50) ו-Least residuals (100). לשים Least events = 10000 ו-Run: אין אחוז, הכרטיס "Not enough yet" עם "(x of 10,000 events)", ובטווחים "Not enough yet (… residuals)" בלי מספר. ‏Reset section מחזיר הכול.
+401. ‏[DT11] דף ה-Learn **Odds** (הקישור "how it is measured"): הנוסחאות של stacking, ‏purging וה-embargo, ‏isotonic ו-Platt, ‏Brier, ‏split conformal והגרסה המנורמלת, ההבטחה של conformal, הנחת ה-exchangeability, ומה היא לא אומרת. "A probability is information, not a recommendation."
+402. ‏[DT11] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/test_odds.py tests/golden/test_golden_odds.py tests/api/test_odds.py tests/api/test_setup_history.py tests/unit/test_meta_filter.py tests/golden/test_golden_setup_history.py; cd ..
+   cd frontend; npx vitest run src/components/OddsPanel.test.tsx src/components/oddsView.test.ts src/components/SetupHistoryPanel.test.tsx src/store
+   npm run e2e -- --trace off e2e/drawings.spec.ts e2e/guide-coverage.spec.ts e2e/digits.spec.ts e2e/a11y.spec.ts
+   ```
+   צפוי: הכול passed.
+**מסלול DT, המשך: ‏DT12 (כרטיס "למה" ומה היה משנה את ההחלטה, ‏ADR 0132)**
+417. ‏[DT12] על AAPL ‏1D לצייר Trade plan, ובטאב **Odds** ללחוץ Run. מתחת לכרטיס של DT11 (עם האזהרה "Does not beat the constant" אם היא שם, תשובה 9) יש אזור **Why this probability**: טבלה עם Intercept, שורה לכל עמודה של כל מקור Kept (‏Now, ‏Standardised x, ‏Weight β, ‏β · x), שורת "unknown now" לכל דגל, ו-**Log-odds, the sum**. מקור עם משקל 0 או Left out אין לו שורה.
+418. ‏[DT12] השורה שמתחת לטבלה: "sigmoid(L) = … before the calibration; Isotonic: linear between (…) and (…)" (או "flat at … on this step" על מדרגה שטוחה, "flat at … beyond its knots" מעבר לקצוות, או Platt עם a ו-b) "gives p, against the break-even …: it reaches it / it falls short". ה-p וה-break-even זהים למספרים בכרטיס של DT11.
+419. ‏[DT12] אזור **What would change the decision**: "The log-odds at which p meets the break-even: …" (נקודה, טווח עם "a flat step of the map at the threshold", או "every / no log-odds reaches it"). טבלת **Input, the rest held**: לכל עמודה הערך שבו p פוגש את ה-break-even ("at X", ‏"from X to Y", ‏"up to X", ‏"from X up"), דגל מראה "toggled, p would be …", ועמודה שלא יכולה להגיע אומרת למה.
+420. ‏[DT12] טבלת החיפוש של הנר האחרון: **Close, now …** בטווח של ±4σ√h עד tick, ו-**Wicks times k, now 1.00** מ-0 עד 4 בדיוק 0.01. בכל שורה Lower ו-Higher: "between X and Y" או "None in the range". ההערה: "Each is searched alone", ושזה what-if של המודל, לא סיבה ולא המלצה. אם אף מקור Kept לא קורא את המחיר: "no input the model keeps reads the price: neither changes p".
+421. ‏[DT12] טאב **Size & check**: אזור **How each limit is computed**: לכל גבול ממה הוא עשוי, כמה הוא מרשה ב-$, במה מחלקים ("the risk a unit" או "the price"), ויחידות לפני ואחרי עיגול; הגבול הקובע מסומן "(binding)" ומספר היחידות שלו זהה לכרטיס של DT4.
+422. ‏[DT12] ההערה שמתחת: "Sized as this screen would after the stop moves (no History Run, so no Kelly and a thin ladder), a limit on … binds now; with the stop at X … the other kind would." (או "none, …" עם הסיבה), ו-"Reward to risk falls to your minimum with the stop at X: farther, the check blocks." לגרור את ה-stop מעבר ל-X: ה-check חוסם על Reward to risk.
+423. ‏[DT12] אזור **Every rule of the check**: כל הכללים, גם אלה שעוברים, עם State, ‏Value, ‏Threshold (עם האופרטור) ו-Room. ה-Pass וה-Block זהים לפסק הדין של DT5 (למשל "Stop on the losing side" ‏Pass). כלל שעבר עם Room שלילי מופיע רק עם הערה שמסבירה למה.
+424. ‏[DT12] ‏**Settings → Day trading → What would change it**: ארבעה שדות: ‏"Close searched, sigmas times the square root of the horizon" (4), ‏"Range searched, up to this multiple of the wicks" (4), ‏"Range's tolerance" (0.01) ו-"Grid points each side before the bisection" (40). לשים את הראשון = 1 ו-Run ב-Odds: טווח החיפוש של ה-Close צר יותר. ‏Reset section מחזיר הכול. אף מספר של DT11 או DT4 לא זז בגלל השדות האלה.
+425. ‏[DT12] דף ה-Learn **Why: the terms and what would change the decision** (הקישור "how it is computed"): הסכום של ה-log-odds, ההיפוך של ה-isotonic וה-Platt, הפתרון של קלט אחד (ליניארי, וריבועי בשעון הסשן), החיפוש על הנר האחרון, ה-stop שמחליף את סוג הגבול, ומה זה לא אומר.
+426. ‏[DT12] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/analysis/test_why.py tests/golden/test_golden_why.py tests/api/test_why.py tests/api/test_odds.py tests/api/test_trade_size.py tests/unit/test_alpaca_safety.py; cd ..
+   cd frontend; npx vitest run src/store src/components/whyView.test.ts src/components/OddsWhy.test.tsx src/components/SizeWhy.test.tsx src/components/OddsPanel.test.tsx src/components/SizeCheckPanel.test.tsx
+   npm run e2e -- --trace off e2e/drawings.spec.ts e2e/guide-coverage.spec.ts e2e/digits.spec.ts e2e/a11y.spec.ts
+   ```
+   צפוי: הכול passed.
+**מסלול DT, המשך: ‏DT13 (יומן ההחלטות וכיול הביטחון שלך, ‏ADR 0133)**
+427. ‏[DT13] על AAPL לצייר Trade plan, ובטאב **Odds** ללחוץ Run. לעבור ל-**Size & check**: מתחת ל-Pre-trade check יש אזור **Record decision**. השורה "DT11’s probability: …, frozen with the decision" מראה את ה-p של ה-Run. הכפתורים **Record as entered** ו-**Record as skipped** מושבתים עד שמקלידים אחוז שלם בין 1 ל-99.
+428. ‏[DT13] להקליד 65, הערה, וללחוץ **Record as entered**: מופיע "Recorded as entered, AAPL at your 65.00%: see the Journal tab". להזיז את ה-target ולחזור: השורה של DT11 אומרת "none (the drawing changed since the Odds Run)". ב-Bar Replay, או על גרף של שניות, הכפתורים מושבתים, ו-tooltip מסביר למה.
+429. ‏[DT13] טאב חמישי **Journal**: ההחלטה ברשימה עם השעה, Entered, ‏65.00%, ‏DT11 ו-**Open**, ומתחת מה שהוקפא: entry/stop/target לפי ה-tick, היחידות מול הגודל של DT4, רמת הראיות, PASS או BLOCK ואילו כללים הופרו. אם נכנסת מול BLOCK, או עם יותר יחידות מהגודל, מופיע "Entered against a BLOCK" או "Larger than the size". ההחלטה לא נכנסת ל-Today's entries.
+430. ‏[DT13] שתי דיאגרמות אמינות (שלך ושל DT11 על אותן החלטות), טבלת **Brier score** (You, all / You, with DT11 / DT11 מול Constant) וטבלת הסלים: מתחת ל-20 החלטות סגורות, ומתחת ל-5 בסל, מופיע "Not enough yet" בלי מספר.
+431. ‏[DT13] ‏**Add a note** מוסיף שורה "Later: …". ‏**Void it** דורש סיבה: ההחלטה נשארת ברשימה עם "Void: …", ויוצאת מהציונים. ההחלטה עצמה לא משתנה. ‏**Only AAPL** מסנן לסימבול של הגרף.
+432. ‏[DT13] אחרי שהחלון של החלטה עובר (למשל החלטה על 5m עם h קטן, למחרת): התוצאה מופיעה (Target, ‏Stop, ‏Neither או Not filled, עם R), נקבעת פעם אחת, ולא זזה גם כשמשנים הגדרות. טבלת **Your rules** סופרת: מי שהפר כלל, מי ששמר, ומי שדילג.
+433. ‏[DT13] ‏**Settings → Day trading → Journal**: ‏Reliability bins (10), ‏Decisions a bin needs (5) ו-Decisions a Brier score needs (20). לשים 1 ו-1: הסלים והציונים מראים מספרים. החלטה שכבר נרשמה לא משתנה. ‏Reset section מחזיר הכול.
+434. ‏[DT13] דף ה-Learn **The decision journal** (הקישור "how it is scored"): מה מוקפא, איך נקבעת התוצאה (הכלל של DT1, ומילוי בתוך נר בצד השמרני), ‏Brier, הקבוע של Laplace, הסלים ו-Wilson.
+435. ‏[DT13] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/golden/test_golden_decisions.py tests/property/test_decisions_properties.py tests/unit/analysis/test_decisions.py tests/unit/storage/test_decisions_store.py tests/api/test_journal.py tests/unit/test_alpaca_safety.py; cd ..
+   cd frontend; npx vitest run src/store src/components/journalView.test.ts src/components/JournalPanel.test.tsx src/components/RecordDecision.test.tsx src/components/SizeCheckPanel.test.tsx src/components/OddsPanel.test.tsx
+   npm run e2e -- --trace off e2e/drawings.spec.ts e2e/guide-coverage.spec.ts e2e/digits.spec.ts e2e/a11y.spec.ts
+   ```
+   צפוי: הכול passed.
+**מסלול DT, המשך: ‏DT14 (שולחן המסחר היומי, ‏ADR 0135)**
+‏450. ‏[DT14] בסרגל הימני, בקבוצת Market אחרי Scan, יש אייקון חדש **Desk**. הטאב מראה שורה "AAPL: N of 11 steps done." ומתחתיה 11 שלבים לפי הסדר: Scan, ‏News and earnings date, ‏Trigger, ‏Exits, ‏Setup history and session clock, ‏Calibrated odds and range, ‏Size and evidence, ‏Pre-trade check, ‏Why card, ‏Alerts from the plan, ‏Record in the journal. לכל שלב יש מצב (Done, ‏Waiting, ‏Missing, ‏Blocked, ‏Stale) עם סימן ועם הסיבה במילים. לחיצה על שלב פותחת בתוכו את הרכיב של הטאב עצמו, ורק שלב אחד פתוח בכל פעם.
+‏451. ‏[DT14] בשעות המסחר, על סימבול שה-Scan מצא: שלב Scan הוא Done ("is in the scan: it matched the rule"), ושלב Trigger מראה את המחיר, את השעה ואת הגיל של הסגירה האחרונה. ‏**Draw the plan** עובר ל-5m ומצייר Trade plan: הכניסה בסגירה של הנר הסגור האחרון, ה-stop וה-target לפי כלל ה-opening range ו-R של Settings › Day trading › Exits. מופיע toast "Drawn on 5m: …", ושלב Exits הופך ל-Done "The stop and the target stand (a plan, not a guarantee)".
+‏452. ‏[DT14] כשכללי היציאה מסרבים (למשל stop בצד הלא נכון), שום דבר לא מצויר, ובשלב מופיעה רשימה "Why it is not drawn" עם הסיבות של ה-endpoint. החלפת סימבול מוחקת את הרשימה.
+‏453. ‏[DT14] שלב Setup history: ‏**Run** (על 5m צריך לפחות חודש של נרות 5m, אחרת השלב אומר "The History Run failed" ונשאר Missing). אחרי Run השלב הוא Done, ואחרי כמה נרות הוא אומר "N bars ago". הזזת ה-stop על הגרף הופכת אותו ל-**Stale** "The drawing moved since the History Run", ו-Run חדש מחזיר Done. מתחת לטופס מופיע שעון הסשן (המסלולים של ה-History).
+‏454. ‏[DT14] שלב Calibrated odds: ‏**Run**, ואז Done "of this drawing and this bar". בנר חדש הוא **Stale** "A new bar since the Odds Run", ושלב Why card אומר שהוא צריך Odds Run על הציור ועל הנר האלה. כשה-p המכויל נמוך מ-break-even, ‏1/(1+R), שלב Pre-trade check מוסיף אזהרה "The calibrated probability … is under break-even" שאף פעם לא הופכת PASS ל-BLOCK. גם בטאב Size & check מופיעה אותה אזהרה.
+‏455. ‏[DT14] השלבים Size, ‏Check ו-Why מראים את אותם חלקים של Size & check (גבולות, ‏PASS או BLOCK עם התיקון, כרטיס "למה"). תג **Skipped** מופיע רק על שלב שלא נעשה כשעשית פעולה בשלב מאוחר יותר (ציור, Run, התראות, החלטה). שלב שאומר לא (Blocked) או שהתיישן (Stale) לא מסומן Skipped.
+‏456. ‏[DT14] שלב Alerts from the plan: ‏**Alert my plan** הופך אותו ל-Done "armed". השהיית התראת ה-stop בטאב Alerts מחזירה אותו ל-Waiting "Not every alert of the plan is armed". הזזת הציור הופכת אותו ל-Stale "at other prices".
+‏457. ‏[DT14] שלב Record in the journal: בלי History Run על הציור הכפתורים כבויים עם הסיבה; כשה-check חוסם אפשר רק **Record as skipped**. ב-Settings › Day trading › Desk לבטל את "Require a History Run before a decision" ואת "No “entered” on a BLOCK": שני הכפתורים נפתחים. אחרי הקלטה השלב הוא Done, וטאב Journal מראה החלטה זהה לזו שנרשמת מ-Size & check על אותם קלטים. טאב Size & check עצמו לא השתנה.
+‏458. ‏[DT14] ב-Settings › Day trading › Desk › Desk steps shown לבטל שלב: הוא נעלם מהרשימה, והמונה "of N steps" קטן. ב-Bar Replay השורה העליונה אומרת "read only", ‏Draw the plan, ‏Add to today’s entries ו-Record כבויים עם הסיבה.
+‏459. ‏[DT14] הקישור "how the desk works" פותח את דף ה-Learn **The day-trade desk**, וכפתור ה-? של הטאב פותח את פרק המדריך **The day-trade desk** עם הצילום.
+‏460. ‏[DT14] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/api/test_desk.py tests/api/test_trade_size.py tests/api/test_journal.py tests/api/test_settings.py tests/property/test_desk_properties.py tests/unit/test_alpaca_safety.py tests/unit/test_guide.py; cd ..
+   cd frontend; npx vitest run src/desk src/components/SizeCheckPanel.test.tsx src/components/RightSidebar.test.tsx src/store
+   npm run e2e -- --trace off e2e/desk.spec.ts e2e/a11y.spec.ts e2e/digits.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+**מסלול DT, המשך: ‏DT15 (סקילים של Claude, ‏ADR 0136)**
+‏461. ‏[DT15] התקנה:
+   ```powershell
+   cd $HOME\chartlab
+   .\scripts\install-skills.ps1
+   ```
+   צפוי: "Copied 19 folders to …\.claude\skills" (18 סקילים ועוד `chartlab-common`). ב-Claude Code, מכל תיקייה, הקלדה של `/chartlab-` מראה 18 סקילים. סקילים אחרים שיש לך ב-`~\.claude\skills` לא נגעו.
+‏462. ‏[DT15] כש-ChartLab סגור: `/chartlab-plan AAPL --interval 1D --h 10` עונה בשורה אחת "ChartLab is not running at http://127.0.0.1:8000 …" ולא ממציא מספר.
+‏463. ‏[DT15] לפתוח את ChartLab ולצייר Trade plan על AAPL ‏1D. ‏`/chartlab-plan AAPL --interval 1D --h N`, כש-N הוא רוחב הקופסה בנרות: הטבלה (P(fill), ‏P(target first), ‏E[R], ‏Kelly, ‏Brier) זהה למספרים בטאב Plan, באותן ספרות. בלי ציור התשובה היא "No Trade plan drawing on AAPL: draw one on the chart, or type --time, --entry, --target, --stop."
+‏464. ‏[DT15] ‏`/chartlab-odds` ו-`/chartlab-why` עם אותם `--interval` ו-`--h`: ה-p, ‏"beats the constant" או "does not beat the constant", טבלת המקורות והטווחים זהים לטאב Odds אחרי Run. ‏why מראה את האיברים של ה-log-odds, את הסף ואת טבלת הגבולות של כרטיס "למה" של הגודל.
+‏465. ‏[DT15] ‏`/chartlab-size AAPL` ו-`/chartlab-check AAPL`: היחידות, הגבול הקובע, ‏PASS או BLOCK עם הסיבות והתיקונים, כמו ב-Size & check לפני History Run (בלי Kelly, הסולם thin). רשימת Today's entries לא משתנה.
+‏466. ‏[DT15] ‏`/chartlab-history AAPL --interval 5m --h 12 --setup orb` (צריך חודש של נרות 5m): הטבלה עם Wilson אחרי Šidák, פסק הדין והשורה "Counted among the trials (a configuration tried before is not counted again): m = …". אותו Run שני לא מגדיל את m. בטאב History, אחרי Run על אותה תצורה, אותו m.
+‏467. ‏[DT15] ‏`/chartlab-session AAPL --interval 5m --h 12`, ‏`/chartlab-orb` ו-`/chartlab-news AAPL`: השעון עם flat-by, הסורק עם גיל כל סגירה ושורת ה-survivorship, והכותרות עם התגים ו-"new". אחרי news, "New since you looked" בטאב News לא השתנה.
+‏468. ‏[DT15] כתיבה: `/chartlab-alert-plan AAPL` על ציור תוך-יומי. Claude מראה את הבקשה ("Nothing was sent. With --yes this sends POST /api/alerts/plan …") ושואל. אחרי "כן" יש שלוש התראות בטאב Alerts. ‏`/chartlab-alerts list`, ואז pause ו-delete על אחת מהן: כל אחת שואלת קודם. ‏Claude לא מפעיל את הסקילים האלה לבד (רק כשמקלידים אותם).
+‏469. ‏[DT15] ‏`/chartlab-journal record AAPL --interval 5m --h 12 --skipped`: ‏Claude שואל מה ההסתברות שלך (1 עד 99) ולא מציע אחת. אחרי "כן" ההחלטה בטאב Journal. ‏`void ID --text "…"` משאיר אותה גלויה עם הסיבה, וההחלטה עצמה לא משתנה.
+‏470. ‏[DT15] קריאה בלבד: `/chartlab-brief` (תנועות עם גיל כל מחיר, כותרות, עצירות ו-regime), ‏`/chartlab-scan <strategy>`, ‏`/chartlab-backtest <strategy> AAPL` (עם השורה שהריצות נספרו), ‏`/chartlab-risk AAPL` ו-`/chartlab-agents`. ‏`/chartlab-planner`: לתאר תוכנית חיסכון במילים; ‏Claude בונה את הבקשה, מראה אותה ומריץ. שום דבר לא נשמר ב-Planner.
+‏471. ‏[DT15] ב-Settings › Numbers לשנות למשל percent ל-1 ספרה ו-Negative ל-brackets: הפלט של הסקילים עוקב (‏12.5%, ‏(1.20)) כמו המסך. דף המדריך **Claude skills** נפתח מ-Learn.
+‏472. ‏[DT15] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/skills tests/unit/test_alpaca_safety.py tests/unit/test_guide.py; cd ..
+   cd backend; uv run python -m ruff check . ../.claude/skills --config pyproject.toml; uv run python -m pyright; cd ..
+   .\scripts\install-skills.ps1 -Remove
+   ```
+   צפוי: הכול passed, ‏ruff ו-pyright נקיים, ו-"Removed the ChartLab skills from …".
+
 ## הדמו של Phase DEF לפי סבבים (‏DEF0 עד DEF10)
-הועבר כמו שהוא מ-`HANDOFF.md` ב-DEF11 (2026-12-10). במקומו, ב-HANDOFF, מסלול משותף אחד לפי סדר הסעיפים ב-Settings (צעדים 518 עד 621).
+הועבר כמו שהוא מ-`HANDOFF.md` ב-DEF11 (2026-12-10). במקומו, ב-HANDOFF, מסלול משותף אחד לפי סדר הסעיפים ב-Settings (צעדים 586 עד 689).
 
 **מסלול Phase DEF: ‏DEF0 (מסמך ההגדרות ו-My defaults, ‏ADR 0119)**
 271. ‏[DEF0] להפעיל את האפליקציה מהאייקון. ה-theme וה-accent שבחרת קודם נשארו (הם עברו מהדפדפן למסמך ב-`app.db` בפתיחה הראשונה).

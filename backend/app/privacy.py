@@ -1,4 +1,4 @@
-"""What ChartLab keeps secret and what leaves the machine (DEF11, ADR 0140).
+"""What ChartLab keeps secret and what leaves the machine (DEF11, ADR 0141).
 
 One list of the keys (read by Settings > Keys & privacy and Market data's status) and one of the
 places the backend calls, built from the modules' own URLs: a test fails on a URL in the code that

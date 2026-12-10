@@ -12,6 +12,8 @@ they share:
   read from ``GET /settings``), so a number is written as the screen writes it. Display only: a
   value the API returned is never changed, only written.
 - :func:`age`: a price's time and its age in minutes (the clock minus the API's time).
+- :func:`screen_parts`: the saved Settings parts each request carries, as the screen sends them
+  (DT-D1), so a skill and the screen ask the same question.
 
 Tests replace :data:`SEND` with the app's own ``TestClient`` and :data:`NOW` with a fixed clock.
 """
@@ -138,6 +140,13 @@ class Api:
         self.yes = yes
         #: Every answer, in order (``--json`` prints them as they are).
         self.responses: list[dict[str, Json]] = []
+        self._settings: dict[str, Any] | None = None
+
+    def settings(self) -> dict[str, Any]:
+        """The saved Settings document (``GET /settings``), read once."""
+        if self._settings is None:
+            self._settings = cast("dict[str, Any]", self.call("GET /settings")["settings"])
+        return self._settings
 
     def call(
         self,
@@ -325,7 +334,7 @@ def units(f: Formatter, value: float | None) -> str:
 
 def formatter(api: Api) -> Formatter:
     """The formatter of the app's saved settings."""
-    return Formatter(api.call("GET /settings")["settings"])
+    return Formatter(api.settings())
 
 
 def ticks(api: Api) -> dict[str, int]:
@@ -413,27 +422,200 @@ def size_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--account", help="a paper account's id (default: Settings' account)")
 
 
-def size_body(args: argparse.Namespace, plan: dict[str, Any]) -> dict[str, Any]:
+# --- The saved Settings parts each request carries, as the screen sends them (DT-D1) ------------
+
+#: The screen's defaults that its requests leave out (``STORAGE_DEFAULTS.history_bars``,
+#: ``CALCULATIONS_DEFAULTS.var_levels``).
+HISTORY_BARS = 250_000
+VAR_LEVELS = [0.9, 0.95, 0.99]
+#: The History tab's form while no "my default" is saved (``SETUP_DEFAULTS``).
+SETUP_FORM = {"setup": "orb", "minutes": 15, "cost_pct": 0.05, "slippage_bps": 0, "spread": "paid"}
+#: Settings > Day trading > Setup history's defaults (``KNOB_DEFAULTS``): the screen falls back to
+#: them when near_points is not below far_points (the backend allows them equal).
+SETUP_KNOBS = {
+    "recent_days_intraday": 60,
+    "recent_days_daily": 365,
+    "confidence": 0.95,
+    "near_points": 5,
+    "far_points": 15,
+    "min_cell": 20,
+    "neither_warn": 0.4,
+}
+
+
+def intraday(interval: str) -> bool:
+    """The screen's ``isIntraday``: seconds, minutes or hours (``1M`` is a month)."""
+    return interval.endswith(("s", "m", "h"))
+
+
+def setup_form(settings: dict[str, Any]) -> dict[str, Any]:
+    """The History tab's form: the saved "my default", else the app's."""
+    return settings["my_defaults"]["setup_history"] or SETUP_FORM
+
+
+def screen_parts(settings: dict[str, Any], request: str, interval: str = "1D") -> dict[str, Any]:
+    """The parts of the saved Settings document (``GET /settings``) that the screen adds to
+    ``request``'s body or query on ``interval``'s bars. The document is the backend's, already
+    checked, so the screen's sanitizers keep it as it is; only their conversions are done here.
+
+    - ``size``: Sizing and Pre-trade check as ``sizing`` and ``check`` (``useSizeCheck``).
+    - ``setup-history``: the History form's costs (``setup_form``), Setup history as ``settings``,
+      flat-by, Exit rules' percentiles / 100 as ``exit_quantiles``, the history limit
+      (``SetupHistoryPanel``, ``withHistory``).
+    - ``odds``: flat-by, Probabilities as ``settings``, What would change it as ``what_if``, the
+      history limit (``OddsPanel``, ``withHistory``).
+    - ``session``: Same time of day on intraday bars: Session clock's ``k`` and flat-by, Setup
+      history's intraday window as ``recent_days`` (``TradePlanPanel``, ``useTradePlan``).
+    - ``alerts-plan``: Session clock's ``flat_by`` and ``flat_by_time`` as saved, Alerts' lead as
+      ``lead_min`` (``AlertMyPlan``).
+    - ``alert``: Alerts' ``rearm_pct``, for a rearm alert (``AlertForm``).
+    - ``journal``: flat-by (``RecordDecision``).
+    - ``journal-list``: Journal's ``bins``, ``min_bin``, ``min_brier`` and Setup history's
+      ``confidence`` (``useJournal``).
+    - ``news``: News' bars listed as ``limit`` (``useNews``).
+    - ``orb``: Scan and Pre-trade check as ``scan`` and ``check`` (``useScan``).
+    - ``risk``: Calculations' VaR levels as ``level``, only when not the default three
+      (``useRisk``).
+
+    Flat-by is Session clock's time when it is set to one, on intraday bars only (``flatByOf``);
+    None is the close. The history limit is sent only when not the default (``withHistory``).
+    """
+    dt = settings["day_trading"]
+    clock = dt["session_clock"]
+    knobs = dt["setup_history"]
+    if knobs["near_points"] >= knobs["far_points"]:  # sanitizeKnobs
+        knobs = SETUP_KNOBS
+    flat_by = clock["flat_by_time"] if clock["flat_by"] == "time" and intraday(interval) else None
+    bars = settings["storage"]["history_bars"]
+    limit = {} if bars == HISTORY_BARS else {"history_limit": bars}
+    form = setup_form(settings)
+    exits = dt["exits"]
+    levels = sorted(settings["calculations"]["var_levels"])
+    parts: dict[str, dict[str, Any]] = {
+        "size": {"sizing": dt["sizing"], "check": dt["check"]},
+        "setup-history": {
+            "cost_pct": form["cost_pct"],
+            "slippage_bps": form["slippage_bps"],
+            "spread": form["spread"],
+            "settings": knobs,
+            "flat_by": flat_by,
+            "exit_quantiles": [exits["stop_mae_pct"] / 100, exits["target_mfe_pct"] / 100],
+            **limit,
+        },
+        "odds": {
+            "flat_by": flat_by,
+            "settings": dt["probabilities"],
+            "what_if": dt["why"],
+            **limit,
+        },
+        # The screen offers Same time of day on intraday bars only.
+        "session": {
+            "same_time": True,
+            "k": clock["k"],
+            "recent_days": knobs["recent_days_intraday"],
+            "flat_by": flat_by,
+        }
+        if intraday(interval)
+        else {},
+        "alerts-plan": {
+            "flat_by": clock["flat_by"],
+            "flat_by_time": clock["flat_by_time"],
+            "lead_min": dt["alerts"]["flat_by_lead_min"],
+        },
+        "alert": {"rearm_pct": dt["alerts"]["rearm_pct"]},
+        "journal": {"flat_by": flat_by},
+        "journal-list": {**dt["journal"], "confidence": knobs["confidence"]},
+        "news": {"limit": dt["news"]["bars_listed"]},
+        "orb": {"scan": dict(dt["scan"]), "check": dt["check"]},
+        "risk": {} if levels == VAR_LEVELS else {"level": levels},
+    }
+    return parts[request]
+
+
+def size_body(
+    args: argparse.Namespace,
+    plan: dict[str, Any],
+    settings: dict[str, Any],
+    *,
+    trade: dict[str, Any] | None = None,
+    odds_p: float | None = None,
+) -> dict[str, Any]:
     """``POST /trade-plan/size``'s request, as the Size & check tab sends it before a History
-    Run (no edge: no Kelly, the evidence ladder thin)."""
+    Run (no edge: no Kelly, the evidence ladder thin), with Settings' sizing and check; ``trade``
+    is DT8's span (needs the drawing's width in bars), ``odds_p`` an Odds Run's on this drawing."""
     return {
         "symbol": args.symbol,
         "entry": plan["entry"],
         "stop": plan["stop"],
         "target": plan["target"],
         "immediate": not args.resting,
+        "model": False,
         "account_id": args.account,
+        "edge": None,
+        **screen_parts(settings, "size"),
+        "trade": trade,
+        "odds_p": odds_p,
     }
 
 
+def trade_span(args: argparse.Namespace, plan: dict[str, Any]) -> dict[str, Any]:
+    """DT8's span of the drawn trade (``useTradeSpan``): its entry bar and its width in bars;
+    no flat-by, as Same time of day starts off."""
+    return {"interval": args.interval, "entry_time": plan["time"], "bars": args.h, "flat_by": None}
+
+
 def plan_request(args: argparse.Namespace, plan: dict[str, Any]) -> dict[str, Any]:
-    """The plan as the Trade plan's tabs send it: the symbol, the bars, the drawing, the horizon."""
+    """The plan as the Trade plan's tabs send it: the symbol, the bars, the drawing, the horizon,
+    no replay cursor."""
     keys = ("time", "entry", "target", "stop")
     return {
         "symbol": args.symbol,
         "interval": args.interval,
+        "adjusted": True,
         **{k: plan[k] for k in keys},
         "h": args.h,
+        "cursor": None,
+    }
+
+
+def form_setup(
+    api: Api, args: argparse.Namespace, plan: dict[str, Any], decimals: int | None
+) -> dict[str, Any] | None:
+    """The History tab's setup as its form holds it, which the Odds tab and the journal send
+    (``SetupHistoryPanel``, mounted with the Trade plan's tabs): the saved "my default" or the
+    app's; an opening range on daily bars is the level at the entry on the symbol's tick; a
+    strategy is the first of the catalog (saved, then Python files), none without one."""
+    form = setup_form(api.settings())
+    kind = "level" if form["setup"] == "orb" and not intraday(args.interval) else form["setup"]
+    setup: dict[str, Any] = {
+        "kind": kind,
+        "minutes": form["minutes"],
+        "level": None,
+        "strategy": None,
+    }
+    if kind == "level":
+        tick = 10 ** (2 if decimals is None else decimals)
+        setup["level"] = math.floor(plan["entry"] * tick + 0.5) / tick  # Math.round
+    elif kind == "strategy":
+        catalog = api.call("GET /strategies")
+        picked = [("saved", s["name"]) for s in catalog["saved"]]
+        picked += [("python", f["module"]) for f in catalog["python"]]
+        if not picked:
+            return None
+        setup["strategy"] = {"source": picked[0][0], "name": picked[0][1]}
+    return setup
+
+
+def odds_body(
+    api: Api, args: argparse.Namespace, plan: dict[str, Any], decimals: int | None
+) -> dict[str, Any]:
+    """``POST /odds``'s request as the Odds tab sends it: the History tab's setup, a saved model
+    only when typed, and Settings' parts."""
+    return {
+        **plan_request(args, plan),
+        "setup": form_setup(api, args, plan, decimals),
+        "meta_model": getattr(args, "meta_model", None),
+        **screen_parts(api.settings(), "odds", args.interval),
     }
 
 

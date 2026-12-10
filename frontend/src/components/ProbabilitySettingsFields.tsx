@@ -102,9 +102,24 @@ export function ProbabilitySettingsFields({
           edit({ min_residuals: Math.round(v) });
         }}
       />
+      <NumberField
+        label="Least points in an isotonic end block"
+        text="Least points at an end"
+        kind="count"
+        value={odds.min_end_block}
+        min={1}
+        max={10_000}
+        step={5}
+        inline
+        onCommit={(v) => {
+          edit({ min_end_block: Math.round(v) });
+        }}
+      />
       <p className={styles.hint}>
         Under the least events or residuals the Odds tab says how many are missing and shows no
-        number; a probability is information, not a recommendation.
+        number; a probability is information, not a recommendation. An isotonic map’s lowest or
+        highest block with fewer points pools with its neighbour, so a few top scores that all hit
+        do not read as a certain 100%.
       </p>
     </fieldset>
   );

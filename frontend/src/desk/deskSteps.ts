@@ -285,7 +285,10 @@ function why(f: DeskFacts): Verdict {
   if (oddsState !== 'done')
     return ['waiting', 'The size’s card is ready; the odds’ card needs an Odds Run'];
   if (!f.oddsCard)
-    return ['waiting', 'The newest Odds Run is of another drawing: Run the odds on this one'];
+    return [
+      'waiting',
+      'The newest Odds Run is not of this drawing as it stands (another drawing’s, or it failed): Run the odds on this one',
+    ];
   return ['done', 'The odds’ and the size’s cards are of this drawing'];
 }
 
