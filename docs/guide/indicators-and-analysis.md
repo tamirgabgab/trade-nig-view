@@ -586,6 +586,10 @@ after Israel's section 102 tax.
 - **Pick on chart**: the next click on a bar sets the purchase (and grant) day; **Esc** or **Cancel** stops.
   **Purchase day** edits it; **Clear** removes the comparison from the chart. It is saved with the chart and its
   layout.
+- The terms a chart's panel opens with the first time (the discount, the lookback, the two rates, the amount, the
+  unit, net, and the Sweep's range, step, holding and metric) are [Settings › Equity](learn:guide-settings#equity)'s;
+  **Save as my default** writes the panel's into it, **Reset to app default** puts the app's back in both. A chart
+  that opened its panel, and a saved layout, keep their own.
 - **The plan:** **Discount %**, **Lookback months** and **Source** (as the indicator's), **RSU source** for the
   30-day mean, and **24 months from**: the purchase (the Israeli trustee rule, the default) or the offering start
   (the US way; only the date moves).
@@ -620,7 +624,7 @@ daily bars.
 - **Metric**: what each case gives, net: the ESPP's lead over the regular buyer in % (the default), the RSU's lead
   in money on the same amount, one person's net %, annual net % or net gain, or **Who comes out ahead**.
 - **Sweep** and **And**: the first parameter and an optional second (**Nothing else**). **Purchase day** (from the
-  **From** and **To** days, both empty = the last 5 years, every **Step** trading days, calendar days or months by
+  **From** and **To** days, both empty = the last 5 years (**Sweep months back** of Settings › Equity, 60 months), every **Step** trading days, calendar days or months by
   the **unit**), **Holding (months)** (1 to 48 by 1), **Sale day**, **Marginal tax** (31 % to 50 %) and
   **Vesting (months)** (only for the RSU metrics).
 - **Sell**: **After months** with **Held months** (24 by default), or **On one day** with **Sale day**, unless the

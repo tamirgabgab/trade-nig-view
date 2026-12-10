@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { EQUITY_SETTINGS_DEFAULTS } from '../store/equitySettings.ts';
 import { apiPost, isRecord, type Schemas } from './client.ts';
 import { sanitizeSweep, SWEEP_DEFAULTS, type EquitySweep } from './equitySweep.ts';
 
@@ -24,25 +25,28 @@ export const EQUITY_SOURCES: readonly { id: EquitySource; label: string }[] = [
   { id: 'oc2', label: '(O+C)/2' },
 ];
 
+/** The app's Compare (Settings › Equity's defaults, the one copy). */
+const COMPARE = EQUITY_SETTINGS_DEFAULTS.compare;
+
 export const EQUITY_COMPARE_DEFAULTS: EquityCompare = {
   time: null,
   sale_time: null,
   sweep: SWEEP_DEFAULTS,
-  discount: 15,
-  lookback_months: 6,
+  discount: COMPARE.discount_pct,
+  lookback_months: COMPARE.lookback_months,
   source: 'close',
   rsu_source: 'close',
-  capital_rate: 0.25,
-  marginal_rate: 0.47,
-  start: 'purchase',
+  capital_rate: COMPARE.capital_rate_pct / 100,
+  marginal_rate: COMPARE.marginal_rate_pct / 100,
+  start: COMPARE.start,
   vesting: false,
   vesting_months: 12,
   same_amount: false,
-  amount: 10_000,
+  amount: COMPARE.amount,
   p: 0,
   q: 1,
-  unit: 'percent',
-  net: true,
+  unit: COMPARE.unit,
+  net: COMPARE.net,
   regular_breakeven: false,
   rsu_breakeven: false,
   show_regular: true,

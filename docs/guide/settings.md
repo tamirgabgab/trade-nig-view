@@ -276,12 +276,22 @@ in $ takes the stricter, and 0 turns a limit off:
 - **Flat-by alert, minutes before** (5): Alert my plan's flat-by alert rings this early.
 - **Opening bell, minutes after the open** (0).
 
+**Alert checks** (how often the backend and the screen look):
+
+- **Price check every** (15 seconds), **Indicator check every** (60 seconds) and **An Every alert again after**
+  (60 seconds): the backend's checks of the prices, the indicators and an Every alert's cooldown.
+- **Screen refresh every** (5 seconds): how often the screen reads the firings.
+- **Firings kept in the history** (200; a lower number drops the oldest at the next firing) and **Delete dated
+  alerts after, days** (7).
+
 **News** (the [News tab](learn:guide-indicators-and-analysis#news)):
 
 - **MOVING at % from yesterday’s close** (3 %): a headline whose day moved at least this much either way is marked
   MOVING.
 - **New and earnings headlines, days back** (7): how far back a headline can be New, and the earnings headlines
   shown under the earnings date.
+- **Earnings headlines shown** (3) and **Bars with headlines listed** (30).
+- **Show news marks on the chart** (off): a mark on each bar with a headline.
 - **Tags shown** (all ten): which keyword tags the tab shows beside each headline; hiding one never changes a count.
 
 **Probabilities** (the [Odds tab](learn:guide-indicators-and-analysis#odds)):
@@ -392,6 +402,57 @@ costs is typed; its **Save as my default** writes them here and **Reset to app d
     open with; a saved strategy keeps its own.
   - **Profile at start-up:** the profile the Strategy tab opens on, **Position** at first, or **The last one**
     (the one used last). An open strategy draft keeps its own.
+
+## Planner
+
+What a new Planner plan starts with (DEF8); a saved plan keeps its own. **Save as my default** on a plan's form
+writes here, and **Reset to app default** puts the app's values back.
+
+- **Worlds:** **Worlds** (1,000) drawn by Compare, Withdraw and the Market plan, **Retire worlds** (500), **Seed**
+  (1; the same seed gives the same worlds), **Block, months** (12) and **Background from worlds** (0: always): a run
+  of this many worlds or more goes to the background with progress and Cancel.
+- **Inflation:** **Inflation source** (**Assumed**, or **Historical (Bank of Israel)**), **Inflation mean %** (2.5),
+  **Inflation σ %** (0) and **Inflation persistence** (0).
+- **Taxes:** **Gains tax %** (25), **Dividend tax %** (25) and **Early study-fund tax %** (47).
+- **Study fund** and **Provident fund:** each one's **Ceiling** (₪18,854 and ₪81,711), **Management fee**
+  (0.55 % and 0.64 %) and **Deposit fee** (0).
+- **Retirement:** **Retirement age** (67) and **Provident fund at retirement** (**Lump sum** or **Annuity**).
+
+## Equity
+
+What a new Equity plan and a chart's first Equity compare panel open with, and how the Equity results are shown
+(DEF9). The Planner's Equity tab follows these until one of its fields is typed; its **Save as my default** writes
+them here and **Reset to app default** puts the app's back; **Reset inputs** puts every field back on them. A plan
+already set keeps the values typed in it; the stocks, the salary and the savings are always the plan's own.
+
+![Settings › Equity](img/settings-equity.png)
+
+- **A new plan:** **Salary growth** (0 % a year at first), **Credit points** (2.25), **Start, years back** (5) and
+  **Start month** (January): the first ESPP offering and the first RSU grant start then (1 January five years
+  ago), **Compared index** (SPY) and **National Insurance and health on the work income** (on).
+- **ESPP:** **Contribution** (15 %), **Discount** (15 %), **Offering, months** (6), **Hold, years** (3, under
+  **After a number of years**), **The $25,000 a year limit** (on), **Leftover** (carried), **Track** (section 102),
+  **The 24 months start at** (the purchase) and **ESPP sale** (at the end of the 24 months).
+- **RSU:** **Grant** (10,000), **Grants** (5), **Vest, years** (4), **Cliff, months** (12), **Hold, years** (3),
+  **Grant in** (a value), **Vests** (every quarter) and **RSU sale** (at the end of the 24 months).
+- **Worlds:** **Worlds from** (simulated), **Drawn months** (block bootstrap), **Equity worlds** (1,000), **Equity
+  seed** (1), **Equity block, months** (12), **Years from the start** (10), **Stock mean** (7 % a year), **Stock
+  volatility** (30 % a year) and **Estimate the stock from its history** (on: the two above are used only when it
+  is off). A run of the Worlds always goes to the background, as before.
+- **Tax and Market:** **Assumed CPI** (2 % a year): after the known tax years, National Insurance's limits (from
+  2027) and the tax amounts (from 2028) move by it, in a new run of an Equity plan and in the year's tax, which
+  names the CPI it used; the Worlds keep each world's own CPI. **A new Market plan adds the Equity sales** (off):
+  a Market plan made after it is on (**Reset inputs** on the Market tab) has **Add the Equity tab's sales as
+  deposits** on.
+- **The chart's Equity compare:** the panel's **Discount** (15 %), **Lookback, months** (6), **Capital rate** (25
+  %), **Marginal rate** (47 %), **Amount** (10,000), **Compare 24 months start at** (the purchase), **Unit** (%) and
+  **Net of tax** (on); the Sweep's **Sweep months back** (60: a date axis runs from this many months before the
+  last bar to it), **Sweep step** (5 trading days), **Sweep holding, months** (24) and **Sweep metric** (ESPP −
+  regular). A chart's panel takes them the first time it opens; a chart that opened one, and a saved layout, keep
+  their own. The panel's **Save as my default** and **Reset to app default** write them.
+- **Display:** **Show the concentration line** (on) at **Concentration line %** (10 %) on the Worlds'
+  concentration charts, **Worlds values first** (**Real**) and **Equity opens on** (**ESPP**, or **RSU**,
+  **Together**, **Worlds**, or **The last one shown**, remembered in this browser).
 
 ## Agents
 

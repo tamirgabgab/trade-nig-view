@@ -4,8 +4,11 @@ import userEvent from '@testing-library/user-event';
 import type { EquityWorlds } from '../api/planner.ts';
 import { EQUITY_DEFAULTS, readEquity, useEquityStore } from '../store/equityStore.ts';
 import { jobRoutes, renderWithQuery, stubApi } from '../test/render.tsx';
+import { EQUITY_SETTINGS_DEFAULTS } from '../store/equitySettings.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { worldsRequest } from './equityPlan.ts';
 import { PlannerEquityWorlds } from './PlannerEquityWorlds.tsx';
+import { PlannerEquityWorldsResults } from './PlannerEquityWorldsResults.tsx';
 
 const bands = (base: number) => ({
   p10: [base * 0.8, base * 1.6],
@@ -81,6 +84,7 @@ const SUMMARY = [
 
 beforeEach(() => {
   localStorage.clear();
+  useSettingsStore.setState(useSettingsStore.getInitialState());
   useEquityStore.setState({ ...EQUITY_DEFAULTS, espp: 'AAPL', rsu: 'AAPL', salary: 40_000 });
 });
 afterEach(() => {
@@ -97,6 +101,9 @@ describe('worldsRequest', () => {
     expect(both.rsu?.symbol).toBe('AAPL');
     expect(both).toMatchObject({ mode: 'simulate', runs: 1000, seed: 1, years: 10 });
     expect(both.stock_mean_pct).toBeNull();
+    // Each world's own CPI moves its tax tables: none is sent, so a result kept from before DEF9
+    // is not stale (review of DEF9).
+    expect(both).not.toHaveProperty('assumed_cpi_pct');
     const typed = worldsRequest(
       { ...data, rsu: null, worlds: { ...data.worlds, estimate: false, meanPct: 5, sdPct: 40 } },
       2026,
@@ -169,5 +176,19 @@ describe('PlannerEquityWorlds', () => {
     await waitFor(() => {
       expect(useEquityStore.getState().worlds.savings).toBe(123_456);
     });
+  });
+
+  it('shows Settings’ values first and its concentration line, or none', () => {
+    const settle = (changes: object) => {
+      useSettingsStore.getState().set({ equity: { ...EQUITY_SETTINGS_DEFAULTS, ...changes } });
+    };
+    settle({ values: 'nominal', concentration_pct: 20 });
+    const view = renderWithQuery(<PlannerEquityWorldsResults result={RESULT} run={0} />);
+    expect(screen.getByRole('combobox', { name: 'Values' })).toHaveValue('nominal');
+    expect(screen.getAllByText('20.00% of the wealth')).toHaveLength(2);
+    view.unmount();
+    settle({ concentration_pct: null });
+    renderWithQuery(<PlannerEquityWorldsResults result={RESULT} run={0} />);
+    expect(screen.queryByText(/of the wealth/)).not.toBeInTheDocument();
   });
 });

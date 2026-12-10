@@ -3,7 +3,6 @@ import { useState } from 'react';
 
 import {
   EQUITY_BOUNDS,
-  EQUITY_COMPARE_DEFAULTS,
   EQUITY_SOURCES,
   type EquityCompare,
   type EquitySource,
@@ -12,7 +11,8 @@ import { useIndicatorList } from '../api/indicators.ts';
 import { fetchIncomeTax } from '../api/planner.ts';
 import { barSeconds } from '../chart/visibleRange.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
-import { useChartStore } from '../store/chartStore.ts';
+import { EquityDefaultButtons } from '../planner/EquityDefaultButtons.tsx';
+import { firstPanel, useChartStore } from '../store/chartStore.ts';
 import { useEquityStore, yearSalary } from '../store/equityStore.ts';
 import { useEquitySweepStore } from '../store/equitySweepStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -68,7 +68,11 @@ export function EquityComparePanel() {
     return (
       <div className={styles.panel}>
         {tabs}
-        <EquitySweepTab settings={s ?? EQUITY_COMPARE_DEFAULTS} />
+        <EquitySweepTab settings={s ?? firstPanel()} />
+        {/* The panel's Compare and Sweep of a chart's first panel (DEF9). */}
+        <div className={styles.section}>
+          <EquityDefaultButtons screen="panel" />
+        </div>
       </div>
     );
   }
@@ -347,6 +351,10 @@ export function EquityComparePanel() {
         >
           Add to chart
         </Button>
+      </div>
+      {/* The panel's Compare and Sweep of a chart's first panel (DEF9). */}
+      <div className={styles.section}>
+        <EquityDefaultButtons screen="panel" />
       </div>
       <EquityCard
         result={compare.data ?? null}

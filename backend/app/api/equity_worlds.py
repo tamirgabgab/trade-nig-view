@@ -8,16 +8,17 @@ from __future__ import annotations
 import datetime as dt
 import time
 from dataclasses import replace
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
 import numpy as np
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from app.api.deps import get_bar_service, get_macro_service, get_universe
+from app.api.deps import get_bar_service, get_equity_settings, get_macro_service, get_universe
 from app.api.equity_plan import (
     EquityPlanError,
     EquityPlanRequest,
+    EquityUsed,
     boi_rate,
     espp_plan,
     load_stock,
@@ -31,8 +32,10 @@ from app.display import fmt
 from app.errors import DataUnavailableError
 from app.indicators.espp_price import add_months
 from app.macro.service import MacroService
+from app.models import equity as eq
 from app.models.bars import SECONDS_PER_DAY, FloatArray, date_to_ts, ts_to_date
-from app.models.planner import BLOCK_MAX, BLOCK_MONTHS, WORLDS, WORLDS_MAX, WORLDS_MIN, WORLDS_SEED
+from app.models.planner import BLOCK_MAX, WORLDS_MAX, WORLDS_MIN
+from app.models.settings import Equity
 from app.planner.data import FxSeries, Macro
 from app.planner.equity_lots import verified
 from app.planner.equity_worlds import (
@@ -62,16 +65,20 @@ QUANTILES = (10, 25, 50, 75, 90)
 
 
 class EquityWorldsRequest(EquityPlanRequest):
-    mode: Literal["history", "simulate"] = Field(
-        default="simulate", description="Every start of history, or simulated worlds"
+    mode: eq.WorldsMode = Field(
+        default=eq.WORLDS_MODE, description="Every start of history, or simulated worlds"
     )
-    method: Literal["bootstrap", "model"] = Field(
-        default="bootstrap", description="Drawn months: resampled in blocks, or a model"
+    method: eq.WorldsMethod = Field(
+        default=eq.WORLDS_METHOD, description="Drawn months: resampled in blocks, or a model"
     )
-    runs: int = Field(default=WORLDS, ge=WORLDS_MIN, le=WORLDS_MAX, description="Simulated worlds")
-    seed: int = Field(default=WORLDS_SEED, ge=0)
-    block_months: int = Field(default=BLOCK_MONTHS, ge=1, le=BLOCK_MAX)
-    years: int = Field(default=10, ge=1, le=40, description="From the plans' start")
+    runs: int | None = Field(
+        default=None, ge=WORLDS_MIN, le=WORLDS_MAX, description="Simulated worlds; null: Settings'"
+    )
+    seed: int | None = Field(default=None, ge=0, description="Null: Settings > Equity's")
+    block_months: int | None = Field(
+        default=None, ge=1, le=BLOCK_MAX, description="Null: Settings > Equity's"
+    )
+    years: int = Field(default=eq.WORLDS_YEARS, ge=1, le=40, description="From the plans' start")
     stock_mean_pct: float | None = Field(
         default=None, ge=-50, le=100, description="The model's; null: the index's"
     )
@@ -81,6 +88,23 @@ class EquityWorldsRequest(EquityPlanRequest):
     savings: float = Field(
         default=0.0, ge=0, le=1e10, description="Other savings today, ₪; grow with the index"
     )
+
+    def worlds(self, e: Equity) -> tuple[int, int, int]:
+        """The worlds, the seed and the block: the request's, or Settings > Equity's (DEF9)."""
+        w = e.worlds
+        return (
+            w.runs if self.runs is None else self.runs,
+            w.seed if self.seed is None else self.seed,
+            w.block_months if self.block_months is None else self.block_months,
+        )
+
+    def with_settings(self, e: Equity) -> Self:
+        runs, seed, block = self.worlds(e)
+        return (
+            super()
+            .with_settings(e)
+            .model_copy(update={"runs": runs, "seed": seed, "block_months": block})
+        )
 
 
 class BandsOut(BaseModel):
@@ -124,8 +148,8 @@ class ModelOut(BaseModel):
 
 
 class EquityWorldsResponse(BaseModel):
-    mode: Literal["history", "simulate"]
-    method: Literal["bootstrap", "model"]
+    mode: eq.WorldsMode
+    method: eq.WorldsMethod
     #: The anniversaries, years from the start.
     years: list[int]
     count: int
@@ -148,6 +172,7 @@ class EquityWorldsResponse(BaseModel):
     verified: bool
     #: Where the dollar came from (DEF5, ADR 0129); null: no dollar.
     fx_source: Literal["boi", "yahoo", "official"] | None = None
+    used: EquityUsed | None = None
 
 
 def _date(day: int) -> dt.date:
@@ -247,9 +272,11 @@ def equity_deposits(
 
 def run_worlds(
     body: EquityWorldsRequest, service: BarService, macro: MacroService, universe: Universe,
-    tick: Tick,
+    tick: Tick, equity: Equity,
 ) -> EquityWorldsResponse:  # fmt: skip
     started = time.perf_counter()
+    runs, seed, block = body.worlds(equity)
+    body = body.with_settings(equity)
     warnings = ["Dividends are not modelled: the prices are split-adjusted only"]
     history, terms, fx = history_of(body, service, macro, universe, warnings)
     terms = replace(terms, years=body.years, savings=body.savings)
@@ -282,10 +309,8 @@ def run_worlds(
                     correlation=m.correlation.tolist(),
                 )
             splice = _date(splice_day(history) + 1)
-            realizations = simulated(
-                history, terms, p, m, seed=body.seed, block=body.block_months, runs=body.runs
-            )
-            out = run(realizations, terms, body.runs, tick)
+            realizations = simulated(history, terms, p, m, seed=seed, block=block, runs=runs)
+            out = run(realizations, terms, runs, tick)
     except PlanError as exc:
         raise EquityPlanError(str(exc)) from exc
     tick(0.99)
@@ -302,6 +327,7 @@ def run_worlds(
         splice=splice, first_start=first_start, last_start=last_start,
         index_symbol=body.index_symbol.upper(), seconds=time.perf_counter() - started,
         warnings=warnings, verified=verified(), fx_source=None if fx is None else fx.source,
+        used=EquityUsed(runs=runs, seed=seed, block_months=block),
     )  # fmt: skip
 
 
@@ -315,9 +341,10 @@ def equity_worlds(
     service: Annotated[BarService, Depends(get_bar_service)],
     macro: Annotated[MacroService, Depends(get_macro_service)],
     universe: Annotated[Universe, Depends(get_universe)],
+    equity: Annotated[Equity, Depends(get_equity_settings)],
 ) -> EquityWorldsResponse:
     """Every realization at once."""
-    return run_worlds(body, service, macro, universe, no_tick)
+    return run_worlds(body, service, macro, universe, no_tick, equity)
 
 
 @router.post("/planner/equity-worlds/job", response_model=JobOut)
@@ -327,10 +354,13 @@ def equity_worlds_job(
     macro: Annotated[MacroService, Depends(get_macro_service)],
     universe: Annotated[Universe, Depends(get_universe)],
     jobs: Annotated[Jobs, Depends(get_planner_jobs)],
+    equity: Annotated[Equity, Depends(get_equity_settings)],
 ) -> JobOut:
     """The worlds in the background (``/planner/jobs``)."""
     return job_out(
-        jobs.start("equity_worlds", lambda tick: run_worlds(body, service, macro, universe, tick))
+        jobs.start(
+            "equity_worlds", lambda tick: run_worlds(body, service, macro, universe, tick, equity)
+        )
     )
 
 

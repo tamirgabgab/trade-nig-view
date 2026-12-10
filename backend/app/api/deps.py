@@ -39,7 +39,7 @@ if TYPE_CHECKING:
     from app.agent.service import AgentService
     from app.api.leaderboard import Jobs
     from app.assistant.meter import Ledger
-    from app.models.settings import Agents, Planner
+    from app.models.settings import Agents, Equity, Planner
     from app.settings_live import LiveSettings
 
 
@@ -203,6 +203,11 @@ def get_agent_settings(request: Request) -> Agents:
 def get_planner_settings(request: Request) -> Planner:
     """Settings > Planner as saved now (DEF8)."""
     return cast("LiveSettings", request.app.state.live).get().planner
+
+
+def get_equity_settings(request: Request) -> Equity:
+    """Settings > Equity as saved now (DEF9)."""
+    return cast("LiveSettings", request.app.state.live).get().equity
 
 
 def get_filters(request: Request) -> Filters:

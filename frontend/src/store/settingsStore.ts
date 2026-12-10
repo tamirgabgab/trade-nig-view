@@ -38,6 +38,7 @@ import {
 } from '../components/formatNumber.ts';
 import { GENERAL_DEFAULTS, sanitizeGeneral, type GeneralSettings } from './generalSettings.ts';
 import { PLANNER_DEFAULTS, sanitizePlanner, type PlannerSettings } from './plannerSettings.ts';
+import { EQUITY_SETTINGS_DEFAULTS, sanitizeEquity, type EquitySettings } from './equitySettings.ts';
 import {
   MARKET_DATA_DEFAULTS,
   STORAGE_DEFAULTS,
@@ -219,6 +220,8 @@ interface Persisted extends InterfaceLook {
   claude: ClaudeSettings;
   /** Settings › Planner (DEF8): what a new plan's forms open with and follow. */
   planner: PlannerSettings;
+  /** Settings › Equity (DEF9): a new Equity plan's and a chart's first Equity panel's defaults. */
+  equity: EquitySettings;
 }
 
 export interface SettingsState extends Persisted {
@@ -273,6 +276,7 @@ const DEFAULTS: Persisted = {
   agents: AGENTS_DEFAULTS,
   claude: CLAUDE_DEFAULTS,
   planner: PLANNER_DEFAULTS,
+  equity: EQUITY_SETTINGS_DEFAULTS,
 };
 
 const inRange = (v: unknown, lo: number, hi: number) =>
@@ -339,6 +343,7 @@ export function sanitizePersisted(persisted: unknown): Persisted {
     agents: sanitizeAgents(r['agents']),
     claude: sanitizeClaude(r['claude']),
     planner: sanitizePlanner(r['planner']),
+    equity: sanitizeEquity(r['equity']),
   };
 }
 

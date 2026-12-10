@@ -10,6 +10,8 @@ import { usePanelWidthStore } from './panelWidthStore.ts';
 
 /** Equity worlds' last result and the request it answered. */
 export const EQUITY_WORLDS_KEY = 'chartlab.equity-worlds';
+/** The Equity tab's last plan view (Settings › Equity › Open on: Last, DEF9). */
+export const EQUITY_VIEW_KEY = 'chartlab.equity-view';
 
 export interface LocalKey {
   key: string;
@@ -36,13 +38,13 @@ export function localKeys(): LocalKey[] {
 export function forgetLocalLayout(): () => void {
   const widths = usePanelWidthStore.getState();
   const folds = useFoldStore.getState();
-  const worlds = localStorage.getItem(EQUITY_WORLDS_KEY);
+  const kept = [EQUITY_WORLDS_KEY, EQUITY_VIEW_KEY].map((k) => [k, localStorage.getItem(k)]);
   usePanelWidthStore.setState(usePanelWidthStore.getInitialState(), true);
   useFoldStore.setState(useFoldStore.getInitialState(), true);
-  localStorage.removeItem(EQUITY_WORLDS_KEY);
+  for (const [k] of kept) localStorage.removeItem(k ?? '');
   return () => {
     usePanelWidthStore.setState(widths, true);
     useFoldStore.setState(folds, true);
-    if (worlds !== null) localStorage.setItem(EQUITY_WORLDS_KEY, worlds);
+    for (const [k, v] of kept) if (k != null && v != null) localStorage.setItem(k, v);
   };
 }

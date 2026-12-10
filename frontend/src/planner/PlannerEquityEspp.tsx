@@ -3,34 +3,18 @@ import panel from '../components/IndicatorSettingsPanel.module.css';
 import {
   CONTRIBUTION_MAX,
   DISCOUNT_MAX,
-  type EsppLeftover,
-  type EsppPeriodStart,
-  type EsppTrack,
   HOLD_MAX,
   OFFERING_MAX,
   SALE_NAMES,
   useEquityStore,
 } from '../store/equityStore.ts';
 import { MONTHS, startYears } from './equityPlan.ts';
+import { LEFTOVER, PERIOD, TRACK } from './equityNames.ts';
 import styles from './Planner.module.css';
 import { PlannerEquityPlan } from './PlannerEquityPlan.tsx';
 import { PlannerField } from './PlannerField.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
-
-const LEFTOVER: readonly (readonly [EsppLeftover, string])[] = [
-  ['carry', 'Carried to the next offering'],
-  ['fraction', 'Bought as a fraction of a share'],
-  ['refund', 'Refunded'],
-];
-const TRACK: readonly (readonly [EsppTrack, string])[] = [
-  ['102', 'Section 102, capital track'],
-  ['3i', 'Section 3(i)'],
-];
-const PERIOD: readonly (readonly [EsppPeriodStart, string])[] = [
-  ['purchase', 'The purchase'],
-  ['offering', 'The offering’s start'],
-];
 
 /** The ESPP over history (ES3, ADR 0113): its terms and how its lots are sold, then its results. */
 export function PlannerEquityEspp({ hidden }: { hidden: boolean }) {

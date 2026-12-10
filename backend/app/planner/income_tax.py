@@ -41,13 +41,12 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 
+from app.models.equity import ASSUMED_CPI_PCT
 from app.planner.equity_rules import CAPITAL_RATE, EquityRule, Source
 from app.planner.home import Bracket, bracket_tax
 
 #: A resident man's credit points (the 2022 booklet, chapter 7: a single man, 2.25).
 DEFAULT_POINTS = 2.25
-#: The CPI's yearly rise when no index is given.
-ASSUMED_INFLATION = 0.02
 FIRST_YEAR = 2022
 #: The last year whose income-tax amounts are known: 2026's, frozen through 2027 by law.
 FROZEN_UNTIL = 2027
@@ -237,9 +236,19 @@ RULES: tuple[EquityRule, ...] = (
 )
 
 
-def assumed_index(year: int) -> float:
-    """A 1 January CPI rising ``ASSUMED_INFLATION`` a year (2026 = 1)."""
-    return (1.0 + ASSUMED_INFLATION) ** (year - INSURANCE_KNOWN)
+def assumed(pct: float = ASSUMED_CPI_PCT) -> Callable[[int], float]:
+    """A 1 January CPI rising ``pct`` % a year (2026 = 1), for the years no index gives
+    (Settings > Equity's assumed CPI, DEF9)."""
+    rate = pct / 100
+
+    def index(year: int) -> float:
+        return (1.0 + rate) ** (year - INSURANCE_KNOWN)
+
+    return index
+
+
+#: The CPI's yearly rise when no index is given: ``ASSUMED_CPI_PCT``.
+assumed_index = assumed()
 
 
 def tax_year(year: int, index: Callable[[int], float] = assumed_index) -> TaxYear:

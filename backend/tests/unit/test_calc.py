@@ -161,6 +161,94 @@ def test_the_planner_requests_take_their_worlds_and_inflation_from_settings() ->
     assert not fixed, sorted(fixed)
 
 
+#: DEF9's (ADR 0137): the Equity defaults in ``models/equity.py`` (the sweep's metric beside its
+#: type in ``models/layouts.py``), each defined there only; the old names are gone.
+EQUITY_NAMES = (
+    "GROWTH_PCT INSURANCE INDEX_SYMBOL SALARY_MAX START_YEARS_BACK START_MONTH CONTRIBUTION_PCT "
+    "DISCOUNT_PCT OFFERING_MONTHS LIMIT LEFTOVER TRACK PERIOD_START SALE HOLD_YEARS GRANT "
+    "GRANT_IN GRANTS VEST_YEARS CLIFF_MONTHS VEST_EVERY WORLDS_MODE WORLDS_METHOD WORLDS_YEARS "
+    "STOCK_MEAN_PCT STOCK_SD_PCT ASSUMED_CPI_PCT COMPARE_AMOUNT COMPARE_UNIT COMPARE_NET "
+    "SWEEP_MONTHS_BACK SWEEP_STEP CONCENTRATION_PCT VALUES OPEN_VIEW Leftover Track PeriodStart "
+    "Sale GrantIn VestEvery WorldsMode WorldsMethod CompareUnit Values OpenView"
+)
+DEF9 = {
+    **dict.fromkeys(EQUITY_NAMES.split(), "models/equity.py"),
+    "SWEEP_METRIC": "models/layouts.py",
+}
+EQUITY_REMOVED = {"ASSUMED_INFLATION", "DEFAULT_MONTHS_BACK"}
+#: The classes that hold an Equity default, and the fields of section 17 in them: each takes its
+#: default from a constant, never a literal (the copies DEF9 found in ``layouts.py``).
+EQUITY_CLASSES = {
+    "api/equity_plan.py": {"EsppPlanIn", "RsuPlanIn", "EquityPlanRequest"},
+    "api/equity_worlds.py": {"EquityWorldsRequest"},
+    "api/equity_compare.py": {"EquityTermsRequest"},
+    "api/income_tax.py": {"IncomeTaxRequest"},
+    "models/layouts.py": {"EquityCompareSettings", "EquitySweepSettings", "SweepAxisSettings"},
+    "models/settings.py": {
+        "EsppDefaults", "RsuDefaults", "WorldsDefaults", "CompareDefaults", "SweepDefaults",
+        "Equity",
+    },
+    "planner/equity_lots.py": {"EsppPlan", "RsuPlan"},
+    "planner/equity_compare.py": {"Terms"},
+}  # fmt: skip
+FIELD_NAMES = (
+    "contribution contribution_pct discount discount_pct lookback_months offering_months limit "
+    "leftover track period_start sale hold_years grant grant_in grants vest_years cliff_months "
+    "vest_every growth_pct points insurance index_symbol start_years_back start_month mode method "
+    "runs seed block_months years mean_pct sd_pct assumed_cpi_pct capital_rate marginal_rate "
+    "capital_rate_pct marginal_rate_pct start amount unit net months_back step holding_months "
+    "metric concentration_pct values open_view"
+)
+EQUITY_FIELDS = set(FIELD_NAMES.split())
+#: The axis's own unit (trading days, calendar days, months) is not a default of section 17.
+NOT_EQUITY = {("SweepAxisSettings", "unit")}
+
+
+def test_no_copy_of_an_equity_default_is_left() -> None:
+    defined = {
+        f"{name}: {target.id}"
+        for name, tree in _modules()
+        for node in tree.body
+        if isinstance(node, ast.Assign | ast.AnnAssign)
+        for target in (node.targets if isinstance(node, ast.Assign) else [node.target])
+        if isinstance(target, ast.Name)
+        and ((target.id in DEF9 and DEF9[target.id] != name) or target.id in EQUITY_REMOVED)
+    }
+    assert not defined, sorted(defined)
+
+
+def _literal_default(node: ast.AnnAssign) -> bool:
+    value = node.value
+    if isinstance(value, ast.Call):
+        value = next((k.value for k in value.keywords if k.arg == "default"), None)
+    return isinstance(value, ast.Constant) and value.value is not None
+
+
+def test_the_equity_defaults_come_from_their_constants() -> None:
+    copied = {
+        f"{name}: {cls.name}.{node.target.id}"
+        for name, tree in _modules()
+        if name in EQUITY_CLASSES
+        for cls in tree.body
+        if isinstance(cls, ast.ClassDef) and cls.name in EQUITY_CLASSES[name]
+        for node in cls.body
+        if isinstance(node, ast.AnnAssign)
+        and isinstance(node.target, ast.Name)
+        and node.target.id in EQUITY_FIELDS
+        and (cls.name, node.target.id) not in NOT_EQUITY
+        and _literal_default(node)
+    }
+    assert not copied, sorted(copied)
+    # Every class named is still there (a rename would leave the test checking nothing).
+    found = {
+        (name, cls.name)
+        for name, tree in _modules()
+        for cls in tree.body
+        if isinstance(cls, ast.ClassDef)
+    }
+    assert {(n, c) for n, cs in EQUITY_CLASSES.items() for c in cs} <= found
+
+
 # --- The metrics ---------------------------------------------------------------------------------
 
 

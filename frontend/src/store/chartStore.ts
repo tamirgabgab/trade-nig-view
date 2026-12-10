@@ -18,6 +18,8 @@ import {
 } from '../chart/chartTypes.ts';
 import { RANGE_INTERVAL, type RangeId } from '../chart/visibleRange.ts';
 import { useReplayStore } from './replayStore.ts';
+import { PANEL_FIELDS, PANEL_PATHS, withEquity } from './equityFollow.ts';
+import { useSettingsStore } from './settingsStore.ts';
 
 export const DEFAULT_SYMBOL = 'AAPL';
 export const DEFAULT_INTERVAL: Interval = '1D';
@@ -149,6 +151,17 @@ export function chartSettings(state: ChartSettings): ChartSettings {
  * store), remembered in localStorage between visits.
  * If storage is unavailable (private window, blocked site data) the app still works with defaults.
  */
+/** A chart's first Equity compare panel: Settings › Equity's Compare and Sweep (DEF9); a chart
+ *  that opened one, and a saved layout, keep their own. */
+export const firstPanel = () =>
+  withEquity(
+    EQUITY_COMPARE_DEFAULTS,
+    PANEL_PATHS,
+    PANEL_FIELDS,
+    useSettingsStore.getState().equity,
+    new Date().getFullYear(),
+  );
+
 export const useChartStore = create<ChartState>()(
   persist(
     (set) => ({
@@ -179,9 +192,7 @@ export const useChartStore = create<ChartState>()(
       setEquityCompare: (changes) => {
         set((s) => ({
           equityCompare:
-            changes === null
-              ? null
-              : { ...(s.equityCompare ?? EQUITY_COMPARE_DEFAULTS), ...changes },
+            changes === null ? null : { ...(s.equityCompare ?? firstPanel()), ...changes },
         }));
       },
       setSymbol: (symbol) => {

@@ -77,6 +77,10 @@ user's machine.
   Claude task's model and effort, the longest answer and a monthly budget above which no call goes; every answer's
   estimated cost is kept in `app.db`, the month's spend shows in Settings and under every Claude button. An account
   already started and a board made before keep their numbers.
+- **Settings › Equity** (ADR 0137): a new Equity plan's base, start, ESPP, RSU and Worlds (the tab follows them
+  until a value is typed, with Reset inputs, Save as my default and Reset to app default), the assumed CPI after the
+  known tax years (every run says which it used), a chart's first Equity compare panel and Sweep, whether a new
+  Market plan adds the Equity sales, and the Worlds' concentration line, Real or Nominal first and the opening view.
 - **Save as my default** on a form (the Risk tab first) keeps its values as the ones it opens with; **Reset to app
   default** forgets them. Settings › My defaults lists, edits and deletes them. The app's own defaults never change.
 

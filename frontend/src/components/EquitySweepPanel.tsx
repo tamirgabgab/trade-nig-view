@@ -2,8 +2,8 @@ import { useState } from 'react';
 
 import { useSymbols } from '../api/market.ts';
 import { SWEEP_METRICS, SWEEP_PARAMS } from '../api/equitySweep.ts';
-import { EQUITY_COMPARE_DEFAULTS, equitySweepBody } from '../api/equityCompare.ts';
-import { useChartStore } from '../store/chartStore.ts';
+import { equitySweepBody } from '../api/equityCompare.ts';
+import { firstPanel, useChartStore } from '../store/chartStore.ts';
 import { useEquitySweepStore } from '../store/equitySweepStore.ts';
 import { usePanelWidthStore } from '../store/panelWidthStore.ts';
 import styles from './BacktestPanel.module.css';
@@ -49,8 +49,7 @@ export function EquitySweepPanel({ className }: { className?: string | undefined
   }
   if (r === null) return null;
   const currency = code === undefined ? undefined : currencySign(code);
-  const stale =
-    JSON.stringify(equitySweepBody(symbol, adjusted, settings ?? EQUITY_COMPARE_DEFAULTS)) !== key;
+  const stale = JSON.stringify(equitySweepBody(symbol, adjusted, settings ?? firstPanel())) !== key;
   const value = (v: number | null | undefined) => sweepValue(v, r.metric, currency);
   const { stats } = r;
   const winner = r.metric === 'winner';

@@ -15,13 +15,15 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, model_validator
 
 from app.analysis.transforms import Transform
-from app.api.deps import get_bar_service, get_macro_service, get_universe
+from app.api.deps import get_bar_service, get_equity_settings, get_macro_service, get_universe
 from app.data.bar_service import BarService
 from app.data.universe import Universe
 from app.display import fmt
 from app.errors import ChartLabError, DataUnavailableError
 from app.macro.service import MacroService
+from app.models import equity as eq
 from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray, Interval, date_to_ts
+from app.models.settings import Equity
 from app.planner.data import (
     AssetRequest,
     FxSeries,
@@ -59,7 +61,7 @@ from app.planner.equity_lots import (
     years,
 )
 from app.planner.equity_rules import CAPITAL_RATE
-from app.planner.income_tax import DEFAULT_POINTS
+from app.planner.income_tax import DEFAULT_POINTS, assumed
 
 router = APIRouter(tags=["planner"])
 
@@ -74,17 +76,21 @@ class EsppPlanIn(BaseModel):
     start: dt.date = Field(
         ge=dt.date(1990, 1, 1), le=dt.date(2100, 1, 1), description="The first offering's start"
     )
-    contribution: float = Field(default=15.0, ge=0, le=50, description="% of the gross salary")
-    discount: float = Field(default=15.0, ge=0, le=50, description="%")
-    lookback_months: int = Field(default=6, ge=1, le=27, description="The offering's length")
-    limit: bool = Field(default=True, description="The $25,000 a year of section 423")
-    leftover: Leftover = "carry"
-    track: Track = "102"
-    period_start: PeriodStart = Field(
-        default="purchase", description="Where a lot's 24 months start"
+    contribution: float = Field(
+        default=eq.CONTRIBUTION_PCT, ge=0, le=50, description="% of the gross salary"
     )
-    sale: Sale = "capital"
-    hold_years: int = Field(default=3, ge=1, le=20)
+    discount: float = Field(default=eq.DISCOUNT_PCT, ge=0, le=50, description="%")
+    lookback_months: int = Field(
+        default=eq.OFFERING_MONTHS, ge=1, le=27, description="The offering's length"
+    )
+    limit: bool = Field(default=eq.LIMIT, description="The $25,000 a year of section 423")
+    leftover: Leftover = eq.LEFTOVER
+    track: Track = eq.TRACK
+    period_start: PeriodStart = Field(
+        default=eq.PERIOD_START, description="Where a lot's 24 months start"
+    )
+    sale: Sale = eq.SALE
+    hold_years: int = Field(default=eq.HOLD_YEARS, ge=1, le=20)
 
 
 class RsuPlanIn(BaseModel):
@@ -93,33 +99,50 @@ class RsuPlanIn(BaseModel):
         ge=dt.date(1990, 1, 1), le=dt.date(2100, 1, 1), description="The first grant's day"
     )
     grant: float = Field(
-        default=10_000.0, gt=0, le=1e9, description="Shares, or a value in the stock's currency"
+        default=eq.GRANT, gt=0, le=1e9, description="Shares, or a value in the stock's currency"
     )
-    grant_in: GrantIn = "value"
-    grants: int = Field(default=5, ge=1, le=20, description="The same grant every year")
-    vest_years: int = Field(default=4, ge=1, le=10)
-    cliff_months: int = Field(default=12, ge=0, le=24)
-    vest_every: Literal[1, 3, 12] = Field(default=3, description="Months between tranches")
-    sale: Sale = "capital"
-    hold_years: int = Field(default=3, ge=1, le=20)
+    grant_in: GrantIn = eq.GRANT_IN
+    grants: int = Field(default=eq.GRANTS, ge=1, le=20, description="The same grant every year")
+    vest_years: int = Field(default=eq.VEST_YEARS, ge=1, le=10)
+    cliff_months: int = Field(default=eq.CLIFF_MONTHS, ge=0, le=24)
+    vest_every: eq.VestEvery = Field(default=eq.VEST_EVERY, description="Months between tranches")
+    sale: Sale = eq.SALE
+    hold_years: int = Field(default=eq.HOLD_YEARS, ge=1, le=20)
 
 
 class EquityPlanRequest(BaseModel):
     espp: EsppPlanIn | None = None
     rsu: RsuPlanIn | None = None
-    salary: float = Field(ge=0, le=1e10, description="The gross monthly salary of `year`, ₪")
-    growth_pct: float = Field(default=0.0, ge=-50, le=100, description="Its yearly growth, %")
+    salary: float = Field(
+        ge=0, le=eq.SALARY_MAX, description="The gross monthly salary of `year`, ₪"
+    )
+    growth_pct: float = Field(
+        default=eq.GROWTH_PCT, ge=-50, le=100, description="Its yearly growth, %"
+    )
     year: int = Field(ge=1990, le=2100, description="The year of `salary`")
     points: float = Field(default=DEFAULT_POINTS, ge=0, le=20, description="Credit points")
     insurance: bool = Field(
-        default=True, description="National Insurance and health on the work-income part"
+        default=eq.INSURANCE, description="National Insurance and health on the work-income part"
     )
-    index_symbol: Annotated[str, Field(min_length=1, max_length=20)] = "SPY"
+    index_symbol: Annotated[str, Field(min_length=1, max_length=20)] = eq.INDEX_SYMBOL
     fx_source: Literal["boi", "yahoo"] | None = Field(
         default=None,
         description="The dollar rate's source (DEF5); null: before DEF5 (the Bank of Israel's, "
         "Yahoo's only when it is missing), so a saved plan does not move",
     )
+    assumed_cpi_pct: float | None = Field(
+        default=None,
+        ge=0,
+        le=10,
+        description="The CPI's yearly rise after the known tax years, %; null: Settings > "
+        "Equity's (the Equity tab's routes) or 2 (inside a Market plan's request)",
+    )
+
+    def with_settings(self, e: Equity) -> Self:
+        """The request with what it left out that Settings > Equity fills (DEF9)."""
+        if self.assumed_cpi_pct is not None:
+            return self
+        return self.model_copy(update={"assumed_cpi_pct": e.assumed_cpi_pct})
 
     @model_validator(mode="after")
     def _a_plan(self) -> Self:
@@ -219,6 +242,17 @@ class EquityCurveOut(BaseModel):
     index: list[float]
 
 
+class EquityUsed(BaseModel):
+    """What a run took, from its request or Settings > Equity (DEF9, ADR 0137)."""
+
+    assumed_cpi_pct: float | None = Field(
+        default=None, description="Null: each world's own CPI moved the tax tables (Worlds)"
+    )
+    runs: int | None = Field(default=None, description="Null: no worlds ran")
+    seed: int | None = None
+    block_months: int | None = None
+
+
 class EquityPlanResponse(BaseModel):
     index_symbol: str
     hold_years: int | None = Field(
@@ -241,6 +275,7 @@ class EquityPlanResponse(BaseModel):
     usd_ils_last: float | None = Field(
         default=None, description="The rate on the last bar's day: the totals in dollars (DEF5)"
     )
+    used: EquityUsed | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -344,8 +379,13 @@ def rsu_plan(u: RsuPlanIn) -> RsuPlan:
     )  # fmt: skip
 
 
+def cpi_of(body: EquityPlanRequest) -> float:
+    """The assumed CPI, %: the request's, or the app's (a Market plan's request left it out)."""
+    return eq.ASSUMED_CPI_PCT if body.assumed_cpi_pct is None else body.assumed_cpi_pct
+
+
 def salary_of(body: EquityPlanRequest) -> Salary:
-    return Salary(body.salary, body.growth_pct / 100, body.year, body.points)
+    return Salary(body.salary, body.growth_pct / 100, body.year, body.points, assumed(cpi_of(body)))
 
 
 def _espp(e: EsppPlanIn, b: _Bars, salary: Salary, idx: _Bars, warnings: list[str]) -> _Plan:
@@ -464,9 +504,11 @@ def equity_plan(
     service: Annotated[BarService, Depends(get_bar_service)],
     macro: Annotated[MacroService, Depends(get_macro_service)],
     universe: Annotated[Universe, Depends(get_universe)],
+    equity: Annotated[Equity, Depends(get_equity_settings)],
 ) -> EquityPlanResponse:
     """The plans' lots, years, summary, every sale rule side by side, and the value curve: the
     ESPP's, the RSU's, or both taxed together."""
+    body = body.with_settings(equity)
     warnings = ["Dividends are not modelled: the prices are split-adjusted only"]
     fx = boi_rate(body, service, macro, universe, warnings)
     salary = salary_of(body)
@@ -554,4 +596,5 @@ def equity_plan(
         verified=verified(),
         fx_source=None if fx is None else fx.source,
         usd_ils_last=rate_on(fx, last // SECONDS_PER_DAY),
+        used=EquityUsed(assumed_cpi_pct=cpi_of(body)),
     )

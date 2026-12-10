@@ -6,19 +6,24 @@ import { fetchIncomeTax } from '../api/planner.ts';
 import { format } from '../components/formatNumber.ts';
 import { Notice } from '../components/Notice.tsx';
 import { useDebounced } from '../components/lab/useDebounced.ts';
+import { EQUITY_VIEW_KEY } from '../store/browserStore.ts';
 import {
   GROWTH_MAX,
   GROWTH_MIN,
   POINTS_MAX,
   SALARY_MAX,
+  equitySnapshot,
   useEquityStore,
   yearSalary,
 } from '../store/equityStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
+import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
 import panel from '../components/IndicatorSettingsPanel.module.css';
 import { tabPanel } from '../components/tabPanel.ts';
 import { Tabs } from '../components/Tabs.tsx';
 import type { EquityView } from './equityPlan.ts';
+import { EquityDefaultButtons } from './EquityDefaultButtons.tsx';
 import styles from './Planner.module.css';
 import { PlannerEquityEspp } from './PlannerEquityEspp.tsx';
 import { PlannerEquityPlan } from './PlannerEquityPlan.tsx';
@@ -28,6 +33,20 @@ import { PlannerEquityWorlds } from './PlannerEquityWorlds.tsx';
 import { PlannerField } from './PlannerField.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
+import { resetInputs } from './scenarioState.ts';
+
+const VIEWS: readonly EquityView[] = ['espp', 'rsu', 'together', 'worlds'];
+
+/** The view the tab opens on: Settings › Equity's, or the last one shown (DEF9). */
+function openView(): EquityView {
+  const open = useSettingsStore.getState().equity.open_view;
+  if (open !== 'last') return open;
+  try {
+    return VIEWS.find((v) => v === localStorage.getItem(EQUITY_VIEW_KEY)) ?? 'espp';
+  } catch {
+    return 'espp'; // storage blocked
+  }
+}
 
 /** The years the tax line can be read for: the first table (2022) to four years ahead. */
 function taxYears(now: number): (readonly [string, string])[] {
@@ -46,13 +65,25 @@ function taxYears(now: number): (readonly [string, string])[] {
 export function PlannerEquity({ hidden }: { hidden: boolean }) {
   const now = new Date().getFullYear();
   const [year, setYear] = useState(String(now));
-  const [view, setView] = useState<EquityView>('espp');
+  const [view, setShown] = useState(openView);
+  const setView = (next: EquityView) => {
+    setShown(next);
+    try {
+      localStorage.setItem(EQUITY_VIEW_KEY, next);
+    } catch {
+      // storage blocked: the view is not remembered
+    }
+  };
+  const cpi = useSettingsStore((s) => s.equity.assumed_cpi_pct);
   const data = useEquityStore();
   const symbols = useSymbols();
   const known = useMemo(() => symbols.data?.map((s) => s.symbol) ?? null, [symbols.data]);
   const salary = yearSalary(data, Number(year), now);
   // Asked once the typing stops: a field applies every number typed on the way (2, 25, 250…).
-  const asked = useDebounced({ salary, year: Number(year), points: data.points }, 300);
+  const asked = useDebounced(
+    { salary, year: Number(year), points: data.points, assumed_cpi_pct: cpi },
+    300,
+  );
   const tax = useQuery({
     queryKey: ['planner', 'income-tax', asked],
     queryFn: () => fetchIncomeTax(asked),
@@ -173,7 +204,7 @@ export function PlannerEquity({ hidden }: { hidden: boolean }) {
                   {!t.verified &&
                     'Not verified: the tables are copied from the Tax Authority’s and National Insurance’s, unchecked (ES7). '}
                   {t.assumed &&
-                    'From 2027 National Insurance’s limits, and from 2028 the tax amounts, move by an assumed 2% CPI a year.'}
+                    `From 2027 National Insurance’s limits, and from 2028 the tax amounts, move by an assumed ${format(t.assumed_cpi_pct, 'percent')} CPI a year.`}
                 </Notice>
               )}
             </>
@@ -204,6 +235,17 @@ export function PlannerEquity({ hidden }: { hidden: boolean }) {
           </div>
           <PlannerLearn page="section-102">Section 102</PlannerLearn>
         </Card>
+        <div className={styles.actions}>
+          <Button
+            onClick={() => {
+              resetInputs(useEquityStore.getState().reset, equitySnapshot);
+            }}
+          >
+            Reset inputs
+          </Button>
+          {/* The plans' terms and Worlds of a new plan (DEF9); not the stocks or the sums. */}
+          <EquityDefaultButtons screen="plan" />
+        </div>
       </div>
       {/* The plans on the results side (UX13: in the form column the side stayed blank). */}
       <div className={styles.results}>

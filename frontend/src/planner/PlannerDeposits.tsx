@@ -41,7 +41,8 @@ export function PlannerDeposits() {
   const { deposits, recurring, end, equity } = usePlannerStore((s) => s.form);
   // Only why there is no plan yet: a change on the Equity tab redraws the deposits only then.
   const missing = useEquityStore((s) => {
-    const plans = plansRequest(s, new Date().getFullYear());
+    // Only whether there is a plan: the CPI does not change that.
+    const plans = plansRequest(s, new Date().getFullYear(), 0);
     return typeof plans === 'string' ? plans : null;
   });
   const update = usePlannerStore((s) => s.update);

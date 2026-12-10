@@ -21,12 +21,11 @@ import {
   SD_MAX,
   useEquityStore,
   YEARS_MAX,
-  type WorldsMethod,
-  type WorldsMode,
 } from '../store/equityStore.ts';
 import { EQUITY_WORLDS_KEY } from '../store/browserStore.ts';
 import { toMarketRequest, usePlannerStore } from '../store/plannerStore.ts';
 import { worldsRequest } from './equityPlan.ts';
+import { METHOD_NAMES, MODE_NAMES } from './equityNames.ts';
 import styles from './Planner.module.css';
 import { PlannerEquityWorldsResults } from './PlannerEquityWorldsResults.tsx';
 import { PlannerField } from './PlannerField.tsx';
@@ -34,15 +33,6 @@ import { PlannerLearn } from './PlannerLearn.tsx';
 import { PlannerProgress } from './PlannerProgress.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
 import { useJob } from './useJob.ts';
-
-const MODE_NAMES: readonly (readonly [WorldsMode, string])[] = [
-  ['simulate', 'Simulated worlds (history, then drawn)'],
-  ['history', 'Every start of history'],
-];
-const METHOD_NAMES: readonly (readonly [WorldsMethod, string])[] = [
-  ['bootstrap', 'Block bootstrap (history in blocks)'],
-  ['model', 'A model (correlated lognormals)'],
-];
 
 /** The last result and the request it answered, kept in the browser (the user's answer). */
 const SAVED = EQUITY_WORLDS_KEY;

@@ -29,6 +29,7 @@ import { MyDefaultsSettings } from './MyDefaultsSettings.tsx';
 import { MarketDataSettings } from './MarketDataSettings.tsx';
 import { NumbersSettings } from './NumbersSettings.tsx';
 import { PlannerSettings } from './PlannerSettings.tsx';
+import { EquitySettings } from './EquitySettings.tsx';
 import styles from './SettingsDialog.module.css';
 import { tabPanel } from './tabPanel.ts';
 import { StorageSettings } from './StorageSettings.tsx';
@@ -47,6 +48,7 @@ const SECTIONS = [
   ['calculations', 'Calculations'],
   ['backtests', 'Backtests'],
   ['planner', 'Planner'],
+  ['equity', 'Equity'],
   ['agents', 'Agents'],
   ['claude', 'Claude'],
   ['my-defaults', 'My defaults'],
@@ -203,6 +205,44 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Study fund', 'planner'],
   ['Provident fund', 'planner'],
   ['Retirement age', 'planner'],
+  ['Salary growth', 'equity'],
+  ['Credit points', 'equity'],
+  ['Start, years back', 'equity'],
+  ['Compared index', 'equity'],
+  ['Start month', 'equity'],
+  ['National Insurance and health on the work income', 'equity'],
+  ['Contribution', 'equity'],
+  ['Offering, months', 'equity'],
+  ['The $25,000 a year limit', 'equity'],
+  ['Leftover', 'equity'],
+  ['Track', 'equity'],
+  ['ESPP sale', 'equity'],
+  ['Grant', 'equity'],
+  ['Grants', 'equity'],
+  ['Vest, years', 'equity'],
+  ['Cliff, months', 'equity'],
+  ['Vests', 'equity'],
+  ['RSU sale', 'equity'],
+  ['Worlds from', 'equity'],
+  ['Drawn months', 'equity'],
+  ['Equity worlds', 'equity'],
+  ['Equity seed', 'equity'],
+  ['Equity block, months', 'equity'],
+  ['Years from the start', 'equity'],
+  ['Stock mean', 'equity'],
+  ['Stock volatility', 'equity'],
+  ['Assumed CPI', 'equity'],
+  ['A new Market plan adds the Equity sales', 'equity'],
+  ['Lookback, months', 'equity'],
+  ['Capital rate', 'equity'],
+  ['Marginal rate', 'equity'],
+  ['Sweep months back', 'equity'],
+  ['Sweep step', 'equity'],
+  ['Sweep holding, months', 'equity'],
+  ['Sweep metric', 'equity'],
+  ['Show the concentration line', 'equity'],
+  ['Worlds values first', 'equity'],
+  ['Equity opens on', 'equity'],
   ['Board capital', 'agents'],
   ['Board target volatility', 'agents'],
   ['Show the meta-label filter', 'agents'],
@@ -257,6 +297,7 @@ const RESETTABLE = [
   'calculations',
   'backtests',
   'planner',
+  'equity',
   'agents',
   'claude',
 ] as const;
@@ -389,6 +430,8 @@ export function SettingsDialog() {
             <BacktestsSettings />
           ) : section === 'planner' ? (
             <PlannerSettings />
+          ) : section === 'equity' ? (
+            <EquitySettings />
           ) : section === 'agents' ? (
             <AgentsSettings />
           ) : section === 'claude' ? (

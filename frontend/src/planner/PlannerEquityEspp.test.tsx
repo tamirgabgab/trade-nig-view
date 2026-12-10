@@ -151,6 +151,7 @@ describe('PlannerEquityEspp', () => {
       points: 2.25,
       insurance: true,
       index_symbol: 'SPY',
+      assumed_cpi_pct: 2,
     });
     expect(within(rules).getByText('At the end of the 24 months (chosen)')).toBeVisible();
     expect(within(rules).getAllByText('30.00%')).toHaveLength(4);
@@ -254,6 +255,7 @@ describe('PlannerEquity plan views', () => {
       points: 2.25,
       insurance: true,
       index_symbol: 'SPY',
+      assumed_cpi_pct: 2,
     });
     const headers = within(lots)
       .getAllByRole('columnheader')

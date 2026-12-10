@@ -184,21 +184,26 @@ export function plannerSnapshot(): (fresh?: boolean) => void {
   };
 }
 
-/** Makes a change to the tabs' inputs, with a toast that undoes it. */
-export function undoable(message: string, change: () => void): void {
-  const restore = plannerSnapshot();
+/** Makes a change to the tabs' inputs, with a toast that undoes it; `snapshot` takes them as
+ *  they are and returns how to put them back (the Equity tab has its own, DEF9). */
+export function undoable(
+  message: string,
+  change: () => void,
+  snapshot: () => () => void = plannerSnapshot,
+): void {
+  const restore = snapshot();
   change();
   useUiStore.getState().showToast(message, restore);
 }
 
 /** Reset the tab's inputs, asked first under Settings › General › Confirm: Always (DEF3). */
-export function resetInputs(reset: () => void): void {
+export function resetInputs(reset: () => void, snapshot?: () => () => void): void {
   askFirst({
     title: 'Reset the inputs?',
     message: 'The defaults come back; Undo in the next message puts yours back.',
     confirmLabel: 'Reset inputs',
     run: () => {
-      undoable('Inputs reset', reset);
+      undoable('Inputs reset', reset, snapshot);
     },
   });
 }
