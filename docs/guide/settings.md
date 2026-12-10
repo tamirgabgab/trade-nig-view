@@ -303,6 +303,9 @@ in $ takes the stricter, and 0 turns a limit off:
 - **Least events (target or stop) for a probability** (50): fewer of the rarer outcome and the tab says how many
   are missing, with no probability.
 - **Least residuals for a range** (100): the same for a conformal range.
+- **Least points in an isotonic end block** (20): the isotonic map's lowest and highest blocks pool with their
+  neighbour until each holds this many calibration points, so a few top scores that all hit do not map to a certain
+  100% (or a few bottom ones to 0%).
 
 **What would change it** (the Odds tab's [why card](learn:odds-why)):
 

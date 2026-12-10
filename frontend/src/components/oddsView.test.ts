@@ -11,6 +11,7 @@ it('keeps only well-formed knobs', () => {
       platt_below: 200,
       min_events: 30,
       min_residuals: 60,
+      min_end_block: 30,
     }),
   ).toEqual({
     coverage_low: 0.7,
@@ -19,6 +20,7 @@ it('keeps only well-formed knobs', () => {
     platt_below: 200,
     min_events: 30,
     min_residuals: 60,
+    min_end_block: 30,
   });
   const bad = sanitizeOddsKnobs({
     coverage_low: 0.95,

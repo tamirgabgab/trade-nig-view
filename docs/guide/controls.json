@@ -1204,6 +1204,7 @@
     "Settings › Day trading › Probabilities › Platt below, calibration points": "guide-settings#day-trading",
     "Settings › Day trading › Probabilities › Least events (target or stop) for a probability": "guide-settings#day-trading",
     "Settings › Day trading › Probabilities › Least residuals for a range": "guide-settings#day-trading",
+    "Settings › Day trading › Probabilities › Least points in an isotonic end block": "guide-settings#day-trading",
     "Settings › Day trading › What would change it › Close searched, sigmas times the square root of the horizon": "guide-settings#day-trading",
     "Settings › Day trading › What would change it › Range searched, up to this multiple of the wicks": "guide-settings#day-trading",
     "Settings › Day trading › What would change it › Range's tolerance": "guide-settings#day-trading",

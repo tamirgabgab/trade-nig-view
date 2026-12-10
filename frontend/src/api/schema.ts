@@ -14046,6 +14046,11 @@ export interface components {
              * @default 100
              */
             min_residuals: number;
+            /**
+             * Min End Block
+             * @default 20
+             */
+            min_end_block: number;
         };
         /**
          * ProfileId

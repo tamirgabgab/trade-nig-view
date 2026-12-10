@@ -33254,6 +33254,13 @@
             "minimum": 10.0,
             "title": "Min Residuals",
             "default": 100
+          },
+          "min_end_block": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Min End Block",
+            "default": 20
           }
         },
         "additionalProperties": false,

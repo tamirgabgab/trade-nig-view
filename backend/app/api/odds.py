@@ -308,9 +308,10 @@ def post_odds(
     period = "week" if body.interval.is_intraday else "month"
     firsts = np.array([s for s, _ in refit_spans(d.past, period)], dtype=np.int64)
     method, below, events = cfg.calibration, cfg.platt_below, cfg.min_events
-    walked = odds.walk(rows, COLUMNS, firsts, method, below, events)
+    end = cfg.min_end_block
+    walked = odds.walk(rows, COLUMNS, firsts, method, below, events, min_end=end)
     current = odds.now(
-        rows, walked, COLUMNS, origin, raw[origin : origin + 1], method, below, events
+        rows, walked, COLUMNS, origin, raw[origin : origin + 1], method, below, events, min_end=end
     )
 
     scored = np.isfinite(walked.combined)

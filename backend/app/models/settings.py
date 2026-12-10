@@ -804,6 +804,9 @@ class ProbabilitySettings(BaseModel):
     min_events: int = Field(default=50, ge=5, le=10_000)
     #: Residuals a range needs.
     min_residuals: int = Field(default=100, ge=10, le=100_000)
+    #: Points an isotonic end block holds at least: a thinner one pools with its neighbour, so a
+    #: few top scores that all hit do not map to exactly 1 (DT16, ADR 0139).
+    min_end_block: int = Field(default=20, ge=1, le=10_000)
 
     @model_validator(mode="after")
     def _low_below_high(self) -> ProbabilitySettings:
