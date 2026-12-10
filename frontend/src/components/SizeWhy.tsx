@@ -18,7 +18,12 @@ export function SizeWhy({ e, decimals }: { e: SizeExplain; decimals: number }) {
     <>
       <section className={styles.section} aria-label="How it is sized">
         <h3 className={styles.heading}>How each limit is computed</h3>
-        <div className={styles.scroll}>
+        <div
+          className={styles.scroll}
+          tabIndex={0}
+          role="group"
+          aria-label="Limit arithmetic, scrolls sideways"
+        >
           <table className={styles.table} aria-label="Limit arithmetic">
             <thead>
               <tr>
@@ -68,7 +73,12 @@ export function SizeWhy({ e, decimals }: { e: SizeExplain; decimals: number }) {
       </section>
       <section className={styles.section} aria-label="Every rule">
         <h3 className={styles.heading}>Every rule of the check</h3>
-        <div className={styles.scroll}>
+        <div
+          className={styles.scroll}
+          tabIndex={0}
+          role="group"
+          aria-label="Check rules, scrolls sideways"
+        >
           <table className={styles.table} aria-label="Check rules">
             <thead>
               <tr>
