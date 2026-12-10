@@ -24,32 +24,21 @@ export function EquityDefaultButtons({ screen }: { screen: 'plan' | 'panel' }) {
   const write = (save: boolean) => {
     const { equity, set } = useSettingsStore.getState();
     const year = new Date().getFullYear();
-    let refused: string[];
-    if (screen === 'plan') {
-      const out = writeEquity(
-        equity,
-        useEquityStore.getState(),
-        PLAN_PATHS,
-        PLAN_FIELDS,
-        year,
-        !save,
-      );
-      set({ equity: out.settings });
-      useEquityStore.getState().refollow(out.taken);
-      refused = out.refused;
-    } else {
-      const panel = useChartStore.getState().equityCompare ?? firstPanel();
-      const out = writeEquity(equity, panel, PANEL_PATHS, PANEL_FIELDS, year, !save);
-      set({ equity: out.settings });
-      if (!save) {
-        const back = withEquity(panel, out.taken, PANEL_FIELDS, EQUITY_SETTINGS_DEFAULTS, year);
-        useChartStore.getState().setEquityCompare(back);
-      }
-      refused = out.refused;
+    const plan = screen === 'plan';
+    const form = plan
+      ? useEquityStore.getState()
+      : (useChartStore.getState().equityCompare ?? firstPanel());
+    const fields = plan ? PLAN_FIELDS : PANEL_FIELDS;
+    const out = writeEquity(equity, form, plan ? PLAN_PATHS : PANEL_PATHS, fields, year, !save);
+    set({ equity: out.settings });
+    if (plan) useEquityStore.getState().refollow(out.taken);
+    else if (!save) {
+      const back = withEquity(form, out.taken, fields, EQUITY_SETTINGS_DEFAULTS, year);
+      useChartStore.getState().setEquityCompare(back);
     }
     const message = !save
       ? 'Back to the app’s default.'
-      : refused.length > 0
+      : out.refused.length > 0
         ? 'Saved as my default, but for a value out of Settings › Equity’s range.'
         : 'Saved as my default; also in Settings › Equity.';
     useUiStore.getState().showToast(message);
