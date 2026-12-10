@@ -1184,6 +1184,19 @@ class Equity(BaseModel):
     open_view: eq.OpenView = eq.OPEN_VIEW
 
 
+#: The log's levels Settings offers (``logging``'s names).
+LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
+
+
+class Privacy(BaseModel):
+    """Settings > Keys & privacy (DEF11, ADR 0140): the log level, applied at once."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    #: None: ``LOG_LEVEL`` of ``.env``.
+    log_level: LogLevel | None = None
+
+
 class AppSettings(BaseModel):
     """The whole settings document: display settings and the user's own defaults."""
 
@@ -1205,6 +1218,7 @@ class AppSettings(BaseModel):
     planner: Planner = Field(default_factory=Planner)
     equity: Equity = Field(default_factory=Equity)
     tools: Tools = Field(default_factory=Tools)
+    privacy: Privacy = Field(default_factory=Privacy)
     my_defaults: MyDefaults = Field(default_factory=MyDefaults)
 
 

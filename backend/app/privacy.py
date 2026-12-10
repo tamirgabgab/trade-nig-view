@@ -1,0 +1,127 @@
+"""What ChartLab keeps secret and what leaves the machine (DEF11, ADR 0140).
+
+One list of the keys (read by Settings > Keys & privacy and Market data's status) and one of the
+places the backend calls, built from the modules' own URLs: a test fails on a URL in the code that
+:data:`DESTINATIONS` does not name. Only whether a key is set ever leaves here, never a key.
+"""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+from typing import Literal
+from urllib.parse import urlsplit
+
+from app.config import Settings
+from app.data.providers import alpaca, alpaca_stream, tiingo
+from app.macro import boi
+from app.models.settings import AppSettings, Claude
+
+KeyId = Literal["alpaca", "anthropic", "tiingo"]
+
+
+@dataclass(frozen=True)
+class Key:
+    id: KeyId
+    name: str
+    #: The ``.env`` variables it needs (all of them).
+    env: tuple[str, ...]
+    #: How to set it.
+    command: str
+    used_for: str
+
+
+KEYS: tuple[Key, ...] = (
+    Key(
+        "alpaca",
+        "Alpaca market data",
+        ("ALPACA_API_KEY_ID", "ALPACA_API_SECRET_KEY"),
+        r".\scripts\alpaca-keys.ps1",
+        "Bars, quotes, the live stream, news and trading halts (market data only)",
+    ),
+    Key(
+        "anthropic",
+        "Anthropic (Claude)",
+        ("ANTHROPIC_API_KEY",),
+        "Add ANTHROPIC_API_KEY to .env",
+        "The Claude tasks: translate, ideas, research, leaderboard, reviews and why",
+    ),
+    Key("tiingo", "Tiingo", ("TIINGO_API_KEY",), "Add TIINGO_API_KEY to .env", "Daily bars"),
+)
+
+KEY = {key.id: key for key in KEYS}
+
+
+def keys_set(env: Settings) -> dict[str, bool]:
+    """Whether each key is in ``.env``: a key of two parts needs both."""
+    return {key.id: all(getattr(env, name.lower()) is not None for name in key.env) for key in KEYS}
+
+
+@dataclass(frozen=True)
+class Destination:
+    name: str
+    host: str
+    sends: str
+    when: str
+    key: KeyId | None
+
+
+def _host(url: str) -> str:
+    return urlsplit(url).hostname or url
+
+
+#: The Claude tasks, as Settings > Claude names them.
+CLAUDE_TASKS = tuple(n for n in Claude.model_fields if n not in {"max_tokens", "budget_usd"})
+#: The Anthropic SDK's default base URL (``anthropic.Anthropic().base_url``; a test checks it).
+ANTHROPIC_URL = "https://api.anthropic.com"
+
+DESTINATIONS: tuple[Destination, ...] = (
+    Destination(
+        "Yahoo Finance",
+        "*.finance.yahoo.com",
+        "A symbol, an interval and dates (through yfinance)",
+        "Bars and quotes the cache does not hold, when Yahoo is in the provider order",
+        None,
+    ),
+    Destination(
+        "Alpaca market data",
+        _host(alpaca.BASE_URL),
+        "Symbols, intervals and dates; the two keys in the request's headers",
+        "Bars, quotes, news and corporate actions, when Alpaca is in the provider order",
+        "alpaca",
+    ),
+    Destination(
+        "Alpaca stream",
+        _host(alpaca_stream.STREAM_URL),
+        "The two keys once when it connects, then the symbols to follow",
+        "A live chart, the paper agents and the trading halts",
+        "alpaca",
+    ),
+    Destination(
+        "Tiingo",
+        _host(tiingo.BASE_URL),
+        "A symbol and dates; the key in the request's header",
+        "Daily bars, when Tiingo is in the provider order",
+        "tiingo",
+    ),
+    Destination(
+        "Bank of Israel",
+        _host(boi.BASE_URL),
+        "A series' code (CPI, the rate, the dollar)",
+        "When the macro series are older than their refresh time",
+        None,
+    ),
+    Destination(
+        "Anthropic (Claude)",
+        _host(ANTHROPIC_URL),
+        "The task's prompt: symbols, numbers (results, metrics, prices) and your own words where "
+        "the task takes them; never a key (a prompt is checked against the keys before it goes)",
+        f"Only when you ask: {', '.join(CLAUDE_TASKS)}",
+        "anthropic",
+    ),
+)
+
+
+def apply_log_level(settings: AppSettings, env: Settings) -> None:
+    """Settings' log level (``LOG_LEVEL`` of ``.env`` when none is chosen), at once."""
+    logging.getLogger().setLevel(settings.privacy.log_level or env.log_level.upper())

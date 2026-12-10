@@ -24,6 +24,7 @@ from app.models.settings import (
     SettingsDocument,
     SettingsUpdate,
 )
+from app.privacy import apply_log_level
 from app.settings_live import NAME, read_settings
 from app.storage.documents import Document, DocumentStore
 
@@ -127,6 +128,7 @@ def put_settings(
     document: Document = {"schema_version": SCHEMA_VERSION, **body.settings.model_dump(mode="json")}
     revision, updated_at = store.put(NAME, body.revision, document)
     display.use_settings(body.settings)  # the backend's text follows at once (DEF1)
+    apply_log_level(body.settings, env)  # and the log's level (DEF11)
     return SettingsDocument(revision=revision, updated_at=updated_at, settings=body.settings)
 
 
@@ -136,9 +138,11 @@ def put_settings(
 def delete_settings(
     revision: Annotated[int, Query(ge=0, description="Revision the client last read")],
     store: Annotated[DocumentStore, Depends(get_settings_store)],
+    env: Annotated[Settings, Depends(get_env)],
 ) -> None:
     """Forget the saved document: the app reads every default again, as a new install (the E2E's
     clean start). Never saved, or deleted meanwhile: nothing to do."""
     with suppress(SettingsNotFoundError):
         store.delete(NAME, revision)
     display.use_settings(AppSettings())
+    apply_log_level(AppSettings(), env)

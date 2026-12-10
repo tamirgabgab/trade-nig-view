@@ -1,0 +1,172 @@
+"""Settings > Keys & privacy and About's diagnostics (DEF11, ADR 0140): the keys as set or not and
+never a key (in any response, the diagnostics, the export or the log), what leaves the machine
+named for every URL in the code, and the log level applied at once."""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
+
+from app import privacy
+from app.main import create_app
+from app.models.settings import AppSettings
+from tests.api.test_data_settings import save
+from tests.conftest import FIXTURES_DIR, IsolatedSettings
+
+KEY_ID, SECRET, TIINGO, CLAUDE = "PKTESTKEYID0001", "TESTSECRET0002", "TIINGOKEY0003", "sk-ant-0004"
+SECRETS = (KEY_ID, SECRET, TIINGO, CLAUDE)
+APP = Path(__file__).resolve().parents[2] / "app"
+
+
+@pytest.fixture
+def root_level() -> Iterator[None]:
+    """The root logger's level put back after a test that changes it."""
+    level = logging.getLogger().level
+    yield
+    logging.getLogger().setLevel(level)
+
+
+def client_with(tmp_path: Path, **keys: SecretStr) -> TestClient:
+    settings = IsolatedSettings(
+        offline=True,
+        chartlab_data_dir=tmp_path / "data",
+        universe_file=FIXTURES_DIR / "universe.toml",
+        fixtures_dir=FIXTURES_DIR,
+        log_level="WARNING",
+    )
+    return TestClient(create_app(settings.model_copy(update=keys)))
+
+
+@pytest.fixture
+def keyed(tmp_path: Path, root_level: None) -> Iterator[TestClient]:
+    """Every key set in ``.env`` (fake values a leak would show)."""
+    keys = {
+        "alpaca_api_key_id": SecretStr(KEY_ID),
+        "alpaca_api_secret_key": SecretStr(SECRET),
+        "tiingo_api_key": SecretStr(TIINGO),
+        "anthropic_api_key": SecretStr(CLAUDE),
+    }
+    with client_with(tmp_path, **keys) as client:
+        yield client
+
+
+def test_each_key_is_set_or_not_with_its_command(tmp_path: Path, root_level: None) -> None:
+    with client_with(tmp_path, alpaca_api_key_id=SecretStr(KEY_ID)) as client:
+        body = client.get("/api/settings/privacy").json()
+    keys = {k["id"]: (k["set"], k["env"], k["command"]) for k in body["keys"]}
+    assert keys == {
+        # half of Alpaca's pair is not a key
+        "alpaca": (
+            False, ["ALPACA_API_KEY_ID", "ALPACA_API_SECRET_KEY"], r".\scripts\alpaca-keys.ps1"
+        ),
+        "anthropic": (False, ["ANTHROPIC_API_KEY"], "Add ANTHROPIC_API_KEY to .env"),
+        "tiingo": (False, ["TIINGO_API_KEY"], "Add TIINGO_API_KEY to .env"),
+    }  # fmt: skip
+    assert body["env_log_level"] == "WARNING"
+    hosts = {d["host"]: d["key"] for d in body["destinations"]}
+    assert hosts == {
+        "*.finance.yahoo.com": None,
+        "data.alpaca.markets": "alpaca",
+        "stream.data.alpaca.markets": "alpaca",
+        "api.tiingo.com": "tiingo",
+        "edge.boi.gov.il": None,
+        "api.anthropic.com": "anthropic",
+    }
+
+
+def test_market_data_reads_the_same_keys(keyed: TestClient) -> None:
+    status = keyed.get("/api/settings/status").json()["providers"]
+    mine = {k["id"]: k for k in keyed.get("/api/settings/privacy").json()["keys"]}
+    for p in status:
+        if p["id"] != "yahoo":
+            key = mine[p["id"]]
+            assert (p["key"] == "set", p["command"]) == (key["set"], key["command"])
+
+
+def test_every_url_in_the_code_is_a_destination() -> None:
+    """A module that can call out (it imports a network client) with a URL constant the table
+    does not name: the table is out of date. Other URLs are a source's citation."""
+    named = {d.host for d in privacy.DESTINATIONS}
+    constant = re.compile(r'^[A-Z_]+ = "(?:https|wss)://([^/"]+)', re.MULTILINE)
+    client = re.compile(r"^\s*(?:import|from) (?:httpx2|websockets|yfinance|anthropic)\b", re.M)
+    texts = {path.name: path.read_text(encoding="utf-8") for path in APP.rglob("*.py")}
+    found = {
+        (name, host)
+        for name, text in texts.items()
+        if client.search(text)
+        for host in constant.findall(text)
+    }
+    assert {"alpaca.py", "tiingo.py", "boi.py", "halt_feed.py"} <= {name for name, _ in found}
+    assert {(name, host) for name, host in found if host not in named} == set()
+
+
+def test_claude_is_the_sdks_default_host() -> None:
+    import anthropic  # noqa: PLC0415 - slow to import
+
+    assert str(anthropic.Anthropic(api_key="x").base_url).rstrip("/") == privacy.ANTHROPIC_URL
+
+
+def test_the_log_level_applies_at_once_and_reset_puts_env_back(
+    tmp_path: Path, root_level: None
+) -> None:
+    with client_with(tmp_path) as client:
+        assert logging.getLogger().level == logging.WARNING  # .env's
+        assert save(client, privacy={"log_level": "DEBUG"}).status_code == 200
+        assert logging.getLogger().level == logging.DEBUG
+        assert save(client, privacy={"log_level": "VERBOSE"}).status_code == 422
+        revision = client.get("/api/settings").json()["revision"]
+        assert client.delete(f"/api/settings?revision={revision}").status_code == 204
+        assert logging.getLogger().level == logging.WARNING
+
+
+def test_a_saved_log_level_applies_at_start(tmp_path: Path, root_level: None) -> None:
+    with client_with(tmp_path) as client:
+        assert save(client, privacy={"log_level": "ERROR"}).status_code == 200
+    logging.getLogger().setLevel(logging.INFO)
+    with client_with(tmp_path):
+        assert logging.getLogger().level == logging.ERROR
+
+
+def test_a_document_from_before_reads_with_no_log_level() -> None:
+    before = json.loads((FIXTURES_DIR / "def10_settings_before.json").read_text(encoding="utf-8"))
+    assert "privacy" not in before
+    assert AppSettings.model_validate(before).privacy.log_level is None
+
+
+def test_the_diagnostics_say_which_settings_changed_and_never_a_key(keyed: TestClient) -> None:
+    assert save(keyed, chart={"grid": "off"}, privacy={"log_level": "ERROR"}).status_code == 200
+    d = keyed.get("/api/diagnostics").json()
+    assert d["keys"] == {"alpaca": True, "anthropic": True, "tiingo": True}
+    assert (d["app"], d["schema_version"], d["revision"], d["log_level"]) == (
+        "0.1.0",
+        3,
+        1,
+        "ERROR",
+    )
+    assert d["changed"] == {"chart.grid": "off", "privacy.log_level": "ERROR"}
+    assert d["data_dir"].endswith("data")
+    assert re.fullmatch(r"3\.\d+\.\d+", d["python"])
+
+
+def test_no_key_reaches_any_response_the_export_or_the_log(
+    keyed: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Every GET with no path parameter, at DEBUG: the keys are in none of them."""
+    caplog.set_level(logging.DEBUG)
+    assert save(keyed, privacy={"log_level": "DEBUG"}).status_code == 200
+    paths = keyed.get("/api/openapi.json").json()["paths"]
+    routes = [path for path, ops in paths.items() if "get" in ops and "{" not in path]
+    assert {"/api/settings", "/api/settings/privacy", "/api/diagnostics"} <= set(routes)
+    texts = {path: keyed.get(path).text for path in routes}
+    app_db = (Path(keyed.app.state.live.env.chartlab_data_dir) / "app.db").read_bytes()  # type: ignore[attr-defined]
+    for secret in SECRETS:
+        assert [path for path, text in texts.items() if secret in text] == []
+        assert secret not in caplog.text
+        assert secret.encode() not in app_db

@@ -21,8 +21,8 @@ from app.storage.documents import DocumentStore
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 #: Fields DEF10 added to a response: the new section, my defaults' new entries, a style's new
-#: optional fields (``test_settings`` and the layout tests check them).
-NEW = {"tools", "indicators", "drawings", "line_style", "visible"}
+#: optional fields (``test_settings`` and the layout tests check them); and DEF11's section.
+NEW = {"tools", "indicators", "drawings", "line_style", "visible", "privacy"}
 
 LAYOUT: dict[str, Any] = {
     "revision": 0,

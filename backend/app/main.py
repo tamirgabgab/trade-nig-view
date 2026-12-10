@@ -62,6 +62,7 @@ from app.api import (
     news,
     planner,
     practice,
+    privacy_settings,
     quality,
     quotes,
     recommendations,
@@ -131,6 +132,7 @@ from app.macro.service import MacroCache, MacroService
 from app.models.bars import BarFrame, Interval
 from app.models.layouts import layout_v1_to_v2
 from app.models.synthetic import is_synthetic
+from app.privacy import apply_log_level
 from app.settings_live import LiveSettings, settings_store
 from app.storage.backup import BackupService
 from app.storage.decisions import Decisions
@@ -482,6 +484,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     )
     app.state.watchlists = DocumentStore(app_db, "watchlists", watchlists.WatchlistNotFoundError)
     display.use_settings(live_settings.get())  # the backend's text (DEF1)
+    apply_log_level(live_settings.get(), settings)  # Settings' log level over LOG_LEVEL (DEF11)
     seeds = DocumentStore(app_db, "seeds", ChartLabError)  # what was saved once (E0)
     watchlists.seed_sectors(app.state.watchlists, seeds, universe)
     seeds.close()
@@ -642,6 +645,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         withdraw_retire.router,
         settings_api.router,
         data_settings.router,
+        privacy_settings.router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     return app

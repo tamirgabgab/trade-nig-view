@@ -9741,6 +9741,50 @@
           }
         }
       }
+    },
+    "/api/settings/privacy": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Privacy Status",
+        "description": "The keys' state and what leaves the machine; never a key.",
+        "operationId": "privacy_status_api_settings_privacy_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/diagnostics": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Diagnostics",
+        "description": "What About's Copy diagnostics copies; the keys as yes or no only.",
+        "operationId": "diagnostics_api_diagnostics_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagnosticsOut"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -11169,6 +11213,9 @@
           },
           "tools": {
             "$ref": "#/components/schemas/Tools"
+          },
+          "privacy": {
+            "$ref": "#/components/schemas/Privacy"
           },
           "my_defaults": {
             "$ref": "#/components/schemas/MyDefaults"
@@ -16410,6 +16457,121 @@
         "type": "object",
         "title": "DeskSettings",
         "description": "The day-trade desk (DT14, ADR 0135): what its Record decision asks for (the Size & check\ntab asks for neither), and the steps it does not show."
+      },
+      "DestinationOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "host": {
+            "type": "string",
+            "title": "Host"
+          },
+          "sends": {
+            "type": "string",
+            "title": "Sends"
+          },
+          "when": {
+            "type": "string",
+            "title": "When"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "alpaca",
+                  "anthropic",
+                  "tiingo"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "host",
+          "sends",
+          "when",
+          "key"
+        ],
+        "title": "DestinationOut"
+      },
+      "DiagnosticsOut": {
+        "properties": {
+          "app": {
+            "type": "string",
+            "title": "App"
+          },
+          "python": {
+            "type": "string",
+            "title": "Python"
+          },
+          "os": {
+            "type": "string",
+            "title": "Os"
+          },
+          "data_dir": {
+            "type": "string",
+            "title": "Data Dir"
+          },
+          "keys": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "type": "object",
+            "title": "Keys"
+          },
+          "offline": {
+            "type": "boolean",
+            "title": "Offline"
+          },
+          "providers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Providers"
+          },
+          "log_level": {
+            "type": "string",
+            "title": "Log Level"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "schema_version": {
+            "type": "integer",
+            "title": "Schema Version"
+          },
+          "changed": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Changed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "app",
+          "python",
+          "os",
+          "data_dir",
+          "keys",
+          "offline",
+          "providers",
+          "log_level",
+          "revision",
+          "schema_version",
+          "changed"
+        ],
+        "title": "DiagnosticsOut"
       },
       "Difference": {
         "properties": {
@@ -24715,6 +24877,52 @@
         "type": "object",
         "title": "JournalSettings",
         "description": "The decision journal (DT13, ADR 0133): the reliability diagram's bins and the least\ndecisions under which a bin or a Brier score shows no number."
+      },
+      "KeyOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "alpaca",
+              "anthropic",
+              "tiingo"
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "set": {
+            "type": "boolean",
+            "title": "Set"
+          },
+          "env": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Env"
+          },
+          "command": {
+            "type": "string",
+            "title": "Command"
+          },
+          "used_for": {
+            "type": "string",
+            "title": "Used For"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "set",
+          "env",
+          "command",
+          "used_for"
+        ],
+        "title": "KeyOut"
       },
       "Kind": {
         "type": "string",
@@ -33362,6 +33570,60 @@
           "level"
         ],
         "title": "PriceRule"
+      },
+      "Privacy": {
+        "properties": {
+          "log_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "DEBUG",
+                  "INFO",
+                  "WARNING",
+                  "ERROR"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Log Level"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Privacy",
+        "description": "Settings > Keys & privacy (DEF11, ADR 0140): the log level, applied at once."
+      },
+      "PrivacyOut": {
+        "properties": {
+          "keys": {
+            "items": {
+              "$ref": "#/components/schemas/KeyOut"
+            },
+            "type": "array",
+            "title": "Keys"
+          },
+          "destinations": {
+            "items": {
+              "$ref": "#/components/schemas/DestinationOut"
+            },
+            "type": "array",
+            "title": "Destinations"
+          },
+          "env_log_level": {
+            "type": "string",
+            "title": "Env Log Level"
+          }
+        },
+        "type": "object",
+        "required": [
+          "keys",
+          "destinations",
+          "env_log_level"
+        ],
+        "title": "PrivacyOut"
       },
       "ProbabilitySettings": {
         "properties": {

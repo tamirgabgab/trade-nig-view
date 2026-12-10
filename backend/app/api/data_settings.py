@@ -15,6 +15,7 @@ from typing import Annotated, Literal, cast
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 
+from app import privacy
 from app.api.deps import get_backups, get_bar_service, get_macro_service, get_universe
 from app.config import Settings, get_settings
 from app.data.bar_service import BarService
@@ -28,11 +29,11 @@ from app.storage.backup import BackupService
 
 router = APIRouter(tags=["settings"])
 
-#: What each provider's key needs; Yahoo has none.
+#: What each provider's key needs (Settings > Keys & privacy's list); Yahoo has none.
 KEYS: dict[ProviderId, str | None] = {
     "yahoo": None,
-    "alpaca": r".\scripts\alpaca-keys.ps1",
-    "tiingo": "Add TIINGO_API_KEY to .env",
+    "alpaca": privacy.KEY["alpaca"].command,
+    "tiingo": privacy.KEY["tiingo"].command,
 }
 
 
@@ -129,10 +130,7 @@ def settings_status(
 ) -> StatusOut:
     """What Settings shows beside the fields; read-only, and never a key."""
     env = live.env
-    keys = {
-        "alpaca": env.alpaca_api_key_id is not None and env.alpaca_api_secret_key is not None,
-        "tiingo": env.tiingo_api_key is not None,
-    }
+    keys = privacy.keys_set(env)
     active = set(service.provider_ids)
     data = env.chartlab_data_dir
     status = backups.status()

@@ -3457,6 +3457,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Privacy Status
+         * @description The keys' state and what leaves the machine; never a key.
+         */
+        get: operations["privacy_status_api_settings_privacy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/diagnostics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Diagnostics
+         * @description What About's Copy diagnostics copies; the keys as yes or no only.
+         */
+        get: operations["diagnostics_api_diagnostics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4140,6 +4180,7 @@ export interface components {
             planner?: components["schemas"]["Planner"];
             equity?: components["schemas"]["Equity"];
             tools?: components["schemas"]["Tools"];
+            privacy?: components["schemas"]["Privacy"];
             my_defaults?: components["schemas"]["MyDefaults"];
         };
         /**
@@ -6484,6 +6525,48 @@ export interface components {
             no_entered_on_block: boolean;
             /** Hidden */
             hidden?: ("scan" | "news" | "trigger" | "exits" | "history" | "odds" | "size" | "check" | "why" | "alerts" | "journal")[];
+        };
+        /** DestinationOut */
+        DestinationOut: {
+            /** Name */
+            name: string;
+            /** Host */
+            host: string;
+            /** Sends */
+            sends: string;
+            /** When */
+            when: string;
+            /** Key */
+            key: ("alpaca" | "anthropic" | "tiingo") | null;
+        };
+        /** DiagnosticsOut */
+        DiagnosticsOut: {
+            /** App */
+            app: string;
+            /** Python */
+            python: string;
+            /** Os */
+            os: string;
+            /** Data Dir */
+            data_dir: string;
+            /** Keys */
+            keys: {
+                [key: string]: boolean;
+            };
+            /** Offline */
+            offline: boolean;
+            /** Providers */
+            providers: string[];
+            /** Log Level */
+            log_level: string;
+            /** Revision */
+            revision: number;
+            /** Schema Version */
+            schema_version: number;
+            /** Changed */
+            changed: {
+                [key: string]: unknown;
+            };
         };
         /** Difference */
         Difference: {
@@ -10338,6 +10421,24 @@ export interface components {
              */
             min_brier: number;
         };
+        /** KeyOut */
+        KeyOut: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "alpaca" | "anthropic" | "tiingo";
+            /** Name */
+            name: string;
+            /** Set */
+            set: boolean;
+            /** Env */
+            env: string[];
+            /** Command */
+            command: string;
+            /** Used For */
+            used_for: string;
+        };
         /**
          * Kind
          * @enum {string}
@@ -14076,6 +14177,23 @@ export interface components {
             direction: "crossing" | "crossing_up" | "crossing_down";
             /** Level */
             level: number;
+        };
+        /**
+         * Privacy
+         * @description Settings > Keys & privacy (DEF11, ADR 0140): the log level, applied at once.
+         */
+        Privacy: {
+            /** Log Level */
+            log_level?: ("DEBUG" | "INFO" | "WARNING" | "ERROR") | null;
+        };
+        /** PrivacyOut */
+        PrivacyOut: {
+            /** Keys */
+            keys: components["schemas"]["KeyOut"][];
+            /** Destinations */
+            destinations: components["schemas"]["DestinationOut"][];
+            /** Env Log Level */
+            env_log_level: string;
         };
         /**
          * ProbabilitySettings
@@ -27861,6 +27979,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClearOut"];
+                };
+            };
+        };
+    };
+    privacy_status_api_settings_privacy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyOut"];
+                };
+            };
+        };
+    };
+    diagnostics_api_diagnostics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiagnosticsOut"];
                 };
             };
         };
