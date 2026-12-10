@@ -418,6 +418,21 @@ describe('settings sync (DEF0)', () => {
     expect(currentDocument().tools).toEqual(appDefaults().tools);
   });
 
+  it('a v3 document from before DEF11 reads with .env’s log level, and a level round-trips', async () => {
+    const old = { ...(appDefaults() as unknown as Record<string, unknown>) };
+    delete old['privacy'];
+    useSettingsStore.setState({ privacy: { log_level: 'ERROR' } });
+    const server = backend(2, old as unknown as AppSettings);
+    stop = startSettingsSync();
+    await waitFor(() => {
+      expect(useSettingsStore.getState().privacy.log_level).toBeNull();
+    });
+    useSettingsStore.getState().set({ privacy: { log_level: 'DEBUG' } });
+    await waitFor(() => {
+      expect(server.settings.privacy).toEqual({ log_level: 'DEBUG' });
+    });
+  });
+
   it('my indicators and drawing tools go to the document and back (DEF10)', async () => {
     const doc = appDefaults();
     const saved: AppSettings = {

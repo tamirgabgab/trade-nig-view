@@ -404,3 +404,33 @@ div.dialog {
 .providers .hint {
   margin: 0;
 }
+
+/* Settings › Keys & privacy (DEF11): one card a key or a destination, readable at 375 px. */
+.facts {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.facts li {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+}
+
+.versions {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+.versions dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

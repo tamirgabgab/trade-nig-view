@@ -1,10 +1,61 @@
+import { useDiagnostics } from '../api/privacy.ts';
+import { chartLibraryVersion } from '../chart/libraryVersion.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import { ATTRIBUTION, LICENSE_URL, TRADINGVIEW_URL } from './attribution.ts';
+import { Button } from './Button.tsx';
+import panel from './IndicatorSettingsPanel.module.css';
 import styles from './SettingsDialog.module.css';
 
-/** Settings › About: the chart library's attribution, its link and its licence (ADR 0101). */
+/**
+ * Settings › About: the versions, the data folder and Copy diagnostics (DEF11, ADR 0140: the keys
+ * as yes or no only), and the chart library's attribution, its link and its licence (ADR 0101).
+ */
 export function AboutSettings() {
+  const diagnostics = useDiagnostics();
+  const showToast = useUiStore((s) => s.showToast);
+  const d = diagnostics.data;
+  const copy = () => {
+    void diagnostics.refetch().then(({ data }) => {
+      if (data === undefined) {
+        showToast('Could not read the diagnostics: is the backend running?');
+        return;
+      }
+      const text = JSON.stringify({ ...data, lightweight_charts: chartLibraryVersion }, null, 2);
+      navigator.clipboard.writeText(text).then(
+        () => {
+          showToast('Copied the diagnostics (no key is in them)');
+        },
+        () => {
+          showToast('Could not copy the diagnostics (clipboard not available)');
+        },
+      );
+    });
+  };
+
   return (
     <div className={styles.about}>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>Versions</legend>
+        <dl className={styles.versions}>
+          <dt>ChartLab</dt>
+          <dd>{d?.app ?? '…'}</dd>
+          <dt>Python</dt>
+          <dd>{d?.python ?? '…'}</dd>
+          <dt>Lightweight Charts</dt>
+          <dd>{chartLibraryVersion}</dd>
+          <dt>Data folder</dt>
+          <dd>
+            <code>{d?.data_dir ?? '…'}</code>
+          </dd>
+        </dl>
+        <div>
+          <Button onClick={copy}>Copy diagnostics</Button>
+        </div>
+        <p className={styles.hint}>
+          The versions, the data folder, which keys are set (yes or no, never a key) and the
+          settings that differ from the defaults, to paste into a bug report.
+        </p>
+      </fieldset>
       <p>
         ChartLab draws its charts with TradingView Lightweight Charts, an open-source library by
         TradingView.

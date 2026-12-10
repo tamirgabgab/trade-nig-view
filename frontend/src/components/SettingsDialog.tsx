@@ -33,6 +33,7 @@ import { PlannerSettings } from './PlannerSettings.tsx';
 import { EquitySettings } from './EquitySettings.tsx';
 import styles from './SettingsDialog.module.css';
 import { tabPanel } from './tabPanel.ts';
+import { PrivacySettings } from './PrivacySettings.tsx';
 import { StorageSettings } from './StorageSettings.tsx';
 import { Tabs } from './Tabs.tsx';
 import { usePresence } from './usePresence.ts';
@@ -55,6 +56,7 @@ const SECTIONS = [
   ['tools', 'Indicators & drawings'],
   ['my-defaults', 'My defaults'],
   ['storage', 'Storage'],
+  ['privacy', 'Keys & privacy'],
   ['about', 'About'],
 ] as const;
 type Section = (typeof SECTIONS)[number][0];
@@ -63,6 +65,7 @@ type Section = (typeof SECTIONS)[number][0];
 const GUIDE_ANCHORS: Partial<Record<Section, string>> = {
   dates: 'dates-time',
   tools: 'indicators-drawings',
+  privacy: 'keys-privacy',
 };
 
 /** What Search finds: each setting's name and its section (its id is the guide's anchor) (shortcut: a fixed list, kept by hand
@@ -293,6 +296,12 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Bars a strategy run reads', 'storage'],
   ['This browser', 'storage'],
   ['Forget local layout state', 'storage'],
+  ['Keys', 'privacy'],
+  ['What leaves the machine', 'privacy'],
+  ['Log level', 'privacy'],
+  ['Versions', 'about'],
+  ['Data folder', 'about'],
+  ['Copy diagnostics', 'about'],
   ['Chart library attribution', 'about'],
 ];
 
@@ -315,6 +324,7 @@ const RESETTABLE = [
   'agents',
   'claude',
   'tools',
+  'privacy',
 ] as const;
 
 function download(settings: AppSettings) {
@@ -458,6 +468,8 @@ export function SettingsDialog() {
             <AgentsSettings />
           ) : section === 'claude' ? (
             <ClaudeSettings />
+          ) : section === 'privacy' ? (
+            <PrivacySettings />
           ) : section === 'storage' ? (
             <>
               <DataSettings />

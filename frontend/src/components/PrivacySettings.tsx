@@ -1,0 +1,84 @@
+import { usePrivacy } from '../api/privacy.ts';
+import { LOG_LEVELS } from '../store/privacySettings.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
+import panel from './IndicatorSettingsPanel.module.css';
+import { SettingChoice } from './SettingChoice.tsx';
+import styles from './SettingsDialog.module.css';
+
+const LEVELS = ['env', ...LOG_LEVELS] as const;
+
+/**
+ * Settings › Keys & privacy (DEF11, ADR 0140): each key set or not with the command that sets it
+ * (a key lives only in `.env` and never reaches this screen), where the backend sends what, and
+ * the log level (at once).
+ */
+export function PrivacySettings() {
+  const privacy = usePrivacy();
+  const level = useSettingsStore((s) => s.privacy.log_level);
+  const set = useSettingsStore((s) => s.set);
+  const p = privacy.data;
+  if (p === undefined) {
+    return (
+      <p className={styles.hint} role="status">
+        {privacy.isError ? 'Could not read the keys’ status.' : 'Reading the keys…'}
+      </p>
+    );
+  }
+  const keyName = (id: string | null) => p.keys.find((k) => k.id === id)?.name ?? 'None';
+
+  return (
+    <>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>Keys</legend>
+        <p className={styles.hint}>
+          Keys live only in the .env file on this computer: this screen shows whether each one is
+          set, never the key.
+        </p>
+        <ul className={styles.facts} aria-label="Keys">
+          {p.keys.map((k) => (
+            <li key={k.id}>
+              <strong>{k.name}</strong>
+              <span>{k.set ? 'Set' : 'Not set'}</span>
+              <span className={styles.hint}>
+                {k.used_for}. {k.set ? 'In .env as ' : 'To set it: '}
+                <code>{k.set ? k.env.join(', ') : k.command}</code>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>What leaves the machine</legend>
+        <p className={styles.hint}>
+          Everything else stays on this computer. Nothing is sent to ChartLab’s authors.
+        </p>
+        <ul className={styles.facts} aria-label="What leaves the machine">
+          {p.destinations.map((d) => (
+            <li key={d.host}>
+              <strong>{d.name}</strong>
+              <code>{d.host}</code>
+              <span>Sends: {d.sends}.</span>
+              <span className={styles.hint}>
+                When: {d.when}. Key: {keyName(d.key)}.
+              </span>
+            </li>
+          ))}
+        </ul>
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>Log</legend>
+        <SettingChoice
+          id="log-level"
+          label="Log level"
+          value={level ?? 'env'}
+          all={LEVELS}
+          names={{ env: `As .env says (${p.env_log_level})` }}
+          onChange={(next) => {
+            set({ privacy: { log_level: next === 'env' ? null : next } });
+          }}
+        />
+        <p className={styles.hint}>Applies at once. The log never holds a key, at any level.</p>
+      </fieldset>
+    </>
+  );
+}

@@ -37,6 +37,7 @@ import {
   type NumberSettings,
 } from '../components/formatNumber.ts';
 import { GENERAL_DEFAULTS, sanitizeGeneral, type GeneralSettings } from './generalSettings.ts';
+import { PRIVACY_DEFAULTS, sanitizePrivacy, type PrivacySettings } from './privacySettings.ts';
 import { PLANNER_DEFAULTS, sanitizePlanner, type PlannerSettings } from './plannerSettings.ts';
 import { EQUITY_SETTINGS_DEFAULTS, sanitizeEquity, type EquitySettings } from './equitySettings.ts';
 import {
@@ -202,6 +203,8 @@ interface Persisted extends InterfaceLook {
   storage: Storage;
   /** Settings › Day trading (DT8): MOVING's threshold, the tags shown, the days back. */
   news: NewsKnobs;
+  /** Settings › Keys & privacy (DEF11): the log level. */
+  privacy: PrivacySettings;
   /** Settings › Day trading (DT11): the ranges' coverages, the calibration, the minimums. */
   probabilities: OddsKnobs;
   /** Settings › Day trading (DT12): how far and how finely the decision's flip is searched. */
@@ -267,6 +270,7 @@ const DEFAULTS: Persisted = {
   marketData: MARKET_DATA_DEFAULTS,
   storage: STORAGE_DEFAULTS,
   news: NEWS_DEFAULTS,
+  privacy: PRIVACY_DEFAULTS,
   probabilities: ODDS_DEFAULTS,
   why: WHY_DEFAULTS,
   journal: JOURNAL_DEFAULTS,
@@ -334,6 +338,7 @@ export function sanitizePersisted(persisted: unknown): Persisted {
     marketData: sanitizeMarketData(r['marketData']),
     storage: sanitizeStorage(r['storage']),
     news: sanitizeNewsKnobs(r['news']),
+    privacy: sanitizePrivacy(r['privacy']),
     probabilities: sanitizeOddsKnobs(r['probabilities']),
     why: sanitizeWhyKnobs(r['why']),
     journal: sanitizeJournalKnobs(r['journal']),
