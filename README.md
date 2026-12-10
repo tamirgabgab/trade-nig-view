@@ -37,7 +37,9 @@ user's machine.
   line in the guide.
 
 **Settings and my defaults**
-- One Settings dialog on the gear: its sections in a list (General, Appearance, Chart, Numbers, Dates & time, Currency, Day trading, My defaults, Storage, About), a search
+- One Settings dialog on the gear: its sections in a list (General, Appearance, Chart, Numbers, Dates & time, Currency, Day trading, Market data,
+  Calculations, Backtests, Planner, Equity, Agents, Claude, Indicators & drawings, My defaults, Storage, Keys & privacy,
+  About), a search
   over every setting, Reset section and Reset all with Undo, and Export/Import of a JSON file. The settings live in
   `app.db` (in the backup, kept through a cleared browser), with a copy in the browser so the theme never flashes;
   two windows keep each other's changes.
@@ -92,6 +94,10 @@ user's machine.
   a new one opens with them while what is on a chart, in a layout or the default chart keeps its own. **Settings ›
   Indicators & drawings** lists, edits and deletes them, with the magnet, Stay in drawing mode and the favourite
   indicators, all in `app.db`.
+- **Settings › Keys & privacy** (ADR 0140): each key (Alpaca, Anthropic, Tiingo) set or not with the command that
+  sets it, never the key; what leaves the machine, by host (what is sent, when, with which key); the log level,
+  applied at once. **About** shows the versions and the data folder, and **Copy diagnostics** copies them with the
+  keys as yes or no and the settings that differ from the defaults, for a bug report.
 
 **Your data, backed up**
 - The backend backs up `app.db` (strategies, layouts, agents, accounts and their journals) once a day and `bars.db`

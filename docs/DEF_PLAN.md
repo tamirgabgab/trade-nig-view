@@ -378,11 +378,11 @@ Each entry is:
 14. **Alerts and news** [DEF8] *(done in DEF8, ADR 0138)*:
     - Alerts: how often they are checked (15 s, indicators 60 s), the cooldown (60 s), the log size.
     - News: the marks under the bars on by default, the headlines per card (5), how often they refresh.
-15. **Keys and privacy** [DEF11]:
+15. **Keys and privacy** [DEF11] *(done in DEF11, ADR 0140)*:
     - Each key (Alpaca, Anthropic, Tiingo): set or not set, and the command that sets it.
     - What leaves the machine: Claude prompts (symbols and numbers, never keys); Yahoo, Alpaca and BoI requests.
     - The log level.
-16. **About** [kept]:
+16. **About** [kept] *(done in DEF11, ADR 0140)*:
     - The attribution and the licences.
     - The versions: app, Python, Lightweight Charts.
     - The data folder's path.

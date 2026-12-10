@@ -811,7 +811,7 @@ no number moves.
   toolbar in one section), every screenshot retaken, a last pass at 1,280 and 1,440 px in both themes and its fixes,
   the combined demo
 
-### Phase DEF — One Settings place for the whole app (planned 2026-12-04)
+### Phase DEF — One Settings place for the whole app (done 2026-12-10, demo pending)
 Asked for by the user on 2026-12-04 ([DEF_PLAN.md](DEF_PLAN.md)): one Settings page behind the gear for every
 general setting: digits and rounding, dates and currency, the look, chart defaults, data and memory, calculation
 defaults, agents, Claude's models, the Planner. Display settings never move a number; calculation defaults apply to
@@ -835,7 +835,8 @@ new runs only and are recorded in each run.
 - [x] DEF8 — Planner, alerts and news defaults (ADR 0138)
 - [x] DEF9 — Employer equity: the defaults of a new Equity plan (ESPP, RSU, Worlds, Compare, Sweep), each copied value one constant first (added 2026-12-06)
 - [x] DEF10 — My indicators and drawings: Save as my default on the indicator panel and drawing tools, listed in Settings (added 2026-12-06)
-- [ ] DEF11 — Keys, privacy, diagnostics and the close
+- [x] DEF11 — Keys, privacy, diagnostics and the close: each key set or not, what leaves the machine, the log level,
+  About's versions and Copy diagnostics; the guide read whole, every screenshot retaken, one combined demo (ADR 0140)
 
 ### Phase DT — Ideas from the Day Trader skill pack (planned 2026-12-05, after DEF)
 Asked for by the user on 2026-12-05 ([DT_PLAN.md](DT_PLAN.md)): the Day Trader skill pack (MIT) read as inspiration
