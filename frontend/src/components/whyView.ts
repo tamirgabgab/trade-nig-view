@@ -67,6 +67,7 @@ export const RULES: Record<Schemas['RuleOut']['code'], string> = {
   size: 'A size above 0',
   window_unchecked: 'Entry window',
   earnings: 'Earnings inside the trade',
+  odds: 'Calibrated probability at break-even',
 };
 
 export const STATES: Record<Schemas['RuleOut']['state'], string> = {

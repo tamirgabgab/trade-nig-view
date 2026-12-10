@@ -5978,6 +5978,7 @@ export interface components {
             probabilities?: components["schemas"]["ProbabilitySettings"];
             why?: components["schemas"]["WhySettings"];
             journal?: components["schemas"]["JournalSettings"];
+            desk?: components["schemas"]["DeskSettings"];
         };
         /**
          * DecisionCheck
@@ -6377,6 +6378,25 @@ export interface components {
              * @description Nothing older is left to download
              */
             complete: boolean;
+        };
+        /**
+         * DeskSettings
+         * @description The day-trade desk (DT14, ADR 0135): what its Record decision asks for (the Size & check
+         *     tab asks for neither), and the steps it does not show.
+         */
+        DeskSettings: {
+            /**
+             * Require History
+             * @default true
+             */
+            require_history: boolean;
+            /**
+             * No Entered On Block
+             * @default true
+             */
+            no_entered_on_block: boolean;
+            /** Hidden */
+            hidden?: ("scan" | "news" | "trigger" | "exits" | "history" | "odds" | "size" | "check" | "why" | "alerts" | "journal")[];
         };
         /** Difference */
         Difference: {
@@ -14104,7 +14124,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "stop_side" | "size" | "max_loss" | "reward_risk" | "day_risk" | "trades" | "window" | "closed" | "duplicate" | "exit" | "price_age" | "no_price" | "kelly" | "ladder" | "correlated" | "window_unchecked" | "earnings";
+            code: "stop_side" | "size" | "max_loss" | "reward_risk" | "day_risk" | "trades" | "window" | "closed" | "duplicate" | "exit" | "price_age" | "no_price" | "kelly" | "ladder" | "correlated" | "window_unchecked" | "earnings" | "odds";
             /** Block */
             block: boolean;
             /** Text */
@@ -15202,7 +15222,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "stop_side" | "size" | "max_loss" | "reward_risk" | "day_risk" | "trades" | "window" | "closed" | "duplicate" | "exit" | "price_age" | "no_price" | "kelly" | "ladder" | "correlated" | "window_unchecked" | "earnings";
+            code: "stop_side" | "size" | "max_loss" | "reward_risk" | "day_risk" | "trades" | "window" | "closed" | "duplicate" | "exit" | "price_age" | "no_price" | "kelly" | "ladder" | "correlated" | "window_unchecked" | "earnings" | "odds";
             /**
              * State
              * @enum {string}
@@ -16970,6 +16990,11 @@ export interface components {
             check?: components["schemas"]["CheckSettings"];
             /** @description The drawing's span, for the earnings warning (DT8); null: none */
             trade?: components["schemas"]["TradeSpan"] | null;
+            /**
+             * Odds P
+             * @description DT11's calibrated P(target before stop) from an Odds Run on this drawing and its last bar (DT14): under break-even it warns, never blocks; null: no warning
+             */
+            odds_p?: number | null;
         };
         /** SizeResponse */
         SizeResponse: {

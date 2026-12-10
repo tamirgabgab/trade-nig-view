@@ -36,6 +36,7 @@ from app.backtest.sizing import var99
 from app.data import earnings as er
 from app.data.bar_service import BarService, LiveMinutes
 from app.data.day_move import FreshPrice, fresh_price
+from app.display import fmt
 from app.errors import ChartLabError
 from app.models.layouts import DocumentName
 from app.models.settings import CheckSettings, SizingSettings
@@ -100,6 +101,13 @@ class SizeRequest(BaseModel):
     check: CheckSettings = Field(default_factory=CheckSettings)
     trade: er.TradeSpan | None = Field(
         default=None, description="The drawing's span, for the earnings warning (DT8); null: none"
+    )
+    odds_p: float | None = Field(
+        default=None,
+        ge=0,
+        le=1,
+        description="DT11's calibrated P(target before stop) from an Odds Run on this drawing and "
+        "its last bar (DT14): under break-even it warns, never blocks; null: no warning",
     )
 
 
@@ -342,6 +350,7 @@ def post_size(
     verdict = pt.check(ticket, entries, info, now, account, body.sizing, body.check)
     lad = sized.ladder
     checked = _with_earnings(_verdict(verdict), earnings, info, body.trade)
+    checked = with_odds(checked, body)
     card = size_why.explain(
         sized=sized,
         screen=size_at(edge=None),  # once the stop moves, the History Run no longer applies
@@ -362,6 +371,23 @@ def post_size(
         card.rules.append(
             size_why.RuleOut.model_validate(
                 wy.Rule("earnings", "warn", None, None, "==", "none", late[0].text),
+                from_attributes=True,
+            )
+        )
+    if body.odds_p is not None:
+        even = break_even(body)
+        under = [r for r in checked.reasons if r.code == "odds"]
+        card.rules.append(
+            size_why.RuleOut.model_validate(
+                wy.Rule(
+                    "odds",
+                    "warn" if under else "pass",
+                    body.odds_p,
+                    even,
+                    ">=",
+                    "fraction",
+                    under[0].text if under else "The calibrated probability reaches break-even",
+                ),
                 from_attributes=True,
             )
         )
@@ -392,6 +418,32 @@ def post_size(
         check=checked,
         explain=card,
     )
+
+
+def break_even(body: SizeRequest) -> float:
+    """Break-even before costs on the drawing's own prices, 1 / (1 + R) (the Odds tab's number)."""
+    risk = abs(body.entry - body.stop)
+    reward = abs(body.target - body.entry)
+    return 1 / (1 + reward / risk) if risk > 0 else 1.0
+
+
+def with_odds(v: VerdictOut, body: SizeRequest) -> VerdictOut:
+    """The check with DT11's probability (DT14): under break-even it is a reason that never
+    blocks; at or above it (DT12's one rule, ``why.reaches``), or with none sent, nothing."""
+    if body.odds_p is None:
+        return v
+    even = break_even(body)
+    if wy.reaches(body.odds_p, even):
+        return v
+    reason = ReasonOut(
+        code="odds",
+        block=False,
+        text=f"The calibrated probability {fmt(body.odds_p, 'fraction')} is under break-even "
+        f"{fmt(even, 'fraction')} (before costs)",
+        fix="Nothing to fix: a warning. A nearer stop or a farther target moves break-even; "
+        "read the Odds tab's Why card",
+    )
+    return v.model_copy(update={"reasons": [*v.reasons, reason]})
 
 
 EARNINGS_FIX = {

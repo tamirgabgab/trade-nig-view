@@ -155,3 +155,32 @@ def test_an_earnings_date_inside_the_trade_warns_and_never_blocks(api: TestClien
     api.put("/api/earnings/AAPL", json={"date": "2026-12-10", "when": "before_open"})
     outside = size(api, trade=span)["check"]
     assert "earnings" not in {r["code"] for r in outside["reasons"]}
+
+
+def test_the_odds_under_break_even_warn_and_never_block(api: TestClient) -> None:
+    # DT14: entry 23, stop 22.5, target 24: R = 2, break-even 1 / 3
+    plain = size(api)
+    assert "odds_p" not in plain  # an input only
+    assert size(api, odds_p=None) == plain  # none sent, none read: DT5 as it was
+    reached = size(api, odds_p=1 / 3)
+    assert reached["check"] == plain["check"]  # at break-even it reaches it (DT12's rule)
+    (rule,) = [r for r in reached["explain"]["rules"] if r["code"] == "odds"]
+    assert (rule["state"], rule["value"], rule["threshold"]) == ("pass", 1 / 3, 1 / 3)
+    under = size(api, odds_p=0.3)
+    (reason,) = [r for r in under["check"]["reasons"] if r["code"] == "odds"]
+    assert reason["block"] is False
+    assert reason["text"] == (
+        "The calibrated probability 30.00% is under break-even 33.33% (before costs)"
+    )
+    (rule,) = [r for r in under["explain"]["rules"] if r["code"] == "odds"]
+    assert (rule["state"], rule["note"]) == ("warn", reason["text"])
+    # only the reason and its card row are new: the size, the verdict and every other number stay
+    for got in (reached, under):
+        got["check"]["reasons"] = [r for r in got["check"]["reasons"] if r["code"] != "odds"]
+        got["explain"]["rules"] = [r for r in got["explain"]["rules"] if r["code"] != "odds"]
+        assert got == plain
+    # a check that blocks stays blocked, with the warning beside its reasons
+    blocked = size(api, check={}, odds_p=0.1)
+    assert not blocked["check"]["passed"]
+    assert {"window", "odds"} <= {r["code"] for r in blocked["check"]["reasons"]}
+    size(api, 422, odds_p=1.2)

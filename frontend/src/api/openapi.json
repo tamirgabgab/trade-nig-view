@@ -15246,6 +15246,9 @@
           },
           "journal": {
             "$ref": "#/components/schemas/JournalSettings"
+          },
+          "desk": {
+            "$ref": "#/components/schemas/DeskSettings"
           }
         },
         "additionalProperties": false,
@@ -16230,6 +16233,45 @@
           "complete"
         ],
         "title": "DepthOut"
+      },
+      "DeskSettings": {
+        "properties": {
+          "require_history": {
+            "type": "boolean",
+            "title": "Require History",
+            "default": true
+          },
+          "no_entered_on_block": {
+            "type": "boolean",
+            "title": "No Entered On Block",
+            "default": true
+          },
+          "hidden": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "scan",
+                "news",
+                "trigger",
+                "exits",
+                "history",
+                "odds",
+                "size",
+                "check",
+                "why",
+                "alerts",
+                "journal"
+              ]
+            },
+            "type": "array",
+            "maxItems": 11,
+            "title": "Hidden"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DeskSettings",
+        "description": "The day-trade desk (DT14, ADR 0135): what its Record decision asks for (the Size & check\ntab asks for neither), and the steps it does not show."
       },
       "Difference": {
         "properties": {
@@ -33513,7 +33555,8 @@
               "ladder",
               "correlated",
               "window_unchecked",
-              "earnings"
+              "earnings",
+              "odds"
             ],
             "title": "Code"
           },
@@ -36020,7 +36063,8 @@
               "ladder",
               "correlated",
               "window_unchecked",
-              "earnings"
+              "earnings",
+              "odds"
             ],
             "title": "Code"
           },
@@ -39928,6 +39972,20 @@
               }
             ],
             "description": "The drawing's span, for the earnings warning (DT8); null: none"
+          },
+          "odds_p": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odds P",
+            "description": "DT11's calibrated P(target before stop) from an Odds Run on this drawing and its last bar (DT14): under break-even it warns, never blocks; null: no warning"
           }
         },
         "type": "object",

@@ -289,3 +289,22 @@ def test_bad_chart_defaults_are_refused(client: TestClient) -> None:
         {"default_chart": {**DEFAULT_CHART, "interval": "7m"}},
     ):
         assert put(client, 0, {"chart": chart}).status_code == 422, chart
+
+
+def test_the_desk_settings_default_and_validate(client: TestClient) -> None:
+    # DT14 (ADR 0135): both recording conditions on, no step hidden
+    desk = client.get("/api/settings").json()["settings"]["day_trading"]["desk"]
+    assert desk == {"require_history": True, "no_entered_on_block": True, "hidden": []}
+    saved = put(
+        client,
+        0,
+        {"day_trading": {"desk": {"require_history": False, "hidden": ["news", "alerts"]}}},
+    )
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["settings"]["day_trading"]["desk"] == {
+        "require_history": False,
+        "no_entered_on_block": True,
+        "hidden": ["news", "alerts"],
+    }
+    for bad in ({"hidden": ["news", "news"]}, {"hidden": ["broker"]}, {"route": True}):
+        assert put(client, 1, {"day_trading": {"desk": bad}}).status_code == 422

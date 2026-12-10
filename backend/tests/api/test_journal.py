@@ -192,3 +192,17 @@ def test_the_scores_hold_the_users_and_the_models_on_the_same_decisions(api: Tes
     closed = [e for e in got["entries"] if e["outcome"]["code"] in ("target", "stop")]
     assert got["user"]["n"] == len(closed)
     assert got["model"]["n"] == got["paired_user"]["n"] <= got["user"]["n"]
+
+
+def test_the_odds_warning_is_frozen_and_changes_no_other_field(api: TestClient) -> None:
+    # DT14: the desk and the Size & check tab send the same request, so they freeze the same
+    at(api, MORNING)
+    plain = record(api)
+    warned = record(api, size={"odds_p": 0.2})
+    (reason,) = warned["check"]["reasons"]
+    assert (reason["code"], reason["block"]) == ("odds", False)
+    assert warned["check"]["passed"]
+    assert warned["broke"] == []  # a warning breaks no rule
+    assert {**warned, "check": plain["check"]} == plain
+    again = record(api, size={"odds_p": 0.2})
+    assert again == warned  # the same request, whoever sent it, is the same decision

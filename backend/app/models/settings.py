@@ -784,6 +784,44 @@ class JournalSettings(BaseModel):
     min_brier: int = Field(default=20, ge=1, le=10_000)
 
 
+#: The desk's steps, in the pack's order (DT14, ADR 0135).
+DeskStep = Literal[
+    "scan",
+    "news",
+    "trigger",
+    "exits",
+    "history",
+    "odds",
+    "size",
+    "check",
+    "why",
+    "alerts",
+    "journal",
+]
+
+
+def _each_once(steps: list[DeskStep]) -> list[DeskStep]:
+    if len(set(steps)) != len(steps):
+        raise ValueError("a step is hidden once")
+    return steps
+
+
+class DeskSettings(BaseModel):
+    """The day-trade desk (DT14, ADR 0135): what its Record decision asks for (the Size & check
+    tab asks for neither), and the steps it does not show."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    #: No decision is recorded from the desk without a History Run on the drawing.
+    require_history: bool = True
+    #: "Record as entered" is refused on the desk while the pre-trade check blocks.
+    no_entered_on_block: bool = True
+    #: Steps not shown; a hidden step is not counted as skipped.
+    hidden: Annotated[list[DeskStep], AfterValidator(_each_once)] = Field(
+        default_factory=list[DeskStep], max_length=11
+    )
+
+
 class DayTrading(BaseModel):
     """Section 18, Day trading (``docs/DEF_PLAN.md``): each DT round adds its own part."""
 
@@ -800,6 +838,7 @@ class DayTrading(BaseModel):
     probabilities: ProbabilitySettings = Field(default_factory=ProbabilitySettings)
     why: WhySettings = Field(default_factory=WhySettings)
     journal: JournalSettings = Field(default_factory=JournalSettings)
+    desk: DeskSettings = Field(default_factory=DeskSettings)
 
 
 class ProfileLimits(BaseModel):
