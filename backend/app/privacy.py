@@ -122,6 +122,11 @@ DESTINATIONS: tuple[Destination, ...] = (
 )
 
 
+def log_level(settings: AppSettings, env: Settings) -> str:
+    """Settings' log level, or ``LOG_LEVEL`` of ``.env`` when none is chosen."""
+    return settings.privacy.log_level or env.log_level.upper()
+
+
 def apply_log_level(settings: AppSettings, env: Settings) -> None:
-    """Settings' log level (``LOG_LEVEL`` of ``.env`` when none is chosen), at once."""
-    logging.getLogger().setLevel(settings.privacy.log_level or env.log_level.upper())
+    """:func:`log_level`, at once."""
+    logging.getLogger().setLevel(log_level(settings, env))

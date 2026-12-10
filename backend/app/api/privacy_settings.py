@@ -54,17 +54,7 @@ def privacy_status(live: Annotated[LiveSettings, Depends(get_live)]) -> PrivacyO
     """The keys' state and what leaves the machine; never a key."""
     keys = privacy.keys_set(live.env)
     return PrivacyOut(
-        keys=[
-            KeyOut(
-                id=k.id,
-                name=k.name,
-                set=keys[k.id],
-                env=list(k.env),
-                command=k.command,
-                used_for=k.used_for,
-            )
-            for k in privacy.KEYS
-        ],
+        keys=[KeyOut(**vars(k), set=keys[k.id]) for k in privacy.KEYS],
         destinations=[DestinationOut(**vars(d)) for d in privacy.DESTINATIONS],
         env_log_level=live.env.log_level.upper(),
     )
@@ -113,7 +103,7 @@ def diagnostics(
         keys=privacy.keys_set(env),
         offline=live.offline(),
         providers=live.providers(),
-        log_level=saved.settings.privacy.log_level or env.log_level.upper(),
+        log_level=privacy.log_level(saved.settings, env),
         revision=saved.revision,
         schema_version=SCHEMA_VERSION,
         changed={path: v for path, v in now.items() if default.get(path, ...) != v},
