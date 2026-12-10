@@ -124,6 +124,9 @@ test('the chart', async ({ page }) => {
   // Settings › Equity (DEF9).
   await page.getByRole('tab', { name: 'Equity', exact: true }).click();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-equity'));
+  // Settings › Day trading: every DT round's defaults (DT16).
+  await page.getByRole('tab', { name: 'Day trading', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-day-trading'));
   // Settings › Planner (DEF8).
   await page.getByRole('tab', { name: 'Planner', exact: true }).click();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-planner'));
@@ -637,5 +640,26 @@ test('desk', async ({ page }) => {
   await page.mouse.move(0, 0);
   await page.waitForTimeout(800);
   await page.screenshot(shot('desk'));
+  // The plan's three alerts in one go (DT7), from the desk's Alerts step.
+  const alerts = steps.getByRole('button', { name: /^Alerts from the plan/ });
+  await alerts.click();
+  await steps.getByRole('button', { name: 'Alert my plan' }).click();
+  await steps.getByText('The stop and the target are armed').waitFor({ timeout: 15_000 });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  await page.screenshot(shot('alert-my-plan'));
+  await page.getByText(/^Alerts set for/).waitFor({ state: 'hidden', timeout: 30_000 });
+  // The Scan tab on the same scan (DT6).
+  await page.getByRole('button', { name: 'Show scan' }).click();
+  await page.getByRole('region', { name: 'Scan results' }).waitFor();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  await page.screenshot(shot('scan'));
+  // The News tab before the trade (DT8): tags, New, the day's move and the earnings date.
+  await page.getByRole('button', { name: 'Show news' }).click();
+  await page.getByRole('region', { name: 'Headline', exact: true }).waitFor({ timeout: 30_000 });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  await page.screenshot(shot('news'));
   await clearDrawings(page);
 });

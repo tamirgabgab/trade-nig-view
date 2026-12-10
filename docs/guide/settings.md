@@ -218,6 +218,8 @@ How the Trade plan's [History tab](learn:guide-indicators-and-analysis#setup-his
 the [Plan tab](learn:guide-indicators-and-analysis#trade-plan)'s session clock and exit rules. What the setup is and
 what it costs are set on the tab itself.
 
+![Settings › Day trading](img/settings-day-trading.png)
+
 **Setup history:**
 
 - **Interval confidence:** the Wilson interval of the hit rate, 80 % to 99.9999 % (95 % at first). It is widened
