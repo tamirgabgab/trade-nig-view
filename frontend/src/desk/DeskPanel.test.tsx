@@ -321,10 +321,10 @@ const NO_VOL = { type: 'about:blank', title: 'Not enough history', status: 422,
 
 it('a failed History Run is said for its own drawing only; the kept Run still sizes', async () => {
   stubApi({ ...routes, '/api/setup-history': () => jsonResponse(NO_VOL, 422) });
-  useSetupRun.setState({ runs: { p: RUN } });
+  useSetupRun.setState({ runs: { p: RUN as never } });
   renderWithQuery(<DeskPanel />);
   const history = open('Setup history and session clock');
-  fireEvent.click(within(history).getByRole('button', { name: 'Run', exact: true }));
+  fireEvent.click(within(history).getByRole('button', { name: /^Run$/ }));
   await waitFor(() => {
     expect(step('Setup history')).toHaveTextContent('no volatility at the entry yet');
   });
@@ -333,7 +333,9 @@ it('a failed History Run is said for its own drawing only; the kept Run still si
   expect(step('Size and evidence')).not.toHaveTextContent('without a History Run');
   // The stop moves: the failure was of another request, so it is not shown any more.
   useDrawingStore.setState({
-    drawings: [{ ...PLAN, points: [PLAN.points[0], PLAN.points[1], { time: T0, price: 97 }] }],
+    drawings: [
+      { ...PLAN, points: PLAN.points.map((p, i) => (i === 2 ? { time: T0, price: 97 } : p)) },
+    ],
   });
   await waitFor(() => {
     expect(step('Setup history')).not.toHaveTextContent('no volatility');

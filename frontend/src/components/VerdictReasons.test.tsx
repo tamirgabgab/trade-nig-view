@@ -8,6 +8,9 @@ it('writes a reason’s dates in Settings › Dates’ format (DT16)', () => {
       verdict={{
         passed: true,
         exit: false,
+        loss: 25,
+        day_risk: 25,
+        correlated: 25,
         reasons: [
           {
             code: 'earnings',
