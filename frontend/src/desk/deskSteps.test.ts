@@ -24,6 +24,7 @@ const DONE: DeskFacts = {
   exits: 'ok',
   exitsWhy: null,
   history: 'fresh',
+  historyBars: 0,
   odds: 'fresh',
   oddsWhy: null,
   size: 'ready',
@@ -97,6 +98,7 @@ test('a History Run is kept by the drawing: a new bar does not make it stale', (
   expect(states({ history: 'failed' }).history).toBe('missing');
   expect(states({ history: 'moved' }).history).toBe('stale');
   expect(states({ history: 'new_bar' }).history).toBe('done');
+  expect(step({ history: 'new_bar', historyBars: 3 }, 'history').reason).toMatch(/3 bars ago/);
 });
 
 test('an Odds Run is stale on a moved drawing and on a new bar', () => {
@@ -144,9 +146,7 @@ test('the desk’s two recording conditions, and the tab’s behaviour when they
   const block = { ...DONE, ...open, passed: false, blocks: ['Day risk'] };
   expect(recordBar(block)).toBeUndefined();
   expect(enteredBar(block)).toMatch(/only as skipped/);
-  expect(step({ ...open, passed: false }, 'journal').reason).toBe(
-    'Only “skipped” can be recorded',
-  );
+  expect(step({ ...open, passed: false }, 'journal').reason).toBe('Only “skipped” can be recorded');
   expect(
     enteredBar({ ...block, settings: { ...SETTINGS, no_entered_on_block: false } }),
   ).toBeUndefined();
@@ -214,6 +214,7 @@ test('property: a stale Run is never shown as done, and feeds no step after it',
       exits: pick(['loading', 'failed', 'ok', 'refused'] as const),
       exitsWhy: pick([null, 'refused']),
       history: pick(RUNS),
+      historyBars: pick([null, 0, 4]),
       odds: pick(RUNS),
       oddsWhy: pick([null, 'not enough yet']),
       size: pick(['loading', 'failed', 'ready'] as const),

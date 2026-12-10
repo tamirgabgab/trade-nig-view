@@ -201,6 +201,7 @@ export function usePaletteCommands(): Command[] {
         ['watchlist', 'watchlist', 'sidebar symbols'],
         ['alerts', 'alerts', 'open tab alert log notifications price crossing'],
         ['scan', 'scan', 'open tab orb opening range breakout setups screen matched rule'],
+        ['desk', 'desk', 'open tab day trade desk steps scan to journal walk a trade'],
         ['objects', 'object tree', 'drawings indicators list hide lock'],
         ['data', 'data window', 'values crosshair ohlc'],
         ['gaps', 'gaps panel', 'structure gap list'],

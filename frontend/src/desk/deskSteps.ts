@@ -1,4 +1,5 @@
 import type { Schemas } from '../api/client.ts';
+import { format } from '../components/formatNumber.ts';
 
 /**
  * The day-trade desk's steps (DT14, ADR 0135): one trade walked in the pack's order, each step a
@@ -83,6 +84,8 @@ export interface DeskFacts {
   /** Why the exits are refused, in the endpoint's words. */
   exitsWhy: string | null;
   history: RunFact;
+  /** Bars closed since the History Run (0: it ran on this bar; null: not known). */
+  historyBars: number | null;
   odds: RunFact;
   /** The fresh Odds Run gave no probability, and why ("not enough yet"). */
   oddsWhy: string | null;
@@ -114,13 +117,12 @@ type Verdict = readonly [StepState, string];
 
 const NO_DRAWING: Verdict = ['missing', 'Draw the plan first: no Trade plan drawing on the chart'];
 
-const SCAN_ROW: Record<Schemas['ScanRow']['state'], string> = {
+const SCAN_ROW: Record<Exclude<Schemas['ScanRow']['state'], 'no_data'>, string> = {
   not_open: 'the market is not open yet',
   forming: 'its opening range is forming',
   waiting: 'no close beyond its range yet',
   triggered: 'it matched the rule',
   expired: 'its entry window ended',
-  no_data: 'no bars today',
 };
 
 function scan(f: DeskFacts): Verdict {
@@ -134,6 +136,8 @@ function scan(f: DeskFacts): Verdict {
       return ['missing', 'The open watchlist is empty: add symbols, or scan the universe'];
     case 'absent':
       return ['missing', `${f.symbol} is not in the scan: not in its symbols, or left out`];
+    case 'no_data':
+      return ['missing', `${f.symbol} has no bars today in the scan`];
     default:
       return ['done', `${f.symbol} is in the scan: ${SCAN_ROW[f.scan]}`];
   }
@@ -208,7 +212,12 @@ function history(f: DeskFacts): Verdict {
     // The History Run is kept by the drawing alone (as Size & check reads it).
     case 'new_bar':
     case 'fresh':
-      return ['done', 'The History Run is of this drawing'];
+      return [
+        'done',
+        f.historyBars === null || f.historyBars === 0
+          ? 'The History Run is of this drawing'
+          : `The History Run is of this drawing, ${format(f.historyBars, 'count')} bars ago`,
+      ];
   }
 }
 

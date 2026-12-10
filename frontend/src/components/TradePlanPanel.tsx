@@ -50,9 +50,10 @@ const ACTUAL: Record<string, string> = {
  * The Trade plan tab: the selected (or last) Trade plan drawing's chances from the history's own
  * paths at today's volatility: fill, target, stop, the expected result, the position size, the EV
  * heat map and the calibration of past plans. Stops at the replay cursor. It opens on the expected
- * result (G2); the tables are folded under it.
+ * result (G2); the tables are folded under it. `embedded` (the Desk's history step, DT14) leaves
+ * out what the Desk's other steps show: the plan's alerts, the earnings warning and the exit rules.
  */
-export function TradePlanPanel() {
+export function TradePlanPanel({ embedded = false }: { embedded?: boolean }) {
   const update = useDrawingStore((s) => s.update);
   const symbol = useChartStore((s) => s.symbol);
   const interval = useChartStore((s) => s.interval);
@@ -174,16 +175,20 @@ export function TradePlanPanel() {
           </>
         )}
       </p>
-      <div className={styles.section}>
-        <AlertMyPlan
-          symbol={symbol}
-          entry={entry}
-          target={target}
-          stop={stop}
-          decimals={decimals}
-        />
-      </div>
-      <EarningsWarning />
+      {!embedded && (
+        <>
+          <div className={styles.section}>
+            <AlertMyPlan
+              symbol={symbol}
+              entry={entry}
+              target={target}
+              stop={stop}
+              decimals={decimals}
+            />
+          </div>
+          <EarningsWarning />
+        </>
+      )}
       {result.isError ? (
         <p className={styles.empty} role="alert">
           No plan: {result.error.message}
@@ -257,17 +262,19 @@ export function TradePlanPanel() {
           </Fold>
         </>
       )}
-      <ExitRulesForm
-        drawn={drawn}
-        entry={entry}
-        target={target}
-        stop={stop}
-        symbol={symbol}
-        interval={interval}
-        adjusted={adjusted}
-        cursor={cursor}
-        decimals={decimals}
-      />
+      {!embedded && (
+        <ExitRulesForm
+          drawn={drawn}
+          entry={entry}
+          target={target}
+          stop={stop}
+          symbol={symbol}
+          interval={interval}
+          adjusted={adjusted}
+          cursor={cursor}
+          decimals={decimals}
+        />
+      )}
       {plan !== undefined && !result.isError && (
         <p className={`${styles.note} ${styles.section}`}>
           From past bars only (<LearnLink target="trade-plan">how it is measured</LearnLink>). A

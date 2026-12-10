@@ -41,6 +41,7 @@ export const SIDEBAR_TABS = [
   'watchlist',
   'alerts',
   'scan',
+  'desk',
   'objects',
   'data',
   'gaps',

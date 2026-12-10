@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
 
-import { extendedHoursOn, isSecondInterval } from '../api/bars.ts';
-import { useSymbols } from '../api/market.ts';
-import { useMarkSeen, useNews, useNewsStudy, type NewsBar } from '../api/news.ts';
-import { barSeconds } from '../chart/visibleRange.ts';
+import { isSecondInterval } from '../api/bars.ts';
+import { useMarkSeen, useNewsStudy, type NewsBar } from '../api/news.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useNewsStore } from '../store/newsStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
@@ -24,6 +22,7 @@ import { isMoving, isNew, moveText } from './newsView.ts';
 import { Skeleton } from './Skeleton.tsx';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 import { useNow } from './useNow.ts';
+import { useSymbolNews } from './useSymbolNews.ts';
 import { VerdictCard } from './VerdictCard.tsx';
 import { newsVerdict } from './verdicts.ts';
 
@@ -50,26 +49,12 @@ export function NewsPanel() {
   const zone = useDisplayTimeZone();
   const symbol = useChartStore((s) => s.symbol);
   const interval = useChartStore((s) => s.interval);
-  const replaying = useReplayStore((s) => s.mode === 'on' && s.symbol === symbol);
   const cursor = useReplayStore((s) => s.cursor);
   const pick = useNewsStore((s) => s.pick);
   const setPick = useNewsStore((s) => s.setPick);
-  const origin = replaying && cursor !== null ? barSeconds(cursor) : null;
   const picked = pick?.symbol === symbol && pick.interval === interval ? pick.time : null;
-  const extendedSetting = useChartStore((s) => s.extended);
-  const info = useSymbols().data?.find((s) => s.symbol === symbol);
   const seconds = isSecondInterval(interval);
-  const news = useNews(
-    seconds
-      ? null
-      : {
-          symbol,
-          interval,
-          origin,
-          at: picked === null ? null : barSeconds(picked),
-          extended: extendedHoursOn(extendedSetting, interval, info?.hasExtendedHours === true),
-        },
-  );
+  const { news, origin, info } = useSymbolNews(picked);
   // The study is on daily bars: at an intraday cursor its day has not closed yet.
   const day =
     origin !== null && typeof cursor === 'number' ? origin - (origin % DAY_S) - 1 : origin;

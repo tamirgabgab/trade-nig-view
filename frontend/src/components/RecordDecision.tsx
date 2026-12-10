@@ -26,6 +26,8 @@ export function RecordDecision({
   h,
   replay,
   stale,
+  deskBar,
+  enteredBar,
 }: {
   drawingId: string;
   request: SizeRequest;
@@ -33,6 +35,9 @@ export function RecordDecision({
   replay: boolean;
   /** The size shown is of an earlier request: wait for this one. */
   stale: boolean;
+  /** The Desk's own conditions (DT14): why nothing is recorded here, and why not as entered. */
+  deskBar?: string | undefined;
+  enteredBar?: string | undefined;
 }) {
   const interval = useChartStore((s) => s.interval);
   const adjusted = useChartStore((s) => s.adjusted);
@@ -69,7 +74,8 @@ export function RecordDecision({
           ? 'Units taken: a number above 0, or empty for the size above'
           : stale
             ? 'Wait for the size of this drawing'
-            : undefined;
+            : deskBar;
+  const whyNotEntered = why ?? enteredBar;
   const send = (entered: boolean) => {
     setDone(null);
     record.mutate(
@@ -158,8 +164,8 @@ export function RecordDecision({
         <Button
           size="sm"
           variant="primary"
-          disabled={why !== undefined || record.isPending}
-          title={why}
+          disabled={whyNotEntered !== undefined || record.isPending}
+          title={whyNotEntered}
           onClick={() => {
             send(true);
           }}
@@ -177,6 +183,7 @@ export function RecordDecision({
           Record as skipped
         </Button>
       </div>
+      {(deskBar ?? enteredBar) !== undefined && <p className={styles.note}>{deskBar ?? enteredBar}.</p>}
       {done !== null && (
         <p className={styles.note} role="status">
           {done}

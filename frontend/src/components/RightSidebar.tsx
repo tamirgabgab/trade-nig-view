@@ -12,6 +12,7 @@ import {
   ListTree,
   Newspaper,
   Radar,
+  Route,
   ShieldAlert,
   Waves,
   Sigma,
@@ -20,6 +21,7 @@ import {
 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef } from 'react';
 
+import { DeskPanel } from '../desk/DeskPanel.tsx';
 import { useUiStore, type SidebarTab } from '../store/uiStore.ts';
 import { AlertsPanel } from './AlertsPanel.tsx';
 import { DataQualityPanel } from './DataQualityPanel.tsx';
@@ -91,6 +93,7 @@ const TABS: {
   },
   { tab: 'alerts', title: 'Alerts', icon: Bell, group: 'Market', guide: 'guide-chart#alerts' },
   { tab: 'scan', title: 'Scan', icon: Radar, group: 'Market', guide: 'guide-chart#scan' },
+  { tab: 'desk', title: 'Desk', icon: Route, group: 'Market', guide: 'guide-desk' },
   {
     tab: 'stats',
     title: 'Statistics',
@@ -232,6 +235,7 @@ export function RightSidebar({ className }: RightSidebarProps) {
             {panel.shown === 'objects' && <ObjectTree />}
             {panel.shown === 'alerts' && <AlertsPanel />}
             {panel.shown === 'scan' && <ScanPanel />}
+            {panel.shown === 'desk' && <DeskPanel />}
             {panel.shown === 'data' && <DataWindow />}
             {panel.shown === 'gaps' && <GapsPanel />}
             {panel.shown === 'stats' && <StatisticsPanel />}
