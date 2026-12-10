@@ -97,7 +97,7 @@ highest model and effort among its rounds.
 | DT11 | One calibrated probability and conformal ranges | Done (ADR 0130) | Opus 5.5, high | S6, alone (walk-forward with purging, the heaviest statistics) |
 | DT12 | The "why" card and what would change the decision | Done (2026-12-07, ADR 0132) | Opus 5.5, high | S7 (DT13 out, answer 11) |
 | DT13 | The decision journal and the calibration of the user's own confidence | Done (2026-12-07, ADR 0133) | Sonnet 5.5, high | S7 (`/chartlab-journal` in DT15b) |
-| DT14 | The day-trade desk: one screen through the steps | Future | Opus 5.5, high | S8, alone (it needs DT1 to DT13) |
+| DT14 | The day-trade desk: one screen through the steps | Done (2026-12-10, ADR 0135) | Opus 5.5, high | S8, alone (it needs DT1 to DT13) |
 | DT15 | Claude skills over ChartLab, like the pack's | Future | Sonnet 5.5, high | DT15a (skills over today's API) any time, even before DT1; DT15b (skills over DT's tools) with DT16 |
 | DT16 | The close: learn pages, the guide, a review, one combined demo | Future | Sonnet 5.5, medium | S9, with DT15b |
 
@@ -223,6 +223,11 @@ the area's tests, the guide and a demo line in `HANDOFF.md`.
     the journal (DT13).
   - The end: the ticket to ChartLab's own paper account with an explicit confirm, or no hand-off at all
     (question 12). Never a broker.
+  - **Done (2026-12-10, ADR 0135).** A sidebar tab, Desk: the eleven steps as an accordion, each the tab's own
+    component; a step's state (done, waiting, missing, blocked, stale) from a pure function of facts, nothing
+    stored; "Draw the plan" from DT3's endpoint; DT11's probability into DT5 as a warning only (`odds_p`); on the
+    desk no decision without a History Run and no "entered" on a BLOCK (Settings › Day trading › Desk); no
+    hand-off (answer 1).
 - **DT15 — Claude skills over ChartLab.** *Sonnet 5.5, high.*
   - What the pack is, made for ChartLab: skills (`.claude/skills/<name>/SKILL.md`, in git, English, plus a small
     standard-library Python script each) that call the running app's own API (`http://127.0.0.1:8000/api`), so a

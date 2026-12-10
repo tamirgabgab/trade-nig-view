@@ -302,6 +302,14 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
     .getByRole('list', { name: 'Recorded decisions' })
     .waitFor({ timeout: 30_000 });
   await collect('Trade plan Journal');
+  // The Desk (DT14) on the same drawing: a step opened in place.
+  await rail.getByRole('button', { name: 'Show desk' }).click();
+  await page
+    .getByRole('list', { name: 'Desk steps' })
+    .getByRole('button', { name: /^Trigger/ })
+    .click();
+  await collect('Desk, the Trigger step');
+  await rail.getByRole('button', { name: 'Show trade plan' }).click();
   await page.getByRole('tab', { name: 'Plan' }).click();
   await undo(page);
   await undo(page);

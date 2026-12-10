@@ -109,7 +109,7 @@ export interface Step {
   state: StepState;
   /** Why, in words. */
   reason: string;
-  /** A later step is done while this one is not: the desk guides, it does not gate. */
+  /** The user acted on a later step while this one is not done: the desk guides, it does not gate. */
   skipped: boolean;
 }
 
@@ -328,16 +328,31 @@ const RULES: Record<StepId, (f: DeskFacts) => Verdict> = {
   journal,
 };
 
+/**
+ * The steps the user's own act completes: drawing the plan (what the exits read), a Run, the
+ * plan's alerts, a recorded decision. The size, the check and the cards answer by themselves, so
+ * they leave nothing behind.
+ */
+const ACTS: Partial<Record<StepId, (f: DeskFacts, state: StepState) => boolean>> = {
+  exits: (f) => f.drawn,
+  history: (_, state) => state === 'done',
+  odds: (_, state) => state === 'done',
+  alerts: (_, state) => state === 'done',
+  journal: (_, state) => state === 'done',
+};
+
 /** The desk's shown steps in the pack's order, each with its state and why. */
 export function deskSteps(f: DeskFacts): Step[] {
-  const shown = STEP_ORDER.filter((id) => !f.settings.hidden.includes(id)).map((id) => {
+  const all = STEP_ORDER.map((id) => {
     const [state, reason] = RULES[id](f);
     return { id, title: STEP_TITLES[id], state, reason };
   });
-  const lastDone = shown.findLastIndex((s) => s.state === 'done');
-  return shown.map((s, i) => ({
-    ...s,
-    // A step that says no is not skipped: it is what stops the trade.
-    skipped: i < lastDone && s.state !== 'done' && s.state !== 'blocked',
-  }));
+  const acted = all.findLastIndex((s) => ACTS[s.id]?.(f, s.state) === true);
+  return all
+    .map((s, i) => ({
+      ...s,
+      // Passed over by a later act. A step that says no is not skipped: it stops the trade.
+      skipped: i < acted && s.state !== 'done' && s.state !== 'blocked',
+    }))
+    .filter((s) => !f.settings.hidden.includes(s.id));
 }

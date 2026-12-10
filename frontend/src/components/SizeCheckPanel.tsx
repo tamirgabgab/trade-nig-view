@@ -37,13 +37,25 @@ type Part = 'size' | 'check' | 'why';
  * in the journal (DT13, ADR 0133); nothing is sent anywhere. The Desk (DT14, ADR 0135) shows one
  * `part` of it in each of its steps, and adds nothing to today's entries in a Bar Replay.
  */
-export function SizeCheckPanel({ part }: { part?: Part }) {
+export function SizeCheckPanel() {
+  return <SizeCheckView size={useSizeCheck()} />;
+}
+
+/** The tab's view of one size request's answer; the Desk passes its own, so each of its steps
+ *  shows the answer its states are read from. */
+export function SizeCheckView({
+  size,
+  part,
+}: {
+  size: ReturnType<typeof useSizeCheck>;
+  part?: Part;
+}) {
   const symbol = useChartStore((s) => s.symbol);
   const decimals = useChartDataStore((s) => s.data?.decimals ?? 2);
   const { drawn, entry, target, stop, h, cursor } = useDrawnPlan();
   const accounts = (useAccounts().data ?? []).filter((a) => a.status !== 'retired');
   const setChoice = useDeskStore((s) => s.set);
-  const { request, sized, accountId, market, resting } = useSizeCheck();
+  const { request, sized, accountId, market, resting } = size;
 
   if (drawn === undefined || entry === undefined || target === undefined || stop === undefined) {
     return (

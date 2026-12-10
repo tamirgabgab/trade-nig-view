@@ -149,6 +149,8 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['MOVING at % from yesterday’s close', 'day-trading'],
   ['New and earnings headlines, days back', 'day-trading'],
   ['Tags shown', 'day-trading'],
+  ['Require a History Run before a decision', 'day-trading'],
+  ['Desk steps shown', 'day-trading'],
   ['Risk tab defaults', 'my-defaults'],
   ['Setup history defaults', 'my-defaults'],
   ['Trade plan defaults', 'my-defaults'],

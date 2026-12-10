@@ -72,6 +72,8 @@ CONCEPT_PAGES: dict[str, str] = {
     "odds-why": "Why: the terms and what would change the decision",
     # The decision journal (DT13, ADR 0133).
     "decision-journal": "The decision journal: how sure against how often right",
+    # The day-trade desk (DT14, ADR 0135).
+    "day-trade-desk": "The day-trade desk: one trade, step by step",
     # The planner (Phase H, ADR 0025).
     "xirr": "Yearly return (XIRR)",
     "mortgage-tracks": "Mortgage tracks",
@@ -129,6 +131,7 @@ GUIDE_PAGES: dict[str, str] = {
     "guide-getting-started": "Getting started",
     "guide-chart": "The chart",
     "guide-indicators-and-analysis": "Indicators and analysis",
+    "guide-desk": "The day-trade desk",
     "guide-data": "Data",
     "guide-strategies": "Strategies",
     "guide-markets": "Markets",

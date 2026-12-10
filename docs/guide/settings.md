@@ -309,6 +309,17 @@ in $ takes the stricter, and 0 turns a limit off:
 - **Decisions a bin needs** (5) and **Decisions a Brier score needs** (20): under these, **Not enough yet** and no
   number. They change only how the journal is scored, never a recorded decision.
 
+**Desk** (the [Desk tab](learn:guide-desk)):
+
+- **Require a History Run before a decision** (on): the desk's Record decision records nothing until the History
+  tab's Run is of this drawing.
+- **No "entered" on a BLOCK** (on): while the pre-trade check blocks, the desk records the decision only as
+  skipped.
+- Both are the desk's own: the Size & check tab asks for neither, and a decision recorded from either place is the
+  same record.
+- **Desk steps shown:** a checkbox for each of the eleven steps (all on). A hidden step is not listed on the desk
+  and is not counted as skipped.
+
 ## Market data
 
 Where the bars come from and how fresh they are kept. Every field applies at once, except the providers and

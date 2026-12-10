@@ -6,7 +6,8 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 
-import { freshStart, openDetails, reload } from './fixtures.ts';
+import { drawnDesk, eachStep } from './deskScan.ts';
+import { clearDrawings, freshStart, openDetails, reload } from './fixtures.ts';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -50,6 +51,18 @@ test('the chart, its legends and its side panels show at most 2 decimals', async
     await openDetails(page);
     await expect.poll(() => overlong(page), { message: `${name}: Details` }).toEqual([]);
   }
+});
+
+test('the Desk with a drawn plan shows at most 2 decimals in every step (DT14)', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const steps = await drawnDesk(page);
+  await eachStep(steps, async (title) => {
+    await page.waitForTimeout(500);
+    await expect.poll(() => overlong(page), { message: `Desk: ${title}` }).toEqual([]);
+  });
+  await clearDrawings(page);
 });
 
 test('Markets and Sectors show at most 2 decimals', async ({ page }) => {

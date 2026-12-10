@@ -107,7 +107,7 @@ export function DeskTrigger({
           : undefined;
 
   return (
-    <section className={panel.section} aria-label="Trigger">
+    <section className={panel.section}>
       {row !== null && row.last !== null && (
         <p className={panel.summary}>
           {row.display} {row.side}:{' '}

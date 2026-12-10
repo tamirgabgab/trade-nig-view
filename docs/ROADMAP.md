@@ -857,7 +857,7 @@ for predicting entries and exits and sizing positions; everything that fits Char
 - [x] DT11 — One calibrated probability from the models and the setup, and conformal ranges for the move (ADR 0130)
 - [x] DT12 — The "why" card (the decision's formula with its numbers) and what would change the decision (ADR 0132)
 - [x] DT13 — The decision journal and the calibration of the user's own confidence (ADR 0133)
-- [ ] DT14 — The day-trade desk: one screen through the steps, ending at ChartLab's own paper account at most
+- [x] DT14 — The day-trade desk: one screen through the steps, each the tab's own part, with no hand-off (ADR 0135)
 - [ ] DT15 — Claude skills over ChartLab's own API, like the pack's (DT15a over today's API, DT15b over DT's tools)
 - [ ] DT16 — The close: learn pages, the guide, a review, one combined demo
 

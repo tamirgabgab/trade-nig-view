@@ -58,6 +58,7 @@ test('before a drawing, the steps that read it are missing and say why', () => {
   for (const id of ['exits', 'history', 'odds', 'size', 'check', 'why', 'alerts', 'journal'])
     expect(got[id as StepId]).toBe('missing');
   expect(got.scan).toBe('done');
+  expect(states({ scan: 'no_data' }).scan).toBe('missing');
   expect(step({ drawn: false }, 'size').reason).toMatch(/Draw the plan first/);
 });
 
@@ -156,14 +157,24 @@ test('the desk’s two recording conditions, and the tab’s behaviour when they
   expect(states({ ...open, replay: true }).journal).toBe('blocked');
 });
 
-test('a step left behind is marked skipped; one that says no is not', () => {
+test('a step the user acted past is marked skipped; one that says no is not', () => {
   const got = deskSteps({ ...DONE, fresh: 3, scan: 'expired', history: 'none', recorded: false });
   const skipped = got.filter((s) => s.skipped).map((s) => s.id);
-  // news waits and the History was never run, while later steps are done; the trigger blocks
+  // news waits and the History was never run, while the alerts are armed; the trigger blocks
   expect(skipped).toEqual(['news', 'history']);
   expect(got.find((s) => s.id === 'trigger')?.state).toBe('blocked');
-  // nothing after the last done step is "skipped": it has not been reached
-  const early = deskSteps({ ...DONE, drawn: false, recorded: false, alerts: 'none' });
+  // the size and the check answer by themselves: a drawing alone leaves no Run behind
+  const drawn = deskSteps({
+    ...DONE,
+    fresh: 3,
+    history: 'none',
+    odds: 'none',
+    alerts: 'none',
+    recorded: false,
+  });
+  expect(drawn.filter((s) => s.skipped).map((s) => s.id)).toEqual(['news']);
+  // nothing is skipped before an act
+  const early = deskSteps({ ...DONE, fresh: 3, drawn: false, recorded: false, alerts: 'none' });
   expect(early.filter((s) => s.skipped)).toEqual([]);
 });
 

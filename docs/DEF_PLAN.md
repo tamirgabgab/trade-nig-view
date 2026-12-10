@@ -441,8 +441,9 @@ Each entry is:
       the wicks times k up to 4 (to 0.01) and 40 grid points a side before the bisection.
     - **The journal** [DT13]: built (ADR 0133): `day_trading.journal`, the user's own decisions with DT11's
       probability beside each; the bins (10), the least decisions a bin (5) and for a Brier (20).
-    - **The desk's end** [DT14]: to ChartLab's own paper account with a confirm, or no hand-off (asked, question 12).
-      Never a broker (CLAUDE.md §10).
+    - **The desk** [DT14]: built (ADR 0135): `day_trading.desk`, the two conditions before a decision is recorded
+      from the desk (a History Run on the drawing; no "entered" on a BLOCK; both on) and the steps shown. No
+      hand-off to any account (answer 1 before DT14). Never a broker (CLAUDE.md §10).
     - **New sources** [DT9, DT10]: SEC EDGAR and the House Clerk on or off (asked, question 9); SEC's User-Agent
       name and email live in `.env`, shown only as set or not set (section 15).
 

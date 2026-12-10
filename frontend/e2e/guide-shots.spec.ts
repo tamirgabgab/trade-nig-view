@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
 import { removeModel, saveEdgeModel, SYMBOLS } from './agentModel.ts';
-import { freshStart, openDetails, reload } from './fixtures.ts';
+import { drawnDesk } from './deskScan.ts';
+import { clearDrawings, freshStart, openDetails, reload } from './fixtures.ts';
 import { measure, undo } from './guideWalk.ts';
 
 /**
@@ -617,4 +618,18 @@ test('agents', async ({ page }) => {
   } finally {
     await removeModel(page.request, name);
   }
+});
+
+// Last: it loads the 5m bars, which Data quality then lists.
+test('desk', async ({ page }) => {
+  await clearDrawings(page);
+  await freshStart(page);
+  const steps = await drawnDesk(page);
+  const trigger = steps.getByRole('button', { name: /^Trigger/ });
+  await trigger.click();
+  await page.getByText(/^Drawn on 5m/).waitFor({ state: 'hidden', timeout: 15_000 });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(800);
+  await page.screenshot(shot('desk'));
+  await clearDrawings(page);
 });
