@@ -861,6 +861,27 @@ for predicting entries and exits and sizing positions; everything that fits Char
 - [x] DT15 — Claude skills over ChartLab's own API, like the pack's (DT15a over today's API, DT15b over DT's tools; ADR 0136)
 - [ ] DT16 — The close: learn pages, the guide, a review, one combined demo
 
+### Phase QB — The quant bot: relationships between stocks, fundamentals, portfolio risk (planned 2026-12-10)
+Asked for by the user on 2026-12-10 ([QB_PLAN.md](QB_PLAN.md), the research in
+[QUANT_RESEARCH.md](QUANT_RESEARCH.md)): methods and repos for a bot that finds relationships between stocks and uses
+fundamentals, ordered critical first, then less critical, the riskiest last; the interface must not get slower.
+- [ ] QB1 — Beta and residuals against SPY and the sector ETF, idiosyncratic volatility
+- [ ] QB2 — Covariance (Ledoit-Wolf, EWMA), true risk parity, HRP, portfolio VaR/ES and component VaR
+- [ ] QB3 — Family-wise tests: Benjamini-Hochberg FDR, Hansen SPA, Romano-Wolf StepM, combinatorial purged CV
+- [ ] QB4 — Residual mean reversion (Avellaneda-Lee): the OU s-score and half-life, a rule family, a DT11 source
+- [ ] QB5 — The relationships lab: denoised clusters, the MST map, correlation breaks, lead-lag with FDR
+- [ ] QB6 — Missing indicators (ADX/DMI, Supertrend, Keltner and the squeeze, ROC, 12-1 momentum, 52-week high,
+  RVOL, MFI, CMF, anchored VWAP), then beta, correlation and RS against a benchmark
+- [ ] QB7 — Factor attribution on Fama-French 5 + momentum (Kenneth French's library)
+- [ ] QB8 — US macro from FRED as regime features
+- [ ] QB9 — The S&P 500 universe with membership as of each date (risky: data at scale)
+- [ ] QB10 — Point-in-time fundamentals from SEC EDGAR (DT9, widened; risky: a new source)
+- [ ] QB11 — The factor lab: rank-IC, quantile returns, turnover, IC decay
+- [ ] QB12 — Ranking across symbols for the paper agent, shown only first
+- [ ] QB13 — Pairs as a paper experiment: cointegration, Kalman beta, two-leg sleeves in the engine (risky: the engine)
+- [ ] QB14 — Optional: LightGBM ranker, DCC, peer momentum, headline sentiment, HMM and GARCH (each asked first)
+- [ ] QB15 — The close: learn pages, the guide, a review, one combined demo
+
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their
 plans' parameters, and the Israeli tax under section 102 (the work-income part at the marginal rate, the rest a 25 %
