@@ -493,3 +493,36 @@ no target, horizon or confidence; `evaluation.reliability`, `calibration.brier` 
 | — | The entry | An entry now: the open of the first bar opening after the decision (DT1's rule); a resting order: filled at its price only when a bar reaches it within the horizon, else "not filled" (out of the scores). The stop and the target are the typed prices |
 | — | Missing inputs and replay | A missing input is stored as null with its reason ("not run", "not enough yet"); DT11 comes from the Odds tab's last Run only when it is on the same drawing and the same last bar; DT4 and DT5 are recomputed on the server at the moment of recording. In Bar Replay the button is disabled |
 | — | The constant | For each decision, the target rate of the decisions closed before it, by Laplace ((w + 1) / (n + 2)): no look-ahead |
+
+## Answers (before DT14)
+Asked on 2026-12-10, before DT14 was built (one session, S8; the user's brief and the questions the code raised). No
+DEF round was in work (`origin/main` held DEF7 and nothing newer; no branch was ahead of it); the round starts at
+`4f10379`; ADR 0135 is the next free number and 450 the next demo step. Decided before asking: paper only; the desk
+computes no number of its own and only reads F1, G1, AG6, AG7 and DT1 to DT13; the agents' journals and accounts
+(`app/agent/journal.py`, ADR 0090) are read never and written never; the decision journal stays append-only and is
+written only through `POST /journal`; DT9, DT10 and DT15 are out of the round. Found in the code first: every panel
+(Plan, History, Odds, Size & check, News) reads the main chart and its Trade plan drawing through global stores
+(`useChartStore`, `useDrawnPlan`, `useChartDataStore`, `useReplayStore`), and a top-level view covers the chart; a
+Run's result lives inside its panel (`useMutation`), only a summary reaches `setupRunStore`, so a second mounted
+panel would not see it; `SetupRun` keeps no last bar, and Size & check feeds Kelly on the drawing's equality alone,
+while `oddsFor` also asks for the same last bar; a Scan row's click only changes the symbol; practice by hand in a
+replay already exists (B6, ADR 0049), apart from the journal; `POST /journal` runs DT4 and DT5 again from the size
+request, so anything the desk adds to the check must be an optional input of that request.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 (12) | The end | No hand-off: the trade ends at "Add to today's entries" and "Record decision", as today. No manual paper account and no ticket draft; no new number and no new store (the journal already joins each decision's outcome and R) |
+| 2 (11) | Where | A new side-rail tab, Desk, in the Market group beside Scan: the main chart stays visible beside it, and the panel widens to 900 px |
+| 3 | The chart | The main chart and the Trade plan drawing on it, as every tab today; no chart of the desk's own, and no existing component is given a chart as a parameter |
+| 4 | The order | A guide, not a gate: every step is always open; the desk marks what was skipped and what is missing |
+| 5 | Before a decision is recorded | On the desk only: no decision without a History Run on the drawing, and no "Record as entered" while DT5 blocks ("Record as skipped" stays). The Size & check tab is as today (an entry against a BLOCK is recorded only there). A decision the desk allows equals the tab's on the same inputs |
+| 6 | DT11 into DT5 | A visible reason only: a warning that never turns PASS into BLOCK (as DT8's earnings date) when p is under break-even, 1 / (1 + R) (DT12's one threshold rule), and only from an Odds Run on the same drawing and the same last bar. An optional input of the size request: without it DT5's answer is what it is today; the Size & check tab sends it too, so the desk and the tab agree |
+| 7 | Bar Replay | Read only: the steps show up to the cursor, as the tabs do; "Record decision" and "Add to today's entries" are disabled with the reason. No practice store (B6's practice stays what it is) |
+| 8 | Agents' tickets | Out of the round: the desk walks the user's own trade; the tickets stay in the Agents view with "Check against my limits" |
+| 9 | How many trades | One at a time: the active symbol and drawing. Another Scan row replaces the trade; the earlier drawing's Runs stay kept by its id |
+| 10 | Is the desk's state kept | In memory only: the state is derived from facts already kept (the drawing, today's entries, the alerts, the journal, the news' seen mark); after a reload the History and Odds steps are back to waiting for a Run, as in the tabs. No new table and no new endpoint for it |
+| — | When a History Run is stale | By the drawing only (the symbol, the entry, the stop, the target), as Size & check reads it today: a new bar does not make it stale, and the desk says how many bars ago it ran. Odds and the size stay by the drawing and the last bar (`oddsFor`) |
+| — | "Done" on a read-only step | From facts only, no "reviewed" tick: news is done when no headline is new since the user looked (DT8's mark) and the earnings date is known, missing when the date is unknown; the session clock and the "why" card follow the steps that feed them (the entry window, the Odds Run, the size) |
+| — | From a Scan row to a drawing | A "Draw the plan" button on the trigger step: the chart goes to the symbol on 5m bars and a Trade plan drawing is made, its entry at the last closed bar's close, its stop and target by DT3's opening-range rule and R multiple (the existing endpoint, no new number); the user may move it |
+| — | A step's content | A status row (the state, the reason in words, the endpoint's main numbers, the action) that opens to the tab's own component. A Run's result moves from the panel's local state to a shared store, so the desk and the tab show the same Run (a refactor, no change of behaviour) |
+| — | Settings | Settings › Day trading › Desk (`day_trading.desk`): the two recording conditions ("Require a History Run", "No Entered on a BLOCK", both on), and a show or hide switch for each step (a hidden step is not shown and not counted as skipped) |
