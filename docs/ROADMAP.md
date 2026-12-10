@@ -870,12 +870,14 @@ the interface must not get slower. The deferred ideas are listed in the plan.
   family, a DT11 source) (critical)
 - [ ] QB2 — Covariance (sample, Ledoit-Wolf, EWMA), portfolio VaR/ES and component VaR, true risk parity and HRP (critical)
 - [ ] QB3 — Family-wise tests: Benjamini-Hochberg FDR, Hansen SPA, Romano-Wolf StepM (critical)
-- [ ] QB4 — The relationships lab: denoised clusters, the MST map, correlation breaks as alerts (high)
-- [ ] QB5 — Indicators: ADX/DMI, Supertrend, Keltner and the squeeze, 12-1 momentum, 52-week high, RVOL, anchored
+- [ ] QB4 — The research universe: all of the S&P 500, daily bars only, apart from the trading universe, loaded in
+  stages (high)
+- [ ] QB5 — The relationships lab: denoised clusters, the MST map, correlation breaks as alerts (high)
+- [ ] QB6 — Indicators: ADX/DMI, Supertrend, Keltner and the squeeze, 12-1 momentum, 52-week high, RVOL, anchored
   VWAP; beta, correlation and RS against a benchmark (high)
-- [ ] QB6 — Point-in-time fundamentals from SEC EDGAR: the store, DT9's report, the ratios (high; DT9 widened)
-- [ ] QB7 — Ranking across symbols for the paper agent, limited by the covariance, shown only first (high)
-- [ ] QB8 — The close: learn pages, the guide, a review, one combined demo
+- [ ] QB7 — Point-in-time fundamentals from SEC EDGAR: the store, DT9's report, the ratios (high; DT9 widened)
+- [ ] QB8 — Ranking across symbols for the paper agent, limited by the covariance, shown only first (high)
+- [ ] QB9 — The close: learn pages, the guide, a review, one combined demo
 
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their
