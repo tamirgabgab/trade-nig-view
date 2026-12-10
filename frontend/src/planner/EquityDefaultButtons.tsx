@@ -26,9 +26,8 @@ export function EquityDefaultButtons({ screen }: { screen: 'plan' | 'panel' }) {
     const { equity, set } = useSettingsStore.getState();
     const year = new Date().getFullYear();
     const plan = screen === 'plan';
-    const form = plan
-      ? useEquityStore.getState()
-      : (useChartStore.getState().equityCompare ?? firstPanel());
+    const panel = useChartStore.getState().equityCompare ?? firstPanel();
+    const form = plan ? useEquityStore.getState() : panel;
     const fields = plan ? PLAN_FIELDS : PANEL_FIELDS;
     const paths = !plan
       ? PANEL_PATHS
@@ -39,7 +38,7 @@ export function EquityDefaultButtons({ screen }: { screen: 'plan' | 'panel' }) {
     set({ equity: out.settings });
     if (plan) useEquityStore.getState().refollow(out.taken);
     else if (!save) {
-      const back = withEquity(form, out.taken, fields, EQUITY_SETTINGS_DEFAULTS, year);
+      const back = withEquity(panel, out.taken, fields, EQUITY_SETTINGS_DEFAULTS, year);
       useChartStore.getState().setEquityCompare(back);
     }
     const message = !save
