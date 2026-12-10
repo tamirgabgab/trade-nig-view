@@ -25,8 +25,10 @@ const DONE: DeskFacts = {
   exitsWhy: null,
   history: 'fresh',
   historyBars: 0,
+  historyError: null,
   odds: 'fresh',
   oddsWhy: null,
+  oddsError: null,
   size: 'ready',
   sized: true,
   passed: true,
@@ -275,4 +277,19 @@ test('property: a stale Run is never shown as done, and feeds no step after it',
     // What bars every decision bars "entered" too.
     if (recordBar(facts) !== undefined) expect(enteredBar(facts)).toBe(recordBar(facts));
   }
+});
+
+test('a failed Run says the endpoint’s reason, not only that it failed (DT16)', () => {
+  const why = 'AAPL: no volatility at the entry yet: about a month of bars before it (backfill)';
+  expect(step({ history: 'failed', historyError: why }, 'history')).toMatchObject({
+    state: 'missing',
+    reason: `The History Run failed: ${why}`,
+  });
+  expect(step({ odds: 'failed', oddsError: 'the drawing is too short' }, 'odds').reason).toBe(
+    'The Odds Run failed: the drawing is too short',
+  );
+  // No reason known (a network error): the plain line.
+  expect(step({ history: 'failed', historyError: null }, 'history').reason).toBe(
+    'The History Run failed',
+  );
 });

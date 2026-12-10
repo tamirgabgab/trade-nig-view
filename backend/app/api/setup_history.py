@@ -396,7 +396,10 @@ def drawn(
     sigma = unit_volatility(past)
     sigma0 = float(sigma[-1])
     if not math.isfinite(sigma0) or sigma0 <= 0:
-        raise NotEnoughHistoryError(f"{body.symbol}: no volatility at the entry yet (a month)")
+        raise NotEnoughHistoryError(
+            f"{body.symbol}: no volatility at the entry yet: it needs about a month of bars"
+            " before the entry (backfill this interval)"
+        )
     kt = abs(math.log(body.target / body.entry)) / sigma0
     ks = abs(math.log(body.stop / body.entry)) / sigma0
     if fired_all is not None:

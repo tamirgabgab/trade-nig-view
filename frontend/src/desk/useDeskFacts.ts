@@ -32,6 +32,14 @@ function runFact(
   return state.isPending ? 'running' : state.isError ? 'failed' : kept;
 }
 
+/** Why the Run failed, only when the failed Run is this drawing's (another's error is not shown). */
+function runError(
+  state: { variables: { id: string } | undefined; error: Error | null },
+  id: string | undefined,
+): string | null {
+  return state.variables?.id === id ? (state.error?.message ?? null) : null;
+}
+
 /**
  * What the Desk's steps read (DT14, ADR 0135): each fact from the hook, the store or the endpoint
  * the step's own tab reads, with the same request, so the Desk shows the tab's answer and asks
@@ -208,8 +216,10 @@ export function useDeskFacts() {
       : (exits.data?.refusals.map((r) => r.reason).join(' ') ?? null),
     history: runFact(historyState, drawn?.id, keptHistory),
     historyBars: bars === undefined || ranAt < 0 ? null : bars.length - 1 - ranAt,
+    historyError: runError(historyState, drawn?.id),
     odds: runFact(oddsState, drawn?.id, keptOdds),
     oddsWhy: found.odds === null || found.odds.p !== null ? null : (found.odds.why ?? 'none yet'),
+    oddsError: runError(oddsState, drawn?.id),
     size: sized.isError
       ? 'failed'
       : size === undefined || sized.isPlaceholderData

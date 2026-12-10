@@ -86,9 +86,13 @@ export interface DeskFacts {
   history: RunFact;
   /** Bars closed since the History Run (0: it ran on this bar; null: not known). */
   historyBars: number | null;
+  /** Why this drawing's History Run failed, in the endpoint's words (null: not known). */
+  historyError: string | null;
   odds: RunFact;
   /** The fresh Odds Run gave no probability, and why ("not enough yet"). */
   oddsWhy: string | null;
+  /** Why this drawing's Odds Run failed, in the endpoint's words (null: not known). */
+  oddsError: string | null;
   /** The size's answer (DT4). */
   size: 'loading' | 'failed' | 'ready';
   /** Units above 0. */
@@ -202,6 +206,8 @@ function exits(f: DeskFacts): Verdict {
   }
 }
 
+const failed = (line: string, why: string | null) => (why === null ? line : `${line}: ${why}`);
+
 function history(f: DeskFacts): Verdict {
   if (!f.drawn) return NO_DRAWING;
   switch (f.history) {
@@ -210,7 +216,7 @@ function history(f: DeskFacts): Verdict {
     case 'running':
       return ['waiting', 'Playing every past firing'];
     case 'failed':
-      return ['missing', 'The History Run failed'];
+      return ['missing', failed('The History Run failed', f.historyError)];
     case 'moved':
       return ['stale', 'The drawing moved since the History Run: Run it again'];
     // The History Run is kept by the drawing alone (as Size & check reads it).
@@ -233,7 +239,7 @@ function odds(f: DeskFacts): Verdict {
     case 'running':
       return ['waiting', 'Walking the model forward'];
     case 'failed':
-      return ['missing', 'The Odds Run failed'];
+      return ['missing', failed('The Odds Run failed', f.oddsError)];
     case 'moved':
       return ['stale', 'The drawing changed since the Odds Run: Run it again'];
     case 'new_bar':

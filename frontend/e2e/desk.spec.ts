@@ -69,6 +69,8 @@ test('DT14: one trade on the Desk, from the scan to the journal', async ({ page 
   const history = await open('Setup history and session clock');
   await history.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(step('Setup history')).toContainText('The History Run failed', { timeout: 60_000 });
+  // The endpoint's reason and its fix, for this drawing's Run (DT16).
+  await expect(step('Setup history')).toContainText('about a month of bars before the entry');
   await expect(step('Setup history')).toContainText('Missing');
   const journal = await open('Record in the journal');
   const record = journal.getByRole('region', { name: 'Record decision' });
