@@ -17,7 +17,7 @@ import { OddsWhy } from '../components/OddsWhy.tsx';
 import { RecordDecision } from '../components/RecordDecision.tsx';
 import { ScanPanel } from '../components/ScanPanel.tsx';
 import { SetupHistoryPanel } from '../components/SetupHistoryPanel.tsx';
-import { SizeCheckPanel } from '../components/SizeCheckPanel.tsx';
+import { SizeCheckView } from '../components/SizeCheckPanel.tsx';
 import { TradePlanPanel } from '../components/TradePlanPanel.tsx';
 import { useDrawnPlan } from '../components/useDrawnPlan.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
@@ -100,7 +100,7 @@ function StepBody({ id, desk }: { id: StepId; desk: Desk }) {
       return <OddsPanel />;
     case 'size':
     case 'check':
-      return <SizeCheckPanel part={id} />;
+      return <SizeCheckView size={size} part={id} />;
     case 'why':
       return (
         <>
@@ -112,7 +112,7 @@ function StepBody({ id, desk }: { id: StepId; desk: Desk }) {
           ) : (
             odds?.explain != null && <OddsWhy e={odds.explain} decimals={decimals} />
           )}
-          <SizeCheckPanel part="why" />
+          <SizeCheckView size={size} part="why" />
         </>
       );
     case 'alerts':

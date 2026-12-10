@@ -333,7 +333,8 @@ background: see [Settings](learn:guide-settings#chart).
 ![The watchlist and the sidebar's rail](img/sidebar.png)
 
 - **The rail** of icons on the far right opens a tab; a second click on the open tab closes the panel. Its groups:
-  - **Market:** **Watchlist**, **Data window**, **Object tree**, **Alerts**, **Scan**;
+  - **Market:** **Watchlist**, **Data window**, **Object tree**, **Alerts**, **Scan**, **Desk**
+    ([The day-trade desk](learn:guide-desk));
   - **Analysis:** **Statistics**, **Forecast**, **Volatility**, **Regime**, **Risk**, **Trade plan**, **Equity compare**, **News** ([The
     analysis tabs](learn:guide-indicators-and-analysis#the-analysis-tabs));
   - **Strategy** (the Strategies chapter); **Data:** **Data quality** and **Gaps**
