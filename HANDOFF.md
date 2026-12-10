@@ -929,6 +929,21 @@
   - **הממשק:** סעיף **Keys & privacy** (‏Keys, ‏What leaves the machine, ‏Log) בין Storage ל-About; ב-About הקבוצה Versions (‏ChartLab, ‏Python, ‏Lightweight Charts, ‏Data folder) והכפתור **Copy diagnostics**. ה-attribution נשאר (‏ADR 0101).
   - **תיקון שה-E2E מצא:** בחלון בגובה 800px הסעיף ה-19 ברשימה ישב מתחת לשורה התחתונה ואי אפשר היה ללחוץ עליו. עכשיו הרשימה נגללת. ב-375px, ‏fieldset והרשימות החדשות נשברים לשורות בלי גלילה הצידה.
 - **בדיקות חדשות:** ‏`tests/api/test_privacy_settings.py` (מצב המפתחות, היעדים מול כל URL בקוד, ה-base URL של ה-SDK, רמת ה-log ב-PUT/DELETE/הפעלה, ‏422, מסמך v3 ישן, ‏diagnostics, ושום מפתח לא בתשובה של אף GET, לא ב-`app.db` ולא ב-log ב-DEBUG), ‏vitest (`PrivacySettings.test.tsx`, ‏`AboutSettings.test.tsx`, ‏`settingsSync.test.ts`), ‏E2E חדש `e2e/keys-privacy.spec.ts`.
+- **‏`settings.md` מול המסך** (סוכן בדק את 19 הסעיפים; ברירות המחדל והטווחים תואמים):
+  - **באג:** המחיקה של Setup history ושל Exit rules ב-My defaults לא שאלה קודם גם כש-Ask before = Always. עכשיו ארבע הרשומות משתמשות ב-`MyDefaultDelete` (בדיקה שנכשלת בלי התיקון).
+  - **החיפוש** לא מצא את השדות של Scan, ‏Alerts, ‏Probabilities, ‏What would change it, ‏Journal, ‏Flat by, ‏Exit rules ו-No “entered” on a BLOCK. הם נוספו ל-INDEX.
+  - **המדריך:** התוויות כמו שהן על המסך (‏Re-arm distance, ‏% move, ‏MOVING, ‏Coverage, ‏Least events, ‏σ√h ועוד; ‏↑ ו-↓ במקום Move up ו-Move down). ‏Luck check draws הוא רשימה של שש אפשרויות ולא טווח. ‏Profile at start-up כולל גם Day, ‏Swing ו-Long-term. נוספו הכפתורים של התמונה ב-My image, שלושת השדות של Backfill from, ‏Thin בסולם הראיות, ו-Forget local layout state ששואל קודם.
+- **ניקוי:**
+  - ‏ponytail ‏full: פונקציה אחת `log_level` במקום הביטוי שהופיע פעמיים, ו-`KeyOut` נבנה ישר מה-dataclass.
+  - ‏code-review ‏high על `3972adbe^..HEAD`: שבעה ממצאים, כולם תוקנו, ולכל אחד בדיקה שנכשלת בלעדיו:
+    1. ‏`/api/diagnostics` החזיר 500 כשמסמך ההגדרות השמור לא נקרא, בדיוק כשצריך דוח באג. עכשיו הוא עונה עם `settings_readable: false` וברירות המחדל;
+    2. ‏Copy diagnostics העתיק את ה-diagnostics הישנים מה-cache כשהקריאה נכשלה, ואמר "Copied". הוא גם לא חיכה לשינוי שעוד לא נשמר. עכשיו קריאה שנכשלה לא מעתיקה כלום, ו-`savedNow()` שולח קודם את השינוי שממתין;
+    3. בלי `navigator.clipboard` (כשנכנסים לאפליקציה דרך כתובת IP ב-http) הכפתור לא עשה כלום ולא הראה הודעה. עכשיו מופיעה ההודעה "clipboard not available";
+    4. שלוש רשומות חדשות בחיפוש נכתבו עם ’ וה-label עם ', כך שהקלדה רגילה לא מצאה אותן. עכשיו החיפוש מתייחס לשני הגרשים כאותו תו;
+    5. רמת ה-log לא שינתה את ה-loggers של uvicorn, ושורות הבקשות המשיכו להופיע גם ב-ERROR. עכשיו גם הם מקבלים את הרמה (ה-logger של ה-stream נשאר ב-WARNING, עם בדיקה);
+    6. ה-client של Claude נבנה בלי `base_url`, כך ש-`ANTHROPIC_BASE_URL` יכול היה לשלוח את ה-prompt עם המפתח ל-host אחר ממה שהטבלה מראה. עכשיו `base_url=api.anthropic.com`;
+    7. סריקת ה-URL-ים בבדיקה פספסה קבוע עם ספרה, עם type annotation או מחרוזת שנשברה לשורה הבאה. עכשיו הביטוי רחב יותר, עם בדיקה עצמית.
+  - ‏simplify לא רץ: התיקונים קטנים, ולא נשארה כפילות שכדאי להוריד.
 - **הסגירה של Phase DEF:** ‏`settings.md` נקרא כולו מול המסך ותוקן; כל הצילומים צולמו מחדש, ואלה שהשתנו רק בשעון הוחזרו; הדמו של כל סבב עבר כמו שהוא לסוף `docs/history/handoff-log.md`, ובמקומו מסלול משותף אחד לפי סדר הסעיפים (צעדים 518 עד 621). ‏ROADMAP: ‏Phase DEF גמור.
 - **מסמכים:** ‏ADR 0140 ושורה ב-`docs/adr/README.md`, ‏README, ‏ROADMAP, ‏DEF_PLAN חלקים 15 ו-16, המדריך (`settings.md`), ‏`controls.json`, הצילומים `settings-privacy.png` ו-`settings-about.png`.
 - **הבא:** ‏Phase DEF גמור. הדמו המשותף ממתין.
