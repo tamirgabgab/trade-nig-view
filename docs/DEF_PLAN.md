@@ -757,3 +757,37 @@ tab shows 3 earnings headlines and reads 30 bars with headlines; `NEWS_TOP` is t
 | 18 | The news marks | One source: "Show news marks" (off) in the document; the legend's toggle and Settings are the same field, global and at once (as DEF4's look); `chartlab.news` read once and moved in |
 | 19 | "The headlines per card" | Two fields in `NewsSettings`: Earnings headlines shown (1–10, 3) and Bars with headlines listed (5–200, 30); `NEWS_TOP` (the movers) stays |
 | 20 | Save as my default | On all four: Compare's Simulate (worlds, seed, block), Withdraw's Simulate (worlds, seed, block), Retire's both phases (worlds, age, provident, 47 %) and the Market plan (inflation, taxes, funds); each writes Settings › Planner itself, only its own group's fields |
+
+### Answers (2026-12-10, before DEF9)
+The inventory of the code (2026-12-10, on `741cc833`) found: the ESPP defaults (15 / 15 / 6, the limit, carry, 102,
+purchase) in three places (`api/equity_plan.py`, `planner/equity_lots.py` as fractions, `store/equityStore.ts`), the
+RSU's (10,000 as a value, 5, 4, 12, 3) in the same three, and the sale and hold of both in two; the base's growth 0,
+insurance on and SPY in two, the credit points 2.25 a literal in the store beside `DEFAULT_POINTS`; Equity's Worlds
+on DEF8's `WORLDS`, `WORLDS_SEED` and `BLOCK_MONTHS` (no Settings), its years, mode and method in two places, the
+estimate's 7 % and 30 % in the store only; the chart's Equity compare defaults in `models/layouts.py` and
+`api/equityCompare.ts` (0.25 and 0.47 as literals there, `CAPITAL_RATE` and `TOP_RATE` elsewhere), its discount 15
+and lookback 6 also the `espp_price` indicator's registry defaults; the Sweep's 60 months back
+(`api/equity_sweep.py`), step 5 trading days, holding 24 and metric in `layouts.py` and `equitySweep.ts`; the
+concentration line 10 %, Real/Nominal and the opening sub-tab as component literals, not persisted; the income tax
+engine's `ASSUMED_INFLATION` 2 % used by Equity's plan and the tax table (and "2%" in the screen's text); the
+salary's maximum 10,000,000 on the screen against 10¹⁰ in the API; and the dollar rate already one function
+(`usd_ils`, DEF5), but a Market run that adds the Equity sales takes the deposits' source from the Equity tab and
+the assets' from the Market form.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | A new plan (Equity has one stored plan, `chartlab.equity`, no list) | As DEF8's answer 14: a value equal to the app's default before DEF9 counts as not typed and follows Settings › Equity; any other value stays typed. A **Reset inputs** button on the Equity tab puts every field back on Settings' values, with Undo |
+| 2 | The chart's Equity compare panel | Takes Settings › Equity only when it first opens on a chart (`equityCompare` empty); a chart that opened it and a saved layout keep their own values, as DEF4's new chart |
+| 3 | Equity's worlds, seed and block | Their own fields in Settings › Equity (DEF8's answer 2), with the Equity API's ranges: runs 10–10,000 (1,000), seed 0–2³¹−1 (1; the API keeps no maximum, so a stored larger seed is not refused), block 1–120 (12) |
+| 4 | The 25 % and 47 % | Only the chart panel's Capital rate (25 %) and Marginal rate (47 %) are settings; the plan engine's and the Worlds' `CAPITAL_RATE` is law and stays one constant; the copies in `layouts.py` and `equityCompare.ts` read the constant |
+| 5 | The income tax engine's 2 % | A setting, Assumed CPI after the known years (0–10 %, 2): a new run of an Equity plan and the tax table take it and return it; the Worlds keep each world's own CPI; the screen's text shows the value used |
+| 6 | Discount and lookback | Two pairs of fields: the Planner's ESPP (offering 1–27) and the chart panel's (lookback 1–60); 15 and 6 one constant in code; the `espp_price` indicator's registry defaults do not change |
+| 7 | Values that are not form fields | Three display settings, at once: the concentration line (1–50 %, or Off; 10 %), Real or Nominal first (Real), and the sub-tab Equity opens on (ESPP, RSU, Together, Worlds or Last; ESPP). The bands 10/25/50/75/90 stay fixed (the API's field names) |
+| 8 | "Add the Equity tab's sales as deposits" | A setting in Settings › Equity (off) that fills a new Market plan (after Reset inputs); a saved plan keeps its own; Settings › Planner's fields do not change |
+| 9 | Save as my default | One pair a screen: the Planner's Equity tab (the base, ESPP, RSU, Worlds and the start; not the stocks, the salary or the savings) and the chart's Equity compare panel (Compare and Sweep); each writes Settings › Equity itself, only its own fields |
+| 10 | The plans' start (1 January five years ago) | Two settings shared by ESPP and RSU: Start, years back (0–25, 5) and Start month (January); relative to this year, as today |
+| 11 | The dollar rate inside a Market run | One source a run, a new plan only: a Market plan with its own `fx_source` sends it with the Equity deposits too; a saved plan without one keeps today's two sources, so its numbers do not move; a line in the ADR |
+| 12 | The Sweep | The four of section 17 as settings, with the panel's rule (answer 2): the range (60 months back, 12–240), the step (5 trading days), the holding (24 months, 1–120) and the metric; the axes' default ranges (holding, marginal, vesting) stay constants, one copy checked against `openapi.json` |
+| 13 | Worlds' fields | All of section 17's but the savings (the user's own sum, as the salary: a field of the plan, 0 in a new one): mode, method, runs, seed, block, years, estimate, mean (7 %) and σ (30 %) |
+| 14 | The salary's maximum | One constant, 1,000,000 ₪ a month, in the API and checked on the screen against `openapi.json`; a stored salary above it is kept at the maximum, not thrown away; a line in the ADR |
+| 15 | Long runs | Equity's Worlds and the Sweep always run in the background, as today; no threshold of their own, Settings › Planner's does not change |
