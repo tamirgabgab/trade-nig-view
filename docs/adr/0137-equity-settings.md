@@ -3,7 +3,7 @@
 - Status: Accepted (2026-12-10). Round DEF9 of `docs/DEF_PLAN.md` (section 17); the user's answers are in "Answers
   (2026-12-10, before DEF9)". Builds on ADR 0107 (the Equity tab), 0109 to 0111 (the chart's Equity compare and its
   Sweep), 0113, 0114 and 0116 (the ESPP, the RSU and the Worlds), 0119 (the settings document), 0129 (a plan's
-  dollar source), 0131 (a run records what it used) and 0136 (Settings › Planner, whose follow pattern this reuses).
+  dollar source), 0131 (a run records what it used) and 0138 (Settings › Planner, whose follow pattern this reuses).
 
 ## Context
 The inventory (2026-12-10, on `741cc833`) found the ESPP's and the RSU's defaults in three places each (the API,

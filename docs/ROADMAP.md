@@ -832,7 +832,7 @@ new runs only and are recorded in each run.
   (ADR 0131)
 - [x] DEF7 — Agents and Claude: account and kill-switch defaults, model and effort per task, a monthly budget
   (ADR 0134)
-- [ ] DEF8 — Planner, alerts and news defaults
+- [x] DEF8 — Planner, alerts and news defaults (ADR 0138)
 - [x] DEF9 — Employer equity: the defaults of a new Equity plan (ESPP, RSU, Worlds, Compare, Sweep), each copied value one constant first (added 2026-12-06)
 - [ ] DEF10 — My indicators and drawings: Save as my default on the indicator panel and drawing tools, listed in Settings (added 2026-12-06)
 - [ ] DEF11 — Keys, privacy, diagnostics and the close

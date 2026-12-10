@@ -40,7 +40,7 @@ advice.
   Withdraw's **The account** and **The withdrawals**) write the form's worlds, seed, taxes and fees to
   [Settings › Planner](learn:guide-settings#planner), or put the app's values back there and on the form; a new
   plan opens with what Settings holds, a saved plan keeps its own. Compare's **Seed** is the simulation's (the same
-  seed gives the same worlds).
+  seed gives the same worlds), and the result's title names it.
 - **Compare**, **Withdraw** and the Equity tab's **Worlds** runs go on when you leave the Planner: the top bar shows
   their share done, and a toast with **Show** says when one is done ([The right end of the toolbar](learn:guide-chart#the-right-end-of-the-toolbar)).
   Loading a saved scenario stops them.

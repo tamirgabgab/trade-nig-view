@@ -48,11 +48,16 @@ def _set(body: Any, inflation: dict[str, Any], rates: dict[str, Any] | None) -> 
     return out
 
 
+#: Not the numbers: the warnings, and what the run was sent (DEF8's ``used`` echoes each request's
+#: inflation, which these tests vary on purpose).
+_NOT_NUMBERS = {"warnings", "used"}
+
+
 def _without_warnings(answer: Any) -> Any:
     if isinstance(answer, list):
         return [_without_warnings(item) for item in answer]  # pyright: ignore[reportUnknownVariableType]
     if isinstance(answer, dict):
-        return {k: _without_warnings(v) for k, v in answer.items() if k != "warnings"}  # pyright: ignore[reportUnknownVariableType]
+        return {k: _without_warnings(v) for k, v in answer.items() if k not in _NOT_NUMBERS}  # pyright: ignore[reportUnknownVariableType]
     return answer
 
 

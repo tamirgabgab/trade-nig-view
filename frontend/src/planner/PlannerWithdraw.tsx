@@ -77,6 +77,8 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
   const slot = usePlannerStore((s) => s.slot);
   const set = usePlannerStore((s) => s.setWithdraw);
   const [status, setStatus] = useState<'idle' | 'running' | 'studying' | 'simulating'>('idle');
+  // A Simulate below Settings' threshold runs in the request: nothing to show or cancel (DEF8).
+  const [watched, setWatched] = useState(false);
   const running = status !== 'idle';
   // Both phases run for seconds: in the background, with their progress (M8).
   const job = useJob('planner:withdraw', 'Withdraw', 'withdraw');
@@ -197,6 +199,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
   const simulate = (vehicles = false) => {
     // Below Settings › Planner's threshold of worlds: in the request, no progress or Cancel (DEF8).
     const background = inBackground(planned.retire.runs, threshold);
+    setWatched(background);
     start(
       'simulating',
       retire
@@ -452,7 +455,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
           >
             {status === 'simulating' ? 'Simulating…' : 'Simulate'}
           </Button>
-          {retire && (status === 'studying' || status === 'simulating') && (
+          {retire && (status === 'studying' || (status === 'simulating' && watched)) && (
             <PlannerProgress
               label={status === 'studying' ? 'Run history' : 'Simulate'}
               progress={job.progress}

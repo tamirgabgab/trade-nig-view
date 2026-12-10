@@ -77,6 +77,10 @@ user's machine.
   Claude task's model and effort, the longest answer and a monthly budget above which no call goes; every answer's
   estimated cost is kept in `app.db`, the month's spend shows in Settings and under every Claude button. An account
   already started and a board made before keep their numbers.
+- **Settings › Planner** (ADR 0138): a new plan's worlds, seed and block, inflation, taxes, study and provident
+  funds and retirement (the forms follow them until a value is typed, with Save as my default and Reset to app
+  default; every run says what it used, Compare its seed), the worlds from which a run goes to the background, the
+  alert service's checks, cooldown, refresh and history, and the news marks and counts.
 - **Settings › Equity** (ADR 0137): a new Equity plan's base, start, ESPP, RSU and Worlds (the tab follows them
   until a value is typed, with Reset inputs, Save as my default and Reset to app default), the assumed CPI after the
   known tax years (every run says which it used), a chart's first Equity compare panel and Sweep, whether a new

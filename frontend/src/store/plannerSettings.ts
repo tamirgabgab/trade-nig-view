@@ -2,10 +2,10 @@ import { isRecord, type Schemas } from '../api/client.ts';
 import { oneOf } from '../components/formatNumber.ts';
 
 /**
- * Settings › Planner (DEF8, ADR 0136), in the settings document's own names: what a new plan's
+ * Settings › Planner (DEF8, ADR 0138), in the settings document's own names: what a new plan's
  * forms open with and follow until a value is typed. Every default is the Planner's before DEF8;
  * this is the one copy on this side (the forms' defaults are derived from it), checked against
- * the backend's model (`plannerSettings.test.ts`). The sanitizer keeps exactly what the backend
+ * the backend's model (`plannerFollow.test.ts`). The sanitizer keeps exactly what the backend
  * accepts, so a save is never refused for a value of this section.
  */
 

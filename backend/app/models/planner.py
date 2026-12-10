@@ -1,4 +1,4 @@
-r"""The Planner's defaults (DEF8, ADR 0136): one constant per value.
+r"""The Planner's defaults (DEF8, ADR 0138): one constant per value.
 
 Every default is the value before DEF8, so a run or a plan that names none reads as before.
 Settings > Planner fills the forms of a new plan, and a request that sends no worlds, seed, block

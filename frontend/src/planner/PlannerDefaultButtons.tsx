@@ -16,7 +16,7 @@ import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 
 /**
- * A Planner form's "Save as my default" and "Reset to app default" (DEF8, ADR 0136): they write
+ * A Planner form's "Save as my default" and "Reset to app default" (DEF8, ADR 0138): they write
  * the form's `group` of fields, or the app's defaults of them, into Settings › Planner, the one
  * source, and those fields follow it again. Whole numbers are rounded; a value Settings does not
  * take (more worlds than it allows, say) is not saved, and stays the form's own.

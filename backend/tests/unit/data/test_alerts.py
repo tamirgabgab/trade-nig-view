@@ -22,6 +22,7 @@ from app.data.alerts import (
     IndicatorRule,
     crossed,
     side_of,
+    turn_s,
 )
 from app.data.bar_service import BarService, Quote
 from app.data.live import LiveFeed, Tick
@@ -446,7 +447,7 @@ def test_the_stored_alert_round_trips() -> None:
     assert Alert.model_validate(alert.model_dump(mode="json")) == alert
 
 
-# --- Settings > Alerts' timings (DEF8, ADR 0136) ------------------------------------------------
+# --- Settings > Alerts' timings (DEF8, ADR 0138) ------------------------------------------------
 
 
 def test_the_cooldown_follows_settings_at_each_step(store: DocumentStore) -> None:
@@ -471,6 +472,29 @@ def test_the_cooldown_follows_settings_at_each_step(store: DocumentStore) -> Non
     assert len(alerts.snapshot().log) == 3
 
 
+def test_a_slower_price_check_reads_prices_only_when_due(store: DocumentStore) -> None:
+    """The thread wakes every 15 s for the clock; a 60 s price check still reads prices a minute
+    apart (review of DEF8)."""
+    data, clock = Bars(price=100.0), Clock(ny(18, 10))
+    alerts = AlertService(
+        store,
+        cast("BarService", data),
+        None,
+        clock=clock,
+        settings=lambda: AlertSettings(price_check_s=60),
+    )
+    alerts._start = lambda: None  # pyright: ignore[reportPrivateUsage]
+    alerts.create(price_alert(105.0))
+    check(alerts)
+    data.price = 106.0
+    clock.now += 15
+    check(alerts)
+    assert alerts.snapshot().log == []  # not due yet
+    clock.now += 45
+    check(alerts)
+    assert [f.price for f in alerts.snapshot().log] == [106.0]
+
+
 def test_an_unreadable_settings_keeps_the_thread_on_the_defaults(
     store: DocumentStore, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -487,3 +511,31 @@ def test_an_unreadable_settings_keeps_the_thread_on_the_defaults(
         check(alerts)
     assert [f.price for f in alerts.snapshot().log] == [106.0]  # the 60 s default cooldown
     assert "could not read Settings" in caplog.text
+
+
+def test_the_thread_wakes_for_the_clock_and_the_indicators_whatever_the_price_check() -> None:
+    """Review of DEF8: a 60 s price check left a time alert a minute late (marked late) and a
+    30 s indicator check unmet."""
+    assert turn_s(AlertSettings(price_check_s=60, indicator_check_s=300)) == 15
+    assert turn_s(AlertSettings(price_check_s=60, indicator_check_s=30)) == 15
+    assert turn_s(AlertSettings(price_check_s=5)) == 5
+
+
+def test_a_check_reads_settings_once_however_many_alerts(store: DocumentStore) -> None:
+    """Review of DEF8: Settings were read once per priced alert, under the lock."""
+    data, clock = Bars(price=100.0), Clock(ny(18, 10))
+    reads: list[int] = []
+
+    def knobs() -> AlertSettings:
+        reads.append(1)
+        return AlertSettings()
+
+    alerts = AlertService(store, cast("BarService", data), None, clock=clock, settings=knobs)
+    alerts._start = lambda: None  # pyright: ignore[reportPrivateUsage]
+    for level in (105.0, 110.0, 120.0):
+        alerts.create(price_alert(level, trigger="every"))
+    data.price, clock.now = 125.0, clock.now + POLL_S
+    reads.clear()
+    check(alerts)
+    assert len(alerts.snapshot().log) == 3
+    assert len(reads) == 1

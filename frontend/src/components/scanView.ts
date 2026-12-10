@@ -14,7 +14,7 @@ export const SCAN_DEFAULTS: ScanKnobs = {
   universe: false,
 };
 
-/** The alert service's step choices in seconds (DEF8, ADR 0136), as the backend's. */
+/** The alert service's step choices in seconds (DEF8, ADR 0138), as the backend's. */
 export const PRICE_CHECKS = [5, 10, 15, 30, 60] as const;
 export const INDICATOR_CHECKS = [30, 60, 120, 300] as const;
 export const COOLDOWNS = [15, 30, 60, 120, 300, 600] as const;

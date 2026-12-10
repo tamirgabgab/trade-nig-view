@@ -1,7 +1,7 @@
 import { WHOLE, type PlannerSettings } from './plannerSettings.ts';
 
 /**
- * The Planner's forms follow Settings › Planner (DEF8, ADR 0136): each field below holds
+ * The Planner's forms follow Settings › Planner (DEF8, ADR 0138): each field below holds
  * Settings' value until the user types one of its own. The forms stay whole values (a saved plan
  * or scenario is what was on screen); `Follows` lists, for each form, the fields still following,
  * and Settings writes only those. A field leaves the list when an edit changes it; Reset inputs

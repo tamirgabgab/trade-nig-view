@@ -189,7 +189,7 @@ def _pick[T](given: T | None, default: T) -> T:
 
 class FromSettings(BaseModel):
     """A part of a request whose values left out (null) Settings > Planner fills (DEF8,
-    ADR 0136): the worlds, the seed, the block and the inflation."""
+    ADR 0138): the worlds, the seed, the block and the inflation."""
 
     def with_settings(self, p: Planner) -> Self:
         return self
@@ -264,7 +264,7 @@ class WorldsIn(FromSettings):
 
 
 class Used(BaseModel):
-    """What a run took, from its request or Settings > Planner (DEF8, ADR 0136): a saved plan
+    """What a run took, from its request or Settings > Planner (DEF8, ADR 0138): a saved plan
     keeps it, a new one reads Settings."""
 
     runs: int | None = Field(default=None, description="Null: no worlds ran")

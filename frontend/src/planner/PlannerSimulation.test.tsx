@@ -9,6 +9,20 @@ import { DEFAULT_SIMULATION, toSimulation } from './simulation.ts';
 const card = (label: string) => screen.getByText(label, { selector: 'dt' }).parentElement;
 
 describe('PlannerSimulation', () => {
+  it('names the seed the worlds were drawn with', () => {
+    const used = {
+      runs: 4,
+      seed: 7,
+      block_months: 6,
+      inflation: { mode: 'assumed', mean_pct: 2.5, sd_pct: 0, persistence: 0 },
+    };
+    const result = parseSimulation({ ...SIMULATION_RESULT, used });
+    render(<PlannerSimulation result={result} names={['Apartment', 'Market']} run={1} />);
+    expect(
+      screen.getByRole('heading', { name: 'Simulation: 4 worlds, block bootstrap, seed 7' }),
+    ).toBeVisible();
+  });
+
   it('shows who wins, the history behind the worlds and the risk of each option', () => {
     const result = parseSimulation(SIMULATION_RESULT);
     render(<PlannerSimulation result={result} names={['Apartment', 'Market']} run={1} />);

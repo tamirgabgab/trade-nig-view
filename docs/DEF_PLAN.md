@@ -361,7 +361,7 @@ Each entry is:
       - **Usage:** this month's estimated cost.
     - **The key:** `ANTHROPIC_API_KEY` set or not.
     - **The internal models** (logistic regression, meta-label): minimum events (50), events per variable.
-13. **Planner** [DEF8]:
+13. **Planner** [DEF8] *(done in DEF8, ADR 0138)*:
     - **Simulation:**
       - The worlds: 1000 for Compare and Withdraw, 500 for retirement.
       - The seed (1).
@@ -375,7 +375,7 @@ Each entry is:
       - Provident fund as a lump sum or annuity.
     - **Long runs:** run in the background from N worlds up (today always for the two phases, Equity's Worlds and
       Sweep).
-14. **Alerts and news** [DEF8]:
+14. **Alerts and news** [DEF8] *(done in DEF8, ADR 0138)*:
     - Alerts: how often they are checked (15 s, indicators 60 s), the cooldown (60 s), the log size.
     - News: the marks under the bars on by default, the headlines per card (5), how often they refresh.
 15. **Keys and privacy** [DEF11]:
@@ -737,7 +737,7 @@ tab shows 3 earnings headlines and reads 30 bars with headlines; `NEWS_TOP` is t
 
 | # | Question | Answer |
 |---|---|---|
-| 1 | Split | One round, DEF8, one ADR (0136: DT14 took 0135 on the same day) |
+| 1 | Split | One round, DEF8, one ADR (0136: DT14 took 0135 on the same day; DT15 then took 0136, so DEF8 is ADR 0138) |
 | 2 | Against DEF9 (Equity) | One shared constant now for the worlds, seed and block (with the AST test); the Settings fields are the Planner's (Compare, Withdraw, Retire); Equity gets its own setting in DEF9 and does not move now |
 | 3 | The block's maximum | 120 everywhere, Equity's too (one `BLOCK_MAX`); a wider range moves no number |
 | 4 | The worlds | Two fields: Worlds (1000) for Compare and Withdraw, and Worlds, both phases (500) for Retire |

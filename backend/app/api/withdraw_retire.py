@@ -705,7 +705,10 @@ def _checked(
 ) -> WithdrawManyResponse:
     try:
         out = run(body, service, MacroMemo(macro), universe, tick)
-        return out.model_copy(update={"used": used(body, body.inflation)})
+        done = used(body, body.inflation)
+        if run is _study:  # the starts of history: no world was drawn
+            done = done.model_copy(update={"runs": None, "seed": None, "block_months": None})
+        return out.model_copy(update={"used": done})
     except PlanError as exc:
         raise InvalidPlanError(str(exc)) from exc
 

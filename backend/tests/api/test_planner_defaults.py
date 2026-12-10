@@ -1,4 +1,4 @@
-"""DEF8 (ADR 0136): with every Planner default, the numbers are the ones before DEF8.
+"""DEF8 (ADR 0138): with every Planner default, the numbers are the ones before DEF8.
 
 Each ``fixtures/def8_<name>_before.json`` was recorded on the code before DEF8 (``DEF8_RECORD=1``,
 commit ``22c97197``): Compare's simulation, Withdraw's simulation, both phases of a retirement and

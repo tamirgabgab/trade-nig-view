@@ -11018,7 +11018,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "AlertSettings",
-        "description": "The alerts of the plan and the clock (DT7, ADR 0127): what a new alert starts with (an\nalert keeps the values it was made with); and the service's timings and log (DEF8, ADR 0136),\nread at each of its steps."
+        "description": "The alerts of the plan and the clock (DT7, ADR 0127): what a new alert starts with (an\nalert keeps the values it was made with); and the service's timings and log (DEF8, ADR 0138),\nread at each of its steps."
       },
       "Alerts": {
         "properties": {
@@ -32460,7 +32460,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Planner",
-        "description": "Settings > Planner (DEF8, ADR 0136): a new plan's and a new run's defaults\n(``app.models.planner``); a run records what it used and a saved plan keeps its own."
+        "description": "Settings > Planner (DEF8, ADR 0138): a new plan's and a new run's defaults\n(``app.models.planner``); a run records what it used and a saved plan keeps its own."
       },
       "PortfolioIn": {
         "properties": {
@@ -46603,7 +46603,7 @@
           "inflation"
         ],
         "title": "Used",
-        "description": "What a run took, from its request or Settings > Planner (DEF8, ADR 0136): a saved plan\nkeeps it, a new one reads Settings."
+        "description": "What a run took, from its request or Settings > Planner (DEF8, ADR 0138): a saved plan\nkeeps it, a new one reads Settings."
       },
       "Validation": {
         "properties": {

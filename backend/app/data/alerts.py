@@ -93,6 +93,7 @@ MAX_ALERTS = 100
 DOCUMENT = "state"
 OPS = ("crosses_above", "crosses_below", "gt", "lt")
 LATE_S = 60.0  # a time alert ringing this long after its time is marked late
+CLOCK_S = 15.0  # the clock's alerts (time, bell) are checked at least this often
 NY = ZoneInfo(TIMEZONES["nyse"])
 
 Side = Literal["above", "below"]
@@ -307,6 +308,12 @@ class PlanAlerts(BaseModel):
     alerts: list[Alert]
     day: str = Field(description="The exchange date the three are watched on")
     notes: list[str] = Field(description="What is already true (silent today)")
+
+
+def turn_s(knobs: AlertSettings) -> float:
+    """The thread's longest wait between checks: the shorter of the price and indicator checks,
+    and never longer than the clock's, so a time alert rings within ``CLOCK_S`` of its time."""
+    return min(knobs.price_check_s, knobs.indicator_check_s, CLOCK_S)
 
 
 def side_of(price: float, level: float) -> Side:
@@ -550,7 +557,7 @@ class AlertService:
                 self._check()
             except Exception:  # the thread outlives anything (a bug, a locked app.db)
                 logger.exception("Checking the alerts failed")
-            self._wake.wait(self._knobs().price_check_s)
+            self._wake.wait(turn_s(self._knobs()))
             self._wake.clear()
             self._stop.wait(GAP_S)
 
@@ -575,7 +582,7 @@ class AlertService:
             else:  # the clock: every turn
                 due = True
             if due:
-                self._apply(alert, now)
+                self._apply(alert, now, knobs)
 
     def _expire(self, now: float, days: int) -> None:
         """Pause the dated alerts whose day has passed, delete them ``days`` later (call with the
@@ -626,14 +633,18 @@ class AlertService:
         except ChartLabError:  # gone from the universe (a deleted synthetic symbol)
             return False
 
-    def _apply(self, alert: Alert, now: float, *, arming: bool = False) -> None:
+    def _apply(
+        self, alert: Alert, now: float, knobs: AlertSettings | None = None, *, arming: bool = False
+    ) -> None:
         """Check ``alert`` and store what changed, unless it changed meanwhile (paused, resumed,
-        deleted). A dated alert before its day only follows the price (a price alert)."""
+        deleted). A dated alert before its day only follows the price (a price alert). ``knobs``:
+        Settings read once a check (read here when none)."""
+        knobs = knobs or self._knobs()
         try:
             early = alert.date is not None and self._today(alert.symbol, now) < alert.date
             rule = alert.rule
             if isinstance(rule, PriceRule):
-                new, fired = self._price_step(alert, rule, now, arming)
+                new, fired = self._price_step(alert, rule, now, knobs.cooldown_s, arming)
                 if early and fired is not None:  # before its day: the side only
                     new, fired = alert.model_copy(update={"side": new.side}), None
             elif early:
@@ -661,11 +672,11 @@ class AlertService:
             if fired is not None:
                 self._seq += 1
                 self._log.insert(0, fired.model_copy(update={"seq": self._seq}))
-                del self._log[self._knobs().history_size :]
+                del self._log[knobs.history_size :]
             self._save()
 
     def _price_step(
-        self, alert: Alert, rule: PriceRule, now: float, arming: bool = False
+        self, alert: Alert, rule: PriceRule, now: float, cooldown_s: float, arming: bool = False
     ) -> tuple[Alert, Fired | None]:
         price = self._price(alert.symbol)
         if price is None:
@@ -679,7 +690,7 @@ class AlertService:
         if arming and rule.direction != "crossing" and crossed(rule.direction, _other(side), side):
             note = f"Already {side} the level: it rings on its next crossing"
             return new.model_copy(update={"note": note}), None
-        cooling = alert.fired_at is not None and now - alert.fired_at < self._knobs().cooldown_s
+        cooling = alert.fired_at is not None and now - alert.fired_at < cooldown_s
         if not crossed(rule.direction, alert.side, side) or cooling:
             return new, None
         return self._fired(new, now), self._firing(alert, now, price)

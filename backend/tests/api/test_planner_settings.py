@@ -1,4 +1,4 @@
-"""DEF8 (ADR 0136): Settings > Planner fills what a Planner request leaves out (the worlds, the
+"""DEF8 (ADR 0138): Settings > Planner fills what a Planner request leaves out (the worlds, the
 seed, the block and the inflation), every run answers with the values it used, and a saved
 version-3 document from before DEF8 reads today's defaults."""
 
@@ -61,7 +61,7 @@ ROUTES: list[tuple[str, dict[str, Any], int | None]] = [
     ("withdraw/study", plain(MIX), None),
     ("withdraw", plain(MIX), None),
     ("withdraw/retire/simulate", RETIREMENT, 12),
-    ("withdraw/retire/study", RETIREMENT, 12),
+    ("withdraw/retire/study", RETIREMENT, None),
     ("market", {**plain(RETIRE["plan"]), "vehicles": {}}, None),
     ("home", {**HOME, "end": "2020-01-15"}, None),
 ]
@@ -74,8 +74,9 @@ def test_a_request_takes_what_it_leaves_out_from_settings(
     assert _save(client, **MINE).status_code == 200
     used = _used(client, path, body)
     assert _inflation(used) == INFLATION
-    if runs is not None:
-        assert (used["runs"], used["seed"], used["block_months"]) == (runs, 7, 6)
+    # A run with no worlds (the starts of history) names none (review of DEF8).
+    want = (None, None, None) if runs is None else (runs, 7, 6)
+    assert (used["runs"], used["seed"], used["block_months"]) == want
 
 
 def test_with_no_settings_a_run_uses_the_values_before_def8(client: TestClient) -> None:
