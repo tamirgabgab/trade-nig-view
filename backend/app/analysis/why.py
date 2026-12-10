@@ -265,8 +265,9 @@ class StopFlip:
     why: str | None  # no flip: why
 
 
-def stop_flip(sized: ps.Size, stop: float, side: int) -> StopFlip:
-    """The crossover of the risk rows and the value rows (module docstring)."""
+def stop_flip(sized: ps.Size, stop: float, side: int, refuse_at: float | None = None) -> StopFlip:
+    """The crossover of the risk rows and the value rows (module docstring); none past
+    ``refuse_at``, the stop where reward:risk refuses (the size is 0 there; DT16, DT-D5)."""
     risk_rows = [r for r in sized.rows if r.id in RISK_ROWS and r.money is not None]
     value_rows = [r for r in sized.rows if r.id not in RISK_ROWS and r.money is not None]
     if (sized.price - stop) * side <= 0:
@@ -276,8 +277,11 @@ def stop_flip(sized: ps.Size, stop: float, side: int) -> StopFlip:
     r = min(risk_rows, key=lambda x: x.money or 0.0)
     v = min(value_rows, key=lambda x: x.money or 0.0)
     m_risk, units_value = r.money or 0.0, (v.money or 0.0) / sized.price
+    units_risk = m_risk / ((sized.price - stop) * side)
+    order = [row.id for row in sized.rows]  # a tie binds the earlier row, as the size does
+    first = order.index(r.id) < order.index(v.id)
     now: Literal["risk", "price"] = (
-        "risk" if m_risk / ((sized.price - stop) * side) <= units_value else "price"
+        "risk" if units_risk < units_value or (units_risk == units_value and first) else "price"
     )
     if units_value <= 0 or m_risk <= 0:
         return StopFlip(None, None, now, r.id, v.id, "a limit allows nothing: no stop changes it")
@@ -285,6 +289,9 @@ def stop_flip(sized: ps.Size, stop: float, side: int) -> StopFlip:
     stop = sized.price - side * star
     if stop <= 0:
         return StopFlip(None, star, now, r.id, v.id, "only a stop at or below zero would")
+    if refuse_at is not None and star > (sized.price - refuse_at) * side:
+        why = "reward:risk refuses first: at that stop the size is 0"
+        return StopFlip(None, star, now, r.id, v.id, why)
     return StopFlip(stop, star, now, r.id, v.id, None)
 
 
@@ -341,6 +348,7 @@ def rules(
 
     risk = (ticket.entry - ticket.stop) * ticket.side
     max_loss = ps.stricter(sizing.max_loss_pct, sizing.max_loss_usd, account)
+    bet = [e for e in entries if not e.closed]  # a trade closed today is not in it (DT-D2)
     day_limit = ps.stricter(s.day_loss_pct, s.day_loss_usd, account)
     today = [e for e in entries if e.today]
     same = [e for e in today if e.symbol == ticket.symbol and e.side == ticket.side]
@@ -407,13 +415,13 @@ def rules(
         ),
         Rule(
             "correlated",
-            state(["correlated"], max_loss is not None and bool(entries)),
+            state(["correlated"], max_loss is not None and bool(bet)),
             verdict.correlated,
             max_loss,
             "<=",
             "money",
             None
-            if verdict.correlated > verdict.loss or not entries
+            if verdict.correlated > verdict.loss or not bet
             else "no correlated entry adds to its loss (the max loss rule covers it)",
         ),
         Rule(

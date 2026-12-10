@@ -287,3 +287,16 @@ def test_an_exit_is_shown_first() -> None:
     assert out[0].state == "warn"
     window = next(r for r in out if r.code == "window")
     assert window.note == "a coin trades all day"
+
+
+def test_a_stop_flip_past_the_reward_risk_stop_is_none() -> None:
+    """DT16's review (DT-D5, ADR 0139): past the stop where reward:risk refuses the size is 0, so
+    a flip there names a stop that sizes nothing."""
+    sized = ps.Size(100.0, 2.0, 10, "max_loss",
+                    (ps.Row("max_loss", 100.0, 10), ps.Row("cash", 2_000.0, 20)), None,
+                    ps.Ladder("thin", 1.0, ()), None, False)  # fmt: skip
+    assert wy.stop_flip(sized, 90.0, 1).stop == pytest.approx(95.0)
+    refused = wy.stop_flip(sized, 90.0, 1, refuse_at=96.0)  # reward:risk refuses past 96
+    assert (refused.stop, refused.risk) == (None, pytest.approx(5.0))
+    assert refused.why == "reward:risk refuses first: at that stop the size is 0"
+    assert wy.stop_flip(sized, 90.0, 1, refuse_at=94.0).stop == pytest.approx(95.0)

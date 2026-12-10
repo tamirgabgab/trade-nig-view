@@ -5860,6 +5860,12 @@ export interface components {
              * @description Its correlation to the ticket (null: not measured)
              */
             rho: number | null;
+            /**
+             * Closed
+             * @description Closed today: in the day's risk and trades, not the bet
+             * @default false
+             */
+            closed: boolean;
         };
         /** CriterionOut */
         CriterionOut: {

@@ -156,6 +156,9 @@ class Counted(BaseModel):
     source: Literal["list", "account"]
     no_stop: bool = Field(description="Its loss is the 1-day 99% VaR: the model has no stop")
     rho: float | None = Field(description="Its correlation to the ticket (null: not measured)")
+    closed: bool = Field(
+        default=False, description="Closed today: in the day's risk and trades, not the bet"
+    )
 
 
 class AccountOut(BaseModel):
@@ -223,9 +226,12 @@ def _entries(
         if pt.trading_day(service.resolve(c.symbol), c.entry_time) != today:
             continue
         side = "long" if c.side == 1 else "short"
-        entries.append(pt.Entry(c.symbol, c.side, c.entry_price, None, 0.0, True, c.loss))
+        entries.append(
+            pt.Entry(c.symbol, c.side, c.entry_price, None, 0.0, True, c.loss, closed=True)
+        )
         counted.append(Counted(symbol=c.symbol, side=side, loss=c.loss, today=True,
-                               source="account", no_stop=False, rho=None))  # fmt: skip
+                               source="account", no_stop=False, rho=None,
+                               closed=True))  # fmt: skip
     for p in [] if book is None else book.positions:
         info = service.resolve(p.symbol)
         if p.stop is not None:
@@ -316,7 +322,7 @@ def post_size(
         for c, r in zip(counted, rho, strict=True)
     ]
     edge = _edge(body.edge)
-    open_ = [ps.OpenRisk(e.symbol, e.side, e.loss) for e in entries]
+    open_, open_rho = pt.open_bet(entries, rho)
     size_at = partial(
         ps.size,
         side=side,
@@ -329,7 +335,7 @@ def post_size(
         cash=cash,
         s=body.sizing,
         open_=open_,
-        rho=rho,
+        rho=open_rho,
         fractional=info.always_open,
         kelly_rows=not body.model,
     )
@@ -360,7 +366,7 @@ def post_size(
         cash=cash,
         edge=None if body.model else edge,
         open_=open_,
-        rho=rho,
+        rho=open_rho,
         ticket=ticket,
         entries=entries,
         window=pt.window(info, now, body.check),
@@ -533,10 +539,11 @@ def post_check_list(
         rho = [_rho(service, row.symbol, h.symbol, s.correlation_days, now) for h in held]
         side = _side(row.entry, row.target)
         fresh = fresh_price(service, live, info, now, s.quote_max_age_min)
+        open_, open_rho = pt.open_bet(held, rho)
         sized = ps.size(side=side, entry=row.entry, stop=row.stop, target=row.target, fresh=None,
                         immediate=False, account=account, cash=max(acct.cash - spent, 0.0), s=s,
-                        edge=None, open_=[ps.OpenRisk(h.symbol, h.side, h.loss) for h in held],
-                        rho=rho, fractional=info.always_open)  # fmt: skip
+                        edge=None, open_=open_, rho=open_rho,
+                        fractional=info.always_open)  # fmt: skip
         by_slice = ps.whole(part.amount / row.entry, info.always_open)
         units = min(sized.units, by_slice)
         ticket = pt.Ticket(

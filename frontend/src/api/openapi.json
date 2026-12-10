@@ -14968,6 +14968,12 @@
             ],
             "title": "Rho",
             "description": "Its correlation to the ticket (null: not measured)"
+          },
+          "closed": {
+            "type": "boolean",
+            "title": "Closed",
+            "description": "Closed today: in the day's risk and trades, not the bet",
+            "default": false
           }
         },
         "type": "object",

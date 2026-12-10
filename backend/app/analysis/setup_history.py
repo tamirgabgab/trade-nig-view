@@ -521,7 +521,7 @@ class History:
     cells: tuple[Cell, ...]
     excursions: dict[str, tuple[tuple[float, ...], tuple[float, ...]]]
     firings: Played  # the counted ones, in time order
-    skipped: int  # firings that could not enter (no volatility yet, too late in the session)
+    skipped: int  # firings before the origin that could not enter (no volatility, too late)
     open: int  # a firing still running at the last bar
 
 
@@ -580,6 +580,6 @@ def history(
         cells=tuple(cells),
         excursions=excursions(firings),
         firings=firings,
-        skipped=int((fired & ~ok).sum()),
+        skipped=int((fired & ~ok)[:-1].sum()),  # the origin bar is the drawing (DT16, DT-D10)
         open=still_open,
     )

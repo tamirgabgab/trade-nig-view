@@ -35,6 +35,7 @@ from app.analysis import setup_history as sh
 from app.api.agents import Desk, clock, get_desk
 from app.api.deps import get_bar_service, get_earnings, get_live_feed
 from app.api.setup_history import SetupSpec, flat_last
+from app.api.strategies import bar_times
 from app.api.trade_size import EdgeIn, SizeRequest, get_day_entries, post_size
 from app.backtest.market import close_times, open_times
 from app.data.bar_service import BarService, LiveMinutes
@@ -231,6 +232,12 @@ def post_decision(
     reference = reference if reference is not None else sized.fresh.price
     if reference is None:
         raise InvalidDecisionError(f"{body.size.symbol}: no price at the decision")
+    # DT11's p is the model's at the decision only on the last closed bar (DT16, DT-D4).
+    odds = body.odds
+    odds_missing = None if odds is not None else body.odds_missing or "not run"
+    last = bar_times(past.time[-1:], body.interval) if len(past) else []
+    if odds is not None and [odds.origin_time] != last:
+        odds, odds_missing = None, "a new bar since the Odds Run"
     units = sized.units if body.units is None else body.units
     broke: list[Literal["block", "size"]] = []
     if body.entered and not sized.check.passed:
@@ -255,8 +262,8 @@ def post_decision(
         confidence=body.confidence,
         units=units,
         note=body.note,
-        odds=body.odds,
-        odds_missing=None if body.odds is not None else body.odds_missing or "not run",
+        odds=odds,
+        odds_missing=odds_missing,
         size=DecisionSize(
             price=sized.price,
             units=sized.units,

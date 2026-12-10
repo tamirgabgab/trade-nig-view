@@ -89,7 +89,11 @@ export function SizeAnswer({
                 .map(
                   (c) =>
                     `${c.symbol} ${c.side} ${money(-c.loss)}${c.no_stop ? ' (no stop: 1-day 99% VaR)' : ''}${
-                      c.rho === null ? '' : `, ρ ${format(c.rho, 'ratio')}`
+                      c.closed
+                        ? ' (closed today: in the day’s risk, not the correlated bet)'
+                        : c.rho === null
+                          ? ''
+                          : `, ρ ${format(c.rho, 'ratio')}`
                     }`,
                 )
                 .join('; ')}.`}

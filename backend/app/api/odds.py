@@ -188,8 +188,6 @@ def _session(d: Drawn) -> tuple[FloatArray, FloatArray, str | None]:
     n = len(d.past)
     if d.past.session is None:
         return np.full(n, np.nan), np.full(n, np.nan), "intraday bars only"
-    if not sc.supported(d.info):
-        return np.full(n, np.nan), np.full(n, np.nan), "not checked on this exchange's calendar"
     _, opens, closes = hours_of(d.info)
     day = sc.session_index(d.past.time, opens)
     ends = sc.bar_ends(d.past.time, sc.step_of(d.past.time), closes, day)

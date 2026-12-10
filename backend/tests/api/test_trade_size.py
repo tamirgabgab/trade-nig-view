@@ -11,6 +11,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.api import agents as agents_api
+from app.api import trade_size
+from app.api.accounts import Book, BookClosed
 from app.data.bar_service import BarService
 from app.models.bars import Interval
 
@@ -184,3 +186,24 @@ def test_the_odds_under_break_even_warn_and_never_block(api: TestClient) -> None
     assert not blocked["check"]["passed"]
     assert {"window", "odds"} <= {r["code"] for r in blocked["check"]["reasons"]}
     size(api, 422, odds_p=1.2)
+
+
+def test_a_trade_closed_today_is_not_in_the_correlated_bet(
+    api: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """DT16's review (DT-D2, ADR 0139): a paper account's trade closed today counts in the day's
+    risk and trades (ADR 0126), not as an open position the new one is correlated with."""
+    closed = BookClosed("AAPL", 1, 23.0, int(NOW.timestamp()) - 3600, 90.0)
+    book = Book("paper", 10_000.0, 10_000.0, [], [closed])
+
+    def account_book(_desk: object, _id: str) -> Book:
+        return book
+
+    monkeypatch.setattr(trade_size, "account_book", account_book)
+    got = size(api, account_id="paper")
+    assert [(c["source"], c["closed"]) for c in got["counted"]] == [("account", True)]
+    assert got["rows"][0]["id"] == "max_loss"
+    units = {r["id"]: r["units"] for r in got["rows"]}
+    assert "correlated" not in units  # 100 - 1.0 * 90 would have left 20 units
+    assert got["check"]["correlated"] == pytest.approx(got["check"]["loss"])
+    assert got["check"]["day_risk"] == pytest.approx(got["check"]["loss"] + 90.0)

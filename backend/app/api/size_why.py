@@ -155,16 +155,15 @@ def explain(
         )
         for r in sized.rows
     ]
-    f = wy.stop_flip(screen, stop, side)
+    refuse_at = wy.stop_for_reward_risk(sized.price, ticket.target, side, s.min_reward_risk)
+    f = wy.stop_flip(screen, stop, side, refuse_at)
     return SizeExplain(
         price=sized.price,
         risk=risk,
         limits=limits,
         binding=sized.binding,
         stop_flip=StopFlipOut.model_validate(f, from_attributes=True),
-        stop_reward_risk=wy.stop_for_reward_risk(
-            sized.price, ticket.target, side, s.min_reward_risk
-        ),
+        stop_reward_risk=refuse_at,
         rules=[
             RuleOut.model_validate(r, from_attributes=True)
             for r in wy.rules(ticket, entries, window, account, s, check, verdict)
