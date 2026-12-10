@@ -60,7 +60,7 @@ export function IndicatorsDrawingsSettings() {
   return (
     <>
       <fieldset className={styles.group}>
-        <legend className={panel.label}>Drawing tools</legend>
+        <legend className={panel.section}>Drawing tools</legend>
         <div className={`${panel.field} ${styles.wide}`}>
           <label htmlFor="tools-magnet" className={panel.label}>
             Magnet
@@ -92,7 +92,7 @@ export function IndicatorsDrawingsSettings() {
         </label>
       </fieldset>
       <fieldset className={styles.group}>
-        <legend className={panel.label}>Favourite indicators</legend>
+        <legend className={panel.section}>Favourite indicators</legend>
         <p className={styles.hint}>
           {favourites.length === 0
             ? 'None yet: star an indicator in Indicators to keep it at the top.'
