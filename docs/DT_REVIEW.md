@@ -46,7 +46,7 @@ its fix.
 | DT-19 | low | `analysis/why.py:281` | On an exact tie of a risk row and a value row the stop flip named the risk kind while the size bound the earlier row (a hypothesis case found while fixing DT-D5). | fixed in `27e9d5c` |
 | DT-20 | low | `analysis/pre_trade.py:248` | The check's trades text wrote its counts raw, not through `fmt`. | fixed in `34af901` |
 | DT-21 | medium | `api/journal.py` (the DT-D4 fix) | Code review: a dropped Odds Run gave "a new bar since the Odds Run" for a drawing on an older bar, and its p still put the under-break-even warning in the frozen check. | fixed in the cleanup commit: the true reason, and the check reads no p |
-| DT-22 | low | `analysis/setup_history.py` (`mfe_held`) | Code review: a gap through the stop that then ran past the target kept its whole high, as DT-D9's both bar did. | fixed in the cleanup commit: capped at the target too |
+| DT-22 | low | `analysis/setup_history.py` (`mfe_held`) | Code review: a gap through the stop that then ran past the target keeps its whole high, as DT-D9's both bar did. Capping it changes DT1's numbers beyond the approved D9. | decision (asked after DT16) |
 | DT-23 | low | `SizeAnswer.tsx`, `deskSteps.ts`, `chartlab-session` | Code review: the ρ line named one cause of several; the Why step called this drawing's failed newest Run "another drawing's"; `/chartlab-session` dropped a typed `--k` on daily bars without a word. | fixed in the cleanup commit (the skill refuses) |
 
 ### Decisions (each would change a number: they wait for the user, then an ADR)
