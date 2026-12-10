@@ -11164,6 +11164,9 @@
           "planner": {
             "$ref": "#/components/schemas/Planner"
           },
+          "equity": {
+            "$ref": "#/components/schemas/Equity"
+          },
           "my_defaults": {
             "$ref": "#/components/schemas/MyDefaults"
           }
@@ -14316,6 +14319,73 @@
           "value"
         ],
         "title": "Coefficient"
+      },
+      "CompareDefaults": {
+        "properties": {
+          "discount_pct": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Discount Pct",
+            "default": 15.0
+          },
+          "lookback_months": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Lookback Months",
+            "default": 6
+          },
+          "capital_rate_pct": {
+            "type": "number",
+            "exclusiveMaximum": 100.0,
+            "minimum": 0.0,
+            "title": "Capital Rate Pct",
+            "default": 25.0
+          },
+          "marginal_rate_pct": {
+            "type": "number",
+            "exclusiveMaximum": 100.0,
+            "minimum": 0.0,
+            "title": "Marginal Rate Pct",
+            "default": 47.0
+          },
+          "start": {
+            "type": "string",
+            "enum": [
+              "purchase",
+              "offering"
+            ],
+            "title": "Start",
+            "default": "purchase"
+          },
+          "amount": {
+            "type": "number",
+            "maximum": 1000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount",
+            "default": 10000.0
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "money",
+              "percent",
+              "annual"
+            ],
+            "title": "Unit",
+            "default": "percent"
+          },
+          "net": {
+            "type": "boolean",
+            "title": "Net",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CompareDefaults",
+        "description": "The chart's Equity compare panel when it first opens on a chart (ES3a, ADR 0109)."
       },
       "CompareOut": {
         "properties": {
@@ -17572,6 +17642,116 @@
         "title": "EntryOrder",
         "description": "The order an entry signal places (the module docstring)."
       },
+      "Equity": {
+        "properties": {
+          "growth_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": -50.0,
+            "title": "Growth Pct",
+            "default": 0.0
+          },
+          "points": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Points",
+            "default": 2.25
+          },
+          "insurance": {
+            "type": "boolean",
+            "title": "Insurance",
+            "default": true
+          },
+          "index_symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Index Symbol",
+            "default": "SPY"
+          },
+          "start_years_back": {
+            "type": "integer",
+            "maximum": 25.0,
+            "minimum": 0.0,
+            "title": "Start Years Back",
+            "default": 5
+          },
+          "start_month": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Start Month",
+            "default": 1
+          },
+          "espp": {
+            "$ref": "#/components/schemas/EsppDefaults"
+          },
+          "rsu": {
+            "$ref": "#/components/schemas/RsuDefaults"
+          },
+          "worlds": {
+            "$ref": "#/components/schemas/WorldsDefaults"
+          },
+          "assumed_cpi_pct": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Assumed Cpi Pct",
+            "default": 2.0
+          },
+          "add_to_market": {
+            "type": "boolean",
+            "title": "Add To Market",
+            "default": false
+          },
+          "compare": {
+            "$ref": "#/components/schemas/CompareDefaults"
+          },
+          "sweep": {
+            "$ref": "#/components/schemas/SweepDefaults"
+          },
+          "concentration_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concentration Pct",
+            "default": 10.0
+          },
+          "values": {
+            "type": "string",
+            "enum": [
+              "real",
+              "nominal"
+            ],
+            "title": "Values",
+            "default": "real"
+          },
+          "open_view": {
+            "type": "string",
+            "enum": [
+              "espp",
+              "rsu",
+              "together",
+              "worlds",
+              "last"
+            ],
+            "title": "Open View",
+            "default": "espp"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Equity",
+        "description": "Settings > Equity (DEF9, ADR 0137): a new Equity plan's and a chart's first Equity compare\npanel's defaults (``app.models.equity``), the assumed CPI of a new run and the display's\nchoices; a run returns what it used and a plan already set keeps its own."
+      },
       "EquityCompareRequest": {
         "properties": {
           "symbol": {
@@ -18283,7 +18463,7 @@
           },
           "salary": {
             "type": "number",
-            "maximum": 10000000000.0,
+            "maximum": 1000000.0,
             "minimum": 0.0,
             "title": "Salary",
             "description": "The gross monthly salary of `year`, ₪"
@@ -18339,6 +18519,20 @@
             ],
             "title": "Fx Source",
             "description": "The dollar rate's source (DEF5); null: before DEF5 (the Bank of Israel's, Yahoo's only when it is missing), so a saved plan does not move"
+          },
+          "assumed_cpi_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assumed Cpi Pct",
+            "description": "The CPI's yearly rise after the known tax years, %; null: Settings > Equity's (the Equity tab's routes) or 2 (inside a Market plan's request)"
           }
         },
         "type": "object",
@@ -18442,6 +18636,16 @@
             ],
             "title": "Usd Ils Last",
             "description": "The rate on the last bar's day: the totals in dollars (DEF5)"
+          },
+          "used": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EquityUsed"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -18959,6 +19163,13 @@
             "title": "Metric",
             "default": "espp_vs_regular"
           },
+          "months_back": {
+            "type": "integer",
+            "maximum": 240.0,
+            "minimum": 12.0,
+            "title": "Months Back",
+            "default": 60
+          },
           "symbol": {
             "anyOf": [
               {
@@ -18976,6 +19187,54 @@
         "type": "object",
         "title": "EquitySweepSettings",
         "description": "The Equity compare panel's Sweep tab (ES3c): one or two axes, the sale and the metric."
+      },
+      "EquityUsed": {
+        "properties": {
+          "assumed_cpi_pct": {
+            "type": "number",
+            "title": "Assumed Cpi Pct"
+          },
+          "runs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runs",
+            "description": "Null: no worlds ran"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "block_months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block Months"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assumed_cpi_pct"
+        ],
+        "title": "EquityUsed",
+        "description": "What a run took, from its request or Settings > Equity (DEF9, ADR 0137)."
       },
       "EquityWorldsRequest": {
         "properties": {
@@ -19001,7 +19260,7 @@
           },
           "salary": {
             "type": "number",
-            "maximum": 10000000000.0,
+            "maximum": 1000000.0,
             "minimum": 0.0,
             "title": "Salary",
             "description": "The gross monthly salary of `year`, ₪"
@@ -19058,6 +19317,20 @@
             "title": "Fx Source",
             "description": "The dollar rate's source (DEF5); null: before DEF5 (the Bank of Israel's, Yahoo's only when it is missing), so a saved plan does not move"
           },
+          "assumed_cpi_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assumed Cpi Pct",
+            "description": "The CPI's yearly rise after the known tax years, %; null: Settings > Equity's (the Equity tab's routes) or 2 (inside a Market plan's request)"
+          },
           "mode": {
             "type": "string",
             "enum": [
@@ -19079,25 +19352,45 @@
             "default": "bootstrap"
           },
           "runs": {
-            "type": "integer",
-            "maximum": 10000.0,
-            "minimum": 10.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "minimum": 10.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Runs",
-            "description": "Simulated worlds",
-            "default": 1000
+            "description": "Simulated worlds; null: Settings'"
           },
           "seed": {
-            "type": "integer",
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Seed",
-            "default": 1
+            "description": "Null: Settings > Equity's"
           },
           "block_months": {
-            "type": "integer",
-            "maximum": 120.0,
-            "minimum": 1.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 120.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Block Months",
-            "default": 12
+            "description": "Null: Settings > Equity's"
           },
           "years": {
             "type": "integer",
@@ -19284,6 +19577,16 @@
               }
             ],
             "title": "Fx Source"
+          },
+          "used": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EquityUsed"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -19388,6 +19691,86 @@
           "cash"
         ],
         "title": "EquityYearOut"
+      },
+      "EsppDefaults": {
+        "properties": {
+          "contribution_pct": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Contribution Pct",
+            "default": 15.0
+          },
+          "discount_pct": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Discount Pct",
+            "default": 15.0
+          },
+          "offering_months": {
+            "type": "integer",
+            "maximum": 27.0,
+            "minimum": 1.0,
+            "title": "Offering Months",
+            "default": 6
+          },
+          "limit": {
+            "type": "boolean",
+            "title": "Limit",
+            "default": true
+          },
+          "leftover": {
+            "type": "string",
+            "enum": [
+              "carry",
+              "fraction",
+              "refund"
+            ],
+            "title": "Leftover",
+            "default": "carry"
+          },
+          "track": {
+            "type": "string",
+            "enum": [
+              "102",
+              "3i"
+            ],
+            "title": "Track",
+            "default": "102"
+          },
+          "period_start": {
+            "type": "string",
+            "enum": [
+              "purchase",
+              "offering"
+            ],
+            "title": "Period Start",
+            "default": "purchase"
+          },
+          "sale": {
+            "type": "string",
+            "enum": [
+              "quick",
+              "capital",
+              "hold",
+              "keep"
+            ],
+            "title": "Sale",
+            "default": "capital"
+          },
+          "hold_years": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Hold Years",
+            "default": 3
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "EsppDefaults",
+        "description": "A new ESPP plan's terms (ES3, ADR 0113): the endpoint's ranges."
       },
       "EsppPlanIn": {
         "properties": {
@@ -23064,6 +23447,20 @@
             "title": "Points",
             "description": "Credit points",
             "default": 2.25
+          },
+          "assumed_cpi_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assumed Cpi Pct",
+            "description": "The CPI's yearly rise, %; null: Settings > Equity's"
           }
         },
         "type": "object",
@@ -23110,6 +23507,17 @@
           "verified": {
             "type": "boolean",
             "title": "Verified"
+          },
+          "assumed_cpi_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assumed Cpi Pct"
           }
         },
         "type": "object",
@@ -36206,6 +36614,80 @@
         ],
         "title": "RowOut"
       },
+      "RsuDefaults": {
+        "properties": {
+          "grant": {
+            "type": "number",
+            "maximum": 1000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Grant",
+            "description": "Shares, or a value",
+            "default": 10000.0
+          },
+          "grant_in": {
+            "type": "string",
+            "enum": [
+              "value",
+              "shares"
+            ],
+            "title": "Grant In",
+            "default": "value"
+          },
+          "grants": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Grants",
+            "default": 5
+          },
+          "vest_years": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Vest Years",
+            "default": 4
+          },
+          "cliff_months": {
+            "type": "integer",
+            "maximum": 24.0,
+            "minimum": 0.0,
+            "title": "Cliff Months",
+            "default": 12
+          },
+          "vest_every": {
+            "type": "integer",
+            "enum": [
+              1,
+              3,
+              12
+            ],
+            "title": "Vest Every",
+            "default": 3
+          },
+          "sale": {
+            "type": "string",
+            "enum": [
+              "quick",
+              "capital",
+              "hold",
+              "keep"
+            ],
+            "title": "Sale",
+            "default": "capital"
+          },
+          "hold_years": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Hold Years",
+            "default": 3
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RsuDefaults",
+        "description": "A new RSU plan's terms (ES4, ADR 0114)."
+      },
       "RsuPlanIn": {
         "properties": {
           "symbol": {
@@ -42755,7 +43237,7 @@
             "maximum": 10000.0,
             "exclusiveMinimum": 0.0,
             "title": "Step",
-            "default": 5
+            "default": 5.0
           },
           "unit": {
             "type": "string",
@@ -42771,7 +43253,55 @@
         "additionalProperties": false,
         "type": "object",
         "title": "SweepAxisSettings",
-        "description": "One swept parameter's range (ES3c): dates as UTC epoch seconds (null: the default, the\nlast 5 years to the last bar), months, or a fraction for the marginal rate."
+        "description": "One swept parameter's range (ES3c): dates as UTC epoch seconds (null: the default, the\nsweep's ``months_back`` to the last bar), months, or a fraction for the marginal rate."
+      },
+      "SweepDefaults": {
+        "properties": {
+          "months_back": {
+            "type": "integer",
+            "maximum": 240.0,
+            "minimum": 12.0,
+            "title": "Months Back",
+            "default": 60
+          },
+          "step": {
+            "type": "number",
+            "maximum": 10000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Step",
+            "description": "Trading days",
+            "default": 5.0
+          },
+          "holding_months": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Holding Months",
+            "default": 24
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "espp_vs_regular",
+              "rsu_vs_regular",
+              "net_regular",
+              "net_espp",
+              "net_rsu",
+              "annual_regular",
+              "annual_espp",
+              "money_regular",
+              "money_espp",
+              "money_rsu",
+              "winner"
+            ],
+            "title": "Metric",
+            "default": "espp_vs_regular"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SweepDefaults",
+        "description": "The panel's Sweep when it first opens (ES3c, ADR 0111)."
       },
       "SweepRequest": {
         "properties": {
@@ -48764,6 +49294,79 @@
           "home_sale"
         ],
         "title": "WithdrawSummary"
+      },
+      "WorldsDefaults": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "history",
+              "simulate"
+            ],
+            "title": "Mode",
+            "default": "simulate"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "bootstrap",
+              "model"
+            ],
+            "title": "Method",
+            "default": "bootstrap"
+          },
+          "runs": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 10.0,
+            "title": "Runs",
+            "default": 1000
+          },
+          "seed": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "default": 1
+          },
+          "block_months": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Block Months",
+            "default": 12
+          },
+          "years": {
+            "type": "integer",
+            "maximum": 40.0,
+            "minimum": 1.0,
+            "title": "Years",
+            "default": 10
+          },
+          "estimate": {
+            "type": "boolean",
+            "title": "Estimate",
+            "default": true
+          },
+          "mean_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": -50.0,
+            "title": "Mean Pct",
+            "default": 7.0
+          },
+          "sd_pct": {
+            "type": "number",
+            "maximum": 200.0,
+            "minimum": 0.0,
+            "title": "Sd Pct",
+            "default": 30.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "WorldsDefaults",
+        "description": "A new plan's Worlds (ES5, ADR 0116): the Equity endpoint's ranges."
       },
       "WorthPoint": {
         "properties": {

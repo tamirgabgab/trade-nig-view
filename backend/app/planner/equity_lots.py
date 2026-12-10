@@ -62,23 +62,19 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field, fields, replace
-from typing import Literal
 
 import numpy as np
 import numpy.typing as npt
 
 from app.indicators.espp_price import add_months, rsu_reference
+from app.models import equity as eq
 from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray
+from app.models.equity import GrantIn, Leftover, PeriodStart, Sale, Track
 from app.planner.equity_rules import CAPITAL_RATE, HOLDING_MONTHS, RULES
 from app.planner.income_tax import DEFAULT_POINTS, Tax, assumed_index, tax_year, year_tax
 
 BoolArray = npt.NDArray[np.bool_]
-Sale = Literal["quick", "capital", "hold", "keep"]
 SALES: tuple[Sale, ...] = ("quick", "capital", "hold", "keep")
-Leftover = Literal["carry", "fraction", "refund"]
-GrantIn = Literal["value", "shares"]
-Track = Literal["102", "3i"]
-PeriodStart = Literal["purchase", "offering"]
 #: The section 423 limit, dollars a calendar year at the offering start's price.
 LIMIT_USD = 25_000.0
 #: A whole number of shares a hair below an integer (float division) still counts as it.
@@ -149,13 +145,13 @@ class EsppPlan:
     """The ESPP's terms (fractions; ``start`` the first offering's, UTC epoch seconds)."""
 
     start: int
-    contribution: float = 0.15
-    discount: float = 0.15
-    lookback_months: int = 6
-    limit: bool = True
-    leftover: Leftover = "carry"
-    track: Track = "102"
-    period_start: PeriodStart = "purchase"
+    contribution: float = eq.CONTRIBUTION_PCT / 100
+    discount: float = eq.DISCOUNT_PCT / 100
+    lookback_months: int = eq.OFFERING_MONTHS
+    limit: bool = eq.LIMIT
+    leftover: Leftover = eq.LEFTOVER
+    track: Track = eq.TRACK
+    period_start: PeriodStart = eq.PERIOD_START
 
 
 @dataclass(frozen=True, slots=True)
@@ -296,12 +292,12 @@ class RsuPlan:
     tranches before the ``cliff_months`` cliff vesting on it."""
 
     start: int
-    grant: float = 10_000.0
-    grant_in: GrantIn = "value"
-    grants: int = 5
-    vest_years: int = 4
-    cliff_months: int = 12
-    vest_every: int = 3
+    grant: float = eq.GRANT
+    grant_in: GrantIn = eq.GRANT_IN
+    grants: int = eq.GRANTS
+    vest_years: int = eq.VEST_YEARS
+    cliff_months: int = eq.CLIFF_MONTHS
+    vest_every: int = eq.VEST_EVERY
 
 
 @dataclass(frozen=True, slots=True)

@@ -39,16 +39,16 @@ buyer's: :math:`R_0(1+p)` gross, :math:`R_0(1 + p/(1-c))` net. The RSU's, keepin
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
 
 import numpy as np
 import numpy.typing as npt
 
 from app.indicators.espp_price import add_months
 from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray
+from app.models.equity import OFFERING_MONTHS, PERIOD_START, PeriodStart
 from app.planner.equity_rules import CAPITAL_RATE, HOLDING_MONTHS, RULES, TOP_RATE
 
-Start = Literal["purchase", "offering"]
+Start = PeriodStart
 BoolArray = npt.NDArray[np.bool_]
 #: The rules the comparison applies (``equity_rules``).
 RULE_IDS = ("split_work", "split_capital", "rsu_work", "espp_work", "holding_period",
@@ -63,8 +63,8 @@ class Terms:
 
     capital_rate: float = CAPITAL_RATE
     marginal_rate: float = TOP_RATE
-    start: Start = "purchase"
-    lookback_months: int = 6
+    start: Start = PERIOD_START
+    lookback_months: int = OFFERING_MONTHS
     #: Months from the grant to the RSU lot's vest; None = no vesting (sellable at once).
     vesting_months: int | None = None
     #: The same amount for each, in the symbol's currency; None = per share.

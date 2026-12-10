@@ -4137,6 +4137,7 @@ export interface components {
             agents?: components["schemas"]["Agents"];
             claude?: components["schemas"]["Claude"];
             planner?: components["schemas"]["Planner"];
+            equity?: components["schemas"]["Equity"];
             my_defaults?: components["schemas"]["MyDefaults"];
         };
         /**
@@ -5561,6 +5562,54 @@ export interface components {
             feature: string;
             /** Value */
             value: number;
+        };
+        /**
+         * CompareDefaults
+         * @description The chart's Equity compare panel when it first opens on a chart (ES3a, ADR 0109).
+         */
+        CompareDefaults: {
+            /**
+             * Discount Pct
+             * @default 15
+             */
+            discount_pct: number;
+            /**
+             * Lookback Months
+             * @default 6
+             */
+            lookback_months: number;
+            /**
+             * Capital Rate Pct
+             * @default 25
+             */
+            capital_rate_pct: number;
+            /**
+             * Marginal Rate Pct
+             * @default 47
+             */
+            marginal_rate_pct: number;
+            /**
+             * Start
+             * @default purchase
+             * @enum {string}
+             */
+            start: "purchase" | "offering";
+            /**
+             * Amount
+             * @default 10000
+             */
+            amount: number;
+            /**
+             * Unit
+             * @default percent
+             * @enum {string}
+             */
+            unit: "money" | "percent" | "annual";
+            /**
+             * Net
+             * @default true
+             */
+            net: boolean;
         };
         /** CompareOut */
         CompareOut: {
@@ -6997,6 +7046,76 @@ export interface components {
              */
             bars?: number | null;
         };
+        /**
+         * Equity
+         * @description Settings > Equity (DEF9, ADR 0137): a new Equity plan's and a chart's first Equity compare
+         *     panel's defaults (``app.models.equity``), the assumed CPI of a new run and the display's
+         *     choices; a run returns what it used and a plan already set keeps its own.
+         */
+        Equity: {
+            /**
+             * Growth Pct
+             * @default 0
+             */
+            growth_pct: number;
+            /**
+             * Points
+             * @default 2.25
+             */
+            points: number;
+            /**
+             * Insurance
+             * @default true
+             */
+            insurance: boolean;
+            /**
+             * Index Symbol
+             * @default SPY
+             */
+            index_symbol: string;
+            /**
+             * Start Years Back
+             * @default 5
+             */
+            start_years_back: number;
+            /**
+             * Start Month
+             * @default 1
+             */
+            start_month: number;
+            espp?: components["schemas"]["EsppDefaults"];
+            rsu?: components["schemas"]["RsuDefaults"];
+            worlds?: components["schemas"]["WorldsDefaults"];
+            /**
+             * Assumed Cpi Pct
+             * @default 2
+             */
+            assumed_cpi_pct: number;
+            /**
+             * Add To Market
+             * @default false
+             */
+            add_to_market: boolean;
+            compare?: components["schemas"]["CompareDefaults"];
+            sweep?: components["schemas"]["SweepDefaults"];
+            /**
+             * Concentration Pct
+             * @default 10
+             */
+            concentration_pct: number | null;
+            /**
+             * Values
+             * @default real
+             * @enum {string}
+             */
+            values: "real" | "nominal";
+            /**
+             * Open View
+             * @default espp
+             * @enum {string}
+             */
+            open_view: "espp" | "rsu" | "together" | "worlds" | "last";
+        };
         /** EquityCompareRequest */
         EquityCompareRequest: {
             /** Symbol */
@@ -7426,6 +7545,11 @@ export interface components {
              * @description The dollar rate's source (DEF5); null: before DEF5 (the Bank of Israel's, Yahoo's only when it is missing), so a saved plan does not move
              */
             fx_source?: ("boi" | "yahoo") | null;
+            /**
+             * Assumed Cpi Pct
+             * @description The CPI's yearly rise after the known tax years, %; null: Settings > Equity's (the Equity tab's routes) or 2 (inside a Market plan's request)
+             */
+            assumed_cpi_pct?: number | null;
         };
         /** EquityPlanResponse */
         EquityPlanResponse: {
@@ -7468,6 +7592,7 @@ export interface components {
              * @description The rate on the last bar's day: the totals in dollars (DEF5)
              */
             usd_ils_last?: number | null;
+            used?: components["schemas"]["EquityUsed"] | null;
         };
         /** EquityRuleOut */
         EquityRuleOut: {
@@ -7699,8 +7824,30 @@ export interface components {
              * @enum {string}
              */
             metric: "espp_vs_regular" | "rsu_vs_regular" | "net_regular" | "net_espp" | "net_rsu" | "annual_regular" | "annual_espp" | "money_regular" | "money_espp" | "money_rsu" | "winner";
+            /**
+             * Months Back
+             * @default 60
+             */
+            months_back: number;
             /** Symbol */
             symbol?: string | null;
+        };
+        /**
+         * EquityUsed
+         * @description What a run took, from its request or Settings > Equity (DEF9, ADR 0137).
+         */
+        EquityUsed: {
+            /** Assumed Cpi Pct */
+            assumed_cpi_pct: number;
+            /**
+             * Runs
+             * @description Null: no worlds ran
+             */
+            runs?: number | null;
+            /** Seed */
+            seed?: number | null;
+            /** Block Months */
+            block_months?: number | null;
         };
         /** EquityWorldsRequest */
         EquityWorldsRequest: {
@@ -7745,6 +7892,11 @@ export interface components {
              */
             fx_source?: ("boi" | "yahoo") | null;
             /**
+             * Assumed Cpi Pct
+             * @description The CPI's yearly rise after the known tax years, %; null: Settings > Equity's (the Equity tab's routes) or 2 (inside a Market plan's request)
+             */
+            assumed_cpi_pct?: number | null;
+            /**
              * Mode
              * @description Every start of history, or simulated worlds
              * @default simulate
@@ -7760,20 +7912,19 @@ export interface components {
             method: "bootstrap" | "model";
             /**
              * Runs
-             * @description Simulated worlds
-             * @default 1000
+             * @description Simulated worlds; null: Settings'
              */
-            runs: number;
+            runs?: number | null;
             /**
              * Seed
-             * @default 1
+             * @description Null: Settings > Equity's
              */
-            seed: number;
+            seed?: number | null;
             /**
              * Block Months
-             * @default 12
+             * @description Null: Settings > Equity's
              */
-            block_months: number;
+            block_months?: number | null;
             /**
              * Years
              * @description From the plans' start
@@ -7846,6 +7997,7 @@ export interface components {
             verified: boolean;
             /** Fx Source */
             fx_source?: ("boi" | "yahoo" | "official") | null;
+            used?: components["schemas"]["EquityUsed"] | null;
         };
         /** EquityYearOut */
         EquityYearOut: {
@@ -7883,6 +8035,61 @@ export interface components {
              * @description Proceeds and refunds less contributions and the tax
              */
             cash: number;
+        };
+        /**
+         * EsppDefaults
+         * @description A new ESPP plan's terms (ES3, ADR 0113): the endpoint's ranges.
+         */
+        EsppDefaults: {
+            /**
+             * Contribution Pct
+             * @default 15
+             */
+            contribution_pct: number;
+            /**
+             * Discount Pct
+             * @default 15
+             */
+            discount_pct: number;
+            /**
+             * Offering Months
+             * @default 6
+             */
+            offering_months: number;
+            /**
+             * Limit
+             * @default true
+             */
+            limit: boolean;
+            /**
+             * Leftover
+             * @default carry
+             * @enum {string}
+             */
+            leftover: "carry" | "fraction" | "refund";
+            /**
+             * Track
+             * @default 102
+             * @enum {string}
+             */
+            track: "102" | "3i";
+            /**
+             * Period Start
+             * @default purchase
+             * @enum {string}
+             */
+            period_start: "purchase" | "offering";
+            /**
+             * Sale
+             * @default capital
+             * @enum {string}
+             */
+            sale: "quick" | "capital" | "hold" | "keep";
+            /**
+             * Hold Years
+             * @default 3
+             */
+            hold_years: number;
         };
         /** EsppPlanIn */
         EsppPlanIn: {
@@ -9625,6 +9832,11 @@ export interface components {
              * @default 2.25
              */
             points: number;
+            /**
+             * Assumed Cpi Pct
+             * @description The CPI's yearly rise, %; null: Settings > Equity's
+             */
+            assumed_cpi_pct?: number | null;
         };
         /** IncomeTaxResponse */
         IncomeTaxResponse: {
@@ -9646,6 +9858,8 @@ export interface components {
             marginal: number;
             /** Verified */
             verified: boolean;
+            /** Assumed Cpi Pct */
+            assumed_cpi_pct?: number | null;
         };
         /** IndexTile */
         IndexTile: {
@@ -15273,6 +15487,56 @@ export interface components {
             /** Rank */
             rank?: number | null;
         };
+        /**
+         * RsuDefaults
+         * @description A new RSU plan's terms (ES4, ADR 0114).
+         */
+        RsuDefaults: {
+            /**
+             * Grant
+             * @description Shares, or a value
+             * @default 10000
+             */
+            grant: number;
+            /**
+             * Grant In
+             * @default value
+             * @enum {string}
+             */
+            grant_in: "value" | "shares";
+            /**
+             * Grants
+             * @default 5
+             */
+            grants: number;
+            /**
+             * Vest Years
+             * @default 4
+             */
+            vest_years: number;
+            /**
+             * Cliff Months
+             * @default 12
+             */
+            cliff_months: number;
+            /**
+             * Vest Every
+             * @default 3
+             * @enum {integer}
+             */
+            vest_every: 1 | 3 | 12;
+            /**
+             * Sale
+             * @default capital
+             * @enum {string}
+             */
+            sale: "quick" | "capital" | "hold" | "keep";
+            /**
+             * Hold Years
+             * @default 3
+             */
+            hold_years: number;
+        };
         /** RsuPlanIn */
         RsuPlanIn: {
             /** Symbol */
@@ -18192,7 +18456,7 @@ export interface components {
         /**
          * SweepAxisSettings
          * @description One swept parameter's range (ES3c): dates as UTC epoch seconds (null: the default, the
-         *     last 5 years to the last bar), months, or a fraction for the marginal rate.
+         *     sweep's ``months_back`` to the last bar), months, or a fraction for the marginal rate.
          */
         SweepAxisSettings: {
             /**
@@ -18216,6 +18480,34 @@ export interface components {
              * @enum {string}
              */
             unit: "trading" | "calendar" | "months";
+        };
+        /**
+         * SweepDefaults
+         * @description The panel's Sweep when it first opens (ES3c, ADR 0111).
+         */
+        SweepDefaults: {
+            /**
+             * Months Back
+             * @default 60
+             */
+            months_back: number;
+            /**
+             * Step
+             * @description Trading days
+             * @default 5
+             */
+            step: number;
+            /**
+             * Holding Months
+             * @default 24
+             */
+            holding_months: number;
+            /**
+             * Metric
+             * @default espp_vs_regular
+             * @enum {string}
+             */
+            metric: "espp_vs_regular" | "rsu_vs_regular" | "net_regular" | "net_espp" | "net_rsu" | "annual_regular" | "annual_espp" | "money_regular" | "money_espp" | "money_rsu" | "winner";
         };
         /** SweepRequest */
         SweepRequest: {
@@ -20749,6 +21041,59 @@ export interface components {
             /** Home Sold On */
             home_sold_on: string | null;
             home_sale: components["schemas"]["Cause"] | null;
+        };
+        /**
+         * WorldsDefaults
+         * @description A new plan's Worlds (ES5, ADR 0116): the Equity endpoint's ranges.
+         */
+        WorldsDefaults: {
+            /**
+             * Mode
+             * @default simulate
+             * @enum {string}
+             */
+            mode: "history" | "simulate";
+            /**
+             * Method
+             * @default bootstrap
+             * @enum {string}
+             */
+            method: "bootstrap" | "model";
+            /**
+             * Runs
+             * @default 1000
+             */
+            runs: number;
+            /**
+             * Seed
+             * @default 1
+             */
+            seed: number;
+            /**
+             * Block Months
+             * @default 12
+             */
+            block_months: number;
+            /**
+             * Years
+             * @default 10
+             */
+            years: number;
+            /**
+             * Estimate
+             * @default true
+             */
+            estimate: boolean;
+            /**
+             * Mean Pct
+             * @default 7
+             */
+            mean_pct: number;
+            /**
+             * Sd Pct
+             * @default 30
+             */
+            sd_pct: number;
         };
         /** WorthPoint */
         WorthPoint: {

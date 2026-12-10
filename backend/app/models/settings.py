@@ -18,6 +18,7 @@ from app.assistant.claude import DEFAULT_EFFORT, DEFAULT_MODEL, MAX_TOKENS, Effo
 from app.backtest.portfolio import Limits
 from app.backtest.profiles import ProfileId as P
 from app.backtest.strategy import Sizing
+from app.models import equity as eq
 from app.models.agents import (
     ACCOUNT_CAPITAL,
     BACKGROUND_FROM,
@@ -53,7 +54,15 @@ from app.models.calc import (
     VarLevels,
 )
 from app.models.drawings import HexColor
-from app.models.layouts import MAX_INDICATORS, ChartType, LayoutIndicator, LineSource, ScaleMode
+from app.models.layouts import (
+    MAX_INDICATORS,
+    ChartType,
+    LayoutIndicator,
+    LineSource,
+    ScaleMode,
+    SWEEP_METRIC,
+    SweepMetric,
+)
 from app.models.planner import (
     BACKGROUND_FROM_WORLDS,
     BLOCK_MAX,
@@ -74,6 +83,8 @@ from app.models.planner import (
     InflationMode,
     Provident,
 )
+from app.planner.equity_rules import CAPITAL_RATE, HOLDING_MONTHS, TOP_RATE
+from app.planner.income_tax import DEFAULT_POINTS
 from app.planner.vehicles import PRESETS, Kind
 
 #: The settings document's schema (``DocumentStore`` migration steps go with it: v2, DEF2, moved
@@ -1009,6 +1020,107 @@ class Planner(BaseModel):
     early_study_tax_pct: float = Field(default=EARLY_STUDY_TAX_PCT, ge=0, lt=100)
 
 
+class EsppDefaults(BaseModel):
+    """A new ESPP plan's terms (ES3, ADR 0113): the endpoint's ranges."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    contribution_pct: float = Field(default=eq.CONTRIBUTION_PCT, ge=0, le=50)
+    discount_pct: float = Field(default=eq.DISCOUNT_PCT, ge=0, le=50)
+    offering_months: int = Field(default=eq.OFFERING_MONTHS, ge=1, le=27)
+    limit: bool = eq.LIMIT
+    leftover: eq.Leftover = eq.LEFTOVER
+    track: eq.Track = eq.TRACK
+    period_start: eq.PeriodStart = eq.PERIOD_START
+    sale: eq.Sale = eq.SALE
+    hold_years: int = Field(default=eq.HOLD_YEARS, ge=1, le=20)
+
+
+class RsuDefaults(BaseModel):
+    """A new RSU plan's terms (ES4, ADR 0114)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    grant: float = Field(default=eq.GRANT, gt=0, le=1e9, description="Shares, or a value")
+    grant_in: eq.GrantIn = eq.GRANT_IN
+    grants: int = Field(default=eq.GRANTS, ge=1, le=20)
+    vest_years: int = Field(default=eq.VEST_YEARS, ge=1, le=10)
+    cliff_months: int = Field(default=eq.CLIFF_MONTHS, ge=0, le=24)
+    vest_every: eq.VestEvery = eq.VEST_EVERY
+    sale: eq.Sale = eq.SALE
+    hold_years: int = Field(default=eq.HOLD_YEARS, ge=1, le=20)
+
+
+class WorldsDefaults(BaseModel):
+    """A new plan's Worlds (ES5, ADR 0116): the Equity endpoint's ranges."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    mode: eq.WorldsMode = eq.WORLDS_MODE
+    method: eq.WorldsMethod = eq.WORLDS_METHOD
+    runs: int = Field(default=WORLDS, ge=WORLDS_MIN, le=WORLDS_MAX)
+    seed: Seed = WORLDS_SEED
+    block_months: int = Field(default=BLOCK_MONTHS, ge=1, le=BLOCK_MAX)
+    years: int = Field(default=eq.WORLDS_YEARS, ge=1, le=40)
+    #: The model's stock: estimated (its volatility, the index's mean), or the two below.
+    estimate: bool = True
+    mean_pct: float = Field(default=eq.STOCK_MEAN_PCT, ge=-50, le=100)
+    sd_pct: float = Field(default=eq.STOCK_SD_PCT, ge=0, le=200)
+
+
+class CompareDefaults(BaseModel):
+    """The chart's Equity compare panel when it first opens on a chart (ES3a, ADR 0109)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    discount_pct: float = Field(default=eq.DISCOUNT_PCT, ge=0, le=50)
+    lookback_months: int = Field(default=eq.OFFERING_MONTHS, ge=1, le=60)
+    capital_rate_pct: float = Field(default=CAPITAL_RATE * 100, ge=0, lt=100)
+    marginal_rate_pct: float = Field(default=TOP_RATE * 100, ge=0, lt=100)
+    start: eq.PeriodStart = eq.PERIOD_START
+    amount: float = Field(default=eq.COMPARE_AMOUNT, gt=0, le=1e12)
+    unit: eq.CompareUnit = eq.COMPARE_UNIT
+    net: bool = eq.COMPARE_NET
+
+
+class SweepDefaults(BaseModel):
+    """The panel's Sweep when it first opens (ES3c, ADR 0111)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    months_back: int = Field(default=eq.SWEEP_MONTHS_BACK, ge=12, le=240)
+    step: float = Field(default=eq.SWEEP_STEP, gt=0, le=10_000, description="Trading days")
+    holding_months: int = Field(default=HOLDING_MONTHS, ge=1, le=120)
+    metric: SweepMetric = SWEEP_METRIC
+
+
+class Equity(BaseModel):
+    """Settings > Equity (DEF9, ADR 0137): a new Equity plan's and a chart's first Equity compare
+    panel's defaults (``app.models.equity``), the assumed CPI of a new run and the display's
+    choices; a run returns what it used and a plan already set keeps its own."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    growth_pct: float = Field(default=eq.GROWTH_PCT, ge=-50, le=100)
+    points: float = Field(default=DEFAULT_POINTS, ge=0, le=20)
+    insurance: bool = eq.INSURANCE
+    index_symbol: Annotated[str, Field(min_length=1, max_length=20)] = eq.INDEX_SYMBOL
+    start_years_back: int = Field(default=eq.START_YEARS_BACK, ge=0, le=25)
+    start_month: int = Field(default=eq.START_MONTH, ge=1, le=12)
+    espp: EsppDefaults = Field(default_factory=EsppDefaults)
+    rsu: RsuDefaults = Field(default_factory=RsuDefaults)
+    worlds: WorldsDefaults = Field(default_factory=WorldsDefaults)
+    assumed_cpi_pct: float = Field(default=eq.ASSUMED_CPI_PCT, ge=0, le=10)
+    #: A new Market plan adds the Equity tab's sales as deposits.
+    add_to_market: bool = False
+    compare: CompareDefaults = Field(default_factory=CompareDefaults)
+    sweep: SweepDefaults = Field(default_factory=SweepDefaults)
+    #: The Worlds' concentration line, %; null: off.
+    concentration_pct: float | None = Field(default=eq.CONCENTRATION_PCT, ge=1, le=50)
+    values: eq.Values = eq.VALUES
+    open_view: eq.OpenView = eq.OPEN_VIEW
+
+
 class AppSettings(BaseModel):
     """The whole settings document: display settings and the user's own defaults."""
 
@@ -1028,6 +1140,7 @@ class AppSettings(BaseModel):
     agents: Agents = Field(default_factory=Agents)
     claude: Claude = Field(default_factory=Claude)
     planner: Planner = Field(default_factory=Planner)
+    equity: Equity = Field(default_factory=Equity)
     my_defaults: MyDefaults = Field(default_factory=MyDefaults)
 
 

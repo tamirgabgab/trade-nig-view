@@ -28,8 +28,6 @@ from app.planner.equity_sweep import Axis, Base, Sweep, SweepError, sweep
 
 router = APIRouter(tags=["planner"])
 
-#: The default date range: these months back from the last bar.
-DEFAULT_MONTHS_BACK = 60
 #: Each parameter's default range when the request leaves it open.
 DEFAULT_RANGE: dict[SweepParam, tuple[float, float]] = {
     "holding": (1, 48),
@@ -81,10 +79,11 @@ class EquitySweepResponse(BaseModel):
     verified: bool
 
 
-def _axis(a: SweepAxisSettings, time: IntArray) -> Axis:
-    """An open end reads as the parameter's default (a date: 60 months back of the last bar)."""
+def _axis(a: SweepAxisSettings, time: IntArray, months_back: int) -> Axis:
+    """An open end reads as the parameter's default (a date: ``months_back`` months back of the
+    last bar)."""
     if a.param in ("t0", "sale"):
-        lo, hi = int(add_months(time[-1:], -DEFAULT_MONTHS_BACK)[0]), int(time[-1])
+        lo, hi = int(add_months(time[-1:], -months_back)[0]), int(time[-1])
     else:
         lo, hi = DEFAULT_RANGE[a.param]
     start = lo if a.start is None else a.start
@@ -132,8 +131,9 @@ def run_sweep(body: EquitySweepRequest, service: BarService, tick: Tick) -> Equi
     s = body.sweep
     try:
         result = sweep(
-            frame.time, out["source"], out["price"], out["rsu"], _axis(s.x, frame.time),
-            None if s.y is None else _axis(s.y, frame.time),
+            frame.time, out["source"], out["price"], out["rsu"],
+            _axis(s.x, frame.time, s.months_back),
+            None if s.y is None else _axis(s.y, frame.time, s.months_back),
             Base(t0=body.time, holding_months=s.holding_months, sale=s.sale), body.terms(),
             s.metric,
         )  # fmt: skip

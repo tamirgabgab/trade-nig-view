@@ -24,8 +24,10 @@ from pydantic import (
     model_validator,
 )
 
+from app.models import equity as eq
 from app.models.bars import Interval
 from app.models.drawings import HexColor
+from app.planner.equity_rules import CAPITAL_RATE, HOLDING_MONTHS, TOP_RATE
 
 SCHEMA_VERSION = 2
 MAX_INDICATORS = 20
@@ -107,18 +109,19 @@ SweepMetric = Literal[
     "espp_vs_regular", "rsu_vs_regular", "net_regular", "net_espp", "net_rsu", "annual_regular",
     "annual_espp", "money_regular", "money_espp", "money_rsu", "winner",
 ]  # fmt: skip
+SWEEP_METRIC: SweepMetric = "espp_vs_regular"
 
 
 class SweepAxisSettings(BaseModel):
     """One swept parameter's range (ES3c): dates as UTC epoch seconds (null: the default, the
-    last 5 years to the last bar), months, or a fraction for the marginal rate."""
+    sweep's ``months_back`` to the last bar), months, or a fraction for the marginal rate."""
 
     model_config = ConfigDict(extra="forbid")
 
     param: SweepParam = "t0"
     start: float | None = None
     stop: float | None = None
-    step: float = Field(default=5, gt=0, le=10_000)
+    step: float = Field(default=eq.SWEEP_STEP, gt=0, le=10_000)
     unit: SweepUnit = "trading"
 
 
@@ -129,10 +132,12 @@ class EquitySweepSettings(BaseModel):
 
     x: SweepAxisSettings = Field(default_factory=SweepAxisSettings)
     y: SweepAxisSettings | None = None
-    holding_months: int = Field(default=24, ge=1, le=120)
+    holding_months: int = Field(default=HOLDING_MONTHS, ge=1, le=120)
     #: One sale day for every purchase (UTC epoch seconds); null: the same holding.
     sale: int | None = Field(default=None, ge=0)
-    metric: SweepMetric = "espp_vs_regular"
+    metric: SweepMetric = SWEEP_METRIC
+    #: An open date axis starts this many months before the last bar (DEF9).
+    months_back: int = Field(default=eq.SWEEP_MONTHS_BACK, ge=12, le=240)
     #: The employer's other stock (ES2), swept instead of the chart's symbol; null: the chart's.
     symbol: str | None = Field(default=None, max_length=20)
 
@@ -144,21 +149,21 @@ class EquityCompareSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     time: int | None = Field(default=None, ge=0, description="t0, UTC epoch seconds; null: none")
-    discount: float = Field(default=15.0, ge=0, le=50, description="%")
-    lookback_months: int = Field(default=6, ge=1, le=60)
+    discount: float = Field(default=eq.DISCOUNT_PCT, ge=0, le=50, description="%")
+    lookback_months: int = Field(default=eq.OFFERING_MONTHS, ge=1, le=60)
     source: EsppSource = "close"
     rsu_source: EsppSource = "close"
-    capital_rate: float = Field(default=0.25, ge=0, lt=1)
-    marginal_rate: float = Field(default=0.47, ge=0, lt=1)
-    start: Literal["purchase", "offering"] = "purchase"
+    capital_rate: float = Field(default=CAPITAL_RATE, ge=0, lt=1)
+    marginal_rate: float = Field(default=TOP_RATE, ge=0, lt=1)
+    start: eq.PeriodStart = eq.PERIOD_START
     vesting: bool = False
     vesting_months: int = Field(default=12, ge=0, le=48)
     same_amount: bool = False
-    amount: float = Field(default=10_000.0, gt=0, le=1e12)
+    amount: float = Field(default=eq.COMPARE_AMOUNT, gt=0, le=1e12)
     p: float = Field(default=0.0, ge=-0.5, le=5.0)
     q: float = Field(default=1.0, ge=0, le=10.0)
-    unit: Literal["money", "percent", "annual"] = "percent"
-    net: bool = True
+    unit: eq.CompareUnit = eq.COMPARE_UNIT
+    net: bool = eq.COMPARE_NET
     regular_breakeven: bool = False
     rsu_breakeven: bool = False
     show_regular: bool = True

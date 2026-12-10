@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from datetime import date
 from http import HTTPStatus
-from typing import Annotated, Literal
+from typing import Annotated
 
 import numpy as np
 from fastapi import APIRouter, Depends
@@ -19,6 +19,7 @@ from app.display import fmt
 from app.errors import ChartLabError
 from app.indicators import espp_price
 from app.indicators.catalog import CATALOG
+from app.models import equity as eq
 from app.models.bars import BarFrame, FloatArray, Interval
 from app.models.layouts import EsppSource
 from app.planner.equity_compare import Buyer, Comparison, Terms, equity_compare
@@ -37,14 +38,14 @@ class EquityTermsRequest(BaseModel):
 
     symbol: Annotated[str, Field(min_length=1, max_length=20)]
     adjusted: bool = True
-    discount: float = Field(default=15.0, ge=0, le=50, description="%")
-    lookback_months: int = Field(default=6, ge=1, le=60)
+    discount: float = Field(default=eq.DISCOUNT_PCT, ge=0, le=50, description="%")
+    lookback_months: int = Field(default=eq.OFFERING_MONTHS, ge=1, le=60)
     source: EsppSource = "close"
     rsu_source: EsppSource = "close"
     capital_rate: float = Field(default=CAPITAL_RATE, ge=0, lt=1, description="A fraction")
     marginal_rate: float = Field(default=TOP_RATE, ge=0, lt=1, description="A fraction")
-    start: Literal["purchase", "offering"] = Field(
-        default="purchase", description="Where the ESPP's 24 months start"
+    start: eq.PeriodStart = Field(
+        default=eq.PERIOD_START, description="Where the ESPP's 24 months start"
     )
     vesting_months: int | None = Field(
         default=None, ge=0, le=48, description="The RSU lot vests V months after t0; null: none"
