@@ -170,6 +170,13 @@ user's machine.
   tab's probability are frozen with it, and the outcome is joined once by the setup history's own rule. Your
   reliability diagram and Brier score beside the model's and a constant on the same decisions, a Wilson interval a
   bin and "Not enough yet" under the minimums, and the decisions that broke your rules against the rest.
+- **Day-trade desk** (ADR 0135; paper only, read only): a sidebar tab that walks one trade on the main chart
+  through eleven steps (scan, news and earnings date, trigger, exits, setup history and session clock, odds, size,
+  check, why card, alerts, journal). Each step shows a state (done, waiting, missing, blocked or stale) with its
+  reason in words and opens to the tab's own part; a stale step is never shown as done and feeds no later step.
+  "Draw the plan" draws the Trade plan from the scan's row by the exit rules. The odds reach the check as a warning
+  only; on the desk a decision needs a History Run on the drawing and "entered" is off on a BLOCK (both in
+  Settings › Day trading › Desk). No hand-off to any account.
 - VaR and ES by four methods with their backtests (Kupiec, Christoffersen, Acerbi-Szekely); market-regime tests
   (variance ratio, Hurst by DFA, multifractal spectrum).
 - Each of these tabs opens on a verdict card: the answer in words, one key number with its interval or test, and
