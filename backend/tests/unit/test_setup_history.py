@@ -58,6 +58,17 @@ def test_a_bar_touching_both_levels_is_the_stop_and_the_bridge_splits_it() -> No
     assert p.r_net_target[0] == pytest.approx(2.0302515071109313, rel=1e-12)
 
 
+def test_a_both_bars_held_mfe_stops_at_the_target() -> None:
+    """DT16's review (DT-D9, ADR 0139): the bar is the stop, so the high past the target (103,
+    3.0 R) was never held; the MFE the quantiles read stops at the target's 2.03 R."""
+    p = one([(100, 100, 100, 100), (100, 103, 98, 100.5)])
+    assert p.mfe[0] == pytest.approx(0.03 / UNIT, rel=1e-12)  # the high, as the golden model
+    assert p.mfe_held[0] == pytest.approx(2.0302515071109313, rel=1e-12)
+    target = one([(100, 100, 100, 100), (100, 101, 99.5, 100.5), (100.5, 102.5, 100, 102)])
+    assert target.mfe_held[0] == target.mfe[0]  # only a both bar is held at the target
+    assert sh.excursions(p)["losers"][1][0] == pytest.approx(2.0302515071109313, rel=1e-12)
+
+
 def test_neither_exits_at_the_horizon_close_and_a_short_window_is_open() -> None:
     rows = [(100, 100, 100, 100), (100, 100.5, 99.5, 100.2), (100.2, 100.6, 99.6, 100.4)]
     p = one(rows, h=2)
@@ -98,6 +109,7 @@ def test_a_firing_counts_only_once_the_previous_one_exited() -> None:
         r_net_target=np.zeros(4),
         mae=np.zeros(4),
         mfe=np.zeros(4),
+        mfe_held=np.zeros(4),
     )
     kept, still_open = sh.counted(p)
     assert kept.bar.tolist() == [0, 2]  # 1 starts before 0's exit; 2 on it
@@ -110,7 +122,16 @@ def played(codes: list[int], nets: list[float], target: float | None = None) -> 
     z = np.zeros(n)
     paid = np.array(nets) if target is None else np.full(n, target)
     return sh.Played(
-        np.arange(n), np.array(codes), np.arange(n), np.array(nets), np.array(nets), z, paid, z, z
+        np.arange(n),
+        np.array(codes),
+        np.arange(n),
+        np.array(nets),
+        np.array(nets),
+        z,
+        paid,
+        z,
+        z,
+        z,
     )
 
 

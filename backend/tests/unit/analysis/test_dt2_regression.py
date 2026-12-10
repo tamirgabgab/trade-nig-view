@@ -2,7 +2,8 @@
 and the setup's history give the very numbers they gave before those rounds (recorded in
 ``dt2_snapshot.json`` by ``snapshot_dt2.py`` on the code before them). Re-recorded by DT16 (ADR
 0139) after the volatility's month window became each bar's own (DT-D13): on these frames, under
-a year long, the bar rate is still settling, so the early sigma and every number from it moved."""
+a year long, the bar rate is still settling, so the early sigma and every number from it moved;
+and again after a both bar's held MFE stopped at the target (DT-D9): the excursions moved."""
 
 from __future__ import annotations
 

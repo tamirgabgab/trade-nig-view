@@ -545,7 +545,7 @@ def _exit_levels(firings: sh.Played, quantiles: tuple[float, float]) -> ExitLeve
 
     return ExitLevels(
         stop_r=at(firings.mae[winners], q_stop),
-        target_r=at(firings.mfe, q_target),
+        target_r=at(firings.mfe_held, q_target),
         stop_quantile=q_stop,
         target_quantile=q_target,
         winners=int(winners.sum()),
