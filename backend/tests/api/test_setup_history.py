@@ -9,6 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.analysis import session_clock
+from app.api.setup_history import SetupSpec
 from tests.api.conftest import E2E_DATA
 
 
@@ -179,3 +180,8 @@ def test_history_refuses_an_intraday_calendar_it_does_not_model(
               stop=close * 1.005, h=4, setup={"kind": "orb", "minutes": 60})  # fmt: skip
     assert "daily bars" in got["detail"]
     run(e2e_client)  # daily bars still run
+
+
+def test_the_opening_range_is_15_minutes_by_default() -> None:
+    """DT16's review (DT-D11, ADR 0139): the scan's and Draw the plan's range, everywhere."""
+    assert SetupSpec(kind="orb").minutes == 15

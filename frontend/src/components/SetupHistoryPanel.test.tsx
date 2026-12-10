@@ -139,7 +139,7 @@ it('closes at my flat-by on intraday bars and keeps the Run for the exit rules (
   // Daily bars: no flat-by of mine.
   expect(posted[0]).toMatchObject({ flat_by: null, exit_quantiles: [0.8, 0.6] });
   expect(useSetupRun.getState().runs['p']).toMatchObject({ entry: 100, stop: 97.5 });
-  expect(useSetupRun.getState().minutes).toBe(30);
+  expect(useSetupRun.getState().minutes).toBe(15); // the scan's and Draw the plan's range (DT16, DT-D11)
   act(() => {
     useChartStore.setState({ interval: '5m' });
   });

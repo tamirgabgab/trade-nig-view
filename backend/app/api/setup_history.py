@@ -61,7 +61,7 @@ class SetupStrategy(BaseModel):
 
 class SetupSpec(BaseModel):
     kind: Literal["orb", "level", "strategy"]
-    minutes: int = Field(default=30, ge=1, le=390, description="The opening range's length")
+    minutes: int = Field(default=15, ge=1, le=390, description="The opening range's length")
     level: float | None = Field(default=None, gt=0, le=LARGEST, description="The level's price")
     strategy: SetupStrategy | None = None
 

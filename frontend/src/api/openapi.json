@@ -39764,7 +39764,7 @@
             "minimum": 1.0,
             "title": "Minutes",
             "description": "The opening range's length",
-            "default": 30
+            "default": 15
           },
           "level": {
             "anyOf": [

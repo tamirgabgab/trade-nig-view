@@ -54,7 +54,7 @@ export const SPREADS = [
 /** The app's own setup and costs (the engine's B3 commission, the measured spread paid). */
 export const SETUP_DEFAULTS: SetupDefaults = {
   setup: 'orb',
-  minutes: 30,
+  minutes: 15,
   cost_pct: 0.05,
   slippage_bps: 0,
   spread: 'paid',

@@ -16961,7 +16961,7 @@ export interface components {
             /**
              * Minutes
              * @description The opening range's length
-             * @default 30
+             * @default 15
              */
             minutes: number;
             /**

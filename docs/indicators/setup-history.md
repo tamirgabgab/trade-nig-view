@@ -8,7 +8,7 @@ it does places an order.
 
 ## The setups
 
-- **Opening-range breakout** (intraday bars): the first close of a session above the high of its first N minutes
+- **Opening-range breakout** (intraday bars): the first close of a session above the high of its first N minutes (15 by default, as the scan and Draw the plan)
   (long) or below their low (short). One firing a session at most.
 - **A close crossing a level:** the close moves from below a price to at or above it (long), or the reverse (short).
 - **A strategy's entries:** a saved rules strategy or a Python file from the Strategy tab; its long entries for a
