@@ -3,10 +3,11 @@ a bar's close, checked by one background thread while the app runs.
 
 * **Price**: the symbol's latest price: for a US stock or ETF the live feed streams (A3), its last
   regular-session trade only (none yet, or out of hours: the alert waits; a delayed 1m close
-  against live trades would cross for nothing); else the close of its newest 1m bar, read every
-  ``POLL_S`` (the provider refreshes it at most once a minute). The alert keeps the side of the
-  level its last price was on (``above``: at or over it); a price on the other side is a crossing.
-  Live prices are sampled once a second at most (every ``POLL_S`` without new trades). Shortcut: a
+  against live trades would cross for nothing); else the close of its newest 1m bar, read at each
+  price check (Settings, 15 s by default; the provider refreshes it at most once a minute). The
+  alert keeps the side of the level its last price was on (``above``: at or over it); a price on
+  the other side is a crossing. Live prices are sampled once a second at most (at each price check
+  without new trades). Shortcut: a
   move across the level and back between two samples is missed, as is one while the app is closed
   (a price on the other side at the start fires once); upgrade to the minute bars' highs and lows
   if that matters.
@@ -37,12 +38,12 @@ a bar's close, checked by one background thread while the app runs.
   (undated: the session not closed yet, today's or the next); a trigger that closed before the
   alert was armed does not fire it.
 * **A date** (``date``, the exchange's): the alert is watched on that day only. After it the
-  alert is paused and marked ``expired``, and it is deleted ``EXPIRED_DAYS`` days later.
+  alert is paused and marked ``expired``, and it is deleted Settings' days later (7).
 * **Alert my plan**: a plan's stop, target and flat-by time as three dated alerts in one go,
   refused whole when the three do not fit under ``MAX_ALERTS``.
 
-The alerts, their state and the last ``LOG_SIZE`` firings are one document in ``app.db``. Every
-field added since G8 has a default, so a document written before reads as it was.
+The alerts, their state and the last firings Settings keeps (200 by default) are one document in
+``app.db``. Every field added since G8 has a default, so a document written before reads as it was.
 """
 
 from __future__ import annotations
@@ -79,21 +80,18 @@ from app.errors import ChartLabError
 from app.indicators.catalog import get_spec
 from app.indicators.registry import resolve_params
 from app.models.bars import Interval, ts_to_iso_dates
-from app.models.settings import HHMM, CheckSettings
+from app.models.settings import HHMM, AlertSettings, CheckSettings
 from app.models.symbols import SymbolInfo
 from app.storage.documents import DocumentStore
 
 logger = logging.getLogger(__name__)
 
-POLL_S = 15.0  # a check at least this often
-GAP_S = 1.0  # and at most once a second, however fast trades come
-INDICATOR_S = 60.0  # indicator alerts: checked once a minute (a bar's close, a minute late at most)
-COOLDOWN_S = 60.0  # an `every` price alert fires at most once a minute
+# The timings, the log's size and the days kept are Settings' (DEF8, ``AlertSettings``), read at
+# each step; these are system limits.
+GAP_S = 1.0  # at most a check a second, however fast trades come
 MAX_ALERTS = 100
-LOG_SIZE = 200
 DOCUMENT = "state"
 OPS = ("crosses_above", "crosses_below", "gt", "lt")
-EXPIRED_DAYS = 7  # a dated alert is deleted this many days after its day
 LATE_S = 60.0  # a time alert ringing this long after its time is marked late
 NY = ZoneInfo(TIMEZONES["nyse"])
 
@@ -200,7 +198,7 @@ class OrbRule(BaseModel):
 
 
 Rule = PriceRule | IndicatorRule | TimeRule | BellRule | MoveRule | OrbRule
-#: Rules checked on the price (live trades, or 1m closes every POLL_S).
+#: Rules checked on the price (live trades, or 1m closes every price check).
 PRICED = (PriceRule, MoveRule)
 
 
@@ -332,8 +330,10 @@ class AlertService:
         live: Live | None,
         *,
         clock: Callable[[], float] = time.time,
+        settings: Callable[[], AlertSettings] = AlertSettings,
     ) -> None:
         self._store, self._bars, self._live, self._clock = store, bars, live, clock
+        self._settings = settings
         self._lock = threading.Lock()
         held = store.get(DOCUMENT)
         self._revision, stored = (0, {}) if held is None else held[:2]
@@ -355,7 +355,7 @@ class AlertService:
         self._indicators_at = self._polled_at = 0.0
         self._references: dict[tuple[str, str], float] = {}
         with self._lock:
-            self._expire(clock())
+            self._expire(clock(), self._knobs().expired_days)
         if any(a.active for a in self._alerts.values()):
             self._start()
 
@@ -433,12 +433,12 @@ class AlertService:
             cal != "nyse" or info.type not in ("stock", "etf")
         ):
             raise AlertRuleError("The opening bell and the ORB are for US stocks and ETFs")
-        now = self._clock()
+        now, kept = self._clock(), self._knobs().expired_days
         day = body.date
         if day is not None and date.fromisoformat(
             self._today(info.symbol, now)
-        ) - date.fromisoformat(day) > timedelta(days=EXPIRED_DAYS):
-            raise AlertRuleError(f"{day} is over {EXPIRED_DAYS} days past: the alert would be gone")
+        ) - date.fromisoformat(day) > timedelta(days=kept):
+            raise AlertRuleError(f"{day} is over {kept} days past: the alert would be gone")
         if isinstance(rule, OrbRule) and day is None:  # once, on the session not closed yet
             _, opens, closes = nyse_hours()
             i = int(np.searchsorted(closes, now, side="right"))
@@ -469,7 +469,7 @@ class AlertService:
                 )
             for alert in alerts:
                 self._alerts[alert.id] = alert
-            self._expire(self._clock())  # a date already past
+            self._expire(self._clock(), self._knobs().expired_days)  # a date already past
             self._save()
             if any(a.active for a in alerts):
                 self._start()
@@ -535,42 +535,51 @@ class AlertService:
             self._thread = threading.Thread(target=self._run, daemon=True, name="alerts")
             self._thread.start()
 
+    def _knobs(self) -> AlertSettings:
+        """Settings' timings and log; the app's if they cannot be read now (a locked app.db must
+        not end the thread)."""
+        try:
+            return self._settings()
+        except Exception:
+            logger.exception("The alerts could not read Settings")
+            return AlertSettings()
+
     def _run(self) -> None:
         while not self._stop.is_set():
             try:
                 self._check()
             except Exception:  # the thread outlives anything (a bug, a locked app.db)
                 logger.exception("Checking the alerts failed")
-            self._wake.wait(POLL_S)
+            self._wake.wait(self._knobs().price_check_s)
             self._wake.clear()
             self._stop.wait(GAP_S)
 
     def _check(self) -> None:
-        now = self._clock()
+        now, knobs = self._clock(), self._knobs()
         with self._lock:
-            self._expire(now)
+            self._expire(now, knobs.expired_days)
             alerts = [a for a in self._alerts.values() if a.active]
         self._watch(sorted({a.symbol for a in alerts if isinstance(a.rule, PRICED)}))
-        indicators = now - self._indicators_at >= INDICATOR_S
+        indicators = now - self._indicators_at >= knobs.indicator_check_s
         if indicators:
             self._indicators_at = now
-        polled = now - self._polled_at >= POLL_S
+        polled = now - self._polled_at >= knobs.price_check_s
         if polled:
             self._polled_at = now
         for alert in alerts:
             if isinstance(alert.rule, IndicatorRule | OrbRule):
                 due = indicators
             elif isinstance(alert.rule, PRICED):
-                # live trades on each wake; a 1m close (a read of its whole cache) every POLL_S
+                # live trades on each wake; a 1m close (a read of its whole cache) every price check
                 due = polled or alert.symbol in self._watched
             else:  # the clock: every turn
                 due = True
             if due:
                 self._apply(alert, now)
 
-    def _expire(self, now: float) -> None:
-        """Pause the dated alerts whose day has passed, delete them ``EXPIRED_DAYS`` later (call
-        with the lock held)."""
+    def _expire(self, now: float, days: int) -> None:
+        """Pause the dated alerts whose day has passed, delete them ``days`` later (call with the
+        lock held)."""
         changed = False
         for key, alert in list(self._alerts.items()):
             if alert.date is None:
@@ -578,9 +587,7 @@ class AlertService:
             today = self._today(alert.symbol, now)
             if today <= alert.date:
                 continue
-            if date.fromisoformat(today) - date.fromisoformat(alert.date) > timedelta(
-                days=EXPIRED_DAYS
-            ):
+            if date.fromisoformat(today) - date.fromisoformat(alert.date) > timedelta(days=days):
                 del self._alerts[key]
             elif alert.active or not alert.expired:  # a resumed one too
                 self._alerts[key] = alert.model_copy(update={"active": False, "expired": True})
@@ -654,7 +661,7 @@ class AlertService:
             if fired is not None:
                 self._seq += 1
                 self._log.insert(0, fired.model_copy(update={"seq": self._seq}))
-                del self._log[LOG_SIZE:]
+                del self._log[self._knobs().history_size :]
             self._save()
 
     def _price_step(
@@ -672,7 +679,7 @@ class AlertService:
         if arming and rule.direction != "crossing" and crossed(rule.direction, _other(side), side):
             note = f"Already {side} the level: it rings on its next crossing"
             return new.model_copy(update={"note": note}), None
-        cooling = alert.fired_at is not None and now - alert.fired_at < COOLDOWN_S
+        cooling = alert.fired_at is not None and now - alert.fired_at < self._knobs().cooldown_s
         if not crossed(rule.direction, alert.side, side) or cooling:
             return new, None
         return self._fired(new, now), self._firing(alert, now, price)

@@ -21,8 +21,22 @@ import numpy as np
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from app.api.deps import get_bar_service, get_macro_service, get_memory, get_universe
-from app.api.planner import InvalidPlanError, inflation_spec, official_rate_note
+from app.api.deps import (
+    get_bar_service,
+    get_macro_service,
+    get_memory,
+    get_planner_settings,
+    get_universe,
+)
+from app.api.planner import (
+    InvalidPlanError,
+    Used,
+    WorldsIn,
+    filled,
+    inflation_spec,
+    official_rate_note,
+    used,
+)
 from app.api.scenario import EARLIEST_START, month_shifts
 from app.api.withdraw import (
     LAW_IN_WITHDRAW,
@@ -43,6 +57,8 @@ from app.data.universe import Universe
 from app.display import fmt
 from app.macro.service import MacroService
 from app.models.bars import FloatArray, IntArray
+from app.models.planner import STUDY_WORLDS_MAX, WORLDS_MIN
+from app.models.settings import Planner
 from app.planner import risk
 from app.planner.data import Macro, MacroMemo, cpi_path
 from app.planner.deposits import EPOCH, add_months, day_number
@@ -76,14 +92,17 @@ class ManyRequest(WithdrawRequest):
     )
 
 
-class WithdrawSimulateRequest(ManyRequest):
+class WithdrawSimulateRequest(ManyRequest, WorldsIn):
     method: Literal["bootstrap", "monte_carlo"] = Field(
         default="bootstrap",
         description="The market: resampled from the mix's history in blocks, or drawn from a model",
     )
-    runs: int = Field(default=1000, ge=10, le=5000, description="Simulated worlds")
-    seed: int = Field(default=1, ge=0)
-    block_months: int = Field(default=12, ge=1, le=120)
+    runs: int | None = Field(
+        default=None,
+        ge=WORLDS_MIN,
+        le=STUDY_WORLDS_MAX,
+        description="Simulated worlds; null: Settings'",
+    )
     market_mean_pct: float | None = Field(
         default=None, ge=-50, le=100, description="A modelled market; null: estimated from the mix"
     )
@@ -200,6 +219,9 @@ class VehicleManyOut(BaseModel):
 
 class WithdrawManyResponse(BaseModel):
     method: Literal["windows", "bootstrap", "monte_carlo"]
+    used: Used | None = Field(
+        default=None, description="The worlds, seed, block and inflation it ran with (DEF8)"
+    )
     months: int
     count: int
     start_worth: float = Field(description="What there was on the first day, as `left` counts it")
@@ -517,11 +539,12 @@ def _simulate(
         )
     account = account_of(body, service, macro, universe, mix=not assumed)
     mix = account.mix or []
+    runs, seed, block = body.worlds()
     # The worlds' arrays: about 400 bytes a world-month and 50 more an asset (tracemalloc, V4-2).
-    need = body.runs * (body.months + 1) * (400 + 50 * max(len(mix), 1))
+    need = runs * (body.months + 1) * (400 + 50 * max(len(mix), 1))
     if need > memory:
         raise PlanError(
-            f"{body.runs:,} worlds of {body.months} months on {max(len(mix), 1)} asset(s) need "
+            f"{runs:,} worlds of {body.months} months on {max(len(mix), 1)} asset(s) need "
             f"about {need / 1e9:.2g} GB of memory, {memory / 1e9:g} GB at most: fewer worlds, "
             "years or assets"
         )
@@ -551,8 +574,8 @@ def _simulate(
     worlds = WorldSpec(
         first=day_number(body.start),
         months=body.months,
-        seed=body.seed,
-        block=body.block_months,
+        seed=seed,
+        block=block,
         panel=panel,
         assets={} if model is not None else {asset_key(a): a for a in mix},
         market=None if model is None else (model.mean_pct / 100, model.sd_pct / 100),
@@ -562,7 +585,7 @@ def _simulate(
     )
     grids: list[Grid] = []
     homes: list[Home] = []
-    for number in range(body.runs):
+    for number in range(runs):
         world = make_world(worlds, number)
         assets = (
             [replace(world.assets[asset_key(a)], weight=a.weight) for a in mix]
@@ -611,10 +634,13 @@ def withdraw_study(
     service: Annotated[BarService, Depends(get_bar_service)],
     macro: Annotated[MacroService, Depends(get_macro_service)],
     universe: Annotated[Universe, Depends(get_universe)],
+    planner: Annotated[Planner, Depends(get_planner_settings)],
 ) -> WithdrawManyResponse:
     """A withdrawal plan started on every month history allows."""
+    body = filled(body, planner)
     try:
-        return _study(body, service, MacroMemo(macro), universe)
+        out = _study(body, service, MacroMemo(macro), universe)
+        return out.model_copy(update={"used": used(body, body.inflation)})
     except PlanError as exc:
         raise InvalidPlanError(str(exc)) from exc
 
@@ -626,9 +652,12 @@ def withdraw_simulate(
     macro: Annotated[MacroService, Depends(get_macro_service)],
     universe: Annotated[Universe, Depends(get_universe)],
     memory: Annotated[float, Depends(get_memory)],
+    planner: Annotated[Planner, Depends(get_planner_settings)],
 ) -> WithdrawManyResponse:
     """A withdrawal plan on simulated worlds."""
+    body = filled(body, planner)
     try:
-        return _simulate(body, service, MacroMemo(macro), universe, memory)
+        out = _simulate(body, service, MacroMemo(macro), universe, memory)
+        return out.model_copy(update={"used": used(body, body.inflation)})
     except PlanError as exc:
         raise InvalidPlanError(str(exc)) from exc

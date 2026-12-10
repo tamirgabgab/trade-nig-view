@@ -513,7 +513,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.explanations = DocumentStore(app_db, "explanations", ChartLabError)
     app.state.reviews = DocumentStore(app_db, "reviews", ChartLabError)
     app.state.alerts = AlertService(
-        DocumentStore(app_db, "alerts", AlertNotFoundError), app.state.bar_service, live_feed
+        DocumentStore(app_db, "alerts", AlertNotFoundError),
+        app.state.bar_service,
+        live_feed,
+        settings=lambda: live_settings.get().day_trading.alerts,
     )
     app.state.python_strategies = PythonStrategies(settings.strategies_dir)
     app.state.agent_notes = DocumentStore(app_db, "agent_notes", ChartLabError)

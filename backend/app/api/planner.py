@@ -12,7 +12,7 @@ import numpy as np
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.api.deps import get_bar_service, get_macro_service, get_universe
+from app.api.deps import get_bar_service, get_macro_service, get_planner_settings, get_universe
 from app.api.equity_plan import EquityPlanRequest
 from app.api.equity_worlds import EquityDepositOut, equity_deposits
 from app.data.bar_service import BarService
@@ -20,6 +20,15 @@ from app.data.universe import Universe
 from app.display import fmt
 from app.errors import ChartLabError, DataUnavailableError
 from app.macro.service import MacroService
+from app.models.planner import (
+    BLOCK_MAX,
+    DIVIDEND_TAX_PCT,
+    GAINS_TAX_PCT,
+    WORLDS_MAX,
+    WORLDS_MIN,
+    InflationMode,
+)
+from app.models.settings import Planner
 from app.models.synthetic import LAST_DAY
 from app.planner.data import (
     AssetRequest,
@@ -126,8 +135,8 @@ class FeesIn(BaseModel):
 
 
 class TaxesIn(BaseModel):
-    gains_pct: Percent = 25.0
-    dividend_pct: Percent = 25.0
+    gains_pct: Percent = GAINS_TAX_PCT
+    dividend_pct: Percent = DIVIDEND_TAX_PCT
     base: TaxBase = TaxBase.NOMINAL
     timing: TaxTiming = Field(
         default=TaxTiming.END, description="Taxed once at the sale, or every year (M4)"
@@ -170,17 +179,105 @@ class RateScenarioIn(BaseModel):
         return self
 
 
-class InflationIn(BaseModel):
-    mode: Literal["assumed", "historical"] = "assumed"
-    mean_pct: float = Field(default=2.5, ge=-20, le=100)
-    sd_pct: float = Field(default=0.0, ge=0, le=100)
-    persistence: float = Field(
-        default=0.0, ge=0, lt=1, description="AR(1) coefficient of the years"
+#: Settings > Planner's defaults, for a value no route filled (each route fills its body first).
+PLANNER = Planner()
+
+
+def _pick[T](given: T | None, default: T) -> T:
+    return default if given is None else given
+
+
+class FromSettings(BaseModel):
+    """A part of a request whose values left out (null) Settings > Planner fills (DEF8,
+    ADR 0136): the worlds, the seed, the block and the inflation."""
+
+    def with_settings(self, p: Planner) -> Self:
+        return self
+
+
+def filled[T: BaseModel](body: T, p: Planner) -> T:
+    """``body`` with every value it left out that Settings > Planner fills, at every depth."""
+    update = {
+        name: filled(value, p)
+        for name in type(body).model_fields
+        if isinstance(value := getattr(body, name), BaseModel)
+    }
+    out = body.model_copy(update=update) if update else body
+    return out.with_settings(p) if isinstance(out, FromSettings) else out
+
+
+class InflationIn(FromSettings):
+    mode: InflationMode | None = Field(default=None, description="Null: Settings > Planner's")
+    mean_pct: float | None = Field(default=None, ge=-20, le=100, description="Null: Settings'")
+    sd_pct: float | None = Field(default=None, ge=0, le=100, description="Null: Settings'")
+    persistence: float | None = Field(
+        default=None, ge=0, lt=1, description="AR(1) coefficient of the years; null: Settings'"
     )
     seed: int | None = Field(default=None, ge=0, description="Draw a path; null: the mean path")
     scenario: RateScenarioIn | None = Field(
         default=None,
         description="Replaces the index chosen here and every Bank of Israel rate of the plan",
+    )
+
+    def resolved(self, p: Planner = PLANNER) -> tuple[InflationMode, float, float, float]:
+        """The mode, mean %, sd % and persistence: the request's, or Settings' where it left
+        one out."""
+        return (
+            _pick(self.mode, p.inflation_mode),
+            _pick(self.mean_pct, p.inflation_mean_pct),
+            _pick(self.sd_pct, p.inflation_sd_pct),
+            _pick(self.persistence, p.inflation_persistence),
+        )
+
+    def with_settings(self, p: Planner) -> Self:
+        mode, mean, sd, persistence = self.resolved(p)
+        return self.model_copy(
+            update={"mode": mode, "mean_pct": mean, "sd_pct": sd, "persistence": persistence}
+        )
+
+
+class WorldsIn(FromSettings):
+    """A simulation's worlds, seed and block (DEF8): null, Settings > Planner's."""
+
+    runs: int | None = Field(
+        default=None, ge=WORLDS_MIN, le=WORLDS_MAX, description="Simulated worlds; null: Settings'"
+    )
+    seed: int | None = Field(default=None, ge=0, description="Null: Settings'")
+    block_months: int | None = Field(
+        default=None, ge=1, le=BLOCK_MAX, description="Null: Settings'"
+    )
+
+    def settings_runs(self, p: Planner) -> int:
+        return p.worlds
+
+    def worlds(self, p: Planner = PLANNER) -> tuple[int, int, int]:
+        """The worlds, the seed and the block: the request's, or Settings' it left out."""
+        return (
+            _pick(self.runs, self.settings_runs(p)),
+            _pick(self.seed, p.seed),
+            _pick(self.block_months, p.block_months),
+        )
+
+    def with_settings(self, p: Planner) -> Self:
+        runs, seed, block = self.worlds(p)
+        return self.model_copy(update={"runs": runs, "seed": seed, "block_months": block})
+
+
+class Used(BaseModel):
+    """What a run took, from its request or Settings > Planner (DEF8, ADR 0136): a saved plan
+    keeps it, a new one reads Settings."""
+
+    runs: int | None = Field(default=None, description="Null: no worlds ran")
+    seed: int | None = None
+    block_months: int | None = None
+    inflation: InflationIn
+
+
+def used(body: BaseModel, inflation: InflationIn) -> Used:
+    """``body``'s worlds (when it has any) and ``inflation``, both filled first."""
+    runs, seed, block = body.worlds() if isinstance(body, WorldsIn) else (None, None, None)
+    return Used(
+        runs=runs, seed=seed, block_months=block, inflation=inflation.with_settings(PLANNER)
     )
 
 
@@ -210,7 +307,9 @@ class VehicleIn(BaseModel):
     ceiling: float = Field(ge=0, le=10_000_000, description="Shekels a year, in 2026 shekels")
     management_pct: Percent = Field(description="Of the balance, a year")
     deposit_pct: Percent = Field(default=0.0, description="Of each deposit")
-    gains_pct: Percent = Field(default=25.0, description="The tax on a withdrawal's taxed gain")
+    gains_pct: Percent = Field(
+        default=GAINS_TAX_PCT, description="The tax on a withdrawal's taxed gain"
+    )
 
 
 def _preset(kind: Kind) -> VehicleIn:
@@ -373,6 +472,9 @@ class MarketResponse(BaseModel):
     equity_deposits: list[EquityDepositOut] = Field(
         default=[], description="The deposits the Equity tab's plans added (`equity`)"
     )
+    used: Used | None = Field(
+        default=None, description="The worlds, seed, block and inflation it ran with (DEF8)"
+    )
 
 
 def _to_date(day: int) -> dt.date:
@@ -425,11 +527,12 @@ def asset_depths(
 
 def inflation_spec(spec: InflationIn) -> InflationSpec:
     scenario = spec.scenario
+    mode, mean, sd, persistence = spec.resolved()
     return InflationSpec(
-        spec.mode,
-        spec.mean_pct / 100,
-        spec.sd_pct / 100,
-        spec.persistence,
+        mode,
+        mean / 100,
+        sd / 100,
+        persistence,
         spec.seed,
         None
         if scenario is None
@@ -587,10 +690,13 @@ def run_market_plan(
     service: Annotated[BarService, Depends(get_bar_service)],
     macro: Annotated[MacroService, Depends(get_macro_service)],
     universe: Annotated[Universe, Depends(get_universe)],
+    planner: Annotated[Planner, Depends(get_planner_settings)],
 ) -> MarketResponse:
     """Deposits into a mix of assets, sold on ``end``: a row per deposit and the totals."""
+    body = filled(body, planner)
     try:
-        return _run(body, service, macro, universe)
+        out = _run(body, service, macro, universe)
+        return out.model_copy(update={"used": used(body, body.inflation)})
     except PlanError as exc:
         raise InvalidPlanError.at_field(exc) from exc
 
@@ -768,12 +874,14 @@ class RatesPoint(BaseModel):
 
 @router.post("/planner/rates-path", response_model=list[RatesPoint])
 def rates_path(
-    body: RatesPathRequest, macro: Annotated[MacroService, Depends(get_macro_service)]
+    body: RatesPathRequest,
+    macro: Annotated[MacroService, Depends(get_macro_service)],
+    planner: Annotated[Planner, Depends(get_planner_settings)],
 ) -> list[RatesPoint]:
     """A rate and inflation scenario's path from ``start`` to ``end``, beside history's
     (ADR 0093)."""
     try:
-        return _rates_path(body, macro)
+        return _rates_path(filled(body, planner), macro)
     except PlanError as exc:
         raise InvalidPlanError.at_field(exc) from exc
 

@@ -37,7 +37,7 @@ from app.errors import ChartLabError, RevisionConflictError
 from app.indicators import news as indicator
 from app.indicators.registry import resolve_params
 from app.models.bars import BarFrame, FloatArray, IntArray, Interval, ts_to_iso_dates
-from app.models.settings import NewsTag, SizingSettings
+from app.models.settings import NEWS_BARS, NewsTag, SizingSettings
 from app.storage.documents import DocumentStore
 
 router = APIRouter(tags=["news"])
@@ -256,7 +256,7 @@ def get_news(
     at: Annotated[
         int | None, Query(description="Only this bar (UTC epoch seconds of its open)")
     ] = None,
-    limit: Annotated[int, Query(ge=1, le=500, description="Bars with headlines")] = 30,
+    limit: Annotated[int, Query(ge=1, le=500, description="Bars with headlines")] = NEWS_BARS,
     length: Length = None,
     factor: Factor = None,
     min_count: MinCount = None,

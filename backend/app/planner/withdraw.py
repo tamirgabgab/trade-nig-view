@@ -119,6 +119,7 @@ import numpy as np
 import numpy.typing as npt
 
 from app.models.bars import FloatArray, IntArray
+from app.models.planner import GAINS_TAX_PCT
 from app.planner.deposits import add_months, day_number
 from app.planner.inflation import CpiPath
 from app.planner.market import (
@@ -192,7 +193,7 @@ class Plan:
     sell: float = 0.0
     management: float = 0.0
     monthly_fee: float = 0.0
-    gains_tax: float = 0.25
+    gains_tax: float = GAINS_TAX_PCT / 100
     #: The buy commission of money invested (a rent surplus, the apartment's sale).
     buy: float = 0.0
     #: A loss carried from before the first day (a market plan taxed as it goes, M4).

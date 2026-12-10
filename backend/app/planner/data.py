@@ -41,6 +41,7 @@ from app.data.universe import Universe
 from app.errors import DataUnavailableError, IntervalUnavailableError
 from app.macro.service import CachedSeries
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval
+from app.models.planner import INFLATION_MEAN_PCT, INFLATION_MODE, InflationMode
 from app.models.symbols import SymbolInfo, parse_session_start
 from app.models.synthetic import PREFIX as SYNTHETIC_PREFIX
 from app.planner.deposits import Deposit, day_number
@@ -85,8 +86,8 @@ class InflationSpec:
     """Which index a plan uses: the assumed model's parameters, or the actual one; a rate and
     inflation scenario, when there is one, replaces both (and every Bank of Israel rate)."""
 
-    mode: Literal["assumed", "historical"] = "assumed"
-    mean: float = 0.025
+    mode: InflationMode = INFLATION_MODE
+    mean: float = INFLATION_MEAN_PCT / 100
     sd: float = 0.0
     persistence: float = 0.0
     #: Draw a path; None: the mean path.

@@ -4010,7 +4010,8 @@ export interface components {
         /**
          * AlertSettings
          * @description The alerts of the plan and the clock (DT7, ADR 0127): what a new alert starts with (an
-         *     alert keeps the values it was made with).
+         *     alert keeps the values it was made with); and the service's timings and log (DEF8, ADR 0136),
+         *     read at each of its steps.
          */
         AlertSettings: {
             /**
@@ -4033,6 +4034,40 @@ export interface components {
              * @default 0
              */
             bell_after_min: number;
+            /**
+             * Price Check S
+             * @default 15
+             * @enum {integer}
+             */
+            price_check_s: 5 | 10 | 15 | 30 | 60;
+            /**
+             * Indicator Check S
+             * @default 60
+             * @enum {integer}
+             */
+            indicator_check_s: 30 | 60 | 120 | 300;
+            /**
+             * Cooldown S
+             * @default 60
+             * @enum {integer}
+             */
+            cooldown_s: 15 | 30 | 60 | 120 | 300 | 600;
+            /**
+             * Screen Refresh S
+             * @default 5
+             * @enum {integer}
+             */
+            screen_refresh_s: 2 | 5 | 10 | 15 | 30;
+            /**
+             * History Size
+             * @default 200
+             */
+            history_size: number;
+            /**
+             * Expired Days
+             * @default 7
+             */
+            expired_days: number;
         };
         /** Alerts */
         Alerts: {
@@ -4101,6 +4136,7 @@ export interface components {
             day_trading?: components["schemas"]["DayTrading"];
             agents?: components["schemas"]["Agents"];
             claude?: components["schemas"]["Claude"];
+            planner?: components["schemas"]["Planner"];
             my_defaults?: components["schemas"]["MyDefaults"];
         };
         /**
@@ -8695,6 +8731,29 @@ export interface components {
              */
             source_sha256?: string | null;
         };
+        /**
+         * FundTerms
+         * @description A savings fund's terms of a new plan (M5, ADR 0096): its ceiling in 2026 shekels (moved
+         *     by the plan's CPI, with the law's frozen years, ``app.planner.vehicles``) and its fees.
+         */
+        FundTerms: {
+            /**
+             * Ceiling
+             * @description Shekels a year, in 2026 shekels
+             */
+            ceiling: number;
+            /**
+             * Management Pct
+             * @description Of the balance, a year
+             */
+            management_pct: number;
+            /**
+             * Deposit Pct
+             * @description Of each deposit
+             * @default 0
+             */
+            deposit_pct: number;
+        };
         /** GapInfo */
         GapInfo: {
             /**
@@ -9262,14 +9321,7 @@ export interface components {
              * @description The sale: on the last whole month from the start before it
              */
             end: string;
-            /**
-             * @default {
-             *       "mode": "assumed",
-             *       "mean_pct": 2.5,
-             *       "sd_pct": 0,
-             *       "persistence": 0
-             *     }
-             */
+            /** @default {} */
             inflation: components["schemas"]["InflationIn"];
         };
         /** HomeResponse */
@@ -9289,6 +9341,8 @@ export interface components {
              * @description The payments at a higher Bank of Israel rate; empty when none would change
              */
             stress: components["schemas"]["StressOut"][];
+            /** @description The inflation it ran with, from Settings where left out (DEF8) */
+            used?: components["schemas"]["Used"] | null;
             /** Warnings */
             warnings: string[];
         };
@@ -9715,26 +9769,24 @@ export interface components {
         InflationIn: {
             /**
              * Mode
-             * @default assumed
-             * @enum {string}
+             * @description Null: Settings > Planner's
              */
-            mode: "assumed" | "historical";
+            mode?: ("assumed" | "historical") | null;
             /**
              * Mean Pct
-             * @default 2.5
+             * @description Null: Settings'
              */
-            mean_pct: number;
+            mean_pct?: number | null;
             /**
              * Sd Pct
-             * @default 0
+             * @description Null: Settings'
              */
-            sd_pct: number;
+            sd_pct?: number | null;
             /**
              * Persistence
-             * @description AR(1) coefficient of the years
-             * @default 0
+             * @description AR(1) coefficient of the years; null: Settings'
              */
-            persistence: number;
+            persistence?: number | null;
             /**
              * Seed
              * @description Draw a path; null: the mean path
@@ -11043,14 +11095,7 @@ export interface components {
             returns: components["schemas"]["ReturnsIn"];
             /** @description The mix (unused on an assumed return), the fees and the taxes */
             market?: components["schemas"]["AccountIn"];
-            /**
-             * @default {
-             *       "mode": "assumed",
-             *       "mean_pct": 2.5,
-             *       "sd_pct": 0,
-             *       "persistence": 0
-             *     }
-             */
+            /** @default {} */
             inflation: components["schemas"]["InflationIn"];
             home?: components["schemas"]["HomeIn"] | null;
             /** @description The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share and `market` are then not read) */
@@ -11339,14 +11384,7 @@ export interface components {
             end: string;
             /** @description The Equity tab's plans (ES5): each lot's net on its sale day, the lots still held sold on the last bar before `end`, and the ESPP's refunds, added as deposits */
             equity?: components["schemas"]["EquityPlanRequest"] | null;
-            /**
-             * @default {
-             *       "mode": "assumed",
-             *       "mean_pct": 2.5,
-             *       "sd_pct": 0,
-             *       "persistence": 0
-             *     }
-             */
+            /** @default {} */
             inflation: components["schemas"]["InflationIn"];
             /** @description Also put the deposits in a study fund and a provident fund */
             vehicles?: components["schemas"]["VehiclesIn"] | null;
@@ -11407,6 +11445,8 @@ export interface components {
              * @default []
              */
             equity_deposits: components["schemas"]["EquityDepositOut"][];
+            /** @description The worlds, seed, block and inflation it ran with (DEF8) */
+            used?: components["schemas"]["Used"] | null;
         };
         /** MarketsOverview */
         MarketsOverview: {
@@ -11846,6 +11886,21 @@ export interface components {
              * @default 7
              */
             days_back: number;
+            /**
+             * Marks
+             * @default false
+             */
+            marks: boolean;
+            /**
+             * Earnings Shown
+             * @default 3
+             */
+            earnings_shown: number;
+            /**
+             * Bars Listed
+             * @default 30
+             */
+            bars_listed: number;
         };
         /** NewsStudyResponse */
         NewsStudyResponse: {
@@ -13319,6 +13374,101 @@ export interface components {
             flat_fan?: number[] | null;
         };
         /**
+         * Planner
+         * @description Settings > Planner (DEF8, ADR 0136): a new plan's and a new run's defaults
+         *     (``app.models.planner``); a run records what it used and a saved plan keeps its own.
+         */
+        Planner: {
+            /**
+             * Worlds
+             * @default 1000
+             */
+            worlds: number;
+            /**
+             * Retire Worlds
+             * @default 500
+             */
+            retire_worlds: number;
+            /**
+             * Seed
+             * @default 1
+             */
+            seed: number;
+            /**
+             * Block Months
+             * @default 12
+             */
+            block_months: number;
+            /**
+             * Background From Worlds
+             * @default 0
+             */
+            background_from_worlds: number;
+            /**
+             * Inflation Mode
+             * @default assumed
+             * @enum {string}
+             */
+            inflation_mode: "assumed" | "historical";
+            /**
+             * Inflation Mean Pct
+             * @default 2.5
+             */
+            inflation_mean_pct: number;
+            /**
+             * Inflation Sd Pct
+             * @default 0
+             */
+            inflation_sd_pct: number;
+            /**
+             * Inflation Persistence
+             * @default 0
+             */
+            inflation_persistence: number;
+            /**
+             * Gains Tax Pct
+             * @default 25
+             */
+            gains_tax_pct: number;
+            /**
+             * Dividend Tax Pct
+             * @default 25
+             */
+            dividend_tax_pct: number;
+            /**
+             * @default {
+             *       "ceiling": 18854,
+             *       "management_pct": 0.55,
+             *       "deposit_pct": 0
+             *     }
+             */
+            study_fund: components["schemas"]["FundTerms"];
+            /**
+             * @default {
+             *       "ceiling": 81711,
+             *       "management_pct": 0.64,
+             *       "deposit_pct": 0
+             *     }
+             */
+            provident_fund: components["schemas"]["FundTerms"];
+            /**
+             * Retirement Age
+             * @default 67
+             */
+            retirement_age: number;
+            /**
+             * Provident
+             * @default lump_sum
+             * @enum {string}
+             */
+            provident: "lump_sum" | "annuity";
+            /**
+             * Early Study Tax Pct
+             * @default 47
+             */
+            early_study_tax_pct: number;
+        };
+        /**
          * PortfolioIn
          * @description A portfolio account (AG4): several models on one capital.
          */
@@ -14605,6 +14755,21 @@ export interface components {
          */
         RetireRequest: {
             /**
+             * Runs
+             * @description Simulated worlds; null: Settings > Planner's (Retire's own)
+             */
+            runs?: number | null;
+            /**
+             * Seed
+             * @description Null: Settings'
+             */
+            seed?: number | null;
+            /**
+             * Block Months
+             * @description Null: Settings'
+             */
+            block_months?: number | null;
+            /**
              * Start
              * Format: date
              */
@@ -14632,14 +14797,7 @@ export interface components {
             returns: components["schemas"]["ReturnsIn"];
             /** @description The mix (unused on an assumed return), the fees and the taxes */
             market?: components["schemas"]["AccountIn"];
-            /**
-             * @default {
-             *       "mode": "assumed",
-             *       "mean_pct": 2.5,
-             *       "sd_pct": 0,
-             *       "persistence": 0
-             *     }
-             */
+            /** @default {} */
             inflation: components["schemas"]["InflationIn"];
             home?: components["schemas"]["HomeIn"] | null;
             /** @description The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share and `market` are then not read) */
@@ -14657,22 +14815,6 @@ export interface components {
              * @enum {string}
              */
             method: "bootstrap" | "monte_carlo";
-            /**
-             * Runs
-             * @description Simulated worlds
-             * @default 500
-             */
-            runs: number;
-            /**
-             * Seed
-             * @default 1
-             */
-            seed: number;
-            /**
-             * Block Months
-             * @default 12
-             */
-            block_months: number;
             /**
              * Market Mean Pct
              * @description A modelled market; null: estimated from the mix
@@ -15373,6 +15515,8 @@ export interface components {
             /** @description Null: no apartment or account, or no history (reads the dwelling index) */
             correlation: components["schemas"]["CorrelationOut"] | null;
             paths: components["schemas"]["PathsOut"];
+            /** @description The inflation it ran with, from Settings where left out (DEF8) */
+            used?: components["schemas"]["Used"] | null;
             /** Warnings */
             warnings: string[];
         };
@@ -15742,14 +15886,7 @@ export interface components {
              * @description Without an apartment, everything is sold on it. With one, it is the latest any apartment may be sold (by its own sold_on, or by this day) and the comparison ends on the last sale
              */
             end: string;
-            /**
-             * @default {
-             *       "mode": "assumed",
-             *       "mean_pct": 2.5,
-             *       "sd_pct": 0,
-             *       "persistence": 0
-             *     }
-             */
+            /** @default {} */
             inflation: components["schemas"]["InflationIn"];
             /**
              * Forced Discount Pct
@@ -16815,6 +16952,21 @@ export interface components {
         };
         /** SimulateRequest */
         SimulateRequest: {
+            /**
+             * Runs
+             * @description Simulated worlds; null: Settings'
+             */
+            runs?: number | null;
+            /**
+             * Seed
+             * @description Null: Settings'
+             */
+            seed?: number | null;
+            /**
+             * Block Months
+             * @description Null: Settings'
+             */
+            block_months?: number | null;
             x: components["schemas"]["OptionIn"];
             y: components["schemas"]["OptionIn"];
             /**
@@ -16823,14 +16975,7 @@ export interface components {
              * @description Without an apartment, everything is sold on it. With one, it is the latest any apartment may be sold (by its own sold_on, or by this day) and the comparison ends on the last sale
              */
             end: string;
-            /**
-             * @default {
-             *       "mode": "assumed",
-             *       "mean_pct": 2.5,
-             *       "sd_pct": 0,
-             *       "persistence": 0
-             *     }
-             */
+            /** @default {} */
             inflation: components["schemas"]["InflationIn"];
             /**
              * Forced Discount Pct
@@ -16845,22 +16990,6 @@ export interface components {
              * @enum {string}
              */
             method: "bootstrap" | "monte_carlo";
-            /**
-             * Runs
-             * @description Simulated worlds
-             * @default 1000
-             */
-            runs: number;
-            /**
-             * Seed
-             * @default 1
-             */
-            seed: number;
-            /**
-             * Block Months
-             * @default 12
-             */
-            block_months: number;
             /**
              * Market Mean Pct
              * @description Monte Carlo; null: estimated from the mix
@@ -16903,6 +17032,8 @@ export interface components {
             method: string;
             /** Runs */
             runs: number;
+            /** @description The worlds, seed, block and inflation it ran with (DEF8) */
+            used?: components["schemas"]["Used"] | null;
             /** Months */
             months: number;
             /** @description The modelled market (Monte Carlo) */
@@ -17903,14 +18034,7 @@ export interface components {
              * @description Without an apartment, everything is sold on it. With one, it is the latest any apartment may be sold (by its own sold_on, or by this day) and the comparison ends on the last sale
              */
             end: string;
-            /**
-             * @default {
-             *       "mode": "assumed",
-             *       "mean_pct": 2.5,
-             *       "sd_pct": 0,
-             *       "persistence": 0
-             *     }
-             */
+            /** @default {} */
             inflation: components["schemas"]["InflationIn"];
             /**
              * Forced Discount Pct
@@ -17964,6 +18088,8 @@ export interface components {
             /** Windows */
             windows: components["schemas"]["app__api__scenario__WindowOut"][];
             win_map: components["schemas"]["WinMap"];
+            /** @description The inflation it ran with, from Settings where left out (DEF8) */
+            used?: components["schemas"]["Used"] | null;
             /** Warnings */
             warnings: string[];
         };
@@ -19419,6 +19545,23 @@ export interface components {
             /** Max Tokens */
             max_tokens?: number | null;
         };
+        /**
+         * Used
+         * @description What a run took, from its request or Settings > Planner (DEF8, ADR 0136): a saved plan
+         *     keeps it, a new one reads Settings.
+         */
+        Used: {
+            /**
+             * Runs
+             * @description Null: no worlds ran
+             */
+            runs?: number | null;
+            /** Seed */
+            seed?: number | null;
+            /** Block Months */
+            block_months?: number | null;
+            inflation: components["schemas"]["InflationIn"];
+        };
         /** Validation */
         Validation: {
             /**
@@ -20274,6 +20417,8 @@ export interface components {
              * @enum {string}
              */
             method: "windows" | "bootstrap" | "monte_carlo";
+            /** @description The worlds, seed, block and inflation it ran with (DEF8) */
+            used?: components["schemas"]["Used"] | null;
             /** Months */
             months: number;
             /** Count */
@@ -20355,14 +20500,7 @@ export interface components {
             returns: components["schemas"]["ReturnsIn"];
             /** @description The mix (unused on an assumed return), the fees and the taxes */
             market?: components["schemas"]["AccountIn"];
-            /**
-             * @default {
-             *       "mode": "assumed",
-             *       "mean_pct": 2.5,
-             *       "sd_pct": 0,
-             *       "persistence": 0
-             *     }
-             */
+            /** @default {} */
             inflation: components["schemas"]["InflationIn"];
             home?: components["schemas"]["HomeIn"] | null;
             /** @description The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share and `market` are then not read) */
@@ -20395,6 +20533,8 @@ export interface components {
              * @description One per month date, the start included
              */
             rows: components["schemas"]["WithdrawRow"][];
+            /** @description The inflation it ran with, from Settings where left out (DEF8) */
+            used?: components["schemas"]["Used"] | null;
             /** Warnings */
             warnings: string[];
         };
@@ -20458,6 +20598,21 @@ export interface components {
         /** WithdrawSimulateRequest */
         WithdrawSimulateRequest: {
             /**
+             * Runs
+             * @description Simulated worlds; null: Settings'
+             */
+            runs?: number | null;
+            /**
+             * Seed
+             * @description Null: Settings'
+             */
+            seed?: number | null;
+            /**
+             * Block Months
+             * @description Null: Settings'
+             */
+            block_months?: number | null;
+            /**
              * Start
              * Format: date
              */
@@ -20485,14 +20640,7 @@ export interface components {
             returns: components["schemas"]["ReturnsIn"];
             /** @description The mix (unused on an assumed return), the fees and the taxes */
             market?: components["schemas"]["AccountIn"];
-            /**
-             * @default {
-             *       "mode": "assumed",
-             *       "mean_pct": 2.5,
-             *       "sd_pct": 0,
-             *       "persistence": 0
-             *     }
-             */
+            /** @default {} */
             inflation: components["schemas"]["InflationIn"];
             home?: components["schemas"]["HomeIn"] | null;
             /** @description The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share and `market` are then not read) */
@@ -20510,22 +20658,6 @@ export interface components {
              * @enum {string}
              */
             method: "bootstrap" | "monte_carlo";
-            /**
-             * Runs
-             * @description Simulated worlds
-             * @default 1000
-             */
-            runs: number;
-            /**
-             * Seed
-             * @default 1
-             */
-            seed: number;
-            /**
-             * Block Months
-             * @default 12
-             */
-            block_months: number;
             /**
              * Market Mean Pct
              * @description A modelled market; null: estimated from the mix

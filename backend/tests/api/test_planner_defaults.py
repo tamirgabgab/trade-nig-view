@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
@@ -24,8 +24,8 @@ from tests.api.test_planner_withdraw_study import MIX
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 #: Set by the wall clock, not by the defaults.
 WALL = {"seconds", "elapsed_s", "took_s"}
-#: Fields DEF8 added to a response, checked at their default instead.
-NEW: dict[str, Any] = {}
+#: Fields DEF8 added to a response (what a run took): ``test_planner_settings`` checks them.
+NEW = {"used"}
 
 
 @pytest.fixture
@@ -36,9 +36,7 @@ def client(e2e_client: TestClient) -> TestClient:
 def _close(got: Any, want: Any, at: str = "") -> None:
     if isinstance(want, dict):
         added = set(got) - set(want)  # pyright: ignore[reportUnknownArgumentType]
-        assert added <= set(NEW), f"{at}: {added}"
-        for k in added:
-            assert got[k] == NEW[k], f"{at}.{k}"
+        assert added <= NEW, f"{at}: {added}"
         assert set(want) <= set(got), at  # pyright: ignore[reportUnknownArgumentType]
         for k, w in want.items():  # pyright: ignore[reportUnknownVariableType]
             if k not in WALL:
@@ -67,11 +65,11 @@ def _post(client: TestClient, path: str, body: dict[str, Any]) -> Any:
     return response.json()
 
 
-def _plain(body: dict[str, Any]) -> dict[str, Any]:
+def plain(body: dict[str, Any]) -> dict[str, Any]:
     """The body without its inflation, here and in the plan or market it holds: the default."""
     return {
-        k: _plain(v) if k in {"plan", "market"} and isinstance(v, dict) else v
-        for k, v in body.items()  # pyright: ignore[reportUnknownVariableType]
+        k: plain(cast("dict[str, Any]", v)) if k in {"plan", "market"} else v
+        for k, v in body.items()
         if k != "inflation"
     }
 
@@ -89,19 +87,18 @@ def test_compares_simulation_reads_as_before(client: TestClient) -> None:
 
 
 def test_withdraws_simulation_reads_as_before(client: TestClient) -> None:
-    got = _post(client, "withdraw/simulate", _plain(MIX))
+    got = _post(client, "withdraw/simulate", plain(MIX))
     _close(got, _before("withdraw", got))
 
 
+RETIREMENT: dict[str, Any] = {**plain(RETIRE), "plan": {**plain(RETIRE["plan"]), "vehicles": {}}}
+
+
 def test_a_retirement_reads_as_before(client: TestClient) -> None:
-    got = _post(
-        client,
-        "withdraw/retire/simulate",
-        {**_plain(RETIRE), "plan": {**_plain(RETIRE["plan"]), "vehicles": {}}},
-    )
+    got = _post(client, "withdraw/retire/simulate", RETIREMENT)
     _close(got, _before("retire", got))
 
 
 def test_the_market_plan_reads_as_before(client: TestClient) -> None:
-    got = _post(client, "market", {**_plain(RETIRE["plan"]), "vehicles": {}})
+    got = _post(client, "market", {**plain(RETIRE["plan"]), "vehicles": {}})
     _close(got, _before("market", got))

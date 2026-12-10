@@ -9,9 +9,19 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from app.api.deps import get_macro_service
-from app.api.planner import InflationIn, InvalidPlanError, Percent, inflation_spec
+from app.api.deps import get_macro_service, get_planner_settings
+from app.api.planner import (
+    InflationIn,
+    InvalidPlanError,
+    Percent,
+    Used,
+    filled,
+    inflation_spec,
+    used,
+)
 from app.macro.service import MacroService
+from app.models.planner import BETTERMENT_TAX_PCT
+from app.models.settings import Planner
 from app.planner import tax_presets
 from app.planner.data import Macro, cpi_path
 from app.planner.deposits import add_months
@@ -94,7 +104,7 @@ class ValueIn(BaseModel):
 
 
 class BettermentIn(BaseModel):
-    rate_pct: Percent = 25.0
+    rate_pct: Percent = BETTERMENT_TAX_PCT
     single_home: bool = False
     ceiling: float = Field(default=5_008_000.0, gt=0)
     linear: bool = True
@@ -195,6 +205,9 @@ class HomeResponse(BaseModel):
     stress: list[StressOut] = Field(
         description="The payments at a higher Bank of Israel rate; empty when none would change"
     )
+    used: Used | None = Field(
+        default=None, description="The inflation it ran with, from Settings where left out (DEF8)"
+    )
     warnings: list[str]
 
 
@@ -273,11 +286,15 @@ def months_between(start: dt.date, end: dt.date) -> int:
 
 @router.post("/planner/home", response_model=HomeResponse)
 def run_home_plan(
-    body: HomeRequest, macro: Annotated[MacroService, Depends(get_macro_service)]
+    body: HomeRequest,
+    macro: Annotated[MacroService, Depends(get_macro_service)],
+    planner: Annotated[Planner, Depends(get_planner_settings)],
 ) -> HomeResponse:
     """An apartment bought with a mortgage and sold on ``end``: payments, costs and net worth."""
+    body = filled(body, planner)
     try:
-        return _run(body, macro)
+        out = _run(body, macro)
+        return out.model_copy(update={"used": used(body, body.inflation)})
     except PlanError as exc:
         raise InvalidPlanError.at_field(exc) from exc
 

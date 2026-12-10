@@ -14,9 +14,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.data.alerts import (
-    COOLDOWN_S,
     MAX_ALERTS,
-    POLL_S,
     AlertIn,
     AlertNotFoundError,
     AlertRuleError,
@@ -26,6 +24,8 @@ from app.data.alerts import (
 )
 from app.data.trading_calendar import nyse_hours
 from app.models.bars import BarFrame
+from app.models.settings import ALERT_COOLDOWN_S as COOLDOWN_S
+from app.models.settings import ALERT_POLL_S as POLL_S
 from app.storage.documents import DocumentStore
 
 from .factories import bars

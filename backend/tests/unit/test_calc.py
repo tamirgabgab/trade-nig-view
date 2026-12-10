@@ -101,6 +101,66 @@ def test_no_copy_of_an_agent_or_claude_default_is_left() -> None:
     assert not defined, sorted(defined)
 
 
+#: DEF8's (ADR 0136): the Planner's defaults in ``models/planner.py`` and the alerts' and news'
+#: in ``models/settings.py``, each defined there only; the alert service's old names are gone.
+PLANNER_NAMES = (
+    "WORLDS RETIRE_WORLDS WORLDS_MIN WORLDS_MAX STUDY_WORLDS_MAX WORLDS_SEED BLOCK_MONTHS "
+    "BLOCK_MAX INFLATION_MODE INFLATION_MEAN_PCT GAINS_TAX_PCT DIVIDEND_TAX_PCT "
+    "BETTERMENT_TAX_PCT PROVIDENT RETIREMENT_AGE EARLY_STUDY_TAX_PCT BACKGROUND_FROM_WORLDS"
+)
+ALERT_NAMES = (
+    "ALERT_POLL_S ALERT_INDICATOR_S ALERT_COOLDOWN_S ALERT_LOG_SIZE ALERT_EXPIRED_DAYS "
+    "ALERT_SCREEN_POLL_S EARNINGS_SHOWN NEWS_BARS"
+)
+DEF8 = {
+    **dict.fromkeys(PLANNER_NAMES.split(), "models/planner.py"),
+    **dict.fromkeys(ALERT_NAMES.split(), "models/settings.py"),
+}
+ALERTS_REMOVED = {"POLL_S", "INDICATOR_S", "COOLDOWN_S", "LOG_SIZE", "EXPIRED_DAYS"}
+#: The request fields Settings > Planner fills: no number of their own (null means Settings').
+FROM_SETTINGS = {"runs", "seed", "block_months", "mean_pct", "sd_pct", "persistence"}
+
+
+def test_no_copy_of_a_planner_or_alert_default_is_left() -> None:
+    defined = {
+        f"{name}: {target.id}"
+        for name, tree in _modules()
+        for node in tree.body
+        if isinstance(node, ast.Assign | ast.AnnAssign)
+        for target in (node.targets if isinstance(node, ast.Assign) else [node.target])
+        if isinstance(target, ast.Name)
+        and (
+            (target.id in DEF8 and DEF8[target.id] != name)
+            or (target.id in ALERTS_REMOVED and name == "data/alerts.py")
+        )
+    }
+    assert not defined, sorted(defined)
+
+
+def _number_default(node: ast.AnnAssign) -> bool:
+    value = node.value
+    if isinstance(value, ast.Call):
+        value = next((k.value for k in value.keywords if k.arg == "default"), None)
+    return isinstance(value, ast.Constant) and isinstance(value.value, int | float)
+
+
+def test_the_planner_requests_take_their_worlds_and_inflation_from_settings() -> None:
+    planner = {"planner.py", "simulate.py", "withdraw_study.py", "withdraw_retire.py"}
+    fixed = {
+        f"{name}: {cls.name}.{node.target.id}"
+        for name, tree in _modules()
+        if name.removeprefix("api/") in planner
+        for cls in tree.body
+        if isinstance(cls, ast.ClassDef)
+        for node in cls.body
+        if isinstance(node, ast.AnnAssign)
+        and isinstance(node.target, ast.Name)
+        and node.target.id in FROM_SETTINGS
+        and _number_default(node)
+    }
+    assert not fixed, sorted(fixed)
+
+
 # --- The metrics ---------------------------------------------------------------------------------
 
 

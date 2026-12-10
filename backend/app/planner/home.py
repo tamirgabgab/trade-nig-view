@@ -53,6 +53,7 @@ from enum import StrEnum
 import numpy as np
 
 from app.models.bars import FloatArray
+from app.models.planner import BETTERMENT_TAX_PCT
 from app.planner.deposits import add_months, day_number
 from app.planner.market import PlanError
 from app.planner.mortgage import Schedule, Track, amortize, combine
@@ -81,7 +82,7 @@ def bracket_tax(amount: float, brackets: Sequence[Bracket]) -> float:
 
 @dataclass(frozen=True, slots=True)
 class Betterment:
-    rate: float = 0.25
+    rate: float = BETTERMENT_TAX_PCT / 100
     #: A single home: exempt up to ``ceiling``.
     single_home: bool = False
     ceiling: float = 5_008_000.0

@@ -10,14 +10,15 @@ import numpy as np
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from app.api.deps import get_bar_service, get_macro_service, get_universe
+from app.api.deps import get_bar_service, get_macro_service, get_planner_settings, get_universe
 from app.api.jobs import JobOut, Jobs, Tick, get_planner_jobs, job_out, no_tick
-from app.api.planner import InvalidPlanError, Percent
+from app.api.planner import InvalidPlanError, Percent, Used, WorldsIn, filled, used
 from app.api.scenario import ScenarioRequest, scenario_spec
 from app.data.bar_service import BarService
 from app.data.universe import Universe
 from app.macro.service import MacroService
 from app.models.bars import FloatArray
+from app.models.settings import Planner
 from app.planner import risk, study
 from app.planner.data import Macro, MacroMemo
 from app.planner.deposits import EPOCH
@@ -40,14 +41,11 @@ router = APIRouter(tags=["planner"])
 SPLITS = (0.0, 0.25, 0.5, 0.75, 1.0)
 
 
-class SimulateRequest(ScenarioRequest):
+class SimulateRequest(ScenarioRequest, WorldsIn):
     method: Literal["bootstrap", "monte_carlo"] = Field(
         default="bootstrap",
         description="The market: resampled from history in blocks, or drawn from a model",
     )
-    runs: int = Field(default=1000, ge=10, le=10_000, description="Simulated worlds")
-    seed: int = Field(default=1, ge=0)
-    block_months: int = Field(default=12, ge=1, le=120)
     market_mean_pct: float | None = Field(
         default=None, ge=-50, le=100, description="Monte Carlo; null: estimated from the mix"
     )
@@ -131,6 +129,9 @@ class SplitOut(BaseModel):
 class SimulateResponse(BaseModel):
     method: str
     runs: int
+    used: Used | None = Field(
+        default=None, description="The worlds, seed, block and inflation it ran with (DEF8)"
+    )
     months: int
     market: MarketModel | None = Field(description="The modelled market (Monte Carlo)")
     history: HistoryUsed | None = Field(description="The months that are resampled")
@@ -264,6 +265,7 @@ def _simulate(
 ) -> SimulateResponse:
     spec, warnings, _ = scenario_spec(body, service, macro, universe)
     term = term_months(spec)
+    runs, seed, block = body.worlds()
     model = None
     if body.method == "monte_carlo":
         mean, sd = body.market_mean_pct, body.market_sd_pct
@@ -278,14 +280,14 @@ def _simulate(
         spec,
         macro,
         market=None if model is None else (model.mean, model.sd),
-        seed=body.seed,
-        block=body.block_months,
+        seed=seed,
+        block=block,
         correlation=body.correlation,
     )
     notes: dict[str, None] = dict.fromkeys([*warnings, *_warnings(body, spec)])
     outcomes: list[study.Outcome] = []
-    for index in range(body.runs):
-        tick(index / body.runs)
+    for index in range(runs):
+        tick(index / runs)
         change = Change(world=make_world(worlds, index), follow_rates=body.follow_rates)
         x, y, end, cpi, found = build(spec, macro, change)
         notes.update(dict.fromkeys(found))
@@ -297,7 +299,7 @@ def _simulate(
     panel = worlds.panel
     return SimulateResponse(
         method=body.method,
-        runs=body.runs,
+        runs=runs,
         months=term,
         market=model,
         history=None
@@ -337,10 +339,11 @@ def simulate_scenario(
     service: Annotated[BarService, Depends(get_bar_service)],
     macro: Annotated[MacroService, Depends(get_macro_service)],
     universe: Annotated[Universe, Depends(get_universe)],
+    planner: Annotated[Planner, Depends(get_planner_settings)],
 ) -> SimulateResponse:
     """The scenario in many simulated worlds: the distribution of each option's end value and
     return, and how risky each is."""
-    return _checked(body, service, macro, universe)
+    return _checked(filled(body, planner), service, macro, universe)
 
 
 def _checked(
@@ -351,7 +354,8 @@ def _checked(
     tick: Tick = no_tick,
 ) -> SimulateResponse:
     try:
-        return _simulate(body, service, MacroMemo(macro), universe, tick)
+        out = _simulate(body, service, MacroMemo(macro), universe, tick)
+        return out.model_copy(update={"used": used(body, body.inflation)})
     except PlanError as exc:
         raise InvalidPlanError(str(exc)) from exc
 
@@ -363,8 +367,10 @@ def simulate_job(
     macro: Annotated[MacroService, Depends(get_macro_service)],
     universe: Annotated[Universe, Depends(get_universe)],
     jobs: Annotated[Jobs, Depends(get_planner_jobs)],
+    planner: Annotated[Planner, Depends(get_planner_settings)],
 ) -> JobOut:
     """Simulate in the background (``/planner/jobs``)."""
+    body = filled(body, planner)
     return job_out(
         jobs.start("compare", lambda tick: _checked(body, service, macro, universe, tick))
     )

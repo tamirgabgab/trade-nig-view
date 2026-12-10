@@ -21,7 +21,7 @@ import numpy as np
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from app.api.deps import get_bar_service, get_macro_service, get_universe
+from app.api.deps import get_bar_service, get_macro_service, get_planner_settings, get_universe
 from app.api.home import MAX_YEAR
 from app.api.planner import (
     Accumulated,
@@ -33,17 +33,21 @@ from app.api.planner import (
     MarketRequest,
     Percent,
     TaxesIn,
+    Used,
     accumulate,
     fees_of,
+    filled,
     inflation_spec,
     load_mix,
     taxes_of,
+    used,
     with_equity,
 )
 from app.data.bar_service import BarService
 from app.data.universe import Universe
 from app.macro.service import MacroService
 from app.models.bars import FloatArray
+from app.models.settings import Planner
 from app.planner.data import FxSeries, Macro, cpi_path
 from app.planner.deposits import EPOCH, add_months, day_number
 from app.planner.home import HomePlan, RentMode, run_home
@@ -256,6 +260,9 @@ class WithdrawResponse(BaseModel):
         description="The plan with its market months in reverse order (null on an assumed return)"
     )
     rows: list[WithdrawRow] = Field(description="One per month date, the start included")
+    used: Used | None = Field(
+        default=None, description="The inflation it ran with, from Settings where left out (DEF8)"
+    )
     warnings: list[str]
 
 
@@ -493,10 +500,13 @@ def withdraw(
     service: Annotated[BarService, Depends(get_bar_service)],
     macro: Annotated[MacroService, Depends(get_macro_service)],
     universe: Annotated[Universe, Depends(get_universe)],
+    planner: Annotated[Planner, Depends(get_planner_settings)],
 ) -> WithdrawResponse:
     """A withdrawal plan from one account: a row per month, the totals, and the two tax bounds."""
+    body = filled(body, planner)
     try:
-        return _run(body, service, macro, universe)
+        out = _run(body, service, macro, universe)
+        return out.model_copy(update={"used": used(body, body.inflation)})
     except PlanError as exc:
         # Its apartment is the Withdraw tab's own: an Apartment tab input (home_*) is not it.
         field = None if (exc.field or "").startswith("home_") else exc.field

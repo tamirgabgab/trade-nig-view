@@ -11,26 +11,30 @@ import numpy as np
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from app.api.deps import get_bar_service, get_macro_service, get_universe
+from app.api.deps import get_bar_service, get_macro_service, get_planner_settings, get_universe
 from app.api.home import MAX_YEAR, HomeOptionIn, home_spec
 from app.api.planner import (
     InflationIn,
     InvalidPlanError,
     MarketOptionIn,
     Percent,
+    Used,
     fees_of,
+    filled,
     inflation_spec,
     load_mix,
     official_rate_note,
     schedule,
     tax_notes,
     taxes_of,
+    used,
 )
 from app.data.bar_service import BarService
 from app.data.universe import Universe
 from app.display import fmt
 from app.errors import DataUnavailableError
 from app.macro.service import MacroService
+from app.models.settings import Planner
 from app.planner import explain, study
 from app.planner.data import FxSeries, Macro, MacroMemo
 from app.planner.deposits import add_months, day_number
@@ -245,6 +249,9 @@ class RunResponse(BaseModel):
         description="Null: no apartment or account, or no history (reads the dwelling index)"
     )
     paths: PathsOut
+    used: Used | None = Field(
+        default=None, description="The inflation it ran with, from Settings where left out (DEF8)"
+    )
     warnings: list[str]
 
 
@@ -293,6 +300,9 @@ class StudyResponse(BaseModel):
     after: str | None
     windows: list[WindowOut]
     win_map: WinMap
+    used: Used | None = Field(
+        default=None, description="The inflation it ran with, from Settings where left out (DEF8)"
+    )
     warnings: list[str]
 
 
@@ -666,11 +676,14 @@ def run_scenario(
     service: Annotated[BarService, Depends(get_bar_service)],
     macro: Annotated[MacroService, Depends(get_macro_service)],
     universe: Annotated[Universe, Depends(get_universe)],
+    planner: Annotated[Planner, Depends(get_planner_settings)],
 ) -> RunResponse:
     """Two options on the same money: what each is worth at the end, the breakeven rates and
     the net worth averaged over the exit months."""
+    body = filled(body, planner)
     try:
-        return _run(body, service, MacroMemo(macro), universe)
+        out = _run(body, service, MacroMemo(macro), universe)
+        return out.model_copy(update={"used": used(body, body.inflation)})
     except PlanError as exc:
         raise compare_error(exc) from exc
 
@@ -681,10 +694,13 @@ def study_scenario(
     service: Annotated[BarService, Depends(get_bar_service)],
     macro: Annotated[MacroService, Depends(get_macro_service)],
     universe: Annotated[Universe, Depends(get_universe)],
+    planner: Annotated[Planner, Depends(get_planner_settings)],
 ) -> StudyResponse:
     """The same scenario started on every month of history that can run it, and a win map by
     start year and horizon."""
+    body = filled(body, planner)
     try:
-        return _study(body, service, MacroMemo(macro), universe)
+        out = _study(body, service, MacroMemo(macro), universe)
+        return out.model_copy(update={"used": used(body, body.inflation)})
     except PlanError as exc:
         raise compare_error(exc) from exc

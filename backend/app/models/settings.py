@@ -54,6 +54,27 @@ from app.models.calc import (
 )
 from app.models.drawings import HexColor
 from app.models.layouts import MAX_INDICATORS, ChartType, LayoutIndicator, LineSource, ScaleMode
+from app.models.planner import (
+    BACKGROUND_FROM_WORLDS,
+    BLOCK_MAX,
+    BLOCK_MONTHS,
+    DIVIDEND_TAX_PCT,
+    EARLY_STUDY_TAX_PCT,
+    GAINS_TAX_PCT,
+    INFLATION_MEAN_PCT,
+    INFLATION_MODE,
+    PROVIDENT,
+    RETIRE_WORLDS,
+    RETIREMENT_AGE,
+    STUDY_WORLDS_MAX,
+    WORLDS,
+    WORLDS_MAX,
+    WORLDS_MIN,
+    WORLDS_SEED,
+    InflationMode,
+    Provident,
+)
+from app.planner.vehicles import PRESETS, Kind
 
 #: The settings document's schema (``DocumentStore`` migration steps go with it: v2, DEF2, moved
 #: the time zone from ``chart`` to ``dates``; v3, DEF3, made the watchlist heatmap a strength).
@@ -695,9 +716,24 @@ class ScanSettings(BaseModel):
     universe: bool = False
 
 
+#: The alert service's defaults (DEF8, ADR 0136; ``app.data.alerts``): a price checked at least
+#: this often (s), an indicator, an ``every`` price alert's cooldown, the firings the log keeps,
+#: the days a dated alert is kept after its day, and how often the screen asks what fired (s).
+ALERT_POLL_S = 15
+ALERT_INDICATOR_S = 60
+ALERT_COOLDOWN_S = 60
+ALERT_LOG_SIZE = 200
+ALERT_EXPIRED_DAYS = 7
+ALERT_SCREEN_POLL_S = 5
+#: The News tab: the earnings headlines beside the date, and the bars with headlines it lists.
+EARNINGS_SHOWN = 3
+NEWS_BARS = 30
+
+
 class AlertSettings(BaseModel):
     """The alerts of the plan and the clock (DT7, ADR 0127): what a new alert starts with (an
-    alert keeps the values it was made with)."""
+    alert keeps the values it was made with); and the service's timings and log (DEF8, ADR 0136),
+    read at each of its steps."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -709,6 +745,13 @@ class AlertSettings(BaseModel):
     flat_by_lead_min: int = Field(default=5, ge=0, le=120)
     #: The opening bell rings this many minutes after the open (0: at the open).
     bell_after_min: int = Field(default=0, ge=0, le=120)
+    price_check_s: Literal[5, 10, 15, 30, 60] = ALERT_POLL_S
+    indicator_check_s: Literal[30, 60, 120, 300] = ALERT_INDICATOR_S
+    cooldown_s: Literal[15, 30, 60, 120, 300, 600] = ALERT_COOLDOWN_S
+    screen_refresh_s: Literal[2, 5, 10, 15, 30] = ALERT_SCREEN_POLL_S
+    #: Lowered, the older firings go at the next one.
+    history_size: int = Field(default=ALERT_LOG_SIZE, ge=50, le=1_000)
+    expired_days: int = Field(default=ALERT_EXPIRED_DAYS, ge=1, le=90)
 
 
 NewsTag = Literal[
@@ -728,6 +771,10 @@ class NewsSettings(BaseModel):
     tags: list[NewsTag] = Field(default_factory=lambda: list(get_args(NewsTag)), max_length=10)
     #: New since you looked, and the earnings headlines beside the date: the last this many days.
     days_back: int = Field(default=7, ge=1, le=90)
+    #: The chart's marks under the unusual news bars (the legend's switch is this field).
+    marks: bool = False
+    earnings_shown: int = Field(default=EARNINGS_SHOWN, ge=1, le=10)
+    bars_listed: int = Field(default=NEWS_BARS, ge=5, le=200)
 
 
 class ProbabilitySettings(BaseModel):
@@ -917,6 +964,51 @@ class Claude(BaseModel):
     budget_usd: float | None = Field(default=None, ge=1, le=1_000, description="null: none")
 
 
+class FundTerms(BaseModel):
+    """A savings fund's terms of a new plan (M5, ADR 0096): its ceiling in 2026 shekels (moved
+    by the plan's CPI, with the law's frozen years, ``app.planner.vehicles``) and its fees."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    ceiling: float = Field(ge=0, le=10_000_000, description="Shekels a year, in 2026 shekels")
+    management_pct: float = Field(ge=0, le=100, description="Of the balance, a year")
+    deposit_pct: float = Field(default=0.0, ge=0, le=100, description="Of each deposit")
+
+
+def _fund(kind: Kind) -> FundTerms:
+    v = PRESETS[kind]
+    return FundTerms(
+        ceiling=v.ceiling,
+        management_pct=round(v.management * 100, 10),
+        deposit_pct=round(v.deposit_fee * 100, 10),
+    )
+
+
+class Planner(BaseModel):
+    """Settings > Planner (DEF8, ADR 0136): a new plan's and a new run's defaults
+    (``app.models.planner``); a run records what it used and a saved plan keeps its own."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    #: Compare's and Withdraw's worlds; within both screens' ranges.
+    worlds: int = Field(default=WORLDS, ge=WORLDS_MIN, le=STUDY_WORLDS_MAX)
+    retire_worlds: int = Field(default=RETIRE_WORLDS, ge=WORLDS_MIN, le=STUDY_WORLDS_MAX)
+    seed: Seed = WORLDS_SEED
+    block_months: int = Field(default=BLOCK_MONTHS, ge=1, le=BLOCK_MAX)
+    background_from_worlds: int = Field(default=BACKGROUND_FROM_WORLDS, ge=0, le=WORLDS_MAX)
+    inflation_mode: InflationMode = INFLATION_MODE
+    inflation_mean_pct: float = Field(default=INFLATION_MEAN_PCT, ge=-20, le=100)
+    inflation_sd_pct: float = Field(default=0.0, ge=0, le=100)
+    inflation_persistence: float = Field(default=0.0, ge=0, lt=1)
+    gains_tax_pct: float = Field(default=GAINS_TAX_PCT, ge=0, le=100)
+    dividend_tax_pct: float = Field(default=DIVIDEND_TAX_PCT, ge=0, le=100)
+    study_fund: FundTerms = _fund(Kind.STUDY_FUND)
+    provident_fund: FundTerms = _fund(Kind.PROVIDENT_FUND)
+    retirement_age: int = Field(default=RETIREMENT_AGE, ge=60, le=75)
+    provident: Provident = PROVIDENT
+    early_study_tax_pct: float = Field(default=EARLY_STUDY_TAX_PCT, ge=0, lt=100)
+
+
 class AppSettings(BaseModel):
     """The whole settings document: display settings and the user's own defaults."""
 
@@ -935,6 +1027,7 @@ class AppSettings(BaseModel):
     day_trading: DayTrading = Field(default_factory=DayTrading)
     agents: Agents = Field(default_factory=Agents)
     claude: Claude = Field(default_factory=Claude)
+    planner: Planner = Field(default_factory=Planner)
     my_defaults: MyDefaults = Field(default_factory=MyDefaults)
 
 

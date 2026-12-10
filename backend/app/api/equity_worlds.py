@@ -32,6 +32,7 @@ from app.errors import DataUnavailableError
 from app.indicators.espp_price import add_months
 from app.macro.service import MacroService
 from app.models.bars import SECONDS_PER_DAY, FloatArray, date_to_ts, ts_to_date
+from app.models.planner import BLOCK_MAX, BLOCK_MONTHS, WORLDS, WORLDS_MAX, WORLDS_MIN, WORLDS_SEED
 from app.planner.data import FxSeries, Macro
 from app.planner.equity_lots import verified
 from app.planner.equity_worlds import (
@@ -67,9 +68,9 @@ class EquityWorldsRequest(EquityPlanRequest):
     method: Literal["bootstrap", "model"] = Field(
         default="bootstrap", description="Drawn months: resampled in blocks, or a model"
     )
-    runs: int = Field(default=1000, ge=10, le=10_000, description="Simulated worlds")
-    seed: int = Field(default=1, ge=0)
-    block_months: int = Field(default=12, ge=1, le=60)
+    runs: int = Field(default=WORLDS, ge=WORLDS_MIN, le=WORLDS_MAX, description="Simulated worlds")
+    seed: int = Field(default=WORLDS_SEED, ge=0)
+    block_months: int = Field(default=BLOCK_MONTHS, ge=1, le=BLOCK_MAX)
     years: int = Field(default=10, ge=1, le=40, description="From the plans' start")
     stock_mean_pct: float | None = Field(
         default=None, ge=-50, le=100, description="The model's; null: the index's"

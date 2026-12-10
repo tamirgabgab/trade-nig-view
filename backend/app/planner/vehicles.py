@@ -42,6 +42,7 @@ from enum import StrEnum
 import numpy as np
 
 from app.models.bars import FloatArray, IntArray
+from app.models.planner import GAINS_TAX_PCT
 from app.planner.deposits import Deposit, add_months, day_number
 from app.planner.fills import FillMode
 from app.planner.inflation import CpiPath
@@ -82,7 +83,7 @@ class Vehicle:
     #: From each deposit.
     deposit_fee: float = 0.0
     #: On the taxed gain of a withdrawal.
-    gains_tax: float = 0.25
+    gains_tax: float = GAINS_TAX_PCT / 100
 
 
 @dataclass(frozen=True, slots=True)

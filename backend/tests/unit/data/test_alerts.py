@@ -15,8 +15,6 @@ from pydantic import ValidationError
 
 from app.analysis.transforms import Transform
 from app.data.alerts import (
-    COOLDOWN_S,
-    POLL_S,
     Alert,
     AlertIn,
     AlertNotFoundError,
@@ -29,6 +27,9 @@ from app.data.bar_service import BarService, Quote
 from app.data.live import LiveFeed, Tick
 from app.errors import ChartLabError, IntervalUnavailableError
 from app.models.bars import BarFrame, Interval
+from app.models.settings import ALERT_COOLDOWN_S as COOLDOWN_S
+from app.models.settings import ALERT_POLL_S as POLL_S
+from app.models.settings import AlertSettings
 from app.models.symbols import SymbolInfo
 from app.storage.documents import DocumentStore
 
@@ -443,3 +444,46 @@ def test_the_stored_alert_round_trips() -> None:
     alert = Alert.model_validate({**body.model_dump(), "id": "x", "created_at": 1.0})
     assert isinstance(alert.rule, IndicatorRule)
     assert Alert.model_validate(alert.model_dump(mode="json")) == alert
+
+
+# --- Settings > Alerts' timings (DEF8, ADR 0136) ------------------------------------------------
+
+
+def test_the_cooldown_follows_settings_at_each_step(store: DocumentStore) -> None:
+    data, clock = Bars(price=100.0), Clock(ny(18, 10))
+    knobs = AlertSettings(cooldown_s=15)
+    alerts = AlertService(
+        store, cast("BarService", data), None, clock=clock, settings=lambda: knobs
+    )
+    alerts._start = lambda: None  # pyright: ignore[reportPrivateUsage]
+    alerts.create(price_alert(105.0, trigger="every"))
+    for price in (106.0, 104.0, 106.0):
+        data.price = price
+        clock.now += POLL_S
+        check(alerts)
+    # 15 s of cooldown: each crossing a poll later fires (60 s, before DEF8, would not).
+    assert [f.price for f in alerts.snapshot().log] == [106.0, 104.0, 106.0]
+    knobs = AlertSettings(cooldown_s=600)  # read again at the next step
+    data.price, clock.now = 104.0, clock.now + POLL_S
+    check(alerts)
+    data.price, clock.now = 106.0, clock.now + 2 * POLL_S
+    check(alerts)
+    assert len(alerts.snapshot().log) == 3
+
+
+def test_an_unreadable_settings_keeps_the_thread_on_the_defaults(
+    store: DocumentStore, caplog: pytest.LogCaptureFixture
+) -> None:
+    def broken() -> AlertSettings:
+        raise ChartLabError("app.db is locked")
+
+    data, clock = Bars(price=100.0), Clock(ny(18, 10))
+    alerts = AlertService(store, cast("BarService", data), None, clock=clock, settings=broken)
+    alerts._start = lambda: None  # pyright: ignore[reportPrivateUsage]
+    alerts.create(price_alert(105.0, trigger="every"))
+    for price, later in ((106.0, POLL_S), (104.0, POLL_S), (106.0, POLL_S)):
+        data.price = price
+        clock.now += later
+        check(alerts)
+    assert [f.price for f in alerts.snapshot().log] == [106.0]  # the 60 s default cooldown
+    assert "could not read Settings" in caplog.text

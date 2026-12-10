@@ -27,16 +27,24 @@ import numpy.typing as npt
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from app.api.deps import get_bar_service, get_macro_service, get_memory, get_universe
+from app.api.deps import (
+    get_bar_service,
+    get_macro_service,
+    get_memory,
+    get_planner_settings,
+    get_universe,
+)
 from app.api.jobs import JobOut, Jobs, Tick, get_planner_jobs, job_out, no_tick
 from app.api.planner import (
     InvalidPlanError,
     fees_of,
+    filled,
     inflation_spec,
     load_mix,
     schedule,
     tax_notes,
     taxes_of,
+    used,
     with_equity,
 )
 from app.api.scenario import EARLIEST_START, month_shifts
@@ -57,6 +65,15 @@ from app.data.universe import Universe
 from app.display import fmt
 from app.macro.service import MacroService
 from app.models.bars import FloatArray, IntArray
+from app.models.planner import (
+    EARLY_STUDY_TAX_PCT,
+    PROVIDENT,
+    RETIREMENT_AGE,
+    STUDY_WORLDS_MAX,
+    WORLDS_MIN,
+    Provident,
+)
+from app.models.settings import Planner
 from app.planner.data import Macro, MacroMemo, cpi_path
 from app.planner.deposits import EPOCH, Deposit, Recurring, add_months, day_number, expand
 from app.planner.inflation import HISTORICAL_FROM, CpiPath, historical_cpi, reaching_back
@@ -85,15 +102,21 @@ type Name = Literal["account", "study_fund", "provident_fund"]
 class RetireIn(BaseModel):
     birth: dt.date = Field(description="The plan's ages")
     early_pct: float = Field(
-        default=47.0, ge=0, lt=100, description="A study fund's tax on all it gives before its lock"
+        default=EARLY_STUDY_TAX_PCT,
+        ge=0,
+        lt=100,
+        description="A study fund's tax on all it gives before its lock",
     )
-    provident: Literal["lump_sum", "annuity"] = Field(
-        default="lump_sum",
+    provident: Provident = Field(
+        default=PROVIDENT,
         description="A provident fund as a lump sum (25% of its real gain at any age) or as an "
         "annuity (untaxed from 60)",
     )
     retirement_age: int = Field(
-        default=67, ge=60, le=75, description="A study fund is free 3 years in from this age"
+        default=RETIREMENT_AGE,
+        ge=60,
+        le=75,
+        description="A study fund is free 3 years in from this age",
     )
 
 
@@ -101,7 +124,12 @@ class RetireRequest(WithdrawSimulateRequest):
     """A withdrawal plan from the Market tab's plan, both phases on every realization. The
     capital and its cost share are the plain account's on the plan's first day."""
 
-    runs: int = Field(default=500, ge=10, le=5000, description="Simulated worlds")
+    runs: int | None = Field(
+        default=None,
+        ge=WORLDS_MIN,
+        le=STUDY_WORLDS_MAX,
+        description="Simulated worlds; null: Settings > Planner's (Retire's own)",
+    )
     retire: RetireIn
     uncertain_mean: bool = Field(
         default=False, description="Each world shifts the mix's mean by its uncertainty"
@@ -109,6 +137,9 @@ class RetireRequest(WithdrawSimulateRequest):
     vehicles_sustainable: bool = Field(
         default=False, description="Also each vehicle's sustainable amount (a fixed rule; slower)"
     )
+
+    def settings_runs(self, p: Planner) -> int:
+        return p.retire_worlds
 
 
 @dataclass(frozen=True, slots=True)
@@ -330,12 +361,13 @@ def _realization(setup: _Setup, shift: int, number: int, reading: Reading) -> Re
             raise PlanError("The historical CPI is used from 1994 on: start later or assume one")
         model = setup.model
         modelled = model is not None and reading == "drawn"
+        _, seed, block = body.worlds()
         world = make_world(
             WorldSpec(
                 first=start,
                 months=setup.total,
-                seed=body.seed,
-                block=body.block_months,
+                seed=seed,
+                block=block,
                 panel=setup.panel,
                 assets={} if modelled else {asset_key(a): a for a in setup.mix},
                 market=None if model is None else (model.mean_pct / 100, model.sd_pct / 100),
@@ -444,13 +476,14 @@ def _simulate(
     setup = _setup(body, service, macro, universe)
     # The withdrawals' arrays of every alternative (the bars of one world at a time).
     alternatives = 1 + len(setup.terms.vehicles)
-    need = body.runs * (body.months + 1) * (400 + 50 * len(setup.mix)) * alternatives
+    runs = body.worlds()[0]
+    need = runs * (body.months + 1) * (400 + 50 * len(setup.mix)) * alternatives
     if need > memory:
         raise PlanError(
-            f"{body.runs:,} worlds of {body.months} months need about {need / 1e9:.2g} GB of "
+            f"{runs:,} worlds of {body.months} months need about {need / 1e9:.2g} GB of "
             f"memory, {memory / 1e9:g} GB at most: fewer worlds or years"
         )
-    ran, _, reasons = _run(setup, [0] * body.runs, history=False, tick=tick)
+    ran, _, reasons = _run(setup, [0] * runs, history=False, tick=tick)
     if reasons:
         raise PlanError(next(iter(reasons.values())))
     history = None if setup.model is not None else len(setup.panel)
@@ -671,7 +704,8 @@ def _checked(
     tick: Tick = no_tick,
 ) -> WithdrawManyResponse:
     try:
-        return run(body, service, MacroMemo(macro), universe, tick)
+        out = run(body, service, MacroMemo(macro), universe, tick)
+        return out.model_copy(update={"used": used(body, body.inflation)})
     except PlanError as exc:
         raise InvalidPlanError(str(exc)) from exc
 
@@ -693,9 +727,10 @@ def retire_study(
     service: Annotated[BarService, Depends(get_bar_service)],
     macro: Annotated[MacroService, Depends(get_macro_service)],
     universe: Annotated[Universe, Depends(get_universe)],
+    planner: Annotated[Planner, Depends(get_planner_settings)],
 ) -> WithdrawManyResponse:
     """Both phases of a plan started on every month history allows."""
-    return _checked(_study, body, service, macro, universe)
+    return _checked(_study, filled(body, planner), service, macro, universe)
 
 
 @router.post("/planner/withdraw/retire/simulate", response_model=WithdrawManyResponse)
@@ -705,9 +740,10 @@ def retire_simulate(
     macro: Annotated[MacroService, Depends(get_macro_service)],
     universe: Annotated[Universe, Depends(get_universe)],
     memory: Annotated[float, Depends(get_memory)],
+    planner: Annotated[Planner, Depends(get_planner_settings)],
 ) -> WithdrawManyResponse:
     """Both phases of a plan on simulated worlds."""
-    return _checked(_simulating(memory), body, service, macro, universe)
+    return _checked(_simulating(memory), filled(body, planner), service, macro, universe)
 
 
 @router.post("/planner/withdraw/retire/{kind}/job", response_model=JobOut)
@@ -719,8 +755,10 @@ def retire_job(
     universe: Annotated[Universe, Depends(get_universe)],
     jobs: Annotated[Jobs, Depends(get_planner_jobs)],
     memory: Annotated[float, Depends(get_memory)],
+    planner: Annotated[Planner, Depends(get_planner_settings)],
 ) -> JobOut:
     """Run history or Simulate with both phases in the background (``/planner/jobs``)."""
+    body = filled(body, planner)
     run = _study if kind == "study" else _simulating(memory)
     return job_out(
         jobs.start("withdraw", lambda tick: _checked(run, body, service, macro, universe, tick))

@@ -47,6 +47,7 @@ import numpy as np
 import numpy.typing as npt
 
 from app.models.bars import FloatArray
+from app.models.planner import EARLY_STUDY_TAX_PCT, RETIREMENT_AGE
 from app.planner.deposits import Deposit, add_months, day_number
 from app.planner.fills import FillMode
 from app.planner.inflation import CpiPath
@@ -99,11 +100,11 @@ class Terms:
     #: None: no birth date, a provident fund is always taxed.
     birth: date | None = None
     #: A study fund's rate on all it gives before its lock.
-    early: float = 0.47
+    early: float = EARLY_STUDY_TAX_PCT / 100
     #: A provident fund taken as an annuity (untaxed from 60); False: a lump sum, always taxed.
     annuity: bool = False
     #: The age from which a study fund is free 3 years after its first deposit.
-    retirement_age: int = 67
+    retirement_age: int = RETIREMENT_AGE
 
 
 @dataclass(frozen=True, slots=True)

@@ -55,6 +55,7 @@ from enum import StrEnum
 import numpy as np
 
 from app.models.bars import FloatArray, IntArray
+from app.models.planner import DIVIDEND_TAX_PCT, GAINS_TAX_PCT
 from app.planner.capital_gains import taxable as law_taxable
 from app.planner.deposits import Deposit, day_number
 from app.planner.fills import FillMode, Granularity, fill_prices
@@ -115,8 +116,8 @@ class Fees:
 
 @dataclass(frozen=True, slots=True)
 class Taxes:
-    gains: float = 0.25
-    dividend: float = 0.25
+    gains: float = GAINS_TAX_PCT / 100
+    dividend: float = DIVIDEND_TAX_PCT / 100
     base: TaxBase = TaxBase.NOMINAL
     timing: TaxTiming = TaxTiming.END
     #: Back to the weights at every year's end (taxed as it goes only).

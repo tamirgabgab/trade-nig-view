@@ -10951,12 +10951,74 @@
             "minimum": 0.0,
             "title": "Bell After Min",
             "default": 0
+          },
+          "price_check_s": {
+            "type": "integer",
+            "enum": [
+              5,
+              10,
+              15,
+              30,
+              60
+            ],
+            "title": "Price Check S",
+            "default": 15
+          },
+          "indicator_check_s": {
+            "type": "integer",
+            "enum": [
+              30,
+              60,
+              120,
+              300
+            ],
+            "title": "Indicator Check S",
+            "default": 60
+          },
+          "cooldown_s": {
+            "type": "integer",
+            "enum": [
+              15,
+              30,
+              60,
+              120,
+              300,
+              600
+            ],
+            "title": "Cooldown S",
+            "default": 60
+          },
+          "screen_refresh_s": {
+            "type": "integer",
+            "enum": [
+              2,
+              5,
+              10,
+              15,
+              30
+            ],
+            "title": "Screen Refresh S",
+            "default": 5
+          },
+          "history_size": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 50.0,
+            "title": "History Size",
+            "default": 200
+          },
+          "expired_days": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Expired Days",
+            "default": 7
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "AlertSettings",
-        "description": "The alerts of the plan and the clock (DT7, ADR 0127): what a new alert starts with (an\nalert keeps the values it was made with)."
+        "description": "The alerts of the plan and the clock (DT7, ADR 0127): what a new alert starts with (an\nalert keeps the values it was made with); and the service's timings and log (DEF8, ADR 0136),\nread at each of its steps."
       },
       "Alerts": {
         "properties": {
@@ -11098,6 +11160,9 @@
           },
           "claude": {
             "$ref": "#/components/schemas/Claude"
+          },
+          "planner": {
+            "$ref": "#/components/schemas/Planner"
           },
           "my_defaults": {
             "$ref": "#/components/schemas/MyDefaults"
@@ -19029,7 +19094,7 @@
           },
           "block_months": {
             "type": "integer",
-            "maximum": 60.0,
+            "maximum": 120.0,
             "minimum": 1.0,
             "title": "Block Months",
             "default": 12
@@ -21216,6 +21281,40 @@
         "title": "Frozen",
         "description": "A strategy as the agent froze it."
       },
+      "FundTerms": {
+        "properties": {
+          "ceiling": {
+            "type": "number",
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Ceiling",
+            "description": "Shekels a year, in 2026 shekels"
+          },
+          "management_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Management Pct",
+            "description": "Of the balance, a year"
+          },
+          "deposit_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Deposit Pct",
+            "description": "Of each deposit",
+            "default": 0.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ceiling",
+          "management_pct"
+        ],
+        "title": "FundTerms",
+        "description": "A savings fund's terms of a new plan (M5, ADR 0096): its ceiling in 2026 shekels (moved\nby the plan's CPI, with the law's frozen years, ``app.planner.vehicles``) and its fees."
+      },
       "GapInfo": {
         "properties": {
           "time": {
@@ -22183,12 +22282,7 @@
           },
           "inflation": {
             "$ref": "#/components/schemas/InflationIn",
-            "default": {
-              "mode": "assumed",
-              "mean_pct": 2.5,
-              "sd_pct": 0.0,
-              "persistence": 0.0
-            }
+            "default": {}
           }
         },
         "type": "object",
@@ -22234,6 +22328,17 @@
             "type": "array",
             "title": "Stress",
             "description": "The payments at a higher Bank of Israel rate; empty when none would change"
+          },
+          "used": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Used"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The inflation it ran with, from Settings where left out (DEF8)"
           },
           "warnings": {
             "items": {
@@ -23292,35 +23397,62 @@
       "InflationIn": {
         "properties": {
           "mode": {
-            "type": "string",
-            "enum": [
-              "assumed",
-              "historical"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "assumed",
+                  "historical"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ],
             "title": "Mode",
-            "default": "assumed"
+            "description": "Null: Settings > Planner's"
           },
           "mean_pct": {
-            "type": "number",
-            "maximum": 100.0,
-            "minimum": -20.0,
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": -20.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Mean Pct",
-            "default": 2.5
+            "description": "Null: Settings'"
           },
           "sd_pct": {
-            "type": "number",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Sd Pct",
-            "default": 0.0
+            "description": "Null: Settings'"
           },
           "persistence": {
-            "type": "number",
-            "exclusiveMaximum": 1.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Persistence",
-            "description": "AR(1) coefficient of the years",
-            "default": 0.0
+            "description": "AR(1) coefficient of the years; null: Settings'"
           },
           "seed": {
             "anyOf": [
@@ -26500,12 +26632,7 @@
           },
           "inflation": {
             "$ref": "#/components/schemas/InflationIn",
-            "default": {
-              "mode": "assumed",
-              "mean_pct": 2.5,
-              "sd_pct": 0.0,
-              "persistence": 0.0
-            }
+            "default": {}
           },
           "home": {
             "anyOf": [
@@ -27197,12 +27324,7 @@
           },
           "inflation": {
             "$ref": "#/components/schemas/InflationIn",
-            "default": {
-              "mode": "assumed",
-              "mean_pct": 2.5,
-              "sd_pct": 0.0,
-              "persistence": 0.0
-            }
+            "default": {}
           },
           "vehicles": {
             "anyOf": [
@@ -27336,6 +27458,17 @@
             "title": "Equity Deposits",
             "description": "The deposits the Equity tab's plans added (`equity`)",
             "default": []
+          },
+          "used": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Used"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The worlds, seed, block and inflation it ran with (DEF8)"
           }
         },
         "type": "object",
@@ -28491,6 +28624,25 @@
             "minimum": 1.0,
             "title": "Days Back",
             "default": 7
+          },
+          "marks": {
+            "type": "boolean",
+            "title": "Marks",
+            "default": false
+          },
+          "earnings_shown": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Earnings Shown",
+            "default": 3
+          },
+          "bars_listed": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 5.0,
+            "title": "Bars Listed",
+            "default": 30
           }
         },
         "additionalProperties": false,
@@ -31771,6 +31923,132 @@
         ],
         "title": "PlanSummary"
       },
+      "Planner": {
+        "properties": {
+          "worlds": {
+            "type": "integer",
+            "maximum": 5000.0,
+            "minimum": 10.0,
+            "title": "Worlds",
+            "default": 1000
+          },
+          "retire_worlds": {
+            "type": "integer",
+            "maximum": 5000.0,
+            "minimum": 10.0,
+            "title": "Retire Worlds",
+            "default": 500
+          },
+          "seed": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "default": 1
+          },
+          "block_months": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Block Months",
+            "default": 12
+          },
+          "background_from_worlds": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Background From Worlds",
+            "default": 0
+          },
+          "inflation_mode": {
+            "type": "string",
+            "enum": [
+              "assumed",
+              "historical"
+            ],
+            "title": "Inflation Mode",
+            "default": "assumed"
+          },
+          "inflation_mean_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": -20.0,
+            "title": "Inflation Mean Pct",
+            "default": 2.5
+          },
+          "inflation_sd_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Inflation Sd Pct",
+            "default": 0.0
+          },
+          "inflation_persistence": {
+            "type": "number",
+            "exclusiveMaximum": 1.0,
+            "minimum": 0.0,
+            "title": "Inflation Persistence",
+            "default": 0.0
+          },
+          "gains_tax_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Gains Tax Pct",
+            "default": 25.0
+          },
+          "dividend_tax_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Dividend Tax Pct",
+            "default": 25.0
+          },
+          "study_fund": {
+            "$ref": "#/components/schemas/FundTerms",
+            "default": {
+              "ceiling": 18854.0,
+              "management_pct": 0.55,
+              "deposit_pct": 0.0
+            }
+          },
+          "provident_fund": {
+            "$ref": "#/components/schemas/FundTerms",
+            "default": {
+              "ceiling": 81711.0,
+              "management_pct": 0.64,
+              "deposit_pct": 0.0
+            }
+          },
+          "retirement_age": {
+            "type": "integer",
+            "maximum": 75.0,
+            "minimum": 60.0,
+            "title": "Retirement Age",
+            "default": 67
+          },
+          "provident": {
+            "type": "string",
+            "enum": [
+              "lump_sum",
+              "annuity"
+            ],
+            "title": "Provident",
+            "default": "lump_sum"
+          },
+          "early_study_tax_pct": {
+            "type": "number",
+            "exclusiveMaximum": 100.0,
+            "minimum": 0.0,
+            "title": "Early Study Tax Pct",
+            "default": 47.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Planner",
+        "description": "Settings > Planner (DEF8, ADR 0136): a new plan's and a new run's defaults\n(``app.models.planner``); a run records what it used and a saved plan keeps its own."
+      },
       "PortfolioIn": {
         "properties": {
           "name": {
@@ -34710,6 +34988,47 @@
       },
       "RetireRequest": {
         "properties": {
+          "runs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 5000.0,
+                "minimum": 10.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runs",
+            "description": "Simulated worlds; null: Settings > Planner's (Retire's own)"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed",
+            "description": "Null: Settings'"
+          },
+          "block_months": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 120.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block Months",
+            "description": "Null: Settings'"
+          },
           "start": {
             "type": "string",
             "format": "date",
@@ -34751,12 +35070,7 @@
           },
           "inflation": {
             "$ref": "#/components/schemas/InflationIn",
-            "default": {
-              "mode": "assumed",
-              "mean_pct": 2.5,
-              "sd_pct": 0.0,
-              "persistence": 0.0
-            }
+            "default": {}
           },
           "home": {
             "anyOf": [
@@ -34796,27 +35110,6 @@
             "title": "Method",
             "description": "The market: resampled from the mix's history in blocks, or drawn from a model",
             "default": "bootstrap"
-          },
-          "runs": {
-            "type": "integer",
-            "maximum": 5000.0,
-            "minimum": 10.0,
-            "title": "Runs",
-            "description": "Simulated worlds",
-            "default": 500
-          },
-          "seed": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Seed",
-            "default": 1
-          },
-          "block_months": {
-            "type": "integer",
-            "maximum": 120.0,
-            "minimum": 1.0,
-            "title": "Block Months",
-            "default": 12
           },
           "market_mean_pct": {
             "anyOf": [
@@ -36427,6 +36720,17 @@
           "paths": {
             "$ref": "#/components/schemas/PathsOut"
           },
+          "used": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Used"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The inflation it ran with, from Settings where left out (DEF8)"
+          },
           "warnings": {
             "items": {
               "type": "string"
@@ -37209,12 +37513,7 @@
           },
           "inflation": {
             "$ref": "#/components/schemas/InflationIn",
-            "default": {
-              "mode": "assumed",
-              "mean_pct": 2.5,
-              "sd_pct": 0.0,
-              "persistence": 0.0
-            }
+            "default": {}
           },
           "forced_discount_pct": {
             "type": "number",
@@ -39576,6 +39875,47 @@
       },
       "SimulateRequest": {
         "properties": {
+          "runs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "minimum": 10.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runs",
+            "description": "Simulated worlds; null: Settings'"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed",
+            "description": "Null: Settings'"
+          },
+          "block_months": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 120.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block Months",
+            "description": "Null: Settings'"
+          },
           "x": {
             "$ref": "#/components/schemas/OptionIn"
           },
@@ -39590,12 +39930,7 @@
           },
           "inflation": {
             "$ref": "#/components/schemas/InflationIn",
-            "default": {
-              "mode": "assumed",
-              "mean_pct": 2.5,
-              "sd_pct": 0.0,
-              "persistence": 0.0
-            }
+            "default": {}
           },
           "forced_discount_pct": {
             "type": "number",
@@ -39614,27 +39949,6 @@
             "title": "Method",
             "description": "The market: resampled from history in blocks, or drawn from a model",
             "default": "bootstrap"
-          },
-          "runs": {
-            "type": "integer",
-            "maximum": 10000.0,
-            "minimum": 10.0,
-            "title": "Runs",
-            "description": "Simulated worlds",
-            "default": 1000
-          },
-          "seed": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Seed",
-            "default": 1
-          },
-          "block_months": {
-            "type": "integer",
-            "maximum": 120.0,
-            "minimum": 1.0,
-            "title": "Block Months",
-            "default": 12
           },
           "market_mean_pct": {
             "anyOf": [
@@ -39723,6 +40037,17 @@
           "runs": {
             "type": "integer",
             "title": "Runs"
+          },
+          "used": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Used"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The worlds, seed, block and inflation it ran with (DEF8)"
           },
           "months": {
             "type": "integer",
@@ -42004,12 +42329,7 @@
           },
           "inflation": {
             "$ref": "#/components/schemas/InflationIn",
-            "default": {
-              "mode": "assumed",
-              "mean_pct": 2.5,
-              "sd_pct": 0.0,
-              "persistence": 0.0
-            }
+            "default": {}
           },
           "forced_discount_pct": {
             "type": "number",
@@ -42126,6 +42446,17 @@
           },
           "win_map": {
             "$ref": "#/components/schemas/WinMap"
+          },
+          "used": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Used"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The inflation it ran with, from Settings where left out (DEF8)"
           },
           "warnings": {
             "items": {
@@ -45692,6 +46023,53 @@
         ],
         "title": "Usage"
       },
+      "Used": {
+        "properties": {
+          "runs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runs",
+            "description": "Null: no worlds ran"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "block_months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block Months"
+          },
+          "inflation": {
+            "$ref": "#/components/schemas/InflationIn"
+          }
+        },
+        "type": "object",
+        "required": [
+          "inflation"
+        ],
+        "title": "Used",
+        "description": "What a run took, from its request or Settings > Planner (DEF8, ADR 0136): a saved plan\nkeeps it, a new one reads Settings."
+      },
       "Validation": {
         "properties": {
           "model": {
@@ -47586,6 +47964,17 @@
             ],
             "title": "Method"
           },
+          "used": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Used"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The worlds, seed, block and inflation it ran with (DEF8)"
+          },
           "months": {
             "type": "integer",
             "title": "Months"
@@ -47787,12 +48176,7 @@
           },
           "inflation": {
             "$ref": "#/components/schemas/InflationIn",
-            "default": {
-              "mode": "assumed",
-              "mean_pct": 2.5,
-              "sd_pct": 0.0,
-              "persistence": 0.0
-            }
+            "default": {}
           },
           "home": {
             "anyOf": [
@@ -47894,6 +48278,17 @@
             "type": "array",
             "title": "Rows",
             "description": "One per month date, the start included"
+          },
+          "used": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Used"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The inflation it ran with, from Settings where left out (DEF8)"
           },
           "warnings": {
             "items": {
@@ -48024,6 +48419,47 @@
       },
       "WithdrawSimulateRequest": {
         "properties": {
+          "runs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 5000.0,
+                "minimum": 10.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runs",
+            "description": "Simulated worlds; null: Settings'"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed",
+            "description": "Null: Settings'"
+          },
+          "block_months": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 120.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block Months",
+            "description": "Null: Settings'"
+          },
           "start": {
             "type": "string",
             "format": "date",
@@ -48065,12 +48501,7 @@
           },
           "inflation": {
             "$ref": "#/components/schemas/InflationIn",
-            "default": {
-              "mode": "assumed",
-              "mean_pct": 2.5,
-              "sd_pct": 0.0,
-              "persistence": 0.0
-            }
+            "default": {}
           },
           "home": {
             "anyOf": [
@@ -48110,27 +48541,6 @@
             "title": "Method",
             "description": "The market: resampled from the mix's history in blocks, or drawn from a model",
             "default": "bootstrap"
-          },
-          "runs": {
-            "type": "integer",
-            "maximum": 5000.0,
-            "minimum": 10.0,
-            "title": "Runs",
-            "description": "Simulated worlds",
-            "default": 1000
-          },
-          "seed": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Seed",
-            "default": 1
-          },
-          "block_months": {
-            "type": "integer",
-            "maximum": 120.0,
-            "minimum": 1.0,
-            "title": "Block Months",
-            "default": 12
           },
           "market_mean_pct": {
             "anyOf": [
