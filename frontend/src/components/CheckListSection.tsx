@@ -7,6 +7,7 @@ import { postCheckList, type ListRequest } from '../api/tradeSize.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { Badge } from './Badge.tsx';
 import { Button } from './Button.tsx';
+import { datesIn } from './calendar.ts';
 import styles from './ForecastPanel.module.css';
 import { format } from './formatNumber.ts';
 import { NumberField } from './NumberField.tsx';
@@ -191,7 +192,7 @@ export function CheckListSection({
                     </Badge>{' '}
                     {r.check.reasons
                       .filter((x) => x.block)
-                      .map((x) => `${x.text} Fix: ${x.fix}`)
+                      .map((x) => datesIn(`${x.text} Fix: ${x.fix}`))
                       .join(' ')}
                   </td>
                 </tr>

@@ -1,6 +1,7 @@
 import { useEarningsCheck } from '../api/earnings.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { Badge } from './Badge.tsx';
+import { datesIn } from './calendar.ts';
 import styles from './ForecastPanel.module.css';
 import { LearnLink } from './LearnLink.tsx';
 import { useTradeSpan } from './useTradeSpan.ts';
@@ -20,7 +21,7 @@ export function EarningsWarning() {
       {found.status !== 'outside' && (
         <Badge tone="warning">{found.status === 'inside' ? 'Earnings' : 'Unknown'}</Badge>
       )}{' '}
-      {found.text} (<LearnLink target="news-before-the-trade">how it is checked</LearnLink>).
+      {datesIn(found.text)} (<LearnLink target="news-before-the-trade">how it is checked</LearnLink>).
     </p>
   );
 }

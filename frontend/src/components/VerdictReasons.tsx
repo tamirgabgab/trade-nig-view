@@ -1,5 +1,6 @@
 import type { Verdict } from '../api/tradeSize.ts';
 import { Badge } from './Badge.tsx';
+import { datesIn } from './calendar.ts';
 import styles from './ForecastPanel.module.css';
 
 /**
@@ -19,8 +20,8 @@ export function VerdictReasons({ verdict: v }: { verdict: Verdict }) {
         <ul className={styles.reasons}>
           {reasons.map((r) => (
             <li key={r.code}>
-              <strong>{r.block ? 'Blocks' : 'Warning'}:</strong> {r.text}{' '}
-              <span className={styles.fix}>Fix: {r.fix}</span>
+              <strong>{r.block ? 'Blocks' : 'Warning'}:</strong> {datesIn(r.text)}{' '}
+              <span className={styles.fix}>Fix: {datesIn(r.fix)}</span>
             </li>
           ))}
         </ul>

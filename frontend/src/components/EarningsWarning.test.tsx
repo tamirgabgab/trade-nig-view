@@ -47,7 +47,8 @@ it('warns of a report inside the drawn trade', async () => {
   const asked = answer('inside', 'Earnings inside the trade: 2026-12-07, after the close');
   renderWithQuery(<EarningsWarning />);
   expect(await screen.findByText('Earnings')).toBeInTheDocument();
-  expect(screen.getByLabelText('Earnings')).toHaveTextContent('2026-12-07, after the close');
+  // The date in Settings › Dates' format, as every date on screen (ADR 0079, DEF2; DT16).
+  expect(screen.getByLabelText('Earnings')).toHaveTextContent('07/12/2026, after the close');
   expect(asked[0]).toEqual({
     symbol: 'AAPL',
     interval: '1D',
