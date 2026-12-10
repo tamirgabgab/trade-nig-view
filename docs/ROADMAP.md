@@ -865,31 +865,20 @@ for predicting entries and exits and sizing positions; everything that fits Char
 Asked for by the user on 2026-12-10 ([QB_PLAN.md](QB_PLAN.md), the research in
 [QUANT_RESEARCH.md](QUANT_RESEARCH.md)): methods and repos for a bot that finds relationships between stocks and uses
 fundamentals, ordered critical first, then less critical, the riskiest last; the interface must not get slower.
-- [ ] QB1 — Beta and residuals against SPY and the sector ETF, idiosyncratic volatility (critical)
-- [ ] QB2a — Covariance (sample, Ledoit-Wolf, EWMA), portfolio VaR/ES, component VaR (critical)
-- [ ] QB2b — True risk parity (ERC) and HRP weighting modes (critical)
-- [ ] QB3a — Family-wise tests: Benjamini-Hochberg FDR, Hansen SPA, Romano-Wolf StepM (critical)
-- [ ] QB3b — Combinatorial purged CV for fitted models (high)
-- [ ] QB4a — Residual mean reversion (Avellaneda-Lee): OU s-score and half-life, a rule family (critical)
-- [ ] QB4b — The s-score as a source in DT11's stacked odds (high)
-- [ ] QB5a — Denoised correlation clusters and the MST map (high)
-- [ ] QB5b — Correlation breaks as alerts, lead-lag with FDR (medium)
-- [ ] QB6a — ADX/DMI, Supertrend, Keltner and the squeeze (medium)
-- [ ] QB6b — ROC, 12-1 momentum, 52-week high, RVOL, MFI, CMF, anchored VWAP (medium)
-- [ ] QB6c — A benchmark input for indicators: beta, correlation, RS on the chart (medium)
-- [ ] QB7 — Factor attribution on Fama-French 5 + momentum (high)
-- [ ] QB8 — US macro from FRED as regime features (medium)
-- [ ] QB9a — The S&P 500 with membership as of each date, survivorship stated (high, risky)
-- [ ] QB9b — The backfill at scale (high, risky)
-- [ ] QB10a — SEC EDGAR provider and the point-in-time store (high, risky; DT9 widened)
-- [ ] QB10b — DT9's quarterly report on screen (medium)
-- [ ] QB10c — Fundamental ratios for the factor lab (high)
-- [ ] QB11 — The factor lab: rank-IC, quantile returns, turnover, IC decay (high)
-- [ ] QB12 — Ranking across symbols for the paper agent, shown only first (high)
-- [ ] QB13a — Pair selection: cointegration, Kalman beta, FDR (medium)
-- [ ] QB13b — Two-leg sleeves in the engine (medium, risky: the engine)
-- [ ] QB14a–e — Optional: LightGBM ranker, DCC, peer momentum, headline sentiment, HMM and GARCH (low, each asked first)
-- [ ] QB15 — The close: learn pages, the guide, a review, one combined demo
+- [ ] QB1 — Beta and residuals against SPY and the sector ETF; residual mean reversion (OU s-score, half-life, a rule
+  family, a DT11 source) (critical)
+- [ ] QB2 — Covariance (sample, Ledoit-Wolf, EWMA), portfolio VaR/ES and component VaR, true risk parity and HRP (critical)
+- [ ] QB3 — Family-wise tests (Benjamini-Hochberg FDR, Hansen SPA, Romano-Wolf StepM) and combinatorial purged CV (critical)
+- [ ] QB4 — The relationships lab: denoised clusters, the MST map, correlation breaks, lead-lag with FDR (high)
+- [ ] QB5 — Missing indicators (ADX/DMI, Supertrend, Keltner and the squeeze, ROC, 12-1 momentum, 52-week high, RVOL,
+  MFI, CMF, anchored VWAP) and a benchmark input for beta, correlation and RS (medium)
+- [ ] QB6 — Factor attribution on Fama-French 5 + momentum, and US macro from FRED (high)
+- [ ] QB7 — The S&P 500 universe with membership as of each date, the backfill at scale (high, risky)
+- [ ] QB8 — Point-in-time fundamentals from SEC EDGAR: the store, DT9's report, the ratios (high, risky; DT9 widened)
+- [ ] QB9 — The factor lab: rank-IC, quantile returns, turnover, IC decay (high)
+- [ ] QB10 — Ranking across symbols for the paper agent, shown only first (high)
+- [ ] QB11 — Pairs as a paper experiment: cointegration, Kalman beta, FDR, two-leg sleeves in the engine (medium, risky)
+- [ ] QB12 — The close: learn pages, the guide, a review, one combined demo
 
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their
