@@ -531,3 +531,44 @@ request, so anything the desk adds to the check must be an optional input of tha
 | — | From a Scan row to a drawing | A "Draw the plan" button on the trigger step: the chart goes to the symbol on 5m bars and a Trade plan drawing is made, its entry at the last closed bar's close, its stop and target by DT3's opening-range rule and R multiple (the existing endpoint, no new number); the user may move it |
 | — | A step's content | A status row (the state, the reason in words, the endpoint's main numbers, the action) that opens to the tab's own component. A Run's result moves from the panel's local state to a shared store, so the desk and the tab show the same Run (a refactor, no change of behaviour) |
 | — | Settings | Settings › Day trading › Desk (`day_trading.desk`): the two recording conditions ("Require a History Run", "No Entered on a BLOCK", both on), and a show or hide switch for each step (a hidden step is not shown and not counted as skipped) |
+
+## Answers (before DT15)
+Asked on 2026-12-10, before DT15a and DT15b were built together (one session; the user's brief and the questions the
+code raised). No DEF round had pushed since DEF9's answers (`origin/main` at `6c9949b`); the round starts there;
+ADR 0136 is the next free number and 461 the next demo step. Decided before asking: paper only; the skills only read
+F1, G1, AG6, AG7 and DT1 to DT14 through the API and no number of theirs moves; no endpoint changes; the agents'
+journals and accounts (ADR 0090) are never written; the decision journal is written only through `POST /journal`;
+`/chartlab-earnings` and `/chartlab-congress` are out (DT9 and DT10 were not built); DT16 stays its own round.
+
+Found in the code first (the plan's endpoint names against `frontend/src/api/openapi.json`):
+- `/api/evaluate` does not exist: there are `/evaluate/luck`, `/numbers`, `/sweep` and `/walk-forward`. `sweep` and
+  `walk-forward` also save an idea, so `/chartlab-backtest` calls `POST /backtest` and `POST /evaluate/luck` only.
+- DT2's session clock has no endpoint of its own: it is `GET /trade-plan` with `same_time`, `k` and `flat_by`.
+- DT12's "why" has no endpoint of its own: it is the `explain` field of `POST /odds` and `POST /trade-plan/size`.
+- DT5's check is the `check` part of `POST /trade-plan/size`; `POST /trade-plan/check-list` is the agents' tickets.
+- The move from yesterday's close in `/chartlab-brief` is `GET /quotes` (`change`, `change_pct`, `time`, `stale`).
+- Two "read" endpoints write: `POST /setup-history` adds the configuration to the symbol's trial count (DT1's Šidák
+  m), and `POST /backtest` and `POST /evaluate/luck` record the run among B4's trials (the DSR). `POST /news/seen`
+  moves DT8's "new since you looked" mark.
+- A Trade plan drawing keeps its three points (entry, target, stop with times) but not `h` or the interval: the
+  screen takes `h` from the box's width on the chart's bars.
+- The Planner's forms are kept in the frontend only; the server keeps H3a's scenarios.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 (18) | Scope | All 18: the 8 of DT15a and the 10 of DT15b |
+| 2 | `/chartlab-desk` | No: the desk's step states are a TypeScript function of facts; every step already has its skill |
+| 3 | Shape | One shared standard-library helper (`.claude/skills/chartlab-common/chartlab_api.py`: the base URL, problem+json errors, "the app is not running", the number formatter, the write confirm) and a thin script per skill; tests swap its one HTTP function for the app's `TestClient` |
+| 4 | Base URL | Fixed: `http://127.0.0.1:8000/api`, no override |
+| 5 | Install | From the repo's `.claude/skills`, and `scripts/install-skills.ps1` + `.sh` copy them (the helper too) to `~/.claude/skills`, replacing only `chartlab-*` folders, with `-Remove`; a line in CLAUDE.md's commands table |
+| 6 | Python | `uv run --no-project python <script>`: any folder, no venv, no uv-made `.exe`; the SKILL.md names the script by `${CLAUDE_SKILL_DIR}` |
+| 7 | Output | A short text and a Markdown table of the screen's main numbers, the API's warnings as they are; `--json` prints the response as it is |
+| 8 | Numbers | As on the screen: the helper reads Settings › Numbers and Currency (`GET /settings`) and the symbol's tick (`GET /symbols`), and is a standard-library twin of `app.display.fmt`, tested against `formatVectors.json` and against `fmt` itself. Where the API gives display text, that text is printed |
+| 9 | Writes | Alerts (`/chartlab-alerts`: add, pause by `PUT` with `active=false`, delete; `/chartlab-alert-plan`: `POST /alerts/plan`) and the decision journal (`/chartlab-journal`: record, note, void). Nothing else: no drawings, no today's entries, no earnings date, no news seen mark, no agents' journals or accounts |
+| 10 | Confirm | Always: without `--yes` a write script sends nothing and prints the request it would send; Claude shows it and waits for the user's yes. The write skills carry `disable-model-invocation: true` (they run only when typed) |
+| 11 | Hidden trial counts | Counted as on the screen, and said: a skill's History Run or backtest is a real trial; the output shows m (or the trials) and says the run was counted. A configuration tried before is not counted again |
+| 12 | News seen | No: `/chartlab-news` reads only; the mark stays the screen's |
+| 13 | Inputs | From the symbol's last visible Trade plan drawing (`GET /drawings/{symbol}`, read only): its prices and entry time; `h` and the interval typed (never computed from the box). A typed value overrides the drawing; with no drawing the typed values are used |
+| 14 | `/chartlab-planner` | A request built from the user's words: Claude builds the Market, Withdraw or Equity-plan request by the OpenAPI schema and shows it; the script sends it and prints the API's numbers and notes. Read only, nothing saved |
+| 15 | A price's age | The API's time and the age in minutes ("as of 14:32 UTC, 3 min old"; "stale" when the API says so): the age is the clock minus the API's time, not a market number |
+| 16 | Never called | In-app Claude calls (`research/explain`, `reviews`, `assistant`, any `propose`, the agents' `why`), running agents (`run`, `reconcile`, `accounts/update`, `pause`, `resume`, `retire`), `backfill`, `bars-cache`, saving settings, drawings, backups. Each script declares its endpoints as data; a test checks each against OpenAPI and against a read and write allowlist |
