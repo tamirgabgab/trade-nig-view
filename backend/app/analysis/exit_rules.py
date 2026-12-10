@@ -52,6 +52,7 @@ class Refusal:
         "intraday_only",
         "range_forming",
         "no_atr",
+        "not_a_price",
     ]
     reason: str
     fix: str
@@ -202,6 +203,14 @@ def exits(rule: Rule, ctx: Context, entry: float, target: float, stop: float, si
                 f"Put the target {'above' if sign > 0 else 'below'} the entry.",
             )
         )
+    if min(new_stop, new_target) <= 0:
+        refusals.append(
+            Refusal(
+                "not_a_price",
+                "The rule puts the stop or the target at or below zero: not a price.",
+                "Use a smaller R multiple, or a nearer stop.",
+            )
+        )
     last = float(ctx.past.close[-1])
     if sign * (last - new_target) >= 0 and sign * (new_target - entry) > 0:
         refusals.append(
@@ -213,7 +222,8 @@ def exits(rule: Rule, ctx: Context, entry: float, target: float, stop: float, si
         )
     if ctx.flat is not None and ctx.close is not None:
         t0 = int(ctx.past.time[-1])
-        if t0 >= ctx.close or min(t0 + sc.step_of(ctx.past.time), ctx.close) > ctx.flat:
+        # The entry's bar ending at flat-by leaves no bar to hold: refused, as the Plan tab's clock.
+        if t0 >= ctx.close or min(t0 + sc.step_of(ctx.past.time), ctx.close) >= ctx.flat:
             refusals.append(
                 Refusal(
                     "after_flat",

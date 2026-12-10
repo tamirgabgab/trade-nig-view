@@ -123,8 +123,14 @@ def test_the_refusals() -> None:
         er.Rule("manual"), ctx(flat=int(FRAME.time[-1]) + 60), 101.5, 104.0, 100.0, "long"
     )
     assert [r.code for r in late.refusals] == ["after_flat"]  # the bar ends 4 minutes after
-    on_time = er.exits(
+    # The entry's bar ends at flat-by: the plan would be flat at its entry, as the Plan tab's
+    # clock refuses it ("the last one before flat-by"; DT16's review).
+    at_flat = er.exits(
         er.Rule("manual"), ctx(flat=int(FRAME.time[-1]) + 300), 101.5, 104.0, 100.0, "long"
+    )
+    assert [r.code for r in at_flat.refusals] == ["after_flat"]
+    on_time = er.exits(
+        er.Rule("manual"), ctx(flat=int(FRAME.time[-1]) + 600), 101.5, 104.0, 100.0, "long"
     )
     assert on_time.refusals == ()
     no_atr = er.exits(er.Rule("atr"), ctx(), 101.5, 104.0, 100.0, "long")
@@ -147,3 +153,12 @@ def test_only_the_nyse_and_a_coins_days_are_modelled() -> None:
     assert sc.supported(info("CRYPTO", "crypto"))
     assert not sc.supported(info("TASE"))
     assert not sc.supported(info("CME", "future", "18:00"))
+
+
+def test_a_target_or_stop_at_or_below_zero_is_refused() -> None:
+    """DT16's review: a short's 20 R target from a 10 % stop is a negative price, not a plan."""
+    far = er.exits(er.Rule("percent", percent=10, target_r=20), ctx(), 101.5, 99.0, 103.0, "short")
+    assert "not_a_price" in [r.code for r in far.refusals]
+    assert all(r.fix for r in far.refusals)
+    near = er.exits(er.Rule("percent", percent=1, target_r=2), ctx(), 101.5, 99.0, 103.0, "short")
+    assert "not_a_price" not in [r.code for r in near.refusals]
