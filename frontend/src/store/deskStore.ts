@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 
+import { useSettingsStore } from './settingsStore.ts';
+
 type Side = 'long' | 'short' | 'both';
 
 interface DeskState {
@@ -24,3 +26,10 @@ export const useDeskStore = create<DeskState>()((set) => ({
   scanUniverse: null,
   set,
 }));
+
+// A change to Settings' scan side or universe is the tab's side and universe again (as when the
+// tab's own state ended with the tab); a settings document applied again changes neither.
+useSettingsStore.subscribe((s, prev) => {
+  if (s.scan.side !== prev.scan.side || s.scan.universe !== prev.scan.universe)
+    useDeskStore.setState({ scanSide: null, scanUniverse: null });
+});

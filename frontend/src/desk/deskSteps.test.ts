@@ -176,6 +176,17 @@ test('a step the user acted past is marked skipped; one that says no is not', ()
   // nothing is skipped before an act
   const early = deskSteps({ ...DONE, fresh: 3, drawn: false, recorded: false, alerts: 'none' });
   expect(early.filter((s) => s.skipped)).toEqual([]);
+  // a Run done then made stale by a new bar was not passed over
+  const later = deskSteps({ ...DONE, odds: 'new_bar' });
+  expect(later.find((s) => s.id === 'odds')).toMatchObject({ state: 'stale', skipped: false });
+});
+
+test('a query that is off or failed is said, not waited for', () => {
+  expect(step({ ...DONE, seconds: true }, 'news').reason).toMatch(/1m or longer/);
+  expect(step({ ...DONE, fresh: 'failed' }, 'news').state).toBe('missing');
+  expect(step({ ...DONE, earnings: 'failed' }, 'news').reason).toMatch(/earnings date could not/);
+  // a paused, fired or deleted alert of the plan is not armed, and the drawing did not move
+  expect(step({ ...DONE, alerts: 'partial' }, 'alerts')).toMatchObject({ state: 'waiting' });
 });
 
 test('a hidden step is not shown and not counted as skipped', () => {

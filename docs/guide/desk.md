@@ -53,7 +53,8 @@ Each step shows one state and the reason in words:
   drawing takes the History Run out of the size, and a new bar takes the Odds Run's probability out of the check,
   the why card and the journal.
 - **Skipped** beside a state: you acted on a later step (drew the plan, ran a Run, set the alerts, recorded a
-  decision) while this one is not done. The order is a guide, not a gate.
+  decision) while this one waits or is missing. A step that is blocked or stale is not marked: it said no, or it
+  was done before the drawing or the bar moved on. The order is a guide, not a gate.
 
 A hidden step ([Settings](#settings)) is not listed and is not counted as skipped.
 

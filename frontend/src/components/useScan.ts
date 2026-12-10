@@ -32,5 +32,5 @@ export function useScan() {
     { symbols, scan: { ...knobs, side, universe }, check },
     universe || symbols.length > 0,
   );
-  return { scan, side, universe, symbols };
+  return { scan, side, universe, symbols, listsLoaded: lists !== undefined };
 }

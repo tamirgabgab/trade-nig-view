@@ -35,8 +35,8 @@ Each state is read from facts that are already kept, never from a click on the d
 - **Blocked:** it says no: the entry window ended, the size is 0, the check is a BLOCK, a Bar Replay.
 - **Stale:** it ran on another drawing or an earlier bar.
 
-**Skipped** marks a step that is not done while you acted on a later one (drew the plan, ran a Run, armed the
-alerts, recorded a decision). The order is a guide, not a gate.
+**Skipped** marks a step that waits or is missing while you acted on a later one (drew the plan, ran a Run,
+armed the alerts, recorded a decision); a blocked or stale step is not marked. The order is a guide, not a gate.
 
 ## Stale feeds nothing
 
@@ -48,7 +48,8 @@ A result is used by a later step only while it is of the same drawing, by the ru
 - The **Odds Run** is kept by the drawing, its holding time and the chart's last bar. A new bar or a moved
   drawing makes it stale: its probability is not sent to the check, its card is not shown as this drawing's, and
   the journal freezes no probability with a decision.
-- The **alerts** are stale when the plan's dated alerts are at other prices than the drawing's.
+- The **alerts** are stale when the plan's dated alerts are at other prices than the drawing's; when one of them
+  is paused, has fired or was deleted, the step waits instead.
 
 ## The probability in the check
 
