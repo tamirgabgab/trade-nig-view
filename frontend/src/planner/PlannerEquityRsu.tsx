@@ -4,31 +4,17 @@ import {
   GRANT_MAX,
   GRANTS_MAX,
   HOLD_MAX,
-  type RsuGrantIn,
-  SALE_NAMES,
   useEquityStore,
   VEST_EVERY,
   VEST_YEARS_MAX,
 } from '../store/equityStore.ts';
 import { MONTHS, startYears } from './equityPlan.ts';
+import { EVERY, GRANT_IN, RSU_SALES } from './equityNames.ts';
 import styles from './Planner.module.css';
 import { PlannerEquityPlan } from './PlannerEquityPlan.tsx';
 import { PlannerField } from './PlannerField.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
-
-const GRANT_IN: readonly (readonly [RsuGrantIn, string])[] = [
-  ['value', 'A value in the stock’s currency'],
-  ['shares', 'Shares'],
-];
-const EVERY = [
-  ['1', 'Every month'],
-  ['3', 'Every quarter'],
-  ['12', 'Every year'],
-] as const;
-const RSU_SALES = SALE_NAMES.map(
-  ([sale, name]) => [sale, sale === 'quick' ? 'On the vest day' : name] as const,
-);
 
 /** The RSU over history (ES4, ADR 0114): its grants, their vesting and how its lots are sold,
  *  then its results. */

@@ -4,6 +4,7 @@ import { type EquityPlanRequest, fetchEquityPlan } from '../api/planner.ts';
 import { Card } from '../components/Card.tsx';
 import { useDebounced } from '../components/lab/useDebounced.ts';
 import { useEquityStore } from '../store/equityStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { type PlanView, planRequest } from './equityPlan.ts';
 import styles from './Planner.module.css';
 import { PlannerEquityResults } from './PlannerEquityResults.tsx';
@@ -16,7 +17,8 @@ const NAMES: Record<PlanView, string> = { espp: 'ESPP', rsu: 'RSU', together: 'T
  */
 export function PlannerEquityPlan({ view, hidden }: { view: PlanView; hidden: boolean }) {
   const data = useEquityStore();
-  const request = planRequest(data, view, new Date().getFullYear());
+  const cpi = useSettingsStore((s) => s.equity.assumed_cpi_pct);
+  const request = planRequest(data, view, new Date().getFullYear(), cpi);
   const asked = useDebounced(typeof request === 'string' ? null : request, 300);
   const result = useQuery({
     queryKey: ['planner', 'equity-plan', asked],

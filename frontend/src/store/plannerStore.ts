@@ -221,11 +221,14 @@ export function toRequest(form: PlannerForm): MarketRequest {
   };
 }
 
-/** The Equity tab's plans as they are set, when the Market plan adds their sales (ES5). */
+/** The Equity tab's plans as they are set, when the Market plan adds their sales (ES5), with
+ *  Settings › Equity's CPI and the Market plan's own dollar source when it has one: one source a
+ *  run (DEF9); a plan saved without one keeps the Equity tab's, so its numbers stay. */
 export function equityOf(form: PlannerForm): EquityPlanRequest | null {
   if (!form.equity) return null;
-  const plans = plansRequest(useEquityStore.getState(), new Date().getFullYear());
-  return typeof plans === 'string' ? null : plans;
+  const cpi = useSettingsStore.getState().equity.assumed_cpi_pct;
+  const plans = plansRequest(useEquityStore.getState(), new Date().getFullYear(), cpi);
+  return typeof plans === 'string' ? null : { ...plans, ...fxField(form.fxSource) };
 }
 
 /** The Market tab's request: the plan, the savings vehicles beside it when they are on, and the
@@ -733,6 +736,11 @@ const kept = (s: PlannerData, target: FollowTarget, after: unknown): string[] =>
   stillFollowing(s[target], after, s.follows[target]);
 
 const settingsNow = () => useSettingsStore.getState().planner;
+/** A new Market form: it adds the Equity tab's sales when Settings › Equity says so (DEF9). */
+const newForm = (): PlannerForm => ({
+  ...DEFAULT_FORM,
+  equity: useSettingsStore.getState().equity.add_to_market,
+});
 
 export const usePlannerStore = create<PlannerState>()(
   persist(
@@ -795,7 +803,7 @@ export const usePlannerStore = create<PlannerState>()(
           return followed(
             {
               ...s,
-              form: DEFAULT_FORM,
+              form: newForm(),
               other: { ...s.other, inflation: DEFAULT_FORM.inflation },
               follows,
             },
@@ -851,7 +859,15 @@ export const usePlannerStore = create<PlannerState>()(
       }),
       migrate: (persisted) => sanitizePersisted(persisted),
       merge: (persisted, current) =>
-        followed({ ...current, ...sanitizePersisted(persisted) }, settingsNow()),
+        followed(
+          {
+            ...current,
+            ...sanitizePersisted(persisted),
+            // Nothing stored: a new plan.
+            ...(!isRecord(persisted) && { form: newForm(), other: newForm() }),
+          },
+          settingsNow(),
+        ),
     },
   ),
 );

@@ -4,8 +4,11 @@ import userEvent from '@testing-library/user-event';
 import type { EquityWorlds } from '../api/planner.ts';
 import { EQUITY_DEFAULTS, readEquity, useEquityStore } from '../store/equityStore.ts';
 import { jobRoutes, renderWithQuery, stubApi } from '../test/render.tsx';
+import { EQUITY_SETTINGS_DEFAULTS } from '../store/equitySettings.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { worldsRequest } from './equityPlan.ts';
 import { PlannerEquityWorlds } from './PlannerEquityWorlds.tsx';
+import { PlannerEquityWorldsResults } from './PlannerEquityWorldsResults.tsx';
 
 const bands = (base: number) => ({
   p10: [base * 0.8, base * 1.6],
@@ -81,6 +84,7 @@ const SUMMARY = [
 
 beforeEach(() => {
   localStorage.clear();
+  useSettingsStore.setState(useSettingsStore.getInitialState());
   useEquityStore.setState({ ...EQUITY_DEFAULTS, espp: 'AAPL', rsu: 'AAPL', salary: 40_000 });
 });
 afterEach(() => {
@@ -90,7 +94,7 @@ afterEach(() => {
 describe('worldsRequest', () => {
   it('sends the plans whose stock is set, with the settings', () => {
     const data = useEquityStore.getState();
-    const both = worldsRequest(data, 2026);
+    const both = worldsRequest(data, 2026, 2);
     expect(typeof both).not.toBe('string');
     if (typeof both === 'string') return;
     expect(both.espp?.symbol).toBe('AAPL');
@@ -100,11 +104,12 @@ describe('worldsRequest', () => {
     const typed = worldsRequest(
       { ...data, rsu: null, worlds: { ...data.worlds, estimate: false, meanPct: 5, sdPct: 40 } },
       2026,
+      2,
     );
     if (typeof typed === 'string') throw new Error(typed);
     expect(typed.rsu).toBeUndefined();
     expect([typed.stock_mean_pct, typed.stock_sd_pct]).toEqual([5, 40]);
-    expect(worldsRequest({ ...data, espp: null, rsu: null }, 2026)).toMatch(
+    expect(worldsRequest({ ...data, espp: null, rsu: null }, 2026, 2)).toMatch(
       /Set the ESPP or the RSU stock/,
     );
   });
@@ -169,5 +174,19 @@ describe('PlannerEquityWorlds', () => {
     await waitFor(() => {
       expect(useEquityStore.getState().worlds.savings).toBe(123_456);
     });
+  });
+
+  it('shows Settings’ values first and its concentration line, or none', () => {
+    const settle = (changes: object) => {
+      useSettingsStore.getState().set({ equity: { ...EQUITY_SETTINGS_DEFAULTS, ...changes } });
+    };
+    settle({ values: 'nominal', concentration_pct: 20 });
+    const view = renderWithQuery(<PlannerEquityWorldsResults result={RESULT} run={0} />);
+    expect(screen.getByRole('combobox', { name: 'Values' })).toHaveValue('nominal');
+    expect(screen.getAllByText('20.00% of the wealth')).toHaveLength(2);
+    view.unmount();
+    settle({ concentration_pct: null });
+    renderWithQuery(<PlannerEquityWorldsResults result={RESULT} run={0} />);
+    expect(screen.queryByText(/of the wealth/)).not.toBeInTheDocument();
   });
 });

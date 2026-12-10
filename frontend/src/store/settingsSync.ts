@@ -10,6 +10,7 @@ import { fetchSettings, saveSettings, type AppSettings } from '../api/settings.t
 import { chartDefaultsDoc, chartDefaultsOf } from './chartDefaults.ts';
 import { sanitizeAgents, sanitizeClaude } from './agentSettings.ts';
 import { sanitizePlanner } from './plannerSettings.ts';
+import { sanitizeEquity } from './equitySettings.ts';
 import { sanitizeBacktests, sanitizeCalculations } from './calcSettings.ts';
 import { sanitizeMarketData, sanitizeStorage } from './dataSettings.ts';
 import { sanitizeMyDefaults, useMyDefaults, type MyDefaults } from './myDefaultsStore.ts';
@@ -111,6 +112,7 @@ export function documentOf(s: Prefs, theme: Theme, mine: MyDefaults): AppSetting
     agents: s.agents,
     claude: s.claude,
     planner: s.planner,
+    equity: s.equity,
     my_defaults: {
       risk: mine.risk,
       setup_history: mine.setup_history,
@@ -198,6 +200,7 @@ export function setDocument(doc: AppSettings): void {
       agents: sanitizeAgents(doc.agents),
       claude: sanitizeClaude(doc.claude),
       planner: sanitizePlanner(doc.planner),
+      equity: sanitizeEquity(doc.equity),
     }),
   );
   useThemeStore.setState(sanitizeTheme({ theme: a.theme }));

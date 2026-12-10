@@ -21,12 +21,12 @@ import {
   SD_MAX,
   useEquityStore,
   YEARS_MAX,
-  type WorldsMethod,
-  type WorldsMode,
 } from '../store/equityStore.ts';
 import { EQUITY_WORLDS_KEY } from '../store/browserStore.ts';
 import { toMarketRequest, usePlannerStore } from '../store/plannerStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { worldsRequest } from './equityPlan.ts';
+import { METHOD_NAMES, MODE_NAMES } from './equityNames.ts';
 import styles from './Planner.module.css';
 import { PlannerEquityWorldsResults } from './PlannerEquityWorldsResults.tsx';
 import { PlannerField } from './PlannerField.tsx';
@@ -34,15 +34,6 @@ import { PlannerLearn } from './PlannerLearn.tsx';
 import { PlannerProgress } from './PlannerProgress.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
 import { useJob } from './useJob.ts';
-
-const MODE_NAMES: readonly (readonly [WorldsMode, string])[] = [
-  ['simulate', 'Simulated worlds (history, then drawn)'],
-  ['history', 'Every start of history'],
-];
-const METHOD_NAMES: readonly (readonly [WorldsMethod, string])[] = [
-  ['bootstrap', 'Block bootstrap (history in blocks)'],
-  ['model', 'A model (correlated lognormals)'],
-];
 
 /** The last result and the request it answered, kept in the browser (the user's answer). */
 const SAVED = EQUITY_WORLDS_KEY;
@@ -78,7 +69,8 @@ export function PlannerEquityWorlds() {
   const data = useEquityStore();
   const w = data.worlds;
   const set = data.updateWorlds;
-  const request = worldsRequest(data, new Date().getFullYear());
+  const cpi = useSettingsStore((s) => s.equity.assumed_cpi_pct);
+  const request = worldsRequest(data, new Date().getFullYear(), cpi);
   const key = typeof request === 'string' ? null : JSON.stringify(request);
   const job = useJob('equity-worlds', 'Equity worlds', 'equity');
   const [shown, setShown] = useState(loadSaved);

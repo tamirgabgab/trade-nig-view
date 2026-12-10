@@ -1,3 +1,4 @@
+import { EQUITY_RANGES, EQUITY_SETTINGS_DEFAULTS } from '../store/equitySettings.ts';
 import { isRecord, type Schemas } from './client.ts';
 import { runJob, type JobWatch } from './jobs.ts';
 
@@ -18,6 +19,8 @@ export interface SweepAxis {
   unit: SweepUnit;
 }
 export interface EquitySweep {
+  /** A date axis's default range: this many months back of the last bar, to it (DEF9). */
+  months_back: number;
   x: SweepAxis;
   y: SweepAxis | null;
   holding_months: number;
@@ -30,6 +33,9 @@ export interface EquitySweep {
 export type EquitySweepResult = Schemas['EquitySweepResponse'];
 
 /** Each parameter: its label, how its values read, and its axis when picked. */
+/** The app's Sweep (Settings › Equity's defaults, the one copy). */
+const SWEEP = EQUITY_SETTINGS_DEFAULTS.sweep;
+
 export const SWEEP_PARAMS: Record<
   SweepParam,
   { label: string; kind: 'date' | 'months' | 'rate'; axis: SweepAxis }
@@ -37,7 +43,7 @@ export const SWEEP_PARAMS: Record<
   t0: {
     label: 'Purchase day',
     kind: 'date',
-    axis: { param: 't0', start: null, stop: null, step: 5, unit: 'trading' },
+    axis: { param: 't0', start: null, stop: null, step: SWEEP.step, unit: 'trading' },
   },
   holding: {
     label: 'Holding (months)',
@@ -47,7 +53,7 @@ export const SWEEP_PARAMS: Record<
   sale: {
     label: 'Sale day',
     kind: 'date',
-    axis: { param: 'sale', start: null, stop: null, step: 5, unit: 'trading' },
+    axis: { param: 'sale', start: null, stop: null, step: SWEEP.step, unit: 'trading' },
   },
   marginal: {
     label: 'Marginal tax',
@@ -82,13 +88,15 @@ export const SWEEP_METRICS: Record<
 export const RSU_METRICS: readonly SweepMetric[] = ['rsu_vs_regular', 'net_rsu', 'money_rsu'];
 
 export const SWEEP_DEFAULTS: EquitySweep = {
+  months_back: SWEEP.months_back,
   x: SWEEP_PARAMS.t0.axis,
   y: null,
-  holding_months: 24,
+  holding_months: SWEEP.holding_months,
   sale: null,
-  metric: 'espp_vs_regular',
+  metric: SWEEP.metric,
   symbol: null,
 };
+const [BACK_MIN, BACK_MAX] = EQUITY_RANGES['sweep.months_back'] ?? [0, 0];
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
@@ -112,9 +120,15 @@ function sanitizeAxis(value: unknown): SweepAxis | null {
 export function sanitizeSweep(value: unknown): EquitySweep {
   if (!isRecord(value)) return SWEEP_DEFAULTS;
   const holding = num(value['holding_months']);
+  const back = num(value['months_back']);
   const sale = num(value['sale']);
   const symbol = value['symbol'];
   return {
+    // A panel stored before DEF9: the app's 60 months, not Settings' (its numbers stay).
+    months_back:
+      back !== null && Number.isInteger(back) && back >= BACK_MIN && back <= BACK_MAX
+        ? back
+        : SWEEP_DEFAULTS.months_back,
     x: sanitizeAxis(value['x']) ?? SWEEP_DEFAULTS.x,
     y: sanitizeAxis(value['y']),
     holding_months:

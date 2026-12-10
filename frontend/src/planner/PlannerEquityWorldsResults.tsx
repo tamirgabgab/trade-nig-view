@@ -4,6 +4,7 @@ import type { EquityWay, EquityWorlds } from '../api/planner.ts';
 import { datesIn } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
 import { Notice } from '../components/Notice.tsx';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import styles from './Planner.module.css';
 import { PlannerBandChart, type BandPoint } from './PlannerBandChart.tsx';
 import { PlannerCards, type PlannerCard } from './PlannerCards.tsx';
@@ -21,8 +22,6 @@ const WAYS = [
   ['hold', 'Hold'],
   ['diversify', 'Diversify'],
 ] as const;
-/** The concentration a single stock is often kept under. */
-const LIMIT = 0.1;
 
 type Bands = EquityWay['wealth'];
 const points = (years: number[], b: Bands): BandPoint[] =>
@@ -44,7 +43,11 @@ export function PlannerEquityWorldsResults({
   /** Counts the results shown, so the histogram's handles start again on a new one. */
   run: number;
 }) {
-  const [values, setValues] = useState<Values>('real');
+  // Settings › Equity (DEF9): Real or Nominal first, and the concentration line (null: Off), a
+  // single stock's share often kept under.
+  const [values, setValues] = useState<Values>(() => useSettingsStore.getState().equity.values);
+  const line = useSettingsStore((s) => s.equity.concentration_pct);
+  const limit = line === null ? null : line / 100;
   const real = values === 'real';
   const wealth = (way: EquityWay) => (real ? way.wealth_real : way.wealth);
   const stats = (way: EquityWay) => (real ? way.stats_real : way.stats);
@@ -112,7 +115,11 @@ export function PlannerEquityWorldsResults({
             top={1}
             format={(v) => format(v, 'fraction')}
             legend={[`${name}, median`, 'P10 to P90', 'P25 to P75']}
-            reference={{ value: LIMIT, label: `${format(LIMIT, 'fraction')} of the wealth` }}
+            reference={
+              limit === null
+                ? undefined
+                : { value: limit, label: `${format(limit, 'fraction')} of the wealth` }
+            }
           />
         ))}
       </div>

@@ -35,12 +35,14 @@ const day = (year: number, month: number) => `${String(year)}-${String(month).pa
 
 /**
  * The request of `view` (`/api/planner/equity-plan`), or why there is none yet: a missing stock,
- * salary or grant. Together sends both plans; each alone sends its own.
+ * salary or grant. Together sends both plans; each alone sends its own. `cpi`: Settings ›
+ * Equity's assumed CPI after the known years (DEF9), sent so the run says what it used.
  */
 export function planRequest(
   data: EquityData,
   view: PlanView,
   now: number,
+  cpi: number,
 ): EquityPlanRequest | string {
   const espp = view !== 'rsu';
   const rsu = view !== 'espp';
@@ -89,16 +91,22 @@ export function planRequest(
     points: data.points,
     insurance: data.insurance,
     index_symbol: data.indexSymbol,
+    assumed_cpi_pct: cpi,
   };
 }
 
 /** The plans whose stock is set, both taxed together when both are; or why there is none. */
-export function plansRequest(data: EquityData, now: number): EquityPlanRequest | string {
+export function plansRequest(
+  data: EquityData,
+  now: number,
+  cpi: number,
+): EquityPlanRequest | string {
   if (data.espp === null && data.rsu === null) return 'Set the ESPP or the RSU stock.';
   return planRequest(
     data,
     data.espp === null ? 'rsu' : data.rsu === null ? 'espp' : 'together',
     now,
+    cpi,
   );
 }
 
@@ -106,8 +114,12 @@ export function plansRequest(data: EquityData, now: number): EquityPlanRequest |
  * The Worlds request (`/api/planner/equity-worlds`): the plans whose stock is set, both taxed
  * together when both are, with the Worlds settings; or why there is none yet.
  */
-export function worldsRequest(data: EquityData, now: number): EquityWorldsRequest | string {
-  const plan = plansRequest(data, now);
+export function worldsRequest(
+  data: EquityData,
+  now: number,
+  cpi: number,
+): EquityWorldsRequest | string {
+  const plan = plansRequest(data, now, cpi);
   if (typeof plan === 'string') return plan;
   const w = data.worlds;
   return {

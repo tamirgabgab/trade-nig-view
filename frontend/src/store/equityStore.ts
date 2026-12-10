@@ -2,7 +2,16 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { isRecord, type Schemas } from '../api/client.ts';
+import { PLAN_FIELDS, PLAN_PATHS, equityAtDefault, withEquity } from './equityFollow.ts';
+import {
+  EQUITY_CHOICES,
+  EQUITY_RANGES,
+  EQUITY_SETTINGS_DEFAULTS,
+  type EquitySettings,
+} from './equitySettings.ts';
 import { fxNow, readFxChoice, type FxChoice } from './fxChoice.ts';
+import { readFollowing, stillFollowing } from './plannerFollow.ts';
+import { useSettingsStore } from './settingsStore.ts';
 
 export type EquityKind = 'espp' | 'rsu';
 
@@ -18,12 +27,13 @@ export type WorldsMethod = NonNullable<WorldsIn['method']>;
 export type RsuGrantIn = RsuIn['grant_in'];
 type RsuVestEvery = RsuIn['vest_every'];
 
-const LEFTOVERS: readonly EsppLeftover[] = ['carry', 'fraction', 'refund'];
-export const TRACKS: readonly EsppTrack[] = ['102', '3i'];
-const PERIOD_STARTS: readonly EsppPeriodStart[] = ['purchase', 'offering'];
-const SALES: readonly EquitySale[] = ['quick', 'capital', 'hold', 'keep'];
-const GRANTS_IN: readonly RsuGrantIn[] = ['value', 'shares'];
-export const VEST_EVERY: readonly RsuVestEvery[] = [1, 3, 12];
+// Settings › Equity's options are the one copy (DEF9).
+const LEFTOVERS = EQUITY_CHOICES['espp.leftover'] as readonly EsppLeftover[];
+export const TRACKS = EQUITY_CHOICES['espp.track'] as readonly EsppTrack[];
+const PERIOD_STARTS = EQUITY_CHOICES['espp.period_start'] as readonly EsppPeriodStart[];
+const SALES = EQUITY_CHOICES['espp.sale'] as readonly EquitySale[];
+const GRANTS_IN = EQUITY_CHOICES['rsu.grant_in'] as readonly RsuGrantIn[];
+export const VEST_EVERY = EQUITY_CHOICES['rsu.vest_every'] as readonly RsuVestEvery[];
 /** The sale rules' names, the default first. */
 export const SALE_NAMES: readonly (readonly [EquitySale, string])[] = [
   ['capital', 'At the end of the 24 months'],
@@ -112,6 +122,8 @@ export interface EquityData {
 }
 
 interface EquityState extends EquityData {
+  /** The fields that still follow Settings › Equity (DEF9, `equityFollow.ts`). */
+  follows: string[];
   setStock: (kind: EquityKind, symbol: string | null) => void;
   update: (
     changes: Partial<Pick<EquityData, 'salary' | 'growthPct' | 'points' | 'insurance'>>,
@@ -120,93 +132,103 @@ interface EquityState extends EquityData {
   updateRsu: (changes: Partial<RsuSettings>) => void;
   setIndex: (symbol: string) => void;
   updateWorlds: (changes: Partial<WorldsSettings>) => void;
+  /** Reset inputs: every field back on Settings' values; the stocks stay (DEF9). */
+  reset: () => void;
+  /** A group of fields follows Settings again (the default buttons). */
+  refollow: (paths: readonly string[]) => void;
 }
 
-/** The fields' bounds: a month's salary ₪, its growth %, credit points. */
-export const SALARY_MAX = 10_000_000;
-export const GROWTH_MIN = -50;
-export const GROWTH_MAX = 100;
-export const POINTS_MAX = 20;
+const max = (path: string) => EQUITY_RANGES[path]?.[1] ?? 0;
+const min = (path: string) => EQUITY_RANGES[path]?.[0] ?? 0;
+/** The fields' bounds: a month's salary ₪ (the endpoint's, DEF9), its growth %, credit points. */
+export const SALARY_MAX = 1_000_000;
+export const GROWTH_MIN = min('growth_pct');
+export const GROWTH_MAX = max('growth_pct');
+export const POINTS_MAX = max('points');
 /** The ESPP fields' bounds (the endpoint's). */
 export const START_YEAR_MIN = 2000;
-export const CONTRIBUTION_MAX = 50;
-export const DISCOUNT_MAX = 50;
-export const OFFERING_MAX = 27;
-export const HOLD_MAX = 20;
+export const CONTRIBUTION_MAX = max('espp.contribution_pct');
+export const DISCOUNT_MAX = max('espp.discount_pct');
+export const OFFERING_MAX = max('espp.offering_months');
+export const HOLD_MAX = max('espp.hold_years');
 /** The RSU fields' bounds (the endpoint's). */
-export const GRANT_MAX = 1e9;
-export const GRANTS_MAX = 20;
-export const VEST_YEARS_MAX = 10;
-export const CLIFF_MAX = 24;
-
-export const ESPP_DEFAULTS: EsppSettings = {
-  // 1 January five years ago (the user's answer, 2026-12-05).
-  startYear: new Date().getFullYear() - 5,
-  startMonth: 1,
-  contributionPct: 15,
-  discountPct: 15,
-  offeringMonths: 6,
-  limit: true,
-  leftover: 'carry',
-  track: '102',
-  periodStart: 'purchase',
-  sale: 'capital',
-  holdYears: 3,
-};
-
-export const RSU_DEFAULTS: RsuSettings = {
-  startYear: new Date().getFullYear() - 5,
-  startMonth: 1,
-  grant: 10_000,
-  grantIn: 'value',
-  grants: 5,
-  // Four years, a 12-month cliff, then quarterly (the user's answer, 2026-12-05).
-  vestYears: 4,
-  cliffMonths: 12,
-  vestEvery: 3,
-  sale: 'capital',
-  holdYears: 3,
-};
-
+export const GRANT_MAX = max('rsu.grant');
+export const GRANTS_MAX = max('rsu.grants');
+export const VEST_YEARS_MAX = max('rsu.vest_years');
+export const CLIFF_MAX = max('rsu.cliff_months');
 /** The Worlds fields' bounds (the endpoint's). */
-export const RUNS_MIN = 10;
-export const RUNS_MAX = 10_000;
-export const BLOCK_MAX = 120;
-export const YEARS_MAX = 40;
-export const MEAN_MIN = -50;
-export const MEAN_MAX = 100;
-export const SD_MAX = 200;
+export const RUNS_MIN = min('worlds.runs');
+export const RUNS_MAX = max('worlds.runs');
+export const BLOCK_MAX = max('worlds.block_months');
+export const YEARS_MAX = max('worlds.years');
+export const MEAN_MIN = min('worlds.mean_pct');
+export const MEAN_MAX = max('worlds.mean_pct');
+export const SD_MAX = max('worlds.sd_pct');
 export const SAVINGS_MAX = 1e10;
-const MODES: readonly WorldsMode[] = ['simulate', 'history'];
-const METHODS: readonly WorldsMethod[] = ['bootstrap', 'model'];
+const MODES = EQUITY_CHOICES['worlds.mode'] as readonly WorldsMode[];
+const METHODS = EQUITY_CHOICES['worlds.method'] as readonly WorldsMethod[];
 
-const WORLDS_DEFAULTS: WorldsSettings = {
-  // A thousand worlds from seed 1, ten years, block bootstrap (the user's answers, 2026-12-05).
-  mode: 'simulate',
-  method: 'bootstrap',
-  runs: 1000,
-  seed: 1,
-  blockMonths: 12,
-  years: 10,
-  estimate: true,
-  meanPct: 7,
-  sdPct: 30,
-  savings: 0,
-};
+const thisYear = () => new Date().getFullYear();
 
-export const EQUITY_DEFAULTS: EquityData = {
+/** A new plan: Settings › Equity's values (the app's: `EQUITY_SETTINGS_DEFAULTS`), in the
+ *  form's units; no stocks, no salary, no savings. */
+export function newPlan(s: EquitySettings, year = thisYear()): EquityData {
+  return withEquity(BLANK, PLAN_PATHS, PLAN_FIELDS, s, year);
+}
+
+const BLANK: EquityData = {
   espp: null,
   rsu: null,
   salary: 0,
   growthPct: 0,
-  points: 2.25,
-  esppPlan: ESPP_DEFAULTS,
-  rsuPlan: RSU_DEFAULTS,
+  points: 0,
+  esppPlan: {
+    startYear: 0,
+    startMonth: 1,
+    contributionPct: 0,
+    discountPct: 0,
+    offeringMonths: 1,
+    limit: true,
+    leftover: 'carry',
+    track: '102',
+    periodStart: 'purchase',
+    sale: 'capital',
+    holdYears: 1,
+  },
+  rsuPlan: {
+    startYear: 0,
+    startMonth: 1,
+    grant: 1,
+    grantIn: 'value',
+    grants: 1,
+    vestYears: 1,
+    cliffMonths: 0,
+    vestEvery: 3,
+    sale: 'capital',
+    holdYears: 1,
+  },
   insurance: true,
   indexSymbol: 'SPY',
-  worlds: WORLDS_DEFAULTS,
+  worlds: {
+    mode: 'simulate',
+    method: 'bootstrap',
+    runs: 10,
+    seed: 0,
+    blockMonths: 1,
+    years: 1,
+    estimate: true,
+    meanPct: 0,
+    sdPct: 0,
+    savings: 0,
+  },
   fxSource: 'settings',
 };
+
+/** The app's new plan (before DEF9's settings). */
+export const EQUITY_DEFAULTS: EquityData = newPlan(EQUITY_SETTINGS_DEFAULTS);
+export const ESPP_DEFAULTS = EQUITY_DEFAULTS.esppPlan;
+export const RSU_DEFAULTS = EQUITY_DEFAULTS.rsuPlan;
+const WORLDS_DEFAULTS = EQUITY_DEFAULTS.worlds;
 
 /** What a stored value holds where it is of the right kind, the defaults elsewhere. */
 export function readEquity(persisted: unknown): EquityData {
@@ -230,7 +252,11 @@ export function readEquity(persisted: unknown): EquityData {
   return {
     espp: stock(from['espp']),
     rsu: stock(from['rsu']),
-    salary: number(from['salary'], EQUITY_DEFAULTS.salary, 0, SALARY_MAX),
+    // Above the maximum (it was 10,000,000 before DEF9): kept at the maximum.
+    salary:
+      typeof from['salary'] === 'number' && from['salary'] > SALARY_MAX
+        ? SALARY_MAX
+        : number(from['salary'], EQUITY_DEFAULTS.salary, 0, SALARY_MAX),
     growthPct: number(from['growthPct'], EQUITY_DEFAULTS.growthPct, GROWTH_MIN, GROWTH_MAX),
     points: number(from['points'], EQUITY_DEFAULTS.points, 0, POINTS_MAX),
     esppPlan: {
@@ -277,15 +303,47 @@ export function readEquity(persisted: unknown): EquityData {
   };
 }
 
+const settingsNow = () => useSettingsStore.getState().equity;
+
+/** `s` with the fields that follow Settings at `e`'s values (the same object when equal). */
+export function followed<S extends EquityData & Pick<EquityState, 'follows'>>(
+  s: S,
+  e: EquitySettings,
+): S {
+  return withEquity(s, s.follows, PLAN_FIELDS, e, thisYear());
+}
+
+/** An edit's changes, the fields it changed no longer following; a plan's first edit takes
+ *  Settings' dollar source as its own (DEF5). */
+function edited(s: EquityState, changes: Partial<EquityData>): Partial<EquityState> {
+  return {
+    ...changes,
+    fxSource: fxNow(s.fxSource),
+    follows: stillFollowing(s, { ...s, ...changes }, s.follows),
+  };
+}
+
+/** A stored plan: its values, and the fields that follow Settings (stored before DEF9, those at
+ *  the app's default). */
+export function readEquityState(persisted: unknown): EquityData & Pick<EquityState, 'follows'> {
+  const data = readEquity(persisted);
+  const stored = isRecord(persisted) ? persisted['follows'] : undefined;
+  const fallback = isRecord(persisted)
+    ? equityAtDefault(data, PLAN_FIELDS, thisYear())
+    : PLAN_PATHS;
+  return { ...data, follows: readFollowing(stored, PLAN_FIELDS, fallback) };
+}
+
 /**
  * The employer's stocks and the salary (ES2, ADR 0107): the Planner's Equity tab sets them, the
  * chart and the watchlist mark the stocks. Kept in the browser until Phase DEF moves it to app.db.
+ * A new plan follows Settings › Equity until a value is typed (DEF9, ADR 0137).
  */
 export const useEquityStore = create<EquityState>()(
   persist(
     (set) => ({
       ...EQUITY_DEFAULTS,
-      // A plan's first edit takes Settings' dollar source as its own (DEF5).
+      follows: PLAN_PATHS,
       setStock: (kind, symbol) => {
         set((state) => ({
           ...(kind === 'espp' ? { espp: symbol } : { rsu: symbol }),
@@ -293,38 +351,62 @@ export const useEquityStore = create<EquityState>()(
         }));
       },
       update: (changes) => {
-        set((state) => ({ ...changes, fxSource: fxNow(state.fxSource) }));
+        set((state) => edited(state, changes));
       },
       updateEspp: (changes) => {
-        set((state) => ({
-          esppPlan: { ...state.esppPlan, ...changes },
-          fxSource: fxNow(state.fxSource),
-        }));
+        set((state) => edited(state, { esppPlan: { ...state.esppPlan, ...changes } }));
       },
       updateRsu: (changes) => {
-        set((state) => ({
-          rsuPlan: { ...state.rsuPlan, ...changes },
-          fxSource: fxNow(state.fxSource),
-        }));
+        set((state) => edited(state, { rsuPlan: { ...state.rsuPlan, ...changes } }));
       },
       setIndex: (symbol) => {
-        set((state) => ({ indexSymbol: symbol, fxSource: fxNow(state.fxSource) }));
+        set((state) => edited(state, { indexSymbol: symbol }));
       },
       updateWorlds: (changes) => {
+        set((state) => edited(state, { worlds: { ...state.worlds, ...changes } }));
+      },
+      reset: () => {
         set((state) => ({
-          worlds: { ...state.worlds, ...changes },
-          fxSource: fxNow(state.fxSource),
+          ...newPlan(settingsNow()),
+          espp: state.espp,
+          rsu: state.rsu,
+          follows: PLAN_PATHS,
         }));
+      },
+      refollow: (paths) => {
+        set((state) =>
+          followed(
+            { ...state, follows: [...new Set([...state.follows, ...paths])] },
+            settingsNow(),
+          ),
+        );
       },
     }),
     {
       name: 'chartlab.equity',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      merge: (persisted, current) => ({ ...current, ...readEquity(persisted) }),
+      merge: (persisted, current) =>
+        followed({ ...current, ...readEquityState(persisted) }, settingsNow()),
     },
   ),
 );
+
+/** The Equity tab's inputs as they are, and how to put them back (Undo after Reset inputs);
+ *  what follows Settings takes its value now. */
+export function equitySnapshot(): () => void {
+  const before = useEquityStore.getState();
+  return () => {
+    useEquityStore.setState(followed(before, settingsNow()));
+  };
+}
+
+// Settings › Equity moves the fields that follow it, from the first render on (not through the
+// actions: a followed value is not an edit, and leaves the dollar source as it is).
+useEquityStore.setState((s) => followed(s, settingsNow()));
+useSettingsStore.subscribe((now, before) => {
+  if (now.equity !== before.equity) useEquityStore.setState((s) => followed(s, now.equity));
+});
 
 /** The badge of `symbol`: "ESPP", "RSU", "ESPP·RSU", or null when it is neither. */
 export function equityLabel(symbol: string, { espp, rsu }: Pick<EquityData, 'espp' | 'rsu'>) {
