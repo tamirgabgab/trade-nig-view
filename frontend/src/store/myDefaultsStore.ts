@@ -2,13 +2,19 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { isRecord } from '../api/client.ts';
-import type { ParamValue, Params } from '../api/indicators.ts';
+import type { Params } from '../api/indicators.ts';
 import type { RiskDefaults } from '../api/settings.ts';
 import type { SetupDefaults } from '../api/setupHistory.ts';
 import { sanitizeSetupDefaults } from '../components/setupHistoryView.ts';
 import { sanitizeExitDefaults, type ExitDefaults } from '../components/exitRulesView.ts';
 import { VAR_LEVEL_CHOICES } from './calcSettings.ts';
-import { stylesOf, type OutputStyle } from './indicatorStore.ts';
+import {
+  COLOR,
+  isParamValue,
+  OUTPUT_LINE_STYLES,
+  stylesOf,
+  type OutputStyle,
+} from './indicatorStore.ts';
 import { POINT_COUNT, type DrawingType, type LineStyle } from '../drawings/types.ts';
 
 /** The user's own defaults, one entry a form (DEF0, ADR 0119); null = the app's default. */
@@ -85,9 +91,6 @@ export function sanitizeMyDefaults(v: unknown): MyDefaults {
   };
 }
 
-const isParamValue = (v: unknown): v is ParamValue =>
-  typeof v === 'boolean' || typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v));
-
 function sanitizeIndicators(v: unknown): Record<string, IndicatorDefault> {
   if (!isRecord(v)) return {};
   return Object.fromEntries(
@@ -101,17 +104,14 @@ function sanitizeIndicators(v: unknown): Record<string, IndicatorDefault> {
   );
 }
 
-const LINE_STYLES: readonly LineStyle[] = ['solid', 'dashed', 'dotted'];
-const HEX = /^#[0-9a-f]{6}$/i;
-
 /** One tool's default, or null when malformed. */
 export function sanitizeDrawingDefault(d: unknown): DrawingDefault | null {
   if (!isRecord(d)) return null;
   const { line_color, line_width, line_style, fill, font_size } = d;
-  if (typeof line_color !== 'string' || !HEX.test(line_color)) return null;
+  if (typeof line_color !== 'string' || !COLOR.test(line_color)) return null;
   if (typeof line_width !== 'number' || !Number.isInteger(line_width)) return null;
   if (line_width < 1 || line_width > 4) return null;
-  const style = LINE_STYLES.find((l) => l === line_style);
+  const style = OUTPUT_LINE_STYLES.find((l) => l === line_style);
   if (style === undefined) return null;
   const size =
     typeof font_size === 'number' && Number.isInteger(font_size) && font_size >= 8

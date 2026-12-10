@@ -19,7 +19,7 @@ import { useUiStore } from '../store/uiStore.ts';
 import { askFirst } from './askFirst.ts';
 import { Button } from './Button.tsx';
 import panel from './IndicatorSettingsPanel.module.css';
-import { checked, isSet } from './myIndicatorDefaults.ts';
+import { checked, DASH_LABELS, isSet } from './myIndicatorDefaults.ts';
 import { NumberField } from './NumberField.tsx';
 import styles from './SettingsDialog.module.css';
 
@@ -28,7 +28,6 @@ const MAGNETS: { id: MagnetMode; label: string }[] = [
   { id: 'weak', label: 'Weak (near a bar’s price)' },
   { id: 'strong', label: 'Strong (always a bar’s price)' },
 ];
-const DASHES = { solid: 'Solid', dashed: 'Dashed', dotted: 'Dotted' } as const;
 const FONT_SIZES = [10, 12, 14, 18, 24, 32];
 
 /**
@@ -262,7 +261,7 @@ function IndicatorEntry({ spec, mine }: { spec: IndicatorInfo; mine: IndicatorDe
                 ))}
               </select>
               {s.lineStyle !== undefined && (
-                <span className={styles.hint}>{DASHES[s.lineStyle]}</span>
+                <span className={styles.hint}>{DASH_LABELS[s.lineStyle]}</span>
               )}
               {s.visible === false && <span className={styles.hint}>Hidden</span>}
             </div>
@@ -330,7 +329,7 @@ function DrawingEntry({ type, mine }: { type: DrawingType; mine: DrawingDefault 
           >
             {OUTPUT_LINE_STYLES.map((l: LineStyle) => (
               <option key={l} value={l}>
-                {DASHES[l]}
+                {DASH_LABELS[l]}
               </option>
             ))}
           </select>

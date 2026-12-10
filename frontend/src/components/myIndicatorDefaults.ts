@@ -10,6 +10,9 @@ import { useMyDefaults, type IndicatorDefault } from '../store/myDefaultsStore.t
  * takes (a param removed or out of its limits, an output it no longer draws) is dropped quietly.
  */
 
+/** A line style's name on a form. */
+export const DASH_LABELS = { solid: 'Solid', dashed: 'Dashed', dotted: 'Dotted' } as const;
+
 const NONE: IndicatorDefault = { params: {}, styles: {} };
 
 /** The registry's dash of an output (a line's `style.line_style`, solid when it has none). */

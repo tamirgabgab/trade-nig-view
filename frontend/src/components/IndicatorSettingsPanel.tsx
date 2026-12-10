@@ -23,12 +23,9 @@ import styles from './IndicatorSettingsPanel.module.css';
 import { parseParamInput } from './paramInput.ts';
 import { restoreFocus, usePresence, type OverlayAttrs } from './usePresence.ts';
 import { valueOutputs, type IndicatorView, type OutputView } from './useChartIndicators.ts';
-import { differences, isSet, mineFor, registryDash } from './myIndicatorDefaults.ts';
+import { DASH_LABELS, differences, isSet, mineFor, registryDash } from './myIndicatorDefaults.ts';
 import { NumberInput } from './NumberInput.tsx';
 import { Button } from './Button.tsx';
-
-/** A line style's name on the panel. */
-const DASH_LABELS = { solid: 'Solid', dashed: 'Dashed', dotted: 'Dotted' } as const;
 
 /** The style an output shows now, as the store keeps it. */
 const styleOf = (output: OutputView): OutputStyle => ({

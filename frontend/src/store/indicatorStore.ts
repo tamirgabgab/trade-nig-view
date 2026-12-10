@@ -113,7 +113,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function isParamValue(value: unknown): value is ParamValue {
+export function isParamValue(value: unknown): value is ParamValue {
   return (
     typeof value === 'boolean' ||
     typeof value === 'string' ||
@@ -121,7 +121,7 @@ function isParamValue(value: unknown): value is ParamValue {
   );
 }
 
-const COLOR = /^#[0-9a-f]{6}$/i;
+export const COLOR = /^#[0-9a-f]{6}$/i;
 
 function sanitizeInstance(value: unknown): IndicatorInstance | null {
   if (!isRecord(value)) return null;
