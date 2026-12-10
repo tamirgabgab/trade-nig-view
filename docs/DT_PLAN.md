@@ -598,3 +598,15 @@ the API gives the reason ("no volatility at the entry yet (a month)").
 | 3 | The guide | Retake the six DT pictures and add four: the Scan tab, the News tab, Alert my plan and Settings › Day trading; a "Day trading: where to start" section at the top of `desk.md` with the path and links to every chapter; no new chapter |
 | 4 | The combined demo | One merged walk in the desk's order (scan, news, trigger, exits, history, odds, size, check, why, alerts, journal, then the skills), deduplicated, numbered from 494; the per-round DT lists move as they are to `docs/history/handoff-log.md` (as UX13) |
 | 5 | The documented gaps | Kept documented (in the review and each learn page's Limits); the desk's History step shows the API's reason and its fix (backfill 5m); the check in real market hours is a [market hours] step of the combined demo |
+
+## Answers (DT16's review: the findings that change a number)
+Asked on 2026-12-10 after the review (`docs/DT_REVIEW.md`, the "Decisions" table); every finding was reproduced
+first. Each fix gets a failing test first and is recorded in ADR 0139 (DT16); no golden model is edited: a changed
+step is a new step with its own harness.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | Five bugs against an answer or an ADR (DT-D2, D4, D5, D8, D10) | Fix all: a trade closed today counts only in the day's risk and trades, not in the correlated bet; the journal freezes DT11's p only from an Odds Run of the last closed bar (else none, with the reason); the stop flip is none when reward:risk refuses first; History refuses Tel Aviv and futures intraday bars, as the clock does; `skipped` leaves out the drawing's own bar |
+| 2 | The skills and the saved settings (DT-D1) | Send them as the screen does: one helper adds the Settings parts each tab sends, and a test per skill compares its request with the screen's |
+| 3 | Two thresholds (DT-D3, DT-D6) | A minimum in both: an isotonic end block pools with its neighbour until it holds 20 points (a field of Settings › Probabilities); a daily correlation from under 20 common returns is "not measured" and counts as 1 (the cautious side), said on the screen |
+| 4 | The small ones (DT-D9, D11, D12, D13; D7) | Fix the opening range's default (15 minutes everywhere), the both-bar MFE (capped at the target) and the σ window (set by each bar's own rate, so a new bar moves no past σ); the sources' Brier on the same rows and the "beats the constant" minimum stay open (D7, D12) |
