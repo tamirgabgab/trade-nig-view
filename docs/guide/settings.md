@@ -20,11 +20,10 @@ The background picture of **My image** stays in this browser only (it is large).
 - **Search settings:** type part of a setting's name; each match shows its name and section, and a click opens
   that section.
 - **The sections**, down the left: **General**, **Appearance**, **Chart**, **Numbers**, **Dates & time**, **Currency**, **Day trading**,
-  **Market data**, **Calculations**, **Backtests**, **Agents**, **Claude**, **Indicators & drawings**, **My defaults**,
-  **Storage** and **About** (↑ and ↓
-  move between them). The header's `?` opens the section of this chapter that is shown.
-- **Reset section** (General, Appearance, Chart, Numbers, Dates & time, Currency, Day trading, Market data,
-  Calculations, Backtests, Agents, Claude, Indicators & drawings and Storage): that section's settings back to the
+  **Market data**, **Calculations**, **Backtests**, **Planner**, **Equity**, **Agents**, **Claude**, **Indicators &
+  drawings**, **My defaults**, **Storage**, **Keys & privacy** and **About** (↑ and ↓ move between them; a short
+  window scrolls the list). The header's `?` opens the section of this chapter that is shown.
+- **Reset section** (every section but My defaults and About): that section's settings back to the
   app's defaults. **Undo** in the message puts them back. Indicators & drawings keeps its favourites, the recently
   added indicators and my defaults.
 - **Reset all:** every setting back to the app's defaults, with **Undo**. My defaults are kept: each has its own
@@ -570,7 +569,30 @@ field below applies at once.
   layout state**: the panels' widths, the folds and the last Equity worlds result go (never the settings, the
   layouts or `app.db`), with **Undo**.
 
+## Keys & privacy
+
+![Settings › Keys & privacy](img/settings-privacy.png)
+
+- **Keys:** each key ChartLab can use (**Alpaca market data**, **Anthropic (Claude)**, **Tiingo**), what it is for,
+  and **Set** or **Not set** with the command that sets it (`.\scripts\alpaca-keys.ps1` for Alpaca; the others are
+  a line in `.env`). A key lives only in `.env` on this computer: no screen, export, diagnostics or log shows it.
+  [Market data](#market-data) shows the same state beside each provider.
+- **What leaves the machine:** each place the backend sends something, its host, what is sent and when, and the
+  key it uses: Yahoo Finance, Alpaca's market data and stream, Tiingo, the Bank of Israel and Anthropic. Claude is
+  sent a task's prompt (symbols, numbers and your own words where the task takes them) only when you ask; a prompt
+  is checked against the keys before it goes. Nothing else leaves the computer.
+- **Log level:** **As .env says** (`LOG_LEVEL`, INFO at first), **DEBUG**, **INFO**, **WARNING** or **ERROR**,
+  for the backend's log in the terminal; it applies at once, with no restart. No level logs a key.
+
 ## About
+
+![Settings › About](img/settings-about.png)
+
+- **Versions:** ChartLab's, Python's and Lightweight Charts', and the **Data folder** (`app.db`, `bars.db` and the
+  backups are in it).
+- **Copy diagnostics:** copies, to paste into a bug report, the versions, the operating system, the data folder,
+  which keys are set (yes or no, never a key), Offline and the providers, the log level, and every setting that
+  differs from the app's defaults.
 
 The chart library's attribution: "TradingView Lightweight Charts™ — Copyright (c) 2025 TradingView, Inc.", a link to
 **tradingview.com** and its licence (**Apache License, Version 2.0**). The charts draw no logo of their own; the

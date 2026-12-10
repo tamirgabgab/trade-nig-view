@@ -25,6 +25,9 @@ div.dialog {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  /* More sections than a short window holds scroll, under no footer (DEF11). */
+  min-height: 0;
+  overflow-y: auto;
   padding: var(--space-2);
   border-right: 1px solid var(--color-border);
 }
@@ -97,6 +100,8 @@ div.dialog {
 
 /* Appearance. */
 .group {
+  /* A fieldset is as wide as its longest word by default: never wider than the panel. */
+  min-width: 0;
   margin: 0 0 var(--space-3);
   padding: 0;
   border: 0;
@@ -408,6 +413,7 @@ div.dialog {
 /* Settings › Keys & privacy (DEF11): one card a key or a destination, readable at 375 px. */
 .facts {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   margin: 0;
   padding: 0;

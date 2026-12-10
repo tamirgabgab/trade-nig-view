@@ -1405,7 +1405,11 @@
     "Settings › Settings sections › Indicators & drawings": "guide-settings#search-reset-export-and-import",
     "Settings › Indicators & drawings › Drawing tools › Magnet": "guide-settings#indicators-drawings",
     "Settings › Indicators & drawings › Drawing tools › Stay in drawing mode": "guide-settings#indicators-drawings",
-    "Settings › Indicators & drawings › Reset section": "guide-settings#search-reset-export-and-import"
+    "Settings › Indicators & drawings › Reset section": "guide-settings#search-reset-export-and-import",
+    "Settings › Settings sections › Keys & privacy": "guide-settings#search-reset-export-and-import",
+    "Settings › Keys & privacy › Log › Log level": "guide-settings#keys-privacy",
+    "Settings › Keys & privacy › Reset section": "guide-settings#search-reset-export-and-import",
+    "Settings › About › Versions › Copy diagnostics": "guide-settings#about"
   },
   "manual": {
     "Planner › Compare › Cancel (while Simulate runs)": "guide-planner#compare",

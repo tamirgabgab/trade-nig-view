@@ -130,6 +130,16 @@ test('the chart', async ({ page }) => {
   // Settings › Indicators & drawings (DEF10).
   await page.getByRole('tab', { name: 'Indicators & drawings', exact: true }).click();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-tools'));
+  // Settings › Keys & privacy and About (DEF11); the data folder's path (a user name on
+  // Windows) is masked.
+  await page.getByRole('tab', { name: 'Keys & privacy', exact: true }).click();
+  await page.getByRole('list', { name: 'Keys' }).waitFor();
+  await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-privacy'));
+  await page.getByRole('tab', { name: 'About', exact: true }).click();
+  await page.getByText(/^3\.\d+\.\d+$/).waitFor();
+  await page
+    .getByRole('dialog', { name: 'Settings' })
+    .screenshot({ ...shot('settings-about'), mask: [page.locator('dd code')] });
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: /^Chart grid: / }).click();
