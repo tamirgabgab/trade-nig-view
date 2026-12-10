@@ -52,13 +52,7 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
     f = ca.formatter(api)
     d = ca.decimals_of(api, args.symbol)
     body: dict[str, Any] = {
-        "symbol": args.symbol,
-        "interval": args.interval,
-        "time": plan["time"],
-        "entry": plan["entry"],
-        "target": plan["target"],
-        "stop": plan["stop"],
-        "h": args.h,
+        **ca.plan_request(args, plan),
         "setup": setup_of(args),
     }
     for key in ("flat_by", "cost_pct", "slippage_bps"):

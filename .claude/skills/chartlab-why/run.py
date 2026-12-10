@@ -146,15 +146,7 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
     d = ca.decimals_of(api, args.symbol)
     o = api.call(
         "POST /odds",
-        body={
-            "symbol": args.symbol,
-            "interval": args.interval,
-            "time": plan["time"],
-            "entry": plan["entry"],
-            "target": plan["target"],
-            "stop": plan["stop"],
-            "h": args.h,
-        },
+        body=ca.plan_request(args, plan),
     )
     s = api.call("POST /trade-plan/size", body=ca.size_body(args, plan))
     return [

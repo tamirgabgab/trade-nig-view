@@ -22,13 +22,7 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
     tp = api.call(
         "GET /trade-plan",
         query={
-            "symbol": args.symbol,
-            "interval": args.interval,
-            "time": plan["time"],
-            "entry": plan["entry"],
-            "target": plan["target"],
-            "stop": plan["stop"],
-            "h": args.h,
+            **ca.plan_request(args, plan),
             "same_time": True,
             "k": args.k,
             "flat_by": args.flat_by,

@@ -17,15 +17,7 @@ WRITES: set[str] = set()
 
 
 def odds_body(args: argparse.Namespace, plan: dict[str, Any]) -> dict[str, Any]:
-    body: dict[str, Any] = {
-        "symbol": args.symbol,
-        "interval": args.interval,
-        "time": plan["time"],
-        "entry": plan["entry"],
-        "target": plan["target"],
-        "stop": plan["stop"],
-        "h": args.h,
-    }
+    body: dict[str, Any] = ca.plan_request(args, plan)
     if args.meta_model:
         body["meta_model"] = args.meta_model
     return body

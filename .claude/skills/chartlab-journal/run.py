@@ -129,15 +129,7 @@ def record(args: argparse.Namespace, api: ca.Api) -> list[str]:
     if args.with_odds:  # the Odds tab's Run, on this drawing and this bar
         o = api.call(
             "POST /odds",
-            body={
-                "symbol": args.symbol,
-                "interval": args.interval,
-                "time": plan["time"],
-                "entry": plan["entry"],
-                "target": plan["target"],
-                "stop": plan["stop"],
-                "h": args.h,
-            },
+            body=ca.plan_request(args, plan),
         )
         keys = ("p", "why", "origin_time", "beats_constant", "brier", "brier_constant")
         body["odds"] = {k: o[k] for k in keys}

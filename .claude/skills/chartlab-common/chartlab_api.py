@@ -139,7 +139,7 @@ class Api:
         if template not in self.endpoints:
             raise AssertionError(f"{template} is not among the script's ENDPOINTS")
         method, route = template.split(" ", 1)
-        if method != "GET" and template not in self.writes and not _READ_POST(template):
+        if method != "GET" and template not in self.writes and template not in READ_POSTS:
             raise AssertionError(f"{template} writes but is not among the script's WRITES")
         url = route.format(**{k: quote(v, safe="") for k, v in (path or {}).items()})
         url = BASE + url + (f"?{_query(query)}" if query else "")
@@ -183,10 +183,6 @@ READ_POSTS = frozenset(
         "POST /planner/equity-plan",
     }
 )
-
-
-def _READ_POST(template: str) -> bool:  # noqa: N802 - a set's membership, named as the set
-    return template in READ_POSTS
 
 
 # --- Numbers, as the screen writes them (the twin of app.display.fmt) ---------------------------
@@ -416,6 +412,17 @@ def size_body(args: argparse.Namespace, plan: dict[str, Any]) -> dict[str, Any]:
         "target": plan["target"],
         "immediate": not args.resting,
         "account_id": args.account,
+    }
+
+
+def plan_request(args: argparse.Namespace, plan: dict[str, Any]) -> dict[str, Any]:
+    """The plan as the Trade plan's tabs send it: the symbol, the bars, the drawing, the horizon."""
+    keys = ("time", "entry", "target", "stop")
+    return {
+        "symbol": args.symbol,
+        "interval": args.interval,
+        **{k: plan[k] for k in keys},
+        "h": args.h,
     }
 
 

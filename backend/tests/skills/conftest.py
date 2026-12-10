@@ -9,7 +9,6 @@ import json
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from pathlib import Path
 from types import ModuleType
 from typing import Any
 
@@ -85,7 +84,3 @@ def skill(
 
 def openapi() -> dict[str, Any]:
     return json.loads((REPO_ROOT / "frontend" / "src" / "api" / "openapi.json").read_text("utf-8"))
-
-
-def skill_dir(name: str) -> Path:
-    return SKILLS_DIR / name

@@ -20,15 +20,7 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
     d = ca.decimals_of(api, args.symbol)
     tp = api.call(
         "GET /trade-plan",
-        query={
-            "symbol": args.symbol,
-            "interval": args.interval,
-            "time": plan["time"],
-            "entry": plan["entry"],
-            "target": plan["target"],
-            "stop": plan["stop"],
-            "h": args.h,
-        },
+        query=ca.plan_request(args, plan),
     )
     out = [
         f"Trade plan on {tp['symbol']} ({tp['interval']}, at most {tp['h']} bars), from "
