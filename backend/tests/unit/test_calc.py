@@ -101,7 +101,7 @@ def test_no_copy_of_an_agent_or_claude_default_is_left() -> None:
     assert not defined, sorted(defined)
 
 
-#: DEF8's (ADR 0136): the Planner's defaults in ``models/planner.py`` and the alerts' and news'
+#: DEF8's (ADR 0138): the Planner's defaults in ``models/planner.py`` and the alerts' and news'
 #: in ``models/settings.py``, each defined there only; the alert service's old names are gone.
 PLANNER_NAMES = (
     "WORLDS RETIRE_WORLDS WORLDS_MIN WORLDS_MAX STUDY_WORLDS_MAX WORLDS_SEED BLOCK_MONTHS "

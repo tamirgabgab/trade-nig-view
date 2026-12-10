@@ -95,6 +95,8 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
   const { both } = useHomeTaxes();
   const taxes = both && linked(same, both);
   const [status, setStatus] = useState<Status>('idle');
+  // A Simulate below Settings' threshold runs in the request: nothing to show or cancel (DEF8).
+  const [watched, setWatched] = useState(false);
   // A thousand worlds take seconds: in the background, with their progress (M8).
   const job = useJob('planner:compare', 'Compare', 'compare');
   const threshold = useSettingsStore((s) => s.planner.background_from_worlds);
@@ -212,6 +214,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
   const simulate = () => {
     // Below Settings › Planner's threshold of worlds: in the request, no progress or Cancel (DEF8).
     const background = inBackground(settings.runs, threshold);
+    setWatched(background);
     start('simulating', async (request, next) => {
       const [one, many] = await Promise.all([
         runScenario(request),
@@ -371,7 +374,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
           <Button disabled={status !== 'idle' || !ready} onClick={simulate}>
             {status === 'simulating' ? 'Simulating…' : 'Simulate'}
           </Button>
-          {status === 'simulating' && (
+          {status === 'simulating' && watched && (
             <PlannerProgress label="Simulate" progress={job.progress} onCancel={job.cancel} />
           )}
         </div>

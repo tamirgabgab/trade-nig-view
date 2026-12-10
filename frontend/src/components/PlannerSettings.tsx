@@ -21,7 +21,7 @@ const SHORT_OF: Partial<Record<PlannerRanged, number>> = {
 };
 
 /**
- * Settings › Planner (DEF8, ADR 0136): the worlds, seed and block of a run, the inflation it
+ * Settings › Planner (DEF8, ADR 0138): the worlds, seed and block of a run, the inflation it
  * assumes, a new plan's taxes and funds, and the background threshold. A plan's forms follow
  * these until a value is typed there; a saved plan opens with its own, and each run returns the
  * values it used.
@@ -92,9 +92,9 @@ export function PlannerSettings() {
           {number('background_from_worlds', 'Background from worlds', 100)}
         </div>
         <p className={styles.hint}>
-          Compare, Withdraw and Market plan draw this many worlds, Retire its own; the same seed
-          gives the same worlds. A run of this many worlds or more goes to the background with
-          progress and Cancel (0: always).
+          Compare and Withdraw draw this many worlds, Retire its own; the same seed gives the same
+          worlds. A run of this many worlds or more goes to the background with progress and Cancel
+          (0: always).
         </p>
       </fieldset>
       <fieldset className={styles.group}>
@@ -104,7 +104,7 @@ export function PlannerSettings() {
           label="Inflation source"
           value={p.inflation_mode}
           all={INFLATION_MODES}
-          names={{ assumed: 'Assumed', historical: 'Historical (Bank of Israel)' }}
+          names={{ assumed: 'Assumed', historical: 'Actual CPI (from 1994)' }}
           onChange={(inflation_mode) => {
             set({ inflation_mode });
           }}

@@ -122,6 +122,8 @@ export function PlannerSimulation({
       <h2 className={styles.heading}>
         Simulation: {format(result.runs, 'count')} worlds,{' '}
         {result.method === 'bootstrap' ? 'block bootstrap' : 'Monte Carlo'}
+        {/* The seed the worlds were drawn with, so a run can be drawn again (DEF8). */}
+        {result.used?.seed != null && `, seed ${format(result.used.seed, 'count')}`}
       </h2>
       <PlannerCards cards={cards} />
       {result.warnings.map((warning) => (

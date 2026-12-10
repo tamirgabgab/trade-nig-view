@@ -833,8 +833,12 @@ export const usePlannerStore = create<PlannerState>()(
       },
       refollow: (target, group) => {
         set((s) => {
+          // The inflation is one for both options: the option aside follows it too.
+          const inflation =
+            target === 'form' ? group.filter((p) => p.startsWith('inflation.')) : [];
           const follows = {
             ...s.follows,
+            other: [...new Set([...s.follows.other, ...inflation])],
             [target]: [...new Set([...s.follows[target], ...group])],
           };
           return followed({ ...s, follows }, settingsNow());

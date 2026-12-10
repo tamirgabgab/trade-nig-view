@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import type { TaxPresets } from '../api/planner.ts';
 import { DEFAULT_HOME, sanitizeHome, usePlannerHomeStore } from '../store/plannerHomeStore.ts';
 import { DEFAULT_FORM, sanitizePersisted, usePlannerStore } from '../store/plannerStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { SCENARIO_RESULT, SIMULATION_RESULT, STUDY_RESULT } from '../test/plannerCompareBody.ts';
 import { TAX_PRESETS } from '../test/plannerHomeBody.ts';
 import { jobRoutes, jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
@@ -158,6 +159,40 @@ describe('PlannerCompare', () => {
     const map = screen.getByRole('table', { name: 'Win map' });
     expect(within(map).getAllByRole('row')).toHaveLength(3);
     expect(card('Apartment and account: worth at the end')).toHaveTextContent('₪2,100,000.00');
+  });
+
+  it('runs a Simulate below Settings’ threshold in the request, with no progress or Cancel', async () => {
+    const user = userEvent.setup();
+    useSettingsStore.setState({
+      planner: { ...useSettingsStore.getState().planner, background_from_worlds: 5000 },
+    });
+    let answer: (response: Response) => void = () => undefined;
+    stubApi({
+      '/api/planner/tax-presets': { body: TAX_PRESETS },
+      '/api/planner/run': { body: SCENARIO_RESULT },
+      '/api/planner/simulate': () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    });
+    renderWithQuery(<PlannerCompare hidden={false} />);
+    const simulate = screen.getByRole('button', { name: 'Simulate' });
+    await vi.waitFor(() => {
+      expect(simulate).toBeEnabled();
+    });
+    await user.click(simulate);
+    expect(await screen.findByRole('button', { name: 'Simulating…' })).toBeDisabled();
+    // Nothing runs in the background, so nothing to watch or cancel.
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+    answer(
+      new Response(JSON.stringify(SIMULATION_RESULT), {
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    expect(
+      await screen.findByRole('heading', { name: /^Simulation: 4 worlds/ }),
+    ).toBeInTheDocument();
+    useSettingsStore.setState(useSettingsStore.getInitialState());
   });
 
   it('simulates with the form’s settings and shows the distribution', async () => {

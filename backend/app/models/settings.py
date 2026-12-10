@@ -727,7 +727,7 @@ class ScanSettings(BaseModel):
     universe: bool = False
 
 
-#: The alert service's defaults (DEF8, ADR 0136; ``app.data.alerts``): a price checked at least
+#: The alert service's defaults (DEF8, ADR 0138; ``app.data.alerts``): a price checked at least
 #: this often (s), an indicator, an ``every`` price alert's cooldown, the firings the log keeps,
 #: the days a dated alert is kept after its day, and how often the screen asks what fired (s).
 ALERT_POLL_S = 15
@@ -743,7 +743,7 @@ NEWS_BARS = 30
 
 class AlertSettings(BaseModel):
     """The alerts of the plan and the clock (DT7, ADR 0127): what a new alert starts with (an
-    alert keeps the values it was made with); and the service's timings and log (DEF8, ADR 0136),
+    alert keeps the values it was made with); and the service's timings and log (DEF8, ADR 0138),
     read at each of its steps."""
 
     model_config = ConfigDict(extra="forbid")
@@ -996,7 +996,7 @@ def _fund(kind: Kind) -> FundTerms:
 
 
 class Planner(BaseModel):
-    """Settings > Planner (DEF8, ADR 0136): a new plan's and a new run's defaults
+    """Settings > Planner (DEF8, ADR 0138): a new plan's and a new run's defaults
     (``app.models.planner``); a run records what it used and a saved plan keeps its own."""
 
     model_config = ConfigDict(extra="forbid")

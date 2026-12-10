@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import openapi from '../api/openapi.json?raw';
 import { applyScenario, captureScenario, plannerSnapshot } from '../planner/scenarioState.ts';
 import { toSimulation } from '../planner/simulation.ts';
-import { GROUPS, WITHDRAW_FIELDS, resetFrom, savedFrom } from './plannerFollow.ts';
+import { FORM_FIELDS, GROUPS, WITHDRAW_FIELDS, resetFrom, savedFrom } from './plannerFollow.ts';
 import {
   FUND_RANGES,
   INFLATION_MODES,
@@ -60,7 +60,7 @@ beforeEach(() => {
   usePlannerStore.setState(usePlannerStore.getInitialState());
 });
 
-/** The backend's model is the one source; this copy must say the same (DEF8, ADR 0136). */
+/** The backend's model is the one source; this copy must say the same (DEF8, ADR 0138). */
 describe('Settings › Planner says what the backend says', () => {
   it('every default, range and choice', () => {
     for (const [field, value] of Object.entries(PLANNER_DEFAULTS)) {
@@ -170,6 +170,18 @@ describe('the forms follow Settings › Planner until a value is typed', () => {
     expect(useSettingsStore.getState().planner.retire_worlds).toBe(12); // not of the group
   });
 
+  it('the Market group’s default buttons move the inflation of both options', () => {
+    // The option aside has its own inflation, as after "apply as option B".
+    usePlannerStore.setState({
+      other: { ...state().other, inflation: { ...state().other.inflation, mean: 5 } },
+      follows: { ...state().follows, other: [] },
+    });
+    settle(resetFrom(MINE, PLANNER_DEFAULTS, GROUPS.market, FORM_FIELDS));
+    state().refollow('form', GROUPS.market);
+    expect(state().form.inflation).toMatchObject({ mode: 'assumed', mean: 2.5 });
+    expect(state().other.inflation).toEqual(state().form.inflation);
+  });
+
   it('a loaded scenario opens with its own values and follows nothing', () => {
     const saved = captureScenario(undefined);
     settle(MINE);
@@ -180,6 +192,15 @@ describe('the forms follow Settings › Planner until a value is typed', () => {
     expect(state().form.taxes.gains).toBe(25);
     undo();
     expect(state().form.taxes.gains).toBe(40);
+  });
+
+  it('a scenario saved before the Withdraw tab had settings keeps what of it follows', () => {
+    const older = captureScenario(undefined);
+    delete older.withdraw;
+    applyScenario(older);
+    settle(MINE);
+    expect(state().withdraw.many.runs).toBe(20);
+    expect(state().form.taxes.gains).toBe(25); // the scenario's own
   });
 
   it('a form stored before DEF8 follows where it holds the old default', async () => {

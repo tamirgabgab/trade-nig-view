@@ -320,7 +320,7 @@ test('planner: a simulation of the comparison, its distribution and the handles 
   await compare.getByLabel('Monthly net income ₪').fill('25000');
   await compare.getByRole('button', { name: 'Simulate' }).click();
   await expect(
-    compare.getByRole('heading', { name: 'Simulation: 60 worlds, block bootstrap' }),
+    compare.getByRole('heading', { name: 'Simulation: 60 worlds, block bootstrap, seed 1' }),
   ).toBeVisible();
   const card = (label: string) =>
     compare.locator('dl').getByText(label, { exact: true }).locator('..');
@@ -388,7 +388,7 @@ test('planner: a simulation of the comparison, its distribution and the handles 
   await compare.getByLabel('Market volatility % a year').fill('15');
   await compare.getByRole('button', { name: 'Simulate' }).click();
   await expect(
-    compare.getByRole('heading', { name: 'Simulation: 60 worlds, Monte Carlo' }),
+    compare.getByRole('heading', { name: 'Simulation: 60 worlds, Monte Carlo, seed 1' }),
   ).toBeVisible();
   await expect(card('Modelled market')).toContainText('6.00% a year, σ 15.00%');
 });

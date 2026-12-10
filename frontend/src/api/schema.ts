@@ -4010,7 +4010,7 @@ export interface components {
         /**
          * AlertSettings
          * @description The alerts of the plan and the clock (DT7, ADR 0127): what a new alert starts with (an
-         *     alert keeps the values it was made with); and the service's timings and log (DEF8, ADR 0136),
+         *     alert keeps the values it was made with); and the service's timings and log (DEF8, ADR 0138),
          *     read at each of its steps.
          */
         AlertSettings: {
@@ -13592,7 +13592,7 @@ export interface components {
         };
         /**
          * Planner
-         * @description Settings > Planner (DEF8, ADR 0136): a new plan's and a new run's defaults
+         * @description Settings > Planner (DEF8, ADR 0138): a new plan's and a new run's defaults
          *     (``app.models.planner``); a run records what it used and a saved plan keeps its own.
          */
         Planner: {
@@ -19842,7 +19842,7 @@ export interface components {
         };
         /**
          * Used
-         * @description What a run took, from its request or Settings > Planner (DEF8, ADR 0136): a saved plan
+         * @description What a run took, from its request or Settings > Planner (DEF8, ADR 0138): a saved plan
          *     keeps it, a new one reads Settings.
          */
         Used: {

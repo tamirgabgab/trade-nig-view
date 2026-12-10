@@ -112,20 +112,33 @@ export function parseScenarioState(value: unknown): ScenarioState {
 /** Put a scenario into the tabs, option A on screen; one saved before the Withdraw tab had
  * settings leaves them as they are. */
 export function applyScenario(state: ScenarioState): void {
-  usePlannerStore.setState((s) => ({
-    loads: s.loads + 1,
-    same: state.same,
-    slot: 'a',
-    // A scenario saved before the Withdraw tab had settings: each option keeps its own.
-    withdraw: (state.withdraw ?? withdrawsOf(s)).a,
-    withdrawOther: (state.withdraw ?? withdrawsOf(s)).b,
-    form: state.market.a,
-    other: state.market.b,
-    contents: state.contents,
-    compare: state.compare,
-    // A saved scenario opens with its own values: none follows Settings › Planner (DEF8).
-    follows: { form: [], other: [], compare: [], withdraw: [], withdrawOther: [] },
-  }));
+  usePlannerStore.setState((s) => {
+    // A scenario saved before the Withdraw tab had settings: each option keeps its own, and
+    // what of it follows Settings › Planner.
+    const follows =
+      state.withdraw === undefined
+        ? bySlot(s.slot, s.follows.withdraw, s.follows.withdrawOther)
+        : null;
+    return {
+      loads: s.loads + 1,
+      same: state.same,
+      slot: 'a',
+      withdraw: (state.withdraw ?? withdrawsOf(s)).a,
+      withdrawOther: (state.withdraw ?? withdrawsOf(s)).b,
+      form: state.market.a,
+      other: state.market.b,
+      contents: state.contents,
+      compare: state.compare,
+      // A saved scenario opens with its own values: none follows Settings › Planner (DEF8).
+      follows: {
+        form: [],
+        other: [],
+        compare: [],
+        withdraw: follows?.a ?? [],
+        withdrawOther: follows?.b ?? [],
+      },
+    };
+  });
   usePlannerHomeStore.setState({ slot: 'a', home: state.home.a, other: state.home.b });
 }
 
