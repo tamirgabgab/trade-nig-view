@@ -47,8 +47,8 @@ for a gap, at its close for *neither*, and the larger of the two for an exit ins
 **Excursions.** MAE and MFE in R over the bars held: the lowest low and the highest high, the exit
 bar's own exit side taken at the exit price (a target exit's MFE is the target, a stop exit's MAE
 the stop or its gap), its other side whole (conservative). The MFE *held*, which the quantiles and
-"From history" read, stops a both bar's at the target: the bar is the stop, so a high past the
-target was never held (DT16, ADR 0139).
+"From history" read, stops a both bar's and a stop gap's at the target: the bar is the stop, so a
+high past the target was never held (DT16, ADR 0139).
 
 **Overlaps.** A firing counts only once the previous counted one has exited (:math:`f \ge` its exit
 bar), so the counted trades never overlap and the hit rate's interval holds. The **random bar**
@@ -201,8 +201,9 @@ class Played:
     r_net_target: FloatArray  # the net R had the firing exited at its target in its exit bar
     mae: FloatArray
     mfe: FloatArray
-    #: The MFE held: a both bar's stops at its target, since the bar is the stop and the high past
-    #: the target was never held (DT16, DT-D9); what the quantiles and "From history" read.
+    #: The MFE held: a both bar's and a stop gap's stop at the target, since the bar is the stop and
+    #: a high past the target was never held (DT16, DT-D9); what the quantiles and "From history"
+    #: read.
     mfe_held: FloatArray
 
     def take(self, keep: Ints | Bools) -> Played:
@@ -347,7 +348,7 @@ def walk(
         r_net_target=net(up),
         mae=r_of(np.zeros(rows)) - r_of(worst),
         mfe=r_of(best),
-        mfe_held=np.where(both, np.minimum(r_of(best), r_of(up)), r_of(best)),
+        mfe_held=np.where(both | gap_s, np.minimum(r_of(best), r_of(up)), r_of(best)),
     )
 
 

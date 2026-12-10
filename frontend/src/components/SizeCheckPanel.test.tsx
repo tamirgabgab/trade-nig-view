@@ -239,5 +239,5 @@ it('says an unmeasured correlation is counted whole (DT16, DT-D6)', async () => 
   });
   renderWithQuery(<SizeCheckPanel />);
   const line = await screen.findByText(/Counted: NEW short/);
-  expect(line).toHaveTextContent('ρ not measured (under 20 common days): counted whole');
+  expect(line).toHaveTextContent('ρ not measured: counted whole');
 });

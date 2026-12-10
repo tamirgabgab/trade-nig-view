@@ -221,10 +221,18 @@ def post_decision(
     now = int(now_.timestamp())
     if body.odds is not None and _origin_seconds(body.odds.origin_time) > now:
         raise InvalidDecisionError("The Odds Run is of a bar after now")
-    sized = post_size(body.size, service, live, desk, entries, earnings, now_)
     got = service.get_bars(body.size.symbol, body.interval, adjusted=body.adjusted, limit=5000)
     info = got.symbol
     past = _closed(got.frame, body.interval, info, now)
+    # DT11's p is the model's at the decision only on the last closed bar (DT16, DT-D4); the
+    # check then reads no p either.
+    odds, size = body.odds, body.size
+    odds_missing = None if odds is not None else body.odds_missing or "not run"
+    last = bar_times(past.time[-1:], body.interval) if len(past) else []
+    if odds is not None and [odds.origin_time] != last:
+        odds, odds_missing = None, "the drawing's entry is not the last closed bar"
+        size = size.model_copy(update={"odds_p": None})
+    sized = post_size(size, service, live, desk, entries, earnings, now_)
     # A stale price would misclass a resting order (limit or stop): the last close then.
     reference = sized.fresh.price if sized.fresh.fresh else None
     if reference is None and len(past) > 0:
@@ -232,12 +240,6 @@ def post_decision(
     reference = reference if reference is not None else sized.fresh.price
     if reference is None:
         raise InvalidDecisionError(f"{body.size.symbol}: no price at the decision")
-    # DT11's p is the model's at the decision only on the last closed bar (DT16, DT-D4).
-    odds = body.odds
-    odds_missing = None if odds is not None else body.odds_missing or "not run"
-    last = bar_times(past.time[-1:], body.interval) if len(past) else []
-    if odds is not None and [odds.origin_time] != last:
-        odds, odds_missing = None, "a new bar since the Odds Run"
     units = sized.units if body.units is None else body.units
     broke: list[Literal["block", "size"]] = []
     if body.entered and not sized.check.passed:

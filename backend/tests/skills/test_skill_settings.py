@@ -305,6 +305,14 @@ def test_session_sends_the_session_clock(
     assert (q["k"], q["flat_by"], q["recent_days"]) == (["1"], ["15:00"], ["20"])
 
 
+def test_session_refuses_typed_clock_flags_on_daily_bars(skill: Skill, api: TestClient) -> None:
+    """The screen offers no clock on daily bars, so a typed --k is refused, not dropped."""
+    draw(api, "1D", 30, 1.05, 0.97)
+    ran = skill(api, "chartlab-session", "AAPL", "--interval", "1D", "--h", "10", "--k", "3")
+    assert ran.code != 0
+    assert "intraday bars only" in ran.out
+
+
 # --- chartlab-orb ------------------------------------------------------------------------------
 
 

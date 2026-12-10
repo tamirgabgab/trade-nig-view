@@ -45,6 +45,9 @@ its fix.
 | DT-18 | low | `storage/decisions.py` | `INSERT OR REPLACE` deletes the row it collides with and SQLite fires no delete trigger for that, so the append-only journal could be rewritten by hand. | fixed in `34af901`: a `BEFORE INSERT` trigger refuses the collision |
 | DT-19 | low | `analysis/why.py:281` | On an exact tie of a risk row and a value row the stop flip named the risk kind while the size bound the earlier row (a hypothesis case found while fixing DT-D5). | fixed in `27e9d5c` |
 | DT-20 | low | `analysis/pre_trade.py:248` | The check's trades text wrote its counts raw, not through `fmt`. | fixed in `34af901` |
+| DT-21 | medium | `api/journal.py` (the DT-D4 fix) | Code review: a dropped Odds Run gave "a new bar since the Odds Run" for a drawing on an older bar, and its p still put the under-break-even warning in the frozen check. | fixed in the cleanup commit: the true reason, and the check reads no p |
+| DT-22 | low | `analysis/setup_history.py` (`mfe_held`) | Code review: a gap through the stop that then ran past the target kept its whole high, as DT-D9's both bar did. | fixed in the cleanup commit: capped at the target too |
+| DT-23 | low | `SizeAnswer.tsx`, `deskSteps.ts`, `chartlab-session` | Code review: the ρ line named one cause of several; the Why step called this drawing's failed newest Run "another drawing's"; `/chartlab-session` dropped a typed `--k` on daily bars without a word. | fixed in the cleanup commit (the skill refuses) |
 
 ### Decisions (each would change a number: they wait for the user, then an ADR)
 
@@ -79,6 +82,7 @@ Each was seen by a reader and is small; none changes a number the user acts on. 
 | `api/odds_why.py` | The zero-weight slice's why line and an unknown source's status: wording. |
 | `api/odds.py` | The calibration's "Not enough yet (x of ...)" text: wording. |
 | `analysis/pre_trade.py:170` | A price a minute old reads "1 minutes". |
+| `desk/useDeskFacts.ts`, `journalView.ts` (`oddsFor`) | The desk calls a fresh Odds Run of a drawing whose entry is an older bar "done", while the journal (DT-D4) leaves its p out with "the drawing's entry is not the last closed bar" (the record says why). |
 | History tab (A6, A8, A10, A11 of the frontend reader) | A refused Run's wording, the borrow line on a short, Settings' near and far horizon equal after a sanitise, a flat-by before the open accepted without a note. |
 | Skills (F5, F8, F9, F10, F13, F14, F16, F17, F19 of the skills reader) | Smaller request and wording gaps of single skills (the check's trade span, the brief's age, the news' days back, a 422's field); F17 asks for a test that no skill names an Alpaca host (`test_alpaca_safety.py` reads `backend` and `scripts`). |
 

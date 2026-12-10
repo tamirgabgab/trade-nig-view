@@ -20,9 +20,13 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
     f = ca.formatter(api)
     d = ca.decimals_of(api, args.symbol)
     clock = ca.screen_parts(api.settings(), "session", args.interval)
-    if clock:  # intraday bars: Same time of day, a typed value over Settings'
-        typed = ("k", "flat_by", "recent_days")
-        clock |= {k: getattr(args, k) for k in typed if getattr(args, k) is not None}
+    typed = {k: v for k in ("k", "flat_by", "recent_days") if (v := getattr(args, k)) is not None}
+    if not clock and typed:  # the screen offers no clock on daily bars: say so, never drop them
+        raise ca.RefusedError(
+            f"--{', --'.join(k.replace('_', '-') for k in typed)}: the session clock is for "
+            "intraday bars only (the Plan tab offers Same time of day there); use 5m or 1h"
+        )
+    clock |= typed  # intraday bars: Same time of day, a typed value over Settings'
     tp = api.call("GET /trade-plan", query={**ca.plan_request(args, plan), **clock})
     clock = tp["clock"]
     out = [

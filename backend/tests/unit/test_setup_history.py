@@ -67,6 +67,10 @@ def test_a_both_bars_held_mfe_stops_at_the_target() -> None:
     target = one([(100, 100, 100, 100), (100, 101, 99.5, 100.5), (100.5, 102.5, 100, 102)])
     assert target.mfe_held[0] == target.mfe[0]  # only a both bar is held at the target
     assert sh.excursions(p)["losers"][1][0] == pytest.approx(2.0302515071109313, rel=1e-12)
+    # A gap through the stop that then runs past the target exits at the open: capped too.
+    gap = one([(100, 100, 100, 100), (100, 100.2, 99.8, 100), (98, 103, 97, 102)])
+    assert gap.code.tolist() == [sh.STOP]
+    assert gap.mfe_held[0] == pytest.approx(2.0302515071109313, rel=1e-12)
 
 
 def test_neither_exits_at_the_horizon_close_and_a_short_window_is_open() -> None:
