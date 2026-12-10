@@ -48,6 +48,12 @@ function backend(revision: number, settings: AppSettings = appDefaults()): Serve
             422,
           );
         }
+        if (body.settings.my_defaults.indicators?.['bogus'] !== undefined) {
+          return jsonResponse(
+            { detail: 'Unknown indicator: bogus', status: 422, code: 'invalid_params' },
+            422,
+          );
+        }
         if (body.settings.appearance.theme === ('neon' as never)) {
           return jsonResponse({ detail: 'theme: neon', status: 422, code: 'invalid' }, 422);
         }
@@ -427,11 +433,18 @@ describe('settings sync (DEF0)', () => {
           },
           macd: {
             params: {},
-            styles: { hist: { color: '#00ff00', line_width: 1, visible: false } },
+            styles: { hist: { color: '#00ff00', line_width: 1, line_style: null, visible: false } },
           },
         },
+        // As the server returns them: null where unset.
         drawings: {
-          rectangle: { line_color: '#123456', line_width: 3, line_style: 'dotted', fill: false },
+          rectangle: {
+            line_color: '#123456',
+            line_width: 3,
+            line_style: 'dotted',
+            fill: false,
+            font_size: null,
+          },
         },
       },
     };
@@ -457,8 +470,27 @@ describe('settings sync (DEF0)', () => {
     expect(back.indicators?.['macd']?.styles?.['hist']).toEqual({
       color: '#00ff00',
       line_width: 1,
+      line_style: null,
       visible: false,
     });
     expect(back.drawings).toEqual(saved.my_defaults.drawings);
+    // The server's form is the local one: an unchanged entry is not a change (a 409's merge
+    // would otherwise put this window's stale entries over another window's).
+    expect(changedPaths(saved, currentDocument())).toEqual([]);
+  });
+
+  it('an indicator default the backend refuses is put back; the rest still saves (DEF10)', async () => {
+    const server = backend(1);
+    stop = startSettingsSync();
+    await waitFor(() => {
+      expect(useThemeStore.getState().theme).toBe('dark');
+    });
+    useMyDefaults.getState().saveIndicator('bogus', { params: { length: 3 }, styles: {} });
+    useThemeStore.getState().setTheme('paper');
+    await waitFor(() => {
+      expect(server.settings.appearance.theme).toBe('paper');
+    });
+    expect(useMyDefaults.getState().indicators['bogus']).toBeUndefined();
+    expect(server.settings.my_defaults.indicators).toEqual({});
   });
 });

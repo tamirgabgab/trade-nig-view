@@ -591,6 +591,16 @@ class MyDefaults(BaseModel):
         default_factory=dict[DrawingType, DrawingDefaults]
     )
 
+    @model_validator(mode="after")
+    def _props_of_the_tool(self) -> MyDefaults:
+        # A drawing takes `fill` (rectangle) and `font_size` (text) only on its own tool.
+        for tool, d in self.drawings.items():
+            if d.fill is not None and tool != "rectangle":
+                raise ValueError(f"{tool} has no fill")
+            if d.font_size is not None and tool != "text":
+                raise ValueError(f"{tool} has no font size")
+        return self
+
 
 class Calculations(Calc):
     """Settings > Calculations (DEF6, ADR 0131): defaults of a new run from the screen; each run

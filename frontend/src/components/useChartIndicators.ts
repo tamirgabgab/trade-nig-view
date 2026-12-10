@@ -74,6 +74,28 @@ function aligned(bars: readonly Bar[], data: ComputeData): Aligned {
   return value;
 }
 
+const DASHED = new WeakMap<Record<string, string>, Map<OutputLineStyle, Record<string, string>>>();
+
+/** The registry's style with the dash chosen on the panel: the same object while neither changes,
+ *  since ChartEngine re-sets a series' data when its style object is a new one. */
+export function dashedStyle(
+  style: Record<string, string>,
+  lineStyle: OutputLineStyle | undefined,
+): Record<string, string> {
+  if (lineStyle === undefined) return style;
+  let byDash = DASHED.get(style);
+  if (byDash === undefined) {
+    byDash = new Map();
+    DASHED.set(style, byDash);
+  }
+  let merged = byDash.get(lineStyle);
+  if (merged === undefined) {
+    merged = { ...style, line_style: lineStyle };
+    byDash.set(lineStyle, merged);
+  }
+  return merged;
+}
+
 /**
  * A chart's indicator `instances` with their values on `bars`. `series` is the data set the
  * bars come from; null before the first bars.
@@ -153,10 +175,7 @@ export function useChartIndicators(
           color: output.color,
           lineWidth: output.lineWidth,
           visible: view.instance.visible && output.shown,
-          style:
-            output.lineStyle === undefined
-              ? output.style
-              : { ...output.style, line_style: output.lineStyle },
+          style: dashedStyle(output.style, output.lineStyle),
           displayShift: output.displayShift,
           levels: i === 0 ? (view.spec?.levels ?? NO_LEVELS) : NO_LEVELS,
           levelFill: i === 0 ? (view.spec?.levelFill ?? null) : null,

@@ -142,6 +142,8 @@ export function lookOf(d: Drawing): DrawingDefault {
 
 /** `d` with `look` put on it (the fields its tool has). */
 export function withLook(d: Drawing, look: DrawingDefault): Drawing {
+  // Only the fields its tool has: a drawing with another tool's prop is refused when saved.
+  const app = appDrawingDefault(d.type);
   return {
     ...d,
     style: {
@@ -151,8 +153,10 @@ export function withLook(d: Drawing, look: DrawingDefault): Drawing {
     },
     props: {
       ...d.props,
-      ...(look.fill === undefined ? {} : { fill: look.fill }),
-      ...(look.font_size === undefined ? {} : { font_size: look.font_size }),
+      ...(app.fill === undefined || look.fill === undefined ? {} : { fill: look.fill }),
+      ...(app.font_size === undefined || look.font_size === undefined
+        ? {}
+        : { font_size: look.font_size }),
     },
   };
 }

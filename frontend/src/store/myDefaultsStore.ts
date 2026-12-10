@@ -132,7 +132,14 @@ function sanitizeDrawings(v: unknown): Partial<Record<DrawingType, DrawingDefaul
   for (const [type, d] of Object.entries(v)) {
     const tool = (Object.keys(POINT_COUNT) as DrawingType[]).find((t) => t === type);
     const clean = sanitizeDrawingDefault(d);
-    if (tool !== undefined && clean !== null) out[tool] = clean;
+    if (tool === undefined || clean === null) continue;
+    // The fill is the rectangle's and the size the text's: the document refuses them elsewhere.
+    const { fill, font_size, ...style } = clean;
+    out[tool] = {
+      ...style,
+      ...(tool === 'rectangle' && fill !== undefined ? { fill } : {}),
+      ...(tool === 'text' && font_size !== undefined ? { font_size } : {}),
+    };
   }
   return out;
 }

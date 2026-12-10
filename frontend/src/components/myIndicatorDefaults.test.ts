@@ -1,9 +1,10 @@
 import { parseIndicatorList } from '../api/indicators.ts';
 import { appDrawingDefault, lookOf, newDrawing } from '../drawings/manager.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
-import { useMyDefaults } from '../store/myDefaultsStore.ts';
+import { sanitizeMyDefaults, useMyDefaults } from '../store/myDefaultsStore.ts';
 import { INDICATORS, MA_CROSS_SPEC } from '../test/render.tsx';
 import { addIndicator } from './indicatorActions.ts';
+import { dashedStyle } from './useChartIndicators.ts';
 import { checked, differences, isSet, mineFor } from './myIndicatorDefaults.ts';
 
 const [, ema] = parseIndicatorList(INDICATORS);
@@ -112,7 +113,34 @@ describe('my drawing defaults (DEF10)', () => {
       font_size: 24,
     });
     expect(newDrawing('text', [], 'c').props).toMatchObject({ text: 'Text', font_size: 24 });
+    // Another tool's field is never put on a drawing (its save would be refused).
+    useMyDefaults.setState({
+      drawings: {
+        trend_line: {
+          line_color: '#ff0000',
+          line_width: 2,
+          line_style: 'solid',
+          fill: true,
+          font_size: 20,
+        },
+      },
+    });
+    expect(newDrawing('trend_line', [], 'e').props).toEqual({});
+    expect(sanitizeMyDefaults({ drawings: useMyDefaults.getState().drawings }).drawings).toEqual({
+      trend_line: { line_color: '#ff0000', line_width: 2, line_style: 'solid' },
+    });
     // The icon picked in the toolbar still goes on top.
     expect(newDrawing('icon', [], 'd', { icon: 'flag' }).props.icon).toBe('flag');
+  });
+});
+
+describe('a dashed line’s style (DEF10)', () => {
+  it('is the same object while neither the style nor the dash changes', () => {
+    const style = { shape: 'line' };
+    expect(dashedStyle(style, undefined)).toBe(style);
+    const dashed = dashedStyle(style, 'dashed');
+    expect(dashed).toEqual({ shape: 'line', line_style: 'dashed' });
+    expect(dashedStyle(style, 'dashed')).toBe(dashed);
+    expect(dashedStyle(style, 'dotted')).not.toBe(dashed);
   });
 });

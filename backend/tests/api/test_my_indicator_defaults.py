@@ -218,12 +218,18 @@ def test_an_indicator_default_the_registry_refuses_is_a_422(
     assert client.get("/api/settings").json()["revision"] == 0  # nothing saved
 
 
+_LOOK = {"line_color": "#123456", "line_width": 2, "line_style": "solid"}
+
+
 @pytest.mark.parametrize(
     "bad",
     [
         {"my_defaults": {"drawings": {"text": {"font_size": 49}}}},
         {"my_defaults": {"drawings": {"text": {"line_width": 5}}}},
         {"my_defaults": {"drawings": {"pencil": {}}}},
+        # A field of another tool (each would make every new drawing of this one a 422).
+        {"my_defaults": {"drawings": {"trend_line": {**_LOOK, "fill": True}}}},
+        {"my_defaults": {"drawings": {"rectangle": {**_LOOK, "font_size": 14}}}},
         {"my_defaults": {"indicators": {"rsi": {"styles": {"rsi": _style("red")}}}}},
         {"tools": {"magnet": "glue"}},
         {"tools": {"recent": ["a", "b", "c", "d", "e", "f", "g"]}},

@@ -64,6 +64,17 @@ test('an indicator: Save as my default, a new one opens with it; a saved layout 
       return doc.settings.my_defaults.indicators['ema']?.params;
     })
     .toEqual({ length: 20 });
+  // Reset to app default, then Undo: the indicator and its fields come back to 20.
+  const length = panel.getByRole('spinbutton', { name: 'Length' });
+  await panel.getByRole('button', { name: 'Reset to app default' }).click();
+  await expect(length).toHaveValue('9');
+  await page
+    .getByRole('status')
+    .filter({ hasText: 'Back to the app’s default' })
+    .getByRole('button', { name: 'Undo' })
+    .click();
+  await expect(row).toContainText('EMA 20');
+  await expect(length).toHaveValue('20');
   await panel.getByRole('button', { name: 'Close', exact: true }).click();
 
   // A second EMA opens with my default; the saved layout has not moved.

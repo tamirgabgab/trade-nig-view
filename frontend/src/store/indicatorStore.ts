@@ -24,12 +24,13 @@ export interface OutputStyleDoc {
   visible: boolean;
 }
 
-/** The API's form of a style (the line style only when set: the registry's otherwise). */
+/** The API's form of a style, as the server returns it (no line style: null, the registry's), so
+ *  an unchanged style never reads as a change to save. */
 export function styleDoc(s: OutputStyle): OutputStyleDoc {
   return {
     color: s.color,
     line_width: s.lineWidth,
-    ...(s.lineStyle === undefined ? {} : { line_style: s.lineStyle }),
+    line_style: s.lineStyle ?? null,
     visible: s.visible !== false,
   };
 }

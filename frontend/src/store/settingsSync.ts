@@ -139,7 +139,19 @@ export function documentOf(
           { params: d.params, styles: stylesDoc(d.styles) },
         ]),
       ),
-      drawings: mine.drawings,
+      // As the server returns them (null where unset): an unchanged entry is not a change.
+      drawings: Object.fromEntries(
+        Object.entries(mine.drawings).map(([tool, d]) => [
+          tool,
+          {
+            line_color: d.line_color,
+            line_width: d.line_width,
+            line_style: d.line_style,
+            fill: d.fill ?? null,
+            font_size: d.font_size ?? null,
+          },
+        ]),
+      ),
     },
   };
 }
@@ -304,6 +316,9 @@ function fromServer(doc: AppSettings): void {
   }
 }
 
+/** What a 422 may refuse besides the backup folder: put back to the saved values, not retried. */
+const REFUSABLE = ['my_defaults.indicators', 'my_defaults.drawings', 'tools.'];
+
 /** Save the fields changed since the last sync, merged on a conflict (three tries). */
 async function save(keepalive = false): Promise<void> {
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -321,11 +336,19 @@ async function save(keepalive = false): Promise<void> {
       if (
         error instanceof ApiError &&
         error.status === 422 &&
+        error.code === 'backup_folder' &&
         folder !== synced.storage.backup_dir
       ) {
         // A second backup folder the disk refuses (an Undo after it was unplugged): the saved one
         // stays, so it never holds up the other settings (DEF5).
         keepSavedFolder(synced.storage.backup_dir ?? null);
+        continue;
+      }
+      // An indicator's my default or a tool option the backend refuses (its registry or limits
+      // moved): the saved ones stay, so it never holds up the other settings (DEF10).
+      const refused = paths.filter((p) => REFUSABLE.some((r) => p.startsWith(r)));
+      if (error instanceof ApiError && error.status === 422 && refused.length > 0) {
+        fromServer(overlay(local, synced, refused));
         continue;
       }
       if (!(error instanceof ApiError && error.status === 409)) throw error;

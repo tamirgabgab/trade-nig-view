@@ -175,10 +175,7 @@ function SettingsForm({
     putOn(defaultParams(spec), {});
     showToast(`Back to the app’s default for ${spec.shortName}.`, () => {
       saveIndicator(spec.id, saved);
-      if (current !== undefined) {
-        setParams(uid, current.params);
-        resetStyles(uid, current.styles);
-      }
+      if (current !== undefined) putOn(current.params, current.styles); // the fields follow
     });
   };
 
