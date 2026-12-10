@@ -21,12 +21,15 @@ ADR 0119 left the old localStorage keys' end to this round.
   `GET` of the OpenAPI document without a path parameter, with every key set to a fake value and the log at DEBUG,
   and fails on a key in any response, in `app.db` or in the log.
 - **The log level** is `privacy.log_level` in the document (DEBUG, INFO, WARNING, ERROR; null: `LOG_LEVEL`), set on
-  the root logger at start, on every `PUT` and on a reset, so it applies with no restart. The stream's websocket
+  the root logger and uvicorn's (`uvicorn`, `uvicorn.error`, `uvicorn.access`, which keep their own level) at start,
+  on every `PUT` and on a reset, so it applies with no restart. The stream's websocket
   logger stays at WARNING whatever the level (it would log the auth frame).
 - **About** shows ChartLab's, Python's and Lightweight Charts' versions (`version()` from the library, through
   `chart/libraryVersion.ts`) and the data folder; **Copy diagnostics** copies them with the operating system, the
   keys as yes or no, Offline, the providers, the log level, the revision and schema version, and every setting that
-  differs from the defaults (by path). The guide's About picture masks the data folder (a user name on Windows).
+  differs from the defaults (by path). It saves the change waiting to be saved first, and a saved document that
+  cannot be read gives `settings_readable: false` with the defaults, never a 500. The Claude client is built with
+  `base_url` = the table's `api.anthropic.com`, so `ANTHROPIC_BASE_URL` cannot send a prompt elsewhere. The guide's About picture masks the data folder (a user name on Windows).
 - **The old localStorage keys stay for good** (`chartlab.settings`, `chartlab.theme`, `chartlab.myDefaults`): they are
   the document's local copy (no theme flash, the app runs with no backend); `app.db` is the source of truth. No code
   changed for this.

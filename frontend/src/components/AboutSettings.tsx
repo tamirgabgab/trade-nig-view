@@ -1,5 +1,6 @@
 import { useDiagnostics } from '../api/privacy.ts';
 import { chartLibraryVersion } from '../chart/libraryVersion.ts';
+import { savedNow } from '../store/settingsSync.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { ATTRIBUTION, LICENSE_URL, TRADINGVIEW_URL } from './attribution.ts';
 import { Button } from './Button.tsx';
@@ -14,22 +15,21 @@ export function AboutSettings() {
   const diagnostics = useDiagnostics();
   const showToast = useUiStore((s) => s.showToast);
   const d = diagnostics.data;
-  const copy = () => {
-    void diagnostics.refetch().then(({ data }) => {
-      if (data === undefined) {
-        showToast('Could not read the diagnostics: is the backend running?');
-        return;
-      }
-      const text = JSON.stringify({ ...data, lightweight_charts: chartLibraryVersion }, null, 2);
-      navigator.clipboard.writeText(text).then(
-        () => {
-          showToast('Copied the diagnostics (no key is in them)');
-        },
-        () => {
-          showToast('Could not copy the diagnostics (clipboard not available)');
-        },
-      );
-    });
+  const copy = async () => {
+    await savedNow(); // the last change too
+    const read = await diagnostics.refetch();
+    if (read.isError || read.data === undefined) {
+      showToast('Could not read the diagnostics: is the backend running?');
+      return;
+    }
+    const text = JSON.stringify({ ...read.data, lightweight_charts: chartLibraryVersion }, null, 2);
+    try {
+      // `navigator.clipboard` is missing outside a secure context (the app opened by its LAN IP).
+      await navigator.clipboard.writeText(text);
+      showToast('Copied the diagnostics (no key is in them)');
+    } catch {
+      showToast('Could not copy the diagnostics (clipboard not available)');
+    }
   };
 
   return (
@@ -49,7 +49,7 @@ export function AboutSettings() {
           </dd>
         </dl>
         <div>
-          <Button onClick={copy}>Copy diagnostics</Button>
+          <Button onClick={() => void copy()}>Copy diagnostics</Button>
         </div>
         <p className={styles.hint}>
           The versions, the data folder, which keys are set (yes or no, never a key) and the

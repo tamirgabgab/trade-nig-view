@@ -6561,6 +6561,8 @@ export interface components {
             log_level: string;
             /** Revision */
             revision: number;
+            /** Settings Readable */
+            settings_readable: boolean;
             /** Schema Version */
             schema_version: number;
             /** Changed */

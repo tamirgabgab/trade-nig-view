@@ -16,6 +16,7 @@ import {
   overlay,
   resetSettingsSync,
   saveBackupDir,
+  savedNow,
   startSettingsSync,
 } from './settingsSync.ts';
 import { useSettingsStore } from './settingsStore.ts';
@@ -169,6 +170,16 @@ describe('settings sync (DEF0)', () => {
     expect(server.settings.appearance.theme).toBe('paper');
     expect(server.settings.chart.volume).toBe(false);
     expect(useSettingsStore.getState().volume).toBe(false);
+  });
+
+  it('savedNow sends the change waiting to be saved at once (DEF11 Copy diagnostics)', async () => {
+    const server = backend(1);
+    stop = startSettingsSync();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    useThemeStore.getState().setTheme('paper');
+    expect(server.puts).toHaveLength(0); // still waiting SAVE_DELAY_MS
+    await savedNow();
+    expect(server.settings.appearance.theme).toBe('paper');
   });
 
   it('retries an unreachable backend, and a change made meanwhile wins and is saved', async () => {

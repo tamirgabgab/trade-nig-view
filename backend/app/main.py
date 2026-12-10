@@ -132,7 +132,7 @@ from app.macro.service import MacroCache, MacroService
 from app.models.bars import BarFrame, Interval
 from app.models.layouts import layout_v1_to_v2
 from app.models.synthetic import is_synthetic
-from app.privacy import apply_log_level
+from app.privacy import ANTHROPIC_URL, apply_log_level
 from app.settings_live import LiveSettings, settings_store
 from app.storage.backup import BackupService
 from app.storage.decisions import Decisions
@@ -577,7 +577,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         import anthropic  # noqa: PLC0415 - only with a key: the SDK adds ~1 s to the start
 
         app.state.claude = anthropic.Anthropic(
-            api_key=settings.anthropic_api_key.get_secret_value()
+            api_key=settings.anthropic_api_key.get_secret_value(),
+            base_url=ANTHROPIC_URL,  # Keys & privacy's host, whatever the environment says
         )
 
     for router in (

@@ -16547,6 +16547,10 @@
             "type": "integer",
             "title": "Revision"
           },
+          "settings_readable": {
+            "type": "boolean",
+            "title": "Settings Readable"
+          },
           "schema_version": {
             "type": "integer",
             "title": "Schema Version"
@@ -16568,6 +16572,7 @@
           "providers",
           "log_level",
           "revision",
+          "settings_readable",
           "schema_version",
           "changed"
         ],

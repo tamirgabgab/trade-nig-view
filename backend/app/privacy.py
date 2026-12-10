@@ -72,7 +72,7 @@ def _host(url: str) -> str:
 
 #: The Claude tasks, as Settings > Claude names them.
 CLAUDE_TASKS = tuple(n for n in Claude.model_fields if n not in {"max_tokens", "budget_usd"})
-#: The Anthropic SDK's default base URL (``anthropic.Anthropic().base_url``; a test checks it).
+#: Where the Claude client sends (``main`` passes it, so ``ANTHROPIC_BASE_URL`` cannot move it).
 ANTHROPIC_URL = "https://api.anthropic.com"
 
 DESTINATIONS: tuple[Destination, ...] = (
@@ -127,6 +127,11 @@ def log_level(settings: AppSettings, env: Settings) -> str:
     return settings.privacy.log_level or env.log_level.upper()
 
 
+#: The root and uvicorn's own loggers, which keep their level and do not pass records up.
+LOGGERS = ("", "uvicorn", "uvicorn.error", "uvicorn.access")
+
+
 def apply_log_level(settings: AppSettings, env: Settings) -> None:
-    """:func:`log_level`, at once."""
-    logging.getLogger().setLevel(log_level(settings, env))
+    """:func:`log_level`, at once, on ChartLab's log and uvicorn's."""
+    for name in LOGGERS:
+        logging.getLogger(name).setLevel(log_level(settings, env))

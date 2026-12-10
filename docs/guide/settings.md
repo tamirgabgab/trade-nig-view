@@ -586,7 +586,8 @@ field below applies at once.
   sent a task's prompt (symbols, numbers and your own words where the task takes them) only when you ask; a prompt
   is checked against the keys before it goes. Nothing else leaves the computer.
 - **Log level:** **As .env says** (`LOG_LEVEL`, INFO at first), **DEBUG**, **INFO**, **WARNING** or **ERROR**,
-  for the backend's log in the terminal; it applies at once, with no restart. No level logs a key.
+  for the backend's log in the terminal (ChartLab's lines and the server's request lines); it applies at once, with
+  no restart. No level logs a key.
 
 ## About
 
@@ -596,7 +597,8 @@ field below applies at once.
   backups are in it).
 - **Copy diagnostics:** copies, to paste into a bug report, the versions, the operating system, the data folder,
   which keys are set (yes or no, never a key), Offline and the providers, the log level, and every setting that
-  differs from the app's defaults.
+  differs from the app's defaults. The last change is saved first; a saved document this version cannot read is
+  said so (`settings_readable`), with the defaults in its place.
 
 The chart library's attribution: "TradingView Lightweight Charts™ — Copyright (c) 2025 TradingView, Inc.", a link to
 **tradingview.com** and its licence (**Apache License, Version 2.0**). The charts draw no logo of their own; the

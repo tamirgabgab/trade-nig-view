@@ -64,6 +64,14 @@ describe('SettingsDialog (DEF0)', () => {
     expect(
       screen.getByRole('button', { name: 'No “entered” on a BLOCK · Day trading' }),
     ).toBeVisible();
+    await userEvent.clear(box);
+    await userEvent.type(box, "range's");
+    expect(screen.getByRole('button', { name: "Range's tolerance · Day trading" })).toBeVisible();
+    await userEvent.clear(box);
+    await userEvent.type(box, "day's risk");
+    expect(
+      screen.getByRole('button', { name: 'Day’s risk at the stops · Day trading' }),
+    ).toBeVisible();
   });
 
   it('Market data and Storage: search finds them, Reset section puts them back (DEF5)', async () => {

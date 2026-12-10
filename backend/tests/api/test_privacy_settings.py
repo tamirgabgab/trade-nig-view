@@ -9,16 +9,23 @@ import logging
 import re
 from collections.abc import Iterator
 from pathlib import Path
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from app import privacy
+from app.data.providers.alpaca_stream import WS_LOGGER
 from app.main import create_app
 from app.models.settings import AppSettings
+from app.settings_live import NAME
+from app.storage.documents import DocumentStore
 from tests.api.test_data_settings import save
 from tests.conftest import FIXTURES_DIR, IsolatedSettings
+
+if TYPE_CHECKING:
+    import anthropic
 
 KEY_ID, SECRET, TIINGO, CLAUDE = "PKTESTKEYID0001", "TESTSECRET0002", "TIINGOKEY0003", "sk-ant-0004"
 SECRETS = (KEY_ID, SECRET, TIINGO, CLAUDE)
@@ -27,10 +34,11 @@ APP = Path(__file__).resolve().parents[2] / "app"
 
 @pytest.fixture
 def root_level() -> Iterator[None]:
-    """The root logger's level put back after a test that changes it."""
-    level = logging.getLogger().level
+    """The loggers' levels put back after a test that changes them."""
+    levels = {name: logging.getLogger(name).level for name in privacy.LOGGERS}
     yield
-    logging.getLogger().setLevel(level)
+    for name, level in levels.items():
+        logging.getLogger(name).setLevel(level)
 
 
 def client_with(tmp_path: Path, **keys: SecretStr) -> TestClient:
@@ -94,7 +102,11 @@ def test_every_url_in_the_code_is_a_destination() -> None:
     """A module that can call out (it imports a network client) with a URL constant the table
     does not name: the table is out of date. Other URLs are a source's citation."""
     named = {d.host for d in privacy.DESTINATIONS}
-    constant = re.compile(r'^[A-Z_]+ = "(?:https|wss)://([^/"]+)', re.MULTILINE)
+    constant = re.compile(
+        r'^[A-Z0-9_]+(?:\s*:[^=\n]+)?\s*=\s*\(?\s*"(?:https|wss)://([^/"]+)', re.MULTILINE
+    )
+    forms = 'API_V2 = "https://a.example"\nURL: Final = "https://b.example/x"\nU = (\n    "https://c.example"'
+    assert constant.findall(forms) == ["a.example", "b.example", "c.example"]
     client = re.compile(r"^\s*(?:import|from) (?:httpx2|websockets|yfinance|anthropic)\b", re.M)
     texts = {path.name: path.read_text(encoding="utf-8") for path in APP.rglob("*.py")}
     found = {
@@ -107,10 +119,13 @@ def test_every_url_in_the_code_is_a_destination() -> None:
     assert {(name, host) for name, host in found if host not in named} == set()
 
 
-def test_claude_is_the_sdks_default_host() -> None:
-    import anthropic  # noqa: PLC0415 - slow to import
-
-    assert str(anthropic.Anthropic(api_key="x").base_url).rstrip("/") == privacy.ANTHROPIC_URL
+def test_claude_goes_to_the_named_host_whatever_the_environment_says(
+    tmp_path: Path, root_level: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", "https://proxy.example")
+    with client_with(tmp_path, anthropic_api_key=SecretStr(CLAUDE)) as client:
+        claude = cast("anthropic.Anthropic", client.app.state.claude)  # type: ignore[attr-defined]
+        assert str(claude.base_url).rstrip("/") == privacy.ANTHROPIC_URL
 
 
 def test_the_log_level_applies_at_once_and_reset_puts_env_back(
@@ -119,11 +134,14 @@ def test_the_log_level_applies_at_once_and_reset_puts_env_back(
     with client_with(tmp_path) as client:
         assert logging.getLogger().level == logging.WARNING  # .env's
         assert save(client, privacy={"log_level": "DEBUG"}).status_code == 200
-        assert logging.getLogger().level == logging.DEBUG
+        assert {logging.getLogger(n).level for n in privacy.LOGGERS} == {logging.DEBUG}
+        assert WS_LOGGER.level == logging.WARNING  # never the auth frame with its keys
+        assert save(client, privacy={"log_level": "ERROR"}).status_code == 200
+        assert logging.getLogger("uvicorn.access").level == logging.ERROR  # its own handler
         assert save(client, privacy={"log_level": "VERBOSE"}).status_code == 422
         revision = client.get("/api/settings").json()["revision"]
         assert client.delete(f"/api/settings?revision={revision}").status_code == 204
-        assert logging.getLogger().level == logging.WARNING
+        assert {logging.getLogger(n).level for n in privacy.LOGGERS} == {logging.WARNING}
 
 
 def test_a_saved_log_level_applies_at_start(tmp_path: Path, root_level: None) -> None:
@@ -150,9 +168,22 @@ def test_the_diagnostics_say_which_settings_changed_and_never_a_key(keyed: TestC
         1,
         "ERROR",
     )
+    assert d["settings_readable"] is True
     assert d["changed"] == {"chart.grid": "off", "privacy.log_level": "ERROR"}
     assert d["data_dir"].endswith("data")
     assert re.fullmatch(r"3\.\d+\.\d+", d["python"])
+
+
+def test_the_diagnostics_still_answer_when_the_saved_document_is_broken(keyed: TestClient) -> None:
+    store = cast("DocumentStore", keyed.app.state.settings_store)  # type: ignore[attr-defined]
+    store.put(NAME, 0, {"schema_version": 3, "chart": {"grid": "plaid"}})
+    d = keyed.get("/api/diagnostics")
+    assert d.status_code == 200
+    assert (d.json()["settings_readable"], d.json()["revision"], d.json()["changed"]) == (
+        False,
+        1,
+        {},
+    )
 
 
 def test_no_key_reaches_any_response_the_export_or_the_log(

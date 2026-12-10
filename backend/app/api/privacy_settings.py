@@ -12,13 +12,13 @@ import sys
 from typing import Annotated, Any, cast
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from app import __version__, privacy
 from app.api.data_settings import get_live
 from app.api.settings import get_settings_store
 from app.models.settings import SCHEMA_VERSION, AppSettings
-from app.settings_live import LiveSettings, read_settings
+from app.settings_live import NAME, LiveSettings, read_settings
 from app.storage.documents import DocumentStore
 
 router = APIRouter(tags=["settings"])
@@ -70,6 +70,8 @@ class DiagnosticsOut(BaseModel):
     providers: list[str]
     log_level: str
     revision: int
+    #: False: the saved document could not be read, and the defaults are in use.
+    settings_readable: bool
     schema_version: int
     #: Each setting that differs from its default, by its path (``chart.grid``).
     changed: dict[str, Any]
@@ -92,8 +94,11 @@ def diagnostics(
 ) -> DiagnosticsOut:
     """What About's Copy diagnostics copies; the keys as yes or no only."""
     env = live.env
-    saved = read_settings(store)
-    now = _leaves(saved.settings.model_dump(mode="json"))
+    try:  # a broken document is when a bug report needs this most
+        settings, readable = read_settings(store).settings, True
+    except (ValidationError, ValueError):
+        settings, readable = AppSettings(), False
+    now = _leaves(settings.model_dump(mode="json"))
     default = _leaves(AppSettings().model_dump(mode="json"))
     return DiagnosticsOut(
         app=__version__,
@@ -103,8 +108,9 @@ def diagnostics(
         keys=privacy.keys_set(env),
         offline=live.offline(),
         providers=live.providers(),
-        log_level=privacy.log_level(saved.settings, env),
-        revision=saved.revision,
+        log_level=privacy.log_level(settings, env),
+        revision=store.revision(NAME),
+        settings_readable=readable,
         schema_version=SCHEMA_VERSION,
         changed={path: v for path, v in now.items() if default.get(path, ...) != v},
     )

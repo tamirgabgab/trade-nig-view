@@ -209,8 +209,8 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Same time of day', 'day-trading'],
   ['Flat by', 'day-trading'],
   ['Target with a stop rule', 'day-trading'],
-  ['Stop beyond the winners’ MAE', 'day-trading'],
-  ['Target at the firings’ MFE', 'day-trading'],
+  ["Stop beyond the winners' MAE, percentile", 'day-trading'],
+  ["Target at the firings' MFE, percentile", 'day-trading'],
   ['Stop at least × the spread', 'day-trading'],
   ['Opening range (minutes)', 'day-trading'],
   ['Volume multiple', 'day-trading'],
@@ -228,7 +228,7 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Least residuals', 'day-trading'],
   ['Close searched', 'day-trading'],
   ['Wicks up to', 'day-trading'],
-  ['Range’s tolerance', 'day-trading'],
+  ["Range's tolerance", 'day-trading'],
   ['Grid points each side', 'day-trading'],
   ['Reliability bins', 'day-trading'],
   ['Decisions a bin needs', 'day-trading'],
@@ -379,7 +379,9 @@ export function SettingsDialog() {
   if (shown === null) return null;
 
   const resettable = RESETTABLE.find((s) => s === section.replace('-', '_'));
-  const found = INDEX.filter(([name]) => name.toLowerCase().includes(query.trim().toLowerCase()));
+  // A typed ' finds a ’ and the other way round.
+  const plain = (text: string) => text.toLowerCase().replaceAll('’', "'");
+  const found = INDEX.filter(([name]) => plain(name).includes(plain(query.trim())));
   const names = Object.fromEntries(SECTIONS);
   const reset = (parts: readonly (typeof RESETTABLE)[number][], message: string) => {
     const all = parts.length > 1;

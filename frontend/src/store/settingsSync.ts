@@ -408,6 +408,17 @@ async function load(started: AppSettings): Promise<void> {
   }
 }
 
+/** The change waiting to be saved, sent now; resolves when every save queued is done (About's
+ *  Copy diagnostics reads the document after it). */
+export function savedNow(): Promise<void> {
+  if (timer !== null) {
+    clearTimeout(timer);
+    timer = null;
+    enqueue();
+  }
+  return queue;
+}
+
 /**
  * Load the document (retried while the backend is not up: the app runs on the local copy), then
  * save every change; returns the stop function (App's effect).

@@ -60,4 +60,36 @@ describe('AboutSettings', () => {
     expect(copied).toEqual({ ...DIAGNOSTICS, lightweight_charts: chartLibraryVersion });
     expect(useUiStore.getState().toast?.message).toBe('Copied the diagnostics (no key is in them)');
   });
+
+  it('a failed read copies nothing, not the diagnostics read before (DEF11)', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
+    renderWithQuery(<AboutSettings />);
+    expect(await screen.findByText('3.13.1')).toBeVisible();
+    stubApi({ '/api/diagnostics': { body: { detail: 'down' }, status: 503 } });
+    await user.click(screen.getByRole('button', { name: 'Copy diagnostics' }));
+    await waitFor(() => {
+      expect(useUiStore.getState().toast?.message).toBe(
+        'Could not read the diagnostics: is the backend running?',
+      );
+    });
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it('with no clipboard (not a secure context) it says so (DEF11)', async () => {
+    const user = userEvent.setup();
+    const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+    try {
+      renderWithQuery(<AboutSettings />);
+      await user.click(await screen.findByRole('button', { name: 'Copy diagnostics' }));
+      await waitFor(() => {
+        expect(useUiStore.getState().toast?.message).toBe(
+          'Could not copy the diagnostics (clipboard not available)',
+        );
+      });
+    } finally {
+      if (clipboard !== undefined) Object.defineProperty(navigator, 'clipboard', clipboard);
+    }
+  });
 });
