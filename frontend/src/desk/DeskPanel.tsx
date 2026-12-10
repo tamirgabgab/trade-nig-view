@@ -17,7 +17,7 @@ import { OddsWhy } from '../components/OddsWhy.tsx';
 import { RecordDecision } from '../components/RecordDecision.tsx';
 import { ScanPanel } from '../components/ScanPanel.tsx';
 import { SetupHistoryPanel } from '../components/SetupHistoryPanel.tsx';
-import { SizeCheckView } from '../components/SizeCheckPanel.tsx';
+import { SizeCheckView } from '../components/SizeCheckView.tsx';
 import { TradePlanPanel } from '../components/TradePlanPanel.tsx';
 import { useDrawnPlan } from '../components/useDrawnPlan.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';

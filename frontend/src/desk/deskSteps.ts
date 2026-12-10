@@ -329,17 +329,11 @@ const RULES: Record<StepId, (f: DeskFacts) => Verdict> = {
 };
 
 /**
- * The steps the user's own act completes: drawing the plan (what the exits read), a Run, the
- * plan's alerts, a recorded decision. The size, the check and the cards answer by themselves, so
- * they leave nothing behind.
+ * The steps the user's own act completes: a Run, the plan's alerts, a recorded decision, and the
+ * drawing itself (what the exits read). The size, the check and the cards answer by themselves,
+ * so they leave nothing behind.
  */
-const ACTS: Partial<Record<StepId, (f: DeskFacts, state: StepState) => boolean>> = {
-  exits: (f) => f.drawn,
-  history: (_, state) => state === 'done',
-  odds: (_, state) => state === 'done',
-  alerts: (_, state) => state === 'done',
-  journal: (_, state) => state === 'done',
-};
+const ACTS: readonly StepId[] = ['history', 'odds', 'alerts', 'journal'];
 
 /** The desk's shown steps in the pack's order, each with its state and why. */
 export function deskSteps(f: DeskFacts): Step[] {
@@ -347,7 +341,9 @@ export function deskSteps(f: DeskFacts): Step[] {
     const [state, reason] = RULES[id](f);
     return { id, title: STEP_TITLES[id], state, reason };
   });
-  const acted = all.findLastIndex((s) => ACTS[s.id]?.(f, s.state) === true);
+  const acted = all.findLastIndex((s) =>
+    s.id === 'exits' ? f.drawn : ACTS.includes(s.id) && s.state === 'done',
+  );
   return all
     .map((s, i) => ({
       ...s,
