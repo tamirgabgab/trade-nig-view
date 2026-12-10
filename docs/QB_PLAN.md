@@ -91,25 +91,48 @@ runs its jobs as threads: numpy releases the GIL, a pure-Python loop does not, a
 | The agent | Tickets per (strategy, symbol), ranked by EV | Ranking across symbols (QB12) |
 
 ## Rounds at a glance
-"Session" groups rounds that can share one session (the user decides, CLAUDE.md §9).
+Split into sub-rounds of one session each (the user's request, 2026-12-10). **Importance**: critical (the bot's
+recommendations are not trustworthy without it), high (a real gain), medium (useful, smaller gain), low (optional,
+small or unproven edge). **Model**: Opus 5.5 for statistics whose correctness is hard to see from the screen, for the
+engine and for shared code (the registry, `AppSettings`, the agent); Sonnet 5.5 for work that follows an existing
+pattern (an indicator with the harness, a provider with fixtures, a screen, the docs). "Session" groups sub-rounds
+that can share one session (the user decides, CLAUDE.md §9); a session runs at the highest model and effort among
+its sub-rounds.
 
-| Round | What | Tier | Model | Session |
-|---|---|---|---|---|
-| QB1 | Beta and residuals: rolling OLS against SPY and the sector ETF, residual returns, idiosyncratic volatility | A, critical | Opus 5.5, high | S1, alone (QB2, QB4, QB5, QB12, QB13 build on it) |
-| QB2 | Covariance and portfolio risk: Ledoit-Wolf, true risk parity (ERC), HRP, portfolio VaR/ES and component VaR | A, critical | Opus 5.5, high | S2 |
-| QB3 | Family-wise tests: Benjamini-Hochberg FDR, Hansen SPA, Romano-Wolf StepM, combinatorial purged CV | A, critical | Opus 5.5, high | S3, with QB4 |
-| QB4 | Residual mean reversion (Avellaneda-Lee): the OU s-score and half-life, a rule family, a DT11 source | A, critical | Opus 5.5, high | S3, with QB3 |
-| QB5 | The relationships lab: denoised correlation clusters, the MST map, correlation breaks, lead-lag with FDR | B, important | Opus 5.5, high | S4 |
-| QB6 | Missing indicators: ADX/DMI, Supertrend, Keltner and the squeeze, ROC, 12-1 momentum, distance from the 52-week high, RVOL, MFI, CMF, anchored VWAP; then beta, correlation and RS against a benchmark on the chart | B, important | Sonnet 5.5, high | S5 (QB6a single-symbol; QB6b benchmark input) |
-| QB7 | Factor attribution: every leaderboard strategy regressed on Fama-French 5 + momentum (Kenneth French's library) | B, important | Sonnet 5.5, high | S6, with QB8 |
-| QB8 | US macro from FRED: the yield curve, credit spreads, the VIX term structure, as regime features | B, important | Sonnet 5.5, high | S6, with QB7 |
-| QB9 | The S&P 500 universe, membership as of each date, daily backfill, survivorship stated | C, risky | Opus 5.5, high | S7, alone |
-| QB10 | Point-in-time fundamentals from SEC EDGAR (DT9, widened): first-filed values keyed on `filed`, the quarterly report | C, risky | Opus 5.5, high | S8, alone |
-| QB11 | The factor lab: rank-IC by horizon, quantile returns, turnover, IC decay for value, profitability, investment and momentum | C, risky | Opus 5.5, high | S9 |
-| QB12 | Ranking across symbols for the agent: a composite score, candidates through the odds, the size and the check, shown first | C, risky | Opus 5.5, high | S10 |
-| QB13 | Pairs as a paper experiment: Engle-Granger within a sector, rolling OLS against Kalman beta, two-leg sleeves in the engine | C, risky | Opus 5.5, high | S11, alone |
-| QB14 | Optional: a LightGBM ranker, DCC correlation, peer momentum, headline sentiment by Claude, HMM and GARCH | C, risky | Opus 5.5, high | Each alone, each asked first |
-| QB15 | The close: learn pages, the guide, a review, one combined demo | — | Sonnet 5.5, medium | Last |
+| Sub-round | What | Tier | Importance | Model | Session |
+|---|---|---|---|---|---|
+| QB1 | Beta and residuals: rolling OLS against SPY and the sector ETF, residual returns, idiosyncratic volatility, in the Sectors view and the strategies' `ind` | A | Critical | Opus 5.5, high | S1, alone (QB2, QB4, QB5, QB12, QB13 build on it) |
+| QB2a | Covariance estimators (sample, Ledoit-Wolf, EWMA) and portfolio VaR/ES with component and marginal VaR | A | Critical | Opus 5.5, high | S2, with QB2b |
+| QB2b | Weighting modes: true risk parity (ERC) and HRP in `backtest/portfolio.py`, against 1/N; the paper accounts may use them | A | Critical | Opus 5.5, high | S2, with QB2a |
+| QB3a | Family-wise tests: Benjamini-Hochberg FDR, Hansen SPA and Romano-Wolf StepM on the leaderboard and sweeps | A | Critical | Opus 5.5, high | S3, with QB3b |
+| QB3b | Combinatorial purged CV for fitted models: a distribution of out-of-sample Sharpes | A | High | Opus 5.5, high | S3, with QB3a |
+| QB4a | Residual mean reversion: the OU fit, half-life and s-score as an indicator output, and a rule family walked forward by the leaderboard | A | Critical | Opus 5.5, high | S4, with QB4b |
+| QB4b | The s-score as a sixth source in DT11's stacked odds, with its "why" terms (DT12) | A | High | Opus 5.5, high | S4, with QB4a |
+| QB5a | Clusters: Marchenko-Pastur denoising, hierarchical clusters, the MST map in the Sectors view (a background run) | B | High | Opus 5.5, high | S5 |
+| QB5b | Correlation breaks as an alert kind, and lead-lag of residuals at lags 1–5 through QB3a's FDR | B | Medium | Opus 5.5, high | S6 |
+| QB6a | Trend and volatility indicators: ADX/DMI, Supertrend, Keltner channels and the squeeze | B | Medium | Sonnet 5.5, high | S7, with QB6b |
+| QB6b | Momentum and volume indicators: ROC, 12-1 momentum, distance from the 52-week high, RVOL, MFI, CMF, anchored VWAP | B | Medium | Sonnet 5.5, high | S7, with QB6a |
+| QB6c | A benchmark input in `IndicatorSpec` (shared code), then beta, correlation and RS against a benchmark as chart indicators | B | Medium | Opus 5.5, high | S8 |
+| QB7 | Factor attribution: Kenneth French's library as a provider, every strategy and paper account on FF5 + momentum with HAC t-statistics | B | High | Sonnet 5.5, high | S9, with QB8 |
+| QB8 | US macro from FRED (curve, credit spreads, VIX term structure) as regime features | B | Medium | Sonnet 5.5, high | S9, with QB7 |
+| QB9a | The S&P 500's membership as of each date (a source the user approves), the universe group, survivorship stated | C | High | Opus 5.5, high | S10, alone |
+| QB9b | The backfill at scale: daily bars for 500+ symbols in the background, rate limits, `bars.db`'s size, renamed symbols | C | High | Sonnet 5.5, high | S11, alone |
+| QB10a | SEC EDGAR provider and the point-in-time store: first-filed values keyed on `filed`, the bulk first load | C | High | Opus 5.5, high | S12, alone |
+| QB10b | DT9's quarterly report on screen: revenue, margins, net income and EPS against a year before, TTM, a derived Q4 | C | Medium | Sonnet 5.5, high | S13, with QB10c |
+| QB10c | Fundamental ratios for the factor lab: GP/A, E/P, B/M, asset growth, accruals | C | High | Opus 5.5, high | S13, with QB10b |
+| QB11 | The factor lab: rank-IC by horizon, quantile returns net of costs, turnover, IC decay, a composite of the survivors | C | High | Opus 5.5, high | S14, alone |
+| QB12 | Ranking across symbols for the paper agent: candidates through DT11, DT4 and DT5, limited by QB2's covariance, shown only first | C | High | Opus 5.5, high | S15, alone |
+| QB13a | Pair selection: Engle-Granger within a sector, MacKinnon's critical values, rolling OLS against Kalman beta, FDR over the pairs tested | C | Medium | Opus 5.5, high | S16 |
+| QB13b | Two-leg sleeves in the engine: hedge-ratio sizing, borrow on the short leg, time and divergence stops (the engine's largest change) | C | Medium | Opus 5.5, high | S17, alone |
+| QB14a | Optional: a LightGBM cross-sectional ranker (a native dependency, Smart App Control first) | C | Low | Opus 5.5, high | Alone, asked first |
+| QB14b | Optional: DCC correlation as a regime overlay | C | Low | Opus 5.5, high | Alone, asked first |
+| QB14c | Optional: peer momentum from QB5a's clusters as a feature | C | Low | Sonnet 5.5, high | Alone, asked first |
+| QB14d | Optional: headline sentiment by Claude, within ADR 0134's budget | C | Low | Sonnet 5.5, high | Alone, asked first |
+| QB14e | Optional: HMM regimes and GARCH volatility beside ChartLab's own | C | Low | Opus 5.5, high | Alone, asked first |
+| QB15 | The close: learn pages, the guide's chapter, a review of the phase, one combined demo | — | High | Sonnet 5.5, medium | Last |
+
+Eighteen sessions as grouped above (S1 to S17 and the close), plus one for each optional QB14 the user asks for;
+fewer when the user merges more.
 
 ## Rounds
 Each round lists what it builds, where, and the repos it takes ideas from. Every round ends with the cleanup
