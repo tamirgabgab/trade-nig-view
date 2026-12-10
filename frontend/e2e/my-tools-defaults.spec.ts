@@ -115,10 +115,16 @@ test('a drawing: Save as my default, the next one of that tool takes its look', 
       }
     ).drawings.map((d) => d.style);
   const draw = async (y: number) => {
+    // As drawings.spec: the tool armed first, the drawing finished (its toolbar) before going on.
     await page.keyboard.press('Alt+t');
+    await expect(page.getByRole('button', { name: 'Trend line', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     await page.mouse.click(box.x + 200, box.y + y);
     await page.mouse.move(box.x + 500, box.y + y - 100, { steps: 4 });
     await page.mouse.click(box.x + 500, box.y + y - 100);
+    await expect(page.getByRole('toolbar', { name: 'Trend line toolbar' })).toBeVisible();
     await page.keyboard.press('Escape');
   };
 
