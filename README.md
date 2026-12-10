@@ -177,6 +177,10 @@ user's machine.
   "Draw the plan" draws the Trade plan from the scan's row by the exit rules. The odds reach the check as a warning
   only; on the desk a decision needs a History Run on the drawing and "entered" is off on a BLOCK (both in
   Settings › Day trading › Desk). No hand-off to any account.
+- **Claude skills** (ADR 0136; paper only): eighteen slash commands for Claude Code (`/chartlab-plan`,
+  `/chartlab-check`, `/chartlab-orb`, `/chartlab-journal` and more) that ask the running app for its own numbers
+  and print them as the screen writes them, computing none. A skill that writes (an alert, a journal entry) shows
+  the request and sends it only after a yes. `scripts/install-skills` copies them to `~/.claude/skills`.
 - VaR and ES by four methods with their backtests (Kupiec, Christoffersen, Acerbi-Szekely); market-regime tests
   (variance ratio, Hurst by DFA, multifractal spectrum).
 - Each of these tabs opens on a verdict card: the answer in words, one key number with its interval or test, and

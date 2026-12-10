@@ -1,6 +1,6 @@
 # Phase DT — Ideas from the Day Trader skill pack (plan)
 
-- Status: **in progress**: planned 2026-12-05; DT1 done 2026-12-06 (ADR 0122), after DEF0; DT2 and DT3 done 2026-12-06 (ADR 0124); DT4 and DT5 done 2026-12-06 (ADR 0126); DT6 and DT7 done 2026-12-06 (ADR 0127); DT8 done 2026-12-06 (ADR 0128). Asked for by the user on 2026-12-05: read the Day Trader skill pack
+- Status: **in progress**: planned 2026-12-05; DT1 done 2026-12-06 (ADR 0122), after DEF0; DT2 and DT3 done 2026-12-06 (ADR 0124); DT4 and DT5 done 2026-12-06 (ADR 0126); DT6 and DT7 done 2026-12-06 (ADR 0127); DT8 done 2026-12-06 (ADR 0128); DT11 to DT14 done (ADR 0130, 0132, 0133, 0135); DT15 done 2026-12-10 (ADR 0136). Asked for by the user on 2026-12-05: read the Day Trader skill pack
   as inspiration for ChartLab, "mainly for everything about predicting buys and sells and computing optimal
   positions"; then "don't run it: research, build a work plan, call it Phase DT and split into rounds everything that
   can be built into my interface".
@@ -98,7 +98,7 @@ highest model and effort among its rounds.
 | DT12 | The "why" card and what would change the decision | Done (2026-12-07, ADR 0132) | Opus 5.5, high | S7 (DT13 out, answer 11) |
 | DT13 | The decision journal and the calibration of the user's own confidence | Done (2026-12-07, ADR 0133) | Sonnet 5.5, high | S7 (`/chartlab-journal` in DT15b) |
 | DT14 | The day-trade desk: one screen through the steps | Done (2026-12-10, ADR 0135) | Opus 5.5, high | S8, alone (it needs DT1 to DT13) |
-| DT15 | Claude skills over ChartLab, like the pack's | Future | Sonnet 5.5, high | DT15a (skills over today's API) any time, even before DT1; DT15b (skills over DT's tools) with DT16 |
+| DT15 | Claude skills over ChartLab, like the pack's | Done (2026-12-10, ADR 0136) | Sonnet 5.5, high | DT15a and DT15b together, after DT14 (DT9 and DT10's skills out) |
 | DT16 | The close: learn pages, the guide, a review, one combined demo | Future | Sonnet 5.5, medium | S9, with DT15b |
 
 At most nine sessions for DT1 to DT16 (DT10 and DT15a apart), fewer if the user merges more.
@@ -255,6 +255,11 @@ the area's tests, the guide and a demo line in `HANDOFF.md`.
   - **Tests:** every skill's frontmatter (name, description, argument hint), every endpoint it names exists in the
     OpenAPI schema, and its script runs on a recorded response with no network.
   - Each skill's line in the user guide (a new chapter, "Claude skills"), and how to copy them to `~/.claude/skills`.
+  - **Done (2026-12-10, ADR 0136).** All eighteen (DT15a's 8, DT15b's 10; no earnings or congress skill, since DT9
+    and DT10 were not built; no desk skill). One shared standard-library helper with the declared endpoints, the
+    write confirm (`--yes`) and a twin of `app.display.fmt`; writes only the alerts and the decision journal;
+    `scripts/install-skills` copies them to `~/.claude/skills`. The plan's endpoint names against the schema are
+    in "Answers (before DT15)".
 - **DT16 — The close.** *Sonnet 5.5, medium.*
   - Learn pages (the setup's history and break-even, MAE and MFE, the session clock, sizing to a max loss, Kelly
     from the lower bound and the evidence ladder, costs and survivorship bias, the pre-trade check, the opening-range breakout, calibration and
