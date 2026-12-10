@@ -137,7 +137,8 @@ export function OddsPanel() {
         The setup input is the History tab’s form:{' '}
         {setupName === undefined ? 'none (no strategy picked)' : setupName}.
       </p>
-      {run.isError ? (
+      {/* A failed Run's error is of its own request; another drawing shows the empty state. */}
+      {run.isError && !stale ? (
         <p className={styles.empty} role="alert">
           No odds: {run.error?.message}
         </p>

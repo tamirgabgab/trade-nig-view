@@ -1,37 +1,13 @@
 import { Ban, Check, CircleDashed, Clock, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 
-import type { Odds } from '../api/odds.ts';
-import { useRunState } from '../api/useSharedRun.ts';
-import { AlertMyPlan } from '../components/AlertMyPlan.tsx';
 import { Badge, type BadgeTone } from '../components/Badge.tsx';
-import { EarningsWarning } from '../components/EarningsWarning.tsx';
-import { ExitRulesForm } from '../components/ExitRulesForm.tsx';
 import panel from '../components/ForecastPanel.module.css';
 import { format } from '../components/formatNumber.ts';
-import { JournalPanel } from '../components/JournalPanel.tsx';
 import { LearnLink } from '../components/LearnLink.tsx';
-import { NewsPanel } from '../components/NewsPanel.tsx';
-import { OddsPanel } from '../components/OddsPanel.tsx';
-import { OddsWhy } from '../components/OddsWhy.tsx';
-import { RecordDecision } from '../components/RecordDecision.tsx';
-import { ScanPanel } from '../components/ScanPanel.tsx';
-import { SetupHistoryPanel } from '../components/SetupHistoryPanel.tsx';
-import { SizeCheckView } from '../components/SizeCheckView.tsx';
-import { TradePlanPanel } from '../components/TradePlanPanel.tsx';
-import { useDrawnPlan } from '../components/useDrawnPlan.ts';
-import { useChartDataStore } from '../store/chartDataStore.ts';
-import { useChartStore } from '../store/chartStore.ts';
 import styles from './DeskPanel.module.css';
-import {
-  deskSteps,
-  enteredBar,
-  recordBar,
-  STATE_WORDS,
-  type StepId,
-  type StepState,
-} from './deskSteps.ts';
-import { DeskTrigger } from './DeskTrigger.tsx';
+import { deskSteps, STATE_WORDS, type StepId, type StepState } from './deskSteps.ts';
+import { DeskStepBody } from './DeskStepBody.tsx';
 import { useDeskFacts } from './useDeskFacts.ts';
 
 /** A state's mark beside its word: the list reads at a glance, and not by colour alone. */
@@ -42,112 +18,6 @@ const MARKS: Record<StepState, readonly [typeof Check, BadgeTone]> = {
   blocked: [Ban, 'warning'],
   stale: [RefreshCw, 'warning'],
 };
-
-type Desk = ReturnType<typeof useDeskFacts>;
-
-/** A step's own part: the component its tab shows, on the same hooks and stores. */
-function StepBody({ id, desk }: { id: StepId; desk: Desk }) {
-  const symbol = useChartStore((s) => s.symbol);
-  const interval = useChartStore((s) => s.interval);
-  const adjusted = useChartStore((s) => s.adjusted);
-  const decimals = useChartDataStore((s) => s.data?.decimals ?? 2);
-  const { drawn, entry, target, stop, h, cursor } = useDrawnPlan();
-  const odds = useRunState<unknown, Odds>('odds').data;
-  const { facts, size } = desk;
-  const plan =
-    drawn === undefined || entry === undefined || target === undefined || stop === undefined
-      ? null
-      : { drawn, entry, target, stop };
-  const noPlan = <p className={panel.empty}>Draw a Trade plan first (the Trigger step).</p>;
-  switch (id) {
-    case 'scan':
-      return <ScanPanel />;
-    case 'news':
-      return (
-        <>
-          <EarningsWarning />
-          <NewsPanel />
-        </>
-      );
-    case 'trigger':
-      return <DeskTrigger row={desk.row} scan={desk.scan} replay={facts.replay} />;
-    case 'exits':
-      return plan === null ? (
-        noPlan
-      ) : (
-        <ExitRulesForm
-          {...plan}
-          symbol={symbol}
-          interval={interval}
-          adjusted={adjusted}
-          cursor={cursor}
-          decimals={decimals}
-        />
-      );
-    case 'history':
-      return (
-        <>
-          <SetupHistoryPanel />
-          {plan !== null && (
-            <section aria-label="Session clock">
-              <h4 className={panel.heading}>Session clock: the plan on the history’s paths</h4>
-              <TradePlanPanel embedded />
-            </section>
-          )}
-        </>
-      );
-    case 'odds':
-      return <OddsPanel />;
-    case 'size':
-    case 'check':
-      return <SizeCheckView size={size} part={id} />;
-    case 'why':
-      return (
-        <>
-          {/* A stale Odds Run feeds nothing: its card is not shown as this drawing's. */}
-          {facts.odds !== 'fresh' ? (
-            <p className={panel.empty}>
-              The odds’ card needs an Odds Run on this drawing and this bar (the Odds step).
-            </p>
-          ) : (
-            odds?.explain != null && <OddsWhy e={odds.explain} decimals={decimals} />
-          )}
-          <SizeCheckView size={size} part="why" />
-        </>
-      );
-    case 'alerts':
-      return plan === null ? (
-        noPlan
-      ) : (
-        <section className={panel.section}>
-          <AlertMyPlan
-            symbol={symbol}
-            entry={plan.entry}
-            target={plan.target}
-            stop={plan.stop}
-            decimals={decimals}
-          />
-        </section>
-      );
-    case 'journal':
-      return (
-        <>
-          {plan !== null && size.request !== null && size.sized.data !== undefined && (
-            <RecordDecision
-              drawingId={plan.drawn.id}
-              request={size.request}
-              h={h}
-              replay={cursor !== null}
-              stale={size.sized.isPlaceholderData}
-              deskBar={recordBar(facts)}
-              enteredBar={enteredBar(facts)}
-            />
-          )}
-          <JournalPanel />
-        </>
-      );
-  }
-}
 
 /**
  * The Desk tab (DT14, ADR 0135): one trade on the charted symbol and its Trade plan drawing,
@@ -198,7 +68,7 @@ export function DeskPanel() {
                   role="group"
                   aria-label={s.title}
                 >
-                  <StepBody id={s.id} desk={desk} />
+                  <DeskStepBody id={s.id} desk={desk} />
                 </div>
               )}
             </li>

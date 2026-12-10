@@ -310,7 +310,8 @@ export function SetupHistoryPanel() {
         Each new configuration you run on {symbol} counts: the interval widens with the number
         tried, so a setup found by trying many is not taken for an edge.
       </p>
-      {run.isError ? (
+      {/* A failed Run's error is of its own request; another drawing shows the empty state. */}
+      {run.isError && !stale ? (
         <p className={styles.empty} role="alert">
           No history: {run.error?.message}
         </p>

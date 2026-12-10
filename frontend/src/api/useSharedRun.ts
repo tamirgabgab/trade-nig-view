@@ -2,8 +2,16 @@ import { useMutation, useMutationState, useQueryClient } from '@tanstack/react-q
 
 const keyOf = (kind: string) => ['run', kind];
 
+interface RunState<Request, Result> {
+  variables: Request | undefined;
+  data: Result | undefined;
+  error: Error | null;
+  isPending: boolean;
+  isError: boolean;
+}
+
 /** The newest Run of a kind as any panel may read it: what was sent, and where it stands. */
-export function useRunState<Request, Result>(kind: string) {
+export function useRunState<Request, Result>(kind: string): RunState<Request, Result> {
   const last = useMutationState({
     filters: { mutationKey: keyOf(kind) },
     select: (m) => m.state,

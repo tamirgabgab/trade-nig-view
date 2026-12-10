@@ -183,7 +183,9 @@ export function RecordDecision({
           Record as skipped
         </Button>
       </div>
-      {(deskBar ?? enteredBar) !== undefined && <p className={styles.note}>{deskBar ?? enteredBar}.</p>}
+      {(deskBar ?? enteredBar) !== undefined && (
+        <p className={styles.note}>{deskBar ?? enteredBar}.</p>
+      )}
       {done !== null && (
         <p className={styles.note} role="status">
           {done}

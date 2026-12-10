@@ -58,6 +58,7 @@ describe('RightSidebar', () => {
       'Show object tree',
       'Show alerts',
       'Show scan',
+      'Show desk',
     ]);
     expect(names(groups[3] as HTMLElement)).toEqual(['Show data quality', 'Show gaps']);
     expect(names(groups[5] as HTMLElement)).toEqual(['Calendar']);

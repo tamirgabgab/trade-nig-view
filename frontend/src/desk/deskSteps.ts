@@ -74,9 +74,9 @@ export interface DeskFacts {
   /** The row closed beyond the range with too little volume (DT6). */
   volumeLow: boolean;
   /** Headlines newer than the last look (DT8); null: still loading; 'none': no news source. */
-  fresh: number | 'none' | null;
+  fresh: number | 'none' | 'failed' | null;
   /** The next report against the trade (DT8); null: still loading. */
-  earnings: 'none' | 'outside' | 'inside' | 'unknown' | null;
+  earnings: 'none' | 'outside' | 'inside' | 'unknown' | 'failed' | null;
   /** A Trade plan drawing is on the chart. */
   drawn: boolean;
   /** The exit rules' answer for the drawing as it stands (DT3). */
@@ -96,8 +96,9 @@ export interface DeskFacts {
   /** The check passed (DT5); its blocking reasons otherwise. */
   passed: boolean;
   blocks: readonly string[];
-  /** Alert my plan's alerts on the symbol (DT7): none, at this drawing's prices, or at others. */
-  alerts: 'none' | 'set' | 'moved';
+  /** Alert my plan's alerts on the symbol (DT7): none; both active at this drawing's prices;
+   *  one of them paused, fired or deleted; or all at other prices. */
+  alerts: 'none' | 'set' | 'partial' | 'moved';
   /** A decision on this drawing is in the journal today (DT13). */
   recorded: boolean;
   settings: Required<Schemas['DeskSettings']>;
@@ -173,6 +174,9 @@ function trigger(f: DeskFacts): Verdict {
 }
 
 function news(f: DeskFacts): Verdict {
+  if (f.seconds) return ['missing', 'Headlines are counted on bars of 1m or longer'];
+  if (f.fresh === 'failed') return ['missing', 'The headlines could not be read'];
+  if (f.earnings === 'failed') return ['missing', 'The earnings date could not be read'];
   if (f.fresh === null || f.earnings === null) return ['waiting', 'Reading the headlines'];
   if (f.earnings === 'unknown')
     return ['missing', 'The next earnings date is unknown: enter it in this step'];
@@ -277,6 +281,8 @@ function alerts(f: DeskFacts): Verdict {
   switch (f.alerts) {
     case 'none':
       return ['waiting', 'No alerts on this plan'];
+    case 'partial':
+      return ['waiting', 'Not every alert of the plan is armed (paused, fired or deleted)'];
     case 'moved':
       return ['stale', 'The plan’s alerts are at other prices: the drawing moved'];
     case 'set':
@@ -347,8 +353,9 @@ export function deskSteps(f: DeskFacts): Step[] {
   return all
     .map((s, i) => ({
       ...s,
-      // Passed over by a later act. A step that says no is not skipped: it stops the trade.
-      skipped: i < acted && s.state !== 'done' && s.state !== 'blocked',
+      // Passed over by a later act. A step that says no is not skipped: it stops the trade; nor
+      // is a stale one: it was done, and the drawing or the bar moved on since.
+      skipped: i < acted && (s.state === 'waiting' || s.state === 'missing'),
     }))
     .filter((s) => !f.settings.hidden.includes(s.id));
 }

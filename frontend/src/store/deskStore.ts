@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 
+import { useSettingsStore } from './settingsStore.ts';
+
 type Side = 'long' | 'short' | 'both';
 
 interface DeskState {
@@ -24,3 +26,9 @@ export const useDeskStore = create<DeskState>()((set) => ({
   scanUniverse: null,
   set,
 }));
+
+// A change to Settings › Day trading › Scan is the side and universe again (as when the tab's
+// own state ended with the tab).
+useSettingsStore.subscribe((s, prev) => {
+  if (s.scan !== prev.scan) useDeskStore.setState({ scanSide: null, scanUniverse: null });
+});

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { useAccounts } from '../api/accounts.ts';
 import { postSize, useDayEntries, type SizeRequest } from '../api/tradeSize.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
@@ -24,7 +25,13 @@ export function useSizeCheck() {
   const interval = useChartStore((s) => s.interval);
   const sizing = useSettingsStore((s) => s.sizing);
   const check = useSettingsStore((s) => s.check);
-  const accountId = useDeskStore((s) => s.accountId);
+  const picked = useDeskStore((s) => s.accountId);
+  const accounts = useAccounts().data;
+  // A paper account retired since it was picked is no longer one: back to Settings.
+  const accountId =
+    accounts === undefined || accounts.some((a) => a.id === picked && a.status !== 'retired')
+      ? picked
+      : '';
   const market = useDeskStore((s) => s.market);
   const { drawn, entry, target, stop, h, cursor } = useDrawnPlan();
   const run = useSetupRun((s) => (drawn === undefined ? undefined : s.runs[drawn.id]));

@@ -50,7 +50,7 @@ export function useDeskFacts() {
   const lastBar = bars?.at(-1)?.time;
 
   // DT6: the scan as the Scan tab asks for it.
-  const { scan, universe, symbols } = useScan();
+  const { scan, universe, symbols, listsLoaded } = useScan();
   const rows = scan.data?.rows.filter((r) => r.symbol === symbol) ?? [];
   const row = rows.find((r) => r.state === 'triggered') ?? rows[0] ?? null;
 
@@ -59,15 +59,14 @@ export function useDeskFacts() {
   const nowS = useNow(null).getTime() / 1000;
   const seen = news.data?.seen ?? null;
   const span = useTradeSpan();
-  const report = useEarnings(symbol).data;
-  const held = useEarningsCheck(span === null ? null : { symbol, ...span }).data;
+  const report = useEarnings(symbol);
+  const held = useEarningsCheck(span === null ? null : { symbol, ...span });
 
-  // DT3: the drawing as it stands, against the exit rules' refusals.
+  // DT3: the drawing as it stands, against the exit rules' refusals (a target at the entry is
+  // not asked: the endpoint has no reward to measure).
+  const flat = entry !== undefined && entry.price === target?.price;
   const exits = useExits(
-    entry === undefined ||
-      target === undefined ||
-      stop === undefined ||
-      entry.price === target.price
+    entry === undefined || target === undefined || stop === undefined || flat
       ? null
       : {
           symbol,
@@ -135,8 +134,10 @@ export function useDeskFacts() {
   const planned = (useAlerts().data?.alerts ?? []).filter(
     (a) => a.symbol === symbol && a.date !== null && !a.expired && a.body.rule.kind === 'price',
   );
-  const armed = (price: number | undefined) =>
-    planned.some((a) => a.body.rule.kind === 'price' && a.body.rule.level === price);
+  const at = (price: number | undefined) => (a: (typeof planned)[number]) =>
+    a.body.rule.kind === 'price' && a.body.rule.level === price;
+  const armed = (price: number | undefined) => planned.some((a) => a.active && at(price)(a));
+  const ofPlan = planned.some((a) => at(stop?.price)(a) || at(target?.price)(a));
 
   // DT13: a decision on this very drawing, recorded since its entry bar.
   const journal = useJournal().data;
@@ -157,43 +158,53 @@ export function useDeskFacts() {
     replay: cursor !== null,
     seconds: isSecondInterval(interval),
     scan:
-      !universe && symbols.length === 0
-        ? 'empty'
-        : scan.isError
-          ? 'failed'
-          : scan.data === undefined
-            ? 'loading'
-            : (row?.state ?? 'absent'),
+      !universe && !listsLoaded
+        ? 'loading'
+        : !universe && symbols.length === 0
+          ? 'empty'
+          : scan.isError
+            ? 'failed'
+            : scan.data === undefined
+              ? 'loading'
+              : (row?.state ?? 'absent'),
     volumeLow: row?.volume_low === true,
     fresh:
       info !== undefined && !hasNews(info)
         ? 'none'
-        : news.data === undefined
-          ? null
-          : news.data.bars
-              .flatMap((b) => b.headlines)
-              .filter((x) => isNew(x.time, seen, nowS, daysBack)).length,
+        : news.isError
+          ? 'failed'
+          : news.data === undefined
+            ? null
+            : news.data.bars
+                .flatMap((b) => b.headlines)
+                .filter((x) => isNew(x.time, seen, nowS, daysBack)).length,
     earnings:
       info === undefined
         ? null
         : info.type !== 'stock'
           ? 'none'
-          : span !== null
-            ? (held?.status ?? null)
-            : report === undefined
-              ? null
-              : report.report === null
-                ? 'unknown'
-                : 'outside',
+          : report.isError || (span !== null && held.isError)
+            ? 'failed'
+            : span !== null
+              ? (held.data?.status ?? null)
+              : report.data === undefined
+                ? null
+                : report.data.report === null
+                  ? 'unknown'
+                  : 'outside',
     drawn: drawn !== undefined,
-    exits: exits.isError
-      ? 'failed'
-      : exits.data === undefined
-        ? 'loading'
-        : exits.data.refusals.length > 0
-          ? 'refused'
-          : 'ok',
-    exitsWhy: exits.data?.refusals.map((r) => r.reason).join(' ') ?? null,
+    exits: flat
+      ? 'refused'
+      : exits.isError
+        ? 'failed'
+        : exits.data === undefined
+          ? 'loading'
+          : exits.data.refusals.length > 0
+            ? 'refused'
+            : 'ok',
+    exitsWhy: flat
+      ? 'The target is at the entry: no reward to measure'
+      : (exits.data?.refusals.map((r) => r.reason).join(' ') ?? null),
     history: runFact(historyState, drawn?.id, keptHistory),
     historyBars: bars === undefined || ranAt < 0 ? null : bars.length - 1 - ranAt,
     odds: runFact(oddsState, drawn?.id, keptOdds),
@@ -207,7 +218,13 @@ export function useDeskFacts() {
     passed: size?.check.passed === true,
     blocks: size?.check.reasons.filter((r) => r.block).map((r) => r.text) ?? [],
     alerts:
-      planned.length === 0 ? 'none' : armed(stop?.price) && armed(target?.price) ? 'set' : 'moved',
+      planned.length === 0
+        ? 'none'
+        : armed(stop?.price) && armed(target?.price)
+          ? 'set'
+          : ofPlan
+            ? 'partial'
+            : 'moved',
     recorded,
     settings,
   };
