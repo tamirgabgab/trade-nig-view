@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { PRICE_ALERT } from '../test/alertsBody.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { useChartStore } from '../store/chartStore.ts';
+import { ALERT_DEFAULTS } from './scanView.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { AlertForm } from './AlertForm.tsx';
@@ -59,7 +60,7 @@ describe('AlertForm (DT7 kinds)', () => {
   });
 
   it('a % move, the bell and a re-arming price alert start from the settings', async () => {
-    useSettingsStore.setState({ alerts: { rearm_pct: 0.5, move_pct: 2, flat_by_lead_min: 5,
+    useSettingsStore.setState({ alerts: { ...ALERT_DEFAULTS, rearm_pct: 0.5, move_pct: 2,
       bell_after_min: 10 } }); // prettier-ignore
     const user = userEvent.setup();
     // Each Create closes the dialog (its button stays busy): a fresh one each time.

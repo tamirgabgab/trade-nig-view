@@ -15,11 +15,21 @@ describe('sanitizeNewsKnobs', () => {
   it('keeps what is valid and puts the default for the rest', () => {
     expect(sanitizeNewsKnobs(undefined)).toEqual(NEWS_DEFAULTS);
     expect(sanitizeNewsKnobs({ moving_pct: 5, days_back: 3, tags: ['macro', 'gossip', 'halt'] }))
-      .toEqual({ moving_pct: 5, days_back: 3, tags: ['halt', 'macro'] }); // prettier-ignore
+      .toEqual({ ...NEWS_DEFAULTS, moving_pct: 5, days_back: 3, tags: ['halt', 'macro'] }); // prettier-ignore
     expect(sanitizeNewsKnobs({ moving_pct: 0, days_back: 2.5, tags: 'all' })).toEqual({
       ...NEWS_DEFAULTS,
       tags: [...NEWS_TAGS],
     });
+    // DEF8: the marks, the earnings headlines shown and the bars listed.
+    expect(sanitizeNewsKnobs({ marks: true, earnings_shown: 5, bars_listed: 60 })).toEqual({
+      ...NEWS_DEFAULTS,
+      marks: true,
+      earnings_shown: 5,
+      bars_listed: 60,
+    });
+    expect(sanitizeNewsKnobs({ marks: 'yes', earnings_shown: 2.5, bars_listed: 500 })).toEqual(
+      NEWS_DEFAULTS,
+    );
   });
 });
 

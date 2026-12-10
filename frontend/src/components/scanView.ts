@@ -14,18 +14,31 @@ export const SCAN_DEFAULTS: ScanKnobs = {
   universe: false,
 };
 
-/** Settings › Day trading › Alerts (DT7, ADR 0127), as the backend's defaults. */
+/** The alert service's step choices in seconds (DEF8, ADR 0136), as the backend's. */
+export const PRICE_CHECKS = [5, 10, 15, 30, 60] as const;
+export const INDICATOR_CHECKS = [30, 60, 120, 300] as const;
+export const COOLDOWNS = [15, 30, 60, 120, 300, 600] as const;
+export const SCREEN_REFRESHES = [2, 5, 10, 15, 30] as const;
+
+/** Settings › Day trading › Alerts (DT7, ADR 0127; the timings and the history DEF8), as the
+ *  backend's defaults. */
 export const ALERT_DEFAULTS: AlertKnobs = {
   rearm_pct: 0.2,
   move_pct: 3,
   flat_by_lead_min: 5,
   bell_after_min: 0,
+  price_check_s: 15,
+  indicator_check_s: 60,
+  cooldown_s: 60,
+  screen_refresh_s: 5,
+  history_size: 200,
+  expired_days: 7,
 };
 
 const within = (x: unknown, lo: number, hi: number, int = false): x is number =>
   typeof x === 'number' && x >= lo && x <= hi && (!int || Number.isInteger(x));
 
-function pick<T extends string>(options: readonly T[], x: unknown, d: T): T {
+function pick<T extends string | number>(options: readonly T[], x: unknown, d: T): T {
   return options.find((o) => o === x) ?? d;
 }
 
@@ -57,5 +70,11 @@ export function sanitizeAlertKnobs(v: unknown): AlertKnobs {
     bell_after_min: within(r['bell_after_min'], 0, 120, true)
       ? r['bell_after_min']
       : d.bell_after_min,
+    price_check_s: pick(PRICE_CHECKS, r['price_check_s'], d.price_check_s),
+    indicator_check_s: pick(INDICATOR_CHECKS, r['indicator_check_s'], d.indicator_check_s),
+    cooldown_s: pick(COOLDOWNS, r['cooldown_s'], d.cooldown_s),
+    screen_refresh_s: pick(SCREEN_REFRESHES, r['screen_refresh_s'], d.screen_refresh_s),
+    history_size: within(r['history_size'], 50, 1_000, true) ? r['history_size'] : d.history_size,
+    expired_days: within(r['expired_days'], 1, 90, true) ? r['expired_days'] : d.expired_days,
   };
 }

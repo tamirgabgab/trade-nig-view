@@ -6,6 +6,18 @@ import { plansRequest } from '../planner/equityPlan.ts';
 import { DEFAULT_SIMULATION, type SimulationSettings } from '../planner/simulation.ts';
 import { useEquityStore } from './equityStore.ts';
 import { fxField, fxNow, readFxChoice, type FxChoice } from './fxChoice.ts';
+import {
+  TABLES,
+  TARGETS,
+  atDefault,
+  readFollowing,
+  stillFollowing,
+  withSettings,
+  type FollowTarget,
+  type Follows,
+} from './plannerFollow.ts';
+import { PLANNER_DEFAULTS as P, type PlannerSettings } from './plannerSettings.ts';
+import { useSettingsStore } from './settingsStore.ts';
 
 type Fill = NonNullable<MarketRequest['fill']>;
 type Taxes = NonNullable<MarketRequest['taxes']>;
@@ -116,8 +128,8 @@ export const DEFAULT_FORM: PlannerForm = {
   end: '2025-01-02',
   fees: { deposit: 0, buy: 0, sell: 0, management: 0, monthly: 0 },
   taxes: {
-    gains: 25,
-    dividend: 25,
+    gains: P.gains_tax_pct,
+    dividend: P.dividend_tax_pct,
     base: 'nominal',
     timing: 'end',
     rebalance: false,
@@ -125,18 +137,28 @@ export const DEFAULT_FORM: PlannerForm = {
   },
   fill: { mode: 'close', granularity: 'medium', random: false },
   inflation: {
-    mode: 'assumed',
-    mean: 2.5,
-    sd: 0,
-    persistence: 0,
+    mode: P.inflation_mode,
+    mean: P.inflation_mean_pct,
+    sd: P.inflation_sd_pct,
+    persistence: P.inflation_persistence,
     random: false,
     scenario: DEFAULT_RATE_SCENARIO,
   },
-  // The backend's 2026 presets (a test checks them against its OpenAPI document).
+  // Settings › Planner's, the backend's 2026 presets (a test checks them against its OpenAPI).
   vehicles: {
     on: false,
-    study: { ceiling: 18_854, management: 0.55, deposit: 0, gains: 25 },
-    provident: { ceiling: 81_711, management: 0.64, deposit: 0, gains: 25 },
+    study: {
+      ceiling: P.study_fund.ceiling,
+      management: P.study_fund.management_pct,
+      deposit: P.study_fund.deposit_pct,
+      gains: P.gains_tax_pct,
+    },
+    provident: {
+      ceiling: P.provident_fund.ceiling,
+      management: P.provident_fund.management_pct,
+      deposit: P.provident_fund.deposit_pct,
+      gains: P.gains_tax_pct,
+    },
   },
   equity: false,
 };
@@ -347,9 +369,9 @@ export interface WithdrawMany {
 
 const DEFAULT_WITHDRAW_MANY: WithdrawMany = {
   method: 'bootstrap',
-  runs: 1000,
-  seed: 1,
-  block: 12,
+  runs: P.worlds,
+  seed: P.seed,
+  block: P.block_months,
   estimate: true,
   mean: 5,
   sd: 15,
@@ -382,12 +404,12 @@ export interface WithdrawRetire {
 const DEFAULT_WITHDRAW_RETIRE: WithdrawRetire = {
   on: false,
   birth: '1980-01-01',
-  provident: 'lump_sum',
-  retirementAge: 67,
+  provident: P.provident,
+  retirementAge: P.retirement_age,
   capital: 0,
   costShare: 100,
-  early: 47,
-  runs: 500,
+  early: P.early_study_tax_pct,
+  runs: P.retire_worlds,
   uncertain: false,
 };
 
@@ -462,6 +484,8 @@ interface PlannerData {
   /** The Withdraw tab's settings of the option on screen, and of the other one. */
   withdraw: WithdrawSettings;
   withdrawOther: WithdrawSettings;
+  /** Each form's fields that still follow Settings › Planner (DEF8, `plannerFollow.ts`). */
+  follows: Follows;
 }
 
 interface PlannerState extends PlannerData {
@@ -481,6 +505,8 @@ interface PlannerState extends PlannerData {
   setContents: (slot: Slot, changes: Partial<OptionContents>) => void;
   setCompare: (changes: Partial<CompareSettings>) => void;
   setWithdraw: (changes: Partial<WithdrawSettings>) => void;
+  /** A group of a form's fields follows Settings again (the default buttons). */
+  refollow: (target: FollowTarget, group: readonly string[]) => void;
 }
 
 /** The two options of a store that keeps one on screen and the other aside. */
@@ -669,7 +695,7 @@ export function sanitizePersisted(persisted: unknown): PlannerData {
     typed,
     'withdrawOther' in from ? readWithdraw(from['withdrawOther']) : typed,
   );
-  return {
+  const data = {
     same,
     slot,
     form: slot === 'a' ? a : b,
@@ -680,7 +706,33 @@ export function sanitizePersisted(persisted: unknown): PlannerData {
     withdraw: slot === 'a' ? plans.a : plans.b,
     withdrawOther: slot === 'a' ? plans.b : plans.a,
   };
+  // Stored before DEF8 (or fresh): the fields at their app default follow Settings.
+  const stored = isRecord(from['follows']) ? from['follows'] : {};
+  const follows = Object.fromEntries(
+    TARGETS.map((t) => [t, readFollowing(stored[t], TABLES[t], atDefault(data[t], TABLES[t], P))]),
+  ) as unknown as Follows;
+  return { ...data, follows };
 }
+
+/** `s`'s forms with the fields that follow Settings at `p`'s values (the same objects when no
+ *  value moves). */
+export function followed<S extends Pick<PlannerData, FollowTarget | 'follows'>>(
+  s: S,
+  p: PlannerSettings,
+): S {
+  let out = s;
+  for (const t of TARGETS) {
+    const next = withSettings(s[t], s.follows[t], TABLES[t], p);
+    if (next !== s[t]) out = { ...out, [t]: next };
+  }
+  return out;
+}
+
+/** The fields of `target` an edit from `before` to `after` changed stop following. */
+const kept = (s: PlannerData, target: FollowTarget, after: unknown): string[] =>
+  stillFollowing(s[target], after, s.follows[target]);
+
+const settingsNow = () => useSettingsStore.getState().planner;
 
 export const usePlannerStore = create<PlannerState>()(
   persist(
@@ -689,11 +741,16 @@ export const usePlannerStore = create<PlannerState>()(
       loads: 0,
       joining: false,
       update: (changes) => {
-        set((s) => ({
+        set((s) => {
           // A form's first edit takes Settings' dollar source as its own.
-          form: { ...s.form, ...changes, fxSource: fxNow(s.form.fxSource) },
-          other: changes.inflation ? { ...s.other, inflation: changes.inflation } : s.other,
-        }));
+          const form = { ...s.form, ...changes, fxSource: fxNow(s.form.fxSource) };
+          const other = changes.inflation ? { ...s.other, inflation: changes.inflation } : s.other;
+          return {
+            form,
+            other,
+            follows: { ...s.follows, form: kept(s, 'form', form), other: kept(s, 'other', other) },
+          };
+        });
       },
       swap: (slot) => {
         set((s) =>
@@ -705,52 +762,102 @@ export const usePlannerStore = create<PlannerState>()(
                 other: s.form,
                 withdraw: s.withdrawOther,
                 withdrawOther: s.withdraw,
+                follows: {
+                  ...s.follows,
+                  form: s.follows.other,
+                  other: s.follows.form,
+                  withdraw: s.follows.withdrawOther,
+                  withdrawOther: s.follows.withdraw,
+                },
               },
         );
       },
       copyToOther: () => {
-        set((s) => ({ other: s.form, withdrawOther: s.withdraw }));
+        set((s) => ({
+          other: s.form,
+          withdrawOther: s.withdraw,
+          follows: { ...s.follows, other: s.follows.form, withdrawOther: s.follows.withdraw },
+        }));
       },
       setSame: (same) => {
         set({ same });
       },
       reset: () => {
-        // The inflation is one for both options, so it goes back to its default in both.
-        set((s) => ({
-          form: DEFAULT_FORM,
-          other: { ...s.other, inflation: DEFAULT_FORM.inflation },
-        }));
+        // The inflation is one for both options, so it goes back to its default in both; the
+        // reset fields follow Settings again.
+        set((s) => {
+          const inflation = Object.keys(TABLES.form).filter((p) => p.startsWith('inflation.'));
+          const follows = {
+            ...s.follows,
+            form: Object.keys(TABLES.form),
+            other: [...new Set([...s.follows.other, ...inflation])],
+          };
+          return followed(
+            {
+              ...s,
+              form: DEFAULT_FORM,
+              other: { ...s.other, inflation: DEFAULT_FORM.inflation },
+              follows,
+            },
+            settingsNow(),
+          );
+        });
       },
       setContents: (slot, changes) => {
         set((s) => ({ contents: { ...s.contents, [slot]: { ...s.contents[slot], ...changes } } }));
       },
       setCompare: (changes) => {
-        set((s) => ({ compare: { ...s.compare, ...changes } }));
+        set((s) => {
+          const compare = { ...s.compare, ...changes };
+          return { compare, follows: { ...s.follows, compare: kept(s, 'compare', compare) } };
+        });
       },
       setWithdraw: (changes) => {
         // Editing the plan's withdrawals is editing the plan: its dollar source is its own now.
-        set((s) => ({
-          withdraw: { ...s.withdraw, ...changes },
-          form: { ...s.form, fxSource: fxNow(s.form.fxSource) },
-        }));
+        set((s) => {
+          const withdraw = { ...s.withdraw, ...changes };
+          return {
+            withdraw,
+            form: { ...s.form, fxSource: fxNow(s.form.fxSource) },
+            follows: { ...s.follows, withdraw: kept(s, 'withdraw', withdraw) },
+          };
+        });
+      },
+      refollow: (target, group) => {
+        set((s) => {
+          const follows = {
+            ...s.follows,
+            [target]: [...new Set([...s.follows[target], ...group])],
+          };
+          return followed({ ...s, follows }, settingsNow());
+        });
       },
     }),
     {
       name: 'chartlab.planner',
-      version: 2,
+      // 3 (DEF8): the fields that follow Settings › Planner.
+      version: 3,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ same, slot, form, other, contents, compare, withdraw, withdrawOther }) => ({
-        same,
-        slot,
-        form,
-        other,
-        contents,
-        compare,
-        withdraw,
-        withdrawOther,
+      partialize: (s) => ({
+        same: s.same,
+        slot: s.slot,
+        form: s.form,
+        other: s.other,
+        contents: s.contents,
+        compare: s.compare,
+        withdraw: s.withdraw,
+        withdrawOther: s.withdrawOther,
+        follows: s.follows,
       }),
       migrate: (persisted) => sanitizePersisted(persisted),
-      merge: (persisted, current) => ({ ...current, ...sanitizePersisted(persisted) }),
+      merge: (persisted, current) =>
+        followed({ ...current, ...sanitizePersisted(persisted) }, settingsNow()),
     },
   ),
 );
+
+// Settings › Planner moves the fields that follow it, from the first render on.
+usePlannerStore.setState((s) => followed(s, settingsNow()));
+useSettingsStore.subscribe((now, before) => {
+  if (now.planner !== before.planner) usePlannerStore.setState((s) => followed(s, now.planner));
+});

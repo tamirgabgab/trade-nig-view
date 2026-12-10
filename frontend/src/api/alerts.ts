@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
 import { chime, notifyHidden } from '../store/notify.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { apiDelete, apiGet, apiPost, apiPut, fieldsOf, isRecord, type Schemas } from './client.ts';
 
@@ -185,14 +186,15 @@ export function parseAlerts(body: unknown): Alerts {
 }
 
 const ALERTS_KEY = ['alerts'];
-const ALERTS_POLL_MS = 5_000;
 
-/** The alerts and their log, polled: one query for the panel and the notifications. */
+/** The alerts and their log, polled every Settings › Day trading › Alerts › Screen refresh
+ *  (DEF8): one query for the panel and the notifications. */
 export function useAlerts() {
+  const every = useSettingsStore((s) => s.alerts.screen_refresh_s) * 1000;
   return useQuery({
     queryKey: ALERTS_KEY,
     queryFn: ({ signal }) => apiGet('/alerts', parseAlerts, { signal }),
-    refetchInterval: ALERTS_POLL_MS,
+    refetchInterval: every,
   });
 }
 

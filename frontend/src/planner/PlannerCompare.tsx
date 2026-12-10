@@ -41,6 +41,8 @@ import { Card } from '../components/Card.tsx';
 import { PlannerError } from './PlannerError.tsx';
 import { PlannerCompareSummary } from './PlannerCompareSummary.tsx';
 import { problemOf, type PlannerProblem } from './plannerProblem.tsx';
+import { inBackground } from '../store/plannerSettings.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 
 type Status = 'idle' | 'comparing' | 'studying' | 'simulating';
 /** The names of the two options and the rents of their apartments, as a comparison ran. */
@@ -95,6 +97,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
   const [status, setStatus] = useState<Status>('idle');
   // A thousand worlds take seconds: in the background, with their progress (M8).
   const job = useJob('planner:compare', 'Compare', 'compare');
+  const threshold = useSettingsStore((s) => s.planner.background_from_worlds);
   const [scenario, setScenario] = useState<ScenarioResult | null>(null);
   // With a rate and inflation scenario: the comparison without it, and the scenario's path.
   const [effect, setEffect] = useState<ScenarioEffect | null>(null);
@@ -207,10 +210,16 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
     });
   };
   const simulate = () => {
+    // Below Settings › Planner's threshold of worlds: in the request, no progress or Cancel (DEF8).
+    const background = inBackground(settings.runs, threshold);
     start('simulating', async (request, next) => {
       const [one, many] = await Promise.all([
         runScenario(request),
-        simulateScenario({ ...request, ...toSimulation(settings, followRates) }, job.watch()),
+        simulateScenario(
+          { ...request, ...toSimulation(settings, followRates) },
+          background ? job.watch() : undefined,
+          background,
+        ),
       ]);
       setEffect(await effectOf(request, one));
       setScenario(one);

@@ -780,7 +780,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   // The unusual news bars (E9) while their marks are on, on the chart's own bars (in a replay those
   // up to the cursor: a bar's count never depends on later bars).
   const newsOn =
-    useNewsStore((s) => s.marks) &&
+    useSettingsStore((s) => s.news.marks) &&
     info !== undefined &&
     hasNews(info) &&
     !isSecondInterval(interval);

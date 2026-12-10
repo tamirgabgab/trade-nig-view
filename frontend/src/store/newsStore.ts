@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { Bar } from '../api/bars.ts';
 import { isRecord } from '../api/client.ts';
@@ -12,34 +11,30 @@ export interface NewsPick {
 }
 
 interface NewsState {
-  /** The chart's marks under the unusual news bars (E9): off at first, then as the user left them. */
-  marks: boolean;
   pick: NewsPick | null;
-  setMarks: (marks: boolean) => void;
   setPick: (pick: NewsPick | null) => void;
 }
 
-export const useNewsStore = create<NewsState>()(
-  persist(
-    (set) => ({
-      marks: false,
-      pick: null,
-      setMarks: (marks) => {
-        set({ marks });
-      },
-      setPick: (pick) => {
-        set({ pick });
-      },
-    }),
-    {
-      name: 'chartlab.news',
-      version: 1,
-      storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ marks: s.marks }),
-      merge: (persisted, current) => ({
-        ...current,
-        marks: isRecord(persisted) && persisted['marks'] === true,
-      }),
-    },
-  ),
-);
+/** The picked bar (never remembered). The chart's news marks are Settings › Day trading › News
+ *  (DEF8): `takeOldMarks` moves the switch this store kept before. */
+export const useNewsStore = create<NewsState>()((set) => ({
+  pick: null,
+  setPick: (pick) => {
+    set({ pick });
+  },
+}));
+
+/** The marks switch kept in this browser before DEF8 (`chartlab.news`): true when it was on.
+ *  Read once: the key is removed. */
+export function takeOldMarks(): boolean {
+  const KEY = 'chartlab.news';
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw === null) return false;
+    localStorage.removeItem(KEY);
+    const parsed: unknown = JSON.parse(raw);
+    return isRecord(parsed) && isRecord(parsed['state']) && parsed['state']['marks'] === true;
+  } catch {
+    return false; // no storage, or not JSON
+  }
+}

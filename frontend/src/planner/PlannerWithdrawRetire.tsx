@@ -7,6 +7,8 @@ import { PlannerField } from './PlannerField.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
 import { yearsBetween } from './withdraw.ts';
+import { GROUPS } from '../store/plannerFollow.ts';
+import { PlannerDefaultButtons } from './PlannerDefaultButtons.tsx';
 
 // eslint-disable-next-line no-restricted-syntax -- an input's value, to a tenth of a year (ADR 0105)
 const tenth = (age: number) => Number(age.toFixed(1));
@@ -134,6 +136,7 @@ export function PlannerWithdrawRetire({
             these deposits on every start and world; months past the data are drawn, and marked. No
             apartment while this is ticked.
           </p>
+          <PlannerDefaultButtons target="withdraw" group={GROUPS.retire} />
           <PlannerLearn page="retirement">Retirement in two phases</PlannerLearn>
         </>
       )}

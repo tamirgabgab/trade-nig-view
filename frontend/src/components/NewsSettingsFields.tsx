@@ -5,7 +5,8 @@ import styles from './SettingsDialog.module.css';
 
 /**
  * Settings › Day trading › News (DT8, ADR 0128): MOVING's threshold, which tags the News tab shows
- * and how many days New and the earnings headlines look back.
+ * and how many days New and the earnings headlines look back; DEF8: how many earnings headlines and
+ * bars with headlines it lists, and whether the chart shows the news marks.
  */
 export function NewsSettingsFields({
   news,
@@ -14,7 +15,7 @@ export function NewsSettingsFields({
   news: NewsKnobs;
   edit: (change: Partial<NewsKnobs>) => void;
 }) {
-  const shown = news.tags ?? NEWS_TAGS;
+  const shown = news.tags;
   return (
     <fieldset className={styles.group}>
       <legend className={panel.label}>News</legend>
@@ -43,6 +44,40 @@ export function NewsSettingsFields({
           edit({ days_back: Math.round(v) });
         }}
       />
+      <NumberField
+        label="Earnings headlines shown"
+        kind="count"
+        value={news.earnings_shown}
+        min={1}
+        max={10}
+        step={1}
+        inline
+        onCommit={(v) => {
+          edit({ earnings_shown: Math.round(v) });
+        }}
+      />
+      <NumberField
+        label="Bars with headlines listed"
+        kind="count"
+        value={news.bars_listed}
+        min={5}
+        max={200}
+        step={5}
+        inline
+        onCommit={(v) => {
+          edit({ bars_listed: Math.round(v) });
+        }}
+      />
+      <label className={panel.check}>
+        <input
+          type="checkbox"
+          checked={news.marks}
+          onChange={(event) => {
+            edit({ marks: event.target.checked });
+          }}
+        />
+        Show news marks on the chart
+      </label>
       <fieldset className={styles.group}>
         <legend className={panel.label}>Tags shown</legend>
         {NEWS_TAGS.map((tag) => (

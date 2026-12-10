@@ -1,9 +1,12 @@
 import type { SimulateRequest } from '../api/planner.ts';
+import { PLANNER_DEFAULTS } from '../store/plannerSettings.ts';
 
 /** The settings of a simulation (percentages in %, money in shekels). */
 export interface SimulationSettings {
   method: NonNullable<SimulateRequest['method']>;
   runs: number;
+  /** Draws the worlds (DEF8): the same seed, the same worlds. */
+  seed: number;
   blockMonths: number;
   /** Take the modelled market's mean and volatility from the mix's history. */
   estimate: boolean;
@@ -17,8 +20,9 @@ export interface SimulationSettings {
 
 export const DEFAULT_SIMULATION: SimulationSettings = {
   method: 'bootstrap',
-  runs: 1000,
-  blockMonths: 12,
+  runs: PLANNER_DEFAULTS.worlds,
+  seed: PLANNER_DEFAULTS.seed,
+  blockMonths: PLANNER_DEFAULTS.block_months,
   estimate: true,
   mean: 7,
   sd: 16,
@@ -33,7 +37,7 @@ export function toSimulation(settings: SimulationSettings, followRates: boolean)
   return {
     method: settings.method,
     runs: Math.round(settings.runs),
-    seed: 1,
+    seed: Math.round(settings.seed),
     block_months: Math.round(settings.blockMonths),
     market_mean_pct: modelled && !settings.estimate ? settings.mean : null,
     market_sd_pct: modelled && !settings.estimate ? settings.sd : null,

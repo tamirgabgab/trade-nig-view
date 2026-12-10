@@ -1,6 +1,15 @@
 import panel from './IndicatorSettingsPanel.module.css';
+import { format } from './formatNumber.ts';
 import { NumberField } from './NumberField.tsx';
-import type { AlertKnobs, ScanKnobs } from './scanView.ts';
+import {
+  COOLDOWNS,
+  INDICATOR_CHECKS,
+  PRICE_CHECKS,
+  SCREEN_REFRESHES,
+  type AlertKnobs,
+  type ScanKnobs,
+} from './scanView.ts';
+import { SettingChoice } from './SettingChoice.tsx';
 import styles from './SettingsDialog.module.css';
 
 /**
@@ -18,6 +27,19 @@ export function ScanAlertSettingsFields({
   editScan: (change: Partial<ScanKnobs>) => void;
   editAlerts: (change: Partial<AlertKnobs>) => void;
 }) {
+  type Timing = 'price_check_s' | 'indicator_check_s' | 'cooldown_s' | 'screen_refresh_s';
+  const seconds = (id: string, label: string, key: Timing, all: readonly number[]) => (
+    <SettingChoice
+      id={`settings-${id}`}
+      label={label}
+      value={String(alerts[key])}
+      all={all.map(String)}
+      names={Object.fromEntries(all.map((v) => [String(v), `${format(v, 'count')} s`]))}
+      onChange={(v) => {
+        editAlerts({ [key]: Number(v) });
+      }}
+    />
+  );
   return (
     <>
       <fieldset className={styles.group}>
@@ -161,6 +183,47 @@ export function ScanAlertSettingsFields({
         />
         <p className={styles.hint}>
           What a new alert starts with: an alert keeps the values it was made with.
+        </p>
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>Alert checks</legend>
+        {seconds('alerts-price-check', 'Price check every', 'price_check_s', PRICE_CHECKS)}
+        {seconds(
+          'alerts-indicator-check',
+          'Indicator check every',
+          'indicator_check_s',
+          INDICATOR_CHECKS,
+        )}
+        {seconds('alerts-cooldown', 'An Every alert again after', 'cooldown_s', COOLDOWNS)}
+        {seconds('alerts-screen', 'Screen refresh every', 'screen_refresh_s', SCREEN_REFRESHES)}
+        <NumberField
+          label="Firings kept in the history"
+          kind="count"
+          value={alerts.history_size}
+          min={50}
+          max={1_000}
+          step={50}
+          inline
+          onCommit={(v) => {
+            editAlerts({ history_size: Math.round(v) });
+          }}
+        />
+        <NumberField
+          label="Delete dated alerts after, days"
+          kind="count"
+          value={alerts.expired_days}
+          min={1}
+          max={90}
+          step={1}
+          inline
+          onCommit={(v) => {
+            editAlerts({ expired_days: Math.round(v) });
+          }}
+        />
+        <p className={styles.hint}>
+          The backend checks the prices, the indicators and the cooldown at each step; the screen
+          reads the firings every refresh. A lower history drops the oldest firings at the next one;
+          a dated alert goes this many days after its date.
         </p>
       </fieldset>
     </>

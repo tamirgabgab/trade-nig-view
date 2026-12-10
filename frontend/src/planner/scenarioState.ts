@@ -8,6 +8,8 @@ import {
   type HomeForm,
 } from '../store/plannerHomeStore.ts';
 import {
+  bySlot,
+  followed,
   formsOf,
   isRecord,
   linked,
@@ -24,6 +26,7 @@ import {
   type WithdrawSettings,
 } from '../store/plannerStore.ts';
 import { askFirst } from '../components/askFirst.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 
 /** 2 (K4): option B's apartment is sold on its own "Sold on"; version 1 sold it on A's. */
@@ -120,6 +123,8 @@ export function applyScenario(state: ScenarioState): void {
     other: state.market.b,
     contents: state.contents,
     compare: state.compare,
+    // A saved scenario opens with its own values: none follows Settings › Planner (DEF8).
+    follows: { form: [], other: [], compare: [], withdraw: [], withdrawOther: [] },
   }));
   usePlannerHomeStore.setState({ slot: 'a', home: state.home.a, other: state.home.b });
 }
@@ -142,6 +147,14 @@ export function applyAsOptionB(state: ScenarioState, from: Slot): void {
     withdraw: plans.a,
     withdrawOther: state.withdraw?.[from] ?? plans.b,
     contents: { ...s.contents, b: state.contents[from] },
+    // Option A keeps what follows Settings; B, from a saved scenario, follows nothing (DEF8).
+    follows: {
+      ...s.follows,
+      form: linked(s.same, bySlot(s.slot, s.follows.form, s.follows.other)).a,
+      other: [],
+      withdraw: linked(s.same, bySlot(s.slot, s.follows.withdraw, s.follows.withdrawOther)).a,
+      withdrawOther: [],
+    },
   }));
   usePlannerHomeStore.setState({ slot: 'a', home: homes.a, other: state.home[from] });
 }
@@ -151,15 +164,22 @@ export function applyAsOptionB(state: ScenarioState, from: Slot): void {
  * scenario). `fresh` starts the tabs' results again, as a load does: they were of other inputs.
  */
 export function plannerSnapshot(): (fresh?: boolean) => void {
-  const { same, slot, form, other, withdraw, withdrawOther, contents, compare } =
+  const { same, slot, form, other, withdraw, withdrawOther, contents, compare, follows } =
     usePlannerStore.getState();
   const homes = usePlannerHomeStore.getState();
   const home = { slot: homes.slot, home: homes.home, other: homes.other };
   return (fresh = false) => {
-    usePlannerStore.setState((s) => ({
-      ...{ same, slot, form, other, withdraw, withdrawOther, contents, compare },
-      loads: s.loads + (fresh ? 1 : 0),
-    }));
+    // What follows Settings › Planner takes its value now, not the one of then (DEF8).
+    usePlannerStore.setState((s) =>
+      followed(
+        {
+          ...s,
+          ...{ same, slot, form, other, withdraw, withdrawOther, contents, compare, follows },
+          loads: s.loads + (fresh ? 1 : 0),
+        },
+        useSettingsStore.getState().planner,
+      ),
+    );
     usePlannerHomeStore.setState(home);
   };
 }

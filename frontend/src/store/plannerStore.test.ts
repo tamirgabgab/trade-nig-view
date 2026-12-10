@@ -292,7 +292,7 @@ describe('the one-time upgrade of a stored planner', () => {
       state: { same: boolean; other: PlannerForm };
     };
     expect([stored.version, stored.state.same, stored.state.other.end]).toEqual([
-      2,
+      3,
       true,
       '2031-01-02',
     ]);

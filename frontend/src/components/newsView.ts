@@ -6,7 +6,7 @@ import { format } from './formatNumber.ts';
  * News before the trade (DT8, ADR 0128): Settings › Day trading › News, and what the News tab
  * shows beside a headline (its move, MOVING, New). Information, not a recommendation.
  */
-export type NewsKnobs = Schemas['NewsSettings'];
+export type NewsKnobs = Required<Schemas['NewsSettings']>;
 
 /** Every tag, in the backend's order (`app.data.news_tags.TAGS`). */
 export const NEWS_TAGS: readonly NewsTag[] = [
@@ -22,8 +22,19 @@ export const NEWS_TAGS: readonly NewsTag[] = [
   'macro',
 ];
 
-/** As the backend's defaults: MOVING at 3 %, every tag shown, the last 7 days. */
-export const NEWS_DEFAULTS: NewsKnobs = { moving_pct: 3, tags: [...NEWS_TAGS], days_back: 7 };
+/** As the backend's defaults: MOVING at 3 %, every tag shown, the last 7 days, no chart marks,
+ *  3 earnings headlines beside the date, the last 30 bars with headlines (DEF8). */
+export const NEWS_DEFAULTS: NewsKnobs = {
+  moving_pct: 3,
+  tags: [...NEWS_TAGS],
+  days_back: 7,
+  marks: false,
+  earnings_shown: 3,
+  bars_listed: 30,
+};
+
+const whole = (v: unknown, lo: number, hi: number): v is number =>
+  typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi;
 
 export function sanitizeNewsKnobs(v: unknown): NewsKnobs {
   const r = isRecord(v) ? v : {};
@@ -34,10 +45,10 @@ export function sanitizeNewsKnobs(v: unknown): NewsKnobs {
   return {
     moving_pct: typeof moving === 'number' && moving > 0 && moving <= 100 ? moving : d.moving_pct,
     tags: Array.isArray(tags) ? NEWS_TAGS.filter((t) => tags.includes(t)) : [...NEWS_TAGS],
-    days_back:
-      typeof days === 'number' && Number.isInteger(days) && days >= 1 && days <= 90
-        ? days
-        : d.days_back,
+    days_back: whole(days, 1, 90) ? days : d.days_back,
+    marks: r['marks'] === true,
+    earnings_shown: whole(r['earnings_shown'], 1, 10) ? r['earnings_shown'] : d.earnings_shown,
+    bars_listed: whole(r['bars_listed'], 5, 200) ? r['bars_listed'] : d.bars_listed,
   };
 }
 

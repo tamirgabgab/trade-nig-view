@@ -46,6 +46,8 @@ import {
 import { datesIn } from '../components/calendar.ts';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
+import { inBackground } from '../store/plannerSettings.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 
 const RETURNS = [
   ['mix', 'The Market tab’s mix'],
@@ -78,6 +80,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
   const running = status !== 'idle';
   // Both phases run for seconds: in the background, with their progress (M8).
   const job = useJob('planner:withdraw', 'Withdraw', 'withdraw');
+  const threshold = useSettingsStore((s) => s.planner.background_from_worlds);
   // What was run, with the rule it was run under: a later edit must not relabel it. One study
   // at a time beside the plan: the starts of history, or simulated worlds.
   const [shown, setShown] = useState<{
@@ -192,10 +195,16 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
     );
   };
   const simulate = (vehicles = false) => {
+    // Below Settings › Planner's threshold of worlds: in the request, no progress or Cancel (DEF8).
+    const background = inBackground(planned.retire.runs, threshold);
     start(
       'simulating',
       retire
-        ? runWithdrawRetireSimulate(toWithdrawRetire(planned, form, vehicles), job.watch())
+        ? runWithdrawRetireSimulate(
+            toWithdrawRetire(planned, form, vehicles),
+            background ? job.watch() : undefined,
+            background,
+          )
         : runWithdrawSimulate(toWithdrawSimulate(settings, form)),
     );
   };

@@ -37,6 +37,7 @@ import {
   type NumberSettings,
 } from '../components/formatNumber.ts';
 import { GENERAL_DEFAULTS, sanitizeGeneral, type GeneralSettings } from './generalSettings.ts';
+import { PLANNER_DEFAULTS, sanitizePlanner, type PlannerSettings } from './plannerSettings.ts';
 import {
   MARKET_DATA_DEFAULTS,
   STORAGE_DEFAULTS,
@@ -216,6 +217,8 @@ interface Persisted extends InterfaceLook {
   agents: Agents;
   /** Settings › Claude (DEF7): each task's model and effort, the answer's length, the budget. */
   claude: ClaudeSettings;
+  /** Settings › Planner (DEF8): what a new plan's forms open with and follow. */
+  planner: PlannerSettings;
 }
 
 export interface SettingsState extends Persisted {
@@ -269,6 +272,7 @@ const DEFAULTS: Persisted = {
   backtests: BACKTESTS_DEFAULTS,
   agents: AGENTS_DEFAULTS,
   claude: CLAUDE_DEFAULTS,
+  planner: PLANNER_DEFAULTS,
 };
 
 const inRange = (v: unknown, lo: number, hi: number) =>
@@ -334,6 +338,7 @@ export function sanitizePersisted(persisted: unknown): Persisted {
     backtests: sanitizeBacktests(r['backtests']),
     agents: sanitizeAgents(r['agents']),
     claude: sanitizeClaude(r['claude']),
+    planner: sanitizePlanner(r['planner']),
   };
 }
 

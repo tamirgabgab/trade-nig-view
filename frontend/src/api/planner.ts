@@ -198,8 +198,12 @@ export function parseSimulation(body: unknown): SimulationResult {
   return body as unknown as SimulationResult;
 }
 
-export const simulateScenario = (request: SimulateRequest, watch?: JobWatch) =>
-  runJob('/planner/simulate/job', request, '/planner/simulate/jobs', parseSimulation, watch);
+/** In the background with its progress and Cancel; below Settings › Planner's threshold of
+ *  worlds (`background` false, DEF8), in the request itself. */
+export const simulateScenario = (request: SimulateRequest, watch?: JobWatch, background = true) =>
+  background
+    ? runJob('/planner/simulate/job', request, '/planner/simulate/jobs', parseSimulation, watch)
+    : apiPost('/planner/simulate', request, parseSimulation);
 
 /** POST /api/planner/withdraw: a starting capital, a withdrawal rule, and what is left. */
 export type WithdrawRequest = Schemas['WithdrawRequest'];
@@ -269,15 +273,22 @@ export const runWithdrawRetireStudy = (request: WithdrawRetireRequest, watch?: J
     watch,
   );
 
-/** Both phases of a plan on simulated worlds, in the background. */
-export const runWithdrawRetireSimulate = (request: WithdrawRetireRequest, watch?: JobWatch) =>
-  runJob(
-    '/planner/withdraw/retire/simulate/job',
-    request,
-    '/planner/withdraw/jobs',
-    parseWithdrawMany,
-    watch,
-  );
+/** Both phases of a plan on simulated worlds, in the background (below Settings' threshold of
+ *  worlds, in the request, as `simulateScenario`). */
+export const runWithdrawRetireSimulate = (
+  request: WithdrawRetireRequest,
+  watch?: JobWatch,
+  background = true,
+) =>
+  background
+    ? runJob(
+        '/planner/withdraw/retire/simulate/job',
+        request,
+        '/planner/withdraw/jobs',
+        parseWithdrawMany,
+        watch,
+      )
+    : apiPost('/planner/withdraw/retire/simulate', request, parseWithdrawMany);
 
 /** POST /api/planner/income-tax (ES2): an employee's year through ES1's engine. */
 export type IncomeTaxRequest = Schemas['IncomeTaxRequest'];

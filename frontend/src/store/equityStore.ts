@@ -171,7 +171,7 @@ export const RSU_DEFAULTS: RsuSettings = {
 /** The Worlds fields' bounds (the endpoint's). */
 export const RUNS_MIN = 10;
 export const RUNS_MAX = 10_000;
-export const BLOCK_MAX = 60;
+export const BLOCK_MAX = 120;
 export const YEARS_MAX = 40;
 export const MEAN_MIN = -50;
 export const MEAN_MAX = 100;

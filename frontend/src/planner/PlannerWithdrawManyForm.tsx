@@ -6,6 +6,8 @@ import { PlannerField } from './PlannerField.tsx';
 import { PlannerFold } from './PlannerFold.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
+import { GROUPS } from '../store/plannerFollow.ts';
+import { PlannerDefaultButtons } from './PlannerDefaultButtons.tsx';
 
 const METHODS = [
   ['bootstrap', 'Cut from the mix’s history'],
@@ -156,6 +158,11 @@ export function PlannerWithdrawManyForm({
         cut from that history in blocks or drawn from a modelled market.
         {assumed && ' An assumed return has no history: only the modelled market runs it.'}
       </p>
+      <PlannerDefaultButtons
+        target="withdraw"
+        // Both phases have their own number of worlds.
+        group={retire === undefined ? GROUPS.withdraw : ['retire.runs', 'many.seed', 'many.block']}
+      />
       <PlannerLearn page="sustainable-withdrawals">How much can be taken</PlannerLearn>
     </PlannerFold>
   );

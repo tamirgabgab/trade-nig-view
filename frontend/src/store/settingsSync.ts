@@ -9,9 +9,11 @@ import { ApiError } from '../api/client.ts';
 import { fetchSettings, saveSettings, type AppSettings } from '../api/settings.ts';
 import { chartDefaultsDoc, chartDefaultsOf } from './chartDefaults.ts';
 import { sanitizeAgents, sanitizeClaude } from './agentSettings.ts';
+import { sanitizePlanner } from './plannerSettings.ts';
 import { sanitizeBacktests, sanitizeCalculations } from './calcSettings.ts';
 import { sanitizeMarketData, sanitizeStorage } from './dataSettings.ts';
 import { sanitizeMyDefaults, useMyDefaults, type MyDefaults } from './myDefaultsStore.ts';
+import { takeOldMarks } from './newsStore.ts';
 import { sanitizePersisted, useSettingsStore, type SettingsState } from './settingsStore.ts';
 import { sanitizePersisted as sanitizeTheme, useThemeStore, type Theme } from './themeStore.ts';
 
@@ -108,6 +110,7 @@ export function documentOf(s: Prefs, theme: Theme, mine: MyDefaults): AppSetting
     backtests: s.backtests,
     agents: s.agents,
     claude: s.claude,
+    planner: s.planner,
     my_defaults: {
       risk: mine.risk,
       setup_history: mine.setup_history,
@@ -194,6 +197,7 @@ export function setDocument(doc: AppSettings): void {
       backtests: sanitizeBacktests(doc.backtests),
       agents: sanitizeAgents(doc.agents),
       claude: sanitizeClaude(doc.claude),
+      planner: sanitizePlanner(doc.planner),
     }),
   );
   useThemeStore.setState(sanitizeTheme({ theme: a.theme }));
@@ -332,6 +336,11 @@ async function load(started: AppSettings): Promise<void> {
   const changed = changedPaths(started, local);
   if (got.revision > 0) fromServer(overlay(got.settings, local, changed));
   markLoaded();
+  // The news marks' switch this browser kept before DEF8 moves in once, as a change of its own.
+  if (takeOldMarks()) {
+    const { news, set } = useSettingsStore.getState();
+    set({ news: { ...news, marks: true } });
+  }
   if (
     changed.length > 0 ||
     (got.revision === 0 && OLD_KEYS.some((k) => localStorage.getItem(k) !== null))

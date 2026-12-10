@@ -144,8 +144,10 @@ export interface NewsQuery {
  *  Headlines every, five minutes by default, DEF5). */
 export function useNews(query: NewsQuery | null) {
   const every = useSettingsStore((s) => s.marketData.news_min) * 60_000;
+  // Settings › Day trading › News › Bars with headlines listed (DEF8).
+  const limit = useSettingsStore((s) => s.news.bars_listed);
   return useQuery({
-    queryKey: ['news', query],
+    queryKey: ['news', query, limit],
     enabled: query !== null,
     staleTime: 60_000,
     refetchInterval: query?.origin === null ? every : false,
@@ -156,7 +158,11 @@ export function useNews(query: NewsQuery | null) {
         : undefined,
     queryFn: ({ signal }) => {
       if (query === null) throw new Error('no news query');
-      const params = new URLSearchParams({ symbol: query.symbol, interval: query.interval });
+      const params = new URLSearchParams({
+        symbol: query.symbol,
+        interval: query.interval,
+        limit: String(limit),
+      });
       if (query.origin !== null) params.set('origin', String(query.origin));
       if (query.at !== null) params.set('at', String(query.at));
       if (query.extended) params.set('extended', 'true');

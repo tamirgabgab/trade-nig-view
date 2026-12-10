@@ -4,6 +4,8 @@ import { PlannerSelect } from './PlannerSelect.tsx';
 import type { SimulationSettings } from './simulation.ts';
 import { PlannerLearn } from './PlannerLearn.tsx';
 import { Card } from '../components/Card.tsx';
+import { GROUPS } from '../store/plannerFollow.ts';
+import { PlannerDefaultButtons } from './PlannerDefaultButtons.tsx';
 
 const METHODS: readonly (readonly [SimulationSettings['method'], string])[] = [
   ['bootstrap', 'Block bootstrap (history in blocks)'],
@@ -42,6 +44,15 @@ export function PlannerSimulationForm({ settings, onChange }: PlannerSimulationF
           step={100}
           onChange={(runs) => {
             set({ runs });
+          }}
+        />
+        <PlannerField
+          label="Seed"
+          value={settings.seed}
+          max={2_147_483_647}
+          step={1}
+          onChange={(seed) => {
+            set({ seed });
           }}
         />
         {modelled ? (
@@ -132,6 +143,7 @@ export function PlannerSimulationForm({ settings, onChange }: PlannerSimulationF
           ? 'The market is one modelled asset in shekels, not the mix.'
           : 'The market is the mix’s own history.'}
       </p>
+      <PlannerDefaultButtons target="compare" group={GROUPS.compare} />
       <PlannerLearn page="simulated-worlds">Simulated worlds</PlannerLearn>
     </Card>
   );

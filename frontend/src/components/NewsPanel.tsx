@@ -91,7 +91,7 @@ export function NewsPanel() {
       ? data.bars
           .flatMap((b) => b.headlines)
           .filter((h) => h.tags.includes('earnings') && h.time > nowS - knobs.days_back * DAY_S)
-          .slice(0, 3)
+          .slice(0, knobs.earnings_shown)
       : [];
   const label = (bar: NewsBar) =>
     bar.time === null ? 'After the last close' : formatBarTime(bar.time, zone);
@@ -208,7 +208,7 @@ export function NewsPanel() {
                         <Badge tone="warning">MOVING</Badge>
                       )}
                       {h.tags
-                        .filter((t) => knobs.tags?.includes(t) ?? true)
+                        .filter((t) => knobs.tags.includes(t))
                         .map((t) => (
                           <Badge key={t}>{t}</Badge>
                         ))}

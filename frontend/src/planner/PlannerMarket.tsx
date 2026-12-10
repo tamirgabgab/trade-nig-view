@@ -25,6 +25,8 @@ import { PlannerGuide } from './PlannerGuide.tsx';
 import { ProblemContext, problemOf, type PlannerProblem } from './plannerProblem.tsx';
 import { Button } from '../components/Button.tsx';
 import { resetInputs } from './scenarioState.ts';
+import { GROUPS } from '../store/plannerFollow.ts';
+import { PlannerDefaultButtons } from './PlannerDefaultButtons.tsx';
 
 type Status = 'idle' | 'running' | 'checking';
 
@@ -148,6 +150,8 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
               Reset inputs
             </Button>
           </div>
+          {/* The taxes, the inflation and the funds' terms of a new plan (DEF8). */}
+          <PlannerDefaultButtons target="form" group={GROUPS.market} />
         </form>
       </ProblemContext>
       <div className={styles.results} aria-live="polite" aria-busy={status !== 'idle'}>

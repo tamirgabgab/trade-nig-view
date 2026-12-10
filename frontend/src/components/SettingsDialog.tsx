@@ -28,6 +28,7 @@ import { ModalShell } from './ModalShell.tsx';
 import { MyDefaultsSettings } from './MyDefaultsSettings.tsx';
 import { MarketDataSettings } from './MarketDataSettings.tsx';
 import { NumbersSettings } from './NumbersSettings.tsx';
+import { PlannerSettings } from './PlannerSettings.tsx';
 import styles from './SettingsDialog.module.css';
 import { tabPanel } from './tabPanel.ts';
 import { StorageSettings } from './StorageSettings.tsx';
@@ -45,6 +46,7 @@ const SECTIONS = [
   ['market-data', 'Market data'],
   ['calculations', 'Calculations'],
   ['backtests', 'Backtests'],
+  ['planner', 'Planner'],
   ['agents', 'Agents'],
   ['claude', 'Claude'],
   ['my-defaults', 'My defaults'],
@@ -177,6 +179,30 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Portfolio target volatility', 'agents'],
   ['Limits of', 'agents'],
   ['Recommendations a board', 'agents'],
+  ['Price check every', 'day-trading'],
+  ['Indicator check every', 'day-trading'],
+  ['An Every alert again after', 'day-trading'],
+  ['Screen refresh every', 'day-trading'],
+  ['Firings kept in the history', 'day-trading'],
+  ['Delete dated alerts after', 'day-trading'],
+  ['Earnings headlines shown', 'day-trading'],
+  ['Bars with headlines listed', 'day-trading'],
+  ['Show news marks on the chart', 'day-trading'],
+  ['Worlds', 'planner'],
+  ['Retire worlds', 'planner'],
+  ['Seed', 'planner'],
+  ['Block, months', 'planner'],
+  ['Background from worlds', 'planner'],
+  ['Inflation source', 'planner'],
+  ['Inflation mean', 'planner'],
+  ['Inflation σ', 'planner'],
+  ['Inflation persistence', 'planner'],
+  ['Gains tax', 'planner'],
+  ['Dividend tax', 'planner'],
+  ['Early study-fund tax', 'planner'],
+  ['Study fund', 'planner'],
+  ['Provident fund', 'planner'],
+  ['Retirement age', 'planner'],
   ['Board capital', 'agents'],
   ['Board target volatility', 'agents'],
   ['Show the meta-label filter', 'agents'],
@@ -230,6 +256,7 @@ const RESETTABLE = [
   'storage',
   'calculations',
   'backtests',
+  'planner',
   'agents',
   'claude',
 ] as const;
@@ -360,6 +387,8 @@ export function SettingsDialog() {
             <CalculationsSettings />
           ) : section === 'backtests' ? (
             <BacktestsSettings />
+          ) : section === 'planner' ? (
+            <PlannerSettings />
           ) : section === 'agents' ? (
             <AgentsSettings />
           ) : section === 'claude' ? (

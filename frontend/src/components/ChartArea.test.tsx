@@ -6,6 +6,7 @@ import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useLayoutStore } from '../store/layoutStore.ts';
 import { useNewsStore } from '../store/newsStore.ts';
+import { NEWS_DEFAULTS } from './newsView.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
@@ -923,7 +924,8 @@ describe('news marks (E9)', () => {
   }
 
   afterEach(() => {
-    useNewsStore.setState({ marks: false, pick: null });
+    useNewsStore.setState({ pick: null });
+    useSettingsStore.setState({ news: NEWS_DEFAULTS });
   });
 
   it('marks the unusual news bars with their counts once the legend switch is on', async () => {
@@ -955,7 +957,7 @@ describe('news marks (E9)', () => {
   it('opens the News tab on the bar clicked under its mark', async () => {
     stubNews();
     useChartStore.setState({ symbol: 'AAPL', interval: '1D' });
-    useNewsStore.setState({ marks: true });
+    useSettingsStore.setState({ news: { ...NEWS_DEFAULTS, marks: true } });
     useUiStore.setState({ sidebarTab: 'watchlist' });
     renderWithQuery(<ChartArea />);
     await waitFor(() => {
