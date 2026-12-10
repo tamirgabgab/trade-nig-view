@@ -3942,7 +3942,7 @@ export interface components {
             side?: ("above" | "below") | null;
             /**
              * Checked
-             * @description Indicator: the last closed bar checked (UTC epoch seconds)
+             * @description Indicator: the last closed bar checked; % move: when it first read a price (UTC epoch seconds)
              */
             checked?: number | null;
             /**

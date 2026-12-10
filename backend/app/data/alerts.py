@@ -236,7 +236,9 @@ class Alert(AlertIn):
         default=None, description="Price: the level's side of the last price (null: none yet)"
     )
     checked: int | None = Field(
-        default=None, description="Indicator: the last closed bar checked (UTC epoch seconds)"
+        default=None,
+        description="Indicator: the last closed bar checked; % move: when it first read a price "
+        "(UTC epoch seconds)",
     )
     armed_at: float | None = Field(
         default=None, description="When it was armed last (null: when it was created)"
@@ -705,6 +707,8 @@ class AlertService:
         price = self._price(alert.symbol)
         if price is None:
             return alert, None
+        if alert.checked is None:  # its first price: armed now, whenever it was created (DT16)
+            arming, alert = True, alert.model_copy(update={"checked": int(now)})
         change = (price / self._reference(info, day) - 1) * 100
         hit = {"up": change >= rule.pct, "down": change <= -rule.pct}.get(
             rule.direction, abs(change) >= rule.pct

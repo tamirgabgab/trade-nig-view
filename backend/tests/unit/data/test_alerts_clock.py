@@ -171,6 +171,22 @@ def test_a_move_already_made_is_silent_today(store: DocumentStore) -> None:
     assert [f.price for f in alerts.snapshot().log] == [96.0]
 
 
+def test_a_move_armed_before_any_price_is_still_silent_if_already_made(
+    store: DocumentStore,
+) -> None:
+    """DT16's review (ADR 0139): with no price yet at its arming, the first price later counted
+    as a new move and rang for a move made before the alert existed."""
+    data, clock = Bars(price=None, daily=bars(NOV, [90.0, 95.0, 98.0, 100.0])), Clock(ny(20, 10))
+    alerts = service(store, data, clock)
+    alerts.create(alert({"kind": "move", "pct": 3, "direction": "down"}))
+    data.price = 95.0  # -5% at its first price: made before, silent today
+    walk(alerts, clock, ny(20, 11))
+    assert alerts.snapshot().log == []
+    data.price = 96.0
+    walk(alerts, clock, ny(23, 11))
+    assert [f.price for f in alerts.snapshot().log] == [96.0]
+
+
 # --- re-arm ---------------------------------------------------------------------------------------
 
 
