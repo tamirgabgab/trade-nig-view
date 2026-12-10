@@ -39,24 +39,48 @@ its fix.
 | DT-12 | low | `SizeWhy.tsx:67`, `deskSteps.ts`, `DeskPanel.tsx`, `useDeskFacts.ts` | Wording: "none, ." in the why card; the journal step's "today" (it is since the entry bar); the replay banner did not say a replay is not a prediction; "none yet" after DT11 removed it. | fixed in `6f0eced` |
 | DT-13 | medium | `analysis/exit_rules.py:214` | The exit rules accepted an entry whose bar ends exactly at flat-by, which the Plan tab's clock refuses ("the last one before flat-by"); the hand vector `on_time` pinned it. | fixed in `bda535c` |
 | DT-14 | medium | `analysis/exit_rules.py:181` | A short's target from R (a 20 R target off a 10 % stop) came back at or below zero, with no refusal: an invented price. | fixed in `bda535c`: refusal `not_a_price` with its fix |
+| DT-15 | medium | `data/earnings.py:57`, `:85` | `2026-02-30` matched the date's pattern and crashed the earnings check (500); an entry after the calendar's last session crashed it too. | fixed in `094072a`: a 422, and "not checked"; the test failed before |
+| DT-16 | medium | `data/alerts.py:714` | A % move alert armed with no price yet (no tick, no 1m close) took its first price later as a new move and rang for a move made before it existed. | fixed in `47ca671`: its first price arms it; the test failed before |
+| DT-17 | low | `analysis/why.py:419` | On an exit every reason only warns, but the card's size rule said "block" for a size of 0: the card disagreed with the check it promises to mirror. | fixed in `34af901` |
+| DT-18 | low | `storage/decisions.py` | `INSERT OR REPLACE` deletes the row it collides with and SQLite fires no delete trigger for that, so the append-only journal could be rewritten by hand. | fixed in `34af901`: a `BEFORE INSERT` trigger refuses the collision |
+| DT-19 | low | `analysis/why.py:281` | On an exact tie of a risk row and a value row the stop flip named the risk kind while the size bound the earlier row (a hypothesis case found while fixing DT-D5). | fixed in `27e9d5c` |
+| DT-20 | low | `analysis/pre_trade.py:248` | The check's trades text wrote its counts raw, not through `fmt`. | fixed in `34af901` |
 
 ### Decisions (each would change a number: they wait for the user, then an ADR)
+
+The user's answers are in [DT_PLAN.md](DT_PLAN.md) ("Answers (DT16's review: the findings that change a number)");
+every fix is recorded in [ADR 0139](adr/0139-phase-dt-review.md).
 
 | Id | Sev | Where | Finding (reproduced) | Status |
 |---|---|---|---|---|
 | DT-D1 | high | `.claude/skills/chartlab-common/chartlab_api.py:416` and the plan skills | The skills read `GET /settings` only to format: they never send the saved Day trading settings the screen sends (sizing, check, setup history, probabilities, session clock, alerts, VaR levels). With an account of 100,000, max loss $50 and reward:risk 2, `/chartlab-size` gives 33 units and PASS where the screen gives 16 and BLOCK; `/chartlab-journal record` froze that PASS into the append-only journal; `/chartlab-history` runs at 95 % when 80 % is saved (and a different trial key, so m grows); `/chartlab-odds` uses 80/90 % ranges when 60/70 are saved. | decision |
-| DT-D2 | high | `api/trade_size.py:222-228` | A trade a paper account closed today counts as an open position in the correlated bet: its realised loss can size a new trade to 0 and BLOCK it (ADR 0126 counts it only in the day's risk and trades). | decision |
-| DT-D3 | high | `analysis/calibration.py:78-91` | Isotonic calibration maps thin end blocks to exactly 1.0 or 0.0 (three top scores that all hit: p = 1.0 on a base rate of 0.386); the 0.9–1.0 bin of the walk has forecast 0.987 against observed 0.357. The 1.0 reaches the why card, the check's odds warning and the journal. | decision |
-| DT-D4 | medium | `api/journal.py:224` | The journal freezes DT11's p of an older origin (a drawing on an earlier bar; even 2001-01-02) as the model's p "at that moment". | decision |
-| DT-D5 | medium | `analysis/why.py:268-288` | The stop at which another limit binds often lies past the stop where reward:risk refuses (flip 99.00 against 99.33): at it the size is 0, so the line names a stop that sizes nothing. | decision |
-| DT-D6 | medium | `analysis/position_size.py:308` | The daily correlation is measured from 3 common days (2 returns), always ±1: a new listing held short sizes a long to 0. | decision |
-| DT-D7 | medium | `api/odds.py:333-347` | Each source's Brier "alone" is scored on its own rows, the combined and the constant on others (the setup alone 0.1780 on 304 rows reads as beating the constant 0.1941, which on those rows is 0.1768). | decision |
-| DT-D8 | medium | `api/setup_history.py:417`, `data/trading_calendar.py:95` | History on Tel Aviv and futures intraday bars reads the NYSE's close: TASE 1h counts no firing (all "too late"); the clock and the exits already refuse those calendars. | decision |
-| DT-D9 | low | `analysis/setup_history.py:361` | A bar touching both levels is the stop, but its MFE takes the bar's high whole (1.5 R past a 1 R target): the MFE quantiles and the "From history" target lean high. | decision |
-| DT-D10 | low | `analysis/setup_history.py:583` | `skipped` counts the firing on the drawing's own bar (it has no next bar), so the tab says "1 firings could not enter" in the usual case. | decision |
-| DT-D11 | low | `api/setup_history.py:64`, `SETUP_DEFAULTS.minutes` | The History tab's opening range is 30 minutes by default; the answers before DT2/DT3 say 15 (the scan's and Draw the plan's), so the desk draws on 15 and its Exits step reads 30. | decision |
-| DT-D12 | low | `api/odds.py:378` | "Beats the constant" has no minimum of scored rows (39 rows, skill 0.022). | decision |
-| DT-D13 | medium | `analysis/volatility.py:229` (pre-DT, shared with the Trade plan) | Every bar's σ window is set by the bar rate at the last bar: on intraday bars appending bars moves past σ, so past DT1 firings and DT11's walked p move (no price is read ahead; the bar count is). | decision |
+| DT-D2 | high | `api/trade_size.py:222-228` | A trade a paper account closed today counts as an open position in the correlated bet: its realised loss can size a new trade to 0 and BLOCK it (ADR 0126 counts it only in the day's risk and trades). | fixed in `27e9d5c` (answer 1): out of the bet, in the day's risk and trades; the check's line says "closed today"; `test_a_trade_closed_today_is_not_in_the_correlated_bet` failed before |
+| DT-D3 | high | `analysis/calibration.py:78-91` | Isotonic calibration maps thin end blocks to exactly 1.0 or 0.0 (three top scores that all hit: p = 1.0 on a base rate of 0.386); the 0.9–1.0 bin of the walk has forecast 0.987 against observed 0.357. The 1.0 reaches the why card, the check's odds warning and the journal. | fixed in `b96d05f` (answer 3): a new step `pool_ends` pools an end block until it holds Settings › Probabilities › Least points in an isotonic end block (20); `isotonic_fit` and its golden model unchanged; the hand vector and the property failed before |
+| DT-D4 | medium | `api/journal.py:224` | The journal freezes DT11's p of an older origin (a drawing on an earlier bar; even 2001-01-02) as the model's p "at that moment". | fixed in `27e9d5c` (answer 1): only an Odds Run of the last closed bar is frozen, else none, "a new bar since the Odds Run" |
+| DT-D5 | medium | `analysis/why.py:268-288` | The stop at which another limit binds often lies past the stop where reward:risk refuses (flip 99.00 against 99.33): at it the size is 0, so the line names a stop that sizes nothing. | fixed in `27e9d5c` (answer 1): none past the reward:risk stop, with that reason |
+| DT-D6 | medium | `analysis/position_size.py:308` | The daily correlation is measured from 3 common days (2 returns), always ±1: a new listing held short sizes a long to 0. | fixed in `ed2969b` (answer 3): under 20 common returns not measured, counted as ρ⁺ = 1 (the cautious side), said on the check's line |
+| DT-D7 | medium | `api/odds.py:333-347` | Each source's Brier "alone" is scored on its own rows, the combined and the constant on others (the setup alone 0.1780 on 304 rows reads as beating the constant 0.1941, which on those rows is 0.1768). | open (answer 4: kept as it is for now) |
+| DT-D8 | medium | `api/setup_history.py:417`, `data/trading_calendar.py:95` | History on Tel Aviv and futures intraday bars reads the NYSE's close: TASE 1h counts no firing (all "too late"); the clock and the exits already refuse those calendars. | fixed in `27e9d5c` (answer 1): History and the odds refuse those intraday bars ("use daily bars") |
+| DT-D9 | low | `analysis/setup_history.py:361` | A bar touching both levels is the stop, but its MFE takes the bar's high whole (1.5 R past a 1 R target): the MFE quantiles and the "From history" target lean high. | fixed in `e287f14` (answer 4): a new `mfe_held` caps a both bar's at the target; the golden model's `mfe` unchanged |
+| DT-D10 | low | `analysis/setup_history.py:583` | `skipped` counts the firing on the drawing's own bar (it has no next bar), so the tab says "1 firings could not enter" in the usual case. | fixed in `27e9d5c` (answer 1) |
+| DT-D11 | low | `api/setup_history.py:64`, `SETUP_DEFAULTS.minutes` | The History tab's opening range is 30 minutes by default; the answers before DT2/DT3 say 15 (the scan's and Draw the plan's), so the desk draws on 15 and its Exits step reads 30. | fixed in `51a76c4` (answer 4) |
+| DT-D12 | low | `api/odds.py:378` | "Beats the constant" has no minimum of scored rows (39 rows, skill 0.022). | open (answer 4: kept as it is for now) |
+| DT-D13 | medium | `analysis/volatility.py:229` (pre-DT, shared with the Trade plan) | Every bar's σ window is set by the bar rate at the last bar: on intraday bars appending bars moves past σ, so past DT1 firings and DT11's walked p move (no price is read ahead; the bar count is). | fixed in `faac1c9` (answer 4): each bar's month from the rate up to it; it also moves the Trade plan's and the risk card's numbers (by up to 1.3e-4 relative on AAPL's long history; more on a history under a year, where the rate settles); the DT2 snapshot and DEF6's risk card re-recorded |
+
+## Open after DT16 (found, not fixed this round)
+
+Each was seen by a reader and is small; none changes a number the user acts on. They are left for a later round.
+
+| Where | Finding |
+|---|---|
+| `analysis/orb_scan.py:170`, `frontend/src/api/scan.ts:27` | The scan can read "expired" a step early at the window's end (the reader's case; not run again in DT16). |
+| `data/alerts.py` (Alert my plan) | The plan's note on a dated alert: wording. |
+| ORB scan request | `window_end` is not validated against `window_start`. |
+| `api/odds_why.py` | The zero-weight slice's why line and an unknown source's status: wording. |
+| `api/odds.py` | The calibration's "Not enough yet (x of ...)" text: wording. |
+| `analysis/pre_trade.py:170` | A price a minute old reads "1 minutes". |
+| History tab (A6, A8, A10, A11 of the frontend reader) | A refused Run's wording, the borrow line on a short, Settings' near and far horizon equal after a sanitise, a flat-by before the open accepted without a note. |
+| Skills (F5, F8, F9, F10, F13, F14, F16, F17, F19 of the skills reader) | Smaller request and wording gaps of single skills (the check's trade span, the brief's age, the news' days back, a 422's field); F17 asks for a test that no skill names an Alpaca host (`test_alpaca_safety.py` reads `backend` and `scripts`). |
 
 ## Documented gaps (kept, the user's answer 5)
 

@@ -90,6 +90,11 @@ $$
 by pooling adjacent violators (ties pooled first, then every decreasing pair merged into its weighted mean). A new
 score is interpolated linearly between the knots, flat beyond the ends.
 
+**Thin ends.** Three top scores that all hit form an end block of 1.0: a "certain" 100 % from three points. So each
+end block is pooled with its neighbour (their weighted mean) until it holds Settings › Probabilities › **Least points
+in an isotonic end block** (20) calibration points (DT16, ADR 0139). Pooling the two outermost blocks keeps the map
+non-decreasing and its mean; only the ends move.
+
 **Platt scaling** fits two numbers, $\hat p = \sigma\big(a \operatorname{logit}(s) + b\big)$, by maximum likelihood.
 It needs far fewer points than isotonic and cannot overfit their noise, so **Auto** uses Platt under the setting's
 threshold (500 calibration points) and isotonic from there. A score already calibrated gives $a \approx 1$,

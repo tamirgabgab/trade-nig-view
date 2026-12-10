@@ -130,7 +130,8 @@ $$
 
 Both are positive numbers of R. On the exit bar only the exit's own side is cut at the exit price (a target exit's
 MFE is the target, a stop exit's MAE is the stop or its gap); the other side of that bar counts whole, the cautious
-reading. The tab gives their quartiles and the 90th percentile for all the firings, the winners and the losers.
+reading. One exception (DT16, ADR 0139): a bar touching both levels is counted as the stop, so a high past the target
+on it was never held; its MFE stops at the target. The tab gives their quartiles and the 90th percentile for all the firings, the winners and the losers.
 
 **A computed example.** A long entered at 100 with its stop 1σ down, σ = 1 %: the risk is
 $100\,(1 - e^{-0.01}) = 0.995$. A winner whose lowest low was 99.5 had an MAE of $0.5/0.995 = 0.50R$; a loser that
@@ -160,6 +161,8 @@ stands out is a question for more data, not an answer.
 - **Costs are a model.** The commission and the slippage are the backtest's settings, not your broker's bill, and
   the spread is a median by time of day (A2b): a fast market's spread is wider than its median. On daily bars, or
   before the symbol's spread table is ready, the spread is not charged and the tab says so; it never invents one.
+- **Calendars.** On intraday bars the history reads the NYSE's sessions or a coin's UTC days; Tel Aviv's and the
+  futures' intraday sessions are refused ("use daily bars"), as the session clock refuses them.
 - **Enough bars.** The volatility that scales the levels needs about a month of bars before the drawing's entry;
   on 5m bars that is a month of 5m history in the cache (`scripts/backfill`). With less, the Run is refused with
   that reason.
