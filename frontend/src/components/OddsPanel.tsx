@@ -1,10 +1,10 @@
-import { useMutation } from '@tanstack/react-query';
 import { Percent } from 'lucide-react';
 import { useState } from 'react';
 
 import { usePortfolioModels } from '../api/accounts.ts';
 import { isIntraday } from '../api/bars.ts';
 import { runOdds, type OddsRequest } from '../api/odds.ts';
+import { useSharedRun } from '../api/useSharedRun.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
@@ -41,7 +41,31 @@ export function OddsPanel() {
   const { drawn, entry, target, stop, h, cursor } = useDrawnPlan();
   const [model, setModel] = useState('');
   const lastBar = useChartDataStore((s) => s.data?.bars.at(-1)?.time);
-  const run = useMutation({ mutationFn: runOdds });
+  const run = useSharedRun(
+    'odds',
+    ({ request }: { id: string; bar: string | number | undefined; request: OddsRequest }) =>
+      runOdds(request),
+    // The journal (DT13) freezes this Run with a decision on the same drawing and bar.
+    (o, { id, bar, request: sent }) => {
+      useSetupRun.getState().setOdds(id, {
+        symbol: sent.symbol,
+        interval: sent.interval,
+        entry: sent.entry,
+        stop: sent.stop,
+        target: sent.target,
+        h: sent.h,
+        bar,
+        odds: {
+          p: o.p,
+          why: o.why,
+          origin_time: o.origin_time,
+          beats_constant: o.beats_constant,
+          brier: o.brier,
+          brier_constant: o.brier_constant,
+        },
+      });
+    },
+  );
 
   if (entry === undefined || target === undefined || stop === undefined) {
     return (
@@ -76,8 +100,8 @@ export function OddsPanel() {
     settings: knobs,
     what_if: whatIf,
   };
-  const stale =
-    run.variables !== undefined && JSON.stringify(run.variables) !== JSON.stringify(request);
+  const ran = run.variables?.request;
+  const stale = ran !== undefined && JSON.stringify(ran) !== JSON.stringify(request);
   const setupName = SETUPS.find(([k]) => k === setup?.kind)?.[1];
 
   return (
@@ -103,30 +127,7 @@ export function OddsPanel() {
           variant="primary"
           disabled={run.isPending}
           onClick={() => {
-            if (drawn === undefined) return;
-            const bar = lastBar;
-            run.mutate(request, {
-              // The journal (DT13) freezes this Run with a decision on the same drawing and bar.
-              onSuccess: (o) => {
-                useSetupRun.getState().setOdds(drawn.id, {
-                  symbol,
-                  interval,
-                  entry: request.entry,
-                  stop: request.stop,
-                  target: request.target,
-                  h,
-                  bar,
-                  odds: {
-                    p: o.p,
-                    why: o.why,
-                    origin_time: o.origin_time,
-                    beats_constant: o.beats_constant,
-                    brier: o.brier,
-                    brier_constant: o.brier_constant,
-                  },
-                });
-              },
-            });
+            if (drawn !== undefined) run.mutate({ id: drawn.id, bar: lastBar, request });
           }}
         >
           Run
@@ -138,7 +139,7 @@ export function OddsPanel() {
       </p>
       {run.isError ? (
         <p className={styles.empty} role="alert">
-          No odds: {run.error.message}
+          No odds: {run.error?.message}
         </p>
       ) : run.isPending ? (
         <Skeleton label="Walking the model forward…" />

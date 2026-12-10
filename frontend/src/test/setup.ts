@@ -3,6 +3,7 @@ import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
 import { useChartDataStore } from '../store/chartDataStore.ts';
+import { useDeskStore } from '../store/deskStore.ts';
 
 // findBy and waitFor give up after a second by default. A query that retries after a second, or
 // the first load of a lazy panel, then races that limit, and a slow CI runner (Windows) loses.
@@ -12,6 +13,8 @@ afterEach(() => {
   cleanup();
   // Shared by the chart and the side panels: no crosshair or data leaks into the next test.
   useChartDataStore.setState(useChartDataStore.getInitialState());
+  // A tab's choices the Desk shares: each test starts from the defaults.
+  useDeskStore.setState(useDeskStore.getInitialState());
 });
 
 // jsdom does not lay out, so it has no scrollIntoView (the command palette keeps its pick in view).

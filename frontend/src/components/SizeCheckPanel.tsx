@@ -1,22 +1,15 @@
-import { useQuery } from '@tanstack/react-query';
 import { unitsNumber } from '../agents/ticketText.ts';
 import { Scale } from 'lucide-react';
 import { useState } from 'react';
 
 import { useAccounts } from '../api/accounts.ts';
 import { errorText } from '../api/client.ts';
-import {
-  postSize,
-  useDayEntries,
-  useDayEntryActions,
-  type SizeRequest,
-  type SizeResponse,
-} from '../api/tradeSize.ts';
+import { useDayEntryActions, type SizeResponse } from '../api/tradeSize.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { useDeskStore } from '../store/deskStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
-import { useSetupRun } from '../store/setupRunStore.ts';
 import { Badge } from './Badge.tsx';
 import { Button } from './Button.tsx';
 import { CheckListSection } from './CheckListSection.tsx';
@@ -24,17 +17,14 @@ import { DayEntriesList } from './DayEntriesList.tsx';
 import { EmptyState } from './EmptyState.tsx';
 import styles from './ForecastPanel.module.css';
 import { format } from './formatNumber.ts';
-import { useDebounced } from './lab/useDebounced.ts';
 import { LearnLink } from './LearnLink.tsx';
 import { RecordDecision } from './RecordDecision.tsx';
 import { CRITERIA, freshText, LEVELS, LIMITS } from './sizingView.ts';
 import { SizeWhy } from './SizeWhy.tsx';
 import { Skeleton } from './Skeleton.tsx';
 import { useDrawnPlan } from './useDrawnPlan.ts';
-import { useTradeSpan } from './useTradeSpan.ts';
+import { useSizeCheck } from './useSizeCheck.ts';
 import { VerdictReasons } from './VerdictReasons.tsx';
-
-const REFRESH_MS = 30_000; // the fresh price's age moves on
 
 /**
  * The Trade plan's Size & check tab (DT4, DT5, ADR 0126): the drawing's size under every limit at
@@ -46,51 +36,10 @@ const REFRESH_MS = 30_000; // the fresh price's age moves on
 export function SizeCheckPanel() {
   const symbol = useChartStore((s) => s.symbol);
   const decimals = useChartDataStore((s) => s.data?.decimals ?? 2);
-  const sizing = useSettingsStore((s) => s.sizing);
-  const check = useSettingsStore((s) => s.check);
   const { drawn, entry, target, stop, h, cursor } = useDrawnPlan();
-  const run = useSetupRun((s) => (drawn === undefined ? undefined : s.runs[drawn.id]));
   const accounts = (useAccounts().data ?? []).filter((a) => a.status !== 'retired');
-  const [accountId, setAccountId] = useState('');
-  const [market, setMarket] = useState(true);
-  const entries = useDayEntries();
-  const trade = useTradeSpan();
-  const request = useDebounced<SizeRequest | null>(
-    entry === undefined || target === undefined || stop === undefined
-      ? null
-      : {
-          symbol,
-          entry: entry.price,
-          stop: stop.price,
-          target: target.price,
-          // A replay's entry is in the past: a fresh price says nothing about it.
-          immediate: market && cursor === null,
-          model: false,
-          account_id: accountId === '' ? null : accountId,
-          // The History Run's numbers only while the drawing is the one it ran on.
-          edge:
-            run?.edge !== undefined &&
-            run.symbol === symbol &&
-            run.entry === entry.price &&
-            run.stop === stop.price &&
-            run.target === target.price
-              ? run.edge
-              : null,
-          sizing,
-          check,
-          // DT8: a report inside the trade is a warning in the check.
-          trade,
-        },
-    300,
-  );
-  const sized = useQuery({
-    // Today's entries count in the check: a change to them asks again.
-    queryKey: ['trade-size', request, entries.dataUpdatedAt],
-    queryFn: () => postSize(request as SizeRequest),
-    enabled: request !== null,
-    refetchInterval: REFRESH_MS,
-    placeholderData: (previous) => previous,
-  });
+  const setChoice = useDeskStore((s) => s.set);
+  const { request, sized, accountId, market, resting } = useSizeCheck();
 
   if (drawn === undefined || entry === undefined || target === undefined || stop === undefined) {
     return (
@@ -115,7 +64,7 @@ export function SizeCheckPanel() {
           <select
             value={accountId}
             onChange={(event) => {
-              setAccountId(event.target.value);
+              setChoice({ accountId: event.target.value });
             }}
           >
             <option value="">Settings</option>
@@ -135,7 +84,7 @@ export function SizeCheckPanel() {
             checked={market && cursor === null}
             disabled={cursor !== null}
             onChange={(event) => {
-              setMarket(event.target.checked);
+              setChoice({ market: event.target.checked });
             }}
           />
           Enter now, at the market
@@ -154,7 +103,7 @@ export function SizeCheckPanel() {
           s={sized.data}
           stale={sized.isPlaceholderData}
           // A resting order today; a replay's entry is in the past.
-          resting={!market && cursor === null}
+          resting={resting}
           symbol={symbol}
           entry={entry.price}
           stop={stop.price}

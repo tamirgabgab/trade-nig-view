@@ -1,14 +1,11 @@
-import { useMemo, useState } from 'react';
-
 import { useAlertActions } from '../api/alerts.ts';
 import { errorText } from '../api/client.ts';
 import { useSymbols } from '../api/market.ts';
-import { useOrbScan, type ScanRow } from '../api/scan.ts';
-import { activeWatchlist, useWatchlists } from '../api/watchlists.ts';
+import type { ScanRow } from '../api/scan.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { useDeskStore } from '../store/deskStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
-import { useWatchlistStore } from '../store/watchlistStore.ts';
 import styles from './AlertsPanel.module.css';
 import { Button } from './Button.tsx';
 import { EventTime } from './EventTime.tsx';
@@ -16,6 +13,7 @@ import panel from './ForecastPanel.module.css';
 import { format } from './formatNumber.ts';
 import { Skeleton } from './Skeleton.tsx';
 import { ageText } from './sizingView.ts';
+import { useScan } from './useScan.ts';
 
 type Side = 'long' | 'short' | 'both';
 
@@ -38,30 +36,16 @@ export function ScanPanel() {
   const check = useSettingsStore((s) => s.check);
   const setSymbol = useChartStore((s) => s.setSymbol);
   const showToast = useUiStore((s) => s.showToast);
-  const lists = useWatchlists().data;
-  const activeName = useWatchlistStore((s) => s.active);
   const symbolList = useSymbols().data;
   const { create } = useAlertActions();
-  // Settings' side and universe until changed here (a Settings change shows at once).
-  const [sideHere, setSide] = useState<Side | null>(null);
-  const [universeHere, setUniverse] = useState<boolean | null>(null);
-  const side = sideHere ?? knobs.side;
-  const universe = universeHere ?? knobs.universe;
-  const symbols = useMemo(
-    () =>
-      lists === undefined
-        ? []
-        : [
-            ...new Set(
-              activeWatchlist(lists, activeName)?.sections.flatMap((s) => s.symbols) ?? [],
-            ),
-          ].slice(0, 200),
-    [lists, activeName],
-  );
-  const scan = useOrbScan(
-    { symbols, scan: { ...knobs, side, universe }, check },
-    universe || symbols.length > 0,
-  );
+  const setChoice = useDeskStore((s) => s.set);
+  const setSide = (scanSide: Side) => {
+    setChoice({ scanSide });
+  };
+  const setUniverse = (scanUniverse: boolean) => {
+    setChoice({ scanUniverse });
+  };
+  const { scan, side, universe, symbols } = useScan();
   const data = scan.data;
   const tick = (s: string) => symbolList?.find((x) => x.symbol === s)?.decimals ?? 2;
 

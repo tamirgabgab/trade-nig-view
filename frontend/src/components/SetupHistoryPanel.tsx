@@ -1,4 +1,3 @@
-import { useMutation } from '@tanstack/react-query';
 import { History } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -12,6 +11,7 @@ import {
 } from '../api/setupHistory.ts';
 import { isIntraday } from '../api/bars.ts';
 import { useStrategyCatalog } from '../api/strategies.ts';
+import { useSharedRun } from '../api/useSharedRun.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
@@ -82,6 +82,7 @@ export function SetupHistoryPanel() {
   const clock = useSettingsStore((s) => s.sessionClock);
   const exits = useSettingsStore((s) => s.exits);
   const decimals = useChartDataStore((s) => s.data?.decimals ?? 2);
+  const lastBar = useChartDataStore((s) => s.data?.bars.at(-1)?.time);
   const { drawn, entry, target, stop, h, cursor } = useDrawnPlan();
   const catalog = useStrategyCatalog().data;
   const mine = useMyDefaults((s) => s.setup_history);
@@ -131,11 +132,12 @@ export function SetupHistoryPanel() {
     // The Odds tab's setup input reads this form's setup (DT11).
     useSetupRun.getState().setSetup(JSON.parse(setupKey) as SetupSpec);
   }, [setupKey]);
-  const run = useMutation({
+  const run = useSharedRun(
+    'setup-history',
     // The drawing the Run was sent for, whichever is selected when it answers.
-    mutationFn: ({ request }: { id: string; request: SetupHistoryRequest }) =>
+    ({ request }: { id: string; bar: string | number | undefined; request: SetupHistoryRequest }) =>
       runSetupHistory(request),
-    onSuccess: (data, { id, request: sent }) => {
+    (data, { id, bar, request: sent }) => {
       useSetupRun.getState().setRun(id, {
         symbol: sent.symbol,
         interval: sent.interval,
@@ -144,9 +146,10 @@ export function SetupHistoryPanel() {
         target: sent.target,
         levels: data.exit_levels,
         edge: edgeOf(data),
+        bar,
       });
     },
-  });
+  );
 
   if (entry === undefined || target === undefined || stop === undefined) {
     return (
@@ -297,7 +300,7 @@ export function SetupHistoryPanel() {
           variant="primary"
           disabled={run.isPending || (kind === 'strategy' && strategies.length === 0)}
           onClick={() => {
-            if (drawn !== undefined) run.mutate({ id: drawn.id, request });
+            if (drawn !== undefined) run.mutate({ id: drawn.id, bar: lastBar, request });
           }}
         >
           Run
@@ -309,7 +312,7 @@ export function SetupHistoryPanel() {
       </p>
       {run.isError ? (
         <p className={styles.empty} role="alert">
-          No history: {run.error.message}
+          No history: {run.error?.message}
         </p>
       ) : run.isPending ? (
         <Skeleton label="Playing every past firing…" />

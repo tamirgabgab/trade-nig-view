@@ -14,6 +14,8 @@ export interface SetupRun {
   levels: Schemas['ExitLevels'];
   /** Undefined: a Run before DT4 kept none (tests). */
   edge?: Schemas['EdgeIn'];
+  /** The chart's last bar when it ran: the Desk says how many bars ago (DT14). */
+  bar?: string | number | undefined;
 }
 
 /** The Odds tab's last Run of a drawing (DT11): what the journal freezes with a decision (DT13),
