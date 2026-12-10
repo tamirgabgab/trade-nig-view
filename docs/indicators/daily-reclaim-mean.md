@@ -21,3 +21,6 @@ it with a trend filter in a rules strategy to ask that question. A matched rule 
 Paper only.
 
 Parameters: **Mean of** ($n$).
+
+The rule in the screener, the backtester and the agents: the guide's [Strategies](learn:guide-strategies); the
+whole path of a day trade: [Day trading](learn:day-trading).

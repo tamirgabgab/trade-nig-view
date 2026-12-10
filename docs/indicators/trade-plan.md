@@ -245,3 +245,6 @@ its history, and the paths carry the drift of their time. On `shock` the gap bar
            "Step forward 20 bars with Shift+Right and read What happened."],
  "reveal": "One outcome is not a test of a probability: if the tab said 35 % and the target came first, a 35 % chance happened; if the stop did, a 65 % one. Mid-2022 fell hard, and the paths carry the history's upward drift, so a long plan's odds may have been too kind then. The test is the calibration diagram, over 18,000 past plans."}
 ```
+
+Where it is on the screen: the guide's [Trade plan](learn:guide-indicators-and-analysis#trade-plan); the whole
+path of a day trade: [Day trading](learn:day-trading).

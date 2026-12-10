@@ -27,3 +27,13 @@ value uses closes up to $t$ only.
 A matched rule is not a buy and not advice. Paper only.
 
 Parameters: **Pole bars**, **Flag bars**, **Rise %**, **Range %**.
+
+## What it is not
+
+A bar that matched a rule is not a buy and not advice. The rule reads closes only and says nothing about costs, the
+gap to the next open, or whether it paid on this symbol: the [Setup history](learn:setup-history) tab (with the
+rule as its strategy) and the backtester answer that, after costs. The symbols are today's listed ones, so a
+rule's past on them looks better than it was (survivorship). Paper only.
+
+The rule in the screener, the backtester and the agents: the guide's
+[Strategies](learn:guide-strategies); the whole path of a day trade: [Day trading](learn:day-trading).

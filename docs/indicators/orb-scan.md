@@ -35,7 +35,20 @@ its age.
 ## Most traded first
 
 The relative volume: today's volume to the last closed bar over the mean, over the 20 sessions before, of the
-volume in the same span from their open. Or today's dollar volume $\sum C_t V_t$ (Settings). Symbols under the
+volume in the same span from their open. Or today's dollar volume $\sum C_t V_t$ (Settings):
+
+$$
+\text{RVOL} = \frac{\sum_{t \le \tau} V_{0,t}}{\frac{1}{N}\sum_{d=1}^{N} \sum_{t \le \tau} V_{d,t}}
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $V_{d,t}$ | the volume of bar $t$ of session $d$ ($d = 0$ today) | shares |
+| $\tau$ | today's last closed bar, as its place from the open; every past session is summed to the same place | bars |
+| $N$ | the sessions averaged | 20 by default |
+
+An RVOL of 2 means twice the usual volume by this time of day: more people are trading the symbol today, not that
+its price will go anywhere. Symbols under the
 liquidity minimum (a mean daily dollar volume of $5M over the same days) are left out, as are symbols that are not
 US stocks or ETFs.
 
@@ -50,3 +63,13 @@ on today's universe therefore looks better than it was. The scan states this wit
 The bars come through ChartLab's bar service: its cache, then the provider behind its token bucket, backoff and
 circuit breaker, one symbol at a time, up to 200 symbols. A row matched a rule; it is not a buy and not advice.
 Paper only.
+
+- **A trigger is history, not a forecast.** Whether ORBs on a symbol paid after costs is the History tab's question
+  ([Setup history](learn:setup-history)), with the same trigger.
+- **Delayed data.** Alpaca's free SIP bars are 15 minutes late; each row's close shows its age, and an old one says
+  so.
+- **Only closed bars.** A bar beyond the range that has not closed is not a trigger: the state can change at the
+  close.
+
+Where it is on the screen: the guide's [Scan](learn:guide-chart#scan); the whole path of a day trade:
+[Day trading](learn:day-trading).

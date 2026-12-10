@@ -87,3 +87,20 @@ It asks for two more things, each a setting (Settings › Day trading › Desk):
 
 In a Bar Replay the desk is read only: the steps show what was known at the cursor, and nothing is recorded or
 added to today's entries. The scan is of today, so its steps say so.
+
+## Limits
+
+- **The desk computes nothing of its own.** Every number on it is a tab's or an endpoint's; a step is only as good as
+  the tool behind it, and its limits are that tool's ([Setup history](learn:setup-history),
+  [Odds](learn:odds), [sizing and the check](learn:trade-sizing)).
+- **The state is not kept.** After a reload the History and Odds steps wait for a Run again, as in their tabs.
+- **One trade at a time:** the active symbol and its Trade plan drawing.
+- **A History Run on 5m bars needs a month of 5m history** in the cache; with less the step shows the reason and
+  the fix (`scripts/backfill`).
+- **Delayed data.** Alpaca's free SIP bars are 15 minutes late, so a trigger the desk shows may be older than it
+  looks; every price shows its age.
+- **No hand-off.** The desk ends at Add to today's entries and Record decision: no order is sent anywhere, and no
+  paper account is written. Not investment advice.
+
+Where it is on the screen: the guide's [The day-trade desk](learn:guide-desk); the whole path, page by page:
+[Day trading](learn:day-trading).

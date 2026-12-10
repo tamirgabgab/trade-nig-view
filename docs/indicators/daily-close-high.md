@@ -27,3 +27,6 @@ open, or whether new highs paid on this symbol: the History tab and the backtest
 Paper only.
 
 Parameters: **Closes** ($n$, 2 to 400).
+
+The rule in the screener, the backtester and the agents: the guide's [Strategies](learn:guide-strategies); the
+whole path of a day trade: [Day trading](learn:day-trading).

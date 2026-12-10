@@ -106,6 +106,11 @@ source alone (fitted, walked and calibrated the same way) and the constant, and 
 calibrated probability against the share that hit, per 10 % bin). A model that does not beat the constant is shown
 as such: its probability is then the base rate's, not an edge.
 
+**A computed example.** Targets hit 40 % of the time: the constant says 0.40 for every bar and scores
+$B = 0.4 \times 0.6^2 + 0.6 \times 0.4^2 = 0.24$. A model scoring 0.228 on the same bars has a skill of
+$1 - 0.228/0.24 = 5\%$: a small, real improvement. One scoring 0.25 is worse than knowing only the base rate, however
+confident its numbers look.
+
 ## Conformal ranges
 
 The move over $h$ bars is $y_t = \ln(C_{t+h} / C_t)$, known at bar $t + h$, with a centre $m_t$: the forecast's
@@ -119,7 +124,8 @@ k = \lceil (n + 1)(1 - \alpha) \rceil, \qquad \text{range}_t = [\,m_t - \hat q,\
 $$
 
 and there is no range when $k > n$ or $n$ is under the setting's least residuals: the tab says how many are
-missing, and never invents one.
+missing, and never invents one. With $n = 100$ residuals the 90 % range uses the 91st smallest score and the 80 %
+range the 81st; with $n = 8$, $k = \lceil 9 \times 0.9 \rceil = 9 > 8$ and no 90 % range exists at all.
 
 **Normalised by volatility** (the adaptive version). The scores are divided by the bar's volatility over the horizon,
 $\sigma_t = \hat\sigma^{YZ}_t \sqrt h$, and the range is $m_t \pm \hat q\, \sigma_t$: wide in a wild market, narrow
@@ -147,3 +153,6 @@ $$
   good the probabilities were, not how much they would have earned.
 - The future of a market unlike its past: every number is out of sample on this symbol's own history.
 - The symbols are today's (survivorship, as in [Setup history](learn:setup-history)).
+
+Where it is on the screen: the guide's [Odds](learn:guide-indicators-and-analysis#odds); why the number is what it
+is: [Why](learn:odds-why); the whole path of a day trade: [Day trading](learn:day-trading).

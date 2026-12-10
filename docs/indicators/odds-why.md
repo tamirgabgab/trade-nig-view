@@ -124,3 +124,7 @@ none, its value is this trade's own loss, which the max-loss rule covers.
 * Not a recommendation, and not a forecast of where the close will be.
 * The search covers a stated range at a stated tolerance; outside it, or between grid points, it says nothing.
 * A model that does not beat the constant still has a card; the Odds tab's warning stands beside it.
+
+Where it is on the screen: the guide's [Odds](learn:guide-indicators-and-analysis#odds) and
+[Size and check](learn:guide-indicators-and-analysis#size-and-check); the whole path of a day trade:
+[Day trading](learn:day-trading).

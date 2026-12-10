@@ -75,4 +75,18 @@ how many hit the target, the stop, neither, did not fill or are still open, the 
 target and the stop with its Wilson interval, and the mean R. A small group says little; a rule broken that paid
 off once is not evidence that breaking it pays.
 
+## Limits
+
+- **The fill is a cautious guess.** Inside one bar the order of the high and the low is unknown: a bar that touches
+  both the stop and the target counts as the stop, and a resting order fills only when a bar reaches its price.
+- **A decision waits for its bars.** Until the symbol's bars after the decision are read, its outcome stays Open
+  and it is out of the scores.
+- **Only what you record.** Trades you did not record, and the agents' decisions, are not in it; Today's entries are
+  not imported (they carry no probability).
+- **Your calibration is about you, on few decisions.** Twenty decisions give a Brier score with a wide error; read
+  the bins' Wilson intervals before the dots.
+
 Not investment advice.
+
+Where it is on the screen: the guide's [Journal](learn:guide-indicators-and-analysis#journal); the whole path of a
+day trade: [Day trading](learn:day-trading).

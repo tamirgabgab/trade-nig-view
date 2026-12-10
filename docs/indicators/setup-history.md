@@ -114,9 +114,35 @@ slippage or spread:
 ## MAE and MFE
 
 The **maximum adverse excursion** is how far against the trade the price went before the exit, in R; the **maximum
-favourable excursion** how far in its favour. The tab gives their quartiles and the 90th percentile for all the
-firings, the winners and the losers. Winners that rarely went beyond −0.5R suggest a tighter stop would have kept
-them; losers whose MFE often passed +1R suggest the target is far.
+favourable excursion** how far in its favour. Over the bars a firing was held, with $\underline x$ the lowest low and
+$\overline x$ the highest high as log distances from the entry (oriented for a short):
+
+$$
+\text{MAE} = -\,R(\underline x) = \frac{m(0) - m(\underline x)}{m(0) - m(x_S)}, \qquad
+\text{MFE} = R(\overline x) = \frac{m(\overline x) - m(0)}{m(0) - m(x_S)}, \qquad m(x) = s\,e^{s x}
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $\underline x,\ \overline x$ | the worst and the best price reached while held, as $\ln(\text{price}/E)$ | log return |
+| $x_S$ | the stop's distance, $\ln(S/E)$ | log return, negative for a long |
+| $m(x)$ | the value of one unit bought at 1, oriented by the side $s$ | — |
+
+Both are positive numbers of R. On the exit bar only the exit's own side is cut at the exit price (a target exit's
+MFE is the target, a stop exit's MAE is the stop or its gap); the other side of that bar counts whole, the cautious
+reading. The tab gives their quartiles and the 90th percentile for all the firings, the winners and the losers.
+
+**A computed example.** A long entered at 100 with its stop 1σ down, σ = 1 %: the risk is
+$100\,(1 - e^{-0.01}) = 0.995$. A winner whose lowest low was 99.5 had an MAE of $0.5/0.995 = 0.50R$; a loser that
+first rose to 101.5 had an MFE of $1.5/0.995 = 1.51R$.
+
+**Reading them.** Winners that rarely went beyond 0.5R against suggest a tighter stop would have kept them; losers
+whose MFE often passed 1R suggest the target is far. The Plan tab's **MAE/MFE** exit rule reads them from this
+tab's last Run of the same drawing ([exit rules](learn:trade-plan#exit-rules)): the stop beyond the winners' MAE at
+a percentile (90 % by default), the target at all the firings' MFE at another (50 %), both in Settings › Day
+trading. They are **in-sample**: the levels are fitted to the same firings that judged them, so the next firings
+will do worse than this tab suggests. Read them as a starting point, then Run the History again with the new levels
+(a new configuration, counted).
 
 ## The split by regime
 
@@ -129,6 +155,14 @@ stands out is a question for more data, not an answer.
 
 - **Survivorship.** The symbols in the app are the ones that exist and matter today. Their past includes their rise
   and not the companies that fell out of the index, so a long setup's history looks better than the market's was.
+  There is no fix without a source of delisted symbols, which ChartLab does not have; the tab says so beside every
+  result.
+- **Costs are a model.** The commission and the slippage are the backtest's settings, not your broker's bill, and
+  the spread is a median by time of day (A2b): a fast market's spread is wider than its median. On daily bars, or
+  before the symbol's spread table is ready, the spread is not charged and the tab says so; it never invents one.
+- **Enough bars.** The volatility that scales the levels needs about a month of bars before the drawing's entry;
+  on 5m bars that is a month of 5m history in the cache (`scripts/backfill`). With less, the Run is refused with
+  that reason.
 - **The recent window** (60 days intraday, a year daily) is small: read it as a check on whether the setup still
   behaves, not as a second test.
 - **One bar, one price.** Fills at the next open assume you could trade it; a thin open or a halt says otherwise.
@@ -144,3 +178,6 @@ stands out is a question for more data, not an answer.
    crosses a level" at a round number below the price and Run. Read the hit rate, the break-even and the lift.
 2. Set the commission to 0 and Run again: how many points did the costs move the break-even? Then note how the
    count of configurations tried changed, and what that did to the interval.
+
+Where it is on the screen: the guide's [Setup history](learn:guide-indicators-and-analysis#setup-history); the
+whole path of a day trade: [Day trading](learn:day-trading).

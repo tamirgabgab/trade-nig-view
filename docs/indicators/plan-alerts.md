@@ -42,4 +42,6 @@ has passed. All three or none: there are at most 100 alerts, and the message say
 
 A price alert reads the live trade of a streamed US stock; past the stream's 30 symbols its price is read every
 15 seconds, and the Alerts tab says which. A move across a level and back between two reads is missed.
-Not investment advice. Paper only.
+Alerts are checked while ChartLab runs: a time alert missed while it was closed rings late the same trading day
+only, never from an earlier day. An alert says the price crossed; it places no order, and a stop alert is not a
+stop. Not investment advice. Paper only.

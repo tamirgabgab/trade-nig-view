@@ -74,6 +74,8 @@ CONCEPT_PAGES: dict[str, str] = {
     "decision-journal": "The decision journal: how sure against how often right",
     # The day-trade desk (DT14, ADR 0135).
     "day-trade-desk": "The day-trade desk: one trade, step by step",
+    # The path of a day trade, page by page (DT16).
+    "day-trading": "Day trading: the path, page by page",
     # The planner (Phase H, ADR 0025).
     "xirr": "Yearly return (XIRR)",
     "mortgage-tracks": "Mortgage tracks",

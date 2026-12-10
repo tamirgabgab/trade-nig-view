@@ -76,3 +76,17 @@ flat-by. With the report's session opening at $O$ and closing at $C$:
 The Plan tab shows the result, and **Size & check** lists it as a warning: it never turns PASS into BLOCK. With no
 date, or a date before the trade (the report after it is not known), it says **unknown**, never a silent pass. An
 ETF, a coin, a future or an index has no earnings.
+
+## Limits
+
+- **Tags are keywords, not meaning.** "earnings" is tagged on a headline about anyone's earnings, and a headline that
+  says nothing tagged gets no tag. No sentiment is guessed: a tag says what the headline is about, never whether it
+  is good or bad.
+- **Only Alpaca's headlines.** No SEC filings (8-K) and no other source; a story Alpaca does not carry is not here.
+- **The earnings date is yours.** ChartLab keeps the date you type; a moved report is a wrong date until you change
+  it, and the warning trusts it.
+- **The move is not the headline's effect.** It is the day's change from the previous close, whatever moved it.
+- Not investment advice.
+
+Where it is on the screen: the guide's [News](learn:guide-indicators-and-analysis#news); the whole path of a day
+trade: [Day trading](learn:day-trading).
