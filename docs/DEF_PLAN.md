@@ -447,7 +447,7 @@ Each entry is:
     - **New sources** [DT9, DT10]: SEC EDGAR and the House Clerk on or off (asked, question 9); SEC's User-Agent
       name and email live in `.env`, shown only as set or not set (section 15).
 
-19. **My indicators and drawings** [DEF10] (the user's answer, 2026-12-06):
+19. **My indicators and drawings** [DEF10] (the user's answer, 2026-12-06) *(done in DEF10, ADR 0139)*:
     - **Each indicator:** its params and its outputs' styles (colour, width, line style, visibility) as my default,
       from "Save as my default" on its settings panel; an indicator added afterwards opens with them. Settings lists
       every indicator with my defaults, each with the values that differ from the app's, Edit, and Delete.

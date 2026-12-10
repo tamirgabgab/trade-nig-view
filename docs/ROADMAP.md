@@ -834,7 +834,7 @@ new runs only and are recorded in each run.
   (ADR 0134)
 - [x] DEF8 — Planner, alerts and news defaults (ADR 0138)
 - [x] DEF9 — Employer equity: the defaults of a new Equity plan (ESPP, RSU, Worlds, Compare, Sweep), each copied value one constant first (added 2026-12-06)
-- [ ] DEF10 — My indicators and drawings: Save as my default on the indicator panel and drawing tools, listed in Settings (added 2026-12-06)
+- [x] DEF10 — My indicators and drawings: Save as my default on the indicator panel and drawing tools, listed in Settings (added 2026-12-06)
 - [ ] DEF11 — Keys, privacy, diagnostics and the close
 
 ### Phase DT — Ideas from the Day Trader skill pack (planned 2026-12-05, after DEF)
