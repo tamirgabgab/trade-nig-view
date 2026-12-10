@@ -67,6 +67,7 @@ let decisions: unknown[] = [];
 let exitsAsked: URLSearchParams[] = [];
 let exits = { stop: 99.2, target: 101.6, refusals: [] as object[] };
 let size = sizeBody();
+let alerts: object[] = [];
 
 beforeEach(() => {
   sizes = [];
@@ -74,6 +75,7 @@ beforeEach(() => {
   exitsAsked = [];
   exits = { stop: 99.2, target: 101.6, refusals: [] };
   size = sizeBody();
+  alerts = [];
   useChartStore.setState({ symbol: 'AAPL', interval: '5m', adjusted: true });
   useReplayStore.setState({ mode: 'off', symbol: null, cursor: null });
   useChartDataStore.setState({ data: { bars: BARS, decimals: 2 } } as never);
@@ -85,7 +87,7 @@ beforeEach(() => {
     '/api/symbols': { body: SYMBOLS },
     '/api/accounts': { body: [] },
     '/api/day-entries': { body: [] },
-    '/api/alerts': { body: { alerts: [], log: [], seq: 0, polled: [] } },
+    '/api/alerts': () => jsonResponse({ alerts, log: [], seq: 0, polled: [] }),
     '/api/news': { body: { symbol: 'AAPL', offered: true, since: null, bars: [], unusual: [],
                            moves: [], seen: null } }, // prettier-ignore
     '/api/earnings/AAPL': { body: { symbol: 'AAPL', report: null } },
@@ -266,6 +268,29 @@ it('feeds nothing from a stale Odds Run: no probability to the check, no card of
   });
   expect(sizes.every((s) => s['odds_p'] === null)).toBe(true);
   expect(open('Why card')).toHaveTextContent('needs an Odds Run on this drawing and this bar');
+});
+
+const priceAlert = (id: string, level: number, active = true) => ({
+  id, symbol: 'AAPL', title: id, trigger: 'once', rule: { kind: 'price', direction: 'crossing',
+  level }, active, fired: 0, fired_at: null, date: '2026-11-20', expired: false, disarmed: false,
+  note: null }); // prettier-ignore
+
+it('says the drawing moved from its alerts, and waits on a paused one', async () => {
+  // the stop alone moved: the stop's alert is at a price the drawing no longer has
+  alerts = [priceAlert('stop', 98), priceAlert('target', 105)];
+  const { unmount } = renderWithQuery(<DeskPanel />);
+  await waitFor(() => {
+    expect(step('Alerts from the plan')).toHaveTextContent('Stale');
+  });
+  expect(step('Alerts from the plan')).toHaveTextContent('at other prices');
+  unmount();
+  // at the drawing's prices, but the stop's alert is paused: not armed, and nothing moved
+  alerts = [priceAlert('stop', 97.5, false), priceAlert('target', 105)];
+  renderWithQuery(<DeskPanel />);
+  await waitFor(() => {
+    expect(step('Alerts from the plan')).toHaveTextContent('Not every alert of the plan is armed');
+  });
+  expect(step('Alerts from the plan')).toHaveTextContent('Waiting');
 });
 
 it('is read only in a Bar Replay', async () => {

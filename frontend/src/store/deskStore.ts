@@ -27,8 +27,9 @@ export const useDeskStore = create<DeskState>()((set) => ({
   set,
 }));
 
-// A change to Settings › Day trading › Scan is the side and universe again (as when the tab's
-// own state ended with the tab).
+// A change to Settings' scan side or universe is the tab's side and universe again (as when the
+// tab's own state ended with the tab); a settings document applied again changes neither.
 useSettingsStore.subscribe((s, prev) => {
-  if (s.scan !== prev.scan) useDeskStore.setState({ scanSide: null, scanUniverse: null });
+  if (s.scan.side !== prev.scan.side || s.scan.universe !== prev.scan.universe)
+    useDeskStore.setState({ scanSide: null, scanUniverse: null });
 });

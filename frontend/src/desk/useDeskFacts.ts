@@ -137,7 +137,8 @@ export function useDeskFacts() {
   const at = (price: number | undefined) => (a: (typeof planned)[number]) =>
     a.body.rule.kind === 'price' && a.body.rule.level === price;
   const armed = (price: number | undefined) => planned.some((a) => a.active && at(price)(a));
-  const ofPlan = planned.some((a) => at(stop?.price)(a) || at(target?.price)(a));
+  // An alert at a price that is neither the stop nor the target now: the drawing moved.
+  const elsewhere = planned.some((a) => !at(stop?.price)(a) && !at(target?.price)(a));
 
   // DT13: a decision on this very drawing, recorded since its entry bar.
   const journal = useJournal().data;
@@ -222,9 +223,9 @@ export function useDeskFacts() {
         ? 'none'
         : armed(stop?.price) && armed(target?.price)
           ? 'set'
-          : ofPlan
-            ? 'partial'
-            : 'moved',
+          : elsewhere
+            ? 'moved'
+            : 'partial',
     recorded,
     settings,
   };
