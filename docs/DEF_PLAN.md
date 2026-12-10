@@ -820,3 +820,20 @@ as a fallback when drawing, so a saved layout and the default chart never move; 
 `my_defaults`; one generic entry per indicator id (only what differs from the registry), checked on `PUT` against
 `IndicatorSpec` (an unknown param or a value out of its min and max is a 422, for the entries that changed only),
 and an entry the registry no longer takes is dropped quietly on read (DEF4's answer 7); `SCHEMA_VERSION` stays 3.
+
+### Answers (2026-12-10, before DEF11)
+DEF11 is ADR 0140 (the next free one on `1e5fd584`). DT16 was not done when DEF11 started; the user decided to start
+anyway. The inventory of the code (2026-12-10) found: four keys in `app.config.Settings` (`TIINGO_API_KEY`,
+`ALPACA_API_KEY_ID`, `ALPACA_API_SECRET_KEY`, `ANTHROPIC_API_KEY`), all `SecretStr`; `LOG_LEVEL` read once at start
+(`logging.basicConfig`); Settings › Market data (DEF5) already shows each provider's key as set or not with its
+command (`GET /api/settings/data`); the hosts the backend calls are Yahoo (through yfinance), `data.alpaca.markets`,
+`stream.data.alpaca.markets`, `api.tiingo.com`, `edge.boi.gov.il` and Anthropic's API (the SDK), and a prompt is
+checked against the keys before it is sent (`assistant.claude.guard`).
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | The keys in two sections | Both: Market data keeps its short hint by each provider; Keys & privacy lists every key (Anthropic too) with its command; both read one list in the backend |
+| 2 | The log level | A list (DEBUG, INFO, WARNING, ERROR) in the settings document, applied at once with no restart; `LOG_LEVEL` in `.env` is only the default until one is chosen |
+| 3 | Copy diagnostics | The versions (app, Python, Lightweight Charts), the operating system, the data folder, which keys are set (yes or no only), the document's revision and schema version, and the settings that differ from the defaults with their values |
+| 4 | What leaves the machine | A table by destination from the backend: the host, what is sent, when, and which key; a test fails on a host in the code that the table does not name |
+| 5 | The old keys (`chartlab.settings`, `chartlab.theme`, `chartlab.myDefaults`) | Kept for good as the local copy of the document (no theme flash, the app runs with no backend); `app.db` is the source of truth. ADR 0119's open end is closed in ADR 0140, with no code change |
