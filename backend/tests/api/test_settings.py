@@ -31,6 +31,8 @@ def test_never_saved_reads_every_default(client: TestClient) -> None:
         "trade_plan": None,
         "setup_history": None,
         "exits": None,
+        "indicators": {},
+        "drawings": {},
     }
 
 

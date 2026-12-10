@@ -53,12 +53,13 @@ from app.models.calc import (
     SpreadMode,
     VarLevels,
 )
-from app.models.drawings import HexColor
+from app.models.drawings import DrawingStyle, DrawingType, HexColor, IconName
 from app.models.layouts import (
     MAX_INDICATORS,
     SWEEP_METRIC,
     ChartType,
     LayoutIndicator,
+    LayoutStyle,
     LineSource,
     ScaleMode,
     SweepMetric,
@@ -528,6 +529,50 @@ class TradePlanDefaults(BaseModel):
     risk_pct: float = Field(gt=0, le=100)
 
 
+class IndicatorDefaults(BaseModel):
+    """An indicator's my default (DEF10, ADR 0139): the params and the outputs' styles that differ
+    from the registry's, copied into an indicator when it is added (never read when drawing, so a
+    saved layout never moves). ``PUT`` checks an entry it changes against ``IndicatorSpec``; one the
+    registry no longer takes is dropped quietly where it is used."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    params: dict[str, bool | int | float | str] = Field(
+        default_factory=dict[str, bool | int | float | str]
+    )
+    styles: dict[str, LayoutStyle] = Field(default_factory=dict[str, LayoutStyle])
+
+
+class DrawingDefaults(DrawingStyle):
+    """A drawing tool's my default (DEF10): its colour, width and line style, the rectangle's fill
+    and the text's size; copied into a drawing when it is drawn."""
+
+    fill: bool | None = Field(default=None, description="Rectangle: shade the inside")
+    font_size: int | None = Field(default=None, ge=8, le=48, description="Text: its size (px)")
+
+
+#: The indicators dialog's recently added it keeps (ADR 0076).
+RECENT = 6
+IndicatorId = Annotated[str, Field(min_length=1, max_length=40)]
+
+
+class Tools(BaseModel):
+    """Settings > Indicators & drawings (DEF10, ADR 0139): the indicators dialog's favourites and
+    recently added, and the drawing tools' options, moved in from the browser."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    favourites: list[IndicatorId] = Field(default_factory=list[IndicatorId], max_length=200)
+    recent: list[IndicatorId] = Field(default_factory=list[IndicatorId], max_length=RECENT)
+    magnet: Literal["off", "weak", "strong"] = "off"
+    stay_in_drawing: bool = False
+    #: The tool each toolbar group repeats (its last one picked).
+    last_tool: dict[Annotated[str, Field(max_length=40)], DrawingType] = Field(
+        default_factory=dict[Annotated[str, Field(max_length=40)], DrawingType]
+    )
+    icon: IconName = "arrow-up"
+
+
 class MyDefaults(BaseModel):
     """The user's own defaults, one entry a form; None = the app's default (nothing saved)."""
 
@@ -537,6 +582,14 @@ class MyDefaults(BaseModel):
     trade_plan: TradePlanDefaults | None = None
     setup_history: SetupHistoryDefaults | None = None
     exits: ExitDefaults | None = None
+    #: By indicator id (DEF10): only those saved.
+    indicators: dict[IndicatorId, IndicatorDefaults] = Field(
+        default_factory=dict[IndicatorId, IndicatorDefaults]
+    )
+    #: By drawing tool (DEF10): only those saved.
+    drawings: dict[DrawingType, DrawingDefaults] = Field(
+        default_factory=dict[DrawingType, DrawingDefaults]
+    )
 
 
 class Calculations(Calc):
@@ -1141,6 +1194,7 @@ class AppSettings(BaseModel):
     claude: Claude = Field(default_factory=Claude)
     planner: Planner = Field(default_factory=Planner)
     equity: Equity = Field(default_factory=Equity)
+    tools: Tools = Field(default_factory=Tools)
     my_defaults: MyDefaults = Field(default_factory=MyDefaults)
 
 
