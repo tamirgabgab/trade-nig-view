@@ -8,6 +8,30 @@ Paper only: ChartLab sends no order. The walk ends at **Add to today's entries**
 
 ![The Desk tab with a plan drawn from the scan](img/desk.png)
 
+## Day trading: where to start
+
+The day-trading tools are spread over several tabs; this is the path through them, the desk's order. Each line
+names the place on the screen and its guide section; the [Day trading](learn:day-trading) learn page gives the
+same path with the math of each step.
+
+1. **Find a symbol:** the sidebar's [Scan](learn:guide-chart#scan) tab, the opening-range breakouts of the open
+   watchlist (or the universe), most traded first; the daily setups are built-in strategies of the
+   [screener](learn:guide-strategies).
+2. **Read the news:** the sidebar's [News](learn:guide-indicators-and-analysis#news) tab, what is new since you
+   looked, the day's move and the earnings date you typed.
+3. **Draw the plan:** a [Trade plan](learn:guide-indicators-and-analysis#trade-plan) drawing, or **Draw the plan**
+   on the desk's Trigger step; the Plan tab's exit rules put the stop and the target on the tick.
+4. **Ask the history:** the Trade plan's [Setup history](learn:guide-indicators-and-analysis#setup-history) tab,
+   with the Plan tab's **Same time of day** for an intraday trade.
+5. **Ask the odds:** the [Odds](learn:guide-indicators-and-analysis#odds) tab, with its "why" card.
+6. **Size and check:** the [Size & check](learn:guide-indicators-and-analysis#size-and-check) tab, PASS or BLOCK.
+7. **Alert and record:** **Alert my plan** in the Plan tab ([alerts](learn:guide-chart#alerts)), then **Record
+   decision**, scored later in the [Journal](learn:guide-indicators-and-analysis#journal).
+
+The defaults of every step are in [Settings › Day trading](learn:guide-settings#day-trading), and the same tools
+answer from Claude through the [Claude skills](learn:guide-skills). The **Desk** below walks all of it for the
+charted symbol.
+
 ## Opening the desk
 
 - **Desk:** the icon in the sidebar rail's **Market** group, beside **Scan**, or "Show desk" in the command
