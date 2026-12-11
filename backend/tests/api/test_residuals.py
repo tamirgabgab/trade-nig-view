@@ -14,8 +14,8 @@ from fastapi.testclient import TestClient
 from app.analysis import beta
 from app.api.agents import _shorts_on_residual  # pyright: ignore[reportPrivateUsage]
 from app.api.sectors import TAIL
+from app.backtest.families import FAMILIES, Side, variant
 from app.backtest.strategy import RulesStrategy
-from app.backtest.families import FAMILIES, variant
 from tests.api.conftest import E2E_DATA
 from tests.api.test_odds import run as odds
 
@@ -160,9 +160,9 @@ def test_the_quant_settings_reach_the_source(e2e_client: TestClient) -> None:
     assert bad.status_code == 422
 
 
-def _save(client: TestClient, name: str, side: str) -> None:
+def _save(client: TestClient, name: str, side: Side) -> None:
     family = next(f for f in FAMILIES if f.id == "residual_reversion")
-    strategy = variant(family.strategy, side).model_dump(mode="json")  # type: ignore[arg-type]
+    strategy = variant(family.strategy, side).model_dump(mode="json")
     r = client.put(f"/api/strategies/{name}", json={"revision": 0, "strategy": strategy})
     assert r.status_code == 200, r.text
 
@@ -207,7 +207,7 @@ def test_the_learn_lab_reads_the_market_and_the_etf(e2e_client: TestClient) -> N
 
 def test_the_luck_check_says_why_it_cannot_shuffle_the_s_score(e2e_client: TestClient) -> None:
     family = next(f for f in FAMILIES if f.id == "residual_reversion")
-    strategy = variant(family.strategy, "long").model_dump(mode="json")  # type: ignore[arg-type]
+    strategy = variant(family.strategy, "long").model_dump(mode="json")
     r = e2e_client.post("/api/research/run", json={"symbol": "JPM", "strategy": strategy})
     assert r.status_code == 200, r.text
     assert r.json()["luck"] is None
@@ -218,7 +218,7 @@ def test_the_luck_check_says_why_it_cannot_shuffle_the_s_score(e2e_client: TestC
 
 def test_only_a_short_entry_on_the_s_score_is_refused() -> None:
     family = next(f for f in FAMILIES if f.id == "residual_reversion")
-    long, both = (variant(family.strategy, side) for side in ("long", "both"))  # type: ignore[arg-type]
+    long, both = (variant(family.strategy, side) for side in ("long", "both"))
     assert isinstance(long, RulesStrategy)
     assert isinstance(both, RulesStrategy)
     assert not _shorts_on_residual(long)

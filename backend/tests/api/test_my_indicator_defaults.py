@@ -23,8 +23,19 @@ FIXTURES = Path(__file__).parents[1] / "fixtures"
 #: Fields DEF10 added to a response: the new section, my defaults' new entries, a style's new
 #: optional fields (``test_settings`` and the layout tests check them).
 #: DEF10's new optional fields, DT16's (Settings > Probabilities' end block, ADR 0140) and DEF11's
-#: section (ADR 0141), made in parallel.
-NEW = {"tools", "indicators", "drawings", "line_style", "visible", "min_end_block", "privacy"}
+#: section (ADR 0141), made in parallel; QB1's indicator and Settings > Quant (ADR 0142).
+NEW_INDICATORS = {"residual_mr"}
+NEW = {
+    "tools",
+    "indicators",
+    "drawings",
+    "line_style",
+    "visible",
+    "min_end_block",
+    "privacy",
+    "quant",
+    *NEW_INDICATORS,
+}
 
 LAYOUT: dict[str, Any] = {
     "revision": 0,
@@ -98,7 +109,7 @@ def _before(name: str, got: Any) -> Any:
 
 
 def test_the_registry_reads_as_before(client: TestClient) -> None:
-    got = client.get("/api/indicators").json()
+    got = [s for s in client.get("/api/indicators").json() if s["id"] not in NEW_INDICATORS]
     _close(got, _before("registry", got))
 
 
