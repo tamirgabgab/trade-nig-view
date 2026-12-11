@@ -12796,7 +12796,15 @@ export interface components {
              * @description 1 - brier / brier_constant
              */
             skill: number | null;
-            /** Beats Constant */
+            /**
+             * Skill Low
+             * @description The skill's one-sided lower bound at Settings' confidence (Diebold-Mariano)
+             */
+            skill_low: number | null;
+            /**
+             * Beats Constant
+             * @description True: the lower bound is above 0; False: no better than the constant; None: cannot tell yet, or nothing scored (DT17, D12)
+             */
             beats_constant: boolean | null;
             /** Sources */
             sources: components["schemas"]["OddsSource"][];
@@ -12839,6 +12847,16 @@ export interface components {
              * @description Out of sample, alone and calibrated
              */
             brier: number | null;
+            /**
+             * Brier Constant
+             * @description The constant's, on the same rows (DT17, D7)
+             */
+            brier_constant: number | null;
+            /**
+             * Skill
+             * @description 1 - brier / brier_constant, on those rows
+             */
+            skill: number | null;
             /**
              * N
              * @description Rows its Brier is on
@@ -14270,6 +14288,11 @@ export interface components {
              * @default 20
              */
             min_end_block: number;
+            /**
+             * Beats Confidence
+             * @default 0.95
+             */
+            beats_confidence: number;
         };
         /**
          * ProfileId

@@ -58,6 +58,18 @@ def test_daily_odds_on_a_random_walk(e2e_client: TestClient) -> None:
         assert abs(r["measured"] - r["coverage"]) < 0.05
 
 
+def test_each_source_against_the_constant_on_its_rows(e2e_client: TestClient) -> None:
+    """DT17 (ADR 0142): D7, each source's Brier beside the constant's on the same rows; D12, the
+    skill's lower bound at Settings' confidence (at 50% it is the skill itself, z = 0)."""
+    body = run(e2e_client, settings={"beats_confidence": 0.5})
+    assert body["skill_low"] == pytest.approx(body["skill"])
+    for s in body["sources"]:
+        if s["n"] > 0:
+            assert s["skill"] == pytest.approx(1 - s["brier"] / s["brier_constant"])
+    strict = run(e2e_client, settings={"beats_confidence": 0.99})
+    assert strict["skill_low"] < body["skill_low"]
+
+
 def test_too_few_events_or_residuals_give_no_number(e2e_client: TestClient) -> None:
     body = run(e2e_client, settings={"min_events": 10_000, "min_residuals": 100_000})
     assert body["p"] is None

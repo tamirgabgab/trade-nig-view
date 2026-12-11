@@ -24,6 +24,7 @@ export function oddsBody(change: Partial<Odds> = {}): Odds {
     brier: 0.22345,
     brier_constant: 0.22101,
     skill: -0.011,
+    skill_low: -0.03,
     beats_constant: false,
     sources: [
       {
@@ -34,6 +35,8 @@ export function oddsBody(change: Partial<Odds> = {}): Odds {
         weights: [],
         kept_share: 0.1,
         brier: 0.2241,
+        brier_constant: 0.22101,
+        skill: -0.014,
         n: 4100,
       },
       {
@@ -44,6 +47,8 @@ export function oddsBody(change: Partial<Odds> = {}): Odds {
         weights: [0.0123, -0.0456],
         kept_share: 0.9,
         brier: 0.2235,
+        brier_constant: 0.22101,
+        skill: -0.011,
         n: 4100,
       },
       {
@@ -54,6 +59,8 @@ export function oddsBody(change: Partial<Odds> = {}): Odds {
         weights: [],
         kept_share: null,
         brier: null,
+        brier_constant: null,
+        skill: null,
         n: 0,
       },
     ],

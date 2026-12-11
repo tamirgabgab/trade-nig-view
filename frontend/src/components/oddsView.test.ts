@@ -12,6 +12,7 @@ it('keeps only well-formed knobs', () => {
       min_events: 30,
       min_residuals: 60,
       min_end_block: 30,
+      beats_confidence: 0.99,
     }),
   ).toEqual({
     coverage_low: 0.7,
@@ -21,6 +22,7 @@ it('keeps only well-formed knobs', () => {
     min_events: 30,
     min_residuals: 60,
     min_end_block: 30,
+    beats_confidence: 0.99,
   });
   const bad = sanitizeOddsKnobs({
     coverage_low: 0.95,
@@ -42,4 +44,13 @@ it('reads a model that beats the constant, and one that does not', () => {
   expect(not.alert).toBe(true);
   expect(not.key).toBe('34.12%');
   expect(not.facts[0]).toEqual(['Brier, combined', '0.223', true]);
+});
+
+it('cannot tell when the model is better on the scored bars but not surely (DT17, D12)', () => {
+  const unsure = oddsVerdict(oddsBody({ beats_constant: null, skill: 0.02, skill_low: -0.01 }));
+  expect(unsure.badge).toBe('Cannot tell yet');
+  expect(unsure.alert).toBe(false);
+  expect(unsure.caption).toMatch(/not surely/);
+  expect(unsure.facts).toContainEqual(['Skill, lower bound', '−0.010', true]);
+  expect(oddsVerdict(oddsBody({ beats_constant: null, brier: null })).badge).toBe('Not enough yet');
 });

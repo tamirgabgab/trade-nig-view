@@ -22,9 +22,19 @@ from app.storage.documents import DocumentStore
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 #: Fields DEF10 added to a response: the new section, my defaults' new entries, a style's new
 #: optional fields (``test_settings`` and the layout tests check them).
-#: DEF10's new optional fields, DT16's (Settings > Probabilities' end block, ADR 0140) and DEF11's
-#: section (ADR 0141), made in parallel.
-NEW = {"tools", "indicators", "drawings", "line_style", "visible", "min_end_block", "privacy"}
+#: DEF10's new optional fields, DT16's (Settings > Probabilities' end block, ADR 0140), DEF11's
+#: section (ADR 0141) and DT17's (the confidence that beats the constant, ADR 0142), made in
+#: parallel.
+NEW = {
+    "tools",
+    "indicators",
+    "drawings",
+    "line_style",
+    "visible",
+    "min_end_block",
+    "privacy",
+    "beats_confidence",
+}
 
 LAYOUT: dict[str, Any] = {
     "revision": 0,

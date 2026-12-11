@@ -30601,6 +30601,18 @@
             "title": "Skill",
             "description": "1 - brier / brier_constant"
           },
+          "skill_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Low",
+            "description": "The skill's one-sided lower bound at Settings' confidence (Diebold-Mariano)"
+          },
           "beats_constant": {
             "anyOf": [
               {
@@ -30610,7 +30622,8 @@
                 "type": "null"
               }
             ],
-            "title": "Beats Constant"
+            "title": "Beats Constant",
+            "description": "True: the lower bound is above 0; False: no better than the constant; None: cannot tell yet, or nothing scored (DT17, D12)"
           },
           "sources": {
             "items": {
@@ -30667,6 +30680,7 @@
           "brier",
           "brier_constant",
           "skill",
+          "skill_low",
           "beats_constant",
           "sources",
           "reliability",
@@ -30746,6 +30760,30 @@
             "title": "Brier",
             "description": "Out of sample, alone and calibrated"
           },
+          "brier_constant": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brier Constant",
+            "description": "The constant's, on the same rows (DT17, D7)"
+          },
+          "skill": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill",
+            "description": "1 - brier / brier_constant, on those rows"
+          },
           "n": {
             "type": "integer",
             "title": "N",
@@ -30761,6 +30799,8 @@
           "weights",
           "kept_share",
           "brier",
+          "brier_constant",
+          "skill",
           "n"
         ],
         "title": "OddsSource"
@@ -33787,6 +33827,13 @@
             "minimum": 1.0,
             "title": "Min End Block",
             "default": 20
+          },
+          "beats_confidence": {
+            "type": "number",
+            "maximum": 0.999,
+            "minimum": 0.5,
+            "title": "Beats Confidence",
+            "default": 0.95
           }
         },
         "additionalProperties": false,

@@ -36,6 +36,19 @@ the rows whose label was known before it starts, purged and embargoed as the wal
 Brier :math:`B(S)`; while some source :math:`k` has :math:`B(S \setminus k) \le B(S)`, the one
 whose removal scores lowest is removed (ties: the first in order). A removed source's weight is 0
 exactly; with none left the model is the base rate.
+
+**Beating the constant** (DT17, D12). The Diebold-Mariano test on the paired loss differences
+:math:`d_t = (p_t - y_t)^2 - (c_t - y_t)^2` of the model and the constant, in time order: their mean
+:math:`\bar d = B - B_0` and its HAC (Newey-West) variance with Bartlett weights to lag :math:`L`
+
+.. math:: \hat\sigma^2 = \frac1n\Big(\hat\gamma_0
+   + 2\sum_{l=1}^{L}\big(1-\tfrac{l}{L+1}\big)\hat\gamma_l\Big), \qquad
+   \hat\gamma_l = \frac1n\sum_{t=l+1}^{n}(d_t-\bar d)(d_{t-l}-\bar d)
+
+(never negative). :math:`L = h - 1` rows: a label's window of :math:`h` bars overlaps the next
+:math:`h - 1` firings' at most. The skill :math:`1 - B/B_0 = -\bar d / B_0`; its one-sided lower
+bound at confidence :math:`c` is :math:`-(\bar d + z_c\hat\sigma)/B_0`, and the model beats the
+constant when that bound is above 0.
 """
 
 from __future__ import annotations
@@ -44,6 +57,7 @@ import itertools
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
+from statistics import NormalDist
 from typing import Literal
 
 import numpy as np
@@ -65,6 +79,33 @@ MIN_KNOWN = mm.MIN_KNOWN
 
 def brier(p: FloatArray, y: FloatArray) -> float:
     return float(np.mean((p - y) ** 2)) if len(p) else math.nan
+
+
+def hac_mean_se(d: FloatArray, lag: int) -> float:
+    """The standard error of ``d``'s mean, Newey-West with Bartlett weights to ``lag`` (module
+    docstring); NaN under two values."""
+    n = len(d)
+    if n < 2:  # noqa: PLR2004 - a deviation needs two values
+        return math.nan
+    x = d - d.mean()
+    var = float(x @ x) / n
+    for lag_l in range(1, min(lag, n - 1) + 1):
+        var += 2 * (1 - lag_l / (lag + 1)) * float(x[lag_l:] @ x[:-lag_l]) / n
+    return math.sqrt(max(var, 0.0) / n)
+
+
+def skill_lower_bound(
+    p: FloatArray, c: FloatArray, y: FloatArray, lag: int, confidence: float
+) -> float:
+    """The one-sided lower bound of the Brier skill of ``p`` over the constant ``c`` (module
+    docstring, Diebold-Mariano); NaN when it cannot be computed."""
+    d = (p - y) ** 2 - (c - y) ** 2
+    b0 = brier(c, y)
+    se = hac_mean_se(d, lag)
+    if not (b0 > 0 and math.isfinite(se)):
+        return math.nan
+    z = NormalDist().inv_cdf(confidence)
+    return -(float(d.mean()) + z * se) / b0
 
 
 def logit(p: FloatArray) -> FloatArray:

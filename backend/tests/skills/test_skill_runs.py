@@ -363,6 +363,11 @@ def test_odds_and_why(skill: Skill, api: TestClient) -> None:
     o = odds.wire.answers[-1]
     shows(odds.out, o["p"], "fraction")
     shows(odds.out, o["brier"], "stat")
+    shows(odds.out, o["skill_low"], "stat")  # DT17, D12
+    for s in o["sources"]:  # D7: each beside the constant on its own rows
+        shows(odds.out, s["brier_constant"], "stat")
+    verdict = {True: "It beats", False: "It does not beat", None: "Cannot tell yet"}
+    assert verdict[o["beats_constant"]] in odds.out
     shows(odds.out, o["break_even"], "fraction")
     for r in o["ranges"]:
         shows(odds.out, r["coverage"], "fraction")

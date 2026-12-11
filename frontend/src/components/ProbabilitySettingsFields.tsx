@@ -115,11 +115,25 @@ export function ProbabilitySettingsFields({
           edit({ min_end_block: Math.round(v) });
         }}
       />
+      <NumberField
+        label="Beats the constant with confidence %"
+        text="Beats with confidence"
+        unit="%"
+        value={odds.beats_confidence * 100}
+        min={50}
+        max={99.9}
+        step={1}
+        inline
+        onCommit={(v) => {
+          edit({ beats_confidence: v / 100 });
+        }}
+      />
       <p className={styles.hint}>
         Under the least events or residuals the Odds tab says how many are missing and shows no
         number; a probability is information, not a recommendation. An isotonic map’s lowest or
         highest block with fewer points pools with its neighbour, so a few top scores that all hit
-        do not read as a certain 100%.
+        do not read as a certain 100%. “Beats the constant” needs the skill’s lower bound above 0 at
+        this confidence (a Diebold-Mariano test); else the Odds tab says it cannot tell yet.
       </p>
     </fieldset>
   );

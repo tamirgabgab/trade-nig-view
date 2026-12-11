@@ -207,3 +207,66 @@ def test_pooled_ends_hold_their_minimum_and_stay_monotone(
     for end in (m.y[0], m.y[-1]):
         held = int(np.isclose(fitted, end).sum())
         assert held >= min(min_end, len(s)) or len(np.unique(m.y)) == 1
+
+
+# DT17 (ADR 0142, D12): the Diebold-Mariano test of the combined model against the constant.
+
+
+def hac_loop(d: list[float], lag: int) -> float:
+    """The golden scalar loop: the HAC standard error of the mean, term by term."""
+    n = len(d)
+    mean = sum(d) / n
+    x = [v - mean for v in d]
+    var = sum(v * v for v in x) / n
+    for lag_l in range(1, min(lag, n - 1) + 1):
+        gamma = sum(x[t] * x[t - lag_l] for t in range(lag_l, n)) / n
+        var += 2 * (1 - lag_l / (lag + 1)) * gamma
+    return math.sqrt(max(var, 0.0) / n)
+
+
+def test_hac_by_hand() -> None:
+    d = np.array([1.0, -1.0, 1.0, -1.0])
+    # lag 0: the plain standard error, sqrt(var / n) with the population variance 1.
+    assert cb.hac_mean_se(d, 0) == pytest.approx(0.5)
+    # lag 1: gamma_1 = -3/4, weight 1/2: var = 1 - 3/4 = 1/4, se = sqrt(1/16).
+    assert cb.hac_mean_se(d, 1) == pytest.approx(0.25)
+    assert math.isnan(cb.hac_mean_se(np.array([0.3]), 5))
+
+
+@settings(max_examples=80, deadline=None)
+@given(st.lists(st.floats(-1, 1), min_size=2, max_size=40), st.integers(0, 50))
+def test_hac_matches_the_scalar_loop_and_is_never_negative(d: list[float], lag: int) -> None:
+    se = cb.hac_mean_se(np.array(d), lag)
+    assert se == pytest.approx(hac_loop(d, lag), rel=1e-9, abs=1e-12)
+    assert se >= 0
+
+
+def test_a_strong_model_beats_the_constant_and_noise_does_not() -> None:
+    rng = np.random.default_rng(7)
+    n = 2000
+    q = rng.uniform(0.1, 0.9, n)
+    y = (rng.random(n) < q).astype(np.float64)
+    c = np.full(n, y.mean())
+    assert cb.skill_lower_bound(q, c, y, 4, 0.95) > 0
+    noise = np.clip(c + rng.normal(0, 0.05, n), 0.01, 0.99)
+    assert cb.skill_lower_bound(noise, c, y, 4, 0.95) < 0
+
+
+def test_a_small_lucky_edge_cannot_tell() -> None:
+    """DT16's D12: 39 scored rows and a skill of about 0.02 read as beating the constant."""
+    rng = np.random.default_rng(4)
+    y = (rng.random(39) < 0.4).astype(np.float64)
+    c = np.full(39, 0.4)
+    agree = rng.random(39) < 0.56  # the model leans the right way on a little over half
+    p = np.where(agree == (y == 1), 0.5, 0.3)
+    skill = 1 - cb.brier(p, y) / cb.brier(c, y)
+    assert 0 < skill < 0.05  # it reads as better than the constant
+    low = cb.skill_lower_bound(p, c, y, 19, 0.95)
+    assert low < 0  # but the test cannot tell
+    assert cb.skill_lower_bound(p, c, y, 19, 0.5) == pytest.approx(skill)  # z = 0
+    assert cb.skill_lower_bound(p, c, y, 19, 0.99) < low
+
+
+def test_no_bound_without_a_constant_loss() -> None:
+    y = np.array([1.0, 1.0, 1.0])
+    assert math.isnan(cb.skill_lower_bound(y, y, y, 0, 0.95))

@@ -56,6 +56,8 @@ export function OddsResult({ odds, stale }: { odds: Odds; stale: boolean }) {
             <tr>
               <th scope="col">Model</th>
               <th scope="col">Brier</th>
+              <th scope="col">Constant, same bars</th>
+              <th scope="col">Skill</th>
               <th scope="col">Bars</th>
             </tr>
           </thead>
@@ -63,18 +65,24 @@ export function OddsResult({ odds, stale }: { odds: Odds; stale: boolean }) {
             <tr>
               <th scope="row">Combined</th>
               <td data-digits>{stat(odds.brier)}</td>
+              <td data-digits>{stat(odds.brier_constant)}</td>
+              <td data-digits>{stat(odds.skill)}</td>
               <td>{format(odds.scored, 'count')}</td>
             </tr>
             {odds.sources.map((s) => (
               <tr key={s.id}>
                 <th scope="row">{s.name} alone</th>
                 <td data-digits>{stat(s.brier)}</td>
+                <td data-digits>{stat(s.brier_constant)}</td>
+                <td data-digits>{stat(s.skill)}</td>
                 <td>{format(s.n, 'count')}</td>
               </tr>
             ))}
             <tr>
               <th scope="row">Constant (the base rate)</th>
               <td data-digits>{stat(odds.brier_constant)}</td>
+              <td>—</td>
+              <td>—</td>
               <td>{format(odds.scored, 'count')}</td>
             </tr>
           </tbody>

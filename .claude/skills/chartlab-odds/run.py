@@ -43,23 +43,37 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
                 "It beats the constant out of sample."
                 if beats
                 else "It does not beat the constant: read it as the base rate, not an edge."
+                if beats is False
+                else "Cannot tell yet whether it beats the constant: better on the scored bars, "
+                "but the skill's lower bound is not above 0."
             )
         )
     out += [
         f"Break-even before costs, 1 / (1 + R): {f(o['break_even'], 'fraction')}.",
         f"Out of sample: Brier {f(o['brier'], 'stat')} against the constant's "
-        f"{f(o['brier_constant'], 'stat')} (skill {f(o['skill'], 'stat')}) on "
+        f"{f(o['brier_constant'], 'stat')} (skill {f(o['skill'], 'stat')}, its lower bound "
+        f"{f(o['skill_low'], 'stat')}) on "
         f"{f(o['scored'], 'count')} bars; events now {f(o['events'], 'count')}; labelled "
         f"{f(o['labelled'], 'count')}, neither {f(o['neither'], 'count')}.",
         "",
         "The sources:",
         ca.table(
-            ["Source", "Status", "Brier alone", "Kept in refits", "n"],
+            [
+                "Source",
+                "Status",
+                "Brier alone",
+                "Constant, same bars",
+                "Skill",
+                "Kept in refits",
+                "n",
+            ],
             [
                 [
                     s["name"],
                     s["status"] + (f": {s['why']}" if s["why"] else ""),
                     f(s["brier"], "stat"),
+                    f(s["brier_constant"], "stat"),
+                    f(s["skill"], "stat"),
                     f(s["kept_share"], "fraction"),
                     f(s["n"], "count"),
                 ]

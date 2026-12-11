@@ -91,6 +91,8 @@ class OddsSource(BaseModel):
     weights: list[float] = Field(description="Its slopes on standardised columns (kept only)")
     kept_share: float | None = Field(description="Share of the walk's fitted refits keeping it")
     brier: float | None = Field(description="Out of sample, alone and calibrated")
+    brier_constant: float | None = Field(description="The constant's, on the same rows (DT17, D7)")
+    skill: float | None = Field(description="1 - brier / brier_constant, on those rows")
     n: int = Field(description="Rows its Brier is on")
 
 
@@ -137,7 +139,13 @@ class OddsResponse(BaseModel):
     brier: float | None
     brier_constant: float | None = Field(description="The training base rate's, on the same rows")
     skill: float | None = Field(description="1 - brier / brier_constant")
-    beats_constant: bool | None
+    skill_low: float | None = Field(
+        description="The skill's one-sided lower bound at Settings' confidence (Diebold-Mariano)"
+    )
+    beats_constant: bool | None = Field(
+        description="True: the lower bound is above 0; False: no better than the constant; "
+        "None: cannot tell yet, or nothing scored (DT17, D12)"
+    )
     sources: list[OddsSource]
     reliability: list[OddsBin]
     ranges: list[OddsRange]
@@ -360,12 +368,16 @@ def post_odds(
     y = rows.y[scored]
     b = cb.brier(walked.combined[scored], y)
     b0 = cb.brier(walked.constant[scored], y)
+    low = cb.skill_lower_bound(
+        walked.combined[scored], walked.constant[scored], y, h - 1, cfg.beats_confidence
+    )
     fitted = [r for r in walked.refits if r.stack is not None]
     sources: list[OddsSource] = []
     weights = current.refit.stack.weights() if current.refit.stack is not None else []
     for k, (sid, name, _) in enumerate(SOURCES):
         alone = walked.alone[k]
         both = scored & np.isfinite(alone)
+        ba, c0 = cb.brier(alone[both], rows.y[both]), cb.brier(walked.constant[both], rows.y[both])
         if k in current.refit.kept:
             status, reason = "kept", None
             w = [float(v) for v in weights[current.refit.kept.index(k)]]
@@ -384,7 +396,9 @@ def post_odds(
                 why=reason,
                 weights=w,
                 kept_share=sum(k in r.kept for r in fitted) / len(fitted) if fitted else None,
-                brier=_num(cb.brier(alone[both], rows.y[both])),
+                brier=_num(ba),
+                brier_constant=_num(c0),
+                skill=_num(1 - ba / c0) if c0 > 0 else None,
                 n=int(both.sum()),
             )
         )
@@ -419,7 +433,12 @@ def post_odds(
         brier=_num(b),
         brier_constant=_num(b0),
         skill=_num(1 - b / b0) if b0 > 0 else None,
-        beats_constant=bool(b < b0) if math.isfinite(b) and math.isfinite(b0) else None,
+        skill_low=_num(low),
+        beats_constant=None
+        if not (math.isfinite(b) and math.isfinite(b0))
+        else False
+        if b >= b0
+        else (True if low > 0 else None),
         sources=sources,
         reliability=[]
         if bins is None
