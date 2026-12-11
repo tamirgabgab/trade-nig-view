@@ -344,6 +344,34 @@ The user's answers to the questions asked at the start of QB2b:
   $\lambda$) is a job started by a click, in a worker process, with progress and Cancel, that records the trials and
   stores its result with `computed_at`.
 
+## Answers (2026-12-11, before QB3)
+The user's answers to the questions asked at the start of QB3 (ADR 0146):
+- **Oracle:** numpy only, as in QB1 to QB2b; no `arch` (it brings `scipy` and `statsmodels` and draws its own
+  indices). A scalar-loop golden model on the same bootstrap indices is the exact check.
+- **The family:** one scan's run: a sweep's points, one leaderboard run's rows (on each symbol) and one ETF lab
+  grid's settings. The trials registry keeps only Sharpes, so it stays DSR's count of $N$ and is not a family.
+- **FDR:** Benjamini-Hochberg by default, Benjamini-Yekutieli as a choice in Settings › Quant.
+- **The null of each p-value fed to BH:** no better than the benchmark: the stationary bootstrap's p-value of the
+  mean excess $\bar d_k$, the same null and the same indices as SPA and StepM (never $1 - \mathrm{DSR}$, which is
+  already deflated for $N$).
+- **Benchmarks:** buy-and-hold of the symbol on the same bars (Backtest, Leaderboard); in the ETF lab two tests,
+  against the ETF and against 1/N.
+- **The agent:** marked only, like AG6's meta-label: a ticket shows "Does not survive the family" in words; no
+  decision of a paper account changes.
+- **The words on each row:** StepM decides "Survives the family" / "Does not survive the family"; BH's q-value and
+  SPA's three p-values beside it; "Not tested" without a result, and a stale result marked when its settings moved.
+- **Leaderboard:** one test per symbol (the rows against that symbol's buy-and-hold on the same out-of-sample bars);
+  a row shows "Survives on k of n symbols".
+- **Screens:** Backtest (the sweep beside PBO and DSR, and B4's luck panel), Leaderboard, the ETF lab's grid, and
+  Odds (BH over DT11's sources against the constant). Not Setup history or Residuals (no family of p-values there).
+- **Defaults (Settings › Quant):** $q = 0.10$, $\alpha = 0.05$, a mean block of a month of bars; the draws and the
+  seed are Settings › Calculations' (DEF6), not duplicated.
+- **Compute:** the bootstrap's means are one matrix product $\bar D^* = \tfrac1T W D$ ($W$ the counts of each bar in
+  each resample), measured at 0.03 s for 400 strategies × 2,520 days × 1,000 draws against 2.9 s for gathering the
+  indices; so the sweep computes its family inside its own response (the user's choice after the measurement), and
+  the ETF lab inside its existing grid job.
+- **Size:** one session.
+
 ## Questions still open (asked before QB1)
 1. **When:** after DEF11 and DT16, or now beside them?
 2. **Dependencies:** `statsmodels`, `skfolio` and `arch` as dev-only test oracles (like TA-Lib)? Or numpy-only oracles?
