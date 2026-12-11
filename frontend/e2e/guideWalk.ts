@@ -582,7 +582,14 @@ async function walkStrategy(page: Page, collect: Collect): Promise<void> {
     await board.getByLabel('In sample, years').fill('5');
     await board.getByLabel('Out of sample, years').fill('2');
     await board.getByLabel('Out of sample, years').blur();
-    await run(board, 'Run', board.getByText('is seen only by the chosen model'), 'leaderboard');
+    // The run's end, not its first results: a slow runner still shows its Stop (a manual entry).
+    await board.getByRole('button', { name: 'Run', exact: true }).click();
+    await board.getByText('is seen only by the chosen model').waitFor({ timeout: 180_000 });
+    await board.getByRole('button', { name: 'Stop', exact: true }).waitFor({
+      state: 'hidden',
+      timeout: 180_000,
+    });
+    await collect('leaderboard');
   } finally {
     // Also after a failure, so a retry or the specs after it see no idea card of the walk's.
     for (const [key, revision] of await stored(page)) {
