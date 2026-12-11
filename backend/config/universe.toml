@@ -955,6 +955,234 @@ type = "stock"
 group = "Real Estate"
 exchange = "NYSE"
 
+# Industry, factor and cross-asset ETFs (QB4, ADR 0148): QB1's industry benchmarks, the factors and the
+# cross-asset regime. No leveraged or inverse ETF; no sector field, so the Sectors view keeps one ETF a sector.
+
+[[symbols]]
+symbol = "SMH"
+display = "SMH"
+name = "VanEck Semiconductor ETF"
+about = "The 25 largest US-listed chip makers and equipment makers"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "NASDAQ"
+
+[[symbols]]
+symbol = "IGV"
+display = "IGV"
+name = "iShares Expanded Tech-Software Sector ETF"
+about = "North American software companies"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "CBOE"
+
+[[symbols]]
+symbol = "XBI"
+display = "XBI"
+name = "SPDR S&P Biotech ETF"
+about = "US biotechnology companies, equally weighted"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "NYSE Arca"
+
+[[symbols]]
+symbol = "IHI"
+display = "IHI"
+name = "iShares U.S. Medical Devices ETF"
+about = "US makers of medical devices"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "CBOE"
+
+[[symbols]]
+symbol = "KRE"
+display = "KRE"
+name = "SPDR S&P Regional Banking ETF"
+about = "US regional banks, equally weighted"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "NYSE Arca"
+
+[[symbols]]
+symbol = "KBE"
+display = "KBE"
+name = "SPDR S&P Bank ETF"
+about = "US banks of every size, equally weighted"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "NYSE Arca"
+
+[[symbols]]
+symbol = "IAI"
+display = "IAI"
+name = "iShares U.S. Broker-Dealers & Securities Exchanges ETF"
+about = "US brokers, investment banks and exchanges"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "CBOE"
+
+[[symbols]]
+symbol = "XOP"
+display = "XOP"
+name = "SPDR S&P Oil & Gas Exploration & Production ETF"
+about = "US oil and gas producers, equally weighted"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "NYSE Arca"
+
+[[symbols]]
+symbol = "OIH"
+display = "OIH"
+name = "VanEck Oil Services ETF"
+about = "The 25 largest US-listed oil services companies"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "NASDAQ"
+
+[[symbols]]
+symbol = "ITB"
+display = "ITB"
+name = "iShares U.S. Home Construction ETF"
+about = "US homebuilders and the makers of building products"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "CBOE"
+
+[[symbols]]
+symbol = "XRT"
+display = "XRT"
+name = "SPDR S&P Retail ETF"
+about = "US retailers, equally weighted"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "NYSE Arca"
+
+[[symbols]]
+symbol = "XME"
+display = "XME"
+name = "SPDR S&P Metals & Mining ETF"
+about = "US metals and mining companies, equally weighted"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "NYSE Arca"
+
+[[symbols]]
+symbol = "JETS"
+display = "JETS"
+name = "U.S. Global Jets ETF"
+about = "Airlines, aircraft makers and airports"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "NYSE Arca"
+
+[[symbols]]
+symbol = "MTUM"
+display = "MTUM"
+name = "iShares MSCI USA Momentum Factor ETF"
+about = "Large and mid US companies with the strongest recent returns (the momentum factor)"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "CBOE"
+
+[[symbols]]
+symbol = "QUAL"
+display = "QUAL"
+name = "iShares MSCI USA Quality Factor ETF"
+about = "Large and mid US companies with high returns on equity, stable earnings and low debt (the quality factor)"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "CBOE"
+
+[[symbols]]
+symbol = "VLUE"
+display = "VLUE"
+name = "iShares MSCI USA Value Factor ETF"
+about = "Large and mid US companies cheap against their earnings, sales and book (the value factor)"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "CBOE"
+
+[[symbols]]
+symbol = "USMV"
+display = "USMV"
+name = "iShares MSCI USA Min Vol Factor ETF"
+about = "US companies chosen for the lowest volatility together (the low-volatility factor)"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "CBOE"
+
+[[symbols]]
+symbol = "RSP"
+display = "RSP"
+name = "Invesco S&P 500 Equal Weight ETF"
+about = "The S&P 500 with every company at the same weight; against SPY it measures the market's concentration"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "NYSE Arca"
+
+[[symbols]]
+symbol = "TLT"
+display = "TLT"
+name = "iShares 20+ Year Treasury Bond ETF"
+about = "US Treasury bonds maturing in more than 20 years"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "NASDAQ"
+
+[[symbols]]
+symbol = "IEF"
+display = "IEF"
+name = "iShares 7-10 Year Treasury Bond ETF"
+about = "US Treasury bonds maturing in 7 to 10 years; TLT against IEF stands in for the yield curve"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "NASDAQ"
+
+[[symbols]]
+symbol = "SHY"
+display = "SHY"
+name = "iShares 1-3 Year Treasury Bond ETF"
+about = "US Treasury notes maturing in 1 to 3 years, close to cash"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "NASDAQ"
+
+[[symbols]]
+symbol = "HYG"
+display = "HYG"
+name = "iShares iBoxx $ High Yield Corporate Bond ETF"
+about = "US high-yield (below investment grade) corporate bonds"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "NYSE Arca"
+
+[[symbols]]
+symbol = "LQD"
+display = "LQD"
+name = "iShares iBoxx $ Investment Grade Corporate Bond ETF"
+about = "US investment-grade corporate bonds; HYG against LQD stands in for the credit spread"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "NYSE Arca"
+
+[[symbols]]
+symbol = "GLD"
+display = "GLD"
+name = "SPDR Gold Shares"
+about = "Physical gold held in vaults"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "NYSE Arca"
+
+[[symbols]]
+symbol = "UUP"
+display = "UUP"
+name = "Invesco DB US Dollar Index Bullish Fund"
+about = "The US dollar against six major currencies, through futures"
+type = "etf"
+group = "Industry, factor and cross-asset ETFs"
+exchange = "NYSE Arca"
+
 # Tel Aviv: Yahoo quotes the shares in agorot; they are read in shekels (app.data.providers.yahoo).
 # Hours as ^TA125.TA's above.
 

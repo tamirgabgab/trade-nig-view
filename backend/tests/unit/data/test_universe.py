@@ -16,7 +16,9 @@ def test_real_universe_loads_with_expected_sections() -> None:
     universe = Universe.load(REAL_UNIVERSE)
     groups = list(dict.fromkeys(info.group for info in universe.symbols))
     assert groups[:7] == ["Indices", "Benchmarks", "ETFs", "Stocks", "Futures", "Forex", "Crypto"]
-    assert groups[7:] == [*get_args(Sector), "Tel Aviv 35"]  # E0: one group a sector
+    # E0: one group a sector; QB4: the industry, factor and cross-asset ETFs.
+    assert groups[7:] == [*get_args(Sector), "Industry, factor and cross-asset ETFs", "Tel Aviv 35"]
+    assert len(universe.search(group="Industry, factor and cross-asset ETFs")) == 25
     assert universe.resolve("SPX") == universe.resolve("^gspc")
     # Phase H: total-return benchmarks, Israel, and the shekel.
     assert [i.display for i in universe.search(group="Benchmarks")] == ["SPXTR", "TA125"]
@@ -33,7 +35,7 @@ def test_real_universe_loads_with_expected_sections() -> None:
 def test_search_matches_symbol_display_and_name() -> None:
     universe = Universe.load(REAL_UNIVERSE)
     assert [i.symbol for i in universe.search("apple")] == ["AAPL"]
-    assert [i.display for i in universe.search("gold")] == ["GC1!", "GS"]  # Goldman Sachs
+    assert [i.display for i in universe.search("gold")] == ["GC1!", "GS", "GLD"]  # Goldman Sachs
     assert universe.search("zzz") == []
 
 
