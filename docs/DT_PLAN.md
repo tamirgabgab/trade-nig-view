@@ -271,7 +271,7 @@ the area's tests, the guide and a demo line in `HANDOFF.md`.
   - D12: "Beats the constant" only when a Diebold-Mariano test (HAC, lag h - 1) says so at a confidence of
     Settings > Probabilities (95% one-sided); else "Cannot tell yet". D7: each source's Brier beside the
     constant's on the same rows, and its skill.
-  - DT-22: a gap through the stop holds no MFE on that bar (the open only).
+  - DT-22: a gap through the stop holds no MFE on that bar (the bars before it only).
   - The scan's "expired" a step early; the review's wording rows; the History tab's A6, A8, A10, A11; the skills'
     F5, F8, F9, F10, F13, F14, F16, F19.
 
@@ -629,4 +629,4 @@ Asked on 2026-12-11. The user approved the round, DT9 moved to QB7 and DT10 drop
 | 1 | D12: how to say the combined model beats the constant | A Diebold-Mariano test on the paired Brier loss difference, its variance by Newey-West (HAC) with lag h - 1 for the overlapping labels; the lower bound of the skill is shown |
 | 2 | D12: the confidence | A field of Settings > Day trading > Probabilities, 95% (one-sided) by default |
 | 3 | D7: each source against the constant | The constant's Brier on the source's own rows and the source's skill, two new columns; the combined p does not move |
-| 4 | DT-22: a bar that gaps through the stop | Its MFE held stops at the open: the bar's high is never held (the bars before it and the open only) |
+| 4 | DT-22: a bar that gaps through the stop | Its MFE held stops at the open: the bar's high is never held (the bars before it only; the open is past the stop) |

@@ -132,7 +132,7 @@ Both are positive numbers of R. On the exit bar only the exit's own side is cut 
 MFE is the target, a stop exit's MAE is the stop or its gap); the other side of that bar counts whole, the cautious
 reading. One exception (DT16, ADR 0140): a bar touching both levels is counted as the stop, so a high past the target
 on it was never held; its MFE stops at the target. Likewise a gap through the stop (DT17, ADR 0144): the trade closed
-at the open, past the stop, so that bar's high was never held; its MFE is the bars before it and the open. The tab
+at the open, past the stop, so that bar's high was never held; its MFE is the bars before it only. The tab
 gives their quartiles and the 90th percentile for all the firings, the winners and the losers.
 
 **A computed example.** A long entered at 100 with its stop 1σ down, σ = 1 %: the risk is

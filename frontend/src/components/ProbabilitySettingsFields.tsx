@@ -125,7 +125,7 @@ export function ProbabilitySettingsFields({
         step={1}
         inline
         onCommit={(v) => {
-          edit({ beats_confidence: v / 100 });
+          edit({ beats_confidence: Math.round(v * 10) / 1000 }); // 99.9 / 100 is 0.9990000000000001
         }}
       />
       <p className={styles.hint}>

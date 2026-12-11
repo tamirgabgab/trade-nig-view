@@ -72,10 +72,11 @@ export function oddsFor(
     run.target === now.target &&
     run.h === now.h;
   if (!same) return { odds: null, missing: 'the drawing changed since the Odds Run' };
-  if (run.bar !== now.bar) return { odds: null, missing: NEW_BAR };
-  // Only a Run whose origin is the last closed bar is the model's p now (DT-D4, DT17).
+  // Only a Run whose origin is the last closed bar is the model's p now (DT-D4, DT17); said before
+  // a new bar, since running the same drawing again cannot help then.
   const origin = run.odds.origin_time;
   if (origin !== now.bar && origin !== now.before) return { odds: null, missing: NOT_LAST };
+  if (run.bar !== now.bar) return { odds: null, missing: NEW_BAR };
   return { odds: run.odds, missing: null };
 }
 
