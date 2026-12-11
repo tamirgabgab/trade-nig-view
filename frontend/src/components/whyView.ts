@@ -47,6 +47,7 @@ export const SOURCES: Record<Schemas['TermOut']['source'], string> = {
   regime: 'Regime (G1)',
   setup: 'Setup (DT1)',
   session: 'Session clock (DT2)',
+  residual: 'Residual s-score (QB1)',
 };
 
 export const RULES: Record<Schemas['RuleOut']['code'], string> = {

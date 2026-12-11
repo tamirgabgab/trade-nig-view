@@ -34,6 +34,7 @@ import { EquitySettings } from './EquitySettings.tsx';
 import styles from './SettingsDialog.module.css';
 import { tabPanel } from './tabPanel.ts';
 import { PrivacySettings } from './PrivacySettings.tsx';
+import { QuantSettings } from './QuantSettings.tsx';
 import { StorageSettings } from './StorageSettings.tsx';
 import { Tabs } from './Tabs.tsx';
 import { usePresence } from './usePresence.ts';
@@ -49,6 +50,7 @@ const SECTIONS = [
   ['market-data', 'Market data'],
   ['calculations', 'Calculations'],
   ['backtests', 'Backtests'],
+  ['quant', 'Quant'],
   ['planner', 'Planner'],
   ['equity', 'Equity'],
   ['agents', 'Agents'],
@@ -324,6 +326,11 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Bars a strategy run reads', 'storage'],
   ['This browser', 'storage'],
   ['Forget local layout state', 'storage'],
+  ['Regression window', 'quant'],
+  ['Shortest half-life', 'quant'],
+  ['Longest half-life', 'quant'],
+  ['Candidate beyond |s|', 'quant'],
+  ['Exit inside |s|', 'quant'],
   ['Keys', 'privacy'],
   ['What leaves the machine', 'privacy'],
   ['Log level', 'privacy'],
@@ -347,6 +354,7 @@ const RESETTABLE = [
   'storage',
   'calculations',
   'backtests',
+  'quant',
   'planner',
   'equity',
   'agents',
@@ -498,6 +506,8 @@ export function SettingsDialog() {
             <AgentsSettings />
           ) : section === 'claude' ? (
             <ClaudeSettings />
+          ) : section === 'quant' ? (
+            <QuantSettings />
           ) : section === 'privacy' ? (
             <PrivacySettings />
           ) : section === 'storage' ? (

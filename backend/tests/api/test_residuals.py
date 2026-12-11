@@ -37,9 +37,7 @@ def fit_of(
     (days, close), (md, mc), (sd, sc) = (
         (d[cut], c[cut]) for d, c in (series(stem), series("SPY"), series(etf))
     )
-    return beta.fit_closes(
-        close, beta.align(days, md, mc), beta.align(days, sd, sc), window, band
-    )
+    return beta.fit_closes(close, beta.align(days, md, mc), beta.align(days, sd, sc), window, band)
 
 
 def _num(x: float) -> float | None:

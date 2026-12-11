@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import time
 from fractions import Fraction
+from itertools import accumulate
 from pathlib import Path
 
 import numpy as np
@@ -13,6 +14,7 @@ import pytest
 from app.analysis import beta
 from app.data.universe import Universe
 from app.indicators.catalog import CATALOG
+from app.indicators.registry import ParamValue
 from app.indicators.residual_mr import SECTOR_ETFS, benchmark_of, for_symbol
 from app.models.symbols import SymbolInfo
 from tests.golden.beta_model import frame_of, planted
@@ -38,7 +40,8 @@ def test_hand_vector_betas_r2_and_the_residual() -> None:
     assert fit.b[3] == pytest.approx(0.0, abs=1e-12)
     assert not fit.half_life[3] >= 1
     assert math.isnan(fit.s[3])
-    assert np.isnan(fit.s[:3]).all() and np.isnan(fit.beta_m[:3]).all()
+    assert np.isnan(fit.s[:3]).all()
+    assert np.isnan(fit.beta_m[:3]).all()
 
 
 def test_the_market_beta_is_the_whole_one_the_sector_beta_beyond_it() -> None:
@@ -55,12 +58,12 @@ def _ar1(x: list[Fraction]) -> tuple[Fraction, Fraction, Fraction]:
     """(a, b, Var(zeta)) of X_{j+1} = a + b X_j, exactly."""
     prev, nxt = x[:-1], x[1:]
     k = len(prev)
-    mp, mn = sum(prev) / k, sum(nxt) / k
-    b = sum((p - mp) * (q - mn) for p, q in zip(prev, nxt, strict=True)) / sum(
-        (p - mp) ** 2 for p in prev
+    mp, mn = sum(prev, Fraction(0)) / k, sum(nxt, Fraction(0)) / k
+    b = sum(((p - mp) * (q - mn) for p, q in zip(prev, nxt, strict=True)), Fraction(0)) / sum(
+        ((p - mp) ** 2 for p in prev), Fraction(0)
     )
     a = mn - b * mp
-    var = sum((q - a - b * p) ** 2 for p, q in zip(prev, nxt, strict=True)) / k
+    var = sum(((q - a - b * p) ** 2 for p, q in zip(prev, nxt, strict=True)), Fraction(0)) / k
     return a, b, var
 
 
@@ -76,14 +79,14 @@ def test_hand_vector_s_score_against_exact_arithmetic() -> None:
     e -= basis @ np.linalg.lstsq(basis, e, rcond=None)[0]  # orthogonal to 1, m, s
     y = 0.0005 + 1.2 * m + 0.3 * s + e
     fit = beta.rolling_fit(y, m, s, window=w, half_life=(0.1, 100.0))
-    x = list(np.cumsum([Fraction(float(v)) for v in e]))
+    x = list(accumulate(Fraction(float(v)) for v in e))
     a, b, var = _ar1(x)
     assert fit.b[-1] == pytest.approx(float(b), rel=1e-9)
     assert 0 < b < 1
     half = -math.log(2) / math.log(float(b))
     assert fit.half_life[-1] == pytest.approx(half, rel=1e-9)
     sigma = math.sqrt(float(var) / (1 - float(b) ** 2))
-    assert fit.s[-1] == pytest.approx(float((x[-1] - a / (1 - b))) / sigma, rel=1e-9)
+    assert fit.s[-1] == pytest.approx(float(x[-1] - a / (1 - b)) / sigma, rel=1e-9)
     assert beta.kappa(float(fit.b[-1])) == pytest.approx(-math.log(float(b)) * 252, rel=1e-9)
 
 
@@ -111,16 +114,15 @@ def test_too_short_a_history_is_all_nan() -> None:
 
 
 def test_align_never_fills_a_missing_bar() -> None:
-    got = beta.align(
-        np.array([1, 2, 3, 4, 5]), np.array([2, 4, 6]), np.array([20.0, 40.0, 60.0])
-    )
+    got = beta.align(np.array([1, 2, 3, 4, 5]), np.array([2, 4, 6]), np.array([20.0, 40.0, 60.0]))
     np.testing.assert_array_equal(got, [np.nan, 20.0, np.nan, 40.0, np.nan])
     assert np.isnan(beta.align(np.array([1, 2]), np.array([], np.int64), np.array([]))).all()
 
 
 def test_log_returns_blank_a_missing_or_non_positive_close() -> None:
     r = beta.log_returns(np.array([100.0, 110.0, np.nan, 121.0, 0.0, 5.0]))
-    assert math.isnan(r[0]) and r[1] == pytest.approx(math.log(1.1))
+    assert math.isnan(r[0])
+    assert r[1] == pytest.approx(math.log(1.1))
     assert np.isnan(r[2:]).all()
 
 
@@ -144,7 +146,7 @@ def test_auto_takes_a_us_stocks_sector_etf_only() -> None:
     assert benchmark_of(_stock("Health Care", kind="etf")) is None
     assert benchmark_of(_stock("Health Care", currency="ILS")) is None
     assert benchmark_of(_stock(None)) is None
-    params = {"benchmark": "auto", "length": 60}
+    params: dict[str, ParamValue] = {"benchmark": "auto", "length": 60}
     assert for_symbol(params, _stock("Energy"))["benchmark"] == "XLE"
     assert for_symbol(params, _stock(None))["benchmark"] == "auto"
     assert for_symbol({**params, "benchmark": "XLK"}, _stock("Energy"))["benchmark"] == "XLK"

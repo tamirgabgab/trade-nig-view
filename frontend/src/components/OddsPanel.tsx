@@ -33,6 +33,7 @@ export function OddsPanel() {
   const adjusted = useChartStore((s) => s.adjusted);
   const knobs = useSettingsStore((s) => s.probabilities);
   const whatIf = useSettingsStore((s) => s.why);
+  const quant = useSettingsStore((s) => s.quant);
   const clock = useSettingsStore((s) => s.sessionClock);
   const form = useSetupRun((s) => s.setup);
   // A strategy setup with no strategy picked yet (as History's disabled Run): no setup source.
@@ -99,6 +100,7 @@ export function OddsPanel() {
     meta_model: names.includes(model) ? model : null,
     settings: knobs,
     what_if: whatIf,
+    quant,
   };
   const ran = run.variables?.request;
   const stale = ran !== undefined && JSON.stringify(ran) !== JSON.stringify(request);

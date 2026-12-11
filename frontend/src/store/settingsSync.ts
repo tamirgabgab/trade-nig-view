@@ -25,6 +25,7 @@ import {
 } from './toolsSettings.ts';
 import { takeOldMarks } from './newsStore.ts';
 import { sanitizePrivacy } from './privacySettings.ts';
+import { sanitizeQuant } from './quantSettings.ts';
 import { sanitizePersisted, useSettingsStore, type SettingsState } from './settingsStore.ts';
 import { sanitizePersisted as sanitizeTheme, useThemeStore, type Theme } from './themeStore.ts';
 
@@ -130,6 +131,7 @@ export function documentOf(
     equity: s.equity,
     tools,
     privacy: s.privacy,
+    quant: s.quant,
     my_defaults: {
       risk: mine.risk,
       setup_history: mine.setup_history,
@@ -243,6 +245,7 @@ export function setDocument(doc: AppSettings): void {
       planner: sanitizePlanner(doc.planner),
       equity: sanitizeEquity(doc.equity),
       privacy: sanitizePrivacy(doc.privacy),
+      quant: sanitizeQuant(doc.quant),
     }),
   );
   useThemeStore.setState(sanitizeTheme({ theme: a.theme }));

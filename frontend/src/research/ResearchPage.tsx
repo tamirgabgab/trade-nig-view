@@ -10,6 +10,7 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { BreadthTab } from './BreadthTab.tsx';
 import { CorrelationTab } from './CorrelationTab.tsx';
+import { ResidualsTab } from './ResidualsTab.tsx';
 import { RelativeStrength } from './RelativeStrength.tsx';
 import styles from './Research.module.css';
 import { RotationTab } from './RotationTab.tsx';
@@ -26,6 +27,7 @@ const GUIDE: Record<Tab, string> = {
   correlation: 'guide-research#correlation',
   rotation: 'guide-research#rotation',
   breadth: 'guide-research#breadth',
+  residuals: 'guide-research#residuals',
 };
 const BASES: [Basis, string][] = [
   ['total', 'Total return'],
@@ -69,8 +71,8 @@ export function ResearchPage({ className }: { className: string | undefined }) {
         }
         guide={GUIDE[tab]}
       />
-      {/* Breadth reads closes whatever the basis: no switch there. */}
-      {tab !== 'breadth' && (
+      {/* Breadth reads closes and Residuals adjusted closes whatever the basis: no switch there. */}
+      {tab !== 'breadth' && tab !== 'residuals' && (
         <div className={styles.bar}>
           <SegmentedControl
             label="Returns"
@@ -105,6 +107,7 @@ export function ResearchPage({ className }: { className: string | undefined }) {
         {tab === 'correlation' && <CorrelationTab basis={basis} onEtfs={toEtfs} />}
         {tab === 'rotation' && <RotationTab key={rotationKey} basis={basis} onEtfs={toEtfs} />}
         {tab === 'breadth' && <BreadthTab onEtfs={toEtfs} />}
+        {tab === 'residuals' && <ResidualsTab onEtfs={toEtfs} />}
       </div>
     </section>
   );

@@ -41,7 +41,8 @@ def test_a_missing_return_blanks_every_window_that_holds_it() -> None:
             getattr(fit, name), want[name], rtol=RTOL, atol=ATOL, equal_nan=True, err_msg=name
         )
     assert np.isnan(fit.beta_m[150:210]).all()
-    assert np.isfinite(fit.beta_m[149]) and np.isfinite(fit.beta_m[210])
+    assert np.isfinite(fit.beta_m[149])
+    assert np.isfinite(fit.beta_m[210])
 
 
 @pytest.mark.parametrize("band", [(2.0, 30.0), (1.0, 5.0), (10.0, 500.0)])

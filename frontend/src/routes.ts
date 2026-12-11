@@ -22,6 +22,7 @@ export const PAGE_TABS = {
     ['correlation', 'Correlation'],
     ['rotation', 'Rotation'],
     ['breadth', 'Breadth'],
+    ['residuals', 'Residuals'],
   ],
   planner: [
     ['market', 'Market'],

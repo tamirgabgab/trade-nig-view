@@ -79,10 +79,11 @@ def test_families_defaults_and_no_run(client: TestClient) -> None:
         "channel_breakout",
         "rsi_pullback",
         "rsi_pullback_limit",  # AG1a: a limit order, its distance an axis (0: the market order)
+        "residual_reversion",  # QB1: the s-score against SPY and the sector ETF
         "channel_breakout_stop",  # AG1a: a stop order at the channel
         "forecast_position",
     ]
-    assert [f["points"] for f in board["families"]] == [50, 66, 42, 28, 66, 20]
+    assert [f["points"] for f in board["families"]] == [50, 66, 42, 28, 16, 66, 20]
     assert board["defaults"]["symbols"][:4] == ["SPY", "QQQ", "IWM", "DIA"]
     assert board["defaults"]["settings"]["slippage_bps"] == 1
     assert board["defaults"]["settings"]["borrow_pct"] == 1
@@ -372,7 +373,7 @@ def test_short_only_is_a_third_side_when_asked(client: TestClient) -> None:
     run = finish(client)["run"]
     assert run["status"] == "done", run["error"]
     rows = run["rows"]
-    assert len(rows) == 6 * 3  # 6 families x 3 sides, each with a short side
+    assert len(rows) == 7 * 3  # 7 families x 3 sides, each with a short side
     short = next(r for r in rows if r["side"] == "short")
     assert short["name"].endswith(", short only")
     saved = client.post(f"{URL}/position/save", json={"family": short["family"], "side": "short"})
@@ -423,7 +424,7 @@ def test_resume_walks_only_what_is_missing(
     walked.clear()
     client.post(f"{URL}/position/run", json={**body, "in_sample_years": 3})
     assert finish(client)["run"]["status"] == "done"
-    assert len(walked) == 12  # 6 families x 2 sides
+    assert len(walked) == 14  # 7 families x 2 sides
 
 
 def test_stop_then_busy_refusals(client: TestClient) -> None:

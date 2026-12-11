@@ -4,7 +4,8 @@
 The probability that the drawing's target comes before its stop, from six sources stacked and
 calibrated out of sample: the forecast's P(up) (F1), a saved model's meta-label (AG6), the regime
 (G1), the History form's setup (DT1), the session clock (DT2) and the residual s-score against
-SPY and the sector's ETF (QB1). Each source is read as it is: no number of theirs moves. A Run counts no trial. Information, not a recommendation.
+SPY and the sector's ETF (QB1). Each source is read as it is: no number of theirs moves. A Run
+counts no trial. Information, not a recommendation.
 """
 
 from __future__ import annotations

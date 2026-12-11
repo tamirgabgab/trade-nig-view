@@ -613,3 +613,9 @@
 .rotationLayout .table {
   max-width: 520px;
 }
+
+/* Residuals (QB1): a stock whose |s| is beyond Settings › Quant's entry. */
+.candidate td:last-of-type {
+  color: var(--color-accent-text);
+  font-weight: 600;
+}

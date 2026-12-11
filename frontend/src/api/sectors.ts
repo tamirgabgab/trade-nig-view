@@ -419,3 +419,41 @@ export function useBreadth(group: string, years: number) {
     refetchInterval: (query) => whileMissing(query.state.data?.missing),
   });
 }
+
+/** Each stock's residual against SPY and its sector ETF (QB1, ADR 0142); `series` for `symbol`. */
+export type Residuals = Schemas['ResidualsResponse'];
+export type ResidualRow = Schemas['ResidualRow'];
+
+/** The shape only (the numbers are the backend's, shown through `format`). */
+export function parseResiduals(body: unknown): Residuals {
+  if (!isRecord(body) || !Array.isArray(body['rows']) || !Array.isArray(body['missing'])) {
+    throw new Error('Unexpected /api/sectors/residuals response');
+  }
+  return body as Residuals;
+}
+
+export interface ResidualsQuery {
+  window: number;
+  minHalfLife: number;
+  maxHalfLife: number;
+  /** The stock whose s-score and cumulative residual come back bar by bar; null for none. */
+  symbol: string | null;
+}
+
+export function useResiduals({ window, minHalfLife, maxHalfLife, symbol }: ResidualsQuery) {
+  return useQuery({
+    queryKey: ['sectors', 'residuals', window, minHalfLife, maxHalfLife, symbol],
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams({
+        window: String(window),
+        min_half_life: String(minHalfLife),
+        max_half_life: String(maxHalfLife),
+      });
+      if (symbol !== null) params.set('symbol', symbol);
+      return apiGet(`/sectors/residuals?${params.toString()}`, parseResiduals, { signal });
+    },
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+    refetchInterval: (query) => whileMissing(query.state.data?.missing),
+  });
+}
