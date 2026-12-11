@@ -24,6 +24,7 @@ from app.indicators.registry import (
     ParamType,
     PlotStyle,
     bind_symbol,
+    load_peers,
     resolve_params,
 )
 from app.models.bars import BarFrame, FloatArray, Interval, ts_to_iso_dates
@@ -255,10 +256,27 @@ def compute_indicator(
             transform=request.transform,
             seconds=True,
         ).frame
+    peers = load_peers(
+        spec,
+        bound,
+        lambda symbol: (
+            service.get_bars(
+                symbol,
+                request.interval,
+                adjusted=request.adjusted,
+                until=request.until,
+                limit=1_000_000_000,
+                before=None if request.end is None else request.end + 1,
+                transform=request.transform,
+                seconds=True,
+                extended=request.extended,
+            ).frame
+        ),
+    )
     if spec.regular_session and result.regular_hours:  # extended hours
         outputs = run_on_regular_hours(spec, part, bound, result.regular_hours)
     else:
-        outputs = spec.run(part, bound, daily)
+        outputs = spec.run(part, bound, daily, peers)
     shown = frame.take(slice(first, None))
     times: list[str] | list[int] = (
         [int(t) for t in shown.time]

@@ -19,6 +19,7 @@ from app.indicators.registry import (
     resolve_params,
 )
 from app.models.bars import BarFrame
+from tests.golden.beta_model import frame_of, planted
 
 DOCS = Path(__file__).resolve().parents[4] / "docs" / "indicators"
 SPECS = sorted(CATALOG.values(), key=lambda s: s.id)
@@ -59,9 +60,12 @@ SWITCHED_OFF = {
 }
 #: Warm-up depends on the data (first bar of the second period), declared 0: only "no earlier".
 #: (and the forecast: its first fit with 60 training rows falls on a refit origin)
-DATA_DEPENDENT_WARMUP = {"prev_hlc", "opening_range", "forecast"}
-#: Empty again at each session's start by design (the range's own bars: not known yet).
-SESSION_GAPS = {"opening_range"}
+DATA_DEPENDENT_WARMUP = {"prev_hlc", "opening_range", "forecast", "residual_mr"}
+#: Empty again at each session's start by design (the range's own bars: not known yet); the
+#: s-score exists only where the residual mean-reverts.
+SESSION_GAPS = {"opening_range", "residual_mr"}
+#: Reads other symbols' bars (QB1): run with planted benchmarks.
+PEERS = {"residual_mr"}
 
 
 @pytest.mark.parametrize("spec", SPECS, ids=lambda s: s.id)
@@ -105,7 +109,12 @@ def test_warmup_matches_the_nan_prefix(spec: IndicatorSpec, length: int) -> None
     earlier; optional outputs that are switched off are all ``NaN``. A data-dependent warm-up only
     must not be later than the first value."""
     params = with_length(spec, length)
-    outputs = spec.run(clean_frame(), params)
+    frame, peers = clean_frame(), None
+    if spec.id in PEERS:
+        y, m, s = planted(600, 3)
+        frame, peers = frame_of(y), {"SPY": frame_of(m), "XLK": frame_of(s)}
+        params["benchmark"] = "XLK"
+    outputs = spec.run(frame, params, peers=peers)
     warmup = spec.warmup(params)
     starts: list[int] = []
     for o in spec.outputs:

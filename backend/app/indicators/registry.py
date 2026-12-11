@@ -19,6 +19,8 @@ from app.models.symbols import SymbolInfo
 ParamValue = int | float | bool | str
 Params = Mapping[str, ParamValue]
 ComputeFn = Callable[[BarFrame, Params], dict[str, FloatArray]]
+#: Other symbols' bars on the chart's interval, by symbol (``IndicatorSpec.with_peers``).
+PeerFrames = Mapping[str, BarFrame]
 CountFn = Callable[[Params], int]
 
 ParamType = Literal["int", "float", "bool", "enum", "source"]
@@ -140,6 +142,12 @@ class IndicatorSpec:
     with_daily: Callable[[BarFrame], ComputeFn] | None = None
     #: Whether these parameters read the daily bars at all (else the endpoint does not load them).
     needs_daily: Callable[[Params], bool] = lambda _p: True
+    #: The other symbols whose bars, on the same interval, the bound parameters read (QB1: the
+    #: market and the sector's ETF, ADR 0142); the caller loads them and passes them to ``run``.
+    peers: Callable[[Params], tuple[str, ...]] = lambda _p: ()
+    #: Builds the compute function over those bars. Without them ``compute`` runs, and gives
+    #: NaN: an indicator never makes up another symbol's bars.
+    with_peers: Callable[[PeerFrames], ComputeFn] | None = None
 
     def total_lookback(self, params: Params) -> int:
         """History needed before the first requested bar: ``lookback`` plus the plot shift.
@@ -157,13 +165,16 @@ class IndicatorSpec:
         frame: BarFrame,
         params: Mapping[str, object] | None = None,
         daily: BarFrame | None = None,
+        peers: PeerFrames | None = None,
     ) -> dict[str, FloatArray]:
         """Validate ``params`` (defaults fill the gaps) and compute every output (on the symbol's
-        ``daily`` bars too, for an indicator that reads them)."""
+        ``daily`` bars too, and the ``peers``' bars, for an indicator that reads them)."""
         resolved = resolve_params(self, params or {})
-        compute = (
-            self.compute if daily is None or self.with_daily is None else self.with_daily(daily)
-        )
+        compute = self.compute
+        if daily is not None and self.with_daily is not None:
+            compute = self.with_daily(daily)
+        elif peers is not None and self.with_peers is not None:
+            compute = self.with_peers(peers)
         outputs = compute(frame, resolved)
         missing = {o.name for o in self.outputs} - outputs.keys()
         if missing:  # pragma: no cover - guarded by the registry tests
@@ -215,6 +226,23 @@ def bind_symbol(
 ) -> dict[str, ParamValue]:
     """``params`` with what the indicator takes from the symbol (unchanged without either)."""
     return params if spec.for_symbol is None or info is None else spec.for_symbol(params, info)
+
+
+def load_peers(
+    spec: IndicatorSpec, params: Params, load: Callable[[str], BarFrame]
+) -> dict[str, BarFrame] | None:
+    """The bars of the symbols the bound ``params`` read (``IndicatorSpec.peers``), by ``load``;
+    one that cannot be loaded is left out (the indicator is then NaN). None: it reads none."""
+    names = spec.peers(params)
+    if not names:
+        return None
+    out: dict[str, BarFrame] = {}
+    for name in names:
+        try:
+            out[name] = load(name)
+        except ChartLabError:  # not in the universe, or no bars: no value, nothing made up
+            continue
+    return out
 
 
 def resolve_params(spec: IndicatorSpec, raw: Mapping[str, object]) -> dict[str, ParamValue]:

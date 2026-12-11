@@ -794,7 +794,14 @@ class AlertService:
         new = alert.model_copy(update={"checked": int(closed.time[-1])})
         if alert.checked is None:
             return new, None
-        source = IndicatorSource(closed, rule.interval, lambda _: closed, (), result.symbol)
+        source = IndicatorSource(
+            closed,
+            rule.interval,
+            lambda _: closed,
+            (),
+            result.symbol,
+            lambda other, _: self._rule_bars(other, rule).frame,  # the s-score's benchmarks
+        )
         signal = evaluate([rule.condition], closed, rule_outputs(rule.indicators, source))
         hits = np.flatnonzero(signal & (closed.time > alert.checked))
         if not len(hits):

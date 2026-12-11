@@ -419,7 +419,12 @@ def source_of(
 
     result = bars(interval)
     return result, IndicatorSource(
-        result.frame, interval, lambda iv: bars(iv).frame, context, result.symbol
+        result.frame,
+        interval,
+        lambda iv: bars(iv).frame,
+        context,
+        result.symbol,
+        lambda other, iv: service.get_bars(other, iv, until=until, limit=limit).frame,
     )
 
 

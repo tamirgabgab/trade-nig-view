@@ -31,7 +31,7 @@ import numpy as np
 from app.analysis.conditions import BoolArray, Condition, Operand, evaluate, operand_series
 from app.data.resample import period_keys
 from app.indicators.catalog import get_spec
-from app.indicators.registry import bind_symbol, resolve_params
+from app.indicators.registry import IndicatorSpec, Params, bind_symbol, load_peers, resolve_params
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval
 from app.models.symbols import SymbolInfo
 
@@ -39,6 +39,8 @@ from .strategy import RulesStrategy, StrategyIndicator
 
 #: The bars of a context interval (the whole history the decision bars need, or more).
 ContextBars = Callable[[Interval], BarFrame]
+#: Another symbol's bars on an interval, for an indicator that reads them (QB1, ADR 0142).
+PeerBars = Callable[[str, Interval], BarFrame]
 Outputs = dict[str, FloatArray]
 
 
@@ -126,11 +128,15 @@ class IndicatorSource:
         context: ContextBars,
         allowed: Sequence[Interval],
         info: SymbolInfo | None = None,
+        peers: PeerBars | None = None,
     ) -> None:
         self.frame = frame
         self.interval = interval
         self.info = info  # what an indicator takes from the symbol (the calendar's exchange)
         self._context = context
+        # Other symbols' bars (the s-score's market and sector ETF); None: none (NaN values).
+        self._peers = peers
+        self._peer_bars: dict[tuple[str, Interval], BarFrame] = {}
         self._allowed = tuple(allowed)
         # Context bars and their outputs do not depend on the decision bars: shared by prefixes.
         self._bars: dict[Interval, BarFrame] = {}
@@ -153,7 +159,8 @@ class IndicatorSource:
         key = (indicator_id, repr(sorted(params.items())))
         if interval is None or interval is self.interval:
             if key not in self._decision:
-                self._decision[key] = spec.run(self.frame, params)
+                peers = self._peer_frames(spec, params, self.interval)
+                self._decision[key] = spec.run(self.frame, params, peers=peers)
             # Copies: a Python strategy may write into what it is given.
             return {name: v.copy() for name, v in self._decision[key].items()}
         if interval not in self._allowed:
@@ -163,9 +170,24 @@ class IndicatorSource:
             self._bars[interval] = self._context(interval)
         bars = self._bars[interval]
         if (interval, *key) not in self._outputs:
-            self._outputs[(interval, *key)] = spec.run(bars, params)
+            peers = self._peer_frames(spec, params, interval)
+            self._outputs[(interval, *key)] = spec.run(bars, params, peers=peers)
         index = align_context(self.frame, self.interval, bars, interval)
         return {name: take_aligned(v, index) for name, v in self._outputs[(interval, *key)].items()}
+
+    def _peer_frames(
+        self, spec: IndicatorSpec, params: Params, interval: Interval
+    ) -> dict[str, BarFrame] | None:
+        peers = self._peers
+        if peers is None:
+            return None
+
+        def load(symbol: str) -> BarFrame:
+            if (symbol, interval) not in self._peer_bars:
+                self._peer_bars[(symbol, interval)] = peers(symbol, interval)
+            return self._peer_bars[(symbol, interval)]
+
+        return load_peers(spec, params, load)
 
 
 def any_group(
