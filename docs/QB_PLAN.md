@@ -1,6 +1,6 @@
 # Phase QB — The quant bot: relationships between stocks, fundamentals, portfolio risk (plan)
 
-- Status: **in progress**. QB1 (ADR 0142), QB2a (ADR 0143), QB2b (ADR 0145) and QB3 (ADR 0147) are built
+- Status: **in progress**. QB1 (ADR 0142), QB2a (ADR 0143), QB2b (ADR 0145), QB3 (ADR 0147) and QB4 (ADR 0148) are built
   (2026-12-11); every other round is a future task. QB2 was widened
   and split into QB2a and QB2b on 2026-12-11 (the user's request; the research: [QB2_RESEARCH.md](QB2_RESEARCH.md)).
 - Asked for by the user on 2026-12-10: research common mathematical methods and GitHub repos for a bot that "relies on
@@ -371,6 +371,35 @@ The user's answers to the questions asked at the start of QB3 (ADR 0147):
   indices; so the sweep computes its family inside its own response (the user's choice after the measurement), and
   the ETF lab inside its existing grid job.
 - **Size:** one session.
+
+## Answers (2026-12-11, before QB4)
+The user's answers to the questions asked at the start of QB4 (questions 5 and 9 among them):
+- **The index's membership (question 5):** the open historical-components CSV on GitHub (`fja05680/sp500`, built
+  from Wikipedia's table of changes), kept as a file under `backend/config` and refreshed by a script the user runs;
+  its licence is checked at the round's start (if it does not fit, Wikipedia read by a script on the user's machine).
+- **Past members:** kept where a provider has their bars; a research run sees each stock only while it was in the
+  index, and the share of past members without bars is written beside every universe-wide result.
+- **The ETFs (question 9):** all of the ~25 ETFs also join the trading universe, in a group of their own (the chart,
+  the watchlists and their intraday bars like every ETF): the trading universe grows to about 125 symbols.
+- **The Nasdaq-100 (question 9):** not added; the research universe is the S&P 500 and the ETFs.
+- **Depth:** daily bars from 2016 (Alpaca's first day): one crisis (2020) inside, and past members' bars more likely
+  to exist.
+- **Loading:** on a click (Load), then by itself: after the first load, the research symbols' new daily bars join
+  the backfill queue after the trading universe's. Nothing loads before the user decides.
+- **The screen:** a new Universe tab in Research: the load's state, Load and a refresh of the membership, and a table
+  by sector; QB5 to QB8 read from it.
+- **Leaderboard:** not in QB4; QB4 supplies the data only.
+- **The source, checked:** `fja05680/sp500` is MIT-licensed (its notice goes to `NOTICE`, beside Wikipedia's
+  CC BY-SA, which the data comes from); the history is one row per date with that day's tickers, the current list
+  has each member's GICS sector, sub-industry and CIK.
+- **Past members' sector:** unknown; they count in index-wide research, not in the sector tables, and their number
+  is written beside the table.
+- **Load order:** round-robin over the sectors (current members first, then past members), so any partial load is
+  balanced; no first stage of 200 and no liquidity ranking (a daily series from 2016 is one call, so the whole
+  universe loads in minutes, and nothing measures liquidity before the bars exist).
+- **Renamed tickers:** the refresh script on the user's machine reads Alpaca's `name_changes` (the corporate
+  actions A4b already reads) and stores a table of old to new tickers in git; a renamed company is one research
+  symbol across its names.
 
 ## Questions still open (asked before QB1)
 1. **When:** after DEF11 and DT16, or now beside them?

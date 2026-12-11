@@ -876,8 +876,8 @@ the interface must not get slower. The deferred ideas are listed in the plan.
 - [x] QB2b — Weights under constraints solved numerically (long-only, L1, L2, turnover, MAD); an ETF against the
   optimum of its parts, walked forward net of costs, with style analysis and every setting as trials (high) — ADR 0145
 - [x] QB3 — Family-wise tests: Benjamini-Hochberg FDR, Hansen SPA, Romano-Wolf StepM (critical) (ADR 0147)
-- [ ] QB4 — The research universe: all of the S&P 500 and about 25 ETFs (industry, factor, cross-asset), daily bars
-  only, apart from the trading universe, loaded in stages (high)
+- [x] QB4 — The research universe: all of the S&P 500 since 2016 (point in time) and 25 ETFs (industry, factor,
+  cross-asset), daily bars only, apart from the trading universe, loaded by sector in turn (high) (ADR 0148)
 - [ ] QB5 — The relationships lab: denoised clusters, the MST map, correlation breaks, exposure to factor ETFs (high)
 - [ ] QB6 — Indicators: ADX/DMI, Supertrend, Keltner and the squeeze, 12-1 momentum, 52-week high, RVOL, anchored
   VWAP; beta, correlation and RS against a benchmark (high)

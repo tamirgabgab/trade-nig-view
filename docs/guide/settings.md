@@ -421,7 +421,7 @@ costs is typed; its **Save as my default** writes them here and **Reset to app d
 
 The residual s-score of Sectors › [Residuals](learn:guide-research#residuals) and of the Odds tab's source, the
 covariance, optimum and constraints of Sectors › [Portfolio](learn:guide-research#portfolio) and
-[ETF lab](learn:guide-research#etf-lab), and the tests on a family of strategies.
+[ETF lab](learn:guide-research#etf-lab), the tests on a family of strategies and the research universe's depth.
 
 ![Settings › Quant](img/settings-quant.png)
 
@@ -444,6 +444,9 @@ covariance, optimum and constraints of Sectors › [Portfolio](learn:guide-resea
   sweep's points, a leaderboard run's rows on each symbol and the ETF lab's settings are each tested as one family
   against their benchmark with Settings › Calculations' draws and seed; the Odds tab's sources take the same FDR
   against the constant. More in [Tests on a family](learn:multiple-testing).
+- **Research universe** (QB4): **Daily bars from** (the year, 2016 at first; 2016 to 2025): the members of the S&P
+  500 since then and how far back Sectors › [Universe](learn:guide-research#universe) loads their daily bars. A later
+  year loads less; the bars already on disk stay.
 
 ## Planner
 

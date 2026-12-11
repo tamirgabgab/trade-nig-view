@@ -12,9 +12,9 @@ daily bars already on disk and queues the missing ones for [the backfill](learn:
 - **Sectors:** the button in the top bar's **Views** group (Alt+Shift+3), or "Go to sectors" in the command
   palette. It opens on the **Returns** tab the first time, then on the tab you left.
 - **Sector research:** the tabs **Returns**, **Map**, **Relative strength**, **Correlation**, **Rotation**,
-  **Breadth**, **Residuals**, **Portfolio** and **ETF lab**.
+  **Breadth**, **Residuals**, **Portfolio**, **ETF lab** and **Universe**.
 - **Returns** (the switch above the tabs' content): **Total return** (on adjusted closes, dividends reinvested, the
-  default) or **Price return** (on closes). It applies to every tab except Breadth, Residuals, Portfolio and ETF lab. Against an index (TA35) both
+  default) or **Price return** (on closes). It applies to every tab except Breadth, Residuals, Portfolio, ETF lab and Universe. Against an index (TA35) both
   sides are price returns whatever you choose, since an index pays no dividends.
 - Each symbol's values are as of its own last bar, from its newest 1,200 daily bars (Relative strength reads the
   whole history). Tel Aviv can be a day ahead of New York.
@@ -201,6 +201,31 @@ An ETF against the best portfolio of its own members, walked forward net of cost
   Settings › Quant's **Family of strategies**): **Survives the family**, **Does not survive the family** or **Not
   tested**, in words with the q and p, and under the table each family's survivors, discoveries and SPA p-values.
 - Candidates to study, not a recommendation to buy. More in [Constrained portfolios](learn:constrained-portfolios).
+
+## Universe
+
+The research universe (QB4): every stock that was in the S&P 500 at any time since Settings › Quant's **Daily bars
+from** year (2016 at first), today's members and the past ones, with the days each was in the index, and the US ETFs
+of the trading universe. It holds daily bars only, for the research runs that read the whole index; the chart, the
+watchlists and the scans keep their own symbols. The membership comes from the open
+[fja05680/sp500](https://github.com/fja05680/sp500) list (built from Wikipedia); `scripts\research-universe.ps1`
+refreshes it on your machine, with Alpaca's renamed tickers when its keys are in `.env`.
+
+- **Load:** nothing downloads before it. It queues every member's daily bars in [the
+  backfill](learn:guide-data#the-backfill), behind the chart's and the trading universe's: today's members first, one
+  sector at a time in turn, so a partial load is balanced, then the past members. A member no provider serves comes
+  from Alpaca's adjusted daily bars when its keys are set. Once loaded, the backfill keeps the bars current, also after
+  a restart. While it loads, a line in the button's place counts the members loaded and still queued.
+- **The facts:** the members (today's and past), the ones loaded, the ones from Alpaca, the missing, the ETFs loaded and
+  the date the membership file is as of.
+- **Today's members by sector:** today's members by their GICS sector, with the past members on a row of their own:
+  the file has no sector for them.
+- **Missing members:** each with the reason: no provider has its bars, or its bars cover less than 90% of its days in
+  the index (the ticker may now be another company's). A missing member is not asked for again until the membership
+  file changes.
+- **Survivorship:** a past member without bars is left out of every result over the universe; once the load ends the
+  warning gives the share of the past members that are missing. A company that went bankrupt or was bought often has
+  no bars left anywhere, so the more are missing, the better the past looks.
 
 ## Survivorship
 

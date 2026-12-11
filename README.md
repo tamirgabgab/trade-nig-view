@@ -396,6 +396,11 @@ user's machine.
   the ETF lab's settings tested together against their benchmark on one stationary bootstrap: Romano-Wolf StepM's
   "Survives the family" in words, Benjamini-Hochberg (or -Yekutieli) q-values, Hansen's SPA p-values and a t > 3
   note; the Odds tab's sources against the constant with the same false discovery rate (Settings › Quant).
+- **The research universe** (QB4, ADR 0148): every member of the S&P 500 since 2016, today's and past ones with the
+  days each was in the index, and the US ETFs (25 industry, factor and cross-asset ETFs joined the trading universe),
+  daily bars only, apart from the chart's symbols. Sectors › Universe loads them in the backfill on Load (Alpaca's
+  adjusted daily bars where no other provider has them), lists the missing members with the reason and states the
+  share of past members missing; `scripts/research-universe` refreshes the membership from fja05680/sp500.
 - A Markets view, the overview at a glance: index tiles (SPX, NDX, DJI, VIX, TA35, TA125, a US index with its ETF
   live under it), the sector map, the movers (up, down and unusual volume, the US and Tel Aviv each on its own),
   breadth, the day's news and the Bank of Israel's rate, yearly inflation and dollar rate with the value before
