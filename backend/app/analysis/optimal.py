@@ -9,9 +9,10 @@ least variance and tangency the highest Sharpe ratio there, by construction.
 So each one is also **walked forward**: from the first full window, every ``HOLD`` periods (a
 month) the weights are estimated on the window ending at that close and held, rebalanced to them
 each period, until the next estimate; their returns over the following periods are the
-out-of-sample record. Gross of costs and of the turnover (QB2b adds both). Tangency is held in
-cash where it is not defined (:math:`B \le 0`). Its Sharpe ratio against 1/N's says whether the
-method beat 1/N out of sample (DeMiguel, Garlappi and Uppal 2009: often not).
+out-of-sample record. Gross of costs and of the turnover (QB2b's ``etf_lab.walk`` pays both).
+Tangency is held in cash where it is not defined (:math:`B \le 0`). Its Sharpe ratio against
+1/N's says whether the method beat 1/N out of sample (DeMiguel, Garlappi and Uppal 2009: often
+not).
 """
 
 from __future__ import annotations
@@ -57,16 +58,23 @@ class Fitted:
     scalars: frontier.Scalars
 
 
+def estimate(
+    r: FloatArray, at: int, x: Inputs
+) -> tuple[covariance.Estimate, FloatArray, float | None]:
+    """(the covariance, the mean, Bayes-Stein's phi) of the returns ``r`` (:math:`T \\times N`),
+    the last of them at row ``at`` of ``x.sigma``."""
+    est = covariance.estimate(r, x.estimator, x.lam, x.sigma[at])
+    if x.mean == "bayes_stein" and len(r) > r.shape[1] + 2:
+        mu, phi = frontier.bayes_stein(r)
+        return est, mu, phi
+    return est, r.mean(axis=0), None
+
+
 def fit(r: FloatArray, at: int, x: Inputs) -> Fitted:
     """The six portfolios on the returns ``r`` (:math:`T \\times N`), the last of them at row
     ``at`` of ``x.sigma``."""
-    est = covariance.estimate(r, x.estimator, x.lam, x.sigma[at])
+    est, mu, phi = estimate(r, at, x)
     n = r.shape[1]
-    phi = None
-    if x.mean == "bayes_stein" and len(r) > n + 2:
-        mu, phi = frontier.bayes_stein(r)
-    else:
-        mu = r.mean(axis=0)
     s = frontier.scalars(est.cov, mu)
     weights: dict[Name, FloatArray | None] = {
         "equal": np.full(n, 1 / n),

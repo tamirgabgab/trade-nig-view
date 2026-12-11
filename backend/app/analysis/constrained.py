@@ -60,6 +60,9 @@ from app.models.bars import FloatArray
 BLOCK = 25
 #: Guesses of the active set at each try: solve its KKT system, project, classify again.
 GUESSES = 8
+#: The active-set method's steps at most, a weight; a step shorter than this (in weight) is none.
+ACTIVE_STEPS = 10
+STEP_TOL = 1e-13
 #: Gradient steps at most (a try every ``BLOCK``).
 MAX_STEPS = 20_000
 #: A weight this close to a bound (or to ``p``) is tried on it, relative to the weights' scale.
@@ -225,6 +228,62 @@ def _polish_box(
     return out, nu, kkt_box(q_mat, q, out, cap, p, k) <= KKT_TOL * _scale(q_mat, q, k)
 
 
+def _active_set(
+    q_mat: FloatArray, q: FloatArray, cap: float, w: FloatArray
+) -> tuple[FloatArray, float] | None:
+    r"""The primal active-set method (Nocedal and Wright 2006, algorithm 16.3) for the capped
+    problem without the turnover cost, from the feasible ``w``: on the weights off their bounds,
+    the step to the minimum on the budget (:math:`Q_{FF}d_F + \nu\mathbf 1 = -g_F`,
+    :math:`\mathbf 1^\top d_F = 0`); taken up to the first bound it meets (that weight is held
+    there); at the minimum, a weight held at 0 with :math:`g_i + \nu < 0` or at the cap with
+    :math:`g_i + \nu > 0` is released (the most violated first). Finite; None when the system is
+    singular or the steps run out. (Projected gradient alone took thousands of steps at the
+    condition numbers of these covariances.)"""
+    n = len(w)
+    w = w.copy()
+    at = np.where(w <= 0.0, -1, np.where(w >= cap, 1, 0))
+    w[at == -1], w[at == 1] = 0.0, cap
+    tol = KKT_TOL * _scale(q_mat, q, 0.0)
+    for _ in range(ACTIVE_STEPS * n):
+        g = q_mat @ w - q
+        f = np.flatnonzero(at == 0)
+        if f.size:
+            m = np.zeros((f.size + 1, f.size + 1))
+            m[: f.size, : f.size] = q_mat[np.ix_(f, f)]
+            m[: f.size, f.size] = 1.0
+            m[f.size, : f.size] = 1.0
+            try:
+                x = np.linalg.solve(m, np.append(-g[f], 0.0))
+            except np.linalg.LinAlgError:
+                return None
+            d, nu = x[: f.size], float(x[f.size])
+        else:
+            d = np.zeros(0)
+            # Every weight on a bound: the multiplier in its interval, or the most violated out.
+            nu = float(
+                np.clip(-g[at == -1].min(initial=np.inf), -np.inf, -g[at == 1].max(initial=-np.inf))
+            )
+            if not math.isfinite(nu):
+                nu = float(-g[at == -1].min()) if (at == -1).any() else float(-g[at == 1].max())
+        if f.size and float(np.abs(d).max()) > STEP_TOL:
+            with np.errstate(divide="ignore", invalid="ignore"):
+                room = np.where(d < 0, w[f] / -d, np.where(d > 0, (cap - w[f]) / d, np.inf))
+            j = int(np.argmin(room))
+            step = min(1.0, float(room[j]))
+            w[f] += step * d
+            if step < 1.0:
+                hit = int(f[j])
+                at[hit] = -1 if d[j] < 0 else 1
+                w[hit] = 0.0 if d[j] < 0 else cap
+            continue
+        bad = np.where(at == -1, -(g + nu), np.where(at == 1, g + nu, 0.0))
+        worst = int(np.argmax(bad))
+        if bad[worst] <= tol:
+            return w, nu
+        at[worst] = 0
+    return None
+
+
 def capped(
     cov: FloatArray,
     q: FloatArray | None = None,
@@ -244,6 +303,10 @@ def capped(
     def prox(z: FloatArray, t: float) -> FloatArray:
         return project(z, 1.0, cap, p, t * k)
 
+    if k == 0:
+        found = _active_set(cov, q, cap, start)
+        if found is not None and kkt_box(cov, q, found[0], cap) <= KKT_TOL * _scale(cov, q, 0.0):
+            return Solution(found[0], found[1], 0.0, 0, True)
     smooth_l = _largest_eigenvalue(cov)
     w = start
     taken = 0
@@ -318,6 +381,79 @@ def _polish_l1(
     return out, float(x[f.size]), float(x[f.size + 1])
 
 
+def _active_set_l1(
+    q_mat: FloatArray, q: FloatArray, delta: float, w: FloatArray
+) -> tuple[FloatArray, float, float] | None:
+    r"""The primal active-set method for the :math:`L_1` limit from the feasible ``w``: each
+    weight positive, negative or held at zero; on the weights off zero, with their signs
+    :math:`s`, the step to the minimum on the budget and, while it binds, on
+    :math:`s^\top w = \delta` (multipliers :math:`\nu, \theta`); taken up to the first weight
+    that reaches zero (held there) or, when the limit is not binding, up to the limit. At the
+    minimum a weight held at zero with :math:`\lvert g_i + \nu\rvert > \theta` is released to
+    the side :math:`-\mathrm{sign}(g_i + \nu)`, and a binding limit with :math:`\theta < 0` is
+    let go. None when singular or out of steps."""
+    n = len(w)
+    w = w.copy()
+    s = np.sign(w)
+    binding = float(np.abs(w).sum()) >= delta * (1 - 1e-12)
+    tol = KKT_TOL * _scale(q_mat, q, 0.0)
+    for _ in range(ACTIVE_STEPS * n):
+        g = q_mat @ w - q
+        f = np.flatnonzero(s != 0)
+        rows = f.size + 1 + int(binding)
+        m = np.zeros((rows, rows))
+        m[: f.size, : f.size] = q_mat[np.ix_(f, f)]
+        m[: f.size, f.size] = 1.0
+        m[f.size, : f.size] = 1.0
+        if binding:
+            m[: f.size, f.size + 1] = s[f]
+            m[f.size + 1, : f.size] = s[f]
+        try:
+            x = np.linalg.solve(m, np.concatenate([-g[f], np.zeros(rows - f.size)]))
+        except np.linalg.LinAlgError:
+            return None
+        d, nu = x[: f.size], float(x[f.size])
+        theta = float(x[f.size + 1]) if binding else 0.0
+        if float(np.abs(d).max(initial=0.0)) > STEP_TOL:
+            with np.errstate(divide="ignore", invalid="ignore"):
+                room = np.where(s[f] * d < 0, np.abs(w[f]) / np.abs(d), np.inf)
+            j = int(np.argmin(room))
+            step, hit = min(1.0, float(room[j])), int(f[j])
+            rise = float(s[f] @ d)
+            if not binding and rise > 0:
+                to_limit = (delta - float(np.abs(w).sum())) / rise
+                if to_limit < step:
+                    step, hit, binding = to_limit, -1, True
+            w[f] += step * d
+            if step < 1.0 and hit >= 0:
+                w[hit], s[hit] = 0.0, 0.0
+            continue
+        if binding and theta < -tol:
+            binding = False
+            continue
+        zero = np.flatnonzero(s == 0)
+        bad = np.abs(g[zero] + nu) - theta
+        if zero.size == 0 or float(bad.max()) <= tol:
+            return w, nu, theta
+        worst = int(zero[int(np.argmax(bad))])
+        s[worst] = -np.sign(g[worst] + nu)
+    return None
+
+
+def _on_the_limit(free: FloatArray, delta: float) -> FloatArray:
+    r"""The point of the segment from 1/N to ``free`` (:math:`\lVert\cdot\rVert_1 > \delta`)
+    with :math:`\lVert w\rVert_1 = \delta`: the norm is convex along it, 1 at 1/N."""
+    n = len(free)
+    low, high = 0.0, 1.0
+    for _ in range(60):
+        mid = (low + high) / 2
+        if float(np.abs((1 - mid) / n + mid * free).sum()) < delta:
+            low = mid
+        else:
+            high = mid
+    return (1 - low) / n + low * free
+
+
 def l1_limited(
     cov: FloatArray, q: FloatArray | None = None, delta: float = 1.6, w0: FloatArray | None = None
 ) -> Solution:
@@ -331,6 +467,15 @@ def l1_limited(
     free = _unconstrained(cov, q)
     if float(np.abs(free).sum()) <= delta:
         return Solution(free, math.nan, 0.0, 0, True)
+    feasible = (
+        w0 is not None
+        and abs(float(w0.sum()) - 1) <= BUDGET_TOL
+        and float(np.abs(w0).sum()) <= delta * (1 + 1e-12)
+    )
+    begin = w0 if feasible and w0 is not None else _on_the_limit(free, delta)
+    found = _active_set_l1(cov, q, delta, begin)
+    if found is not None and kkt_l1(cov, q, found[0], delta) <= KKT_TOL * _scale(cov, q, 0.0):
+        return Solution(found[0], found[1], found[2], 0, True)
     up, down = (delta + 1) / 2, (delta - 1) / 2
     start = free if w0 is None else w0
     u = project(np.maximum(start, 0.0), up, math.inf)
