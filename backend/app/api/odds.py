@@ -30,6 +30,7 @@ from app.api.deps import get_bar_service, get_python_strategies, get_strategies
 from app.api.odds_why import OddsExplain, explain
 from app.api.setup_history import Drawn, DrawnPlanRequest, SetupSpec, drawn, strategy_entry
 from app.api.strategies import bar_times
+from app.backtest import evaluation as ev
 from app.backtest.evaluation import reliability
 from app.backtest.python_loader import PythonStrategies
 from app.backtest.signals import bar_days
@@ -78,7 +79,10 @@ class OddsRequest(DrawnPlanRequest):
     what_if: WhySettings = Field(
         default_factory=WhySettings, description="The why card's search (DT12)"
     )
-    quant: Quant = Field(default_factory=Quant, description="The s-score's window and band (QB1)")
+    quant: Quant = Field(
+        default_factory=Quant,
+        description="The s-score's window and band (QB1); the sources' false discovery rate (QB3)",
+    )
 
 
 class OddsSource(BaseModel):
@@ -94,6 +98,15 @@ class OddsSource(BaseModel):
     brier_constant: float | None = Field(description="The constant's, on the same rows (DT17, D7)")
     skill: float | None = Field(description="1 - brier / brier_constant, on those rows")
     n: int = Field(description="Rows its Brier is on")
+    p_value: float | None = Field(
+        default=None,
+        description="One-sided Diebold-Mariano p-value of beating the constant (QB3); null: "
+        "cannot be computed",
+    )
+    q_value: float | None = Field(default=None, description="Its q-value among the sources (FDR)")
+    survives: bool | None = Field(
+        default=None, description="Beats the constant after the family's FDR; null: not tested"
+    )
 
 
 class OddsBin(BaseModel):
@@ -157,6 +170,21 @@ class OddsResponse(BaseModel):
 
 def _num(x: float) -> float | None:
     return float(x) if math.isfinite(x) else None
+
+
+def with_fdr(sources: list[OddsSource], quant: Quant) -> list[OddsSource]:
+    """The sources that have a p-value as one family (QB3): each one's q-value and whether it
+    beats the constant at Settings > Quant's false discovery rate."""
+    tested = [k for k, s in enumerate(sources) if s.p_value is not None]
+    if not tested:
+        return sources
+    q = ev.fdr(np.array([sources[k].p_value for k in tested]), quant.fdr_method)
+    out = list(sources)
+    for k, value in zip(tested, q, strict=True):
+        out[k] = out[k].model_copy(
+            update={"q_value": float(value), "survives": bool(value <= quant.fdr_q)}
+        )
+    return out
 
 
 def _meta_label(
@@ -400,8 +428,12 @@ def post_odds(
                 brier_constant=_num(c0),
                 skill=_num(1 - ba / c0) if c0 > 0 else None,
                 n=int(both.sum()),
+                p_value=_num(
+                    cb.skill_p_value(alone[both], walked.constant[both], rows.y[both], h - 1)
+                ),
             )
         )
+    sources = with_fdr(sources, body.quant)
     bins = reliability(walked.combined[scored], y, BINS) if scored.any() else None
     reward = abs(body.target - body.entry) / abs(body.entry - body.stop)
     enters = None

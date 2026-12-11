@@ -25,6 +25,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from typing import Annotated, Any, cast
 
+import numpy as np
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
@@ -32,6 +33,7 @@ from app.analysis import constrained, covariance, etf_lab, optimal
 from app.analysis.covariance import Estimator, Grid
 from app.api import trials as tr
 from app.api.deps import get_backfill, get_bar_service, get_etf_lab, get_trials, get_universe
+from app.api.family import FamilyOut, FamilyParams, family
 from app.api.jobs import JobOut, Jobs, Tick, get_planner_jobs, job_out, no_tick
 from app.api.optimal import PortfolioRecord, finite, prepare, record_of
 from app.api.sectors import MARKET, Daily, Named, groups
@@ -209,6 +211,19 @@ class LabGrid(BaseModel):
     settings: str = Field(description="The settings it ran with (``LabParams.settings_key``)")
     etf: PortfolioRecord
     rows: list[GridRow]
+    vs_etf: FamilyOut | None = Field(
+        default=None,
+        description="Every row against the ETF, one entry a row (QB3); null: kept before QB3",
+    )
+    vs_equal: FamilyOut | None = Field(
+        default=None, description="Every row but 1/N against 1/N (its own entry is null)"
+    )
+
+
+class GridParams(LabParams):
+    """The Every setting run's: the lab's settings and the tests on its family (QB3)."""
+
+    family: FamilyParams = Field(default_factory=FamilyParams)
 
 
 class EtfLabResponse(BaseModel):
@@ -453,7 +468,7 @@ def configs(risk_aversion: float) -> list[Config]:
 
 
 def run_grid(
-    p: LabParams,
+    p: GridParams,
     lab: Lab,
     daily: Daily,
     trials: DocumentStore,
@@ -518,6 +533,15 @@ def run_grid(
         },
     )
     equal = done[grid[0]].sharpe
+    walked = np.column_stack([done[c].returns for c in grid])
+    vs_etf = family(walked - oos[:, None], p.family, data.per_year, "etf")
+    vs_equal = family(
+        walked[:, 1:] - walked[:, :1],
+        p.family,
+        data.per_year,
+        "equal",
+        [False] + [True] * (len(grid) - 1),
+    )
     rows = [
         GridRow(
             method=c.method,
@@ -542,6 +566,8 @@ def run_grid(
         settings=p.settings_key(cost),
         etf=record_of(etf_mean, etf_vol),
         rows=rows,
+        vs_etf=vs_etf,
+        vs_equal=vs_equal,
     )
     found = store.get(lab.id)
     store.put(
@@ -554,7 +580,7 @@ def run_grid(
 
 @router.post("/sectors/etf-lab/grid", response_model=LabGrid)
 def etf_lab_grid(
-    body: LabParams,
+    body: GridParams,
     service: Annotated[BarService, Depends(get_bar_service)],
     queue: Annotated[BackfillQueue, Depends(get_backfill)],
     universe: Annotated[Universe, Depends(get_universe)],
@@ -568,7 +594,7 @@ def etf_lab_grid(
 
 @router.post("/sectors/etf-lab/grid/job", response_model=JobOut)
 def etf_lab_grid_job(
-    body: LabParams,
+    body: GridParams,
     service: Annotated[BarService, Depends(get_bar_service)],
     queue: Annotated[BackfillQueue, Depends(get_backfill)],
     universe: Annotated[Universe, Depends(get_universe)],

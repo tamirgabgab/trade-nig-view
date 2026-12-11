@@ -42,6 +42,7 @@ from app.api.deps import (
     get_spread_profiles,
     get_trials,
 )
+from app.api.family import FamilyOut, FamilyParams, family
 from app.api.ideas import Idea, IdeaOut, Outcome, Split, day_of, save, why
 from app.api.strategies import HISTORY_LIMIT, Evaluated, Times, bar_times, evaluate, signals_of
 from app.backtest import evaluation as stats
@@ -58,7 +59,7 @@ from app.backtest.strategy import Strategy
 from app.data.bar_service import BarService
 from app.data.spread_profile import SpreadProfiles
 from app.errors import ChartLabError
-from app.models.bars import IntArray, Interval
+from app.models.bars import FloatArray, IntArray, Interval
 from app.models.calc import DRAWS, SEED, Calc, Draws, Seed
 from app.storage.documents import DocumentStore
 
@@ -217,6 +218,9 @@ class SweepRequest(WholeHistoryRequest):
     axes: list[Axis] = Field(min_length=1, max_length=2)
     metric: Metric = "sharpe"
     name: str = Field(default="Strategy", min_length=1, max_length=60, description="For its idea")
+    family: FamilyParams = Field(
+        default_factory=FamilyParams, description="The tests on its points (QB3)"
+    )
 
 
 class Cell(BaseModel):
@@ -245,6 +249,11 @@ class SweepResponse(BaseModel):
     trials: int = Field(description="Configurations of these rules tried on this symbol")
     deflated_sharpe: float | None = Field(description="The best cell's, among the trials")
     idea: IdeaOut | None = Field(description="The best cell, saved as an idea")
+    family: FamilyOut | None = Field(
+        default=None,
+        description="The points against buy-and-hold on the same bars, one row a cell (QB3); "
+        "null: under 30 bars or no point ran",
+    )
 
 
 def _neighbors(best: int, shape: tuple[int, int], scores: Sequence[float]) -> float | None:
@@ -275,6 +284,18 @@ def sweep_warnings(
     if near is not None and 0 < best < math.inf and near < best / 2:
         out.append("Its neighbours on the grid did less than half as well: a peak, not a plateau.")
     return out
+
+
+def _family(
+    runs: Sequence[Traded | None], held: FloatArray, capital: float, body: SweepRequest
+) -> FamilyOut | None:
+    """The points that ran against buy-and-hold on the same bars (QB3), one row a cell."""
+    ran = [t for t in runs if t is not None]
+    if not ran:
+        return None
+    excess = np.column_stack([bar_returns(t.result.equity, capital) - held for t in ran])
+    alive = [t is not None for t in runs]
+    return family(excess, body.family, ran[0].market.bars_per_year, "buy_and_hold", alive)
 
 
 @router.post("/evaluate/sweep", response_model=SweepResponse)
@@ -339,7 +360,8 @@ def sweep(
     )
     if matrix.shape[1] > 1 and len(frame) - start >= 4 * stats.BLOCKS:  # some bars a block
         pbo = stats.pbo(matrix)[0]
-    _, held = hold(frame, start, settings, info)
+    held_equity, held = hold(frame, start, settings, info)
+    tested = _family(runs, bar_returns(held_equity, settings.capital), settings.capital, body)
     days = bar_days(frame, interval)
     first, last = day_of(int(days[start])), day_of(int(days[-1]))
     dsr, idea = None, None
@@ -391,6 +413,7 @@ def sweep(
         trials=tried.count,
         deflated_sharpe=dsr,
         idea=idea,
+        family=tested,
     )
 
 
@@ -698,6 +721,10 @@ def walk_forward(  # noqa: PLR0915 - the windows in order: choose in sample, tra
 class LuckRequest(WholeHistoryRequest):
     draws: Draws = Field(default=DRAWS, description="The resamples of each bootstrap (DEF6)")
     seed: Seed = Field(default=SEED, description="Their random generator's seed (DEF6)")
+    family: FamilyParams = Field(
+        default_factory=FamilyParams,
+        description="Its test against buy-and-hold (QB3); the draws and seed are the request's",
+    )
 
 
 class LuckResponse(BaseModel):
@@ -715,6 +742,11 @@ class LuckResponse(BaseModel):
     probabilistic_sharpe: float | None = Field(description="P(the true Sharpe is above 0)")
     deflated_sharpe: float | None
     trials: int = Field(description="Configurations of these rules tried on this symbol")
+    against_hold: FamilyOut | None = Field(
+        default=None,
+        description="The run alone against buy-and-hold on the same bars (QB3); null: under 30 "
+        "bars",
+    )
 
 
 @router.post("/evaluate/luck", response_model=LuckResponse)
@@ -748,6 +780,9 @@ def luck(
     block = max(1, round(per_year / 12)) if math.isfinite(per_year) else 1  # a month of bars
     r = bar_returns(equity, capital)
     psr = stats.psr(stats.moments(r), 0.0)
+    held = bar_returns(hold(frame, start, settings, info)[0], capital)
+    params = body.family.model_copy(update={"draws": body.draws, "seed": body.seed})
+    alone = family((r - held)[:, None], params, per_year, "buy_and_hold")
     return LuckResponse(
         symbol=info.symbol,
         interval=ev.interval,
@@ -759,4 +794,5 @@ def luck(
         probabilistic_sharpe=psr if math.isfinite(psr) else None,
         deflated_sharpe=tr.deflated(equity, capital, tried, per_year),
         trials=tried.count,
+        against_hold=alone,
     )

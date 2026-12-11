@@ -33,7 +33,8 @@ from tests.api.test_strategies import SMA_CROSS
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
 #: The fields DEF6 adds to a response (left out of the digest: they did not exist before).
-NEW = {"calc", "draws", "seed", "holdout_pct", "min_trades", "levels"}
+#: Fields added since the pins (DEF6; QB3: the family tests beside the old numbers).
+NEW = {"calc", "draws", "seed", "holdout_pct", "min_trades", "levels", "against_hold", "family"}
 
 
 def _ok(r: Any) -> Any:
