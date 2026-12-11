@@ -5,6 +5,8 @@ import { isRecord, type Schemas } from '../api/client.ts';
  * its s-score is defined, and the s-score level the Residuals tab marks. QB2a (ADR 0143): the
  * Portfolio tab's covariance window and estimator, EWMA's decay, the risk aversion and the mean.
  * QB2b (ADR 0145): the constrained portfolios' cap, L1 limit, L2 penalty and turnover cost.
+ * QB3 (ADR 0146): the tests on a family, its false discovery rate and method, SPA's and StepM's
+ * level and the bootstrap's mean block.
  */
 export type QuantSettings = Required<Schemas['Quant']>;
 type Numeric =
@@ -18,9 +20,13 @@ type Numeric =
   | 'cap'
   | 'l1_limit'
   | 'l2'
-  | 'turnover_cost';
+  | 'turnover_cost'
+  | 'fdr_q'
+  | 'family_alpha'
+  | 'family_block_days';
 export type Estimator = QuantSettings['cov_estimator'];
 export type Mean = QuantSettings['mean'];
+export type FdrMethod = QuantSettings['fdr_method'];
 export const ESTIMATORS: readonly (readonly [Estimator, string])[] = [
   ['ledoit_wolf', 'Ledoit-Wolf'],
   ['sample', 'Sample'],
@@ -30,6 +36,10 @@ export const ESTIMATORS: readonly (readonly [Estimator, string])[] = [
 export const MEANS: readonly (readonly [Mean, string])[] = [
   ['bayes_stein', 'Bayes-Stein'],
   ['sample', 'Sample'],
+];
+export const FDR_METHODS: readonly (readonly [FdrMethod, string])[] = [
+  ['bh', 'Benjamini-Hochberg'],
+  ['by', 'Benjamini-Yekutieli'],
 ];
 
 export const QUANT_DEFAULTS: QuantSettings = {
@@ -46,6 +56,10 @@ export const QUANT_DEFAULTS: QuantSettings = {
   l1_limit: 1.6,
   l2: 1,
   turnover_cost: 0.5,
+  fdr_q: 0.1,
+  fdr_method: 'bh',
+  family_alpha: 0.05,
+  family_block_days: 21,
 };
 
 /** Each field's range, as the backend's `Quant` (entry and the cap are above 0). */
@@ -61,7 +75,13 @@ export const QUANT_RANGES: Record<Numeric, readonly [number, number]> = {
   l1_limit: [1, 5],
   l2: [0, 100],
   turnover_cost: [0, 100],
+  fdr_q: [0.001, 0.5],
+  family_alpha: [0.001, 0.5],
+  family_block_days: [1, 252],
 };
+
+/** The fields that count days: a typed 100.5 is kept as 101 (the backend takes integers). */
+export const WHOLE: ReadonlySet<Numeric> = new Set(['window', 'cov_window', 'family_block_days']);
 
 /** The fields whose least is excluded. */
 export const ABOVE: ReadonlySet<Numeric> = new Set(['entry', 'cap']);
@@ -73,7 +93,7 @@ function ranged(key: Numeric, v: unknown): number {
     Number.isFinite(v) &&
     v <= hi &&
     (ABOVE.has(key) ? v > lo : v >= lo) &&
-    ((key !== 'window' && key !== 'cov_window') || Number.isInteger(v));
+    (!WHOLE.has(key) || Number.isInteger(v));
   return ok ? v : QUANT_DEFAULTS[key];
 }
 
@@ -98,6 +118,10 @@ export function sanitizeQuant(raw: unknown): QuantSettings {
     l1_limit: ranged('l1_limit', r['l1_limit']),
     l2: ranged('l2', r['l2']),
     turnover_cost: ranged('turnover_cost', r['turnover_cost']),
+    fdr_q: ranged('fdr_q', r['fdr_q']),
+    fdr_method: oneOf(FDR_METHODS, r['fdr_method'], QUANT_DEFAULTS.fdr_method),
+    family_alpha: ranged('family_alpha', r['family_alpha']),
+    family_block_days: ranged('family_block_days', r['family_block_days']),
   };
   if (q.min_half_life > q.max_half_life) {
     q.min_half_life = QUANT_DEFAULTS.min_half_life;

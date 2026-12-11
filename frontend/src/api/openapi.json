@@ -6224,7 +6224,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/LabParams"
+                "$ref": "#/components/schemas/GridParams"
               }
             }
           },
@@ -6266,7 +6266,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/LabParams"
+                "$ref": "#/components/schemas/GridParams"
               }
             }
           },
@@ -21663,6 +21663,195 @@
         ],
         "title": "FamilyOut"
       },
+      "FamilyParams": {
+        "properties": {
+          "q": {
+            "type": "number",
+            "maximum": 0.5,
+            "minimum": 0.001,
+            "title": "Q",
+            "description": "The false discovery rate",
+            "default": 0.1
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "bh",
+              "by"
+            ],
+            "title": "Method",
+            "description": "Benjamini-Hochberg or -Yekutieli",
+            "default": "bh"
+          },
+          "alpha": {
+            "type": "number",
+            "maximum": 0.5,
+            "minimum": 0.001,
+            "title": "Alpha",
+            "description": "SPA's and StepM's level",
+            "default": 0.05
+          },
+          "block_days": {
+            "type": "integer",
+            "maximum": 252.0,
+            "minimum": 1.0,
+            "title": "Block Days",
+            "description": "The mean block, trading days",
+            "default": 21
+          },
+          "draws": {
+            "type": "integer",
+            "title": "Draws",
+            "default": 1000
+          },
+          "seed": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "FamilyParams",
+        "description": "Settings > Quant's family fields and Settings > Calculations' draws and seed."
+      },
+      "FamilyTestRow": {
+        "properties": {
+          "t": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "T",
+            "description": "The mean excess, studentized; null: no variation"
+          },
+          "p": {
+            "type": "number",
+            "title": "P",
+            "description": "Alone against the benchmark (bootstrap)"
+          },
+          "q": {
+            "type": "number",
+            "title": "Q",
+            "description": "Its q-value in the family (FDR)"
+          },
+          "survives": {
+            "type": "boolean",
+            "title": "Survives",
+            "description": "StepM: better than the benchmark, family-wise"
+          },
+          "fdr": {
+            "type": "boolean",
+            "title": "Fdr",
+            "description": "A discovery at the FDR level"
+          },
+          "hlz": {
+            "type": "boolean",
+            "title": "Hlz",
+            "description": "t above 3 (Harvey, Liu and Zhu): a note, not a test"
+          }
+        },
+        "type": "object",
+        "required": [
+          "t",
+          "p",
+          "q",
+          "survives",
+          "fdr",
+          "hlz"
+        ],
+        "title": "FamilyTestRow"
+      },
+      "FamilyTests": {
+        "properties": {
+          "benchmark": {
+            "type": "string",
+            "enum": [
+              "buy_and_hold",
+              "etf",
+              "equal"
+            ],
+            "title": "Benchmark"
+          },
+          "params": {
+            "$ref": "#/components/schemas/FamilyParams"
+          },
+          "bars": {
+            "type": "integer",
+            "title": "Bars",
+            "description": "The bars every member was tested on"
+          },
+          "block_bars": {
+            "type": "integer",
+            "title": "Block Bars"
+          },
+          "tested": {
+            "type": "integer",
+            "title": "Tested",
+            "description": "Distinct members (those that traded alike count once)"
+          },
+          "survivors": {
+            "type": "integer",
+            "title": "Survivors",
+            "description": "Distinct members StepM keeps"
+          },
+          "discoveries": {
+            "type": "integer",
+            "title": "Discoveries",
+            "description": "Distinct members the FDR keeps"
+          },
+          "spa_lower": {
+            "type": "number",
+            "title": "Spa Lower"
+          },
+          "spa_consistent": {
+            "type": "number",
+            "title": "Spa Consistent",
+            "description": "Hansen's SPA p-value, the one to read"
+          },
+          "spa_upper": {
+            "type": "number",
+            "title": "Spa Upper",
+            "description": "White's Reality Check, studentized"
+          },
+          "rows": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/FamilyTestRow"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Rows",
+            "description": "One a member, in order; null: not tested"
+          }
+        },
+        "type": "object",
+        "required": [
+          "benchmark",
+          "params",
+          "bars",
+          "block_bars",
+          "tested",
+          "survivors",
+          "discoveries",
+          "spa_lower",
+          "spa_consistent",
+          "spa_upper",
+          "rows"
+        ],
+        "title": "FamilyTests"
+      },
       "FanYear": {
         "properties": {
           "drawn_share": {
@@ -23036,6 +23225,99 @@
           "fine"
         ],
         "title": "Granularity"
+      },
+      "GridParams": {
+        "properties": {
+          "set": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Set",
+            "description": "Null: the first"
+          },
+          "window": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 60.0,
+            "title": "Window",
+            "default": 252
+          },
+          "estimator": {
+            "type": "string",
+            "enum": [
+              "sample",
+              "ledoit_wolf",
+              "ewma",
+              "hybrid"
+            ],
+            "title": "Estimator",
+            "default": "ledoit_wolf"
+          },
+          "ewma_lambda": {
+            "type": "number",
+            "maximum": 0.999,
+            "minimum": 0.5,
+            "title": "Ewma Lambda",
+            "default": 0.94
+          },
+          "risk_aversion": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.1,
+            "title": "Risk Aversion",
+            "default": 3.0
+          },
+          "mean": {
+            "type": "string",
+            "enum": [
+              "bayes_stein",
+              "sample"
+            ],
+            "title": "Mean",
+            "default": "bayes_stein"
+          },
+          "cap": {
+            "type": "number",
+            "maximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Cap",
+            "default": 0.25
+          },
+          "l1_limit": {
+            "type": "number",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "L1 Limit",
+            "default": 1.6
+          },
+          "l2": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "L2",
+            "default": 1.0
+          },
+          "turnover_cost": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Turnover Cost",
+            "default": 0.5
+          },
+          "family": {
+            "$ref": "#/components/schemas/FamilyParams"
+          }
+        },
+        "type": "object",
+        "title": "GridParams",
+        "description": "The Every setting run's: the lab's settings and the tests on its family (QB3)."
       },
       "GridRow": {
         "properties": {
@@ -26052,6 +26334,28 @@
             },
             "type": "array",
             "title": "Rows"
+          },
+          "vs_etf": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FamilyTests"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Every row against the ETF, one entry a row (QB3); null: kept before QB3"
+          },
+          "vs_equal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FamilyTests"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Every row but 1/N against 1/N (its own entry is null)"
           }
         },
         "type": "object",
@@ -26162,96 +26466,6 @@
           "display_shift"
         ],
         "title": "LabIndicatorResult"
-      },
-      "LabParams": {
-        "properties": {
-          "set": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 60,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Set",
-            "description": "Null: the first"
-          },
-          "window": {
-            "type": "integer",
-            "maximum": 1000.0,
-            "minimum": 60.0,
-            "title": "Window",
-            "default": 252
-          },
-          "estimator": {
-            "type": "string",
-            "enum": [
-              "sample",
-              "ledoit_wolf",
-              "ewma",
-              "hybrid"
-            ],
-            "title": "Estimator",
-            "default": "ledoit_wolf"
-          },
-          "ewma_lambda": {
-            "type": "number",
-            "maximum": 0.999,
-            "minimum": 0.5,
-            "title": "Ewma Lambda",
-            "default": 0.94
-          },
-          "risk_aversion": {
-            "type": "number",
-            "maximum": 100.0,
-            "minimum": 0.1,
-            "title": "Risk Aversion",
-            "default": 3.0
-          },
-          "mean": {
-            "type": "string",
-            "enum": [
-              "bayes_stein",
-              "sample"
-            ],
-            "title": "Mean",
-            "default": "bayes_stein"
-          },
-          "cap": {
-            "type": "number",
-            "maximum": 1.0,
-            "exclusiveMinimum": 0.0,
-            "title": "Cap",
-            "default": 0.25
-          },
-          "l1_limit": {
-            "type": "number",
-            "maximum": 5.0,
-            "minimum": 1.0,
-            "title": "L1 Limit",
-            "default": 1.6
-          },
-          "l2": {
-            "type": "number",
-            "maximum": 100.0,
-            "minimum": 0.0,
-            "title": "L2",
-            "default": 1.0
-          },
-          "turnover_cost": {
-            "type": "number",
-            "maximum": 100.0,
-            "minimum": 0.0,
-            "title": "Turnover Cost",
-            "default": 0.5
-          }
-        },
-        "type": "object",
-        "title": "LabParams",
-        "description": "The set and Settings > Quant's portfolio fields."
       },
       "LabRequest": {
         "properties": {
@@ -27379,6 +27593,10 @@
             "title": "Min Trades",
             "description": "The out-of-sample trades a row needs (DEF6)",
             "default": 30
+          },
+          "family": {
+            "$ref": "#/components/schemas/FamilyParams",
+            "description": "The tests on each symbol's rows when the run ends (QB3)"
           }
         },
         "type": "object",
@@ -28391,6 +28609,10 @@
             "title": "Seed",
             "description": "Their random generator's seed (DEF6)",
             "default": 0
+          },
+          "family": {
+            "$ref": "#/components/schemas/FamilyParams",
+            "description": "Its test against buy-and-hold (QB3); the draws and seed are the request's"
           }
         },
         "type": "object",
@@ -28471,6 +28693,17 @@
             "type": "integer",
             "title": "Trials",
             "description": "Configurations of these rules tried on this symbol"
+          },
+          "against_hold": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FamilyTests"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The run alone against buy-and-hold on the same bars (QB3); null: under 30 bars"
           }
         },
         "type": "object",
@@ -31762,7 +31995,7 @@
           },
           "quant": {
             "$ref": "#/components/schemas/Quant",
-            "description": "The s-score's window and band (QB1)"
+            "description": "The s-score's window and band (QB1); the sources' false discovery rate (QB3)"
           }
         },
         "type": "object",
@@ -32119,6 +32352,42 @@
             "type": "integer",
             "title": "N",
             "description": "Rows its Brier is on"
+          },
+          "p_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Value",
+            "description": "One-sided Diebold-Mariano p-value of beating the constant (QB3); null: cannot be computed"
+          },
+          "q_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q Value",
+            "description": "Its q-value among the sources (FDR)"
+          },
+          "survives": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Survives",
+            "description": "Beats the constant after the family's FDR; null: not tested"
           }
         },
         "type": "object",
@@ -36230,12 +36499,42 @@
             "minimum": 0.0,
             "title": "Turnover Cost",
             "default": 0.5
+          },
+          "fdr_q": {
+            "type": "number",
+            "maximum": 0.5,
+            "minimum": 0.001,
+            "title": "Fdr Q",
+            "default": 0.1
+          },
+          "fdr_method": {
+            "type": "string",
+            "enum": [
+              "bh",
+              "by"
+            ],
+            "title": "Fdr Method",
+            "default": "bh"
+          },
+          "family_alpha": {
+            "type": "number",
+            "maximum": 0.5,
+            "minimum": 0.001,
+            "title": "Family Alpha",
+            "default": 0.05
+          },
+          "family_block_days": {
+            "type": "integer",
+            "maximum": 252.0,
+            "minimum": 1.0,
+            "title": "Family Block Days",
+            "default": 21
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "Quant",
-        "description": "Settings > Quant (QB1, ADR 0142): the residual's regression window and the half-life band\nwhere its s-score is defined (``app.analysis.beta``), read by the Sectors view's Residuals tab\nand DT11's s-score source; the s-score level the tab marks. QB2a (ADR 0143): the Portfolio\ntab's covariance and optimum (``app.analysis.optimal``)."
+        "description": "Settings > Quant (QB1, ADR 0142): the residual's regression window and the half-life band\nwhere its s-score is defined (``app.analysis.beta``), read by the Sectors view's Residuals tab\nand DT11's s-score source; the s-score level the tab marks. QB2a (ADR 0143): the Portfolio\ntab's covariance and optimum (``app.analysis.optimal``). QB3 (ADR 0146): the tests on a\nfamily of strategies."
       },
       "QuoteOut": {
         "properties": {
@@ -39317,6 +39616,18 @@
             ],
             "title": "Median Hold Return"
           },
+          "survives": {
+            "type": "integer",
+            "title": "Survives",
+            "description": "Symbols where it survives its family (StepM)",
+            "default": 0
+          },
+          "tested": {
+            "type": "integer",
+            "title": "Tested",
+            "description": "Symbols where its family was tested",
+            "default": 0
+          },
           "note": {
             "anyOf": [
               {
@@ -39838,6 +40149,14 @@
             "type": "array",
             "title": "Rows",
             "description": "Ranked first, by the median Deflated Sharpe"
+          },
+          "family": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/FamilyTests"
+            },
+            "type": "object",
+            "title": "Family",
+            "description": "Each symbol's family of rows (its rows are on the rows' symbols); empty: not tested yet (QB3)"
           }
         },
         "type": "object",
@@ -46198,6 +46517,10 @@
             "title": "Name",
             "description": "For its idea",
             "default": "Strategy"
+          },
+          "family": {
+            "$ref": "#/components/schemas/FamilyParams",
+            "description": "The tests on its points (QB3)"
           }
         },
         "type": "object",
@@ -46331,6 +46654,17 @@
               }
             ],
             "description": "The best cell, saved as an idea"
+          },
+          "family": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FamilyTests"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The points against buy-and-hold on the same bars, one row a cell (QB3); null: under 30 bars or no point ran"
           }
         },
         "type": "object",
@@ -46566,6 +46900,18 @@
             ],
             "title": "Holdout Hold Return",
             "description": "Buy-and-hold's, over the same bars"
+          },
+          "survives": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Survives",
+            "description": "Survived its family on this symbol (StepM against buy-and-hold, QB3); null: not tested (saved before QB3, or its run had not finished)"
           }
         },
         "type": "object",
@@ -46927,6 +47273,17 @@
             ],
             "title": "Trades",
             "description": "Its out-of-sample trades the strategy closed (a close at a window's end does not count; null in a row saved before ADR 0053)"
+          },
+          "family": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FamilyTestRow"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Against buy-and-hold among the run's rows on this symbol (QB3); null: not tested (the run has not finished, or ran before QB3)"
           }
         },
         "type": "object",

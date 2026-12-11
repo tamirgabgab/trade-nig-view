@@ -419,9 +419,9 @@ costs is typed; its **Save as my default** writes them here and **Reset to app d
 
 ## Quant
 
-The residual s-score of Sectors › [Residuals](learn:guide-research#residuals) and of the Odds tab's source, and the
+The residual s-score of Sectors › [Residuals](learn:guide-research#residuals) and of the Odds tab's source, the
 covariance, optimum and constraints of Sectors › [Portfolio](learn:guide-research#portfolio) and
-[ETF lab](learn:guide-research#etf-lab).
+[ETF lab](learn:guide-research#etf-lab), and the tests on a family of strategies.
 
 ![Settings › Quant](img/settings-quant.png)
 
@@ -438,6 +438,12 @@ covariance, optimum and constraints of Sectors › [Portfolio](learn:guide-resea
   0 to 100: 0 is minimum variance, a large η 1/N) and **Turnover cost τ** (in average variances, 0.5; 0 to 100).
   The paper accounts' **Capped minimum variance** weighting keeps its own cap of 25%. More in [Constrained
   portfolios](learn:constrained-portfolios).
+- **Family of strategies** (QB3): **FDR method** (**Benjamini-Hochberg** at first, or the stricter
+  **Benjamini-Yekutieli**), **False discovery rate q** (0.10; 0.001 to 0.5), **SPA and StepM level α** (0.05; 0.001 to
+  0.5) and **Mean block** (days, 21; 1 to 252: the bootstrap's mean block, scaled to bars on intraday data). A
+  sweep's points, a leaderboard run's rows on each symbol and the ETF lab's settings are each tested as one family
+  against their benchmark with Settings › Calculations' draws and seed; the Odds tab's sources take the same FDR
+  against the constant. More in [Tests on a family](learn:multiple-testing).
 
 ## Planner
 

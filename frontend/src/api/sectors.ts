@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
+import type { FamilyParams } from './calc.ts';
 import { ApiError, apiGet, fieldsOf, isRecord, type Schemas } from './client.ts';
 import { runJob, type JobWatch } from './jobs.ts';
 
@@ -583,7 +584,11 @@ export function useEtfLab(q: EtfLabQuery) {
   });
 }
 
-/** Every setting of the set, in the background: each one a trial, the result kept. */
-export function runEtfGrid(q: EtfLabQuery, watch: JobWatch): Promise<EtfLabGrid> {
+/** Every setting of the set, in the background: each one a trial, the result kept; QB3: the
+ *  tests on the family (Settings' fields that are not the default). */
+export function runEtfGrid(
+  q: EtfLabQuery & { family?: Partial<FamilyParams> },
+  watch: JobWatch,
+): Promise<EtfLabGrid> {
   return runJob('/sectors/etf-lab/grid/job', q, '/sectors/etf-lab/grid/jobs', parseEtfGrid, watch);
 }

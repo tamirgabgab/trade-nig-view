@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Fragment, useRef, useState } from 'react';
 
+import { familyFrom } from '../api/calc.ts';
 import { errorText } from '../api/client.ts';
 import {
   saveLeaderboardModel,
@@ -17,6 +18,7 @@ import { useSettingsStore } from '../store/settingsStore.ts';
 import { useProfileStore } from '../store/profileStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
+import { FamilySummary } from './FamilySummary.tsx';
 import f from './ForecastPanel.module.css';
 import t from './Leaderboard.module.css';
 import { LeaderboardClaude } from './LeaderboardClaude.tsx';
@@ -46,8 +48,10 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
   /** Rows opened: a strategy that arrives after a later one, or after the strategy changed some
    *  other way, is dropped. */
   const opens = useRef(0);
-  // A run takes Settings › Calculations' holdout and minimum trades (DEF6).
-  const { holdout_pct, min_trades } = useSettingsStore((s) => s.calculations);
+  // A run takes Settings › Calculations' holdout and minimum trades (DEF6),
+  const calculations = useSettingsStore((s) => s.calculations);
+  const quant = useSettingsStore((s) => s.quant);
+  const { holdout_pct, min_trades } = calculations;
   const data = board.data;
   if (board.isError) {
     return (
@@ -62,7 +66,8 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
   }
   const run = data.run;
   const config = draft ?? run?.config ?? data.defaults;
-  const asked = { ...config, holdout_pct, min_trades };
+  // and Settings › Quant's tests on a family (QB3) with the Calculations' draws and seed.
+  const asked = { ...config, holdout_pct, min_trades, family: familyFrom(quant, calculations) };
   // One leaderboard runs at a time: another profile's run holds this one's buttons too.
   const running = run?.status === 'running' || (data.running ?? null) !== null;
   const resume = run !== null && run.status !== 'done' && !running && same(run.config, asked);
@@ -177,6 +182,9 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
         <p className={f.note}>
           Run with these choices replaces this profile&apos;s last run, and its configurations are
           added to the count each symbol&apos;s Deflated Sharpe is deflated by.
+          {run.status === 'done' &&
+            JSON.stringify(run.config.family) !== JSON.stringify(asked.family) &&
+            " Its tests on a family used other settings than Settings › Quant's now."}
         </p>
       )}
       <div className={styles.actions}>
@@ -338,6 +346,9 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
               <th title="The median out-of-sample Deflated Sharpe">DSR</th>
               <th title="Symbols where it beat buy-and-hold after costs">Beat</th>
               <th>Trades</th>
+              <th title="Symbols where it survives the run's rows as one family against buy-and-hold (Romano-Wolf StepM)">
+                Survives
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -366,10 +377,13 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
                     <td>{ratio(row.median_dsr)}</td>
                     <td>{`${String(row.beat)}/${String(row.scored)}`}</td>
                     <td>{row.trades}</td>
+                    <td>
+                      {row.tested === 0 ? '—' : `${String(row.survives)}/${String(row.tested)}`}
+                    </td>
                   </tr>
                   {open && (
                     <tr>
-                      <td colSpan={5} className={t.detail}>
+                      <td colSpan={6} className={t.detail}>
                         <LeaderboardDetail
                           row={row}
                           version={version}
@@ -386,6 +400,19 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
             })}
           </tbody>
         </table>
+      )}
+      {run !== null && Object.keys(run.family ?? {}).length > 0 && (
+        <details>
+          <summary>Tests on each symbol&apos;s family</summary>
+          {Object.entries(run.family ?? {}).map(([symbol, tests]) => (
+            <FamilySummary
+              key={symbol}
+              f={tests}
+              against={`buy-and-hold on ${symbol}`}
+              className={f.note}
+            />
+          ))}
+        </details>
       )}
       {data.saved.length > 0 && (
         <p className={f.note}>

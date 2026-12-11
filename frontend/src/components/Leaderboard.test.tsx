@@ -54,6 +54,7 @@ const DEFAULTS: Board['defaults'] = {
   short_only: false,
   holdout_pct: 30,
   min_trades: 30,
+  family: { q: 0.1, method: 'bh', alpha: 0.05, block_days: 21, draws: 1000, seed: 0 },
 };
 
 const row = (family: string, rank: number | null, extra: Partial<LeaderboardRow> = {}) =>

@@ -1438,6 +1438,10 @@
     "Settings › Quant › Constraints › Gross limit (L1)": "guide-settings#quant",
     "Settings › Quant › Constraints › L2 penalty η": "guide-settings#quant",
     "Settings › Quant › Constraints › Turnover cost τ": "guide-settings#quant",
+    "Settings › Quant › Family of strategies › FDR method": "guide-settings#quant",
+    "Settings › Quant › Family of strategies › False discovery rate q": "guide-settings#quant",
+    "Settings › Quant › Family of strategies › SPA and StepM level α": "guide-settings#quant",
+    "Settings › Quant › Family of strategies › Mean block": "guide-settings#quant",
     "Agents › Accounts › Start a portfolio › Weights › Equal risk (ERC): each adds the same risk": "guide-agents#starting-a-portfolio",
     "Agents › Accounts › Start a portfolio › Weights › Hierarchical (HRP): by clusters of correlation": "guide-agents#starting-a-portfolio",
     "Agents › Accounts › Start a portfolio › Weights › Capped minimum variance: long-only, 25% at most each": "guide-agents#starting-a-portfolio"

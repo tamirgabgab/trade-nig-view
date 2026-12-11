@@ -3,8 +3,10 @@ import { errorText } from '../api/client.ts';
 import { useLuck, type Resampled } from '../api/evaluate.ts';
 import styles from './BacktestPanel.module.css';
 import { trialsText } from './evaluationText.ts';
+import { FamilyVerdict } from './FamilyVerdict.tsx';
 import f from './ForecastPanel.module.css';
 import { format, formatFraction } from './formatNumber.ts';
+import { LearnLink } from './LearnLink.tsx';
 
 const ROWS: [keyof Pick<Resampled, 'cagr' | 'total_return' | 'max_drawdown'>, string][] = [
   ['cagr', 'Net annual return'],
@@ -46,7 +48,8 @@ function spread(label: string, r: Resampled | null | undefined, why: string) {
 /**
  * Luck against skill for the backtest (B4): its trades and its bar returns redrawn 1,000 times
  * each from seed 0 (Settings › Calculations, DEF6), the chance its true Sharpe is above zero, and the Deflated Sharpe among
- * every configuration of its rules tried on the symbol.
+ * every configuration of its rules tried on the symbol. QB3 (ADR 0146): its excess over
+ * buy-and-hold on the same bars, bootstrapped in blocks, as a family of one.
  */
 export function LuckResults({ query }: { query: LuckQuery }) {
   const result = useLuck(query);
@@ -87,6 +90,14 @@ export function LuckResults({ query }: { query: LuckQuery }) {
         Each draw is one other order of the same trades (with replacement), or of the same bars in
         blocks of about a month: the spread a single history hides. Past results, not a forecast.
       </p>
+      {r.against_hold !== null && r.against_hold !== undefined && (
+        <p className={f.note}>
+          Against buy-and-hold on the same bars, its excess redrawn in blocks of{' '}
+          {format(r.against_hold.block_bars, 'count')}:{' '}
+          <FamilyVerdict row={r.against_hold.rows[0]} />. A candidate to study, not a proven edge.{' '}
+          <LearnLink target="multiple-testing">How it works</LearnLink>
+        </p>
+      )}
     </>
   );
 }

@@ -4,7 +4,7 @@ import { QUANT_DEFAULTS } from '../store/quantSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { QuantSettings } from './QuantSettings.tsx';
 
-describe('Settings › Quant (QB1, QB2a)', () => {
+describe('Settings › Quant (QB1, QB2a, QB3)', () => {
   beforeEach(() => {
     useSettingsStore.setState({ quant: QUANT_DEFAULTS });
   });
@@ -20,6 +20,22 @@ describe('Settings › Quant (QB1, QB2a)', () => {
     expect(useSettingsStore.getState().quant).toMatchObject({
       cov_estimator: 'hybrid',
       mean: 'sample',
+    });
+  });
+
+  it("keeps the family's block whole and its FDR method as chosen (QB3)", () => {
+    render(<QuantSettings />);
+    const block = screen.getByRole('spinbutton', { name: /^Mean block/ });
+    fireEvent.change(block, { target: { value: '10.6' } });
+    fireEvent.keyDown(block, { key: 'Enter' });
+    fireEvent.change(screen.getByLabelText('FDR method'), { target: { value: 'by' } });
+    const q = screen.getByRole('spinbutton', { name: /^False discovery rate q/ });
+    fireEvent.change(q, { target: { value: '0.2' } });
+    fireEvent.keyDown(q, { key: 'Enter' });
+    expect(useSettingsStore.getState().quant).toMatchObject({
+      family_block_days: 11,
+      fdr_method: 'by',
+      fdr_q: 0.2,
     });
   });
 });

@@ -197,6 +197,9 @@ An ETF against the best portfolio of its own members, walked forward net of cost
   one, λ of 1, 3, 10 and ∞, all from the same day over up to ten years, in the background with its progress and
   **Cancel**. Each one is a trial of the ETF, so the deflated Sharpe counts them all; the table keeps the last run of
   the set with its date, and **Other settings** says when it ran with settings other than Settings › Quant's now.
+  **Family vs 1/N** and **Family vs** the ETF test all the settings as one family against each benchmark (QB3,
+  Settings › Quant's **Family of strategies**): **Survives the family**, **Does not survive the family** or **Not
+  tested**, in words with the q and p, and under the table each family's survivors, discoveries and SPA p-values.
 - Candidates to study, not a recommendation to buy. More in [Constrained portfolios](learn:constrained-portfolios).
 
 ## Survivorship

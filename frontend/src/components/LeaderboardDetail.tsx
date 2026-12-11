@@ -1,4 +1,5 @@
 import type { LeaderboardRow } from '../api/leaderboard.ts';
+import { FamilyVerdict } from './FamilyVerdict.tsx';
 import f from './ForecastPanel.module.css';
 import { formatFraction } from './formatNumber.ts';
 import t from './Leaderboard.module.css';
@@ -6,7 +7,10 @@ import { ratio } from './leaderboardText.ts';
 import { datesIn } from './calendar.ts';
 import { Button } from './Button.tsx';
 
-/** A leaderboard row in full: its numbers, out-of-sample summary, holdout and symbols; Save. */
+/**
+ * A leaderboard row in full: its numbers, out-of-sample summary, holdout and symbols; Save. QB3
+ * (ADR 0146): on each symbol, whether it survives the run's rows as one family.
+ */
 export function LeaderboardDetail({
   row,
   version,
@@ -46,6 +50,9 @@ export function LeaderboardDetail({
             <th>Return</th>
             <th title="Buy-and-hold over the same bars">B&amp;H</th>
             <th>Trades</th>
+            <th title="This row among the run's rows on the symbol, against buy-and-hold (QB3)">
+              Family
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -62,6 +69,9 @@ export function LeaderboardDetail({
               <td>{formatFraction(s.strategy?.cagr)}</td>
               <td>{formatFraction(s.buy_and_hold?.cagr)}</td>
               <td>{s.trades ?? s.strategy?.trades ?? '—'}</td>
+              <td>
+                <FamilyVerdict row={s.family} />
+              </td>
             </tr>
           ))}
         </tbody>

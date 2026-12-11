@@ -7,13 +7,17 @@ import styles from './BacktestPanel.module.css';
 import { shade } from './equityCurve.ts';
 import { metricLabel, metricText, trialsText } from './evaluationText.ts';
 import f from './ForecastPanel.module.css';
+import { FamilySummary } from './FamilySummary.tsx';
+import { familyVerdict } from './familyText.ts';
+import { FamilyVerdict } from './FamilyVerdict.tsx';
 import { formatFraction } from './formatNumber.ts';
 import { datesIn } from './calendar.ts';
 
 /**
  * A sweep's grid (B4): the chosen metric of every point, green above zero and red below (the
  * strongest at the largest), the best point outlined; under it its neighbours, the probability of
- * backtest overfitting and the Deflated Sharpe among the trials.
+ * backtest overfitting and the Deflated Sharpe among the trials; QB3 (ADR 0146): the points as one
+ * family against buy-and-hold, and whether the best survives it, in words.
  */
 export function SweepResults({ query }: { query: SweepQuery }) {
   const result = useSweep(query);
@@ -79,7 +83,7 @@ export function SweepResults({ query }: { query: SweepQuery }) {
                     title={
                       c.metrics === null
                         ? `${point(c)}: ${c.error ?? 'not run'}`
-                        : `${point(c)}: ${label} ${metricText(r.metric, x)}, net annual return ${formatFraction(c.metrics.cagr)}, ${String(c.metrics.trades)} trades`
+                        : `${point(c)}: ${label} ${metricText(r.metric, x)}, net annual return ${formatFraction(c.metrics.cagr)}, ${String(c.metrics.trades)} trades${r.family === null || r.family === undefined ? '' : `; ${familyVerdict(r.family.rows[at])}`}`
                     }
                     aria-current={at === r.best ? 'true' : undefined}
                   >
@@ -102,6 +106,16 @@ export function SweepResults({ query }: { query: SweepQuery }) {
           {trialsText(r.trials, r.deflated_sharpe, r.symbol)}
           {r.idea === null ? '' : ` Saved as the idea “${r.idea.idea.name}” in Ideas.`}
         </p>
+      )}
+      {r.family !== null && r.family !== undefined && (
+        <>
+          {r.best !== null && (
+            <p className={f.note}>
+              The best point against buy-and-hold: <FamilyVerdict row={r.family.rows[r.best]} />.
+            </p>
+          )}
+          <FamilySummary f={r.family} className={f.note} />
+        </>
       )}
       {r.best === null && r.cells.some((c) => c.metrics !== null) && (
         <p className={f.note} role="status">

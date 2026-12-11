@@ -24,6 +24,7 @@ import {
   validText,
 } from './ticketText.ts';
 import { Button } from '../components/Button.tsx';
+import { familyVerdict } from '../components/familyText.ts';
 import { Badge } from '../components/Badge.tsx';
 
 type SymbolEvidence = Schemas['SymbolEvidence'];
@@ -249,6 +250,14 @@ export function TicketView({
                     e.deflated_sharpe != null
                       ? `${format(e.deflated_sharpe, 'ratio')} over ${String(e.trials)} trials`
                       : null
+                  }
+                />
+                <Row
+                  term="Its family"
+                  value={
+                    e.survives == null
+                      ? null
+                      : `${familyVerdict({ survives: e.survives })} against buy-and-hold`
                   }
                 />
                 <Row term="Track record" value={trackText(e)} />

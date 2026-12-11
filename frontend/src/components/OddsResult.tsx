@@ -27,7 +27,8 @@ const stat = (x: number | null) => format(x, 'stat');
 
 /** The Odds tab's result (DT11, ADR 0130): the verdict, the Brier scores against the constant
  *  with the reliability diagram, the sources now and the conformal ranges; DT12's card of why
- *  (ADR 0132) under the verdict. */
+ *  (ADR 0132) under the verdict; QB3 (ADR 0146): each source's p against the constant and its
+ *  q-value among the sources, in words. */
 export function OddsResult({ odds, stale }: { odds: Odds; stale: boolean }) {
   const decimals = useChartDataStore((s) => s.data?.decimals ?? 2);
   const reliability = {
@@ -59,6 +60,12 @@ export function OddsResult({ odds, stale }: { odds: Odds; stale: boolean }) {
               <th scope="col">Constant, same bars</th>
               <th scope="col">Skill</th>
               <th scope="col">Bars</th>
+              <th scope="col" title="Diebold-Mariano: its Brier no better than the constant's">
+                p
+              </th>
+              <th scope="col" title="The q-value among the sources (Settings › Quant's FDR)">
+                Among the sources
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -68,6 +75,8 @@ export function OddsResult({ odds, stale }: { odds: Odds; stale: boolean }) {
               <td data-digits>{stat(odds.brier_constant)}</td>
               <td data-digits>{stat(odds.skill)}</td>
               <td>{format(odds.scored, 'count')}</td>
+              <td>—</td>
+              <td>—</td>
             </tr>
             {odds.sources.map((s) => (
               <tr key={s.id}>
@@ -76,6 +85,12 @@ export function OddsResult({ odds, stale }: { odds: Odds; stale: boolean }) {
                 <td data-digits>{stat(s.brier_constant)}</td>
                 <td data-digits>{stat(s.skill)}</td>
                 <td>{format(s.n, 'count')}</td>
+                <td data-digits>{stat(s.p_value ?? null)}</td>
+                <td data-digits>
+                  {s.survives === null || s.survives === undefined
+                    ? 'Not tested'
+                    : `${s.survives ? 'Beats the constant' : 'Not shown better'} (q ${stat(s.q_value ?? null)})`}
+                </td>
               </tr>
             ))}
             <tr>
@@ -84,6 +99,8 @@ export function OddsResult({ odds, stale }: { odds: Odds; stale: boolean }) {
               <td>—</td>
               <td>—</td>
               <td>{format(odds.scored, 'count')}</td>
+              <td>—</td>
+              <td>—</td>
             </tr>
           </tbody>
         </table>

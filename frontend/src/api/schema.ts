@@ -8800,6 +8800,128 @@ export interface components {
              */
             claude: boolean;
         };
+        /**
+         * FamilyParams
+         * @description Settings > Quant's family fields and Settings > Calculations' draws and seed.
+         */
+        FamilyParams: {
+            /**
+             * Q
+             * @description The false discovery rate
+             * @default 0.1
+             */
+            q: number;
+            /**
+             * Method
+             * @description Benjamini-Hochberg or -Yekutieli
+             * @default bh
+             * @enum {string}
+             */
+            method: "bh" | "by";
+            /**
+             * Alpha
+             * @description SPA's and StepM's level
+             * @default 0.05
+             */
+            alpha: number;
+            /**
+             * Block Days
+             * @description The mean block, trading days
+             * @default 21
+             */
+            block_days: number;
+            /**
+             * Draws
+             * @default 1000
+             */
+            draws: number;
+            /**
+             * Seed
+             * @default 0
+             */
+            seed: number;
+        };
+        /** FamilyTestRow */
+        FamilyTestRow: {
+            /**
+             * T
+             * @description The mean excess, studentized; null: no variation
+             */
+            t: number | null;
+            /**
+             * P
+             * @description Alone against the benchmark (bootstrap)
+             */
+            p: number;
+            /**
+             * Q
+             * @description Its q-value in the family (FDR)
+             */
+            q: number;
+            /**
+             * Survives
+             * @description StepM: better than the benchmark, family-wise
+             */
+            survives: boolean;
+            /**
+             * Fdr
+             * @description A discovery at the FDR level
+             */
+            fdr: boolean;
+            /**
+             * Hlz
+             * @description t above 3 (Harvey, Liu and Zhu): a note, not a test
+             */
+            hlz: boolean;
+        };
+        /** FamilyTests */
+        FamilyTests: {
+            /**
+             * Benchmark
+             * @enum {string}
+             */
+            benchmark: "buy_and_hold" | "etf" | "equal";
+            params: components["schemas"]["FamilyParams"];
+            /**
+             * Bars
+             * @description The bars every member was tested on
+             */
+            bars: number;
+            /** Block Bars */
+            block_bars: number;
+            /**
+             * Tested
+             * @description Distinct members (those that traded alike count once)
+             */
+            tested: number;
+            /**
+             * Survivors
+             * @description Distinct members StepM keeps
+             */
+            survivors: number;
+            /**
+             * Discoveries
+             * @description Distinct members the FDR keeps
+             */
+            discoveries: number;
+            /** Spa Lower */
+            spa_lower: number;
+            /**
+             * Spa Consistent
+             * @description Hansen's SPA p-value, the one to read
+             */
+            spa_consistent: number;
+            /**
+             * Spa Upper
+             * @description White's Reality Check, studentized
+             */
+            spa_upper: number;
+            /**
+             * Rows
+             * @description One a member, in order; null: not tested
+             */
+            rows: (components["schemas"]["FamilyTestRow"] | null)[];
+        };
         /** FanYear */
         FanYear: {
             /**
@@ -9442,6 +9564,65 @@ export interface components {
          * @enum {string}
          */
         Granularity: "coarse" | "medium" | "fine";
+        /**
+         * GridParams
+         * @description The Every setting run's: the lab's settings and the tests on its family (QB3).
+         */
+        GridParams: {
+            /**
+             * Set
+             * @description Null: the first
+             */
+            set?: string | null;
+            /**
+             * Window
+             * @default 252
+             */
+            window: number;
+            /**
+             * Estimator
+             * @default ledoit_wolf
+             * @enum {string}
+             */
+            estimator: "sample" | "ledoit_wolf" | "ewma" | "hybrid";
+            /**
+             * Ewma Lambda
+             * @default 0.94
+             */
+            ewma_lambda: number;
+            /**
+             * Risk Aversion
+             * @default 3
+             */
+            risk_aversion: number;
+            /**
+             * Mean
+             * @default bayes_stein
+             * @enum {string}
+             */
+            mean: "bayes_stein" | "sample";
+            /**
+             * Cap
+             * @default 0.25
+             */
+            cap: number;
+            /**
+             * L1 Limit
+             * @default 1.6
+             */
+            l1_limit: number;
+            /**
+             * L2
+             * @default 1
+             */
+            l2: number;
+            /**
+             * Turnover Cost
+             * @default 0.5
+             */
+            turnover_cost: number;
+            family?: components["schemas"]["FamilyParams"];
+        };
         /** GridRow */
         GridRow: {
             /**
@@ -10772,6 +10953,10 @@ export interface components {
             etf: components["schemas"]["PortfolioRecord"];
             /** Rows */
             rows: components["schemas"]["GridRow"][];
+            /** @description Every row against the ETF, one entry a row (QB3); null: kept before QB3 */
+            vs_etf?: components["schemas"]["FamilyTests"] | null;
+            /** @description Every row but 1/N against 1/N (its own entry is null) */
+            vs_equal?: components["schemas"]["FamilyTests"] | null;
         };
         /** LabIndicator */
         LabIndicator: {
@@ -10811,64 +10996,6 @@ export interface components {
              * @description As in /api/indicators/compute
              */
             display_shift: number;
-        };
-        /**
-         * LabParams
-         * @description The set and Settings > Quant's portfolio fields.
-         */
-        LabParams: {
-            /**
-             * Set
-             * @description Null: the first
-             */
-            set?: string | null;
-            /**
-             * Window
-             * @default 252
-             */
-            window: number;
-            /**
-             * Estimator
-             * @default ledoit_wolf
-             * @enum {string}
-             */
-            estimator: "sample" | "ledoit_wolf" | "ewma" | "hybrid";
-            /**
-             * Ewma Lambda
-             * @default 0.94
-             */
-            ewma_lambda: number;
-            /**
-             * Risk Aversion
-             * @default 3
-             */
-            risk_aversion: number;
-            /**
-             * Mean
-             * @default bayes_stein
-             * @enum {string}
-             */
-            mean: "bayes_stein" | "sample";
-            /**
-             * Cap
-             * @default 0.25
-             */
-            cap: number;
-            /**
-             * L1 Limit
-             * @default 1.6
-             */
-            l1_limit: number;
-            /**
-             * L2
-             * @default 1
-             */
-            l2: number;
-            /**
-             * Turnover Cost
-             * @default 0.5
-             */
-            turnover_cost: number;
         };
         /** LabRequest */
         LabRequest: {
@@ -11366,6 +11493,8 @@ export interface components {
              * @default 30
              */
             min_trades: number;
+            /** @description The tests on each symbol's rows when the run ends (QB3) */
+            family?: components["schemas"]["FamilyParams"];
         };
         /** LeaderboardOut */
         LeaderboardOut: {
@@ -11772,6 +11901,8 @@ export interface components {
              * @default 0
              */
             seed: number;
+            /** @description Its test against buy-and-hold (QB3); the draws and seed are the request's */
+            family?: components["schemas"]["FamilyParams"];
         };
         /** LuckResponse */
         LuckResponse: {
@@ -11803,6 +11934,8 @@ export interface components {
              * @description Configurations of these rules tried on this symbol
              */
             trials: number;
+            /** @description The run alone against buy-and-hold on the same bars (QB3); null: under 30 bars */
+            against_hold?: components["schemas"]["FamilyTests"] | null;
         };
         /** MacroHistory */
         MacroHistory: {
@@ -13158,7 +13291,7 @@ export interface components {
             settings?: components["schemas"]["ProbabilitySettings"];
             /** @description The why card's search (DT12) */
             what_if?: components["schemas"]["WhySettings"];
-            /** @description The s-score's window and band (QB1) */
+            /** @description The s-score's window and band (QB1); the sources' false discovery rate (QB3) */
             quant?: components["schemas"]["Quant"];
         };
         /** OddsResponse */
@@ -13304,6 +13437,21 @@ export interface components {
              * @description Rows its Brier is on
              */
             n: number;
+            /**
+             * P Value
+             * @description One-sided Diebold-Mariano p-value of beating the constant (QB3); null: cannot be computed
+             */
+            p_value?: number | null;
+            /**
+             * Q Value
+             * @description Its q-value among the sources (FDR)
+             */
+            q_value?: number | null;
+            /**
+             * Survives
+             * @description Beats the constant after the family's FDR; null: not tested
+             */
+            survives?: boolean | null;
         };
         /**
          * Operand
@@ -15151,7 +15299,8 @@ export interface components {
          * @description Settings > Quant (QB1, ADR 0142): the residual's regression window and the half-life band
          *     where its s-score is defined (``app.analysis.beta``), read by the Sectors view's Residuals tab
          *     and DT11's s-score source; the s-score level the tab marks. QB2a (ADR 0143): the Portfolio
-         *     tab's covariance and optimum (``app.analysis.optimal``).
+         *     tab's covariance and optimum (``app.analysis.optimal``). QB3 (ADR 0146): the tests on a
+         *     family of strategies.
          */
         Quant: {
             /**
@@ -15221,6 +15370,27 @@ export interface components {
              * @default 0.5
              */
             turnover_cost: number;
+            /**
+             * Fdr Q
+             * @default 0.1
+             */
+            fdr_q: number;
+            /**
+             * Fdr Method
+             * @default bh
+             * @enum {string}
+             */
+            fdr_method: "bh" | "by";
+            /**
+             * Family Alpha
+             * @default 0.05
+             */
+            family_alpha: number;
+            /**
+             * Family Block Days
+             * @default 21
+             */
+            family_block_days: number;
         };
         /** QuoteOut */
         QuoteOut: {
@@ -16533,6 +16703,18 @@ export interface components {
             median_return: number | null;
             /** Median Hold Return */
             median_hold_return: number | null;
+            /**
+             * Survives
+             * @description Symbols where it survives its family (StepM)
+             * @default 0
+             */
+            survives: number;
+            /**
+             * Tested
+             * @description Symbols where its family was tested
+             * @default 0
+             */
+            tested: number;
             /** Note */
             note?: string | null;
             holdout?: components["schemas"]["HoldoutOut"] | null;
@@ -16779,6 +16961,13 @@ export interface components {
              * @description Ranked first, by the median Deflated Sharpe
              */
             rows: components["schemas"]["RowOut"][];
+            /**
+             * Family
+             * @description Each symbol's family of rows (its rows are on the rows' symbols); empty: not tested yet (QB3)
+             */
+            family?: {
+                [key: string]: components["schemas"]["FamilyTests"];
+            };
         };
         /** RunRequest */
         RunRequest: {
@@ -19609,6 +19798,8 @@ export interface components {
              * @default Strategy
              */
             name: string;
+            /** @description The tests on its points (QB3) */
+            family?: components["schemas"]["FamilyParams"];
         };
         /** SweepResponse */
         SweepResponse: {
@@ -19674,6 +19865,8 @@ export interface components {
             deflated_sharpe: number | null;
             /** @description The best cell, saved as an idea */
             idea: components["schemas"]["IdeaOut"] | null;
+            /** @description The points against buy-and-hold on the same bars, one row a cell (QB3); null: under 30 bars or no point ran */
+            family?: components["schemas"]["FamilyTests"] | null;
         };
         /** SweepStatsResponse */
         SweepStatsResponse: {
@@ -19754,6 +19947,11 @@ export interface components {
              * @description Buy-and-hold's, over the same bars
              */
             holdout_hold_return: number | null;
+            /**
+             * Survives
+             * @description Survived its family on this symbol (StepM against buy-and-hold, QB3); null: not tested (saved before QB3, or its run had not finished)
+             */
+            survives?: boolean | null;
         };
         /** SymbolForward */
         SymbolForward: {
@@ -19911,6 +20109,8 @@ export interface components {
              * @description Its out-of-sample trades the strategy closed (a close at a window's end does not count; null in a row saved before ADR 0053)
              */
             trades?: number | null;
+            /** @description Against buy-and-hold among the run's rows on this symbol (QB3); null: not tested (the run has not finished, or ran before QB3) */
+            family?: components["schemas"]["FamilyTestRow"] | null;
         };
         /** SymbolRow */
         SymbolRow: {
@@ -26087,7 +26287,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LabParams"];
+                "application/json": components["schemas"]["GridParams"];
             };
         };
         responses: {
@@ -26120,7 +26320,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LabParams"];
+                "application/json": components["schemas"]["GridParams"];
             };
         };
         responses: {

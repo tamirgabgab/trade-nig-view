@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
+import { familyParams } from '../api/calc.ts';
 import { errorText } from '../api/client.ts';
 import { isStopped, type JobProgress } from '../api/jobs.ts';
 import {
@@ -13,6 +14,8 @@ import {
 } from '../api/sectors.ts';
 import { Button } from '../components/Button.tsx';
 import { datesIn } from '../components/calendar.ts';
+import { FamilySummary } from '../components/FamilySummary.tsx';
+import { FamilyVerdict } from '../components/FamilyVerdict.tsx';
 import { format } from '../components/formatNumber.ts';
 import { LearnLink } from '../components/LearnLink.tsx';
 import { PlannerProgress } from '../planner/PlannerProgress.tsx';
@@ -90,7 +93,7 @@ export function EtfLabTab() {
     setRunError(null);
     setProgress(null);
     runEtfGrid(
-      { ...query, set: data?.set ?? set },
+      { ...query, set: data?.set ?? set, ...familyParams() },
       { signal: next.signal, onProgress: setProgress },
     )
       .then(() => client.invalidateQueries({ queryKey: ['sectors', 'etf-lab'] }))
@@ -335,10 +338,12 @@ export function EtfLabTab() {
                             <th scope="col">Deflated</th>
                             <th scope="col">Against 1/N</th>
                             <th scope="col">Against {etf}</th>
+                            <th scope="col">Family vs 1/N</th>
+                            <th scope="col">Family vs {etf}</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {saved.rows.map((r) => (
+                          {saved.rows.map((r, i) => (
                             <tr key={`${r.method}:${String(r.window)}:${lambda(r)}`}>
                               <th scope="row">{NAMES[r.method]}</th>
                               <td>{r.method === 'equal' ? '—' : format(r.window, 'count')}</td>
@@ -353,11 +358,27 @@ export function EtfLabTab() {
                                   : against(r.beats_equal, '1/N')}
                               </td>
                               <td>{against(r.beats_etf, etf)}</td>
+                              <td>
+                                {r.method === 'equal' ? (
+                                  'The benchmark'
+                                ) : (
+                                  <FamilyVerdict row={saved.vs_equal?.rows[i]} />
+                                )}
+                              </td>
+                              <td>
+                                <FamilyVerdict row={saved.vs_etf?.rows[i]} />
+                              </td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
                     </div>
+                    {saved.vs_etf != null && (
+                      <FamilySummary f={saved.vs_etf} against={etf} className={styles.note} />
+                    )}
+                    {saved.vs_equal != null && (
+                      <FamilySummary f={saved.vs_equal} className={styles.note} />
+                    )}
                   </>
                 )}
               </>

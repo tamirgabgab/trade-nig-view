@@ -299,6 +299,11 @@ the best one outlined.
   the **probability of backtest overfitting** (PBO: the bars split into 10 blocks, and over the 252 ways to take
   half of them, how often the best point of one half ranked below the median of the other), and the
   [Deflated Sharpe](#the-trial-count-and-the-deflated-sharpe).
+- **Tests on the family** (QB3): the points as one family against buy-and-hold on the same bars, with Settings ›
+  Quant's **Family of strategies**: the best point **Survives the family** or **Does not survive the family** (in
+  words, with its q-value and p-value), how many distinct points survive (Romano-Wolf StepM) and are discoveries at
+  the false discovery rate (Benjamini-Hochberg), Hansen's SPA p-values, and "t above 3" where it applies. Each cell's
+  tooltip says it too. A survivor is a candidate to study. More in [Tests on a family](learn:multiple-testing).
 - The best point is saved as an idea ("<name>, swept") in [Ideas](#ideas).
 - Nothing is held out: a sweep shows how the result depends on the numbers, never how they would have done.
 
@@ -321,7 +326,9 @@ The same backtest redrawn 1,000 times (Settings › Calculations' **Luck check d
 results say which) two ways: its **trades** drawn again with replacement, and its **bars** in
 blocks of about a month. Each gives the 5 %, median and 95 % net annual return, total return and deepest drawdown,
 and the share of draws that lost money. Beside them, the **Probabilistic Sharpe** (the chance the true Sharpe is
-above 0, from this one run) and the Deflated Sharpe.
+above 0, from this one run) and the Deflated Sharpe. Under them, its excess over buy-and-hold on the same bars,
+redrawn in blocks of Settings › Quant's **Mean block**: **Survives the family** (a family of one) or not, with its
+p-value.
 
 ### The trial count and the Deflated Sharpe
 
@@ -419,6 +426,11 @@ they did out of sample, after correcting for every try.
 - **The rank:** the median over the symbols of the out-of-sample Deflated Sharpe, deflated by every configuration
   of every family of the profile ever tried on that symbol. A row with fewer than 30 (Settings › Calculations)
   out-of-sample trades in all stays unranked, with a note. **Beat** counts the symbols where it beat buy-and-hold.
+  **Survives** counts the symbols where it survives the run's rows on that symbol as one family against
+  buy-and-hold (QB3, Settings › Quant's **Family of strategies**; the excess is each day's, from the out-of-sample
+  walk); a row's detail says it per symbol in words, with its q and p, and **Tests on each symbol's family** under
+  the rows gives each family's survivors, discoveries and SPA p-values. A run made with other family settings
+  than Settings › Quant's now says so. A saved model's ticket marks **Its family** from it (a mark, not a filter).
 - **Leaderboard rows:** click a row to open its detail under it (its symbols and its holdout), one row at a time;
   the top row is open at first, and a click on the open row closes it. The top row is run on the holdout, as is any
   row you save.

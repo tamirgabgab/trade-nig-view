@@ -1,4 +1,11 @@
-import { ABOVE, ESTIMATORS, MEANS, QUANT_RANGES } from '../store/quantSettings.ts';
+import {
+  ABOVE,
+  ESTIMATORS,
+  FDR_METHODS,
+  MEANS,
+  QUANT_RANGES,
+  WHOLE,
+} from '../store/quantSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import panel from './IndicatorSettingsPanel.module.css';
 import { LearnLink } from './LearnLink.tsx';
@@ -28,15 +35,20 @@ const LIMITS: { key: Numeric; label: string; unit?: string; step: number }[] = [
   { key: 'turnover_cost', label: 'Turnover cost τ', unit: 'variances', step: 0.1 },
 ];
 
+const FAMILY: { key: Numeric; label: string; unit?: string; step: number }[] = [
+  { key: 'fdr_q', label: 'False discovery rate q', step: 0.01 },
+  { key: 'family_alpha', label: 'SPA and StepM level α', step: 0.01 },
+  { key: 'family_block_days', label: 'Mean block', unit: 'days', step: 1 },
+];
+
 /** A number field of the Quant settings, its least excluded where `ABOVE` says. */
 function bounds(key: Numeric) {
   const [lo, hi] = QUANT_RANGES[key];
   return { ...(ABOVE.has(key) ? { above: lo } : { min: lo }), max: hi };
 }
 
-/** The windows are counts of days: a typed 100.5 is kept as 101 (the backend takes integers). */
-const whole = (key: Numeric, v: number) =>
-  key === 'window' || key === 'cov_window' ? Math.round(v) : v;
+/** The counts of days: a typed 100.5 is kept as 101 (the backend takes integers). */
+const whole = (key: Numeric, v: number) => (WHOLE.has(key) ? Math.round(v) : v);
 
 const names = <T extends string>(all: readonly (readonly [T, string])[]) =>
   Object.fromEntries(all) as Record<T, string>;
@@ -46,7 +58,9 @@ const names = <T extends string>(all: readonly (readonly [T, string])[]) =>
  * Sectors view's Residuals tab and the Odds tab's s-score source), and the s-score levels the
  * tab marks. A change that would reverse the band is not kept. QB2a (ADR 0143): the Portfolio
  * tab's covariance window and estimator, EWMA's decay, the risk aversion and the mean. QB2b
- * (ADR 0145): the constrained portfolios' limits (the Portfolio tab and the ETF lab).
+ * (ADR 0145): the constrained portfolios' limits (the Portfolio tab and the ETF lab). QB3 (ADR
+ * 0146): the tests on a family of strategies (a sweep, a leaderboard run, the ETF lab's grid, the
+ * Odds tab's sources).
  */
 export function QuantSettings() {
   const q = useSettingsStore((s) => s.quant);
@@ -152,6 +166,45 @@ export function QuantSettings() {
           on its diagonal (0 is minimum variance, a large η 1/N); and τ average variances times the
           weights traded. The agents&apos; capped weighting keeps its own cap of 25%.{' '}
           <LearnLink target="constrained-portfolios">How it works</LearnLink>
+        </p>
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>Family of strategies</legend>
+        <div className={styles.fields}>
+          <SettingChoice
+            id="settings-fdr-method"
+            label="FDR method"
+            value={q.fdr_method}
+            all={FDR_METHODS.map(([id]) => id)}
+            names={names(FDR_METHODS)}
+            long
+            onChange={(fdr_method) => {
+              set({ quant: { ...q, fdr_method } });
+            }}
+          />
+          {FAMILY.map((f) => (
+            <NumberField
+              key={f.key}
+              label={f.label}
+              unit={f.unit}
+              value={q[f.key]}
+              min={QUANT_RANGES[f.key][0]}
+              max={QUANT_RANGES[f.key][1]}
+              step={f.step}
+              onCommit={(v) => {
+                set({ quant: { ...q, [f.key]: whole(f.key, v) } });
+              }}
+            />
+          ))}
+        </div>
+        <p className={styles.hint}>
+          A sweep&apos;s points, a leaderboard run&apos;s rows on a symbol and the ETF lab&apos;s
+          settings are each one family, tested together against their benchmark on bootstrap draws
+          in blocks of the mean length (Settings › Calculations&apos; draws and seed): Romano-Wolf
+          StepM decides &ldquo;Survives the family&rdquo; at α, Benjamini-Hochberg (or the stricter
+          Benjamini-Yekutieli) gives each a q-value, and Hansen&apos;s SPA asks whether the best is
+          better at all. The Odds tab&apos;s sources take the same FDR.{' '}
+          <LearnLink target="multiple-testing">How it works</LearnLink>
         </p>
       </fieldset>
     </>

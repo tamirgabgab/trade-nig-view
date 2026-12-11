@@ -16,7 +16,7 @@ import {
   type NumberOut,
 } from '../api/evaluate.ts';
 import type { Strategy } from '../api/strategies.ts';
-import { resamples, withCalc } from '../api/calc.ts';
+import { familyParams, resamples, withCalc } from '../api/calc.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { LearnLink } from './LearnLink.tsx';
@@ -179,7 +179,7 @@ export function StrategyEvaluate({ strategy }: { strategy: Strategy }) {
           size="sm"
           disabled={axes.length === 0 || points > SWEEP_POINTS}
           onClick={() => {
-            const sweep = { ...base(), ...ready };
+            const sweep = { ...base(), ...ready, ...familyParams() };
             retryFailed(client, sweepKey(sweep));
             showSweep(sweep);
           }}
@@ -206,7 +206,7 @@ export function StrategyEvaluate({ strategy }: { strategy: Strategy }) {
         <Button
           size="sm"
           onClick={() => {
-            const luck = { ...base(), ...resamples() };
+            const luck = { ...base(), ...resamples(), ...familyParams() };
             retryFailed(client, luckKey(luck));
             showLuck(luck);
           }}

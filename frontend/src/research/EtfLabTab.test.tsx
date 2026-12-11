@@ -31,6 +31,25 @@ const row = (
   deflated: sharpe === null ? null : 0.42,
 });
 
+/** QB3: a family's tests, a row a setting (null: not tested). */
+function family(benchmark: string, survives: (boolean | null)[]) {
+  return {
+    benchmark,
+    params: { q: 0.1, method: 'bh', alpha: 0.05, block_days: 21, draws: 1000, seed: 0 },
+    bars: 700,
+    block_bars: 21,
+    tested: 2,
+    survivors: 1,
+    discoveries: 1,
+    spa_lower: 0.01,
+    spa_consistent: 0.02,
+    spa_upper: 0.03,
+    rows: survives.map((s) =>
+      s === null ? null : { t: 2, p: 0.004, q: 0.008, survives: s, fdr: s, hlz: false },
+    ),
+  };
+}
+
 const GRID = {
   computed_at: '2026-12-10T08:00:00Z',
   as_of: '2026-11-20',
@@ -73,6 +92,8 @@ const GRID = {
       beats_etf: true,
     },
   ],
+  vs_etf: family('etf', [null, false, true]),
+  vs_equal: family('equal', [null, false, true]),
 };
 
 function stub(saved: unknown = null, matches = true) {
@@ -180,12 +201,24 @@ describe('the ETF lab', () => {
     const body = JSON.parse(api.started()?.body as string) as Record<string, unknown>;
     expect(body['set']).toBe('sectors');
     expect(body['cap']).toBe(0.4);
+    expect(body).not.toHaveProperty('family'); // Settings' family fields are the defaults
     const grid = screen.getByRole('table', { name: "Every setting's walk" });
     expect(within(grid).getByRole('row', { name: /Mean-variance/ })).toHaveTextContent(
       'Mean-variance25210.00',
     );
     expect(within(grid).getByRole('row', { name: /Long-only, capped/ })).toHaveTextContent(
       'Long-only, capped5043.00',
+    );
+    // QB3: in words, against 1/N and against the ETF, never colour alone.
+    expect(within(grid).getByRole('row', { name: /Long-only, capped/ })).toHaveTextContent(
+      /Survives the family \(q 0\.008, p 0\.004\)Survives the family/,
+    );
+    expect(within(grid).getByRole('row', { name: /Mean-variance/ })).toHaveTextContent(
+      /Does not survive the family/,
+    );
+    expect(within(grid).getAllByRole('row')[1]).toHaveTextContent(/The benchmarkNot tested$/);
+    expect(screen.getByLabelText('Tests on the family against 1/N')).toHaveTextContent(
+      '1 of 2 distinct candidates survive it',
     );
     expect(screen.getByText(/67 trials so far/)).toBeInTheDocument();
     expect(screen.getByText('Other settings:')).toBeInTheDocument(); // run with other settings

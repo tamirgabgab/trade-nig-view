@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { resamples, withCalc } from '../api/calc.ts';
+import { familyFrom, familyParams, resamples, withCalc } from '../api/calc.ts';
 import { DEFAULT_COSTS } from '../api/backtest.ts';
 import { startBacktestFollow } from './backtestFollow.ts';
 import {
@@ -9,6 +9,7 @@ import {
   formCosts,
   storedStartProfile,
 } from './calcSettings.ts';
+import { QUANT_DEFAULTS } from './quantSettings.ts';
 import { useSettingsStore } from './settingsStore.ts';
 import { sanitizeStrategyState, useStrategyStore } from './strategyStore.ts';
 
@@ -22,6 +23,7 @@ beforeEach(() => {
   useSettingsStore.setState({
     backtests: BACKTESTS_DEFAULTS,
     calculations: CALCULATIONS_DEFAULTS,
+    quant: QUANT_DEFAULTS,
   });
   useStrategyStore.setState(useStrategyStore.getInitialState());
   stop = startBacktestFollow();
@@ -110,5 +112,25 @@ describe('a run takes Settings › Calculations when Run is clicked (DEF6)', () 
     expect(resamples()).toEqual({ seed: 7 });
     useSettingsStore.getState().set({ calculations: CALCULATIONS_DEFAULTS });
     expect(asked).toHaveProperty('calc.risk_free_pct', 4);
+  });
+});
+
+describe('a run takes the tests on a family from Settings (QB3)', () => {
+  it('sends no family at the defaults, only what differs, in the backend order', () => {
+    expect(familyParams()).toEqual({});
+    const { quant, calculations } = useSettingsStore.getState();
+    useSettingsStore.getState().set({
+      quant: { ...quant, fdr_method: 'by', family_block_days: 5 },
+      calculations: { ...calculations, seed: 7 },
+    });
+    expect(familyParams()).toEqual({ family: { method: 'by', block_days: 5, seed: 7 } });
+    expect(Object.keys(familyFrom(QUANT_DEFAULTS, CALCULATIONS_DEFAULTS))).toEqual([
+      'q',
+      'method',
+      'alpha',
+      'block_days',
+      'draws',
+      'seed',
+    ]);
   });
 });

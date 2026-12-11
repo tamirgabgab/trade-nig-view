@@ -543,7 +543,9 @@ recommendation.
     is said so, and its number is the base rate's;
   - **Out of sample:** the Brier score (lower is better) of the combined model, of each source alone and of the
     constant, and beside each the constant's on the same bars and the skill, and the reliability diagram
-    (calibrated forecast against the share that hit);
+    (calibrated forecast against the share that hit); each source's **p** (Diebold-Mariano: its Brier no better
+    than the constant's) and **Among the sources**: **Beats the constant** or **Not shown better** at Settings ›
+    Quant's false discovery rate, with its q-value ([Tests on a family](learn:multiple-testing));
   - **The sources now:** each one **Kept** (with its weights), **Weight 0: adds nothing** (removed because the model
     did as well without it), or **Left out** (why: intraday only, beyond the forecast's horizon, no model chosen),
     and the share of the refits that kept it;
