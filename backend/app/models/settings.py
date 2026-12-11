@@ -1235,6 +1235,13 @@ class Quant(BaseModel):
     risk_aversion: float = Field(default=3.0, ge=0.1, le=100)
     #: The mean the optimum and tangency read: Jorion's Bayes-Stein or the sample's.
     mean: Literal["bayes_stein", "sample"] = "bayes_stein"
+    #: QB2b (ADR 0145): the constrained portfolios (``app.analysis.etf_lab``). Each weight's
+    #: most, long-only (raised to 1/N); the L1 limit (1 long-only, 1.6 130/30); L2 and the
+    #: turnover cost, each in the window's average variance.
+    cap: float = Field(default=0.25, gt=0, le=1)
+    l1_limit: float = Field(default=1.6, ge=1, le=5)
+    l2: float = Field(default=1.0, ge=0, le=100)
+    turnover_cost: float = Field(default=0.5, ge=0, le=100)
 
     @model_validator(mode="after")
     def _ordered(self) -> Quant:

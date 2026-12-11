@@ -170,6 +170,10 @@ def get_trials(request: Request) -> DocumentStore:
     return cast("DocumentStore", request.app.state.trials)
 
 
+def get_etf_lab(request: Request) -> DocumentStore:
+    return cast("DocumentStore", request.app.state.etf_lab)
+
+
 def get_agents(request: Request) -> DocumentStore:
     return cast("DocumentStore", request.app.state.agents)
 

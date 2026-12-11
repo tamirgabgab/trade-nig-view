@@ -79,6 +79,9 @@ class Limits:
     tau: float = 0.5  # the turnover cost, in average variances
 
 
+DEFAULTS = Limits()
+
+
 def style_weights(
     r: FloatArray, bench: FloatArray, w0: FloatArray | None = None
 ) -> tuple[FloatArray, float]:
@@ -229,3 +232,19 @@ def walk(
             p,
         )
     return result
+
+
+def walk_one(
+    r: FloatArray,
+    method: Method,
+    window: int,
+    hold: int,
+    start: int,
+    per_year: int,
+    x: optimal.Inputs,
+    limits: Limits,
+    cost: float,
+    bench: FloatArray | None = None,
+) -> Walked:
+    """One method's ``walk`` (a worker process's unit of the grid)."""
+    return walk(r, [method], window, hold, start, per_year, x, limits, cost, bench)[method]

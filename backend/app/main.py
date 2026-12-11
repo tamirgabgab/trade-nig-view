@@ -42,6 +42,7 @@ from app.api import (
     equity_plan,
     equity_sweep,
     equity_worlds,
+    etf_lab,
     evaluate,
     evaluation,
     forecast,
@@ -362,6 +363,7 @@ def close_stores(app: FastAPI) -> None:
         "research",
         "ideas",
         "trials",
+        "etf_lab",
         "day_entries",
         "earnings",
         "news_seen",
@@ -494,6 +496,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.research = DocumentStore(app_db, "research", research.ResearchNotFoundError)
     app.state.ideas = DocumentStore(app_db, "ideas", ideas.IdeaNotFoundError)
     app.state.trials = DocumentStore(app_db, "trials", ChartLabError)
+    app.state.etf_lab = DocumentStore(app_db, "etf_lab", ChartLabError)  # QB2b's Every setting
     app.state.day_entries = DocumentStore(app_db, "day_entries", ChartLabError)  # DT5
     app.state.earnings = DocumentStore(app_db, "earnings", ChartLabError)  # DT8
     app.state.news_seen = DocumentStore(app_db, "news_seen", ChartLabError)  # DT8
@@ -625,6 +628,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         quality.router,
         sectors.router,
         optimal.router,
+        etf_lab.router,
         markets.router,
         ideas.router,
         evaluate.router,

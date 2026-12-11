@@ -11,6 +11,7 @@ markets' indices), or one group's benchmark with its members. Daily bars from th
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 from datetime import date
 from typing import Annotated
 
@@ -18,16 +19,18 @@ import numpy as np
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
-from app.analysis import covariance, frontier, optimal, portfolio_risk
+from app.analysis import constrained, covariance, etf_lab, frontier, optimal, portfolio_risk
 from app.analysis.covariance import Estimator, Grid
 from app.api.deps import get_backfill, get_bar_service, get_universe
 from app.api.sectors import TAIL, Daily, GroupName, Named, correlation_set
+from app.backtest.engine import Settings
 from app.data.backfill import BackfillQueue
 from app.data.bar_service import BarService
 from app.data.trading_calendar import calendar_for
 from app.data.universe import Universe
 from app.indicators import hv
-from app.models.bars import SECONDS_PER_DAY, FloatArray, ts_to_date
+from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, ts_to_date
+from app.models.symbols import SymbolInfo
 
 router = APIRouter(tags=["sectors"])
 
@@ -60,6 +63,26 @@ class PortfolioPoint(BaseModel):
     historical: PortfolioTail | None = Field(description="Filtered historical simulation")
 
 
+class ConstrainedWalk(PortfolioRecord):
+    """Walked forward net of the engine's costs, held a month as the weights drift."""
+
+    turnover: float = Field(description="Traded a year, sum |w - held|, a fraction of the book")
+    cost: float = Field(description="Paid a year, a fraction of the equity")
+    beats_equal: bool | None = Field(description="Its Sharpe ratio above 1/N's here; null: 1/N")
+
+
+class ConstrainedPoint(BaseModel):
+    """A portfolio under constraints (QB2b, ADR 0145)."""
+
+    name: etf_lab.Method
+    weights: list[float] = Field(description="By symbol, summing to 1")
+    in_sample: PortfolioRecord
+    holdings: float = Field(description="The effective number of holdings 1/sum w^2")
+    walked: ConstrainedWalk | None = Field(
+        description="Null without a full window and more, and for MAD (the ETF tab's grid)"
+    )
+
+
 class PortfolioResponse(BaseModel):
     symbols: list[Named]
     grid: Grid = Field(description="Weekly when the set mixes markets")
@@ -79,6 +102,10 @@ class PortfolioResponse(BaseModel):
     )
     level: float
     points: list[PortfolioPoint]
+    constrained: list[ConstrainedPoint] = Field(
+        description="QB2b: 1/N and the portfolios under constraints, walked net of costs"
+    )
+    cost: float = Field(description="The commission paid on each trade's value, a fraction")
     survivorship: bool = Field(description="Today's members only: the past looks better")
     note: str | None = Field(description="Why there are no points")
     missing: list[str]
@@ -99,6 +126,57 @@ def _tail(r: portfolio_risk.Risk) -> PortfolioTail:
     )
 
 
+@dataclass(frozen=True, slots=True)
+class Prepared:
+    """A set's common returns (a gap left out), each symbol's Yang-Zhang volatility at each
+    return's close (daily grid only; NaN elsewhere), the last common day, and the window in
+    periods."""
+
+    returns: FloatArray
+    ends: IntArray
+    sigma: FloatArray
+    last_day: int
+    per_year: int
+    span: int
+
+
+def prepare(held: list[tuple[SymbolInfo, BarFrame]], kind: Grid, window: int) -> Prepared | str:
+    """The set's returns on its grid, or why there are none (the note)."""
+    n = len(held)
+    if n < 2:  # noqa: PLR2004 - a portfolio of one is no choice
+        return "A portfolio needs two symbols with daily bars"
+    days = [f.time // SECONDS_PER_DAY for _, f in held]
+    periods, prices = covariance.grid(days, [f.adj_close for _, f in held], kind)
+    returns = covariance.simple_returns(prices)
+    keep = np.isfinite(returns).all(axis=1)  # a return over a bad price is left out, as a gap
+    returns, ends = returns[keep], periods[1:][keep]
+    per_year = covariance.PERIODS_A_YEAR[kind]
+    span = window if kind == "daily" else max(window // covariance.DAYS_A_WEEK, 1)
+    t = min(span, len(returns))
+    if t < max(n + 3, 20):  # T > N + 2: Bayes-Stein's and Kan and Zhou's least
+        return f"Too few common {kind} returns: {t} in the window for {n} symbols"
+    flat = [i.symbol for (i, _), sd in zip(held, returns[-t:].std(axis=0), strict=True) if sd <= 0]
+    if flat:
+        return f"No move in the window: {', '.join(flat)}"
+    # Each symbol's Yang-Zhang volatility a day at each return's close (the hybrid's D). A week's
+    # close is not one bar's: on the weekly grid, and where it is not known yet, the window's
+    # close-to-close volatility stands in (``covariance.estimate``).
+    sigma = np.full(returns.shape, np.nan)
+    if kind == "daily":
+        for j, ((_, f), d) in enumerate(zip(held, days, strict=True)):
+            yz = hv.rolling_variance(f, "yang_zhang", window)
+            sigma[:, j] = np.sqrt(yz[np.searchsorted(d, ends)])
+    # The last common day: on the weekly grid, the earliest of the symbols' last days that week.
+    last_day = (
+        int(ends[-1])
+        if kind == "daily"
+        else min(
+            int(d[np.searchsorted(covariance.week_of(d), ends[-1], "right") - 1]) for d in days
+        )
+    )
+    return Prepared(returns, ends, sigma, last_day, per_year, span)
+
+
 @router.get("/sectors/portfolio", response_model=PortfolioResponse)
 def get_portfolio(
     service: Annotated[BarService, Depends(get_bar_service)],
@@ -112,6 +190,10 @@ def get_portfolio(
     risk_aversion: Annotated[float, Query(ge=0.1, le=100)] = 3.0,
     mean: optimal.Mean = "bayes_stein",
     level: Annotated[float, Query(gt=0.5, lt=1)] = 0.95,
+    cap: Annotated[float, Query(gt=0, le=1)] = etf_lab.DEFAULTS.cap,
+    l1_limit: Annotated[float, Query(ge=1, le=5)] = etf_lab.DEFAULTS.delta,
+    l2: Annotated[float, Query(ge=0, le=100)] = etf_lab.DEFAULTS.eta,
+    turnover_cost: Annotated[float, Query(ge=0, le=100)] = etf_lab.DEFAULTS.tau,
 ) -> PortfolioResponse:
     """The set's six portfolios (module docstring) as of its last common day."""
     daily = Daily(service, queue, TAIL)
@@ -135,45 +217,23 @@ def get_portfolio(
         sharpe_unbiased=None,
         level=level,
         points=[],
+        constrained=[],
+        cost=Settings().cost,
         survivorship=group is not None,
         note=None,
         missing=daily.missing,
         failed=daily.failed,
     )
-    n = len(held)
-    if n < 2:  # noqa: PLR2004 - a portfolio of one is no choice
-        answer.note = "A portfolio needs two symbols with daily bars"
+    ready = prepare(held, kind, window)
+    if isinstance(ready, str):
+        answer.note = ready
         return answer
-    days = [f.time // SECONDS_PER_DAY for _, f in held]
-    periods, prices = covariance.grid(days, [f.adj_close for _, f in held], kind)
-    returns = covariance.simple_returns(prices)
-    keep = np.isfinite(returns).all(axis=1)  # a return over a bad price is left out, as a gap
-    returns, ends = returns[keep], periods[1:][keep]
-    per_year = covariance.PERIODS_A_YEAR[kind]
-    span = window if kind == "daily" else max(window // covariance.DAYS_A_WEEK, 1)
-    t = min(span, len(returns))
-    if t < max(n + 3, 20):  # T > N + 2: Bayes-Stein's and Kan and Zhou's least
-        answer.note = f"Too few common {kind} returns: {t} in the window for {n} symbols"
-        return answer
-    flat = [i.symbol for (i, _), sd in zip(held, returns[-t:].std(axis=0), strict=True) if sd <= 0]
-    if flat:
-        answer.note = f"No move in the window: {', '.join(flat)}"
-        return answer
-    # Each symbol's Yang-Zhang volatility a day at each return's close (the hybrid's D). A week's
-    # close is not one bar's: on the weekly grid, and where it is not known yet, the window's
-    # close-to-close volatility stands in (``covariance.estimate``).
-    sigma = np.full(returns.shape, np.nan)
-    if kind == "daily":
-        for j, ((_, f), d) in enumerate(zip(held, days, strict=True)):
-            yz = hv.rolling_variance(f, "yang_zhang", window)
-            sigma[:, j] = np.sqrt(yz[np.searchsorted(d, ends)])
-    # The last common day: on the weekly grid, the earliest of the symbols' last days that week.
-    last_day = (
-        int(ends[-1])
-        if kind == "daily"
-        else min(
-            int(d[np.searchsorted(covariance.week_of(d), ends[-1], "right") - 1]) for d in days
-        )
+    returns, sigma, last_day, per_year, span = (
+        ready.returns,
+        ready.sigma,
+        ready.last_day,
+        ready.per_year,
+        ready.span,
     )
     x = optimal.Inputs(
         [i.symbol for i, _ in held], estimator, ewma_lambda, risk_aversion, mean, sigma
@@ -207,7 +267,57 @@ def get_portfolio(
                 beats_equal=None if name == "equal" else bool(rec.sharpe > equal),
             )
         answer.points.append(point)
+    limits = etf_lab.Limits(cap, l1_limit, l2, turnover_cost)
+    _constrained(answer, returns, span, optimal.HOLD[kind], per_year, x, limits)
     return answer
+
+
+def _constrained(
+    answer: PortfolioResponse,
+    returns: FloatArray,
+    span: int,
+    hold: int,
+    per_year: int,
+    x: optimal.Inputs,
+    limits: etf_lab.Limits,
+) -> None:
+    """1/N and the constrained portfolios (``etf_lab.CONSTRAINED``) in sample and walked forward
+    net of costs (MAD in sample only: its walk is the ETF tab's grid run, too slow for here)."""
+    recent = returns[-span:]
+    fitted = etf_lab.moments(recent, len(returns) - 1, x)
+    walking: list[etf_lab.Method] = [m for m in etf_lab.CONSTRAINED if m != "mad"]
+    walked = (
+        etf_lab.walk(returns, walking, span, hold, span, per_year, x, limits, answer.cost)
+        if len(returns) > span
+        else {}
+    )
+    equal = walked["equal"].sharpe if "equal" in walked else math.nan
+    for m in etf_lab.CONSTRAINED:
+        w = etf_lab.weights(m, recent, fitted, limits, x.risk_aversion, None)
+        if w is None:  # only the style replica, which needs an ETF
+            continue
+        rec = walked.get(m)
+        answer.constrained.append(
+            ConstrainedPoint(
+                name=m,
+                weights=w.tolist(),
+                in_sample=_record(
+                    float(fitted.mu @ w) * per_year,
+                    math.sqrt(float(w @ fitted.cov @ w) * per_year),
+                ),
+                holdings=constrained.effective_count(w),
+                walked=None
+                if rec is None
+                else ConstrainedWalk(
+                    mean=_number(rec.mean),
+                    vol=_number(rec.vol),
+                    sharpe=_number(rec.sharpe),
+                    turnover=rec.turnover,
+                    cost=rec.cost,
+                    beats_equal=None if m == "equal" else bool(rec.sharpe > equal),
+                ),
+            )
+        )
 
 
 def _frontier(answer: PortfolioResponse, fitted: optimal.Fitted, t: int, per_year: int) -> None:
