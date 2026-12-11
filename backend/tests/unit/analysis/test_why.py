@@ -243,6 +243,7 @@ SHOWN: dict[str, str] = {"closed": "window", "no_price": "price_age"}
     st.one_of(st.none(), st.floats(0, 3600)),  # the price's age
     st.integers(0, 6),  # today's other entries
     st.booleans(),  # one of them the same symbol and side
+    st.booleans(),  # that one a trade closed today (no duplicate, DT-D2)
     st.floats(0.1, 1.0),  # the ladder's cap
     st.one_of(st.none(), st.floats(-0.1, 0.2)),  # Kelly
 )
@@ -253,13 +254,23 @@ def test_the_rules_agree_with_the_verdict(
     age: float | None,
     others: int,
     same: bool,
+    shut: bool,
     cap: float,
     kelly: float | None,
 ) -> None:
     ticket = pt.Ticket("AAPL", 1, 100.0, 100.0 - gap, 100.0 + reward, units, age, kelly=kelly,
                        cap=cap)  # fmt: skip
     entries = [
-        pt.Entry("AAPL" if same and i == 0 else f"X{i}", 1, 50.0, 49.0, 10.0, True, 10.0)
+        pt.Entry(
+            "AAPL" if same and i == 0 else f"X{i}",
+            1,
+            50.0,
+            49.0,
+            10.0,
+            True,
+            10.0,
+            closed=shut and i == 0,
+        )
         for i in range(others)
     ]
     sizing, check = SizingSettings(), CheckSettings()

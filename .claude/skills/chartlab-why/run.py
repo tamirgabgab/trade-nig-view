@@ -149,8 +149,10 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
     d = ca.decimals_of(api, args.symbol)
     settings = api.settings()
     o = api.call("POST /odds", body=ca.odds_body(api, args, plan, d))
-    # The Size & check tab after this Odds Run: its probability joins the check (DT14).
-    body = ca.size_body(args, plan, settings, trade=ca.trade_span(args, plan), odds_p=o["p"])
+    # The Size & check tab after this Odds Run: its probability joins the check (DT14), only from
+    # an origin on the last closed bar, as the journal keeps it (`oddsFor`).
+    p = o["p"] if o["origin_last_closed"] else None
+    body = ca.size_body(args, plan, settings, trade=ca.trade_span(args, plan), odds_p=p)
     s = api.call("POST /trade-plan/size", body=body)
     return [
         f"Why, on {args.symbol} ({args.interval}, at most {f(args.h, 'count')} bars), "

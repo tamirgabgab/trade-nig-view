@@ -116,7 +116,8 @@ OHLC prices of the day (102, 104, 102, 103) see more of it than the closes alone
   ("Volatility by"), and a strategy's volatility-target size ("Volatility forecast"). Every default stays what it
   was: nothing changes until it is chosen.
 - **Two ways to use it in Risk and Trade plan.** "Realized, a month" is the direct swap for Yang-Zhang over a
-  month: the same window, a better measurement. "HAR-RV forecast, the next day" looks forward: it reacts within a
+  month: the same window, a better measurement. The month is counted at each bar from the bar rate up to it, as
+  Yang-Zhang's, so a later bar moves no earlier value (ADR 0146). "HAR-RV forecast, the next day" looks forward: it reacts within a
   day to a jump in volatility and decays as the regression learned volatility decays.
 - **The last complete session.** While a session trades it has no realized variance. The value a tool reads is
   yesterday's then, and the Volatility tab's heading shows that date.

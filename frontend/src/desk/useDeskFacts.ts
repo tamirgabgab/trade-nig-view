@@ -83,7 +83,6 @@ export function useDeskFacts() {
   const daysBack = useSettingsStore((s) => s.news.days_back);
   const { drawn, entry, target, stop, h, cursor } = useDrawnPlan();
   const lastBar = bars?.at(-1)?.time;
-  const beforeBar = bars?.at(-2)?.time;
 
   // DT6: the scan as the Scan tab asks for it.
   const { scan, universe, symbols, listsLoaded } = useScan();
@@ -152,7 +151,7 @@ export function useDeskFacts() {
           ? 'fresh'
           : 'new_bar';
   const ranAt = bars?.findLastIndex((b) => b.time === historyRun?.bar) ?? -1;
-  const found = oddsFor(oddsRun, { ...now, before: beforeBar });
+  const found = oddsFor(oddsRun, now);
   const keptOdds: OddsFact =
     oddsRun === undefined
       ? 'none'

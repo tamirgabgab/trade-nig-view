@@ -114,6 +114,8 @@ test('an Odds Run is stale on a moved drawing and on a new bar', () => {
   expect(states({ odds: 'none' }).odds).toBe('waiting');
   expect(states({ odds: 'moved' }).odds).toBe('stale');
   expect(states({ odds: 'new_bar' }).odds).toBe('stale');
+  // The Why step says the same, not "needs an Odds Run" (the combined review).
+  expect(step({ odds: 'not_last' }, 'why').reason).toMatch(/not the last closed bar/);
   const notLast = step({ odds: 'not_last' }, 'odds');
   expect(notLast.state).toBe('missing');
   expect(notLast.reason).toMatch(/not the last closed bar/);

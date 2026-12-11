@@ -205,7 +205,8 @@ user's machine.
 - **Day trading, reviewed** (ADR 0140): the Phase DT review register (`docs/DT_REVIEW.md`), a learn index page
   ("Day trading: the path, page by page") and the guide's "Day trading: where to start"; its open items closed
   (ADR 0144): "beats the constant" only by a Diebold-Mariano test at Settings' confidence, each odds source beside
-  the constant on its own bars, and a gap through the stop holding no MFE on its bar.
+  the constant on its own bars, and a gap through the stop holding no MFE on its bar; a combined review of both
+  rounds (ADR 0146): the realized month counted per bar, and a paper trade closed today no duplicate.
 - VaR and ES by four methods with their backtests (Kupiec, Christoffersen, Acerbi-Szekely); market-regime tests
   (variance ratio, Hurst by DFA, multifractal spectrum).
 - Each of these tabs opens on a verdict card: the answer in words, one key number with its interval or test, and

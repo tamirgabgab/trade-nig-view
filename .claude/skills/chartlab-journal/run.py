@@ -122,7 +122,8 @@ def record(args: argparse.Namespace, api: ca.Api) -> list[str]:
     if args.with_odds:  # the Odds tab's Run, on this drawing and this bar
         o = api.call("POST /odds", body=ca.odds_body(api, args, plan, d))
         keys = ("p", "why", "origin_time", "beats_constant", "brier", "brier_constant")
-        odds = {k: o[k] for k in keys}
+        # Frozen only from an origin on the last closed bar, as the Size & check tab sends it.
+        odds = {k: o[k] for k in keys} if o["origin_last_closed"] else None
     flat_by = ca.screen_parts(settings, "journal", args.interval)["flat_by"]
     body: dict[str, Any] = {
         "size": ca.size_body(
@@ -141,7 +142,11 @@ def record(args: argparse.Namespace, api: ca.Api) -> list[str]:
         "units": None,
         "note": args.note or "",
         "odds": odds,
-        "odds_missing": None if odds is not None else "not run on this drawing",
+        "odds_missing": None
+        if odds is not None
+        else "the drawing's entry is not the last closed bar"
+        if args.with_odds
+        else "not run on this drawing",
         "setup": ca.form_setup(api, args, plan, d),  # the History tab's, as the Odds tab
     }
     saved = api.write("POST /journal", body=body)
@@ -159,6 +164,13 @@ def record(args: argparse.Namespace, api: ca.Api) -> list[str]:
         f"The check then: {'PASS' if check['passed'] else 'BLOCK'}"
         + "".join(f"; {r['text']}" for r in check["reasons"])
         + (f". Broke: {', '.join(saved['broke'])}." if saved["broke"] else "."),
+        "DT11's probability frozen with it: "
+        + (
+            f(saved["odds"]["p"], "fraction")
+            if saved["odds"] and saved["odds"]["p"] is not None
+            else f"none ({saved['odds_missing'] or (saved['odds'] or {}).get('why')})"
+        )
+        + ".",
         "A recorded decision never changes: a mistake is voided with its reason and stays visible.",
     ]
 

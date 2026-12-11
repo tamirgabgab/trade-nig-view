@@ -18,6 +18,8 @@ const NOW: Drawn = {
 };
 const RUN: OddsRun = {
   ...NOW,
+  closesAt: 1_300, // the origin bar (a 5m bar from 1,000) closes at 1,300
+  nextClosesAt: null,
   odds: {
     p: 0.41,
     why: null,
@@ -49,26 +51,20 @@ it('freezes DT11 only on the very drawing and bar it ran on', () => {
   );
   expect(oddsFor(RUN, { ...NOW, h: 13 }).odds).toBeNull();
   expect(oddsFor(RUN, { ...NOW, interval: '1m' }).odds).toBeNull();
-  expect(oddsFor(RUN, { ...NOW, bar: 1_300, before: 1_000 })).toEqual({
+  expect(oddsFor(RUN, { ...NOW, bar: 1_300 })).toEqual({
     odds: null,
     missing: 'a new bar since the Odds Run',
   });
 });
 
-it('freezes DT11 only from a Run of the last closed bar (DT17)', () => {
-  const old = { ...RUN, odds: { ...RUN.odds, origin_time: 400 } };
-  expect(oddsFor(old, NOW)).toEqual({ odds: null, missing: NOT_LAST });
-  // A forming last bar: the bar before it is the last closed one.
-  expect(
-    oddsFor({ ...RUN, odds: { ...RUN.odds, origin_time: 700 } }, { ...NOW, before: 700 }).odds,
-  ).not.toBeNull();
-});
-
-it('says not the last closed bar before a new bar when running again cannot help (code review)', () => {
-  // Two bars on: the Run's origin is neither the last bar nor the one before it.
-  expect(oddsFor(RUN, { ...NOW, bar: 1_600, before: 1_300 }).missing).toBe(NOT_LAST);
-  // One bar on: running again gives an origin on the bar before the last, which counts.
-  expect(oddsFor(RUN, { ...NOW, bar: 1_300, before: 1_000 }).missing).toBe(
-    'a new bar since the Odds Run',
-  );
+it('freezes DT11 only while the origin is the last closed bar, on the clock as the journal', () => {
+  // Forming until 1,300; the last closed bar from then until the bar after it closes (the server
+  // gives both times): an older entry is said before a new bar, since running again cannot help.
+  expect(oddsFor(RUN, NOW, 1_299)).toEqual({ odds: null, missing: NOT_LAST });
+  expect(oddsFor(RUN, NOW, 1_300)).toEqual({ odds: RUN.odds, missing: null });
+  const older = { ...RUN, nextClosesAt: 1_600 };
+  expect(oddsFor(older, NOW, 1_599).odds).toBe(RUN.odds);
+  expect(oddsFor(older, NOW, 1_600)).toEqual({ odds: null, missing: NOT_LAST });
+  expect(oddsFor(older, { ...NOW, bar: 1_600 }, 1_600).missing).toBe(NOT_LAST);
+  expect(oddsFor(RUN, { ...NOW, bar: 1_600 }, 1_700).missing).toBe('a new bar since the Odds Run');
 });

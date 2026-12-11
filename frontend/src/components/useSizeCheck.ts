@@ -37,7 +37,6 @@ export function useSizeCheck() {
   const run = useSetupRun((s) => (drawn === undefined ? undefined : s.runs[drawn.id]));
   const oddsRun = useSetupRun((s) => (drawn === undefined ? undefined : s.odds[drawn.id]));
   const bar = useChartDataStore((s) => s.data?.bars.at(-1)?.time);
-  const before = useChartDataStore((s) => s.data?.bars.at(-2)?.time);
   const entries = useDayEntries();
   const trade = useTradeSpan();
   const live: SizeRequest | null =
@@ -75,7 +74,6 @@ export function useSizeCheck() {
               target: target.price,
               h,
               bar,
-              before,
             }).odds?.p ?? null,
         };
   const request = useDebounced<SizeRequest | null>(live, 300);

@@ -160,6 +160,13 @@ def horizon_bars(bars_per_year: float) -> dict[Label, int]:
     return out
 
 
+def month_bars(rate: FloatArray) -> npt.NDArray[np.int64]:
+    """``horizon_bars(rate).get("month", 21)`` at each rate, vectorised: 21 when the month is under
+    two bars (it never equals a week of two bars or more, about 4.35 times shorter)."""
+    month = np.round(rate * SPANS["month"] / 365.25)
+    return np.where(month < hv.MIN_WINDOW, 21, month).astype(np.int64)
+
+
 def terms(frame: BarFrame, estimator: str) -> FloatArray:
     """Per-bar variance terms of an estimator, undemeaned (Yang-Zhang: the proxy q), whose mean
     over the next h bars is the HAR target."""
@@ -255,9 +262,8 @@ def unit_volatility(frame: BarFrame) -> FloatArray:
     ADR 0140: it was the last bar's rate for every bar)."""
     rate = hv.bars_per_year(frame.time)
     rate = np.where(np.isfinite(rate), rate, 252.0)
-    months = {v: horizon_bars(v).get("month", 21) for v in np.unique(rate).tolist()}
-    m = np.array([months[v] for v in rate.tolist()], dtype=np.int64)
-    k = np.array([hv.yz_weight(int(n)) for n in m.tolist()])
+    m = month_bars(rate)
+    k = 0.34 / (1.34 + (m + 1) / (m - 1))  # hv.yz_weight, per bar
     var = (
         _trailing_variance(hv.gaps(frame), m)
         + k * _trailing_variance(hv.bodies(frame), m)

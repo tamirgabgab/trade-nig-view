@@ -351,7 +351,7 @@ def rules(
     bet = [e for e in entries if not e.closed]  # a trade closed today is not in it (DT-D2)
     day_limit = ps.stricter(s.day_loss_pct, s.day_loss_usd, account)
     today = [e for e in entries if e.today]
-    same = [e for e in today if e.symbol == ticket.symbol and e.side == ticket.side]
+    same = [e for e in bet if e.today and e.symbol == ticket.symbol and e.side == ticket.side]
     rr = (ticket.target - ticket.entry) * ticket.side / risk if risk > 0 else None
     age = None if ticket.price_age is None else ticket.price_age / 60
     out = [

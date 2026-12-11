@@ -521,3 +521,19 @@ def test_orb_ages_carry_the_bars_time(skill: Skill, api: TestClient) -> None:
     for x in timed:
         at = datetime.fromtimestamp(x["last_time"], UTC).strftime("%Y-%m-%d %H:%M UTC")
         assert f"| {fmt(x['age_s'] // 60, 'count')} min old (the bar of {at}) |" in ran.out
+
+
+def test_journal_with_odds_freezes_none_off_the_last_closed_bar(
+    skill: Skill, api: TestClient
+) -> None:
+    """The combined review of DT16 and DT17: an Odds Run of an older entry is not frozen, and the
+    skill says what the journal kept, as the Size & check tab does."""
+    draw(api, "1D", 30, 1.05, 0.97)
+    record = ("record", "AAPL", "--interval", "1D", "--h", "10", "--skipped", "--confidence", "40")
+    ran = skill(api, "chartlab-journal", *record, "--with-odds", "--yes", now=NOW.timestamp())
+    assert ran.code == 0, ran.out
+    body = sent(ran, "POST", "/journal")
+    assert body["odds"] is None
+    assert body["odds_missing"] == "the drawing's entry is not the last closed bar"
+    assert body["size"]["odds_p"] is None
+    assert "frozen with it: none (the drawing's entry is not the last closed bar)" in ran.out
