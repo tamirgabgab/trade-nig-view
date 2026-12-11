@@ -325,6 +325,23 @@ The user's answers to the questions asked at the start of QB2a (ADR 0143):
 - **ERC and HRP in the accounts:** their weights add up to the whole equity, like Equal (no target volatility).
 - **Size:** one session.
 
+## Answers (2026-12-11, before QB2b)
+The user's answers to the questions asked at the start of QB2b:
+- **Holdings (question 10):** style analysis only; no issuer's holdings files and no new host (QB4 or later, if
+  ever).
+- **Agents:** one new weighting for the paper accounts, minimum variance long-only with a cap (fixed constants,
+  so a saved account's hash never moves); the default stays Equal. $L_1$, $L_2$ and the turnover cost on the screen
+  only.
+- **Other risks:** the mean absolute deviation (Konno and Yamazaki 1991) now; the semivariance and CVaR deferred.
+- **Screen:** the constrained portfolios join the Portfolio tab; the comparison with an ETF is a new tab in Sectors.
+- **Which ETFs:** SPY against the 11 sector ETFs, each sector ETF against its members, QQQ against its members in
+  the universe, and the TA-35 against the Tel Aviv shares; each against today's members only (the survivorship
+  warning), with the style analysis's $R^2$ saying how much of the ETF they explain.
+- **Oracle:** numpy only, as in QB1 and QB2a.
+- **Compute:** the screen computes its current settings only (under 200 ms); the grid of (method, window,
+  $\lambda$) is a job started by a click, in a worker process, with progress and Cancel, that records the trials and
+  stores its result with `computed_at`.
+
 ## Questions still open (asked before QB1)
 1. **When:** after DEF11 and DT16, or now beside them?
 2. **Dependencies:** `statsmodels`, `skfolio` and `arch` as dev-only test oracles (like TA-Lib)? Or numpy-only oracles?
@@ -342,4 +359,4 @@ The user's answers to the questions asked at the start of QB2a (ADR 0143):
 9. **The ETFs and the Nasdaq-100 (QB4):** which of the ~25 ETFs also join the trading universe (the chart and the
    watchlists)? Add the Nasdaq-100's US members outside the S&P 500?
 10. **Holdings (QB2b):** read an ETF's real weights from its issuer's holdings files (a new host), or stay with
-    style analysis and the sector ETFs?
+    style analysis and the sector ETFs? (Answered before QB2b: style analysis only.)
