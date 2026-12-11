@@ -77,13 +77,14 @@ def write(path: Path, note: str, header: list[str], rows: Iterable[Iterable[obje
 
 def renames(past: list[str], as_of: date) -> list[tuple[str, str, str]] | None:
     """Alpaca's ``name_changes`` of the past members as ``(old, new, date)``, oldest first; None
-    without keys."""
+    without keys, or when none of its rows has the fields read here."""
     settings = get_settings()
     key, secret = settings.alpaca_api_key_id, settings.alpaca_api_secret_key
     if key is None or secret is None:
         return None
     alpaca = AlpacaProvider(key.get_secret_value(), secret.get_secret_value())
     found: set[tuple[str, str, str]] = set()
+    seen = 0
     for ticker in past:
         info = SymbolInfo(
             symbol=ticker, display=ticker, name=ticker, type="stock", group="", exchange="NYSE"
@@ -94,10 +95,14 @@ def renames(past: list[str], as_of: date) -> list[tuple[str, str, str]] | None:
             print(f"{ticker:8} FAIL {exc}", flush=True)
             continue
         for row in actions.get("name_changes", []):
+            seen += 1
             old, new = yahoo(str(row.get("old_symbol", ""))), yahoo(str(row.get("new_symbol", "")))
             if old and new and old != new:
                 found.add((old, new, str(row.get("process_date", ""))))
                 print(f"{old:8} -> {new} ({row.get('process_date')})", flush=True)
+    if seen and not found:  # the fields are not what this script reads: keep the old file
+        print(f"{seen} name changes, none with old_symbol and new_symbol: renames.csv is kept.")
+        return None
     return sorted(found, key=lambda r: (r[2], r[0]))
 
 
@@ -130,7 +135,7 @@ def main() -> int:
     print(f"{len(still)} members today, {len(past)} past members, as of {as_of}.", flush=True)
     found = renames(past, as_of)
     if found is None:
-        print("No Alpaca keys in .env: renames.csv is kept as it is.")
+        print("renames.csv is kept as it is (no Alpaca keys in .env, or see above).")
     else:
         write(
             FOLDER / "renames.csv",

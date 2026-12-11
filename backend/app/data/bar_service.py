@@ -557,6 +557,11 @@ class BarService:
                 except ProviderError as exc:
                     raise DataUnavailableError(f"No 1d data for {info.symbol}: {exc}") from exc
                 if len(frame) == 0:
+                    if coverage is not None:  # nothing new: the bars kept are still its own
+                        frame = self._cache.read(info.symbol, key)
+                        return CachedBars(
+                            frame, coverage.source, stale=True, fetched_at=coverage.fetched_at
+                        )
                     raise NoDataError(f"No 1d data for {info.symbol}: no provider has its bars")
             now = self._clock()
             self._cache.store(

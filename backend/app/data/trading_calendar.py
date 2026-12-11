@@ -29,7 +29,9 @@ TIMEZONES = {
     "always": "UTC",
 }
 #: Exchanges trading on the NYSE calendar (US stocks, ETFs and cash indices).
-US_EXCHANGES = frozenset({"NYSE", "NASDAQ", "NYSE Arca", "NYSEARCA", "AMEX", "CBOE", "DJI", "SNP"})
+US_EXCHANGES = frozenset(
+    {"NYSE", "NASDAQ", "NYSE Arca", "NYSEARCA", "AMEX", "CBOE", "Cboe BZX", "DJI", "SNP"}
+)
 NYSE_FROM = date(1990, 1, 1)
 TASE_MONDAY_TO_FRIDAY = date(2026, 1, 5)
 _EPOCH = date(1970, 1, 1).toordinal()

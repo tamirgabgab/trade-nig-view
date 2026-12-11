@@ -360,7 +360,8 @@ class BackfillQueue:
     def research_failing(self) -> set[str]:
         """The research members whose download failed in this run (retried with the back-off):
         neither loaded nor missing, and not waiting their turn either."""
-        return {j.symbol for j, n in self._fails.items() if j.kind == "research" and n > 0}
+        fails = list(self._fails.items())  # a copy: the worker thread changes it
+        return {j.symbol for j, n in fails if j.kind == "research" and n > 0}
 
     @property
     def research_loading(self) -> bool:

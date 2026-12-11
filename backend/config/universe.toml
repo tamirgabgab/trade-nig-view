@@ -974,7 +974,7 @@ name = "iShares Expanded Tech-Software Sector ETF"
 about = "North American software companies"
 type = "etf"
 group = "Industry, factor and cross-asset ETFs"
-exchange = "CBOE"
+exchange = "Cboe BZX"
 
 [[symbols]]
 symbol = "XBI"
@@ -992,7 +992,7 @@ name = "iShares U.S. Medical Devices ETF"
 about = "US makers of medical devices"
 type = "etf"
 group = "Industry, factor and cross-asset ETFs"
-exchange = "CBOE"
+exchange = "Cboe BZX"
 
 [[symbols]]
 symbol = "KRE"
@@ -1019,7 +1019,7 @@ name = "iShares U.S. Broker-Dealers & Securities Exchanges ETF"
 about = "US brokers, investment banks and exchanges"
 type = "etf"
 group = "Industry, factor and cross-asset ETFs"
-exchange = "CBOE"
+exchange = "Cboe BZX"
 
 [[symbols]]
 symbol = "XOP"
@@ -1046,7 +1046,7 @@ name = "iShares U.S. Home Construction ETF"
 about = "US homebuilders and the makers of building products"
 type = "etf"
 group = "Industry, factor and cross-asset ETFs"
-exchange = "CBOE"
+exchange = "Cboe BZX"
 
 [[symbols]]
 symbol = "XRT"
@@ -1082,7 +1082,7 @@ name = "iShares MSCI USA Momentum Factor ETF"
 about = "Large and mid US companies with the strongest recent returns (the momentum factor)"
 type = "etf"
 group = "Industry, factor and cross-asset ETFs"
-exchange = "CBOE"
+exchange = "Cboe BZX"
 
 [[symbols]]
 symbol = "QUAL"
@@ -1091,7 +1091,7 @@ name = "iShares MSCI USA Quality Factor ETF"
 about = "Large and mid US companies with high returns on equity, stable earnings and low debt (the quality factor)"
 type = "etf"
 group = "Industry, factor and cross-asset ETFs"
-exchange = "CBOE"
+exchange = "Cboe BZX"
 
 [[symbols]]
 symbol = "VLUE"
@@ -1100,7 +1100,7 @@ name = "iShares MSCI USA Value Factor ETF"
 about = "Large and mid US companies cheap against their earnings, sales and book (the value factor)"
 type = "etf"
 group = "Industry, factor and cross-asset ETFs"
-exchange = "CBOE"
+exchange = "Cboe BZX"
 
 [[symbols]]
 symbol = "USMV"
@@ -1109,7 +1109,7 @@ name = "iShares MSCI USA Min Vol Factor ETF"
 about = "US companies chosen for the lowest volatility together (the low-volatility factor)"
 type = "etf"
 group = "Industry, factor and cross-asset ETFs"
-exchange = "CBOE"
+exchange = "Cboe BZX"
 
 [[symbols]]
 symbol = "RSP"

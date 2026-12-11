@@ -246,6 +246,10 @@ def test_a_day_later_alpaca_series_are_refreshed_by_alpaca_only(world: World) ->
     gone = world.service.coverage(world.research.member("GONE").info, Interval.D1)  # type: ignore[union-attr]
     assert gone is not None
     assert gone.source == "alpaca"
+    world.fallback = lambda info, start, end: BarFrame.empty()
+    later = world.queue(today=TODAY + timedelta(days=2))
+    drain(later)
+    assert "GONE" not in later.research_missing()  # an empty re-read keeps the bars it had
 
 
 def test_an_earlier_first_year_downloads_the_members_again_and_asks_the_missing(
