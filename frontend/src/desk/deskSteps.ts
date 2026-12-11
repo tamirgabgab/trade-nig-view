@@ -255,7 +255,7 @@ function odds(f: DeskFacts): Verdict {
     case 'not_last':
       return [
         'missing',
-        "The drawing's entry is not the last closed bar: its odds are of then, not now (draw the plan on the last bar)",
+        "The drawing's entry is not the last closed bar: its odds are of then, not now (draw it on the last closed bar, or run the odds again once a forming bar closes)",
       ];
     case 'fresh':
       return f.oddsWhy === null

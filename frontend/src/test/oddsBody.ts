@@ -10,6 +10,8 @@ export function oddsBody(change: Partial<Odds> = {}): Odds {
     h: 20,
     origin_time: '1970-04-11',
     origin_last_closed: true,
+    origin_closes_at: 0,
+    next_closes_at: null,
     origin_close: 100,
     p: 0.3412,
     p_raw: 0.35,

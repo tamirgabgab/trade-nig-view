@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import replace
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 import numpy as np
@@ -26,6 +26,7 @@ from app.analysis import odds
 from app.analysis import session_clock as sc
 from app.analysis import setup_history as sh
 from app.analysis.walk import known_at
+from app.api.agents import clock
 from app.api.deps import get_bar_service, get_python_strategies, get_strategies
 from app.api.odds_why import OddsExplain, explain
 from app.api.setup_history import Drawn, DrawnPlanRequest, SetupSpec, drawn, strategy_entry
@@ -144,6 +145,11 @@ class OddsResponse(BaseModel):
     )
     origin_last_closed: bool = Field(
         description="The origin is the last closed bar now: the journal freezes p only then"
+    )
+    origin_closes_at: int = Field(description="When the origin bar closes (UTC s)")
+    next_closes_at: int | None = Field(
+        description="When the bar after the origin closes (UTC s); None: no bar after it yet. The "
+        "origin is the last closed bar from origin_closes_at until this"
     )
     beats_constant: bool | None = Field(
         description="True: the lower bound is above 0; False: no better than the constant; "
@@ -342,6 +348,7 @@ def post_odds(
     saved: Annotated[DocumentStore, Depends(get_strategies)],
     files: Annotated[PythonStrategies, Depends(get_python_strategies)],
     filters: Annotated[Filters | None, Depends(get_filters_or_none)],
+    now_: Annotated[datetime, Depends(clock)],
 ) -> OddsResponse:
     """The drawing's calibrated odds and its move's ranges (module docstring)."""
     d = with_residual(drawn(body, body.setup, service, saved, files), body, service)
@@ -415,6 +422,7 @@ def post_odds(
     no_p = None
     if not math.isfinite(current.p):
         no_p = current.refit.why or "no calibration yet: too few out-of-sample predictions"
+    shut, after = d.closes_at  # the journal's rule on the request's clock
     return OddsResponse(
         symbol=d.info.symbol,
         interval=body.interval,
@@ -422,7 +430,9 @@ def post_odds(
         h=h,
         origin_time=bar_times(d.past.time[-1:], body.interval)[0],
         origin_close=float(d.past.close[-1]),
-        origin_last_closed=d.last_closed,
+        origin_last_closed=shut <= now_.timestamp() < (after or math.inf),
+        origin_closes_at=shut,
+        next_closes_at=after,
         p=_num(current.p),
         p_raw=_num(current.raw),
         why=no_p,

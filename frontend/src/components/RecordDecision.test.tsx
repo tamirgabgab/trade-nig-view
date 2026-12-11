@@ -69,7 +69,7 @@ it('freezes no DT11 of a drawing whose entry is an older bar (DT16, DT-D4)', () 
   useSetupRun.setState({
     odds: {
       p: { symbol: 'AAPL', interval: '1D', entry: 100, stop: 97.5, target: 105, h: 20,
-           bar: '2026-11-19', lastClosed: false, odds: { ...ODDS, origin_time: '2026-11-18' } }, // prettier-ignore
+           bar: '2026-11-19', closesAt: 0, nextClosesAt: 1, odds: { ...ODDS, origin_time: '2026-11-18' } }, // prettier-ignore
     },
   });
   view();
@@ -85,7 +85,7 @@ it('keeps DT11 of the last closed bar while a bar is still forming (live hours)'
   useSetupRun.setState({
     odds: {
       p: { symbol: 'AAPL', interval: '1D', entry: 100, stop: 97.5, target: 105, h: 20,
-           bar: '2026-11-20', lastClosed: true, odds: ODDS }, // prettier-ignore
+           bar: '2026-11-20', closesAt: 0, nextClosesAt: null, odds: ODDS }, // prettier-ignore
     },
   });
   view();
@@ -96,7 +96,7 @@ it('records with DT11’s last Run on the same drawing and bar', async () => {
   useSetupRun.setState({
     odds: {
       p: { symbol: 'AAPL', interval: '1D', entry: 100, stop: 97.5, target: 105, h: 20,
-           bar: '2026-11-19', lastClosed: true, odds: ODDS }, // prettier-ignore
+           bar: '2026-11-19', closesAt: 0, nextClosesAt: null, odds: ODDS }, // prettier-ignore
     },
   });
   view();
@@ -126,7 +126,7 @@ it('freezes no odds after a new bar, and says why', async () => {
   useSetupRun.setState({
     odds: {
       p: { symbol: 'AAPL', interval: '1D', entry: 100, stop: 97.5, target: 105, h: 20,
-           bar: '2026-11-18', lastClosed: true, odds: ODDS }, // prettier-ignore
+           bar: '2026-11-18', closesAt: 0, nextClosesAt: null, odds: ODDS }, // prettier-ignore
     },
   });
   view();

@@ -56,7 +56,8 @@ export function OddsPanel() {
         target: sent.target,
         h: sent.h,
         bar,
-        lastClosed: o.origin_last_closed,
+        closesAt: o.origin_closes_at,
+        nextClosesAt: o.next_closes_at,
         odds: {
           p: o.p,
           why: o.why,

@@ -374,9 +374,9 @@ class Drawn:
     #: The s-score against the market and the sector ETF on bars ending at the origin (DT11's
     #: sixth source, QB1); None: not a US stock with a sector ETF, or their bars are not here.
     residual: Callable[[BarFrame], FloatArray] | None = None
-    #: The origin is the last closed bar now (a forming bar after it is not closed): the
-    #: journal's rule for DT11's p (DT16, DT-D4), which the Odds tab reports.
-    last_closed: bool = False
+    #: When the origin bar closes and the bar after it (None: none yet), UTC s: the journal's
+    #: rule for DT11's p, the origin the last closed bar at a time (DT16, DT-D4).
+    closes_at: tuple[int, int | None] = (0, None)
 
 
 def drawn(
@@ -431,12 +431,10 @@ def drawn(
         if flat_by is not None:
             closes, last = flat_last(past, info, flat_by)
             _flat_after_open(past, opens, closes, flat_by)
-    tail = frame.time[origin : origin + 2]
-    shut = tail[close_times(tail, body.interval, info) <= datetime.now(UTC).timestamp()]
-    last_closed = len(shut) > 0 and int(shut[-1]) == int(past.time[-1])
+    shut = close_times(frame.time[origin : origin + 2], body.interval, info).tolist()
     return Drawn(
         past, info, side, sigma, sigma0, kt, ks, fired, closes, last, flat_by,
-        last_closed=last_closed,
+        closes_at=(int(shut[0]), int(shut[1]) if len(shut) > 1 else None),
     )  # fmt: skip
 
 

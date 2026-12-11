@@ -29,8 +29,10 @@ export interface OddsRun {
   h: number;
   /** The chart's last bar when it ran. */
   bar: string | number | undefined;
-  /** Its origin was the last closed bar (the server's `origin_last_closed`, the journal's rule). */
-  lastClosed: boolean;
+  /** When its origin bar closes and the bar after it (null: none yet), UTC s: the journal's rule,
+   * the origin the last closed bar from the first until the second. */
+  closesAt: number;
+  nextClosesAt: number | null;
   odds: Schemas['OddsIn'];
 }
 

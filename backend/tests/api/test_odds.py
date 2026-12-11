@@ -4,7 +4,7 @@ too short for a month's volatility; the session clock's input is tested in ``tes
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime
 from types import SimpleNamespace
 from typing import Any
 
@@ -13,6 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api import odds as api
+from app.api.agents import clock
 from app.models.bars import Interval
 from tests.api.test_setup_history import bars
 
@@ -78,6 +79,23 @@ def test_the_origin_says_whether_it_is_the_last_closed_bar(e2e_client: TestClien
     older = run(e2e_client, time=time, entry=close, target=close * 1.05, stop=close * 0.975,
                 setup={"kind": "level", "level": close})  # fmt: skip
     assert older["origin_last_closed"] is False
+    assert older["next_closes_at"] is not None
+    assert older["origin_closes_at"] < older["next_closes_at"]
+
+
+def test_the_origin_is_judged_on_the_clock_as_the_journal(e2e_client: TestClient) -> None:
+    """The review of the combined fixes: the clock dependency, as ``POST /journal`` reads it, so a
+    test (or a skill run at a set time) gets the journal's own answer."""
+    last = run(e2e_client)
+    assert last["next_closes_at"] is None
+    app: Any = e2e_client.app
+    app.dependency_overrides[clock] = lambda: datetime.fromtimestamp(
+        last["origin_closes_at"] - 1, UTC
+    )
+    try:
+        assert run(e2e_client)["origin_last_closed"] is False  # still forming then
+    finally:
+        del app.dependency_overrides[clock]
 
 
 def test_too_few_events_or_residuals_give_no_number(e2e_client: TestClient) -> None:

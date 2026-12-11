@@ -13249,6 +13249,16 @@ export interface components {
              */
             origin_last_closed: boolean;
             /**
+             * Origin Closes At
+             * @description When the origin bar closes (UTC s)
+             */
+            origin_closes_at: number;
+            /**
+             * Next Closes At
+             * @description When the bar after the origin closes (UTC s); None: no bar after it yet. The origin is the last closed bar from origin_closes_at until this
+             */
+            next_closes_at: number | null;
+            /**
              * Beats Constant
              * @description True: the lower bound is above 0; False: no better than the constant; None: cannot tell yet, or nothing scored (DT17, D12)
              */

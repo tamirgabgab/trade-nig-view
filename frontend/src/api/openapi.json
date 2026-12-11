@@ -31949,6 +31949,23 @@
             "title": "Origin Last Closed",
             "description": "The origin is the last closed bar now: the journal freezes p only then"
           },
+          "origin_closes_at": {
+            "type": "integer",
+            "title": "Origin Closes At",
+            "description": "When the origin bar closes (UTC s)"
+          },
+          "next_closes_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Closes At",
+            "description": "When the bar after the origin closes (UTC s); None: no bar after it yet. The origin is the last closed bar from origin_closes_at until this"
+          },
           "beats_constant": {
             "anyOf": [
               {
@@ -32018,6 +32035,8 @@
           "skill",
           "skill_low",
           "origin_last_closed",
+          "origin_closes_at",
+          "next_closes_at",
           "beats_constant",
           "sources",
           "reliability",

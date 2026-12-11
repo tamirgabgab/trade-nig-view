@@ -252,7 +252,11 @@ def test_odds_and_why_send_the_odds_tabs_request(
     assert sent(why, "POST", "/trade-plan/size") == size_request(
         plan, saved["day_trading"], trade=span, odds_p=None
     )
-    last = draw(api, "1D", 1, 1.05, 0.97)
+    # At NOW (11:12 New York) the last daily bar is forming: the one before is the last closed.
+    draw(api, "1D", 1, 1.05, 0.97)
+    forming = skill(api, "chartlab-why", "AAPL", "--interval", "1D", "--h", "10")
+    assert forming.wire.answers[-2]["origin_last_closed"] is False
+    last = draw(api, "1D", 2, 1.05, 0.97)
     now = skill(api, "chartlab-why", "AAPL", "--interval", "1D", "--h", "10")
     o = now.wire.answers[-2]
     assert o["origin_last_closed"] is True
