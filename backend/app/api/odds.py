@@ -1,15 +1,16 @@
 """``POST /api/odds`` - one calibrated probability and conformal ranges for a Trade plan drawing
 (DT11, ADR 0130; ``app.analysis.odds``, ``calibration`` and ``conformal``).
 
-The probability that the drawing's target comes before its stop, from five sources stacked and
+The probability that the drawing's target comes before its stop, from six sources stacked and
 calibrated out of sample: the forecast's P(up) (F1), a saved model's meta-label (AG6), the regime
-(G1), the History form's setup (DT1) and the session clock (DT2). Each source is read as it is: no
-number of theirs moves. A Run counts no trial. Information, not a recommendation.
+(G1), the History form's setup (DT1), the session clock (DT2) and the residual s-score against
+SPY and the sector's ETF (QB1). Each source is read as it is: no number of theirs moves. A Run counts no trial. Information, not a recommendation.
 """
 
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 from datetime import date
 from typing import Annotated, Literal
 
@@ -36,13 +37,15 @@ from app.data.trading_calendar import hours_of
 from app.display import fmt
 from app.indicators.catalog import CATALOG
 from app.indicators.forecast_signal import refit_spans
-from app.models.bars import FloatArray, Interval
-from app.models.settings import ProbabilitySettings, WhySettings
+from app.indicators.registry import load_peers
+from app.indicators.residual_mr import MARKET, benchmark_of
+from app.models.bars import BarFrame, FloatArray, Interval
+from app.models.settings import ProbabilitySettings, Quant, WhySettings
 from app.storage.documents import DocumentStore
 
 router = APIRouter(tags=["trade-plan"])
 
-SourceId = Literal["forecast", "meta_label", "regime", "setup", "session"]
+SourceId = Literal["forecast", "meta_label", "regime", "setup", "session", "residual"]
 #: The sources and their raw columns, in this order.
 SOURCES: tuple[tuple[SourceId, str, int], ...] = (
     ("forecast", "Forecast P(up) (F1)", 1),
@@ -50,6 +53,7 @@ SOURCES: tuple[tuple[SourceId, str, int], ...] = (
     ("regime", "Regime (G1)", 2),
     ("setup", "Setup history (DT1)", 2),
     ("session", "Session clock (DT2)", 2),
+    ("residual", "Residual s-score (QB1)", 1),
 )
 COLUMNS = tuple(
     np.arange(sum(n for *_, n in SOURCES[:k]), sum(n for *_, n in SOURCES[: k + 1]))
@@ -73,6 +77,7 @@ class OddsRequest(DrawnPlanRequest):
     what_if: WhySettings = Field(
         default_factory=WhySettings, description="The why card's search (DT12)"
     )
+    quant: Quant = Field(default_factory=Quant, description="The s-score's window and band (QB1)")
 
 
 class OddsSource(BaseModel):
@@ -229,7 +234,42 @@ def features(
     raw[:, 6], raw[:, 7], missing = _session(d)
     if missing is not None:
         why[4] = missing
+    if d.residual is not None:
+        raw[:, 8] = d.residual(d.past)
+    elif benchmark_of(d.info) is None:
+        why[5] = "a US stock with a sector ETF only"
+    else:
+        why[5] = f"the daily bars of {MARKET} or {benchmark_of(d.info)} are not here"
     return raw, expected, why
+
+
+def with_residual(d: Drawn, body: OddsRequest, service: BarService) -> Drawn:
+    """``d`` with its s-score against SPY and its sector ETF (``residual_mr``, the Quant
+    settings' window and band), when it has one and their bars are here."""
+    etf = benchmark_of(d.info)
+    if etf is None:
+        return d
+    spec, q = CATALOG["residual_mr"], body.quant
+    params = {
+        "benchmark": etf,
+        "length": q.window,
+        "min_half_life": q.min_half_life,
+        "max_half_life": q.max_half_life,
+    }
+    peers = load_peers(
+        spec,
+        params,
+        lambda s: (
+            service.get_bars(s, body.interval, adjusted=body.adjusted, limit=1_000_000_000).frame
+        ),
+    )
+    if peers is None or len(peers) < len(spec.peers(params)):
+        return d
+
+    def residual(past: BarFrame) -> FloatArray:
+        return spec.run(past, params, peers=peers)["s"]
+
+    return replace(d, residual=residual)
 
 
 def _ranges(
@@ -291,7 +331,7 @@ def post_odds(
     filters: Annotated[Filters | None, Depends(get_filters_or_none)],
 ) -> OddsResponse:
     """The drawing's calibrated odds and its move's ranges (module docstring)."""
-    d = drawn(body, body.setup, service, saved, files)
+    d = with_residual(drawn(body, body.setup, service, saved, files), body, service)
     cfg, h, n = body.settings, body.h, len(d.past)
     origin = n - 1
     raw, expected, why = features(d, body, filters)

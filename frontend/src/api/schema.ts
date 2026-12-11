@@ -1955,6 +1955,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sectors/residuals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Residuals
+         * @description Each US stock of the sectors against SPY and its sector's ETF (``app.analysis.beta``):
+         *     its betas, R², the residual's volatility, the s-score and the half-life as of its last
+         *     day; with ``symbol``, its s-score and cumulative residual at every day.
+         */
+        get: operations["get_residuals_api_sectors_residuals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/markets/overview": {
         parameters: {
             query?: never;
@@ -4181,6 +4203,7 @@ export interface components {
             equity?: components["schemas"]["Equity"];
             tools?: components["schemas"]["Tools"];
             privacy?: components["schemas"]["Privacy"];
+            quant?: components["schemas"]["Quant"];
             my_defaults?: components["schemas"]["MyDefaults"];
         };
         /**
@@ -8915,7 +8938,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "forecast" | "meta_label" | "regime" | "setup" | "session";
+            source: "forecast" | "meta_label" | "regime" | "setup" | "session" | "residual";
             /** Gamma */
             gamma: number;
             /** Unknown */
@@ -10176,7 +10199,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "forecast" | "meta_label" | "regime" | "setup" | "session";
+            source: "forecast" | "meta_label" | "regime" | "setup" | "session" | "residual";
             /** Column */
             column: string;
             /**
@@ -12693,6 +12716,8 @@ export interface components {
             settings?: components["schemas"]["ProbabilitySettings"];
             /** @description The why card's search (DT12) */
             what_if?: components["schemas"]["WhySettings"];
+            /** @description The s-score's window and band (QB1) */
+            quant?: components["schemas"]["Quant"];
         };
         /** OddsResponse */
         OddsResponse: {
@@ -12788,7 +12813,7 @@ export interface components {
              * Id
              * @enum {string}
              */
-            id: "forecast" | "meta_label" | "regime" | "setup" | "session";
+            id: "forecast" | "meta_label" | "regime" | "setup" | "session" | "residual";
             /** Name */
             name: string;
             /**
@@ -14473,6 +14498,39 @@ export interface components {
             /** Series */
             series: components["schemas"]["SeriesQuality"][];
         };
+        /**
+         * Quant
+         * @description Settings > Quant (QB1, ADR 0142): the residual's regression window and the half-life band
+         *     where its s-score is defined (``app.analysis.beta``), read by the Sectors view's Residuals tab
+         *     and DT11's s-score source; the s-score levels the tab marks.
+         */
+        Quant: {
+            /**
+             * Window
+             * @default 60
+             */
+            window: number;
+            /**
+             * Min Half Life
+             * @default 2
+             */
+            min_half_life: number;
+            /**
+             * Max Half Life
+             * @default 30
+             */
+            max_half_life: number;
+            /**
+             * Entry
+             * @default 1.25
+             */
+            entry: number;
+            /**
+             * Exit
+             * @default 0.5
+             */
+            exit: number;
+        };
         /** QuoteOut */
         QuoteOut: {
             /** Symbol */
@@ -15110,6 +15168,101 @@ export interface components {
              */
             revision: number;
             research: components["schemas"]["SavedResearch"];
+        };
+        /** ResidualRow */
+        ResidualRow: {
+            /** Symbol */
+            symbol: string;
+            /** Display */
+            display: string;
+            /** Name */
+            name: string;
+            /** Sector */
+            sector: string;
+            /**
+             * Benchmark
+             * @description Its sector's ETF (the market is SPY)
+             */
+            benchmark: string;
+            /**
+             * Last
+             * @description Its last daily bar: the values are as of it
+             */
+            last: string | null;
+            /**
+             * Beta Market
+             * @description Its whole market beta over the window
+             */
+            beta_market: number | null;
+            /**
+             * Beta Sector
+             * @description Its beta to the sector beyond the market
+             */
+            beta_sector: number | null;
+            /**
+             * R2
+             * @description The share of its variance the two explain
+             */
+            r2: number | null;
+            /**
+             * Resid Vol
+             * @description The residual's volatility a year, a fraction
+             */
+            resid_vol: number | null;
+            /**
+             * S
+             * @description The s-score; null: the residual does not mean-revert
+             */
+            s: number | null;
+            /**
+             * Half Life
+             * @description The residual's half-life, days (0 < b < 1)
+             */
+            half_life: number | null;
+            /**
+             * Kappa
+             * @description The speed of mean reversion a year, -ln(b) * 252
+             */
+            kappa: number | null;
+        };
+        /** ResidualSeries */
+        ResidualSeries: {
+            /** Symbol */
+            symbol: string;
+            /** Benchmark */
+            benchmark: string;
+            /** Time */
+            time: string[];
+            /** S */
+            s: (number | null)[];
+            /**
+             * Cumulative
+             * @description Its move beyond SPY and the ETF since the first day, a fraction (each day's residual from the window ending that day, summed)
+             */
+            cumulative: (number | null)[];
+        };
+        /** ResidualsResponse */
+        ResidualsResponse: {
+            /** Market */
+            market: string;
+            /** Window */
+            window: number;
+            /** Min Half Life */
+            min_half_life: number;
+            /** Max Half Life */
+            max_half_life: number;
+            /** Rows */
+            rows: components["schemas"]["ResidualRow"][];
+            series: components["schemas"]["ResidualSeries"] | null;
+            /**
+             * Survivorship
+             * @description Today's members only: the past looks better
+             */
+            survivorship: boolean;
+            /** Missing */
+            missing: string[];
+            /** Failed */
+            failed: string[];
         };
         /** ResponseInfo */
         ResponseInfo: {
@@ -19384,7 +19537,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "forecast" | "meta_label" | "regime" | "setup" | "session";
+            source: "forecast" | "meta_label" | "regime" | "setup" | "session" | "residual";
             /** Column */
             column: string;
             /**
@@ -25098,6 +25251,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BreadthResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_residuals_api_sectors_residuals_get: {
+        parameters: {
+            query?: {
+                window?: number;
+                min_half_life?: number;
+                max_half_life?: number;
+                symbol?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResidualsResponse"];
                 };
             };
             /** @description Validation Error */

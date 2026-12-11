@@ -7,7 +7,8 @@ relative strength against a benchmark, bar by bar. ``/sectors/correlation`` is t
 daily log returns of a set (the sector ETFs, or one sector's members) and one pair's rolling
 value; ``/sectors/rotation`` each one's relative strength and momentum against the benchmark
 with its recent trail; ``/sectors/breadth`` the share of a group's members above their 50- and
-200-day averages and their advance/decline line.
+200-day averages and their advance/decline line; ``/sectors/residuals`` (QB1, ADR 0142) each
+US stock's betas to SPY and its sector's ETF, its residual and the residual's s-score.
 
 The groups come from the universe (``SymbolInfo.sector``; the Tel Aviv shares are their own group
 against the TA-35 index), so the frontend holds no list. Daily bars are read from the cache and
@@ -17,6 +18,7 @@ queue. The math is ``app.analysis.sectors``.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from datetime import date
 from http import HTTPStatus
@@ -26,6 +28,7 @@ import numpy as np
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
+from app.analysis import beta
 from app.analysis.sectors import (
     MOMENTUM_LENGTH,
     PERIODS,
@@ -58,6 +61,8 @@ from app.data.bar_service import BarService
 from app.data.trading_calendar import calendar_for
 from app.data.universe import Universe
 from app.errors import ChartLabError, DataUnavailableError
+from app.indicators.registry import InvalidParamsError
+from app.indicators.residual_mr import benchmark_of
 from app.models.bars import (
     SECONDS_PER_DAY,
     BarFrame,
@@ -719,3 +724,135 @@ def breadth_of(
     answer.above50, answer.above200 = _numbers(above50[first:]), _numbers(above200[first:])
     answer.advance_decline = [float(v) for v in line - line[:1]]
     return answer
+
+
+# ------------------------------------------------- QB1: beta, residuals and the s-score
+
+
+class ResidualRow(BaseModel):
+    symbol: str
+    display: str
+    name: str
+    sector: str
+    benchmark: str = Field(description="Its sector's ETF (the market is SPY)")
+    last: date | None = Field(description="Its last daily bar: the values are as of it")
+    beta_market: float | None = Field(description="Its whole market beta over the window")
+    beta_sector: float | None = Field(description="Its beta to the sector beyond the market")
+    r2: float | None = Field(description="The share of its variance the two explain")
+    resid_vol: float | None = Field(description="The residual's volatility a year, a fraction")
+    s: float | None = Field(description="The s-score; null: the residual does not mean-revert")
+    half_life: float | None = Field(description="The residual's half-life, days (0 < b < 1)")
+    kappa: float | None = Field(description="The speed of mean reversion a year, -ln(b) * 252")
+
+
+class ResidualSeries(BaseModel):
+    symbol: str
+    benchmark: str
+    time: list[str]
+    s: list[float | None]
+    cumulative: list[float | None] = Field(
+        description="Its move beyond SPY and the ETF since the first day, a fraction "
+        "(each day's residual from the window ending that day, summed)"
+    )
+
+
+class ResidualsResponse(BaseModel):
+    market: str
+    window: int
+    min_half_life: float
+    max_half_life: float
+    rows: list[ResidualRow]
+    series: ResidualSeries | None
+    survivorship: bool = Field(description="Today's members only: the past looks better")
+    missing: list[str]
+    failed: list[str]
+
+
+@router.get("/sectors/residuals", response_model=ResidualsResponse)
+def get_residuals(
+    service: Annotated[BarService, Depends(get_bar_service)],
+    queue: Annotated[BackfillQueue, Depends(get_backfill)],
+    universe: Annotated[Universe, Depends(get_universe)],
+    window: Annotated[int, Query(ge=20, le=500)] = beta.WINDOW,
+    min_half_life: Annotated[float, Query(ge=1, le=500)] = beta.HALF_LIFE[0],
+    max_half_life: Annotated[float, Query(ge=1, le=500)] = beta.HALF_LIFE[1],
+    symbol: Annotated[str | None, Query(min_length=1, max_length=20)] = None,
+) -> ResidualsResponse:
+    """Each US stock of the sectors against SPY and its sector's ETF (``app.analysis.beta``):
+    its betas, R², the residual's volatility, the s-score and the half-life as of its last
+    day; with ``symbol``, its s-score and cumulative residual at every day."""
+    if min_half_life > max_half_life:
+        raise InvalidParamsError("min_half_life must not be above max_half_life")
+    band = (min_half_life, max_half_life)
+    _, home, _ = _market_groups(universe)
+    daily = Daily(service, queue, TAIL)
+    market_info = universe.resolve(MARKET)
+    market = None if market_info is None else daily.get(market_info)
+    wanted = None if symbol is None else service.resolve(symbol).symbol
+    rows: list[ResidualRow] = []
+    series = None
+    for group in home:
+        bench = group.benchmark
+        reference = None if bench is None else daily.get(bench)
+        for info in group.members:
+            etf = benchmark_of(info)
+            frame = daily.get(info)
+            if etf is None or bench is None or bench.symbol != etf:
+                continue
+            row = ResidualRow(
+                symbol=info.symbol,
+                display=info.display,
+                name=info.name,
+                sector=group.name,
+                benchmark=etf,
+                last=None if frame is None else ts_to_date(int(frame.time[-1])),
+                beta_market=None,
+                beta_sector=None,
+                r2=None,
+                resid_vol=None,
+                s=None,
+                half_life=None,
+                kappa=None,
+            )
+            rows.append(row)
+            if frame is None or market is None or reference is None:
+                continue
+            fit = beta.fit_closes(
+                frame.adj_close,
+                beta.align(frame.time, market.time, market.adj_close),
+                beta.align(frame.time, reference.time, reference.adj_close),
+                window,
+                band,
+            )
+            row.beta_market, row.beta_sector = _number(fit.beta_m[-1]), _number(fit.beta_s[-1])
+            row.r2, row.s = _number(fit.r2[-1]), _number(fit.s[-1])
+            row.resid_vol = _number(fit.resid_vol[-1] * math.sqrt(beta.BARS_A_YEAR))
+            row.half_life = _number(fit.half_life[-1])
+            row.kappa = _number(beta.kappa(float(fit.b[-1])))
+            if info.symbol == wanted:
+                first = (
+                    int(np.argmax(np.isfinite(fit.resid))) if np.isfinite(fit.resid).any() else 0
+                )
+                resid = np.nan_to_num(fit.resid[first:])  # a missing day adds nothing
+                series = ResidualSeries(
+                    symbol=info.symbol,
+                    benchmark=etf,
+                    time=ts_to_iso_dates(frame.time[first:]),
+                    s=_numbers(fit.s[first:]),
+                    cumulative=_numbers(np.expm1(np.cumsum(resid))),
+                )
+    if wanted is not None and series is None:
+        if any(r.symbol == wanted for r in rows):
+            raise daily.waiting()
+        raise InvalidPairError(f"{wanted} is not a US stock of a sector here")
+    return ResidualsResponse(
+        market=MARKET,
+        window=window,
+        min_half_life=min_half_life,
+        max_half_life=max_half_life,
+        rows=rows,
+        series=series,
+        survivorship=True,
+        missing=daily.missing,
+        failed=daily.failed,
+    )

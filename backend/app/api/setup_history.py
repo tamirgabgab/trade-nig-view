@@ -370,6 +370,9 @@ class Drawn:
     closes: sh.Ints | None
     last: sh.Ints | None
     flat_by: str | None
+    #: The s-score against the market and the sector ETF on bars ending at the origin (DT11's
+    #: sixth source, QB1); None: not a US stock with a sector ETF, or their bars are not here.
+    residual: Callable[[BarFrame], FloatArray] | None = None
 
 
 def drawn(

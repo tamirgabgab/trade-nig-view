@@ -5766,6 +5766,94 @@
         }
       }
     },
+    "/api/sectors/residuals": {
+      "get": {
+        "tags": [
+          "sectors"
+        ],
+        "summary": "Get Residuals",
+        "description": "Each US stock of the sectors against SPY and its sector's ETF (``app.analysis.beta``):\nits betas, R², the residual's volatility, the s-score and the half-life as of its last\nday; with ``symbol``, its s-score and cumulative residual at every day.",
+        "operationId": "get_residuals_api_sectors_residuals_get",
+        "parameters": [
+          {
+            "name": "window",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 20,
+              "default": 60,
+              "title": "Window"
+            }
+          },
+          {
+            "name": "min_half_life",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 2.0,
+              "title": "Min Half Life"
+            }
+          },
+          {
+            "name": "max_half_life",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 30.0,
+              "title": "Max Half Life"
+            }
+          },
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Symbol"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResidualsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/markets/overview": {
       "get": {
         "tags": [
@@ -11216,6 +11304,9 @@
           },
           "privacy": {
             "$ref": "#/components/schemas/Privacy"
+          },
+          "quant": {
+            "$ref": "#/components/schemas/Quant"
           },
           "my_defaults": {
             "$ref": "#/components/schemas/MyDefaults"
@@ -21554,7 +21645,8 @@
               "meta_label",
               "regime",
               "setup",
-              "session"
+              "session",
+              "residual"
             ],
             "title": "Source"
           },
@@ -24213,7 +24305,8 @@
               "meta_label",
               "regime",
               "setup",
-              "session"
+              "session",
+              "residual"
             ],
             "title": "Source"
           },
@@ -30335,6 +30428,10 @@
           "what_if": {
             "$ref": "#/components/schemas/WhySettings",
             "description": "The why card's search (DT12)"
+          },
+          "quant": {
+            "$ref": "#/components/schemas/Quant",
+            "description": "The s-score's window and band (QB1)"
           }
         },
         "type": "object",
@@ -30587,7 +30684,8 @@
               "meta_label",
               "regime",
               "setup",
-              "session"
+              "session",
+              "residual"
             ],
             "title": "Id"
           },
@@ -34192,6 +34290,49 @@
         ],
         "title": "QualityResponse"
       },
+      "Quant": {
+        "properties": {
+          "window": {
+            "type": "integer",
+            "maximum": 500.0,
+            "minimum": 20.0,
+            "title": "Window",
+            "default": 60
+          },
+          "min_half_life": {
+            "type": "number",
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Min Half Life",
+            "default": 2.0
+          },
+          "max_half_life": {
+            "type": "number",
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Max Half Life",
+            "default": 30.0
+          },
+          "entry": {
+            "type": "number",
+            "maximum": 10.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Entry",
+            "default": 1.25
+          },
+          "exit": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Exit",
+            "default": 0.5
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Quant",
+        "description": "Settings > Quant (QB1, ADR 0142): the residual's regression window and the half-life band\nwhere its s-score is defined (``app.analysis.beta``), read by the Sectors view's Residuals tab\nand DT11's s-score source; the s-score levels the tab marks."
+      },
       "QuoteOut": {
         "properties": {
           "symbol": {
@@ -35713,6 +35854,271 @@
           "research"
         ],
         "title": "ResearchUpdate"
+      },
+      "ResidualRow": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "display": {
+            "type": "string",
+            "title": "Display"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "sector": {
+            "type": "string",
+            "title": "Sector"
+          },
+          "benchmark": {
+            "type": "string",
+            "title": "Benchmark",
+            "description": "Its sector's ETF (the market is SPY)"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last",
+            "description": "Its last daily bar: the values are as of it"
+          },
+          "beta_market": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beta Market",
+            "description": "Its whole market beta over the window"
+          },
+          "beta_sector": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beta Sector",
+            "description": "Its beta to the sector beyond the market"
+          },
+          "r2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "R2",
+            "description": "The share of its variance the two explain"
+          },
+          "resid_vol": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resid Vol",
+            "description": "The residual's volatility a year, a fraction"
+          },
+          "s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "S",
+            "description": "The s-score; null: the residual does not mean-revert"
+          },
+          "half_life": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Half Life",
+            "description": "The residual's half-life, days (0 < b < 1)"
+          },
+          "kappa": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kappa",
+            "description": "The speed of mean reversion a year, -ln(b) * 252"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "display",
+          "name",
+          "sector",
+          "benchmark",
+          "last",
+          "beta_market",
+          "beta_sector",
+          "r2",
+          "resid_vol",
+          "s",
+          "half_life",
+          "kappa"
+        ],
+        "title": "ResidualRow"
+      },
+      "ResidualSeries": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "benchmark": {
+            "type": "string",
+            "title": "Benchmark"
+          },
+          "time": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Time"
+          },
+          "s": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "S"
+          },
+          "cumulative": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Cumulative",
+            "description": "Its move beyond SPY and the ETF since the first day, a fraction (each day's residual from the window ending that day, summed)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "benchmark",
+          "time",
+          "s",
+          "cumulative"
+        ],
+        "title": "ResidualSeries"
+      },
+      "ResidualsResponse": {
+        "properties": {
+          "market": {
+            "type": "string",
+            "title": "Market"
+          },
+          "window": {
+            "type": "integer",
+            "title": "Window"
+          },
+          "min_half_life": {
+            "type": "number",
+            "title": "Min Half Life"
+          },
+          "max_half_life": {
+            "type": "number",
+            "title": "Max Half Life"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ResidualRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "series": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResidualSeries"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "survivorship": {
+            "type": "boolean",
+            "title": "Survivorship",
+            "description": "Today's members only: the past looks better"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "failed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "market",
+          "window",
+          "min_half_life",
+          "max_half_life",
+          "rows",
+          "series",
+          "survivorship",
+          "missing",
+          "failed"
+        ],
+        "title": "ResidualsResponse"
       },
       "ResponseInfo": {
         "properties": {
@@ -45303,7 +45709,8 @@
               "meta_label",
               "regime",
               "setup",
-              "session"
+              "session",
+              "residual"
             ],
             "title": "Source"
           },

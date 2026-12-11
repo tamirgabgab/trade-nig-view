@@ -27,7 +27,7 @@ from app.indicators.forecast_signal import refit_spans
 from app.models.bars import BarFrame, FloatArray
 from app.models.settings import WhySettings
 
-SourceId = Literal["forecast", "meta_label", "regime", "setup", "session"]
+SourceId = Literal["forecast", "meta_label", "regime", "setup", "session", "residual"]
 Shown = Literal["fraction", "ratio", "flag"]
 
 #: Each raw column: its source, its label, how it is shown, and its raw range (where a solution
@@ -41,14 +41,16 @@ COLUMNS: tuple[tuple[SourceId, str, Shown, float, float], ...] = (
     ("setup", "Hit rate (Laplace)", "fraction", 0.0, 1.0),
     ("session", "Session gone", "fraction", 0.0, 1.0),
     ("session", "(Session gone - 1/2)^2", "ratio", 0.0, 0.25),
+    ("residual", "s-score", "ratio", -math.inf, math.inf),
 )
 #: Each source's first column.
 FIRST = tuple(i for i, c in enumerate(COLUMNS) if i == 0 or COLUMNS[i - 1][0] != c[0])
 LOGIT_COLUMNS = frozenset({0, 1})
 #: The sources whose inputs read the last bar's prices.
-PRICED: frozenset[SourceId] = frozenset({"forecast", "regime", "setup"})
+PRICED: frozenset[SourceId] = frozenset({"forecast", "regime", "setup", "residual"})
 FLAG_COLUMN = 4
 SESSION = (6, 7)
+RESIDUAL = 8
 #: Bars kept before the forecast's last refit: its training window (500), the horizon and a
 #: margin for its lagged and HAR features (22 bars); the regime's need about 280.
 F1_WINDOW = 500
@@ -348,6 +350,8 @@ def origin_row(
     if "regime" in kept:
         out[2] = CATALOG["variance_ratio"].run(tail)["z"][-1]
         out[3] = CATALOG["hv_percentile"].run(tail)["rank"][-1] / 100
+    if "residual" in kept and d.residual is not None:
+        out[RESIDUAL] = d.residual(tail)[-1]
     if d.fired is None or "setup" not in kept:
         return out
     fired = d.fired.copy()

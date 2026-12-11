@@ -1,0 +1,186 @@
+"""QB1 (ADR 0142) through the API on the e2e universe (XLK over AAPL, NVDA and MSFT; XLF over
+JPM; SPY the market; TEVA.TA in Tel Aviv): ``/sectors/residuals``, the ``residual_mr``
+indicator on the chart, DT11's sixth source, and a paper account refusing the short side."""
+
+from __future__ import annotations
+
+import csv
+from typing import Any
+
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+
+from app.analysis import beta
+from app.api.sectors import TAIL
+from app.backtest.families import FAMILIES, variant
+from tests.api.conftest import E2E_DATA
+from tests.api.test_odds import run as odds
+
+
+def series(stem: str) -> tuple[np.ndarray, np.ndarray]:
+    """(day numbers, adjusted closes) of an e2e CSV."""
+    with (E2E_DATA / "daily" / f"{stem}.csv").open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    days = np.array([np.datetime64(r["date"], "D").astype(np.int64) for r in rows])
+    return days, np.array([float(r["adj_close"]) for r in rows])
+
+
+def fit_of(
+    stem: str,
+    etf: str,
+    window: int = 60,
+    tail: int | None = None,
+    band: tuple[float, float] = beta.HALF_LIFE,
+) -> beta.Fit:
+    cut = slice(-tail if tail else None, None)  # each one's own last ``tail`` days, as read
+    (days, close), (md, mc), (sd, sc) = (
+        (d[cut], c[cut]) for d, c in (series(stem), series("SPY"), series(etf))
+    )
+    return beta.fit_closes(
+        close, beta.align(days, md, mc), beta.align(days, sd, sc), window, band
+    )
+
+
+def _num(x: float) -> float | None:
+    return None if np.isnan(x) else float(x)
+
+
+def test_every_us_stock_against_spy_and_its_sector_etf(e2e_client: TestClient) -> None:
+    body = e2e_client.get("/api/sectors/residuals").json()
+    assert (body["market"], body["window"]) == ("SPY", 60)
+    assert (body["min_half_life"], body["max_half_life"]) == (2.0, 30.0)
+    assert [(r["symbol"], r["benchmark"]) for r in body["rows"]] == [
+        ("AAPL", "XLK"),
+        ("NVDA", "XLK"),
+        ("MSFT", "XLK"),
+        ("JPM", "XLF"),
+    ]  # not TEVA.TA: in shekels, against an index
+    assert body["survivorship"] is True
+    assert body["series"] is None
+    for row in body["rows"]:
+        fit = fit_of(row["symbol"], row["benchmark"])
+        assert row["beta_market"] == pytest.approx(fit.beta_m[-1], rel=1e-9)
+        assert row["beta_sector"] == pytest.approx(fit.beta_s[-1], rel=1e-9)
+        assert row["r2"] == pytest.approx(fit.r2[-1], rel=1e-9)
+        assert row["resid_vol"] == pytest.approx(fit.resid_vol[-1] * np.sqrt(252), rel=1e-9)
+        assert row["s"] == pytest.approx(_num(fit.s[-1]), rel=1e-9)
+        assert row["half_life"] == pytest.approx(_num(fit.half_life[-1]), rel=1e-9)
+        assert row["last"] == "2026-11-20"
+
+
+def test_one_stocks_s_score_and_cumulative_residual(e2e_client: TestClient) -> None:
+    body = e2e_client.get(
+        "/api/sectors/residuals",
+        params={"symbol": "NVDA", "window": 40, "min_half_life": 1, "max_half_life": 60},
+    ).json()
+    fit = fit_of("NVDA", "XLK", 40, TAIL, (1, 60))  # the view reads the last 1,200 days
+    first = int(np.flatnonzero(np.isfinite(fit.resid))[0])
+    s = fit.s[first:]
+    got = body["series"]
+    assert (got["symbol"], got["benchmark"]) == ("NVDA", "XLK")
+    assert len(got["time"]) == len(got["s"]) == len(got["cumulative"]) == len(s)
+    np.testing.assert_allclose(
+        np.array(got["s"], dtype=float), s, rtol=1e-9, atol=1e-12, equal_nan=True
+    )
+    want = np.expm1(np.cumsum(np.nan_to_num(fit.resid[first:])))
+    np.testing.assert_allclose(np.array(got["cumulative"], dtype=float), want, rtol=1e-9)
+    assert np.isfinite(np.array(got["s"], dtype=float)).any()
+
+
+@pytest.mark.parametrize(
+    ("params", "code"),
+    [
+        ({"symbol": "SPY"}, "invalid_pair"),  # the market, not a stock of a sector
+        ({"symbol": "TEVA.TA"}, "invalid_pair"),
+        ({"min_half_life": 40, "max_half_life": 10}, "invalid_params"),
+    ],
+)
+def test_what_has_no_residual_is_refused(
+    e2e_client: TestClient, params: dict[str, Any], code: str
+) -> None:
+    response = e2e_client.get("/api/sectors/residuals", params=params)
+    assert response.status_code == 422
+    assert response.json()["code"] == code
+
+
+def test_the_chart_indicator_reads_spy_and_the_sector_etf(e2e_client: TestClient) -> None:
+    body = e2e_client.post(
+        "/api/indicators/compute", json={"symbol": "NVDA", "id": "residual_mr"}
+    ).json()
+    assert body["params"]["benchmark"] == "auto"  # as asked; computed against XLK
+    values = np.array([np.nan if v is None else v for v in body["outputs"]["s"]])
+    assert np.isfinite(values).sum() > 100
+    start = int(np.datetime64(body["time"][-300], "s").astype(np.int64))
+    window = e2e_client.post(
+        "/api/indicators/compute", json={"symbol": "NVDA", "id": "residual_mr", "start": start}
+    ).json()
+    tail = np.array([np.nan if v is None else v for v in window["outputs"]["s"]])
+    np.testing.assert_allclose(tail, values[-300:], rtol=1e-9, equal_nan=True)
+
+
+@pytest.mark.parametrize("symbol", ["SPY", "TEVA.TA"])
+def test_on_anything_but_a_us_stock_the_line_is_empty(e2e_client: TestClient, symbol: str) -> None:
+    body = e2e_client.post(
+        "/api/indicators/compute", json={"symbol": symbol, "id": "residual_mr"}
+    ).json()
+    assert all(v is None for v in body["outputs"]["s"])
+
+
+def jpm(client: TestClient, **body: Any) -> Any:
+    """DT11 on JPM, whose history is as long as SPY's and XLF's (the s-score is known on most
+    of its bars; AAPL's starts in 2001, the ETFs' in 2021)."""
+    days, close = series("JPM")
+    time = int(days[-1]) * 86_400
+    plan = {"time": time, "entry": close[-1], "target": close[-1] * 1.05}
+    return odds(client, symbol="JPM", adjusted=True, stop=close[-1] * 0.975, **plan, **body)
+
+
+def test_the_s_score_is_dt11s_sixth_source(e2e_client: TestClient) -> None:
+    by_id = {s["id"]: s for s in jpm(e2e_client, setup=None)["sources"]}
+    assert list(by_id)[-1] == "residual"
+    assert by_id["residual"]["name"] == "Residual s-score (QB1)"
+    assert by_id["residual"]["status"] in ("kept", "zero")  # a random walk: no help expected
+    assert by_id["residual"]["n"] > 500  # scored alone out of sample
+    # AAPL's s-score starts in 2021 (its ETFs' first bars): known on under 30% of its rows.
+    aapl = {s["id"]: s for s in odds(e2e_client)["sources"]}["residual"]
+    assert aapl["status"] == "left_out"
+    assert aapl["why"].startswith("known on under 30%")
+    spy = {s["id"]: s for s in odds(e2e_client, symbol="SPY", setup=None)["sources"]}
+    assert spy["residual"]["status"] == "left_out"
+    assert spy["residual"]["why"] == "a US stock with a sector ETF only"
+
+
+def test_the_quant_settings_reach_the_source(e2e_client: TestClient) -> None:
+    narrow = jpm(e2e_client, setup=None, quant={"min_half_life": 20, "max_half_life": 30})
+    wide = jpm(e2e_client, setup=None, quant={"min_half_life": 1, "max_half_life": 200})
+    n = [{s["id"]: s for s in b["sources"]}["residual"]["n"] for b in (narrow, wide)]
+    assert n[0] < n[1]
+    bad = e2e_client.post("/api/odds", json={"quant": {"entry": 0.5, "exit": 1.0}})
+    assert bad.status_code == 422
+
+
+def _save(client: TestClient, name: str, side: str) -> None:
+    family = next(f for f in FAMILIES if f.id == "residual_reversion")
+    strategy = variant(family.strategy, side).model_dump(mode="json")  # type: ignore[arg-type]
+    r = client.put(f"/api/strategies/{name}", json={"revision": 0, "strategy": strategy})
+    assert r.status_code == 200, r.text
+
+
+def test_a_paper_account_takes_the_long_side_only(e2e_client: TestClient) -> None:
+    """The user's decision (QB1): the s-score's short side is for backtests only."""
+    _save(e2e_client, "resid-both", "both")
+    _save(e2e_client, "resid-long", "long")
+    definition = {
+        "profile": "position",
+        "strategies": [{"strategy": "resid-both", "symbols": ["AAPL"]}],
+        "start": "2026-10-01",
+        "mode": "replay",
+        "end": "2026-11-20",
+    }
+    refused = e2e_client.post("/api/agents", json={"name": "a", "definition": definition})
+    assert refused.status_code == 422
+    assert "for backtests only" in refused.json()["detail"]
+    definition["strategies"] = [{"strategy": "resid-long", "symbols": ["AAPL"]}]
+    ok = e2e_client.post("/api/agents", json={"name": "a", "definition": definition})
+    assert ok.status_code == 200, ok.text
