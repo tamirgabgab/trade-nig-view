@@ -8,7 +8,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from hypothesis.extra.numpy import arrays
 
-from app.analysis.volatility import horizon_bars, unit_volatility
+from app.analysis.volatility import horizon_bars, month_bars, unit_volatility
 from app.data.trading_calendar import nyse_hours
 from app.indicators import hv
 from app.indicators.catalog import CATALOG
@@ -150,3 +150,12 @@ def test_unit_volatility_matches_the_rolling_yang_zhang(frame: BarFrame) -> None
         at = month == n
         want[at] = np.sqrt(np.maximum(hv.rolling_variance(frame, "yang_zhang", int(n)), 0.0))[at]
     np.testing.assert_allclose(unit_volatility(frame), want, rtol=1e-9, atol=1e-12)
+
+
+@settings(max_examples=300, deadline=None)
+@given(st.floats(1.0, 200_000.0) | st.sampled_from([52.0, 104.0, 120.0, 252.0, 1638.0, 98_280.0]))
+def test_month_bars_is_the_horizons_month_and_its_weight(rate: float) -> None:
+    """The vectorised month (combined review of DT16 and DT17) is the per-rate loop it replaced."""
+    m = month_bars(np.array([rate]))[0]
+    assert m == horizon_bars(rate).get("month", 21)
+    assert 0.34 / (1.34 + (m + 1) / (m - 1)) == hv.yz_weight(int(m))
