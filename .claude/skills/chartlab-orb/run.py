@@ -38,7 +38,8 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
             x["state"] + (" (volume short)" if x["volume_low"] else ""),
             f(x["level"], "price", decimals=tick.get(x["symbol"].upper())),
             f(x["last"], "price", decimals=tick.get(x["symbol"].upper())),
-            ca.age_s(f, x["age_s"]),
+            ca.age_s(f, x["age_s"])
+            + ("" if x["last_time"] is None else f" (the bar of {ca.when(x['last_time'])})"),
             f(x["distance_pct"], "percent"),
             ""
             if x["trigger_time"] is None

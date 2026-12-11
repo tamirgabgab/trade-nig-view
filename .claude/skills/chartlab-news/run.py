@@ -14,6 +14,7 @@ import chartlab_api as ca
 
 ENDPOINTS = {"GET /settings", "GET /news", "GET /earnings/{symbol}"}
 WRITES: set[str] = set()
+DAY_S = 86_400
 
 
 def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
@@ -33,6 +34,8 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
         out.append("No news here: headlines come from Alpaca, for US stocks and ETFs.")
     moves = {m["day"]: m for m in n["moves"]}
     seen = n["seen"]
+    # The screen's isNew: after the newest headline shown before, and within the days back.
+    recent = ca.NOW[0]() - api.settings()["day_trading"]["news"]["days_back"] * DAY_S
     rows: list[list[str]] = []
     for bar in n["bars"]:
         for h in bar["headlines"]:
@@ -50,7 +53,7 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
             rows.append(
                 [
                     ca.when(h["time"]),
-                    "new" if seen is None or h["time"] > seen else "",
+                    "new" if (seen is None or h["time"] > seen) and h["time"] > recent else "",
                     h["headline"],
                     ", ".join(h["tags"]),
                     h["source"],

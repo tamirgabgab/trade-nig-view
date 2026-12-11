@@ -402,3 +402,76 @@ def test_the_orb_scans_the_universe_when_settings_say_so(
     assert "ORB scan of the universe" in capsys.readouterr().out
     assert [u for _, u, _ in sent] == ["/settings", "/scan/orb", "/symbols"]  # no watchlist read
     assert sent[1][2]["scan"]["universe"] is True
+
+
+def test_a_validation_refusal_names_each_field(capsys: pytest.CaptureFixture[str]) -> None:
+    """F10: the problem's ``errors`` (``app.errors._handle_validation``) on the one line."""
+    problem = {
+        "title": "Unprocessable Content",
+        "detail": "Request validation failed",
+        "errors": [
+            {"loc": ["body", "assets"], "msg": "List should have at least 1 item", "type": "x"},
+            {"loc": ["body", "deposits", 0, "amount"], "msg": "Field required", "type": "y"},
+        ],
+    }
+
+    def refuse(*_: object) -> tuple[int, Any]:
+        return 422, problem
+
+    ca.SEND.insert(0, refuse)
+    try:
+        assert load("chartlab-planner").main(["market", "--body", '{"assets": []}']) == 1
+    finally:
+        ca.SEND.pop(0)
+    assert capsys.readouterr().out == (
+        "ChartLab refused it: Unprocessable Content: Request validation failed (body.assets: "
+        "List should have at least 1 item; body.deposits.0.amount: Field required)\n"
+    )
+
+
+def test_a_pending_quote_with_values_shows_its_age(capsys: pytest.CaptureFixture[str]) -> None:
+    """F8: ``pending`` with served values is a refresh: the price keeps its age; with none, its
+    download is awaited."""
+    settings = AppSettings().model_dump(mode="json")
+    quote: dict[str, Any] = {
+        "change": 1.5,
+        "change_pct": 1.2,
+        "stale": False,
+        "error": None,
+        "pending": True,
+        "spark": [],
+        "day_low": None,
+        "day_high": None,
+        "low_52w": None,
+        "high_52w": None,
+    }
+    answers: dict[str, Any] = {
+        "/settings": {"settings": settings},
+        "/symbols": [],
+        "/watchlists": {"watchlists": [{"name": "W", "sections": [{"symbols": ["AAA", "BBB"]}]}]},
+        "/quotes": [
+            {**quote, "symbol": "AAA", "time": "2026-11-19", "last": 125.5},
+            {
+                **quote,
+                "symbol": "BBB",
+                "time": None,
+                "last": None,
+                "change": None,
+                "change_pct": None,
+            },
+        ],
+        "/news": {"bars": []},
+        "/halts": {"halts": [], "state": "off", "detail": None},
+    }
+
+    def send(method: str, url: str, body: Any) -> tuple[int, Any]:
+        return 200, answers[url.removeprefix(ca.BASE).split("?")[0]]
+
+    ca.SEND.insert(0, send)
+    try:
+        assert load("chartlab-brief").main(["--no-regime"]) == 0
+    finally:
+        ca.SEND.pop(0)
+    out = capsys.readouterr().out
+    assert "| AAA | 125.50 | +1.50 | +1.20% | the close of 2026-11-19, refreshing |" in out
+    assert "| BBB | — | — | — | waiting for its download |" in out

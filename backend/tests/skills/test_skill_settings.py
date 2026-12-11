@@ -154,8 +154,8 @@ def test_size_and_check_send_sizing_and_check(
     skill: Skill, api: TestClient, saved: dict[str, Any]
 ) -> None:
     plan = draw(api, "5m", 3, 1.05, 0.97)
-    # Not mirrored: the screen's `trade` (DT8's span) needs the drawing's width in bars, which
-    # these two skills are not given.
+    # Without --interval and --h no `trade` (DT8's span) is sent: the drawing's width in bars is
+    # not given (test_check_warns_of_earnings_inside_the_trade sends it).
     expected = size_request(plan, saved["day_trading"])
     for name in ("chartlab-size", "chartlab-check"):
         ran = skill(api, name, "AAPL", now=NOW.timestamp())
