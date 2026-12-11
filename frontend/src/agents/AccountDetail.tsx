@@ -41,6 +41,7 @@ const WEIGHTS = {
   risk_parity: 'risk parity',
   erc: 'equal risk contribution',
   hrp: 'hierarchical risk parity',
+  capped: 'capped minimum variance',
 };
 
 /**

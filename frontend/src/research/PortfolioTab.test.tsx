@@ -25,6 +25,26 @@ const point = (name: string, w: number[] | null, sharpe: number | null, beats: b
   historical: w && tail(0.025),
 });
 
+const constrained = (name: string, w: number[], sharpe: number | null, beats: boolean | null) => ({
+  name,
+  weights: w,
+  in_sample: { mean: 0.09, vol: 0.14, sharpe: 0.64 },
+  holdings: 1 / w.reduce((a, v) => a + v * v, 0),
+  walked:
+    sharpe === null
+      ? null
+      : {
+          mean: 0.07,
+          vol: 0.15,
+          sharpe,
+          periods: 500,
+          undefined: 0,
+          turnover: 0.8,
+          cost: 0.0004,
+          beats_equal: beats,
+        },
+});
+
 function stub(survivorship = false, ill = false) {
   const asked: URL[] = [];
   stubApi({
@@ -58,6 +78,13 @@ function stub(survivorship = false, ill = false) {
           point('erc', [0.55, 0.45], 0.45, false),
           point('hrp', [0.6, 0.4], 0.48, false),
         ],
+        constrained: [
+          constrained('equal', [0.5, 0.5], 0.5, null),
+          constrained('capped', [0.6, 0.4], 0.52, true),
+          constrained('l1', [0.7, 0.3], 0.45, false),
+          constrained('mad', [0.55, 0.45], null, null),
+        ],
+        cost: 0.0005,
         survivorship,
         note: null,
         missing: [],
@@ -88,6 +115,10 @@ describe('the Portfolio tab', () => {
     expect(last()?.get('ewma_lambda')).toBe('0.94');
     expect(last()?.get('risk_aversion')).toBe('3');
     expect(last()?.get('level')).toBe('0.95');
+    expect(last()?.get('cap')).toBe('0.25');
+    expect(last()?.get('l1_limit')).toBe('1.6');
+    expect(last()?.get('l2')).toBe('1');
+    expect(last()?.get('turnover_cost')).toBe('0.5');
     expect(last()?.has('group')).toBe(false);
     // The in-sample warning is always there; survivorship only for a group's members.
     expect(screen.getByText('In sample:')).toBeInTheDocument();
@@ -100,7 +131,21 @@ describe('the Portfolio tab', () => {
       'Does not beat 1/N',
     );
     expect(within(table).getByRole('row', { name: /Tangency/ })).toHaveTextContent('Undefined');
-    expect(screen.getByRole('status')).toHaveTextContent(
+    // QB2b: the constrained portfolios net of costs, against 1/N in words; MAD walks in the lab.
+    const net = screen.getByRole('table', { name: 'Constrained portfolios against 1/N' });
+    expect(within(net).getByRole('row', { name: /Long-only, capped/ })).toHaveTextContent(
+      'Beats 1/N',
+    );
+    expect(within(net).getByRole('row', { name: /L1 limit/ })).toHaveTextContent(
+      'Does not beat 1/N',
+    );
+    expect(within(net).getByRole('row', { name: /Least MAD/ })).toHaveTextContent('In the ETF lab');
+    const weights = screen.getByRole('table', { name: "The constrained portfolios' weights" });
+    expect(within(weights).getByRole('row', { name: /XLK/ })).toHaveTextContent(
+      'XLK50.00%40.00%30.00%45.00%',
+    );
+    expect(screen.getByText(/0\.05% of every trade/)).toBeInTheDocument();
+    expect(screen.getAllByRole('status')[0]).toHaveTextContent(
       "Out of sample Minimum variance beat 1/N's Sharpe ratio; 3 of 4 did not.",
     );
     expect(

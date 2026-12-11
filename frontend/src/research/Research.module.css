@@ -44,6 +44,12 @@
   font-size: var(--text-small);
 }
 
+.subhead {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: var(--text-subtitle);
+  font-weight: 600;
+}
+
 .note a {
   color: var(--color-accent-text);
 }

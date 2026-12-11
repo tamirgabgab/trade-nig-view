@@ -1,0 +1,187 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { useSettingsStore } from '../store/settingsStore.ts';
+import { QUANT_DEFAULTS } from '../store/quantSettings.ts';
+import { useUiStore } from '../store/uiStore.ts';
+import { jobRoutes, jsonResponse, renderWithQuery as render, stubApi } from '../test/render.tsx';
+import { ResearchPage } from './ResearchPage.tsx';
+
+// The ETF lab (QB2b, ADR 0145), on a stubbed answer.
+
+const row = (
+  method: string,
+  sharpe: number | null,
+  beatsEqual: boolean | null,
+  beatsEtf: boolean | null,
+) => ({
+  method,
+  weights: [0.5, 0.5],
+  walked: sharpe !== null,
+  mean: sharpe === null ? null : 0.1,
+  vol: sharpe === null ? null : 0.15,
+  sharpe,
+  turnover: sharpe === null ? null : 0.9,
+  cost: sharpe === null ? null : 0.00045,
+  holdings: sharpe === null ? null : 1.9,
+  tracking_error: sharpe === null ? null : 0.04,
+  active_share: sharpe === null ? null : 0.12,
+  beats_equal: beatsEqual,
+  beats_etf: beatsEtf,
+  deflated: sharpe === null ? null : 0.42,
+});
+
+const GRID = {
+  computed_at: '2026-12-10T08:00:00Z',
+  as_of: '2026-11-20',
+  start: '2023-01-30',
+  trials: 70,
+  etf: { mean: 0.12, vol: 0.17, sharpe: 0.7 },
+  rows: [
+    {
+      method: 'equal',
+      window: 126,
+      risk_aversion: null,
+      mean: 0.1,
+      vol: 0.15,
+      sharpe: 0.66,
+      deflated: 0.3,
+      beats_equal: null,
+      beats_etf: false,
+    },
+    {
+      method: 'optimum',
+      window: 252,
+      risk_aversion: null,
+      mean: 0.1,
+      vol: 0.2,
+      sharpe: 0.5,
+      deflated: 0.1,
+      beats_equal: false,
+      beats_etf: false,
+    },
+    {
+      method: 'capped',
+      window: 504,
+      risk_aversion: 3,
+      mean: 0.12,
+      vol: 0.15,
+      sharpe: 0.8,
+      deflated: 0.5,
+      beats_equal: true,
+      beats_etf: true,
+    },
+  ],
+};
+
+function stub(saved: unknown = null) {
+  const asked: URL[] = [];
+  let started: RequestInit | undefined;
+  stubApi({
+    '/api/sectors/returns': { body: { groups: [], periods: [], basis: 'total', missing: [] } },
+    '/api/sectors/etf-lab': (url: URL) => {
+      asked.push(url);
+      return jsonResponse({
+        sets: [
+          { id: 'sectors', label: 'SPY against the sector ETFs' },
+          { id: 'Information Technology', label: 'XLK against Information Technology' },
+        ],
+        set: url.searchParams.get('set'),
+        etf: { symbol: 'SPY', display: 'SPY', name: 'S&P 500' },
+        members: [
+          { symbol: 'XLK', display: 'XLK', name: 'Technology' },
+          { symbol: 'XLF', display: 'XLF', name: 'Financials' },
+        ],
+        grid: 'daily',
+        periods: 252,
+        as_of: '2026-11-20',
+        start: '2022-02-10',
+        cost: 0.0005,
+        rows: [
+          row('equal', 0.6, null, false),
+          row('capped', 0.65, true, false),
+          row('l1', 0.5, false, false),
+          row('mad', null, null, null),
+        ],
+        etf_record: { mean: 0.12, vol: 0.17, sharpe: 0.7 },
+        style: { weights: [0.42, 0.58], r2: 0.912, implied: [0.1, 0.12], mean: [0.11, 0.11] },
+        trials: 0,
+        saved,
+        survivorship: true,
+        note: null,
+        missing: [],
+        failed: [],
+      });
+    },
+    ...jobRoutes(
+      '/api/sectors/etf-lab/grid/job',
+      '/api/sectors/etf-lab/grid/jobs',
+      GRID,
+      (init) => {
+        started = init;
+      },
+    ),
+  });
+  return { last: () => asked.at(-1)?.searchParams, started: () => started };
+}
+
+beforeEach(() => {
+  useUiStore.setState({ view: 'research' });
+  useSettingsStore.setState({ quant: { ...QUANT_DEFAULTS, cap: 0.4 } });
+});
+
+describe('the ETF lab', () => {
+  it('sends the set and the limits, and says in words who beats 1/N and the ETF', async () => {
+    const api = stub();
+    const user = userEvent.setup();
+    render(<ResearchPage className={undefined} />);
+    await user.click(await screen.findByRole('tab', { name: 'ETF lab' }));
+    const table = await screen.findByRole('table', {
+      name: 'SPY against the portfolios of its members',
+    });
+    expect(api.last()?.get('set')).toBe('sectors');
+    expect(api.last()?.get('cap')).toBe('0.4');
+    expect(screen.getByText('Paper only:')).toBeInTheDocument();
+    expect(screen.getByText('Survivorship:')).toBeInTheDocument();
+    expect(within(table).getByRole('row', { name: /Long-only, capped/ })).toHaveTextContent(
+      'Beats 1/NDoes not beat SPY',
+    );
+    expect(within(table).getByRole('row', { name: /L1 limit/ })).toHaveTextContent(
+      'Does not beat 1/NDoes not beat SPY',
+    );
+    expect(within(table).getByRole('row', { name: /Least MAD/ })).toHaveTextContent(
+      'Walked forward only in Every setting',
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      "Long-only, capped beat 1/N's Sharpe ratio net of costs; 1 of 2 do not. None beats SPY.",
+    );
+    const style = screen.getByRole('table', { name: /SPY's style weights/ });
+    expect(within(style).getByRole('row', { name: /XLF/ })).toHaveTextContent(
+      'XLF58.00%12.00%11.00%',
+    );
+    expect(screen.getByText(/explains 0\.912 of its variance/)).toBeInTheDocument();
+    expect(screen.getByText('Not run yet for this set.')).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('Set'), 'Information Technology');
+    expect(api.last()?.get('set')).toBe('Information Technology');
+  });
+
+  it('runs every setting in the background with the same request', async () => {
+    const api = stub(GRID);
+    const user = userEvent.setup();
+    render(<ResearchPage className={undefined} />);
+    await user.click(await screen.findByRole('tab', { name: 'ETF lab' }));
+    await user.click(await screen.findByRole('button', { name: 'Run every setting' }));
+    const body = JSON.parse(api.started()?.body as string) as Record<string, unknown>;
+    expect(body['set']).toBe('sectors');
+    expect(body['cap']).toBe(0.4);
+    const grid = screen.getByRole('table', { name: "Every setting's walk" });
+    expect(within(grid).getByRole('row', { name: /Mean-variance/ })).toHaveTextContent(
+      'Mean-variance252∞',
+    );
+    expect(within(grid).getByRole('row', { name: /Long-only, capped/ })).toHaveTextContent(
+      'Long-only, capped5043.00',
+    );
+    expect(screen.getByText(/70 trials so far/)).toBeInTheDocument();
+  });
+});

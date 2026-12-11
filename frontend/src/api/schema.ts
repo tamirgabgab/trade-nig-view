@@ -19005,7 +19005,7 @@ export interface components {
              * @default returns
              * @enum {string}
              */
-            research: "returns" | "map" | "strength" | "correlation" | "rotation" | "breadth" | "residuals" | "portfolio" | "last";
+            research: "returns" | "map" | "strength" | "correlation" | "rotation" | "breadth" | "residuals" | "portfolio" | "etfs" | "last";
             /**
              * Planner
              * @default market

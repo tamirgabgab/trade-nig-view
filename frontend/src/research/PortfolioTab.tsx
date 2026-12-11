@@ -1,11 +1,17 @@
 import { useState } from 'react';
 
 import { errorText } from '../api/client.ts';
-import { usePortfolio, type PortfolioName, type PortfolioPoint } from '../api/sectors.ts';
+import {
+  usePortfolio,
+  type ConstrainedPoint,
+  type PortfolioName,
+  type PortfolioPoint,
+} from '../api/sectors.ts';
 import { datesIn } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
 import { LearnLink } from '../components/LearnLink.tsx';
 import { useSettingsStore } from '../store/settingsStore.ts';
+import { CONSTRAINED_NAMES } from './methodNames.ts';
 import { ESTIMATORS } from '../store/quantSettings.ts';
 import { FrontierChart } from './FrontierChart.tsx';
 import { GroupSelect } from './GroupSelect.tsx';
@@ -21,6 +27,14 @@ const NAMES: Record<PortfolioName, string> = {
   hrp: 'Hierarchical (HRP)',
 };
 const LEVELS = [0.95, 0.99];
+
+/** Against 1/N net of costs, in words. */
+function versusNet(p: ConstrainedPoint): string {
+  if (p.name === 'equal') return 'The benchmark';
+  const beats = p.walked?.beats_equal;
+  if (p.walked === null) return p.name === 'mad' ? 'In the ETF lab' : 'Not enough data';
+  return beats === true ? 'Beats 1/N' : 'Does not beat 1/N';
+}
 
 /** Against 1/N out of sample, in words: never by colour alone. */
 function versus(p: PortfolioPoint): string {
@@ -50,6 +64,12 @@ export function PortfolioTab({ onEtfs }: { onEtfs: () => void }) {
     riskAversion: quant.risk_aversion,
     mean: quant.mean,
     level,
+    limits: {
+      cap: quant.cap,
+      l1_limit: quant.l1_limit,
+      l2: quant.l2,
+      turnover_cost: quant.turnover_cost,
+    },
   });
   const data = query.data;
   const period = data?.grid === 'weekly' ? 'week' : 'day';
@@ -236,6 +256,104 @@ export function PortfolioTab({ onEtfs }: { onEtfs: () => void }) {
                     </tbody>
                   </table>
                 </div>
+                {data.constrained.length > 0 && (
+                  <>
+                    <h3 className={styles.subhead}>Under constraints, net of costs</h3>
+                    <div
+                      className={styles.matrixFrame}
+                      tabIndex={0}
+                      role="region"
+                      aria-label="Constrained portfolios"
+                    >
+                      <table
+                        className={styles.table}
+                        aria-label="Constrained portfolios against 1/N"
+                      >
+                        <thead>
+                          <tr>
+                            <td />
+                            <th scope="colgroup" colSpan={4}>
+                              In sample
+                            </th>
+                            <th scope="colgroup" colSpan={6}>
+                              Walked forward, net of costs
+                            </th>
+                          </tr>
+                          <tr>
+                            <th scope="col">Portfolio</th>
+                            <th scope="col">Return/yr</th>
+                            <th scope="col">Vol/yr</th>
+                            <th scope="col">Sharpe</th>
+                            <th scope="col">Holdings</th>
+                            <th scope="col">Return/yr</th>
+                            <th scope="col">Vol/yr</th>
+                            <th scope="col">Sharpe</th>
+                            <th scope="col">Turnover/yr</th>
+                            <th scope="col">Costs/yr</th>
+                            <th scope="col">Against 1/N</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {data.constrained.map((p) => (
+                            <tr key={p.name}>
+                              <th scope="row">{CONSTRAINED_NAMES[p.name]}</th>
+                              <td>{format(p.in_sample.mean, 'fraction')}</td>
+                              <td>{format(p.in_sample.vol, 'fraction')}</td>
+                              <td>{format(p.in_sample.sharpe, 'ratio')}</td>
+                              <td>{format(p.holdings, 'ratio')}</td>
+                              <td>{format(p.walked?.mean, 'fraction')}</td>
+                              <td>{format(p.walked?.vol, 'fraction')}</td>
+                              <td>{format(p.walked?.sharpe, 'ratio')}</td>
+                              <td>{format(p.walked?.turnover, 'fraction')}</td>
+                              <td>{format(p.walked?.cost, 'fraction')}</td>
+                              <td>{versusNet(p)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <div
+                      className={styles.matrixFrame}
+                      tabIndex={0}
+                      role="region"
+                      aria-label="Constrained weights"
+                    >
+                      <table
+                        className={styles.table}
+                        aria-label="The constrained portfolios' weights"
+                      >
+                        <thead>
+                          <tr>
+                            <th scope="col">Symbol</th>
+                            {data.constrained.map((p) => (
+                              <th key={p.name} scope="col">
+                                {CONSTRAINED_NAMES[p.name]}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {data.symbols.map((s, i) => (
+                            <tr key={s.symbol}>
+                              <th scope="row">{s.display}</th>
+                              {data.constrained.map((p) => (
+                                <td key={p.name}>{format(p.weights[i], 'fraction')}</td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <p className={styles.note}>
+                      Each walk pays the backtester&apos;s commission,{' '}
+                      {format(data.cost, 'fraction')} of every trade&apos;s value, as the weights
+                      are re-estimated each month and drift between; holdings are 1/Σw², the
+                      effective number of symbols held. The limits are Settings › Quant&apos;s;
+                      every setting at once, judged by the deflated Sharpe, is in the ETF lab.{' '}
+                      <LearnLink target="constrained-portfolios">Constrained portfolios</LearnLink>
+                    </p>
+                  </>
+                )}
                 {shown?.weights != null && (
                   <div
                     className={styles.matrixFrame}

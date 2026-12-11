@@ -10,6 +10,7 @@ const WEIGHTINGS: readonly [Weighting, string][] = [
   ['risk_parity', 'Risk parity: by volatility'],
   ['erc', 'Equal risk (ERC): each adds the same risk'],
   ['hrp', 'Hierarchical (HRP): by clusters of correlation'],
+  ['capped', 'Capped minimum variance: long-only, 25% at most each'],
 ];
 
 /**
@@ -17,6 +18,7 @@ const WEIGHTINGS: readonly [Weighting, string][] = [
  * a model (split over its symbols), or risk parity (the target volatility over n·σ, σ each
  * symbol's forecast). QB2a (ADR 0143): equal risk contribution or hierarchical risk parity, from
  * the covariance of the symbols' last year of daily returns before each entry, summing to 1.
+ * QB2b (ADR 0145): the long-only minimum variance with each symbol at most 25% (raised to 1/N).
  */
 export function WeightingFields({
   name,

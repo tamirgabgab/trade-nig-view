@@ -1,6 +1,6 @@
 import { QUANT_DEFAULTS, sanitizeQuant } from './quantSettings.ts';
 
-describe('sanitizeQuant (QB1, QB2a)', () => {
+describe('sanitizeQuant (QB1, QB2a, QB2b)', () => {
   it('keeps a valid document and fills what is missing', () => {
     const q = {
       window: 90,
@@ -12,6 +12,10 @@ describe('sanitizeQuant (QB1, QB2a)', () => {
       ewma_lambda: 0.97,
       risk_aversion: 5,
       mean: 'sample',
+      cap: 0.4,
+      l1_limit: 1.3,
+      l2: 0,
+      turnover_cost: 2,
     };
     expect(sanitizeQuant(q)).toEqual(q);
     expect(sanitizeQuant(undefined)).toEqual(QUANT_DEFAULTS);
@@ -27,5 +31,9 @@ describe('sanitizeQuant (QB1, QB2a)', () => {
     expect(sanitizeQuant({ ewma_lambda: 1 }).ewma_lambda).toBe(0.94);
     expect(sanitizeQuant({ risk_aversion: 0 }).risk_aversion).toBe(3);
     expect(sanitizeQuant({ cov_estimator: 'median', mean: 'mode' })).toEqual(QUANT_DEFAULTS);
+    expect(sanitizeQuant({ cap: 0 }).cap).toBe(0.25); // above 0
+    expect(sanitizeQuant({ cap: 1 }).cap).toBe(1);
+    expect(sanitizeQuant({ l1_limit: 0.9 }).l1_limit).toBe(1.6);
+    expect(sanitizeQuant({ l2: -1, turnover_cost: 101 })).toEqual(QUANT_DEFAULTS);
   });
 });

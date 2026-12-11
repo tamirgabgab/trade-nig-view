@@ -169,6 +169,7 @@ PageTabResearch = Literal[
     "breadth",
     "residuals",
     "portfolio",
+    "etfs",
     "last",
 ]
 PageTabPlanner = Literal["market", "home", "compare", "withdraw", "equity", "last"]

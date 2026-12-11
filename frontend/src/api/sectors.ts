@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { ApiError, apiGet, fieldsOf, isRecord, type Schemas } from './client.ts';
+import { runJob, type JobWatch } from './jobs.ts';
 
 /**
  * Sector research (E2, ADR 0067): returns by sector and period, each symbol against its
@@ -462,6 +463,7 @@ export function useResiduals({ window, minHalfLife, maxHalfLife, symbol }: Resid
 export type Portfolio = Schemas['PortfolioResponse'];
 export type PortfolioPoint = Schemas['PortfolioPoint'];
 export type PortfolioName = PortfolioPoint['name'];
+export type ConstrainedPoint = Schemas['ConstrainedPoint'];
 
 /** The shape only (the numbers are the backend's, shown through `format`). */
 export function parsePortfolio(body: unknown): Portfolio {
@@ -484,6 +486,23 @@ export interface PortfolioQuery {
   mean: Portfolio['mean'];
   /** VaR's level, e.g. 0.95. */
   level: number;
+  /** Settings › Quant's constraints (QB2b, ADR 0145). */
+  limits: Limits;
+}
+
+/** The constrained portfolios' limits, as the API's query fields. */
+export interface Limits {
+  cap: number;
+  l1_limit: number;
+  l2: number;
+  turnover_cost: number;
+}
+
+function limitParams(params: URLSearchParams, l: Limits) {
+  params.set('cap', String(l.cap));
+  params.set('l1_limit', String(l.l1_limit));
+  params.set('l2', String(l.l2));
+  params.set('turnover_cost', String(l.turnover_cost));
 }
 
 export function usePortfolio(q: PortfolioQuery) {
@@ -498,6 +517,7 @@ export function usePortfolio(q: PortfolioQuery) {
         mean: q.mean,
         level: String(q.level),
       });
+      limitParams(params, q.limits);
       if (q.group !== '') params.set('group', q.group);
       else if (q.others) params.set('tel_aviv', 'true');
       return apiGet(`/sectors/portfolio?${params.toString()}`, parsePortfolio, { signal });
@@ -507,4 +527,62 @@ export function usePortfolio(q: PortfolioQuery) {
     retry: false,
     refetchInterval: (query) => whileMissing(query.state.data?.missing),
   });
+}
+
+/** An ETF against the optimum of its parts (QB2b, ADR 0145). */
+export type EtfLab = Schemas['EtfLabResponse'];
+export type EtfLabRow = Schemas['LabRow'];
+export type EtfLabGrid = Schemas['LabGrid'];
+export type EtfMethod = EtfLabRow['method'];
+
+/** The shape only (the numbers are the backend's, shown through `format`). */
+export function parseEtfLab(body: unknown): EtfLab {
+  if (!isRecord(body) || !Array.isArray(body['rows']) || !Array.isArray(body['sets'])) {
+    throw new Error('Unexpected /api/sectors/etf-lab response');
+  }
+  return body as EtfLab;
+}
+
+export function parseEtfGrid(body: unknown): EtfLabGrid {
+  if (!isRecord(body) || !Array.isArray(body['rows'])) {
+    throw new Error('Unexpected /api/sectors/etf-lab/grid response');
+  }
+  return body as EtfLabGrid;
+}
+
+/** The ETF lab's request: the set and Settings › Quant's portfolio fields and limits. */
+export interface EtfLabQuery extends Limits {
+  set: string;
+  window: number;
+  estimator: Portfolio['estimator'];
+  ewma_lambda: number;
+  risk_aversion: number;
+  mean: Portfolio['mean'];
+}
+
+export function useEtfLab(q: EtfLabQuery) {
+  return useQuery({
+    queryKey: ['sectors', 'etf-lab', q],
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams({
+        set: q.set,
+        window: String(q.window),
+        estimator: q.estimator,
+        ewma_lambda: String(q.ewma_lambda),
+        risk_aversion: String(q.risk_aversion),
+        mean: q.mean,
+      });
+      limitParams(params, q);
+      return apiGet(`/sectors/etf-lab?${params.toString()}`, parseEtfLab, { signal });
+    },
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+    retry: false,
+    refetchInterval: (query) => whileMissing(query.state.data?.missing),
+  });
+}
+
+/** Every setting of the set, in the background: each one a trial, the result kept. */
+export function runEtfGrid(q: EtfLabQuery, watch: JobWatch): Promise<EtfLabGrid> {
+  return runJob('/sectors/etf-lab/grid/job', q, '/sectors/etf-lab/grid/jobs', parseEtfGrid, watch);
 }
