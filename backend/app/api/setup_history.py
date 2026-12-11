@@ -31,6 +31,7 @@ from app.api.deps import (
 )
 from app.api.strategies import HISTORY_LIMIT, HistoryLimit, bar_times, signals_of, source_of
 from app.api.trade_plan import MAX_HORIZON, InvalidPlanError, NotEnoughHistoryError
+from app.backtest.market import close_times
 from app.backtest.measured import TableSpread
 from app.backtest.profiles import PROFILES
 from app.backtest.python_loader import PythonStrategies
@@ -373,6 +374,9 @@ class Drawn:
     #: The s-score against the market and the sector ETF on bars ending at the origin (DT11's
     #: sixth source, QB1); None: not a US stock with a sector ETF, or their bars are not here.
     residual: Callable[[BarFrame], FloatArray] | None = None
+    #: The origin is the last closed bar now (a forming bar after it is not closed): the
+    #: journal's rule for DT11's p (DT16, DT-D4), which the Odds tab reports.
+    last_closed: bool = False
 
 
 def drawn(
@@ -427,7 +431,13 @@ def drawn(
         if flat_by is not None:
             closes, last = flat_last(past, info, flat_by)
             _flat_after_open(past, opens, closes, flat_by)
-    return Drawn(past, info, side, sigma, sigma0, kt, ks, fired, closes, last, flat_by)
+    tail = frame.time[origin : origin + 2]
+    shut = tail[close_times(tail, body.interval, info) <= datetime.now(UTC).timestamp()]
+    last_closed = len(shut) > 0 and int(shut[-1]) == int(past.time[-1])
+    return Drawn(
+        past, info, side, sigma, sigma0, kt, ks, fired, closes, last, flat_by,
+        last_closed=last_closed,
+    )  # fmt: skip
 
 
 def _flat_after_open(past: BarFrame, opens: sh.Ints, flats: sh.Ints, flat_by: str) -> None:

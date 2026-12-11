@@ -31944,6 +31944,11 @@
             "title": "Skill Low",
             "description": "The skill's one-sided lower bound at Settings' confidence (Diebold-Mariano)"
           },
+          "origin_last_closed": {
+            "type": "boolean",
+            "title": "Origin Last Closed",
+            "description": "The origin is the last closed bar now: the journal freezes p only then"
+          },
           "beats_constant": {
             "anyOf": [
               {
@@ -32012,6 +32017,7 @@
           "brier_constant",
           "skill",
           "skill_low",
+          "origin_last_closed",
           "beats_constant",
           "sources",
           "reliability",

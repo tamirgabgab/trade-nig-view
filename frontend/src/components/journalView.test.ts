@@ -18,6 +18,7 @@ const NOW: Drawn = {
 };
 const RUN: OddsRun = {
   ...NOW,
+  lastClosed: true,
   odds: {
     p: 0.41,
     why: null,
@@ -49,26 +50,16 @@ it('freezes DT11 only on the very drawing and bar it ran on', () => {
   );
   expect(oddsFor(RUN, { ...NOW, h: 13 }).odds).toBeNull();
   expect(oddsFor(RUN, { ...NOW, interval: '1m' }).odds).toBeNull();
-  expect(oddsFor(RUN, { ...NOW, bar: 1_300, before: 1_000 })).toEqual({
+  expect(oddsFor(RUN, { ...NOW, bar: 1_300 })).toEqual({
     odds: null,
     missing: 'a new bar since the Odds Run',
   });
 });
 
-it('freezes DT11 only from a Run of the last closed bar (DT17)', () => {
-  const old = { ...RUN, odds: { ...RUN.odds, origin_time: 400 } };
-  expect(oddsFor(old, NOW)).toEqual({ odds: null, missing: NOT_LAST });
-  // A forming last bar: the bar before it is the last closed one.
-  expect(
-    oddsFor({ ...RUN, odds: { ...RUN.odds, origin_time: 700 } }, { ...NOW, before: 700 }).odds,
-  ).not.toBeNull();
-});
-
-it('says not the last closed bar before a new bar when running again cannot help (code review)', () => {
-  // Two bars on: the Run's origin is neither the last bar nor the one before it.
-  expect(oddsFor(RUN, { ...NOW, bar: 1_600, before: 1_300 }).missing).toBe(NOT_LAST);
-  // One bar on: running again gives an origin on the bar before the last, which counts.
-  expect(oddsFor(RUN, { ...NOW, bar: 1_300, before: 1_000 }).missing).toBe(
-    'a new bar since the Odds Run',
-  );
+it('freezes DT11 only from a Run whose origin was the last closed bar (the server says)', () => {
+  // The server's origin_last_closed, the journal's own rule (a forming bar is not closed): an
+  // older entry is said before a new bar, since running the same drawing again cannot help.
+  expect(oddsFor({ ...RUN, lastClosed: false }, NOW)).toEqual({ odds: null, missing: NOT_LAST });
+  expect(oddsFor({ ...RUN, lastClosed: false }, { ...NOW, bar: 1_600 }).missing).toBe(NOT_LAST);
+  expect(oddsFor(RUN, { ...NOW, bar: 1_600 }).missing).toBe('a new bar since the Odds Run');
 });

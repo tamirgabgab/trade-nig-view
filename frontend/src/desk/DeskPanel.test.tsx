@@ -61,7 +61,7 @@ const RUN = { symbol: 'AAPL', interval: '5m', entry: 100, stop: 97.5, target: 10
 const ODDS = { p: 0.2, why: null, origin_time: LAST ?? T0, beats_constant: true, brier: 0.2,
                brier_constant: 0.25 }; // prettier-ignore
 const ODDS_RUN = { symbol: 'AAPL', interval: '5m', entry: 100, stop: 97.5, target: 105, h: 20,
-                   bar: LAST, odds: ODDS }; // prettier-ignore
+                   bar: LAST, lastClosed: true, odds: ODDS }; // prettier-ignore
 
 let sizes: Record<string, unknown>[] = [];
 let decisions: unknown[] = [];

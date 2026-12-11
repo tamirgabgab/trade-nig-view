@@ -255,7 +255,7 @@ function odds(f: DeskFacts): Verdict {
     case 'not_last':
       return [
         'missing',
-        'The drawing’s entry is not the last closed bar: its odds are of then, not now (draw the plan on the last bar)',
+        "The drawing's entry is not the last closed bar: its odds are of then, not now (draw the plan on the last bar)",
       ];
     case 'fresh':
       return f.oddsWhy === null
@@ -287,9 +287,11 @@ function check(f: DeskFacts): Verdict {
 
 function why(f: DeskFacts): Verdict {
   if (!f.drawn) return NO_DRAWING;
-  const [oddsState] = odds(f);
+  const [oddsState, oddsReason] = odds(f);
   if (oddsState === 'stale') return ['stale', 'The odds’ card is of an earlier Odds Run'];
   if (f.size !== 'ready') return size(f); // waiting for it, or none
+  // Another Run cannot help (an older entry, no probability): the Odds step's own reason.
+  if (oddsState === 'missing') return ['missing', oddsReason];
   if (oddsState !== 'done')
     return ['waiting', 'The size’s card is ready; the odds’ card needs an Odds Run'];
   if (!f.oddsCard)

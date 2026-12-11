@@ -142,6 +142,9 @@ class OddsResponse(BaseModel):
     skill_low: float | None = Field(
         description="The skill's one-sided lower bound at Settings' confidence (Diebold-Mariano)"
     )
+    origin_last_closed: bool = Field(
+        description="The origin is the last closed bar now: the journal freezes p only then"
+    )
     beats_constant: bool | None = Field(
         description="True: the lower bound is above 0; False: no better than the constant; "
         "None: cannot tell yet, or nothing scored (DT17, D12)"
@@ -419,6 +422,7 @@ def post_odds(
         h=h,
         origin_time=bar_times(d.past.time[-1:], body.interval)[0],
         origin_close=float(d.past.close[-1]),
+        origin_last_closed=d.last_closed,
         p=_num(current.p),
         p_raw=_num(current.raw),
         why=no_p,

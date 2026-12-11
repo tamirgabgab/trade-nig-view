@@ -45,7 +45,6 @@ export function RecordDecision({
   const form = useSetupRun((s) => s.setup);
   const run = useSetupRun((s) => s.odds[drawingId]);
   const bar = useChartDataStore((s) => s.data?.bars.at(-1)?.time);
-  const before = useChartDataStore((s) => s.data?.bars.at(-2)?.time);
   const { record } = useJournalActions();
   const [confidence, setConfidence] = useState('');
   const [units, setUnits] = useState('');
@@ -64,7 +63,6 @@ export function RecordDecision({
     target: request.target,
     h,
     bar,
-    before,
   });
   const why = replay
     ? 'A Bar Replay is in the past: a decision is recorded only live'

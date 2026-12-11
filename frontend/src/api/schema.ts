@@ -13244,6 +13244,11 @@ export interface components {
              */
             skill_low: number | null;
             /**
+             * Origin Last Closed
+             * @description The origin is the last closed bar now: the journal freezes p only then
+             */
+            origin_last_closed: boolean;
+            /**
              * Beats Constant
              * @description True: the lower bound is above 0; False: no better than the constant; None: cannot tell yet, or nothing scored (DT17, D12)
              */

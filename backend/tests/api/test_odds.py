@@ -70,6 +70,16 @@ def test_each_source_against_the_constant_on_its_rows(e2e_client: TestClient) ->
     assert strict["skill_low"] < body["skill_low"]
 
 
+def test_the_origin_says_whether_it_is_the_last_closed_bar(e2e_client: TestClient) -> None:
+    """The combined review of DT16 and DT17: the frontend reads the journal's rule from here (the
+    journal freezes p only from an origin on the last closed bar)."""
+    assert run(e2e_client)["origin_last_closed"] is True  # the e2e bars end in the past
+    time, close = bars("daily", -5)
+    older = run(e2e_client, time=time, entry=close, target=close * 1.05, stop=close * 0.975,
+                setup={"kind": "level", "level": close})  # fmt: skip
+    assert older["origin_last_closed"] is False
+
+
 def test_too_few_events_or_residuals_give_no_number(e2e_client: TestClient) -> None:
     body = run(e2e_client, settings={"min_events": 10_000, "min_residuals": 100_000})
     assert body["p"] is None

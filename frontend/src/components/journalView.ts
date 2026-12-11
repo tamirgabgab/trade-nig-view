@@ -48,12 +48,10 @@ export interface Drawn {
   h: number;
   /** The chart's last bar (its time as the chart has it). */
   bar: string | number | undefined;
-  /** The bar before it: the chart's last bar may still be forming, so it is the last closed one. */
-  before?: string | number | undefined;
 }
 
 export const NEW_BAR = 'a new bar since the Odds Run';
-export const NOT_LAST = 'the drawing’s entry is not the last closed bar';
+export const NOT_LAST = "the drawing's entry is not the last closed bar"; // the journal's own text
 
 /**
  * DT11's numbers to freeze with a decision: the Odds tab's last Run, only on this very drawing
@@ -72,10 +70,10 @@ export function oddsFor(
     run.target === now.target &&
     run.h === now.h;
   if (!same) return { odds: null, missing: 'the drawing changed since the Odds Run' };
-  // Only a Run whose origin is the last closed bar is the model's p now (DT-D4, DT17); said before
-  // a new bar, since running the same drawing again cannot help then.
-  const origin = run.odds.origin_time;
-  if (origin !== now.bar && origin !== now.before) return { odds: null, missing: NOT_LAST };
+  // Only a Run whose origin was the last closed bar is the model's p now (DT-D4): the server says
+  // so by the journal's own rule (a forming bar is not closed); said before a new bar, since
+  // running the same drawing again cannot help then.
+  if (!run.lastClosed) return { odds: null, missing: NOT_LAST };
   if (run.bar !== now.bar) return { odds: null, missing: NEW_BAR };
   return { odds: run.odds, missing: null };
 }
