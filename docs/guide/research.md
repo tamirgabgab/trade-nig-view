@@ -116,6 +116,8 @@ How many members are above their own averages, and the advance/decline line.
 What part of each US stock's move its market and its sector do not explain, and how far that part is from its own
 mean (QB1).
 
+![Sectors › Residuals with JPM's s-score open](img/research-residuals.png)
+
 - Each row is a US stock with a sector ETF: its daily dividend-adjusted log returns over the last **Regression
   window** days (60 at first) regressed on SPY and on its sector ETF with SPY taken out of it. The columns: the
   **ETF**, **β market** (the whole market beta), **β sector** (the sector's own part), **R²**, the residual's

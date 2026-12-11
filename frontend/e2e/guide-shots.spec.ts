@@ -115,6 +115,9 @@ test('the chart', async ({ page }) => {
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-calculations'));
   await page.getByRole('tab', { name: 'Backtests' }).click();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-backtests'));
+  // Settings › Quant (QB1).
+  await page.getByRole('tab', { name: 'Quant', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-quant'));
   // Settings › Agents and Claude (DEF7).
   await page.getByRole('tab', { name: 'Agents', exact: true }).click();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-agents'));
@@ -333,6 +336,14 @@ test('markets and research', async ({ page }) => {
   await page.mouse.move(0, 0);
   await page.waitForTimeout(1000);
   await page.screenshot(shot('research-rotation'));
+  // Residuals (QB1): one stock's s-score and cumulative residual over the table.
+  await research.getByRole('tab', { name: 'Residuals' }).click();
+  const residuals = research.getByRole('table', { name: 'Residuals by stock' });
+  await residuals.getByRole('button', { name: 'JPM' }).click({ timeout: 30_000 });
+  await research.getByRole('img', { name: /^JPM's s-score/ }).waitFor();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(1000);
+  await page.screenshot(shot('research-residuals'));
 });
 
 test('planner', async ({ page }) => {
