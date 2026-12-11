@@ -36,7 +36,10 @@ export function sanitizeKnobs(v: unknown): SetupKnobs {
     if (typeof x === 'number' && x >= lo && x <= hi && (!whole || Number.isInteger(x)))
       out[key] = x;
   }
-  return out.near_points < out.far_points ? out : KNOB_DEFAULTS;
+  // The server refuses only near > far (DT17, A10): then the pair falls back, not every knob.
+  return out.near_points <= out.far_points
+    ? out
+    : { ...out, near_points: KNOB_DEFAULTS.near_points, far_points: KNOB_DEFAULTS.far_points };
 }
 
 export const SETUPS = [

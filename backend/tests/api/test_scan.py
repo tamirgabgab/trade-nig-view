@@ -141,3 +141,13 @@ def test_an_early_close_ends_the_window_at_1230(short_day: TestClient) -> None:
     assert late["state"] == "expired"
     assert late["last"] == 101.0
     assert late["trigger_time"] is None
+
+
+def test_a_window_that_ends_before_it_starts_is_refused(e2e_client: TestClient) -> None:
+    """DT16's open table: the scan's entry window is validated (by ``CheckSettings``), a 422."""
+    r = e2e_client.post(
+        "/api/scan/orb",
+        json={"symbols": ["AAPL"], "check": {"window_start": "15:30", "window_end": "09:45"}},
+    )
+    assert r.status_code == 422
+    assert "the entry window must start before it ends" in r.text

@@ -18,8 +18,22 @@ describe('sanitizeKnobs', () => {
     expect(sanitizeKnobs({ min_cell: 2.5, recent_days_daily: 400.5 })).toEqual(KNOB_DEFAULTS);
   });
 
-  it('refuses a near grade at or past the far one', () => {
-    expect(sanitizeKnobs({ near_points: 20, far_points: 15 })).toEqual(KNOB_DEFAULTS);
+  it('refuses a near grade past the far one, and only the pair (DT17, A10)', () => {
+    const near = KNOB_DEFAULTS.near_points;
+    const far = KNOB_DEFAULTS.far_points;
+    expect(sanitizeKnobs({ near_points: 20, far_points: 15, confidence: 0.99 })).toEqual({
+      ...KNOB_DEFAULTS,
+      confidence: 0.99,
+      near_points: near,
+      far_points: far,
+    });
+    // Equal grades are the server's too: kept, with the rest.
+    expect(sanitizeKnobs({ near_points: 10, far_points: 10, confidence: 0.99 })).toEqual({
+      ...KNOB_DEFAULTS,
+      confidence: 0.99,
+      near_points: 10,
+      far_points: 10,
+    });
   });
 });
 

@@ -165,12 +165,16 @@ def trading_day(info: SymbolInfo, at: float) -> str:
 
 
 def _age(seconds: float) -> str:
-    """An age in its unit: minutes, hours, else days."""
-    if seconds < 90 * 60:
-        return f"{fmt(seconds / 60, 'count')} minutes"
-    if seconds < 36 * 3600:
-        return f"{fmt(seconds / 3600, 'count')} hours"
-    return f"{fmt(seconds / 86_400, 'count')} days"
+    """An age in its unit: minutes, hours, else days (one of a unit singular)."""
+    n, unit = (
+        (seconds / 60, "minute")
+        if seconds < 90 * 60
+        else (seconds / 3600, "hour")
+        if seconds < 36 * 3600
+        else (seconds / 86_400, "day")
+    )
+    text = fmt(n, "count")
+    return f"{text} {unit}" if text == "1" else f"{text} {unit}s"
 
 
 def _hhmm(t: float) -> str:
