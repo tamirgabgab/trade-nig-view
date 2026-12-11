@@ -35,7 +35,13 @@ const TABS = [
 type Tab = (typeof TABS)[number][0];
 
 const STATUS = { live: 'Live', paused: 'Paused', stopped: 'Stopped', retired: 'Retired' } as const;
-const WEIGHTS = { equal: 'equal weights', fixed: 'fixed weights', risk_parity: 'risk parity' };
+const WEIGHTS = {
+  equal: 'equal weights',
+  fixed: 'fixed weights',
+  risk_parity: 'risk parity',
+  erc: 'equal risk contribution',
+  hrp: 'hierarchical risk parity',
+};
 
 /**
  * A live account (AG2, ADR 0090): its shekels, the profit in two parts (the trading and the

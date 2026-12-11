@@ -1977,6 +1977,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sectors/portfolio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Portfolio
+         * @description The set's six portfolios (module docstring) as of its last common day.
+         */
+        get: operations["get_portfolio_api_sectors_portfolio_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/markets/overview": {
         parameters: {
             query?: never;
@@ -3723,7 +3743,7 @@ export interface components {
              * @default equal
              * @enum {string}
              */
-            weighting: "equal" | "fixed" | "risk_parity";
+            weighting: "equal" | "fixed" | "risk_parity" | "erc" | "hrp";
             /**
              * Target Volatility Pct
              * @description Risk parity's volatility a year, shared by all
@@ -13244,7 +13264,7 @@ export interface components {
              * Weighting
              * @enum {string}
              */
-            weighting: "equal" | "fixed" | "risk_parity";
+            weighting: "equal" | "fixed" | "risk_parity" | "erc" | "hrp";
             limits: components["schemas"]["Limits"] | null;
             /**
              * Status
@@ -13355,7 +13375,7 @@ export interface components {
              * Weighting
              * @enum {string}
              */
-            weighting: "equal" | "fixed" | "risk_parity";
+            weighting: "equal" | "fixed" | "risk_parity" | "erc" | "hrp";
             limits: components["schemas"]["Limits"] | null;
             /**
              * Status
@@ -13935,7 +13955,7 @@ export interface components {
              * @default equal
              * @enum {string}
              */
-            weighting: "equal" | "fixed" | "risk_parity";
+            weighting: "equal" | "fixed" | "risk_parity" | "erc" | "hrp";
             /**
              * Target Volatility Pct
              * @description Risk parity's; null: Settings > Agents'
@@ -13980,6 +14000,179 @@ export interface components {
             equity: number[];
             /** Buy And Hold Equity */
             buy_and_hold_equity: number[];
+        };
+        /** PortfolioPoint */
+        PortfolioPoint: {
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "equal" | "min_variance" | "optimum" | "tangency" | "erc" | "hrp";
+            /**
+             * Weights
+             * @description By symbol, summing to 1; null: undefined
+             */
+            weights: number[] | null;
+            in_sample: components["schemas"]["PortfolioRecord"] | null;
+            /** @description Null without one full window and more */
+            walked: components["schemas"]["PortfolioWalk"] | null;
+            normal: components["schemas"]["PortfolioTail"] | null;
+            /** @description Filtered historical simulation */
+            historical: components["schemas"]["PortfolioTail"] | null;
+        };
+        /** PortfolioRecord */
+        PortfolioRecord: {
+            /**
+             * Mean
+             * @description Its return a year, a fraction
+             */
+            mean: number | null;
+            /**
+             * Vol
+             * @description Its volatility a year, a fraction
+             */
+            vol: number | null;
+            /**
+             * Sharpe
+             * @description Mean over volatility (no risk-free rate)
+             */
+            sharpe: number | null;
+        };
+        /** PortfolioResponse */
+        PortfolioResponse: {
+            /** Symbols */
+            symbols: components["schemas"]["Named"][];
+            /**
+             * Grid
+             * @description Weekly when the set mixes markets
+             * @enum {string}
+             */
+            grid: "daily" | "weekly";
+            /**
+             * Periods
+             * @description Returns in the window used
+             */
+            periods: number;
+            /** As Of */
+            as_of: string | null;
+            /**
+             * Estimator
+             * @enum {string}
+             */
+            estimator: "sample" | "ledoit_wolf" | "ewma" | "hybrid";
+            /**
+             * Shrinkage
+             * @description Ledoit-Wolf's delta (the hybrid's too)
+             */
+            shrinkage: number | null;
+            /**
+             * Condition
+             * @description The covariance's condition number
+             */
+            condition: number | null;
+            /**
+             * Ill Conditioned
+             * @description Above 10,000: the optimal weights are unstable
+             */
+            ill_conditioned: boolean;
+            /**
+             * Mean
+             * @enum {string}
+             */
+            mean: "bayes_stein" | "sample";
+            /**
+             * Mean Shrinkage
+             * @description Bayes-Stein's phi; null: the sample mean
+             */
+            mean_shrinkage: number | null;
+            /**
+             * Frontier Mean
+             * @description The efficient branch, a year
+             */
+            frontier_mean: number[];
+            /** Frontier Vol */
+            frontier_vol: number[];
+            /**
+             * Sharpe Max
+             * @description Tangency's in-sample Sharpe ratio a year
+             */
+            sharpe_max: number | null;
+            /**
+             * Sharpe Unbiased
+             * @description Kan and Zhou's unbiased value of the same; null when it is below zero
+             */
+            sharpe_unbiased: number | null;
+            /** Level */
+            level: number;
+            /** Points */
+            points: components["schemas"]["PortfolioPoint"][];
+            /**
+             * Survivorship
+             * @description Today's members only: the past looks better
+             */
+            survivorship: boolean;
+            /**
+             * Note
+             * @description Why there are no points
+             */
+            note: string | null;
+            /** Missing */
+            missing: string[];
+            /** Failed */
+            failed: string[];
+        };
+        /** PortfolioTail */
+        PortfolioTail: {
+            /**
+             * Var
+             * @description A period's loss at the level, a fraction of the portfolio
+             */
+            var: number;
+            /** Es */
+            es: number;
+            /**
+             * Component
+             * @description Each holding's part of the VaR: sums to it
+             */
+            component: number[];
+            /**
+             * Component Es
+             * @description Each holding's part of the ES: sums to it
+             */
+            component_es: number[];
+        };
+        /** PortfolioWalk */
+        PortfolioWalk: {
+            /**
+             * Mean
+             * @description Its return a year, a fraction
+             */
+            mean: number | null;
+            /**
+             * Vol
+             * @description Its volatility a year, a fraction
+             */
+            vol: number | null;
+            /**
+             * Sharpe
+             * @description Mean over volatility (no risk-free rate)
+             */
+            sharpe: number | null;
+            /**
+             * Periods
+             * @description Out-of-sample returns behind it
+             */
+            periods: number;
+            /**
+             * Undefined
+             * @description Estimates where it was not defined: held in cash
+             */
+            undefined: number;
+            /**
+             * Beats Equal
+             * @description Its Sharpe ratio above 1/N's; null for 1/N
+             */
+            beats_equal: boolean | null;
         };
         /** PositionOut */
         PositionOut: {
@@ -14530,7 +14723,8 @@ export interface components {
          * Quant
          * @description Settings > Quant (QB1, ADR 0142): the residual's regression window and the half-life band
          *     where its s-score is defined (``app.analysis.beta``), read by the Sectors view's Residuals tab
-         *     and DT11's s-score source; the s-score level the tab marks.
+         *     and DT11's s-score source; the s-score level the tab marks. QB2a (ADR 0143): the Portfolio
+         *     tab's covariance and optimum (``app.analysis.optimal``).
          */
         Quant: {
             /**
@@ -14553,6 +14747,33 @@ export interface components {
              * @default 1.25
              */
             entry: number;
+            /**
+             * Cov Window
+             * @default 252
+             */
+            cov_window: number;
+            /**
+             * Cov Estimator
+             * @default ledoit_wolf
+             * @enum {string}
+             */
+            cov_estimator: "sample" | "ledoit_wolf" | "ewma" | "hybrid";
+            /**
+             * Ewma Lambda
+             * @default 0.94
+             */
+            ewma_lambda: number;
+            /**
+             * Risk Aversion
+             * @default 3
+             */
+            risk_aversion: number;
+            /**
+             * Mean
+             * @default bayes_stein
+             * @enum {string}
+             */
+            mean: "bayes_stein" | "sample";
         };
         /** QuoteOut */
         QuoteOut: {
@@ -18347,7 +18568,7 @@ export interface components {
              * @default returns
              * @enum {string}
              */
-            research: "returns" | "map" | "strength" | "correlation" | "rotation" | "breadth" | "residuals" | "last";
+            research: "returns" | "map" | "strength" | "correlation" | "rotation" | "breadth" | "residuals" | "portfolio" | "last";
             /**
              * Planner
              * @default market
@@ -25313,6 +25534,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResidualsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_portfolio_api_sectors_portfolio_get: {
+        parameters: {
+            query?: {
+                group?: string | null;
+                /** @description Add the other markets' indices */
+                tel_aviv?: boolean;
+                window?: number;
+                estimator?: "sample" | "ledoit_wolf" | "ewma" | "hybrid";
+                ewma_lambda?: number;
+                risk_aversion?: number;
+                mean?: "bayes_stein" | "sample";
+                level?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortfolioResponse"];
                 };
             };
             /** @description Validation Error */

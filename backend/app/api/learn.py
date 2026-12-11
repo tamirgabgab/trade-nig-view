@@ -128,6 +128,8 @@ CONCEPT_PAGES: dict[str, str] = {
     "backtest-vs-live": "Backtest vs live: why they differ",
     "risk-limits": "Risk limits and the kill switch",
     "meta-labeling": "Meta-labeling",
+    # Optimal weights (QB2a, ADR 0143).
+    "portfolio-optimization": "Portfolio optimization",
 }
 #: The user guide's chapters (``docs/guide/<slug without "guide-">.md``, Phase PU), in reading
 #: order: slug -> title.

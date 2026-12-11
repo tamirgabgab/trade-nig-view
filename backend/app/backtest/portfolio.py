@@ -15,7 +15,31 @@ Idle cash earns nothing; nothing trades between entries. The weight is
 * **risk parity**: :math:`w = \tau / (N \, \sigma)`, the target volatility a year :math:`\tau`
   shared equally by the :math:`N` symbols (full correlation assumed: conservative), with the
   sleeve's volatility forecast a year :math:`\sigma` at the close before the entry (HAR, B3);
-  no forecast yet, no allocation.
+  no forecast yet, no allocation;
+* **ERC** and **HRP** (QB2a, ADR 0143): the symbol's share of ``erc_weights`` or ``hrp_weights``
+  of the Ledoit-Wolf covariance of the symbols' daily returns (on adjusted closes; weekly ones
+  when their calendars differ) over the year before the entry's day (``by_covariance``), split
+  equally between the sleeves on that symbol. The shares add up to 1 as equal weight's do; under
+  ``MIN_RETURNS`` common returns (a fifth of them weekly, and more than :math:`N + 2`), or with
+  a symbol that did not move, no allocation.
+
+**Equal risk contribution** (Maillard, Roncalli and Teiletche 2010): the weights whose risk
+contributions :math:`w_i (\Sigma w)_i` are all :math:`\sigma_p^2 / N`. With :math:`b_i = 1/N`,
+the :math:`y > 0` minimising :math:`\tfrac12 y^\top\Sigma y - \sum_i b_i \ln y_i` has
+:math:`\Sigma y = b / y`, so :math:`y_i (\Sigma y)_i = b_i`, and :math:`w = y / \mathbf 1^\top y`
+(Spinu 2013). Solved by Newton's method on that convex function (gradient
+:math:`\Sigma y - b/y`, Hessian :math:`\Sigma + \operatorname{diag}(b / y^2)`), each step halved
+until :math:`y` stays positive and the function falls.
+
+**Hierarchical risk parity** (Lopez de Prado 2016): the correlation distance
+:math:`d_{ij} = \sqrt{(1 - \rho_{ij})/2}`, the distance between its columns
+:math:`\tilde d_{ij} = \lVert d_{\cdot i} - d_{\cdot j}\rVert_2`, single-linkage clusters on
+:math:`\tilde d` (a tie, within ``TIE`` of the least, goes to the pair whose names sort first,
+and a merged cluster lists first the one whose first name sorts first: the result does not
+depend on the order of the symbols), the leaves in the dendrogram's order, then recursive
+bisection: each list split in halves, the halves' variances :math:`V_k = u_k^\top\Sigma_k u_k`
+under their inverse-variance weights :math:`u_k`, the first half scaled by
+:math:`1 - V_1/(V_1+V_2)` and the second by the rest.
 
 An entry is sized before the bar's exits return their cash (an exit's price may come later in the
 bar): cash freed on a bar funds the next bar's entries. An episode the portfolio cannot take (no
@@ -409,3 +433,154 @@ def held_equally(
         at = np.searchsorted(times, grid, side="right") - 1  # the last bar at or before
         total += np.where(at >= 0, equity[np.maximum(at, 0)], capital)
     return total / len(sleeves)
+
+
+# ------------------------------------------------- QB2a: ERC and HRP (ADR 0143)
+
+#: Newton's stop: every risk contribution within this of its share.
+ERC_TOLERANCE = 1e-12
+ERC_STEPS = 100
+#: Distances within this share of the least tie (HRP).
+TIE = 1e-12
+#: Common daily returns a covariance weighting needs at an entry.
+MIN_RETURNS = 60
+
+
+def risk_contributions(cov: FloatArray, w: FloatArray) -> FloatArray:
+    r""":math:`w_i (\Sigma w)_i / w^\top\Sigma w`: each one's share of the variance (sums to 1)."""
+    m = w * (cov @ w)
+    return m / m.sum()
+
+
+def erc_weights(cov: FloatArray) -> FloatArray:
+    """Equal risk contribution (module docstring): weights summing to 1."""
+    n = len(cov)
+    b = np.full(n, 1 / n)
+    y = 1 / np.sqrt(np.diag(cov))
+    y /= np.sqrt(y @ cov @ y)  # a start of y' S y = 1, as at the solution
+
+    def f(v: FloatArray) -> float:
+        return float(v @ cov @ v / 2 - b @ np.log(v))
+
+    for _ in range(ERC_STEPS):
+        grad = cov @ y - b / y
+        if np.max(np.abs(y * (cov @ y) - b)) < ERC_TOLERANCE:
+            break
+        step = np.linalg.solve(cov + np.diag(b / (y * y)), grad)
+        t, now, nxt = 1.0, f(y), y
+        slack = 8 * np.finfo(np.float64).eps * max(1.0, abs(now))  # f's own rounding
+        while t > 1e-12:  # noqa: PLR2004 - halved until positive and not rising
+            nxt = y - t * step
+            if (nxt > 0).all() and f(nxt) <= now + slack:
+                break
+            t /= 2
+        else:
+            break  # no step lowers f: y is as close as it gets
+        y = nxt
+    return y / y.sum()
+
+
+def _single_linkage(dist: FloatArray, names: Sequence[str]) -> list[int]:
+    """The leaves' order in the single-linkage dendrogram (module docstring: ties by name)."""
+    n = len(dist)
+    clusters: list[list[int] | None] = [[i] for i in range(n)]
+    first = list(names)  # each cluster's first name: its key in ties and in a merge's order
+    d = dist.astype(np.float64, copy=True)
+    np.fill_diagonal(d, np.inf)
+    for _ in range(n - 1):
+        least = d.min()
+        tied = np.argwhere(d <= least + TIE * abs(least))
+        a, b = min(
+            ((int(i), int(j)) for i, j in tied if i < j),
+            key=lambda p: tuple(sorted((first[p[0]], first[p[1]]))),
+        )
+        if first[b] < first[a]:
+            a, b = b, a
+        ca, cb = clusters[a], clusters[b]
+        assert ca is not None  # noqa: S101 - live clusters only
+        assert cb is not None  # noqa: S101
+        clusters[a], clusters[b] = ca + cb, None
+        d[a] = d[:, a] = np.minimum(d[a], d[b])
+        d[a, a] = np.inf
+        d[b] = d[:, b] = np.inf
+    return next(c for c in clusters if c is not None)
+
+
+def _cluster_variance(cov: FloatArray, members: list[int]) -> float:
+    sub = cov[np.ix_(members, members)]
+    u = 1 / np.diag(sub)
+    u /= u.sum()
+    return float(u @ sub @ u)
+
+
+def hrp_weights(cov: FloatArray, names: Sequence[str]) -> FloatArray:
+    """Hierarchical risk parity (module docstring): weights summing to 1, by ``names``' order."""
+    sd = np.sqrt(np.diag(cov))
+    d = np.sqrt(np.clip((1 - cov / np.outer(sd, sd)) / 2, 0, None))
+    gap = d[:, :, None] - d[:, None, :]
+    order = _single_linkage(np.sqrt(np.einsum("kij,kij->ij", gap, gap)), names)
+    w = np.ones(len(cov))
+    parts = [order]
+    while parts:
+        parts = [h for p in parts if len(p) > 1 for h in (p[: len(p) // 2], p[len(p) // 2 :])]
+        for one, two in zip(parts[::2], parts[1::2], strict=True):
+            v1, v2 = _cluster_variance(cov, one), _cluster_variance(cov, two)
+            alpha = 1 - v1 / (v1 + v2)
+            w[one] *= alpha
+            w[two] *= 1 - alpha
+    return w
+
+
+Spread = Literal["erc", "hrp"]
+
+
+def by_covariance(
+    spread: Spread,
+    symbols: Sequence[str],
+    closes: Sequence[tuple[IntArray, FloatArray]],
+    entries: Sequence[IntArray],
+    share: float = 1.0,
+    weekly: bool = False,
+) -> Weight:
+    """The weight of sleeve ``i`` entering on its bar ``k`` (module docstring): ``symbols`` and
+    ``closes`` (epoch days and adjusted closes, a bar a day) by sleeve, ``entries`` each sleeve's
+    bars' epoch days; ``share`` of the equity in all (the sleeves that run of all those asked);
+    ``weekly`` returns (and a fifth of the window and the least count) when the symbols trade on
+    different calendars, whose daily correlation reads low."""
+    from app.analysis import covariance  # noqa: PLC0415 - analysis imports the backtest
+
+    names = sorted(set(symbols))
+    first = {s: symbols.index(s) for s in names}
+    days, prices = covariance.grid(
+        [closes[first[s]][0] for s in names],
+        [closes[first[s]][1] for s in names],
+        "weekly" if weekly else "daily",
+    )
+    returns = covariance.simple_returns(prices)
+    step = covariance.DAYS_A_WEEK if weekly else 1
+    window, least = covariance.WINDOW // step, max(MIN_RETURNS // step, len(names) + 3)
+    count = {s: symbols.count(s) for s in names}
+    cache: dict[int, FloatArray | None] = {}
+
+    def at(day: int) -> FloatArray | None:
+        if day not in cache:
+            # Returns to the close before ``day`` (before its week on the weekly grid).
+            key = (day + 3) // 7 if weekly else day  # covariance.week_of
+            end = int(np.searchsorted(days, key)) - 1
+            r = returns[max(end - window, 0) : max(end, 0)]
+            r = r[np.isfinite(r).all(axis=1)]
+            if len(r) < least or not (r.std(axis=0) > 0).all():  # a flat symbol: no allocation
+                cache[day] = None
+            else:
+                cov = covariance.ledoit_wolf(r)[0]
+                cache[day] = erc_weights(cov) if spread == "erc" else hrp_weights(cov, names)
+        return cache[day]
+
+    def weight(i: int, k: int) -> float | None:
+        w = at(int(entries[i][k]))
+        if w is None:
+            return None
+        s = symbols[i]
+        return share * float(w[names.index(s)]) / count[s]
+
+    return weight

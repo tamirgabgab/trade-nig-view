@@ -342,6 +342,12 @@ In **Accounts**, choose the **Portfolio** card and **Start a portfolio**. The pa
   - **Risk parity: by volatility:** each symbol $\tau / (n\,\sigma)$ of the equity at its entry, $n$ the number of
     symbols, $\sigma$ its volatility forecast a year and $\tau$ the **Target volatility %** (Settings › Agents'
     **Portfolio target volatility**, 10 at first).
+  - **Equal risk (ERC): each adds the same risk:** the weights at which every symbol adds the same share of the
+    portfolio's variance;
+  - **Hierarchical (HRP): by clusters of correlation:** the symbols grouped by how they move together, and the money
+    split between the groups by their variance. ERC and HRP read the covariance of the symbols' last 252 daily returns
+    (Ledoit-Wolf) up to the close before each entry's day, add up to the whole equity and buy nothing before 60 common
+    days; more in [Portfolio optimization](learn:portfolio-optimization).
 - **Limits:** the strictest of its models' profiles' in Settings › Agents (each limit's smallest), each on or off.
 - **Amount ₪** (Settings › Agents' **Account capital**); **Save as my default** writes the amount and the target
   volatility there, **Reset to app default** puts the app's back; then **Start the portfolio** (or **Cancel**, **Close**, `Esc` or **Back**).

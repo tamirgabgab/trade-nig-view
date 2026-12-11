@@ -344,6 +344,14 @@ test('markets and research', async ({ page }) => {
   await page.mouse.move(0, 0);
   await page.waitForTimeout(1000);
   await page.screenshot(shot('research-residuals'));
+  // Portfolio (QB2a): the frontier and the six portfolios against 1/N.
+  await research.getByRole('tab', { name: 'Portfolio' }).click();
+  await research
+    .getByRole('table', { name: 'Portfolios against 1/N' })
+    .waitFor({ timeout: 30_000 });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(1000);
+  await page.screenshot(shot('research-portfolio'));
 });
 
 test('planner', async ({ page }) => {

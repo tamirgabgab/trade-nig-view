@@ -1,6 +1,7 @@
 # Phase QB — The quant bot: relationships between stocks, fundamentals, portfolio risk (plan)
 
-- Status: **in progress**. QB1 is built (2026-12-11, ADR 0142); every other round is a future task. QB2 was widened
+- Status: **in progress**. QB1 (ADR 0142) and QB2a (ADR 0143) are built (2026-12-11); every other round is a future
+  task. QB2 was widened
   and split into QB2a and QB2b on 2026-12-11 (the user's request; the research: [QB2_RESEARCH.md](QB2_RESEARCH.md)).
 - Asked for by the user on 2026-12-10: research common mathematical methods and GitHub repos for a bot that "relies on
   fundamental and mathematical analysis, finds the relationships between certain stocks and proposes future
@@ -314,6 +315,16 @@ The user's answers to the questions asked at the start of QB1 (ADR 0142):
 - **Screen:** a new Residuals tab in the Sectors view, and Settings › Quant.
 - **Short side:** in backtests only; a paper account refuses a strategy that goes short on the s-score.
 
+## Answers (2026-12-11, before QB2a)
+The user's answers to the questions asked at the start of QB2a (ADR 0143):
+- **Oracle:** numpy only, as in QB1; no `skfolio`, `PyPortfolioOpt` or `scipy`.
+- **DT5's haircut:** keeps Pearson on returns (question 6).
+- **Screen:** a Portfolio tab in Sectors; ERC and HRP also join the paper accounts' weights in Agents.
+- **A new account's default:** stays Equal.
+- **The mean:** both, Bayes-Stein by default and the sample's, a switch in Settings › Quant.
+- **ERC and HRP in the accounts:** their weights add up to the whole equity, like Equal (no target volatility).
+- **Size:** one session.
+
 ## Questions still open (asked before QB1)
 1. **When:** after DEF11 and DT16, or now beside them?
 2. **Dependencies:** `statsmodels`, `skfolio` and `arch` as dev-only test oracles (like TA-Lib)? Or numpy-only oracles?
@@ -323,7 +334,8 @@ The user's answers to the questions asked at the start of QB1 (ADR 0142):
 4. **SEC EDGAR (QB7):** yes, no or later? This would answer DT_PLAN's question 9 and replace DT9.
 5. **The index's membership (QB4):** which source of the S&P 500's past members, and keep past members' bars where
    a provider has them?
-6. **The correlated-loss haircut (DT5):** keep Pearson on returns, or read QB2's shrunk correlation?
+6. **The correlated-loss haircut (DT5):** keep Pearson on returns, or read QB2's shrunk correlation? (Answered
+   before QB2a: Pearson.)
 7. **The agent:** QB8's ranking shown only until the forward record supports it, or used at once?
 8. **Short legs:** QB1's short side in backtests only, or also in paper accounts (borrow modelled)? (Answered:
    backtests only.)

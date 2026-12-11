@@ -416,7 +416,8 @@ costs is typed; its **Save as my default** writes them here and **Reset to app d
 
 ## Quant
 
-The residual s-score of Sectors › [Residuals](learn:guide-research#residuals) and of the Odds tab's source.
+The residual s-score of Sectors › [Residuals](learn:guide-research#residuals) and of the Odds tab's source, and the
+covariance and optimum of Sectors › [Portfolio](learn:guide-research#portfolio).
 
 ![Settings › Quant](img/settings-quant.png)
 
@@ -424,6 +425,10 @@ The residual s-score of Sectors › [Residuals](learn:guide-research#residuals) 
   half-life** (days, 2 and 30: the band where the s-score is shown) and **Candidate beyond |s|** (1.25: the rows
   marked in bold). A change that would put the shortest half-life above the longest is not kept. More in [Residual mean
   reversion](learn:residual-mean-reversion).
+- **Portfolio:** **Covariance** (**Ledoit-Wolf** at first, **Sample**, **EWMA** or **Yang-Zhang × shrunk
+  correlation**), **Expected return** (**Bayes-Stein** at first, or **Sample**), **Covariance window** (days, 252, 60
+  to 1,000), **EWMA decay λ** (0.94, 0.5 to 0.999) and **Risk aversion λ** (3, 0.1 to 100). The paper accounts' ERC
+  and HRP weights do not read these. More in [Portfolio optimization](learn:portfolio-optimization).
 
 ## Planner
 
