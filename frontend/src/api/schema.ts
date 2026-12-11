@@ -1997,6 +1997,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sectors/etf-lab": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Lab
+         * @description The set's ETF against its members' portfolios under the current settings (module
+         *     docstring), and its last Every setting run.
+         */
+        get: operations["get_lab_api_sectors_etf_lab_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sectors/etf-lab/grid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Etf Lab Grid
+         * @description Every setting at once (for scripts and tests; the screen starts the job).
+         */
+        post: operations["etf_lab_grid_api_sectors_etf_lab_grid_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sectors/etf-lab/grid/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Etf Lab Grid Job
+         * @description Every setting in the background (``/planner/jobs``).
+         */
+        post: operations["etf_lab_grid_job_api_sectors_etf_lab_grid_job_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sectors/etf-lab/grid/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Etf Lab Grid Result
+         * @description A background run's result, or its error as ``/sectors/etf-lab/grid`` would give it.
+         */
+        get: operations["etf_lab_grid_result_api_sectors_etf_lab_grid_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/markets/overview": {
         parameters: {
             query?: never;
@@ -3743,7 +3824,7 @@ export interface components {
              * @default equal
              * @enum {string}
              */
-            weighting: "equal" | "fixed" | "risk_parity" | "erc" | "hrp";
+            weighting: "equal" | "fixed" | "risk_parity" | "erc" | "hrp" | "capped";
             /**
              * Target Volatility Pct
              * @description Risk parity's volatility a year, shared by all
@@ -5824,6 +5905,66 @@ export interface components {
              */
             op: "lt" | "gt" | "crosses_above" | "crosses_below" | "eq" | "in";
             right: components["schemas"]["Operand"];
+        };
+        /**
+         * ConstrainedPoint
+         * @description A portfolio under constraints (QB2b, ADR 0145).
+         */
+        ConstrainedPoint: {
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "equal" | "min_variance" | "optimum" | "capped" | "l1" | "l2" | "turnover" | "mad" | "style";
+            /**
+             * Weights
+             * @description By symbol, summing to 1
+             */
+            weights: number[];
+            in_sample: components["schemas"]["PortfolioRecord"];
+            /**
+             * Holdings
+             * @description The effective number of holdings 1/sum w^2
+             */
+            holdings: number;
+            /** @description Null without a full window and more, and for MAD (the ETF tab's grid) */
+            walked: components["schemas"]["ConstrainedWalk"] | null;
+        };
+        /**
+         * ConstrainedWalk
+         * @description Walked forward net of the engine's costs, held a month as the weights drift.
+         */
+        ConstrainedWalk: {
+            /**
+             * Mean
+             * @description Its return a year, a fraction
+             */
+            mean: number | null;
+            /**
+             * Vol
+             * @description Its volatility a year, a fraction
+             */
+            vol: number | null;
+            /**
+             * Sharpe
+             * @description Mean over volatility (no risk-free rate)
+             */
+            sharpe: number | null;
+            /**
+             * Turnover
+             * @description Traded a year, sum |w - held|, a fraction of the book
+             */
+            turnover: number;
+            /**
+             * Cost
+             * @description Paid a year, a fraction of the equity
+             */
+            cost: number;
+            /**
+             * Beats Equal
+             * @description Its Sharpe ratio above 1/N's here; null: 1/N
+             */
+            beats_equal: boolean | null;
         };
         /**
          * CorrelationOut
@@ -8328,6 +8469,61 @@ export interface components {
              */
             hold_years: number;
         };
+        /** EtfLabResponse */
+        EtfLabResponse: {
+            /** Sets */
+            sets: components["schemas"]["LabSet"][];
+            /** Set */
+            set: string;
+            etf: components["schemas"]["Named"] | null;
+            /** Members */
+            members: components["schemas"]["Named"][];
+            /**
+             * Grid
+             * @enum {string}
+             */
+            grid: "daily" | "weekly";
+            /**
+             * Periods
+             * @description Returns in each estimate's window
+             */
+            periods: number;
+            /** As Of */
+            as_of: string | null;
+            /**
+             * Start
+             * @description The first day walked
+             */
+            start: string | null;
+            /**
+             * Cost
+             * @description The commission paid on each trade's value, a fraction
+             */
+            cost: number;
+            /** Rows */
+            rows: components["schemas"]["LabRow"][];
+            /** @description The ETF over the same days */
+            etf_record: components["schemas"]["PortfolioRecord"] | null;
+            style: components["schemas"]["LabStyle"] | null;
+            /**
+             * Trials
+             * @description The ETF's trials in the registry so far
+             */
+            trials: number;
+            /** @description The last Every setting run of this set */
+            saved: components["schemas"]["LabGrid"] | null;
+            /**
+             * Survivorship
+             * @description Today's members only: the past looks better
+             */
+            survivorship: boolean;
+            /** Note */
+            note: string | null;
+            /** Missing */
+            missing: string[];
+            /** Failed */
+            failed: string[];
+        };
         /** EvaluationOut */
         EvaluationOut: {
             /**
@@ -9241,6 +9437,33 @@ export interface components {
          * @enum {string}
          */
         Granularity: "coarse" | "medium" | "fine";
+        /** GridRow */
+        GridRow: {
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "equal" | "min_variance" | "optimum" | "capped" | "l1" | "l2" | "turnover" | "mad" | "style";
+            /** Window */
+            window: number;
+            /**
+             * Risk Aversion
+             * @description Null: no lambda, or infinite (min variance)
+             */
+            risk_aversion: number | null;
+            /** Mean */
+            mean: number | null;
+            /** Vol */
+            vol: number | null;
+            /** Sharpe */
+            sharpe: number | null;
+            /** Deflated */
+            deflated: number | null;
+            /** Beats Equal */
+            beats_equal: boolean | null;
+            /** Beats Etf */
+            beats_etf: boolean | null;
+        };
         /**
          * GridSplit
          * @description The chart grid's default split, in ‰ of the grid (a line dragged keeps its place).
@@ -10517,6 +10740,29 @@ export interface components {
              */
             model: "a" | "c";
         };
+        /** LabGrid */
+        LabGrid: {
+            /**
+             * Computed At
+             * Format: date-time
+             */
+            computed_at: string;
+            /** As Of */
+            as_of: string | null;
+            /**
+             * Start
+             * @description The first day walked, the same for every row
+             */
+            start: string | null;
+            /**
+             * Trials
+             * @description The ETF's trials in the registry, every run's
+             */
+            trials: number;
+            etf: components["schemas"]["PortfolioRecord"];
+            /** Rows */
+            rows: components["schemas"]["GridRow"][];
+        };
         /** LabIndicator */
         LabIndicator: {
             /**
@@ -10555,6 +10801,64 @@ export interface components {
              * @description As in /api/indicators/compute
              */
             display_shift: number;
+        };
+        /**
+         * LabParams
+         * @description The set and Settings > Quant's portfolio fields.
+         */
+        LabParams: {
+            /**
+             * Set
+             * @default sectors
+             */
+            set: string;
+            /**
+             * Window
+             * @default 252
+             */
+            window: number;
+            /**
+             * Estimator
+             * @default ledoit_wolf
+             * @enum {string}
+             */
+            estimator: "sample" | "ledoit_wolf" | "ewma" | "hybrid";
+            /**
+             * Ewma Lambda
+             * @default 0.94
+             */
+            ewma_lambda: number;
+            /**
+             * Risk Aversion
+             * @default 3
+             */
+            risk_aversion: number;
+            /**
+             * Mean
+             * @default bayes_stein
+             * @enum {string}
+             */
+            mean: "bayes_stein" | "sample";
+            /**
+             * Cap
+             * @default 0.25
+             */
+            cap: number;
+            /**
+             * L1 Limit
+             * @default 1.6
+             */
+            l1_limit: number;
+            /**
+             * L2
+             * @default 1
+             */
+            l2: number;
+            /**
+             * Turnover Cost
+             * @default 0.5
+             */
+            turnover_cost: number;
         };
         /** LabRequest */
         LabRequest: {
@@ -10596,6 +10900,86 @@ export interface components {
             /** @description Null when there are no conditions */
             study: components["schemas"]["LabStudy"] | null;
         };
+        /** LabRow */
+        LabRow: {
+            /**
+             * Mean
+             * @description Its return a year, a fraction
+             */
+            mean: number | null;
+            /**
+             * Vol
+             * @description Its volatility a year, a fraction
+             */
+            vol: number | null;
+            /**
+             * Sharpe
+             * @description Mean over volatility (no risk-free rate)
+             */
+            sharpe: number | null;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "equal" | "min_variance" | "optimum" | "capped" | "l1" | "l2" | "turnover" | "mad" | "style";
+            /**
+             * Weights
+             * @description Estimated on the last window; by member
+             */
+            weights: number[] | null;
+            /**
+             * Walked
+             * @description False: MAD, walked only in the Every setting run
+             */
+            walked: boolean;
+            /**
+             * Turnover
+             * @description Traded a year, sum |w - held|
+             */
+            turnover: number | null;
+            /**
+             * Cost
+             * @description Paid a year, a fraction of the equity
+             */
+            cost: number | null;
+            /**
+             * Holdings
+             * @description The effective number of holdings, on average
+             */
+            holdings: number | null;
+            /**
+             * Tracking Error
+             * @description Against the ETF, a year
+             */
+            tracking_error: number | null;
+            /**
+             * Active Share
+             * @description Against the ETF's style weights, on average
+             */
+            active_share: number | null;
+            /**
+             * Beats Equal
+             * @description Its Sharpe ratio above 1/N's; null for 1/N
+             */
+            beats_equal: boolean | null;
+            /**
+             * Beats Etf
+             * @description Its Sharpe ratio above the ETF's
+             */
+            beats_etf: boolean | null;
+            /**
+             * Deflated
+             * @description The deflated Sharpe among the trials so far
+             */
+            deflated: number | null;
+        };
+        /** LabSet */
+        LabSet: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+        };
         /** LabSourceRequest */
         LabSourceRequest: {
             /** Source */
@@ -10632,6 +11016,29 @@ export interface components {
              * @description Bar indices (into `time`) of the counted events
              */
             event_index: number[];
+        };
+        /** LabStyle */
+        LabStyle: {
+            /**
+             * Weights
+             * @description The ETF's effective weights (Sharpe 1992)
+             */
+            weights: number[];
+            /**
+             * R2
+             * @description The share of the ETF's variance its members explain
+             */
+            r2: number | null;
+            /**
+             * Implied
+             * @description pi = lambda Sigma w, a year, centred on the mean
+             */
+            implied: number[];
+            /**
+             * Mean
+             * @description The window's mean, a year
+             */
+            mean: number[];
         };
         /** LabVolatilityRequest */
         LabVolatilityRequest: {
@@ -13264,7 +13671,7 @@ export interface components {
              * Weighting
              * @enum {string}
              */
-            weighting: "equal" | "fixed" | "risk_parity" | "erc" | "hrp";
+            weighting: "equal" | "fixed" | "risk_parity" | "erc" | "hrp" | "capped";
             limits: components["schemas"]["Limits"] | null;
             /**
              * Status
@@ -13375,7 +13782,7 @@ export interface components {
              * Weighting
              * @enum {string}
              */
-            weighting: "equal" | "fixed" | "risk_parity" | "erc" | "hrp";
+            weighting: "equal" | "fixed" | "risk_parity" | "erc" | "hrp" | "capped";
             limits: components["schemas"]["Limits"] | null;
             /**
              * Status
@@ -13955,7 +14362,7 @@ export interface components {
              * @default equal
              * @enum {string}
              */
-            weighting: "equal" | "fixed" | "risk_parity" | "erc" | "hrp";
+            weighting: "equal" | "fixed" | "risk_parity" | "erc" | "hrp" | "capped";
             /**
              * Target Volatility Pct
              * @description Risk parity's; null: Settings > Agents'
@@ -14106,6 +14513,16 @@ export interface components {
             level: number;
             /** Points */
             points: components["schemas"]["PortfolioPoint"][];
+            /**
+             * Constrained
+             * @description QB2b: 1/N and the portfolios under constraints, walked net of costs
+             */
+            constrained: components["schemas"]["ConstrainedPoint"][];
+            /**
+             * Cost
+             * @description The commission paid on each trade's value, a fraction
+             */
+            cost: number;
             /**
              * Survivorship
              * @description Today's members only: the past looks better
@@ -14774,6 +15191,26 @@ export interface components {
              * @enum {string}
              */
             mean: "bayes_stein" | "sample";
+            /**
+             * Cap
+             * @default 0.25
+             */
+            cap: number;
+            /**
+             * L1 Limit
+             * @default 1.6
+             */
+            l1_limit: number;
+            /**
+             * L2
+             * @default 1
+             */
+            l2: number;
+            /**
+             * Turnover Cost
+             * @default 0.5
+             */
+            turnover_cost: number;
         };
         /** QuoteOut */
         QuoteOut: {
@@ -25559,6 +25996,10 @@ export interface operations {
                 risk_aversion?: number;
                 mean?: "bayes_stein" | "sample";
                 level?: number;
+                cap?: number;
+                l1_limit?: number;
+                l2?: number;
+                turnover_cost?: number;
             };
             header?: never;
             path?: never;
@@ -25573,6 +26014,143 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PortfolioResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_lab_api_sectors_etf_lab_get: {
+        parameters: {
+            query?: {
+                set?: string;
+                window?: number;
+                estimator?: "sample" | "ledoit_wolf" | "ewma" | "hybrid";
+                ewma_lambda?: number;
+                risk_aversion?: number;
+                mean?: "bayes_stein" | "sample";
+                cap?: number;
+                l1_limit?: number;
+                l2?: number;
+                turnover_cost?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EtfLabResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    etf_lab_grid_api_sectors_etf_lab_grid_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabParams"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabGrid"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    etf_lab_grid_job_api_sectors_etf_lab_grid_job_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabParams"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    etf_lab_grid_result_api_sectors_etf_lab_grid_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabGrid"];
                 };
             };
             /** @description Validation Error */

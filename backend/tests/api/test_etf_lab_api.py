@@ -1,0 +1,114 @@
+"""QB2b (ADR 0145) through the API on the e2e universe: ``/sectors/etf-lab`` (SPY against the
+sector ETFs, a sector's ETF against its stocks), its Every setting run, synchronous and as a
+Planner job, and the screen's budget."""
+
+from __future__ import annotations
+
+import time
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.analysis import etf_lab
+from app.api.etf_lab import LAMBDAS, WINDOWS, configs
+
+SECTOR = "Information Technology"
+
+
+def get(client: TestClient, **params: Any) -> dict[str, Any]:
+    response = client.get("/api/sectors/etf-lab", params=params)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_the_sets_and_every_method_against_the_etf(e2e_client: TestClient) -> None:
+    body = get(e2e_client)
+    assert [s["id"] for s in body["sets"]] == ["sectors", SECTOR]
+    assert body["etf"]["symbol"] == "SPY"
+    assert [m["symbol"] for m in body["members"]] == ["XLK", "XLF"]
+    assert body["survivorship"] is True
+    assert body["cost"] == pytest.approx(0.0005)
+    assert [r["method"] for r in body["rows"]] == list(etf_lab.AGAINST)
+    rows = {r["method"]: r for r in body["rows"]}
+    assert rows["mad"]["walked"] is False
+    assert rows["mad"]["sharpe"] is None
+    assert rows["mad"]["weights"] is not None  # estimated, not walked
+    assert rows["equal"]["beats_equal"] is None
+    for name, row in rows.items():
+        if name == "mad":
+            continue
+        assert row["walked"]
+        assert row["tracking_error"] > 0
+        assert abs(sum(row["weights"]) - 1) < 1e-9
+        assert row["beats_etf"] == (row["sharpe"] > body["etf_record"]["sharpe"])
+        if name != "equal":
+            assert row["beats_equal"] == (row["sharpe"] > rows["equal"]["sharpe"])
+    assert rows["style"]["active_share"] == pytest.approx(0, abs=1e-12)  # itself
+    style = body["style"]
+    assert abs(sum(style["weights"]) - 1) < 1e-12
+    assert min(style["weights"]) >= 0
+    assert len(style["implied"]) == len(style["mean"]) == 2
+    assert sum(style["implied"]) == pytest.approx(sum(style["mean"]))  # centred on the mean
+    assert body["trials"] == 0
+    assert body["saved"] is None
+
+
+def test_a_sector_against_its_stocks(e2e_client: TestClient) -> None:
+    body = get(e2e_client, set=SECTOR, cap=0.4)
+    assert body["etf"]["symbol"] == "XLK"
+    assert {m["symbol"] for m in body["members"]} == {"AAPL", "NVDA", "MSFT"}
+    capped = next(r for r in body["rows"] if r["method"] == "capped")
+    assert max(capped["weights"]) <= 0.4 + 1e-9
+
+
+def test_an_unknown_set_is_404(e2e_client: TestClient) -> None:
+    response = e2e_client.get("/api/sectors/etf-lab", params={"set": "Nowhere"})
+    assert response.status_code == 404
+    assert response.json()["code"] == "unknown_etf_set"
+
+
+def test_the_grid_has_every_setting() -> None:
+    grid = configs(3.0)
+    with_lambda = len(etf_lab.WITH_LAMBDA)
+    without = len(etf_lab.AGAINST) - 1 - with_lambda  # 1/N once
+    assert len(grid) == 1 + len(WINDOWS) * (without + with_lambda * len(LAMBDAS))
+    assert len(set(grid)) == len(grid)
+
+
+def test_every_setting_is_a_trial_and_is_kept(e2e_client: TestClient) -> None:
+    response = e2e_client.post("/api/sectors/etf-lab/grid", json={"set": "sectors"})
+    assert response.status_code == 200, response.text
+    grid = response.json()
+    assert len(grid["rows"]) == len(configs(3.0))
+    assert grid["trials"] == len(configs(3.0))
+    assert all(r["deflated"] is None or 0 <= r["deflated"] <= 1 for r in grid["rows"])
+    body = get(e2e_client)
+    assert body["saved"] == grid
+    assert body["trials"] == grid["trials"]
+    assert any(r["deflated"] is not None for r in body["rows"])
+    # The same settings again are the same trials; another cap is new ones.
+    again = e2e_client.post("/api/sectors/etf-lab/grid", json={"set": "sectors"}).json()
+    assert again["trials"] == grid["trials"]
+    other = e2e_client.post("/api/sectors/etf-lab/grid", json={"set": "sectors", "cap": 0.6})
+    assert other.json()["trials"] == 2 * grid["trials"]
+
+
+def test_the_job_gives_the_same_rows(e2e_client: TestClient) -> None:
+    job = e2e_client.post("/api/sectors/etf-lab/grid/job", json={"set": SECTOR}).json()
+    for _ in range(600):
+        state = e2e_client.get(f"/api/planner/jobs/{job['id']}").json()["state"]
+        if state != "running":
+            break
+        time.sleep(0.05)
+    assert state == "done"
+    result = e2e_client.get(f"/api/sectors/etf-lab/grid/jobs/{job['id']}")
+    assert result.status_code == 200, result.text
+    assert result.json()["rows"] == get(e2e_client, set=SECTOR)["saved"]["rows"]
+
+
+def test_the_screen_s_request_is_inside_its_budget(e2e_client: TestClient) -> None:
+    get(e2e_client)  # the same set: its bars are read here
+    start = time.perf_counter()
+    get(e2e_client)
+    assert time.perf_counter() - start < 0.2

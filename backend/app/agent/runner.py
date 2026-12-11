@@ -379,11 +379,11 @@ def _weight(
             return target / (n * sigma) if sigma > 0 else None
 
         return parity
-    if definition.weighting in ("erc", "hrp"):
+    if definition.weighting in ("erc", "hrp", "capped"):
         days = [r.frame.time // SECONDS_PER_DAY for r in sleeves]
         last = [last_per(d) for d in days]  # a day's close: its last bar's
         return by_covariance(
-            "erc" if definition.weighting == "erc" else "hrp",
+            definition.weighting,
             [r.info.symbol for r in sleeves],
             [(d[j], r.frame.adj_close[j]) for r, d, j in zip(sleeves, days, last, strict=True)],
             [d[r.start :] for r, d in zip(sleeves, days, strict=True)],

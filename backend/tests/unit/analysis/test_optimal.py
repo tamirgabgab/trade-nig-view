@@ -260,7 +260,7 @@ def test_a_symbol_that_did_not_move_gets_no_allocation() -> None:
     days = np.arange(20_000, 20_100)
     rising = 100 * np.cumprod(1 + returns(5, 100, 1)[:, 0])
     flat = np.full(100, 50.0)
-    for spread in ("erc", "hrp"):
+    for spread in ("erc", "hrp", "capped"):
         w = by_covariance(spread, ["A", "B"], [(days, rising), (days, flat)], [days, days])
         assert w(0, 99) is None
 
@@ -281,3 +281,21 @@ def test_weekly_weights_read_only_the_weeks_before_the_entry() -> None:
         weights.append([w(i, entry) for i in range(3)])
     assert weights[0] == weights[1]
     assert abs(sum(v or 0.0 for v in weights[0]) - 1) < 1e-12
+
+
+def test_the_agents_capped_weighting_is_long_only_minimum_variance_under_the_cap() -> None:
+    """QB2b (ADR 0145): ``capped`` is ``constrained.capped`` on the year's Ledoit-Wolf covariance
+    with the fixed ``AGENT_CAP``."""
+    from app.analysis import constrained, covariance  # noqa: PLC0415
+    from app.backtest.portfolio import AGENT_CAP  # noqa: PLC0415
+
+    days = np.arange(20_000, 20_400)
+    r = returns(8, 400, 6) * np.linspace(0.5, 3.0, 6)
+    closes = 100 * np.cumprod(1 + r, axis=0)
+    names = [f"S{i}" for i in range(6)]
+    w = by_covariance("capped", names, [(days, closes[:, i]) for i in range(6)], [days] * 6)
+    got = np.array([w(i, 399) for i in range(6)], dtype=float)
+    past = covariance.simple_returns(closes)[398 - covariance.WINDOW : 398]
+    want = constrained.capped(covariance.ledoit_wolf(past)[0], cap=AGENT_CAP).w
+    np.testing.assert_allclose(got, want, rtol=1e-12, atol=1e-15)
+    assert got.max() == pytest.approx(AGENT_CAP)  # the cap binds on these volatilities

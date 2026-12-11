@@ -5970,6 +5970,54 @@
               "default": 0.95,
               "title": "Level"
             }
+          },
+          {
+            "name": "cap",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 1,
+              "exclusiveMinimum": 0,
+              "default": 0.25,
+              "title": "Cap"
+            }
+          },
+          {
+            "name": "l1_limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 5,
+              "minimum": 1,
+              "default": 1.6,
+              "title": "L1 Limit"
+            }
+          },
+          {
+            "name": "l2",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 100,
+              "minimum": 0,
+              "default": 1.0,
+              "title": "L2"
+            }
+          },
+          {
+            "name": "turnover_cost",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 100,
+              "minimum": 0,
+              "default": 0.5,
+              "title": "Turnover Cost"
+            }
           }
         ],
         "responses": {
@@ -5979,6 +6027,293 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PortfolioResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sectors/etf-lab": {
+      "get": {
+        "tags": [
+          "sectors"
+        ],
+        "summary": "Get Lab",
+        "description": "The set's ETF against its members' portfolios under the current settings (module\ndocstring), and its last Every setting run.",
+        "operationId": "get_lab_api_sectors_etf_lab_get",
+        "parameters": [
+          {
+            "name": "set",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "default": "sectors",
+              "title": "Set"
+            }
+          },
+          {
+            "name": "window",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 60,
+              "default": 252,
+              "title": "Window"
+            }
+          },
+          {
+            "name": "estimator",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "sample",
+                "ledoit_wolf",
+                "ewma",
+                "hybrid"
+              ],
+              "type": "string",
+              "default": "ledoit_wolf",
+              "title": "Estimator"
+            }
+          },
+          {
+            "name": "ewma_lambda",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 0.999,
+              "minimum": 0.5,
+              "default": 0.94,
+              "title": "Ewma Lambda"
+            }
+          },
+          {
+            "name": "risk_aversion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 100,
+              "minimum": 0.1,
+              "default": 3.0,
+              "title": "Risk Aversion"
+            }
+          },
+          {
+            "name": "mean",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "bayes_stein",
+                "sample"
+              ],
+              "type": "string",
+              "default": "bayes_stein",
+              "title": "Mean"
+            }
+          },
+          {
+            "name": "cap",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 1,
+              "exclusiveMinimum": 0,
+              "default": 0.25,
+              "title": "Cap"
+            }
+          },
+          {
+            "name": "l1_limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 5,
+              "minimum": 1,
+              "default": 1.6,
+              "title": "L1 Limit"
+            }
+          },
+          {
+            "name": "l2",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 100,
+              "minimum": 0,
+              "default": 1.0,
+              "title": "L2"
+            }
+          },
+          {
+            "name": "turnover_cost",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 100,
+              "minimum": 0,
+              "default": 0.5,
+              "title": "Turnover Cost"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EtfLabResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sectors/etf-lab/grid": {
+      "post": {
+        "tags": [
+          "sectors"
+        ],
+        "summary": "Etf Lab Grid",
+        "description": "Every setting at once (for scripts and tests; the screen starts the job).",
+        "operationId": "etf_lab_grid_api_sectors_etf_lab_grid_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabParams"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabGrid"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sectors/etf-lab/grid/job": {
+      "post": {
+        "tags": [
+          "sectors"
+        ],
+        "summary": "Etf Lab Grid Job",
+        "description": "Every setting in the background (``/planner/jobs``).",
+        "operationId": "etf_lab_grid_job_api_sectors_etf_lab_grid_job_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabParams"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sectors/etf-lab/grid/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "sectors"
+        ],
+        "summary": "Etf Lab Grid Result",
+        "description": "A background run's result, or its error as ``/sectors/etf-lab/grid`` would give it.",
+        "operationId": "etf_lab_grid_result_api_sectors_etf_lab_grid_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabGrid"
                 }
               }
             }
@@ -10413,7 +10748,8 @@
               "fixed",
               "risk_parity",
               "erc",
-              "hrp"
+              "hrp",
+              "capped"
             ],
             "title": "Weighting",
             "description": "Each sleeve's share of the equity at its entries (AG4)",
@@ -14993,6 +15329,135 @@
           "right"
         ],
         "title": "Condition"
+      },
+      "ConstrainedPoint": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "equal",
+              "min_variance",
+              "optimum",
+              "capped",
+              "l1",
+              "l2",
+              "turnover",
+              "mad",
+              "style"
+            ],
+            "title": "Name"
+          },
+          "weights": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Weights",
+            "description": "By symbol, summing to 1"
+          },
+          "in_sample": {
+            "$ref": "#/components/schemas/PortfolioRecord"
+          },
+          "holdings": {
+            "type": "number",
+            "title": "Holdings",
+            "description": "The effective number of holdings 1/sum w^2"
+          },
+          "walked": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConstrainedWalk"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null without a full window and more, and for MAD (the ETF tab's grid)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "weights",
+          "in_sample",
+          "holdings",
+          "walked"
+        ],
+        "title": "ConstrainedPoint",
+        "description": "A portfolio under constraints (QB2b, ADR 0145)."
+      },
+      "ConstrainedWalk": {
+        "properties": {
+          "mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean",
+            "description": "Its return a year, a fraction"
+          },
+          "vol": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vol",
+            "description": "Its volatility a year, a fraction"
+          },
+          "sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe",
+            "description": "Mean over volatility (no risk-free rate)"
+          },
+          "turnover": {
+            "type": "number",
+            "title": "Turnover",
+            "description": "Traded a year, sum |w - held|, a fraction of the book"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost",
+            "description": "Paid a year, a fraction of the equity"
+          },
+          "beats_equal": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beats Equal",
+            "description": "Its Sharpe ratio above 1/N's here; null: 1/N"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mean",
+          "vol",
+          "sharpe",
+          "turnover",
+          "cost",
+          "beats_equal"
+        ],
+        "title": "ConstrainedWalk",
+        "description": "Walked forward net of the engine's costs, held a month as the weights drift."
       },
       "CorrelationOut": {
         "properties": {
@@ -20344,6 +20809,177 @@
         ],
         "title": "EsppPlanIn"
       },
+      "EtfLabResponse": {
+        "properties": {
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/LabSet"
+            },
+            "type": "array",
+            "title": "Sets"
+          },
+          "set": {
+            "type": "string",
+            "title": "Set"
+          },
+          "etf": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Named"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/Named"
+            },
+            "type": "array",
+            "title": "Members"
+          },
+          "grid": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "weekly"
+            ],
+            "title": "Grid"
+          },
+          "periods": {
+            "type": "integer",
+            "title": "Periods",
+            "description": "Returns in each estimate's window"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start",
+            "description": "The first day walked"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost",
+            "description": "The commission paid on each trade's value, a fraction"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/LabRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "etf_record": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortfolioRecord"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The ETF over the same days"
+          },
+          "style": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabStyle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trials": {
+            "type": "integer",
+            "title": "Trials",
+            "description": "The ETF's trials in the registry so far"
+          },
+          "saved": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabGrid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last Every setting run of this set"
+          },
+          "survivorship": {
+            "type": "boolean",
+            "title": "Survivorship",
+            "description": "Today's members only: the past looks better"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "failed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sets",
+          "set",
+          "etf",
+          "members",
+          "grid",
+          "periods",
+          "as_of",
+          "start",
+          "cost",
+          "rows",
+          "etf_record",
+          "style",
+          "trials",
+          "saved",
+          "survivorship",
+          "note",
+          "missing",
+          "failed"
+        ],
+        "title": "EtfLabResponse"
+      },
       "EvaluationOut": {
         "properties": {
           "currency": {
@@ -22386,6 +23022,120 @@
           "fine"
         ],
         "title": "Granularity"
+      },
+      "GridRow": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "equal",
+              "min_variance",
+              "optimum",
+              "capped",
+              "l1",
+              "l2",
+              "turnover",
+              "mad",
+              "style"
+            ],
+            "title": "Method"
+          },
+          "window": {
+            "type": "integer",
+            "title": "Window"
+          },
+          "risk_aversion": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Aversion",
+            "description": "Null: no lambda, or infinite (min variance)"
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean"
+          },
+          "vol": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vol"
+          },
+          "sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe"
+          },
+          "deflated": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deflated"
+          },
+          "beats_equal": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beats Equal"
+          },
+          "beats_etf": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beats Etf"
+          }
+        },
+        "type": "object",
+        "required": [
+          "method",
+          "window",
+          "risk_aversion",
+          "mean",
+          "vol",
+          "sharpe",
+          "deflated",
+          "beats_equal",
+          "beats_etf"
+        ],
+        "title": "GridRow"
       },
       "GridSplit": {
         "properties": {
@@ -25237,6 +25987,65 @@
         ],
         "title": "LabForecastRequest"
       },
+      "LabGrid": {
+        "properties": {
+          "computed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Computed At"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start",
+            "description": "The first day walked, the same for every row"
+          },
+          "trials": {
+            "type": "integer",
+            "title": "Trials",
+            "description": "The ETF's trials in the registry, every run's"
+          },
+          "etf": {
+            "$ref": "#/components/schemas/PortfolioRecord"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/GridRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "computed_at",
+          "as_of",
+          "start",
+          "trials",
+          "etf",
+          "rows"
+        ],
+        "title": "LabGrid"
+      },
       "LabIndicator": {
         "properties": {
           "id": {
@@ -25333,6 +26142,89 @@
           "display_shift"
         ],
         "title": "LabIndicatorResult"
+      },
+      "LabParams": {
+        "properties": {
+          "set": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Set",
+            "default": "sectors"
+          },
+          "window": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 60.0,
+            "title": "Window",
+            "default": 252
+          },
+          "estimator": {
+            "type": "string",
+            "enum": [
+              "sample",
+              "ledoit_wolf",
+              "ewma",
+              "hybrid"
+            ],
+            "title": "Estimator",
+            "default": "ledoit_wolf"
+          },
+          "ewma_lambda": {
+            "type": "number",
+            "maximum": 0.999,
+            "minimum": 0.5,
+            "title": "Ewma Lambda",
+            "default": 0.94
+          },
+          "risk_aversion": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.1,
+            "title": "Risk Aversion",
+            "default": 3.0
+          },
+          "mean": {
+            "type": "string",
+            "enum": [
+              "bayes_stein",
+              "sample"
+            ],
+            "title": "Mean",
+            "default": "bayes_stein"
+          },
+          "cap": {
+            "type": "number",
+            "maximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Cap",
+            "default": 0.25
+          },
+          "l1_limit": {
+            "type": "number",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "L1 Limit",
+            "default": 1.6
+          },
+          "l2": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "L2",
+            "default": 1.0
+          },
+          "turnover_cost": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Turnover Cost",
+            "default": 0.5
+          }
+        },
+        "type": "object",
+        "title": "LabParams",
+        "description": "The set and Settings > Quant's portfolio fields."
       },
       "LabRequest": {
         "properties": {
@@ -25470,6 +26362,213 @@
         ],
         "title": "LabResponse"
       },
+      "LabRow": {
+        "properties": {
+          "mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean",
+            "description": "Its return a year, a fraction"
+          },
+          "vol": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vol",
+            "description": "Its volatility a year, a fraction"
+          },
+          "sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe",
+            "description": "Mean over volatility (no risk-free rate)"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "equal",
+              "min_variance",
+              "optimum",
+              "capped",
+              "l1",
+              "l2",
+              "turnover",
+              "mad",
+              "style"
+            ],
+            "title": "Method"
+          },
+          "weights": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weights",
+            "description": "Estimated on the last window; by member"
+          },
+          "walked": {
+            "type": "boolean",
+            "title": "Walked",
+            "description": "False: MAD, walked only in the Every setting run"
+          },
+          "turnover": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turnover",
+            "description": "Traded a year, sum |w - held|"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost",
+            "description": "Paid a year, a fraction of the equity"
+          },
+          "holdings": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holdings",
+            "description": "The effective number of holdings, on average"
+          },
+          "tracking_error": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking Error",
+            "description": "Against the ETF, a year"
+          },
+          "active_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Share",
+            "description": "Against the ETF's style weights, on average"
+          },
+          "beats_equal": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beats Equal",
+            "description": "Its Sharpe ratio above 1/N's; null for 1/N"
+          },
+          "beats_etf": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beats Etf",
+            "description": "Its Sharpe ratio above the ETF's"
+          },
+          "deflated": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deflated",
+            "description": "The deflated Sharpe among the trials so far"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mean",
+          "vol",
+          "sharpe",
+          "method",
+          "weights",
+          "walked",
+          "turnover",
+          "cost",
+          "holdings",
+          "tracking_error",
+          "active_share",
+          "beats_equal",
+          "beats_etf",
+          "deflated"
+        ],
+        "title": "LabRow"
+      },
+      "LabSet": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "LabSet"
+      },
       "LabSourceRequest": {
         "properties": {
           "source": {
@@ -25586,6 +26685,54 @@
           "event_index"
         ],
         "title": "LabStudy"
+      },
+      "LabStyle": {
+        "properties": {
+          "weights": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Weights",
+            "description": "The ETF's effective weights (Sharpe 1992)"
+          },
+          "r2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "R2",
+            "description": "The share of the ETF's variance its members explain"
+          },
+          "implied": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Implied",
+            "description": "pi = lambda Sigma w, a year, centred on the mean"
+          },
+          "mean": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Mean",
+            "description": "The window's mean, a year"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weights",
+          "r2",
+          "implied",
+          "mean"
+        ],
+        "title": "LabStyle"
       },
       "LabVolatilityRequest": {
         "properties": {
@@ -31858,7 +33005,8 @@
               "fixed",
               "risk_parity",
               "erc",
-              "hrp"
+              "hrp",
+              "capped"
             ],
             "title": "Weighting"
           },
@@ -32096,7 +33244,8 @@
               "fixed",
               "risk_parity",
               "erc",
-              "hrp"
+              "hrp",
+              "capped"
             ],
             "title": "Weighting"
           },
@@ -33179,7 +34328,8 @@
               "fixed",
               "risk_parity",
               "erc",
-              "hrp"
+              "hrp",
+              "capped"
             ],
             "title": "Weighting",
             "default": "equal"
@@ -33593,6 +34743,19 @@
             "type": "array",
             "title": "Points"
           },
+          "constrained": {
+            "items": {
+              "$ref": "#/components/schemas/ConstrainedPoint"
+            },
+            "type": "array",
+            "title": "Constrained",
+            "description": "QB2b: 1/N and the portfolios under constraints, walked net of costs"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost",
+            "description": "The commission paid on each trade's value, a fraction"
+          },
           "survivorship": {
             "type": "boolean",
             "title": "Survivorship",
@@ -33643,6 +34806,8 @@
           "sharpe_unbiased",
           "level",
           "points",
+          "constrained",
+          "cost",
           "survivorship",
           "note",
           "missing",
@@ -35010,6 +36175,34 @@
             ],
             "title": "Mean",
             "default": "bayes_stein"
+          },
+          "cap": {
+            "type": "number",
+            "maximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Cap",
+            "default": 0.25
+          },
+          "l1_limit": {
+            "type": "number",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "L1 Limit",
+            "default": 1.6
+          },
+          "l2": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "L2",
+            "default": 1.0
+          },
+          "turnover_cost": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Turnover Cost",
+            "default": 0.5
           }
         },
         "additionalProperties": false,

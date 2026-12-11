@@ -21,7 +21,9 @@ Idle cash earns nothing; nothing trades between entries. The weight is
   when their calendars differ) over the year before the entry's day (``by_covariance``), split
   equally between the sleeves on that symbol. The shares add up to 1 as equal weight's do; under
   ``MIN_RETURNS`` common returns (a fifth of them weekly, and more than :math:`N + 2`), or with
-  a symbol that did not move, no allocation.
+  a symbol that did not move, no allocation;
+* **capped** (QB2b, ADR 0145): the same with the long-only minimum variance under the fixed cap
+  ``AGENT_CAP`` (``app.analysis.constrained.capped``).
 
 **Equal risk contribution** (Maillard, Roncalli and Teiletche 2010): the weights whose risk
 contributions :math:`w_i (\Sigma w)_i` are all :math:`\sigma_p^2 / N`. With :math:`b_i = 1/N`,
@@ -531,7 +533,10 @@ def hrp_weights(cov: FloatArray, names: Sequence[str]) -> FloatArray:
     return w
 
 
-Spread = Literal["erc", "hrp"]
+Spread = Literal["erc", "hrp", "capped"]
+#: The agents' long-only minimum variance's cap on each symbol (QB2b, ADR 0145): a constant, so a
+#: saved account's numbers never move with Settings > Quant (raised to 1/N, as there).
+AGENT_CAP = 0.25
 
 
 def by_covariance(
@@ -547,7 +552,7 @@ def by_covariance(
     bars' epoch days; ``share`` of the equity in all (the sleeves that run of all those asked);
     ``weekly`` returns (and a fifth of the window and the least count) when the symbols trade on
     different calendars, whose daily correlation reads low."""
-    from app.analysis import covariance  # noqa: PLC0415 - analysis imports the backtest
+    from app.analysis import constrained, covariance  # noqa: PLC0415 - analysis imports the backtest
 
     names = sorted(set(symbols))
     first = {s: symbols.index(s) for s in names}
@@ -573,7 +578,13 @@ def by_covariance(
                 cache[day] = None
             else:
                 cov = covariance.ledoit_wolf(r)[0]
-                cache[day] = erc_weights(cov) if spread == "erc" else hrp_weights(cov, names)
+                cache[day] = (
+                    erc_weights(cov)
+                    if spread == "erc"
+                    else hrp_weights(cov, names)
+                    if spread == "hrp"
+                    else constrained.capped(cov, cap=AGENT_CAP).w
+                )
         return cache[day]
 
     def weight(i: int, k: int) -> float | None:

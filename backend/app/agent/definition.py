@@ -49,7 +49,7 @@ from app.models.layouts import DocumentName
 Symbol = Annotated[str, Field(min_length=1, max_length=20)]
 
 #: How the account weighs its sleeves at their entries (AG4; ERC and HRP: QB2a, ADR 0143).
-Weighting = Literal["equal", "fixed", "risk_parity", "erc", "hrp"]
+Weighting = Literal["equal", "fixed", "risk_parity", "erc", "hrp", "capped"]
 
 #: Sleeves (a strategy on a symbol) an agent may hold: each is a run of the engine at every step.
 MAX_SLEEVES = 50

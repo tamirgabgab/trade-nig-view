@@ -11,7 +11,13 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from app.analysis import covariance, frontier, optimal, portfolio_risk
-from app.backtest.portfolio import by_covariance, erc_weights, hrp_weights, risk_contributions
+from app.backtest.portfolio import (
+    AGENT_CAP,
+    by_covariance,
+    erc_weights,
+    hrp_weights,
+    risk_contributions,
+)
 from tests.golden.optimal_models import returns
 
 SEEDS = st.integers(0, 2**32 - 1)
@@ -132,11 +138,14 @@ def test_a_covariance_weight_reads_nothing_from_its_entry_day_on(
     names = [f"S{i}" for i in range(n)]
     changed = closes.copy()
     changed[entry:] *= rng.uniform(0.5, 2.0, (t - entry, n))
-    for spread in ("erc", "hrp"):
+    for spread in ("erc", "hrp", "capped"):
         weights: list[list[float | None]] = []
         for c in (closes, changed):
             w = by_covariance(spread, names, [(days, c[:, i]) for i in range(n)], [days] * n)
             weights.append([w(i, entry) for i in range(n)])
         assert weights[0] == weights[1]
-        assert all(v is not None and v > 0 for v in weights[0])
+        if spread == "capped":  # QB2b: long-only, each under the cap (raised to 1/N)
+            assert all(v is not None and 0 <= v <= max(AGENT_CAP, 1 / n) + 1e-9 for v in weights[0])
+        else:
+            assert all(v is not None and v > 0 for v in weights[0])
         assert abs(sum(v or 0.0 for v in weights[0]) - 1) < 1e-9
