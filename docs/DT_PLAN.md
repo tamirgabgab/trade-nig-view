@@ -630,3 +630,12 @@ Asked on 2026-12-11. The user approved the round, DT9 moved to QB7 and DT10 drop
 | 2 | D12: the confidence | A field of Settings > Day trading > Probabilities, 95% (one-sided) by default |
 | 3 | D7: each source against the constant | The constant's Brier on the source's own rows and the source's skill, two new columns; the combined p does not move |
 | 4 | DT-22: a bar that gaps through the stop | Its MFE held stops at the open: the bar's high is never held (the bars before it only; the open is past the stop) |
+
+## Answers (after DT17: the combined review of DT16 and DT17)
+Asked on 2026-12-11 after a code review of DT16 and DT17 together (eight findings where the fixes meet):
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | The six findings that change no number shown (the frontend's odds origin against the journal's closed bar, the skills' Setup history knobs when near = far, the why and journal skills' stale p, the desk's Why step, the sigma window's speed, one message's apostrophe) | Fix all, each with a failing test first |
+| 2 | `realized_5m` still sets each bar's month window by the last bar's rate (D13's defect) | Fix as D13: each bar's window by the rate up to it; its numbers move a little (ADR) |
+| 3 | A paper trade closed today blocks a new entry as a duplicate | Not a duplicate: it counts in the day's risk and trades only, as D2 |
