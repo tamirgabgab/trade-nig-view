@@ -5,13 +5,19 @@ One job at a time, in this order (the newest data first):
 1. **Asked**: the daily bars of a symbol a reader found missing or stale (``daily``: the quotes
    and the sector views read the cache only and never download), the latest asked first.
 2. **Daily**: every market symbol's daily bars, once per run of the app.
-3. **Corporate actions**: Alpaca's list against Yahoo's (A4b) for every US stock and ETF, once
+3. **Research** (QB4, ADR 0148), once the user has pressed Load (kept across restarts): the daily
+   bars of every member of the research universe that is not in the trading universe, from
+   Settings > Quant's first year, one current member of each sector in turn, then the past members
+   (``app.data.research``). A member no provider has, or whose bars are another company's, is
+   stored as missing (with the reason) and not asked again until the membership file changes:
+   it is not a failure, so it neither waits nor slows the queue.
+4. **Corporate actions**: Alpaca's list against Yahoo's (A4b) for every US stock and ETF, once
    a day; the result is stored, so the table of all symbols reads no provider.
-4. **Intraday**, only while running (Start; kept across restarts until Pause): the newest window
+5. **Intraday**, only while running (Start; kept across restarts until Pause): the newest window
    of every US symbol's ``1h`` and ``5m`` series, and of ``1m`` for the symbols marked; then
    older chunks, always of the series that reaches back the least, so every symbol has its last
    year before any has 2016. A series is complete at Alpaca's first day (2016-01-01).
-5. **Order flow** (E10, ADR 0072), while running, after every bar job: for the symbols marked
+6. **Order flow** (E10, ADR 0072), while running, after every bar job: for the symbols marked
    for it, the next five-minute chunk of trades and quotes of their recent sessions
    (``app.data.flow_service``), one chunk a job.
 
@@ -74,10 +80,11 @@ from app.data.providers.alpaca import (
     serves,
 )
 from app.data.providers.base import ProviderError
+from app.data.research import ResearchUniverse
 from app.data.trading_calendar import sessions
 from app.data.universe import Universe
-from app.errors import ChartLabError, DataUnavailableError, RevisionConflictError
-from app.models.bars import Interval, ts_to_date
+from app.errors import ChartLabError, DataUnavailableError, NoDataError, RevisionConflictError
+from app.models.bars import BarFrame, Interval, ts_to_date
 from app.models.symbols import MINUTES_PER_DAY, SymbolInfo
 from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
 
@@ -96,7 +103,7 @@ PAUSED_WAIT_S = 30.0
 """Between two looks at a paused provider, or at another process's lock."""
 STATE = "state"
 
-Kind = Literal["daily", "actions", "auctions", "news", "refresh", "extend", "flow"]
+Kind = Literal["daily", "research", "actions", "auctions", "news", "refresh", "extend", "flow"]
 #: The jobs that download from Alpaca under the lock that keeps two processes apart.
 LOCKED: frozenset[Kind] = frozenset({"auctions", "news", "refresh", "extend", "flow"})
 #: The jobs about something stored beside the bars, named by their kind.
@@ -237,6 +244,9 @@ class BackfillQueue:
         news: NewsService | None = None,
         background: Callable[[], AbstractContextManager[None]] = nullcontext,
         back_to: Callable[[Interval], date] = lambda _: HISTORY_START,
+        research: ResearchUniverse | None = None,
+        research_since: Callable[[], date] = lambda: HISTORY_START,
+        research_fallback: Callable[[SymbolInfo, date, date], BarFrame] | None = None,
         always: bool = False,
         clock: Callable[[], float] = time.time,
         today: Callable[[], date] = _utc_today,
@@ -256,6 +266,16 @@ class BackfillQueue:
         # Settings > Market data's backfill depth (DEF5): the day each intraday series is taken
         # back to, read at each plan; a chart's scroll still reaches 2016.
         self._back_to = back_to
+        # The research universe's members outside the trading universe, in their load order.
+        self._research = research
+        self._research_by = {
+            i.symbol: i
+            for i in (research.order() if research else [])
+            if i.symbol not in self._by_symbol
+        }
+        self._research_since = research_since
+        self._research_fallback = research_fallback  # Alpaca's adjusted daily bars, when on
+        self._research_done: set[str] = set()  # loaded (or refreshed) in this run
         self._always = always  # scripts/backfill: intraday whatever the stored "running" says
         self._clock = clock
         self._today = today
@@ -320,6 +340,26 @@ class BackfillQueue:
             self._retry_at.clear()
             self._streak = 0
             self._touch()
+
+    def load_research(self) -> None:
+        """The research universe's daily bars join the queue, now and on every later run."""
+        self._mutate(lambda d: d.update(research=True))
+        with self._wake:
+            self._touch()
+
+    def research_missing(self, state: Document | None = None) -> dict[str, str]:
+        """The research members stored as missing for this membership file, with the reason."""
+        state = self._state() if state is None else state
+        if self._research is None or state.get("research_of") != self._research.as_of.isoformat():
+            return {}
+        return {
+            k: str(v.get("reason", "")) for k, v in _records(state.get("research_missing")).items()
+        }
+
+    @property
+    def research_loading(self) -> bool:
+        """Load was pressed (kept across restarts)."""
+        return bool(self._state().get("research"))
 
     def pause(self) -> None:
         """Stop after the job that is running; daily bars keep refreshing."""
@@ -557,7 +597,7 @@ class BackfillQueue:
             return None if wake_at is None else max(wake_at - now, 0.0)
         self._current = job
         try:
-            error = self._run(job, self._by_symbol[job.symbol])
+            error = self._run(job, self._info(job.symbol))
         except Exception as exc:  # the worker outlives a job (a full disk, a bug)
             logger.exception("Backfill job %s failed", job)
             error = str(exc) or type(exc).__name__
@@ -592,7 +632,7 @@ class BackfillQueue:
             if self._always and self._fails.get(job, 0) >= MAX_FAILS:
                 continue  # scripts/backfill ends; the app keeps trying, an hour apart
             retry_at = self._retry_at.get(job, 0.0)
-            if retry_at <= now and self._service.paused(self._by_symbol[job.symbol], job.base):
+            if retry_at <= now and self._service.paused(self._info(job.symbol), job.base):
                 retry_at = now + PAUSED_WAIT_S
             if retry_at <= now:
                 return job, None
@@ -607,6 +647,7 @@ class BackfillQueue:
         yield from (
             Job("daily", s.symbol) for s in self._symbols if s.symbol not in self._daily_done
         )
+        yield from self._research_jobs(state)
         if self._actions is not None:
             today = self._today().isoformat()
             stored = _records(state.get("actions"))
@@ -627,6 +668,15 @@ class BackfillQueue:
                     offered = info is not None and self._flow.offered(info)
                     if offered and self._flow.pending(symbol) is not None:
                         yield Job("flow", symbol, Interval.MIN1)
+
+    def _research_jobs(self, state: Document) -> Iterator[Job]:
+        """Once Load was pressed: each research member not loaded in this run, nor missing."""
+        if self._research is None or not state.get("research"):
+            return
+        missing = self.research_missing(state)
+        for symbol in self._research_by:
+            if symbol not in self._research_done and symbol not in missing:
+                yield Job("research", symbol)
 
     def _intraday(self, marked: set[str]) -> Iterator[Job]:
         """Each series' newest window once a run, then older chunks, the shallowest series first."""
@@ -651,8 +701,8 @@ class BackfillQueue:
     def _run(self, job: Job, info: SymbolInfo) -> str | None:
         """Do ``job``; the error text when it failed."""
         try:
-            if job.kind == "daily":
-                return self._refresh_daily(info)
+            if job.kind in ("daily", "research"):
+                return (self._refresh_daily if job.kind == "daily" else self._load_research)(info)
             if job.kind == "actions" and self._actions is not None:
                 return self._check_actions(self._actions, info)
             with self._background():
@@ -707,6 +757,38 @@ class BackfillQueue:
             self._daily_failed[info.symbol] = error
         return error
 
+    def _load_research(self, info: SymbolInfo) -> str | None:
+        """A research member's daily bars, from Settings > Quant's first year; Alpaca's (the
+        background calls) for one the daily providers no longer have. No bars, or bars that are
+        not its own, store it as missing: done, not an error."""
+        if self._research is None:
+            return None
+        since = self._research_since()
+        reason: str | None
+        try:
+            with self._background():
+                cached = self._service.research_daily(info, since, self._research_fallback)
+        except NoDataError as exc:
+            reason = exc.detail
+        else:
+            error = _refresh_error(cached)
+            if error is not None:
+                return error
+            reason = self._research.uncovered(info.symbol, cached.frame.time, since)
+        if reason is not None:
+            of = self._research.as_of.isoformat()
+
+            def change(document: Document) -> None:
+                if document.get("research_of") != of:
+                    document["research_of"], document["research_missing"] = of, {}
+                _records(document.setdefault("research_missing", {})).update(
+                    {info.symbol: {"reason": reason}}
+                )
+
+            self._mutate(change)
+        self._research_done.add(info.symbol)
+        return None
+
     def _check_actions(self, actions: CorporateActions, info: SymbolInfo) -> str | None:
         try:
             check = actions.check(info)
@@ -754,6 +836,9 @@ class BackfillQueue:
             and self._service.extendable(coverage)
             and ts_to_date(coverage.start_ts) > self._back_to(base)
         )
+
+    def _info(self, symbol: str) -> SymbolInfo:
+        return self._by_symbol.get(symbol) or self._research_by[symbol]
 
     def _touch(self) -> None:
         self._dirty = True

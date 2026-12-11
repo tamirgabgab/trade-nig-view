@@ -26,6 +26,7 @@ def e2e_client(tmp_path: Path) -> Iterator[TestClient]:
         chartlab_data_dir=tmp_path / "data",
         universe_file=E2E_DATA / "universe.toml",
         fixtures_dir=E2E_DATA,
+        research_dir=E2E_DATA / "research",
     )
     with TestClient(create_app(settings)) as test_client:
         yield test_client

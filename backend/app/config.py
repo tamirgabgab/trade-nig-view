@@ -45,6 +45,8 @@ class Settings(BaseSettings):
     # Claude (the Strategy tab's free text, ADR 0039): only from here, never sent to the frontend.
     anthropic_api_key: SecretStr | None = None
     universe_file: Path = REPO_ROOT / "backend" / "config" / "universe.toml"
+    #: The research universe's membership files (QB4, ADR 0148): ``app.data.research``.
+    research_dir: Path = REPO_ROOT / "backend" / "config" / "research"
     fixtures_dir: Path = REPO_ROOT / "backend" / "fixtures"  # daily/, 1h/ (5m/, 1m/) inside
     refresh_ttl_s: float = 900.0
     macro_ttl_s: float = 6 * 3600.0  # Bank of Israel series: daily or monthly

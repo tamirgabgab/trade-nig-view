@@ -227,6 +227,30 @@ class AlpacaProvider:
     def fetch_daily(self, symbol: SymbolInfo, start: date, end: date) -> BarFrame:
         raise ProviderError("ChartLab takes daily bars from Yahoo, not Alpaca")
 
+    def fetch_daily_adjusted(self, symbol: SymbolInfo, start: date, end: date) -> BarFrame:
+        """Daily bars adjusted for splits and dividends (``adjustment=all``) of a US stock or ETF
+        from 2016, for the research universe only (QB4, ADR 0148): a past member of the S&P 500
+        that Yahoo no longer lists. ``close`` is ``adj_close`` (there is no raw close); the bars
+        end the day before ``end``, so none is still forming."""
+        first = date_to_ts(max(start, history_start(symbol)))
+        last = date_to_ts(end) - 1
+        if last < first:
+            return BarFrame.empty()
+        params = {
+            "timeframe": "1Day",
+            "start": _rfc3339(first),
+            "end": _rfc3339(last),
+            "limit": str(PAGE_LIMIT),
+            "adjustment": "all",
+        }
+        pages = self._series(symbol, "bars", params, background=True)  # the backfill queue's
+        frame = frame_from_bars([row for page in pages for row in page])
+        # A daily bar starts at midnight New York (04:00 or 05:00 UTC): its UTC date is its day.
+        days = frame.time // SECONDS_PER_DAY * SECONDS_PER_DAY
+        return BarFrame(
+            days, frame.open, frame.high, frame.low, frame.close, frame.adj_close, frame.volume
+        )
+
     def supports_intraday(self, symbol: SymbolInfo, base: Interval) -> bool:
         return (base in TIMEFRAMES or base is Interval.SEC1) and (
             serves(symbol) or symbol.always_open

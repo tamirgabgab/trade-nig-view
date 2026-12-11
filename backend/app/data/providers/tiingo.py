@@ -93,7 +93,9 @@ class TiingoProvider:
         if response.status_code in {HTTP_UNAUTHORIZED, HTTP_FORBIDDEN}:
             raise ProviderError("Tiingo rejected the API key (check TIINGO_API_KEY in .env)")
         if response.status_code == HTTP_NOT_FOUND:
-            raise ProviderError(f"Tiingo does not know {symbol.symbol}")
+            # A ticker Tiingo does not know (one no longer listed, QB4) is an empty answer, as
+            # Yahoo's: it must not count against Tiingo's circuit breaker.
+            return BarFrame.empty()
         if response.is_error:
             raise ProviderError(f"Tiingo returned HTTP {response.status_code}")
         try:

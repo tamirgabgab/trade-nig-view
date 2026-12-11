@@ -7,5 +7,11 @@ TradingView Lightweight Charts™ — Copyright (c) 2025 TradingView, Inc. https
 This software incorporates several parts of tslib (https://github.com/Microsoft/tslib, (c) Microsoft
 Corporation), covered by the BSD Zero Clause License.
 
+The research universe's membership files (backend/config/research) are built from fja05680/sp500
+(https://github.com/fja05680/sp500), Copyright (c) 2019-2020 Farrell J. Aultman, MIT License
+(backend/config/research/LICENSE-fja05680-sp500.txt), whose data comes
+from Wikipedia's "List of S&P 500 companies" (https://en.wikipedia.org/wiki/List_of_S%26P_500_companies),
+licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+
 ChartLab is not affiliated with TradingView; "TradingView" is a trademark of TradingView, Inc.
 The attribution and the link are shown in the app's Settings › About and its bottom bar (ADR 0101).

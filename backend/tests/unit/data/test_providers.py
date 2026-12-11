@@ -317,7 +317,6 @@ def test_tiingo_sends_token_header_and_date_range() -> None:
     [
         (429, RateLimitedError, "rate limit"),
         (401, ProviderError, "API key"),
-        (404, ProviderError, "does not know"),
         (500, ProviderError, "HTTP 500"),
     ],
 )
@@ -325,6 +324,12 @@ def test_tiingo_maps_http_errors(status: int, error: type[Exception], message: s
     provider = tiingo_with(httpx2.MockTransport(lambda _r: httpx2.Response(status, json={})))
     with pytest.raises(error, match=message):
         provider.fetch_daily(AAPL, date(2026, 1, 1), date(2026, 1, 2))
+
+
+def test_tiingo_unknown_ticker_is_an_empty_answer() -> None:
+    """A 404 (a ticker no longer listed) is no data, not a failure of Tiingo (QB4)."""
+    provider = tiingo_with(httpx2.MockTransport(lambda _r: httpx2.Response(404, json={})))
+    assert len(provider.fetch_daily(AAPL, date(2026, 1, 1), date(2026, 1, 2))) == 0
 
 
 def test_tiingo_rejects_non_list_payload() -> None:

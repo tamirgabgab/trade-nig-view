@@ -70,6 +70,7 @@ from app.api import (
     recommendations,
     regime,
     research,
+    research_universe,
     reviews,
     risk,
     scan,
@@ -125,6 +126,7 @@ from app.data.providers.fixtures import FixtureProvider
 from app.data.providers.synthetic import SyntheticProvider
 from app.data.providers.tiingo import TiingoProvider
 from app.data.providers.yahoo import YahooProvider
+from app.data.research import ResearchUniverse
 from app.data.spread_profile import SpreadProfiles
 from app.data.spread_service import SpreadService
 from app.data.universe import Universe
@@ -229,6 +231,8 @@ def build_backfill(
     actions: CorporateActions | None,
     news_service: NewsService,
     back_to: Callable[[Interval], date],
+    research: ResearchUniverse | None = None,
+    research_since: Callable[[], date] = lambda: date(2016, 1, 1),
 ) -> BackfillQueue:
     """The backfill queue (E1), working unless OFFLINE=1 (fixtures need no queue: every reader
     loads them itself). Its Alpaca calls are background calls behind the chart's. The order flow
@@ -250,6 +254,9 @@ def build_backfill(
         news=news_service,
         background=nullcontext if alpaca is None else alpaca.background,
         back_to=back_to,
+        research=research,
+        research_since=research_since,
+        research_fallback=None if alpaca is None else alpaca.fetch_daily_adjusted,
     )
     if not settings.offline:
         queue.open()
@@ -431,6 +438,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.synthetic = synthetic_symbols = SyntheticSymbols(app_db)
     universe = Universe.load(settings.universe_file).with_extra(synthetic_symbols)
     app.state.universe = universe
+    app.state.research_universe = ResearchUniverse.load(settings.research_dir, universe)
     app.state.macro_service = macro_service = MacroService(
         MacroCache(settings.chartlab_data_dir / "bars.db"),
         [MacroFixtureSource(settings.fixtures_dir)] if settings.offline else [BoiSource()],
@@ -475,6 +483,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         app.state.corporate_actions,
         news_service,
         live_settings.back_to,
+        app.state.research_universe,
+        live_settings.research_since,
     )
     app.state.news_poll = build_news_poll(
         providers, universe, news_service, live_settings.news_poll_s
@@ -629,6 +639,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         assistant.router,
         backtest.router,
         research.router,
+        research_universe.router,
         quality.router,
         sectors.router,
         optimal.router,

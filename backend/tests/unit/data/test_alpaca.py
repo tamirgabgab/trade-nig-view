@@ -153,6 +153,25 @@ def test_start_is_clamped_to_alpacas_history() -> None:
     assert first_start(Interval.MIN1, date(2026, 11, 28)) == date(2026, 9, 29)
 
 
+def test_daily_bars_for_the_research_universe_are_adjusted_and_on_their_day() -> None:
+    """QB4: ``1Day`` bars with ``adjustment=all``, the day before ``end`` the last asked; a bar
+    at midnight New York (05:00 UTC in winter, 04:00 in summer) is that day's."""
+    handler, seen = serve(
+        [bar("2019-01-02T05:00:00", 40.0), bar("2019-07-01T04:00:00", 42.0)],
+        [bar("2019-07-02T04:00:00")],
+    )
+    frame = provider(handler).fetch_daily_adjusted(BRKB, date(2010, 1, 1), date(2019, 7, 3))
+    params = seen[0].url.params
+    assert seen[0].url.path == "/v2/stocks/BRK.B/bars"
+    assert (params["timeframe"], params["adjustment"], params["feed"]) == ("1Day", "all", "sip")
+    assert params["start"] == "2016-01-01T00:00:00Z"
+    assert params["end"] == "2019-07-02T23:59:59Z"
+    assert frame.time.tolist() == [utc("2019-01-02T00:00:00"), utc("2019-07-01T00:00:00"),
+                                   utc("2019-07-02T00:00:00")]  # fmt: skip
+    assert frame.close.tolist()[:2] == [40.0, 42.0]
+    assert np.array_equal(frame.adj_close, frame.close)
+
+
 # ---------------------------------------------------------------- the 15-minute rule
 
 

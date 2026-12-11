@@ -68,6 +68,11 @@ class DataUnavailableError(ChartLabError):
     code = "data_unavailable"
 
 
+class NoDataError(DataUnavailableError):
+    """Every provider asked answered, and none has bars of the symbol: no fault of a provider and
+    no point in asking again soon (a past member of the S&P 500 that is no longer listed, QB4)."""
+
+
 def problem(
     request: Request,
     status: int,

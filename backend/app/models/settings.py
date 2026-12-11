@@ -170,6 +170,7 @@ PageTabResearch = Literal[
     "residuals",
     "portfolio",
     "etfs",
+    "universe",
     "last",
 ]
 PageTabPlanner = Literal["market", "home", "compare", "withdraw", "equity", "last"]
@@ -1252,6 +1253,9 @@ class Quant(BaseModel):
     fdr_method: Literal["bh", "by"] = "bh"
     family_alpha: float = Field(default=0.05, ge=0.001, le=0.5)
     family_block_days: int = Field(default=21, ge=1, le=252)
+    #: QB4 (ADR 0148): the first year of the research universe's daily bars (2016: Alpaca's
+    #: first, for the past members Yahoo no longer lists; the membership file starts there).
+    research_from: int = Field(default=2016, ge=2016, le=2025)
 
     @model_validator(mode="after")
     def _ordered(self) -> Quant:

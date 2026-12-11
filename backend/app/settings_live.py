@@ -103,6 +103,10 @@ class LiveSettings:
         year = {Interval.H1: years.h1, Interval.MIN5: years.m5}.get(base, years.m1)
         return date(year, 1, 1)
 
+    def research_since(self) -> date:
+        """The first day of the research universe's daily bars (Settings > Quant, QB4)."""
+        return date(self.get().quant.research_from, 1, 1)
+
     def backup_policy(self) -> Policy:
         """Settings > Storage's backups, as the backup thread reads them before each pass."""
         s = self.get().storage

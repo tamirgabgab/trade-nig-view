@@ -57,7 +57,12 @@ from app.data.sessions import daily_factor_per_session, session_days, session_of
 from app.data.trading_calendar import calendar_for, hours_of, nyse_hours
 from app.data.universe import Universe
 from app.data.validate import validate_bars
-from app.errors import DataUnavailableError, IntervalUnavailableError, SymbolNotFoundError
+from app.errors import (
+    DataUnavailableError,
+    IntervalUnavailableError,
+    NoDataError,
+    SymbolNotFoundError,
+)
 from app.models.bars import (
     BASE_INTERVALS,
     SECONDS_PER_DAY,
@@ -493,10 +498,12 @@ class BarService:
         base: Interval,
         extended: bool = False,
         fresh_after: float | None = None,
+        since: date | None = None,
     ) -> CachedBars:
         """The cached series of ``base``; ``extended``: the separate series with the extended
         hours (US stocks and ETFs, 1m and 5m, ADR 0045); ``fresh_after`` (epoch seconds): a
-        series fetched before it is refreshed, whatever its TTL (a live account's bar closed)."""
+        series fetched before it is refreshed, whatever its TTL (a live account's bar closed);
+        ``since``: a daily series downloaded in full is taken from that day only (QB4)."""
         if base not in BASE_INTERVALS:
             raise ValueError(f"{base} is not a base interval")
         if is_synthetic(info):
@@ -504,7 +511,45 @@ class BarService:
         with self._lock_for(f"{info.symbol}|{series_key(base, extended)}"):
             if base is Interval.SEC1:
                 return self._ensure_seconds(info)
-            return self._ensure(info, base, extended, fresh_after)
+            return self._ensure(info, base, extended, fresh_after, since)
+
+    def research_daily(
+        self,
+        info: SymbolInfo,
+        since: date,
+        fallback: Callable[[SymbolInfo, date, date], BarFrame] | None = None,
+    ) -> CachedBars:
+        """A research symbol's daily bars from ``since`` (QB4, ADR 0148): the provider chain's,
+        else ``fallback``'s (Alpaca's, adjusted for splits and dividends, for a past member that
+        Yahoo no longer lists), stored as that source's. Raises NoDataError when no one has any."""
+        try:
+            return self.history(info, Interval.D1, since=since)
+        except NoDataError:
+            if fallback is None:
+                raise
+        key = series_key(Interval.D1)
+        with self._lock_for(f"{info.symbol}|{key}"):
+            today = self._today()
+            try:
+                frame, _ = validate_bars(fallback(info, since, today), symbol=info.symbol)
+            except ProviderError as exc:
+                raise DataUnavailableError(f"No 1d data for {info.symbol}: {exc}") from exc
+            if len(frame) == 0:
+                raise NoDataError(f"No 1d data for {info.symbol}: no provider has its bars")
+            now = self._clock()
+            self._cache.store(
+                info.symbol,
+                key,
+                frame,
+                covered_start_ts=date_to_ts(since),
+                covered_end_ts=date_to_ts(today),
+                fetched_at=now,
+                source=AlpacaProvider.id,
+                replace_all=True,
+            )
+            return CachedBars(
+                self._cache.read(info.symbol, key), AlpacaProvider.id, stale=False, fetched_at=now
+            )
 
     # ------------------------------------------------------------------ bars to the second
 
@@ -760,7 +805,12 @@ class BarService:
         )
 
     def _ensure(
-        self, info: SymbolInfo, base: Interval, ext: bool = False, fresh_after: float | None = None
+        self,
+        info: SymbolInfo,
+        base: Interval,
+        ext: bool = False,
+        fresh_after: float | None = None,
+        since: date | None = None,
     ) -> CachedBars:
         key = series_key(base, ext)
         coverage = self._cache.coverage(info.symbol, key)
@@ -788,7 +838,7 @@ class BarService:
         only = coverage.source if coverage is not None and base.is_intraday else None
         full = coverage is None
         start = (
-            None
+            since
             if coverage is None
             else max(
                 min(ts_to_date(coverage.end_ts), today) - timedelta(days=self._tail_days[base]),
@@ -805,14 +855,14 @@ class BarService:
                 )
                 if not corrected and not overlap_consistent(cached, result.frame):
                     result = self._fetch(
-                        info, base, None, today, require_data=True, only=only, ext=ext
+                        info, base, since, today, require_data=True, only=only, ext=ext
                     )
                     kept = rescaled_before(cached, result.frame) if base.is_intraday else None
                     if kept is not None and len(kept):
                         result.frame = BarFrame.concat([kept, result.frame])
                         start = ts_to_date(coverage.start_ts)
                     else:
-                        start = None
+                        start = since
                     result.warnings.append(
                         f"{info.symbol}: adjustment changed (split or dividend), "
                         f"full {base} history re-downloaded"
@@ -963,6 +1013,7 @@ class BarService:
         answer. ``start`` None asks each provider for its first download window; ``ext`` asks
         for the extended hours too (providers that serve them)."""
         errors: list[str] = []
+        failed = False  # a provider failed or was paused: not a plain "no one has bars"
         for provider in self._providers:
             if only is not None and provider.id != only:
                 continue
@@ -975,6 +1026,7 @@ class BarService:
             breaker = self._breakers[provider.id]
             if not breaker.allow():
                 errors.append(f"{provider.id}: paused after repeated failures")
+                failed = True
                 continue
             first = start if start is not None else self._first_start(provider.id, base, end)
             try:
@@ -993,6 +1045,7 @@ class BarService:
             except ProviderError as exc:
                 breaker.record_failure()
                 errors.append(f"{provider.id}: {exc}")
+                failed = True
                 continue
             clean, report = validate_bars(raw, symbol=info.symbol)
             if require_data and len(clean) == 0:
@@ -1003,7 +1056,8 @@ class BarService:
         if only is not None and self._providers and only not in self.provider_ids:
             errors.append(f"this series comes from {only}, which is not in DATA_PROVIDERS")
         detail = "; ".join(errors) or f"no provider has {base} bars for {info.symbol}"
-        raise DataUnavailableError(f"No {base} data for {info.symbol}: {detail}")
+        error = DataUnavailableError if failed or not errors else NoDataError
+        raise error(f"No {base} data for {info.symbol}: {detail}")
 
     # ------------------------------------------------------------------ public queries
 
