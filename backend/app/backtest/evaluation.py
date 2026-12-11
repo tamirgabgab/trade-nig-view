@@ -34,6 +34,26 @@ r"""Honest evaluation (B4, ADR 0047): pure statistics of luck against skill.
   model's out-of-sample and holdout daily returns by the same block bootstrap; the 5, 50 and 95%
   points at each step, and a **simultaneous** lower band that 95% of the paths never cross over
   the whole record (``simultaneous``), so that leaving it has a false alarm of 5% over the record.
+* **Tests on a family** (QB3, ADR 0146): :math:`K` strategies against a benchmark on the same
+  :math:`n` bars, :math:`d_{t,k} = r_{t,k} - r_{0,t}`, :math:`\bar d_k` its mean. The stationary
+  bootstrap's resampled means :math:`\bar d^*_{k,b}` (``family_means``) give
+  :math:`\hat\omega_k^2 = \frac nB \sum_b (\bar d^*_{k,b} - \bar d_k)^2` and the studentized
+  :math:`t_k = \sqrt n\,\bar d_k / \hat\omega_k`; a strategy with no variation
+  (:math:`\hat\omega_k = 0`, e.g. the benchmark itself) is left out of every maximum with
+  :math:`p = 1`. A p-value of a statistic :math:`x` against its draws :math:`x^*_b` is
+  :math:`(1 + \#\{b: x^*_b \ge x\})/(B + 1)` (``tail``). Each alone: :math:`p_k` of :math:`t_k`
+  against :math:`z^*_{k,b} = \sqrt n(\bar d^*_{k,b} - \bar d_k) / \hat\omega_k`, fed to
+  **Benjamini-Hochberg** (``fdr``). **Hansen's SPA** (2005):
+  :math:`T = \max(\max_k t_k, 0)` against
+  :math:`T^*_b = \max(\max_k \sqrt n(\bar d^*_{k,b} - g(\bar d_k)) / \hat\omega_k, 0)` with
+  :math:`g^l(x) = \max(x, 0)`, :math:`g^c(x) = x\,\mathbf 1\{x \ge -\hat\omega_k
+  \sqrt{2\ln\ln n / n}\}` and :math:`g^u(x) = x` (the studentized Reality Check of White,
+  2000), :math:`p` of :math:`T` against :math:`T^*_b` (1 when no strategy is ahead). **Romano and
+  Wolf's StepM** (2005, studentized): with the active set :math:`A` (all at first), every
+  :math:`k \in A` whose :math:`t_k` has a p-value of at most :math:`\alpha` against
+  :math:`\max_{j\in A} z^*_{j,b}` is rejected and leaves :math:`A`, until a step rejects none
+  (the family-wise error stays at most :math:`\alpha`). These are statistics of the whole
+  sample, with no value at a bar, so no lookahead test applies to them.
 """
 
 from __future__ import annotations
@@ -43,8 +63,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import combinations
 from statistics import NormalDist
+from typing import Literal
 
 import numpy as np
+import numpy.typing as npt
 
 from app.models.bars import FloatArray, IntArray
 from app.models.calc import DRAWS, SEED
@@ -308,3 +330,141 @@ def sign_test(wins: int, n: int) -> float:
     k = min(wins, n - wins)
     tail = sum(math.comb(n, i) for i in range(k + 1)) / 2**n
     return min(1.0, 2 * tail)
+
+
+# --- QB3 (ADR 0146): tests on a family of strategies --------------------------------------------
+
+FdrMethod = Literal["bh", "by"]
+BoolArray = npt.NDArray[np.bool_]
+#: Harvey, Liu and Zhu (2016): a new strategy's t-statistic should pass 3, not 2.
+HLZ_T = 3.0
+
+
+def fdr(p: FloatArray, method: FdrMethod = "bh") -> FloatArray:
+    r"""Each p-value's q-value: :math:`q_{(i)} = \min_{j \ge i} \min(1, c_m\,m\,p_{(j)} / j)`
+    over the p-values in ascending order, :math:`c_m = 1` (Benjamini and Hochberg, 1995) or
+    :math:`\sum_{i=1}^m 1/i` (Benjamini and Yekutieli, 2001, under any dependence); rejecting
+    :math:`q \le q^*` keeps the false discovery rate at most :math:`q^*`."""
+    m = len(p)
+    if m == 0:
+        return np.empty(0)
+    c = float(np.sum(1 / np.arange(1, m + 1))) if method == "by" else 1.0
+    order = np.argsort(p, kind="stable")
+    scaled = c * m * p[order] / np.arange(1, m + 1)
+    out = np.empty(m)
+    out[order] = np.minimum(np.minimum.accumulate(scaled[::-1])[::-1], 1.0)
+    return out
+
+
+def family_means(d: FloatArray, block: int, draws: int = DRAWS, seed: int = SEED) -> FloatArray:
+    r"""The resampled means :math:`\bar d^*_{k,b}` (one row a draw) of ``d`` (one column a
+    strategy) by the stationary bootstrap (``stationary_index``, from ``seed``, ``CHUNK`` draws at
+    a time): with :math:`W_{b,t}` the times bar :math:`t` is drawn in draw :math:`b`,
+    :math:`\bar D^* = W D / n`, one matrix product instead of gathering the bars."""
+    n = len(d)
+    rng = np.random.default_rng(seed)
+    out: list[FloatArray] = []
+    for done in range(0, draws, CHUNK):
+        rows = min(CHUNK, draws - done)
+        at = stationary_index(rng, rows, n, block) + n * np.arange(rows)[:, None]
+        counts = np.bincount(at.ravel(), minlength=rows * n).reshape(rows, n)
+        out.append(counts.astype(np.float64) @ d / n)
+    return np.concatenate(out)
+
+
+def tail(star: FloatArray, stat: FloatArray | float) -> FloatArray:
+    r"""The bootstrap p-value :math:`(1 + \#\{b: x^*_b \ge x\}) / (B + 1)` of each column of
+    ``star`` (one row a draw) at ``stat`` (Davison and Hinkley 1997, 4.2: at least :math:`1/(B+1)`
+    and valid for any :math:`B`, where :math:`\#\{x^* > x\}/B` rejects too often)."""
+    return (1 + np.sum(star >= stat, axis=0)) / (len(star) + 1)
+
+
+@dataclass(frozen=True, slots=True)
+class FamilyTest:
+    """A family's tests (module docstring); one entry a strategy."""
+
+    bars: int
+    draws: int
+    block: int
+    mean: FloatArray  # the mean excess over the benchmark, a bar
+    t: FloatArray  # studentized; NaN: no variation
+    p: FloatArray  # each alone, against the benchmark
+    q: FloatArray  # its FDR q-value
+    fdr_kept: BoolArray  # q <= the level
+    stepm_kept: BoolArray  # rejected by StepM: better than the benchmark
+    spa_lower: float
+    spa_consistent: float
+    spa_upper: float
+
+
+def family_test(
+    d: FloatArray,
+    means: FloatArray,
+    alpha: float,
+    level: float,
+    method: FdrMethod = "bh",
+    block: int = 0,
+) -> FamilyTest:
+    """The tests of the module docstring on ``d`` (one column a strategy's excess over the
+    benchmark, at least two bars) and its resampled ``means`` (``family_means``, drawn in blocks
+    of ``block`` bars on average)."""
+    n, k = d.shape
+    draws = len(means)
+    mean = d.mean(axis=0)
+    omega = np.sqrt(n * np.mean((means - mean) ** 2, axis=0))
+    # No variation beyond rounding: the benchmark itself, or a constant gap.
+    spread = np.max(np.abs(d - mean), axis=0, initial=0.0)
+    scale = np.max(np.abs(d), axis=0, initial=0.0)
+    valid = (spread > 1e-10 * scale) & (omega > 1e-9 * np.sqrt(n) * spread)
+    root = math.sqrt(n)
+    safe = np.where(valid, omega, 1.0)
+    t = np.where(valid, root * mean / safe, np.nan)
+    z = root * (means - mean) / safe  # centred, studentized: one row a draw
+    p = np.where(valid, tail(z, np.where(valid, t, 0.0)), 1.0)
+    q = fdr(p, method)
+
+    def spa(g: FloatArray) -> float:
+        if not valid.any():
+            return 1.0
+        stat = max(float(np.max(t[valid])), 0.0)
+        star = np.maximum((root * (means - g) / safe)[:, valid].max(axis=1), 0.0)
+        return float(tail(star, stat))
+
+    # Hansen's threshold of a very poor strategy (none under three bars: ln ln n undefined).
+    floor = -omega * math.sqrt(2 * math.log(math.log(n)) / n) if n > math.e else np.full(k, -np.inf)
+    kept = np.zeros(k, dtype=np.bool_)
+    active = valid.copy()
+    while active.any():
+        top = z[:, active].max(axis=1)
+        new = active & (tail(top[:, None], np.where(valid, t, np.inf)) <= alpha)
+        if not new.any():
+            break
+        kept |= new
+        active &= ~new
+    return FamilyTest(
+        bars=n,
+        draws=draws,
+        block=block,
+        mean=mean,
+        t=t,
+        p=p,
+        q=q,
+        fdr_kept=q <= level,
+        stepm_kept=kept,
+        spa_lower=spa(np.maximum(mean, 0.0)),
+        spa_consistent=spa(np.where(mean >= floor, mean, 0.0)),
+        spa_upper=spa(mean),
+    )
+
+
+def run_family(
+    d: FloatArray,
+    block: int,
+    alpha: float,
+    level: float,
+    method: FdrMethod = "bh",
+    draws: int = DRAWS,
+    seed: int = SEED,
+) -> FamilyTest:
+    """``family_test`` on ``family_means``: the whole family in one call."""
+    return family_test(d, family_means(d, block, draws, seed), alpha, level, method, block)
