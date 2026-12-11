@@ -1,7 +1,7 @@
 # Phase QB — The quant bot: relationships between stocks, fundamentals, portfolio risk (plan)
 
-- Status: **in progress**. QB1 (ADR 0142), QB2a (ADR 0143) and QB2b (ADR 0145) are built (2026-12-11); every
-  other round is a future task. QB2 was widened
+- Status: **in progress**. QB1 (ADR 0142), QB2a (ADR 0143), QB2b (ADR 0145) and QB3 (ADR 0146) are built
+  (2026-12-11); every other round is a future task. QB2 was widened
   and split into QB2a and QB2b on 2026-12-11 (the user's request; the research: [QB2_RESEARCH.md](QB2_RESEARCH.md)).
 - Asked for by the user on 2026-12-10: research common mathematical methods and GitHub repos for a bot that "relies on
   fundamental and mathematical analysis, finds the relationships between certain stocks and proposes future

@@ -874,7 +874,7 @@ the interface must not get slower. The deferred ideas are listed in the plan.
   efficient frontier, true risk parity and HRP, portfolio VaR/ES and component VaR (critical) — ADR 0143
 - [x] QB2b — Weights under constraints solved numerically (long-only, L1, L2, turnover, MAD); an ETF against the
   optimum of its parts, walked forward net of costs, with style analysis and every setting as trials (high) — ADR 0145
-- [ ] QB3 — Family-wise tests: Benjamini-Hochberg FDR, Hansen SPA, Romano-Wolf StepM (critical)
+- [x] QB3 — Family-wise tests: Benjamini-Hochberg FDR, Hansen SPA, Romano-Wolf StepM (critical) (ADR 0146)
 - [ ] QB4 — The research universe: all of the S&P 500 and about 25 ETFs (industry, factor, cross-asset), daily bars
   only, apart from the trading universe, loaded in stages (high)
 - [ ] QB5 — The relationships lab: denoised clusters, the MST map, correlation breaks, exposure to factor ETFs (high)

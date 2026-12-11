@@ -391,6 +391,10 @@ user's machine.
   turnover cost and the least mean absolute deviation, solved in numpy to their KKT conditions (Settings › Quant's
   limits), walked forward net of the backtester's commission; a capped minimum-variance weighting for the paper
   accounts.
+- **Tests on a family of strategies** (QB3, ADR 0146): a sweep's points, a leaderboard run's rows on each symbol and
+  the ETF lab's settings tested together against their benchmark on one stationary bootstrap: Romano-Wolf StepM's
+  "Survives the family" in words, Benjamini-Hochberg (or -Yekutieli) q-values, Hansen's SPA p-values and a t > 3
+  note; the Odds tab's sources against the constant with the same false discovery rate (Settings › Quant).
 - A Markets view, the overview at a glance: index tiles (SPX, NDX, DJI, VIX, TA35, TA125, a US index with its ETF
   live under it), the sector map, the movers (up, down and unusual volume, the US and Tel Aviv each on its own),
   breadth, the day's news and the Bank of Israel's rate, yearly inflation and dollar rate with the value before
