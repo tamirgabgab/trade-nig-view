@@ -1,4 +1,4 @@
-"""DT17 (ADR 0142): the scan's "expired" waits for the entry window's last bar, which the
+"""DT17 (ADR 0144): the scan's "expired" waits for the entry window's last bar, which the
 provider lands a few seconds after its close; directed, beside the golden model's tests."""
 
 from __future__ import annotations

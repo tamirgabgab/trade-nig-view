@@ -209,7 +209,7 @@ def test_pooled_ends_hold_their_minimum_and_stay_monotone(
         assert held >= min(min_end, len(s)) or len(np.unique(m.y)) == 1
 
 
-# DT17 (ADR 0142, D12): the Diebold-Mariano test of the combined model against the constant.
+# DT17 (ADR 0144, D12): the Diebold-Mariano test of the combined model against the constant.
 
 
 def hac_loop(d: list[float], lag: int) -> float:

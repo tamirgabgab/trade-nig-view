@@ -59,7 +59,7 @@ def test_daily_odds_on_a_random_walk(e2e_client: TestClient) -> None:
 
 
 def test_each_source_against_the_constant_on_its_rows(e2e_client: TestClient) -> None:
-    """DT17 (ADR 0142): D7, each source's Brier beside the constant's on the same rows; D12, the
+    """DT17 (ADR 0144): D7, each source's Brier beside the constant's on the same rows; D12, the
     skill's lower bound at Settings' confidence (at 50% it is the skill itself, z = 0)."""
     body = run(e2e_client, settings={"beats_confidence": 0.5})
     assert body["skill_low"] == pytest.approx(body["skill"])

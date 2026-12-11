@@ -879,7 +879,7 @@ class ProbabilitySettings(BaseModel):
     #: few top scores that all hit do not map to exactly 1 (DT16, ADR 0140).
     min_end_block: int = Field(default=20, ge=1, le=10_000)
     #: The one-sided confidence with which the combined model must beat the constant out of
-    #: sample (a Diebold-Mariano test) before the badge says so (DT17, ADR 0142).
+    #: sample (a Diebold-Mariano test) before the badge says so (DT17, ADR 0144).
     beats_confidence: float = Field(default=0.95, ge=0.5, le=0.999)
 
     @model_validator(mode="after")

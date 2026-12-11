@@ -70,7 +70,7 @@ def test_a_both_bars_held_mfe_stops_at_the_target() -> None:
 
 
 def test_a_gap_through_the_stop_holds_no_mfe_on_its_bar() -> None:
-    """DT17 (DT-22, ADR 0142): the trade closed at the gap's open, past the stop, so that bar's
+    """DT17 (DT-22, ADR 0144): the trade closed at the gap's open, past the stop, so that bar's
     high (103, past the target) was never held: the MFE held is bar 1's high, 100.2."""
     gap = one([(100, 100, 100, 100), (100, 100.2, 99.8, 100), (98, 103, 97, 102)])
     assert gap.code.tolist() == [sh.STOP]
