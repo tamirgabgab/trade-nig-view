@@ -11,6 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.analysis import trade_plan as tp
+from app.api import trade_exits as api_exits
 from app.api import trade_plan as api
 from tests.api.conftest import E2E_DATA
 
@@ -176,3 +177,18 @@ def test_the_spread_floor_is_not_checked_without_a_table(e2e_client: TestClient)
     body = exits(e2e_client)
     assert body["spread"]["status"] == "not_checked"
     assert body["spread"]["note"]
+
+
+def test_the_exits_say_flat_by_is_not_checked_off_the_modelled_calendars(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """DT17 (A11, ADR 0124's promise): on a calendar the clock does not model, flat-by is not
+    checked, and the exits say so (as the spread's "not checked")."""
+    assert exits(e2e_client)["flat_by_note"] is None
+    def unsupported(_info: object) -> bool:
+        return False
+
+    monkeypatch.setattr(api_exits.sc, "supported", unsupported)
+    note = exits(e2e_client)["flat_by_note"]
+    assert note is not None
+    assert note.startswith("Flat-by not checked")

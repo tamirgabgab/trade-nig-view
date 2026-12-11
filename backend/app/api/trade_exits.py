@@ -44,6 +44,9 @@ class ExitsResponse(BaseModel):
     range_high: float | None = Field(description="The opening range read (range rules)")
     range_low: float | None
     atr: float | None = Field(description="ATR(14) at the entry (the ATR rule)")
+    flat_by_note: str | None = Field(
+        description="Why flat-by is not checked (null: checked, or daily bars) (DT17)"
+    )
 
 
 def _spread(
@@ -95,11 +98,16 @@ def get_trade_plan_exits(
         raise NotEnoughHistoryError(f"{symbol}: no bar at or before the entry")
     past = frame.take(slice(0, origin + 1))
     info = result.symbol
-    close = flat = None
-    if past.session is not None and sc.supported(info):  # other calendars: not checked
+    close = flat = flat_note = None
+    if past.session is not None and sc.supported(info):
         opens, closes, flats = sc.hours(info, flat_by)
         day = int(sc.session_index(past.time[-1:], opens)[0])
         close, flat = int(closes[day]), int(flats[day])
+    elif past.session is not None:
+        flat_note = (
+            "Flat-by not checked: the clock reads the NYSE's sessions or a coin's UTC days, "
+            f"not {symbol}'s"
+        )
     spread, note = _spread(profiles, info, past, interval)
     ctx = er.Context(past, info.decimals, spread, note, spread_multiple, close, flat)
     out = er.exits(
@@ -123,4 +131,5 @@ def get_trade_plan_exits(
         range_high=out.range_high,
         range_low=out.range_low,
         atr=out.atr,
+        flat_by_note=flat_note,
     )

@@ -86,6 +86,7 @@ const EXITS = {
   range_high: null,
   range_low: null,
   atr: null,
+  flat_by_note: null,
 };
 
 const json = (body: unknown) =>
@@ -225,6 +226,13 @@ it('applies a % stop and its R target to the drawing once', async () => {
     { time: T0, price: 98.5 },
   ]);
   expect(screen.getByText(/A plan, not a guarantee/)).toBeInTheDocument();
+});
+
+it('says flat-by is not checked off the modelled calendars (DT17, A11)', async () => {
+  exitsBody = { ...EXITS, flat_by_note: 'Flat-by not checked: the clock reads …, not X.TA' };
+  renderWithQuery(<TradePlanPanel />);
+  fireEvent.change(await screen.findByLabelText('Stop rule'), { target: { value: 'percent' } });
+  expect(await screen.findByText(/Flat-by not checked: the clock reads/)).toBeInTheDocument();
 });
 
 it('shows every refusal with its fix and does not apply', async () => {

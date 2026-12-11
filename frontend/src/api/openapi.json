@@ -20718,6 +20718,18 @@
             ],
             "title": "Atr",
             "description": "ATR(14) at the entry (the ATR rule)"
+          },
+          "flat_by_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flat By Note",
+            "description": "Why flat-by is not checked (null: checked, or daily bars) (DT17)"
           }
         },
         "type": "object",
@@ -20728,7 +20740,8 @@
           "spread",
           "range_high",
           "range_low",
-          "atr"
+          "atr",
+          "flat_by_note"
         ],
         "title": "ExitsResponse"
       },

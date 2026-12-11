@@ -182,6 +182,16 @@ def test_history_refuses_an_intraday_calendar_it_does_not_model(
     run(e2e_client)  # daily bars still run
 
 
+def test_a_flat_by_before_the_open_is_refused(e2e_client: TestClient) -> None:
+    """DT17 (A11): a flat-by at or before the session's open closes every firing before it
+    enters; History refused nothing and showed n = 0. Now it says why, as the Plan tab does."""
+    time, close = bars("1h", -10)
+    got = run(e2e_client, 422, interval="1h", time=time, entry=close, target=close * 0.99,
+              stop=close * 1.005, h=4, setup={"kind": "orb", "minutes": 60},
+              flat_by="09:00")  # fmt: skip
+    assert "flat-by 09:00 is not after the session's open" in got["detail"]
+
+
 def test_the_opening_range_is_15_minutes_by_default() -> None:
     """DT16's review (DT-D11, ADR 0140): the scan's and Draw the plan's range, everywhere."""
     assert SetupSpec(kind="orb").minutes == 15

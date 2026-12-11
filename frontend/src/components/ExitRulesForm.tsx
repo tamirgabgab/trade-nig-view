@@ -210,6 +210,7 @@ export function ExitRulesForm(props: Props) {
                   ex.spread.floor_stop,
                 )} or beyond passes (${format(knobs.spread_multiple, 'ratio')}× the spread).`
               : `Spread floor not checked: ${ex.spread.note ?? 'no spread measured'}.`}
+            {ex.flat_by_note !== null && ` ${ex.flat_by_note}.`}
           </p>
           {ex.refusals.length > 0 && (
             <ul className={styles.summary} role="alert" aria-label="Why it cannot be applied">

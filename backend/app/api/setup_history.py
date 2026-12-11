@@ -426,7 +426,19 @@ def drawn(
         closes = sh.session_closes(past, opens, ends)
         if flat_by is not None:
             closes, last = flat_last(past, info, flat_by)
+            _flat_after_open(past, opens, closes, flat_by)
     return Drawn(past, info, side, sigma, sigma0, kt, ks, fired, closes, last, flat_by)
+
+
+def _flat_after_open(past: BarFrame, opens: sh.Ints, flats: sh.Ints, flat_by: str) -> None:
+    """Refuse a flat-by at or before the entry session's open: every firing would close before it
+    enters (DT17, A11; the Plan tab refuses it too)."""
+    day = int(sc.session_index(past.time[-1:], opens)[0])
+    if flats[-1] <= opens[day]:
+        raise InvalidPlanError(
+            f"flat-by {flat_by} is not after the session's open: set Settings > Session clock's "
+            "Flat by later, or to the close"
+        )
 
 
 def flat_last(frame: BarFrame, info: SymbolInfo, flat_by: str) -> tuple[sh.Ints, sh.Ints]:

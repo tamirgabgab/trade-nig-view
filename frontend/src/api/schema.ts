@@ -8538,6 +8538,11 @@ export interface components {
              * @description ATR(14) at the entry (the ATR rule)
              */
             atr: number | null;
+            /**
+             * Flat By Note
+             * @description Why flat-by is not checked (null: checked, or daily bars) (DT17)
+             */
+            flat_by_note: string | null;
         };
         /** ExplainRequest */
         ExplainRequest: {
