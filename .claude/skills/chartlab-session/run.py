@@ -66,7 +66,9 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
             f"{f(clock['recent_paths'], 'count')} paths):",
         ]
         recent = clock["recent"]
-        out.append("Too few paths for numbers." if recent is None else ca.plan_summary(f, recent))
+        out.append(
+            f"No numbers: {clock['recent_why']}." if recent is None else ca.plan_summary(f, recent)
+        )
     out += [
         "",
         "Past sessions replayed from the same time of day: not a prediction. A stop is a plan, "

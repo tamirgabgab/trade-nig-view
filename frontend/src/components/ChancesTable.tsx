@@ -78,7 +78,7 @@ export function ChancesTable({
   reference: number | null;
   decimals: number;
   all: PlanSummary;
-  recent?: { label: string; s: PlanSummary | null } | undefined;
+  recent?: { label: string; s: PlanSummary | null; why: string | null } | undefined;
 }) {
   const rows = chanceRows(h, reference, recent !== undefined, (x) =>
     format(x, 'price', { decimals }),
@@ -101,7 +101,9 @@ export function ChancesTable({
               {label}
             </th>
             <td>{cell(all)}</td>
-            {recent !== undefined && <td>{recent.s === null ? 'too few' : cell(recent.s)}</td>}
+            {recent !== undefined && (
+              <td>{recent.s === null ? (recent.why ?? 'too few') : cell(recent.s)}</td>
+            )}
           </tr>
         ))}
       </tbody>

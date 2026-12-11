@@ -16,6 +16,7 @@ from app.analysis import trade_plan as tp
 from app.api.deps import LARGEST, get_bar_service
 from app.api.realized import UnitVolatility, realized_variance, shortfall, unit_volatility
 from app.data.bar_service import BarService
+from app.display import fmt
 from app.errors import ChartLabError
 from app.models.bars import Interval, ts_to_iso_dates
 from app.models.settings import HHMM
@@ -70,7 +71,10 @@ class SessionClock(BaseModel):
     bars_left: int = Field(description="Bars after the entry that end by flat-by")
     recent_from: int = Field(description="The recent window's first time (UTC epoch seconds)")
     recent_paths: int
-    recent: PlanSummary | None = Field(description="The recent window's paths (null: too few)")
+    recent: PlanSummary | None = Field(description="The recent window's paths (null: why)")
+    recent_why: str | None = Field(
+        description="No recent numbers: too few paths, or none reached the entry (DT17, A6)"
+    )
 
 
 class Calibration(BaseModel):
@@ -130,6 +134,15 @@ def _summary(s: tp.Summary | None, base: float, sign: int) -> PlanSummary | None
         if s.flat_fan is None
         else sorted(base * math.exp(sign * x) for x in s.flat_fan),
     )
+
+
+def _recent_why(missing: bool, paths: int) -> str | None:
+    """Why the recent window shows no numbers (None: it shows them)."""
+    if not missing:
+        return None
+    if paths < tp.MIN_RECENT:
+        return f"too few paths ({fmt(paths, 'count')} of {fmt(tp.MIN_RECENT, 'count')})"
+    return "no path reached the entry"
 
 
 @router.get("/trade-plan", response_model=TradePlanResponse)
@@ -243,5 +256,6 @@ def get_trade_plan(
             recent_from=clock.recent_from,
             recent_paths=p.clock.recent_paths,
             recent=_summary(p.clock.recent, base, sign),
+            recent_why=_recent_why(p.clock.recent is None, p.clock.recent_paths),
         ),
     )

@@ -39752,7 +39752,19 @@
                 "type": "null"
               }
             ],
-            "description": "The recent window's paths (null: too few)"
+            "description": "The recent window's paths (null: why)"
+          },
+          "recent_why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recent Why",
+            "description": "No recent numbers: too few paths, or none reached the entry (DT17, A6)"
           }
         },
         "type": "object",
@@ -39762,7 +39774,8 @@
           "bars_left",
           "recent_from",
           "recent_paths",
-          "recent"
+          "recent",
+          "recent_why"
         ],
         "title": "SessionClock",
         "description": "The session clock (DT2): paths from the same time of day, each to its flat-by."

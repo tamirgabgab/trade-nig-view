@@ -11,6 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.analysis import trade_plan as tp
+from app.api import trade_plan as api
 from tests.api.conftest import E2E_DATA
 
 
@@ -70,6 +71,14 @@ def test_the_clock_reads_the_same_time_of_day_to_flat_by(e2e_client: TestClient)
     assert abs(s["p_target"] + s["p_stop"] + s["p_neither"] - 1) < 1e-9
     assert s["p_flat"] <= s["p_neither"] + 1e-12
     assert clock["recent_paths"] <= s["paths"]
+    assert (clock["recent"] is None) == (clock["recent_why"] is not None)
+
+
+def test_the_recent_window_says_why_it_has_no_numbers() -> None:
+    """DT17 (A6): too few recent paths, or enough that none reached the entry, said apart."""
+    assert api._recent_why(False, 5) is None  # pyright: ignore[reportPrivateUsage]
+    assert api._recent_why(True, 5) == "too few paths (5 of 20)"  # pyright: ignore[reportPrivateUsage]
+    assert api._recent_why(True, 203) == "no path reached the entry"  # pyright: ignore[reportPrivateUsage]
 
 
 @pytest.mark.usefixtures("few")

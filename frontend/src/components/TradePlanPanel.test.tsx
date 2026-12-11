@@ -75,6 +75,7 @@ const CLOCK = {
   recent_from: T0 - 60 * 86_400,
   recent_paths: 40,
   recent: { ...SUMMARY, paths: 40, p_flat: 0.25, flat_fan: [99.1, 100.2, 101.3] },
+  recent_why: null,
 };
 
 const EXITS = {

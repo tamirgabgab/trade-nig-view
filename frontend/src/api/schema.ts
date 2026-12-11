@@ -16913,8 +16913,13 @@ export interface components {
             recent_from: number;
             /** Recent Paths */
             recent_paths: number;
-            /** @description The recent window's paths (null: too few) */
+            /** @description The recent window's paths (null: why) */
             recent: components["schemas"]["PlanSummary"] | null;
+            /**
+             * Recent Why
+             * @description No recent numbers: too few paths, or none reached the entry (DT17, A6)
+             */
+            recent_why: string | null;
         };
         /**
          * SessionClockSettings

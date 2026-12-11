@@ -36,6 +36,8 @@ export interface PlanClock {
   recentFrom: number;
   recentPaths: number;
   recent: PlanSummary | null;
+  /** No recent numbers: too few paths, or none reached the entry (DT17). */
+  recentWhy: string | null;
 }
 
 export interface PlanCalibration {
@@ -68,6 +70,7 @@ export interface TradePlan {
 
 const num = (v: unknown): number => (typeof v === 'number' ? v : Number.NaN);
 const numOrNull = (v: unknown): number | null => (typeof v === 'number' ? v : null);
+const strOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? (v as unknown[]) : []);
 const ACTUALS: readonly Actual[] = ['target', 'stop', 'both', 'neither', 'open', 'not_filled'];
 
@@ -103,6 +106,7 @@ function parseClock(c: unknown): PlanClock | null {
     recentFrom: num(g('recent_from')),
     recentPaths: num(g('recent_paths')),
     recent: parseSummary(g('recent')),
+    recentWhy: strOrNull(g('recent_why')),
   };
 }
 

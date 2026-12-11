@@ -229,6 +229,7 @@ export function TradePlanPanel({ embedded = false }: { embedded?: boolean }) {
                       : {
                           label: `Since ${formatBarTime(plan.clock.recentFrom, zone)}`,
                           s: plan.clock.recent,
+                          why: plan.clock.recentWhy,
                         }
                   }
                 />
