@@ -1,6 +1,7 @@
 # Phase QB — The quant bot: relationships between stocks, fundamentals, portfolio risk (plan)
 
-- Status: **planned 2026-12-10**; nothing is built yet. Every round is a future task.
+- Status: **in progress**. QB1 is built (2026-12-11, ADR 0142); every other round is a future task. QB2 was widened
+  and split into QB2a and QB2b on 2026-12-11 (the user's request; the research: [QB2_RESEARCH.md](QB2_RESEARCH.md)).
 - Asked for by the user on 2026-12-10: research common mathematical methods and GitHub repos for a bot that "relies on
   fundamental and mathematical analysis, finds the relationships between certain stocks and proposes future
   positions", compare them with what ChartLab has, and say what is worth adding. The research, its sources and its
@@ -101,7 +102,7 @@ request waits).
 | The agent | Tickets per (strategy, symbol), ranked by EV | Ranking across symbols, limited by the covariance (QB8) |
 
 ## Rounds at a glance
-Eight rounds and the close, one session each, after the user's filter and the research universe. **Importance**: critical (the agent's
+Nine rounds and the close, one session each, after the user's filter, the research universe and QB2's split. **Importance**: critical (the agent's
 recommendations are not trustworthy without it), high (a real gain). **Model**: Opus 5.5 for statistics whose
 correctness is hard to see on the screen, for the engine and for shared code (the registry, `AppSettings`, the
 agent); Sonnet 5.5 for work that follows a pattern the project already has (indicators with the harness, the docs).
@@ -110,7 +111,8 @@ agent); Sonnet 5.5 for work that follows a pattern the project already has (indi
 | Round | What | Importance | Model | Why kept |
 |---|---|---|---|---|
 | QB1 | Beta and residuals against SPY and the sector ETF; residual mean reversion (Avellaneda-Lee): the OU s-score and half-life, a rule family, a sixth source in DT11's odds | Critical | Opus 5.5, high | A new signal for the agent, from the relationship between a stock and its sector |
-| QB2 | Covariance (sample, Ledoit-Wolf, EWMA), portfolio VaR/ES with component VaR; true risk parity (ERC) and HRP weighting | Critical | Opus 5.5, high | The best plan for several positions at once: how much each adds to the risk |
+| QB2a | Covariance (sample, Ledoit-Wolf, EWMA, a Yang-Zhang hybrid); the closed-form optimal weights (minimum variance, mean-variance with a risk aversion λ, tangency) and the efficient frontier; true risk parity (ERC) and HRP; portfolio VaR/ES with component VaR | Critical | Opus 5.5, high | The best plan for several positions at once: how much each adds to the risk, and where 1/N stands against the optimum |
+| QB2b | Optimal weights under constraints, solved numerically (long-only and a cap, L1, L2, turnover); an ETF's weights against the optimum walked forward, style analysis and reverse optimisation | High | Opus 5.5, high | Weights a paper account can really hold, and an honest answer to "would the optimum have beaten the index" |
 | QB3 | Family-wise tests: Benjamini-Hochberg FDR, Hansen SPA, Romano-Wolf StepM | Critical | Opus 5.5, high | The right information: a signal that won by luck among many is flagged before the agent uses it |
 | QB4 | The research universe: all of the S&P 500 and about 25 ETFs (industry, factor, cross-asset), daily bars only, apart from the trading universe; membership as of each date where a source has it; loaded in stages (about 200 balanced by sector first) | High | Opus 5.5, high | Statistical power for QB5, QB7 and QB8 (a rank-IC of 0.03 shows in about 9 months of data instead of about 66), real clusters, survivorship partly fixed; industry benchmarks for QB1, factor and cross-asset series with no new source |
 | QB5 | The relationships lab: denoised correlation clusters, the MST map, correlation breaks as alerts; exposure to the factor ETFs of a stock, a strategy or a paper account | High | Opus 5.5, high | Shows which stocks move together, warns when a relationship breaks, and says whether a strategy's edge is only a factor |
@@ -148,17 +150,43 @@ pipeline, the area's tests, the guide, its ADR and a demo line in `HANDOFF.md` (
   - Golden models: scalar loops per window; oracle: `statsmodels.RollingOLS` (dev only, question 2). Ideas from:
     Avellaneda & Lee (2010); `arbitragelab`'s `optimal_mean_reversion` (read, BSD). Expect a net Sharpe well below 1;
     its value is a candidate generator with an honest record.
-- **QB2 — Covariance and portfolio risk.** *Opus 5.5, high.*
-  - `app/analysis/covariance.py`: the sample covariance, Ledoit-Wolf shrinkage to constant correlation, and an EWMA
-    covariance; each with its condition number.
+- **QB2a — Covariance, the closed-form weights and portfolio risk.** *Opus 5.5, high.* (QB2, widened on 2026-12-11:
+  [QB2_RESEARCH.md](QB2_RESEARCH.md).)
+  - `app/analysis/covariance.py`: the sample covariance, Ledoit-Wolf shrinkage to constant correlation, an EWMA
+    covariance, and the hybrid $\Sigma = D\,C\,D$ ($D$ from Yang-Zhang volatilities, `indicators/hv.py`; $C$ the
+    shrunk correlation of close-to-close returns); each with its condition number. Returns are close-to-close on
+    adjusted closes; the window is a setting; a pair across markets is on weekly returns.
+  - `app/analysis/frontier.py`: with $A = \mathbf 1^\top\Sigma^{-1}\mathbf 1$, $B = \mathbf 1^\top\Sigma^{-1}\mu$,
+    $C = \mu^\top\Sigma^{-1}\mu$, $D = AC - B^2$: minimum variance $w_{mv} = \Sigma^{-1}\mathbf 1 / A$; the
+    mean-variance optimum for a risk aversion $\lambda$ (a setting),
+    $w^* = w_{mv} + \tfrac1\lambda(\Sigma^{-1}\mu - \tfrac BA\Sigma^{-1}\mathbf 1)$; the tangency portfolio; the
+    frontier $\sigma^2(m) = (Am^2 - 2Bm + C)/D$. Solved with `np.linalg.solve`, never an explicit inverse. $\mu$ is
+    shrunk (Bayes-Stein) or left out; the in-sample Sharpe is shown with its bias (about $N/T$) beside it.
+  - One screen: the frontier with the points 1/N, minimum variance, tangency, ERC and HRP, each one's weights, and
+    the warning that the optimum is in sample.
   - `backtest/portfolio.py`: true equal risk contribution ($w_i (\Sigma w)_i = \sigma_p^2 / N$, solved by Newton or
     cyclical coordinate descent in numpy) and HRP (Lopez de Prado: quasi-diagonalisation and recursive bisection), as
     new weighting modes beside 1/N, fixed and today's inverse volatility (kept, unchanged); the paper accounts may
     use them.
   - Portfolio VaR and ES from the covariance (normal and filtered historical simulation), component and marginal
     VaR; the correlated-loss haircut (DT5) may read the shrunk correlation (question 6).
-  - Oracle: `skfolio` or `PyPortfolioOpt` (dev only). Ideas from: `skfolio`, `Riskfolio-Lib`, DeMiguel et al. (2009)
-    for the 1/N baseline that every mode is compared with.
+  - Oracle: `skfolio` or `PyPortfolioOpt` (dev only), or numpy only as in QB1 (asked before the round). Ideas from:
+    `skfolio`, `Riskfolio-Lib`, DeMiguel et al. (2009) for the 1/N baseline that every mode is compared with.
+- **QB2b — Weights under constraints, and an ETF against the optimum.** *Opus 5.5, high.* (High, not critical:
+  placed here because it builds on QB2a alone.)
+  - Numerical solvers in numpy: long-only and a cap by projected gradient on the simplex; an $L_1$ limit on the
+    weights (sparse; $\delta = 1$ is long-only, 1.6 is 130/30) and an $L_1$ cost on the turnover by proximal
+    gradient; $L_2$ in closed form ($\Sigma \to \Sigma + \eta I$). Each checked against the closed form where the
+    constraint does not bind, and for its KKT conditions.
+  - Other risks, optional: the mean absolute deviation ($L_1$) and the semivariance. CVaR needs a linear program
+    and is deferred.
+  - The comparison lab: an ETF against the optimum of its parts, walked forward (estimate, hold a month, rebalance,
+    pay the engine's costs), with active share, tracking error, the out-of-sample Sharpe, turnover and the
+    effective number of holdings. First SPY against the 11 sector ETFs (no holdings needed); returns-based style
+    analysis for the effective weights; reverse optimisation $\pi = \lambda\Sigma w_{etf}$ for the returns the
+    ETF's weights imply. The issuer's holdings files are a new host: only if the user agrees (question 10).
+  - Every (method, window, $\lambda$) is a trial in the registry, judged with the deflated Sharpe; the survivorship
+    warning beside every result on today's members.
 - **QB3 — Family-wise tests.** *Opus 5.5, high.*
   - `backtest/evaluation.py`: Benjamini-Hochberg FDR over a scan's p-values; Hansen's SPA and Romano-Wolf StepM on
     the leaderboard's and a sweep's strategies against buy-and-hold, with the stationary bootstrap ChartLab already
@@ -301,3 +329,5 @@ The user's answers to the questions asked at the start of QB1 (ADR 0142):
    backtests only.)
 9. **The ETFs and the Nasdaq-100 (QB4):** which of the ~25 ETFs also join the trading universe (the chart and the
    watchlists)? Add the Nasdaq-100's US members outside the S&P 500?
+10. **Holdings (QB2b):** read an ETF's real weights from its issuer's holdings files (a new host), or stay with
+    style analysis and the sector ETFs?
