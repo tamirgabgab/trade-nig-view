@@ -248,6 +248,16 @@ def test_the_realized_month_is_the_root_of_the_mean_of_the_last_month(client: Te
     assert body["last_close"] == live.close[-1]
 
 
+def test_the_realized_month_reads_no_later_bar(client: TestClient) -> None:
+    """Combined review of DT16 and DT17 (as DT-D13 for Yang-Zhang): the month is counted at each
+    bar from the bar rate up to it, so a later bar moves no earlier sigma."""
+    frame, rv = _daily(client, "AAPL")
+    whole = unit_volatility(rv, frame, "realized_5m")
+    for k in (22, 27, 32, 60, 300):  # a month of 22 bars at 22, 27 and 32, of 21 at the end
+        cut = unit_volatility(rv[: k + 1], frame.take(slice(0, k + 1)), "realized_5m")
+        np.testing.assert_array_equal(cut, whole[: k + 1])
+
+
 def test_var_in_replay_reads_no_later_5m_bar(client: TestClient) -> None:
     frame, rv = _daily(client, "AAPL")
     k = 500

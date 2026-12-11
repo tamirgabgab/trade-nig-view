@@ -17,7 +17,7 @@ from typing import Literal
 import numpy as np
 
 from app.analysis import realized
-from app.analysis.volatility import HAR, horizon_bars
+from app.analysis.volatility import HAR, month_bars
 from app.backtest.sizing import H as SIZING_H
 from app.data.bar_service import BarService
 from app.data.trading_calendar import calendar_for, hours_of
@@ -80,8 +80,13 @@ def unit_volatility(rv: FloatArray, frame: BarFrame, source: UnitVolatility) -> 
     """The per-bar volatility known at each bar of ``frame`` by ``source`` (not Yang-Zhang's)."""
     if source == "har_rv":
         return realized.known(np.sqrt(realized.har_series(rv, 1)))
-    per_year = float(hv.bars_per_year(frame.time)[-1]) if len(frame) > 1 else 252.0
-    return realized.known(realized.sigma_window(rv, horizon_bars(per_year).get("month", 21)))
+    # The month counted at each bar from the rate up to it, as Yang-Zhang's (ADR 0146).
+    rate = hv.bars_per_year(frame.time)
+    month = month_bars(np.where(np.isfinite(rate), rate, 252.0))
+    sigma = np.full(len(rv), np.nan)
+    for m in np.unique(month).tolist():
+        sigma = np.where(month == m, realized.sigma_window(rv, m), sigma)
+    return realized.known(sigma)
 
 
 #: The longest mean the HAR-RV regression reads: a day without a value blanks this many after it.
