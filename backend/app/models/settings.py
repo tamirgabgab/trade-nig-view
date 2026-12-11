@@ -161,7 +161,15 @@ class Appearance(BaseModel):
 
 
 PageTabResearch = Literal[
-    "returns", "map", "strength", "correlation", "rotation", "breadth", "residuals", "last"
+    "returns",
+    "map",
+    "strength",
+    "correlation",
+    "rotation",
+    "breadth",
+    "residuals",
+    "portfolio",
+    "last",
 ]
 PageTabPlanner = Literal["market", "home", "compare", "withdraw", "equity", "last"]
 PageTabAgents = Literal["recommendations", "accounts", "paper", "reviews", "last"]

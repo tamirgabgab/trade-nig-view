@@ -5854,6 +5854,148 @@
         }
       }
     },
+    "/api/sectors/portfolio": {
+      "get": {
+        "tags": [
+          "sectors"
+        ],
+        "summary": "Get Portfolio",
+        "description": "The set's six portfolios (module docstring) as of its last common day.",
+        "operationId": "get_portfolio_api_sectors_portfolio_get",
+        "parameters": [
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group"
+            }
+          },
+          {
+            "name": "tel_aviv",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Add the other markets' indices",
+              "default": false,
+              "title": "Tel Aviv"
+            },
+            "description": "Add the other markets' indices"
+          },
+          {
+            "name": "window",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 60,
+              "default": 252,
+              "title": "Window"
+            }
+          },
+          {
+            "name": "estimator",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "sample",
+                "ledoit_wolf",
+                "ewma",
+                "hybrid"
+              ],
+              "type": "string",
+              "default": "ledoit_wolf",
+              "title": "Estimator"
+            }
+          },
+          {
+            "name": "ewma_lambda",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 0.999,
+              "minimum": 0.5,
+              "default": 0.94,
+              "title": "Ewma Lambda"
+            }
+          },
+          {
+            "name": "risk_aversion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 100,
+              "minimum": 0.1,
+              "default": 3.0,
+              "title": "Risk Aversion"
+            }
+          },
+          {
+            "name": "mean",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "bayes_stein",
+                "sample"
+              ],
+              "type": "string",
+              "default": "bayes_stein",
+              "title": "Mean"
+            }
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "exclusiveMaximum": 1,
+              "exclusiveMinimum": 0.5,
+              "default": 0.95,
+              "title": "Level"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortfolioResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/markets/overview": {
       "get": {
         "tags": [
@@ -10269,7 +10411,9 @@
             "enum": [
               "equal",
               "fixed",
-              "risk_parity"
+              "risk_parity",
+              "erc",
+              "hrp"
             ],
             "title": "Weighting",
             "description": "Each sleeve's share of the equity at its entries (AG4)",
@@ -31659,7 +31803,9 @@
             "enum": [
               "equal",
               "fixed",
-              "risk_parity"
+              "risk_parity",
+              "erc",
+              "hrp"
             ],
             "title": "Weighting"
           },
@@ -31895,7 +32041,9 @@
             "enum": [
               "equal",
               "fixed",
-              "risk_parity"
+              "risk_parity",
+              "erc",
+              "hrp"
             ],
             "title": "Weighting"
           },
@@ -32976,7 +33124,9 @@
             "enum": [
               "equal",
               "fixed",
-              "risk_parity"
+              "risk_parity",
+              "erc",
+              "hrp"
             ],
             "title": "Weighting",
             "default": "equal"
@@ -33115,6 +33265,446 @@
           "buy_and_hold_equity"
         ],
         "title": "PortfolioOut"
+      },
+      "PortfolioPoint": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "equal",
+              "min_variance",
+              "optimum",
+              "tangency",
+              "erc",
+              "hrp"
+            ],
+            "title": "Name"
+          },
+          "weights": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weights",
+            "description": "By symbol, summing to 1; null: undefined"
+          },
+          "in_sample": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortfolioRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "walked": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortfolioWalk"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null without one full window and more"
+          },
+          "normal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortfolioTail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "historical": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortfolioTail"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Filtered historical simulation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "weights",
+          "in_sample",
+          "walked",
+          "normal",
+          "historical"
+        ],
+        "title": "PortfolioPoint"
+      },
+      "PortfolioRecord": {
+        "properties": {
+          "mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean",
+            "description": "Its return a year, a fraction"
+          },
+          "vol": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vol",
+            "description": "Its volatility a year, a fraction"
+          },
+          "sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe",
+            "description": "Mean over volatility (no risk-free rate)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mean",
+          "vol",
+          "sharpe"
+        ],
+        "title": "PortfolioRecord"
+      },
+      "PortfolioResponse": {
+        "properties": {
+          "symbols": {
+            "items": {
+              "$ref": "#/components/schemas/Named"
+            },
+            "type": "array",
+            "title": "Symbols"
+          },
+          "grid": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "weekly"
+            ],
+            "title": "Grid",
+            "description": "Weekly when the set mixes markets"
+          },
+          "periods": {
+            "type": "integer",
+            "title": "Periods",
+            "description": "Returns in the window used"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "estimator": {
+            "type": "string",
+            "enum": [
+              "sample",
+              "ledoit_wolf",
+              "ewma",
+              "hybrid"
+            ],
+            "title": "Estimator"
+          },
+          "shrinkage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shrinkage",
+            "description": "Ledoit-Wolf's delta (the hybrid's too)"
+          },
+          "condition": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition",
+            "description": "The covariance's condition number"
+          },
+          "ill_conditioned": {
+            "type": "boolean",
+            "title": "Ill Conditioned",
+            "description": "Above 10,000: the optimal weights are unstable"
+          },
+          "mean": {
+            "type": "string",
+            "enum": [
+              "bayes_stein",
+              "sample"
+            ],
+            "title": "Mean"
+          },
+          "mean_shrinkage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Shrinkage",
+            "description": "Bayes-Stein's phi; null: the sample mean"
+          },
+          "frontier_mean": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Frontier Mean",
+            "description": "The efficient branch, a year"
+          },
+          "frontier_vol": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Frontier Vol"
+          },
+          "sharpe_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe Max",
+            "description": "Tangency's in-sample Sharpe ratio a year"
+          },
+          "sharpe_unbiased": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe Unbiased",
+            "description": "Kan and Zhou's unbiased value of the same; null when it is below zero"
+          },
+          "level": {
+            "type": "number",
+            "title": "Level"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/PortfolioPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "survivorship": {
+            "type": "boolean",
+            "title": "Survivorship",
+            "description": "Today's members only: the past looks better"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Why there are no points"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "failed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbols",
+          "grid",
+          "periods",
+          "as_of",
+          "estimator",
+          "shrinkage",
+          "condition",
+          "ill_conditioned",
+          "mean",
+          "mean_shrinkage",
+          "frontier_mean",
+          "frontier_vol",
+          "sharpe_max",
+          "sharpe_unbiased",
+          "level",
+          "points",
+          "survivorship",
+          "note",
+          "missing",
+          "failed"
+        ],
+        "title": "PortfolioResponse"
+      },
+      "PortfolioTail": {
+        "properties": {
+          "var": {
+            "type": "number",
+            "title": "Var",
+            "description": "A period's loss at the level, a fraction of the portfolio"
+          },
+          "es": {
+            "type": "number",
+            "title": "Es"
+          },
+          "component": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Component",
+            "description": "Each holding's part of the VaR: sums to it"
+          },
+          "component_es": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Component Es",
+            "description": "Each holding's part of the ES: sums to it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "var",
+          "es",
+          "component",
+          "component_es"
+        ],
+        "title": "PortfolioTail"
+      },
+      "PortfolioWalk": {
+        "properties": {
+          "mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean",
+            "description": "Its return a year, a fraction"
+          },
+          "vol": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vol",
+            "description": "Its volatility a year, a fraction"
+          },
+          "sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe",
+            "description": "Mean over volatility (no risk-free rate)"
+          },
+          "periods": {
+            "type": "integer",
+            "title": "Periods",
+            "description": "Out-of-sample returns behind it"
+          },
+          "undefined": {
+            "type": "integer",
+            "title": "Undefined",
+            "description": "Estimates where it was not defined: held in cash"
+          },
+          "beats_equal": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beats Equal",
+            "description": "Its Sharpe ratio above 1/N's; null for 1/N"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mean",
+          "vol",
+          "sharpe",
+          "periods",
+          "undefined",
+          "beats_equal"
+        ],
+        "title": "PortfolioWalk"
       },
       "PositionOut": {
         "properties": {
@@ -34319,12 +34909,53 @@
             "exclusiveMinimum": 0.0,
             "title": "Entry",
             "default": 1.25
+          },
+          "cov_window": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 60.0,
+            "title": "Cov Window",
+            "default": 252
+          },
+          "cov_estimator": {
+            "type": "string",
+            "enum": [
+              "sample",
+              "ledoit_wolf",
+              "ewma",
+              "hybrid"
+            ],
+            "title": "Cov Estimator",
+            "default": "ledoit_wolf"
+          },
+          "ewma_lambda": {
+            "type": "number",
+            "maximum": 0.999,
+            "minimum": 0.5,
+            "title": "Ewma Lambda",
+            "default": 0.94
+          },
+          "risk_aversion": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.1,
+            "title": "Risk Aversion",
+            "default": 3.0
+          },
+          "mean": {
+            "type": "string",
+            "enum": [
+              "bayes_stein",
+              "sample"
+            ],
+            "title": "Mean",
+            "default": "bayes_stein"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "Quant",
-        "description": "Settings > Quant (QB1, ADR 0142): the residual's regression window and the half-life band\nwhere its s-score is defined (``app.analysis.beta``), read by the Sectors view's Residuals tab\nand DT11's s-score source; the s-score level the tab marks."
+        "description": "Settings > Quant (QB1, ADR 0142): the residual's regression window and the half-life band\nwhere its s-score is defined (``app.analysis.beta``), read by the Sectors view's Residuals tab\nand DT11's s-score source; the s-score level the tab marks. QB2a (ADR 0143): the Portfolio\ntab's covariance and optimum (``app.analysis.optimal``)."
       },
       "QuoteOut": {
         "properties": {
@@ -42738,6 +43369,7 @@
               "rotation",
               "breadth",
               "residuals",
+              "portfolio",
               "last"
             ],
             "title": "Research",

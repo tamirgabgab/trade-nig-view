@@ -457,3 +457,54 @@ export function useResiduals({ window, minHalfLife, maxHalfLife, symbol }: Resid
     refetchInterval: (query) => whileMissing(query.state.data?.missing),
   });
 }
+
+/** The optimal weights of a set against 1/N (QB2a, ADR 0143): the frontier and six portfolios. */
+export type Portfolio = Schemas['PortfolioResponse'];
+export type PortfolioPoint = Schemas['PortfolioPoint'];
+export type PortfolioName = PortfolioPoint['name'];
+
+/** The shape only (the numbers are the backend's, shown through `format`). */
+export function parsePortfolio(body: unknown): Portfolio {
+  if (!isRecord(body) || !Array.isArray(body['points']) || !Array.isArray(body['symbols'])) {
+    throw new Error('Unexpected /api/sectors/portfolio response');
+  }
+  return body as Portfolio;
+}
+
+export interface PortfolioQuery {
+  /** '' for the sector ETFs and the market; else a group's benchmark and members. */
+  group: string;
+  /** Add the other markets' indices to the sector set. */
+  others: boolean;
+  /** Settings › Quant's covariance window, estimator, EWMA decay, risk aversion and mean. */
+  window: number;
+  estimator: Portfolio['estimator'];
+  lambda: number;
+  riskAversion: number;
+  mean: Portfolio['mean'];
+  /** VaR's level, e.g. 0.95. */
+  level: number;
+}
+
+export function usePortfolio(q: PortfolioQuery) {
+  return useQuery({
+    queryKey: ['sectors', 'portfolio', q],
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams({
+        window: String(q.window),
+        estimator: q.estimator,
+        ewma_lambda: String(q.lambda),
+        risk_aversion: String(q.riskAversion),
+        mean: q.mean,
+        level: String(q.level),
+      });
+      if (q.group !== '') params.set('group', q.group);
+      else if (q.others) params.set('tel_aviv', 'true');
+      return apiGet(`/sectors/portfolio?${params.toString()}`, parsePortfolio, { signal });
+    },
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+    retry: false,
+    refetchInterval: (query) => whileMissing(query.state.data?.missing),
+  });
+}

@@ -2,35 +2,67 @@ import { isRecord, type Schemas } from '../api/client.ts';
 
 /**
  * Settings › Quant (QB1, ADR 0142): the residual's regression window, the half-life band where
- * its s-score is defined, and the s-score level the Residuals tab marks.
+ * its s-score is defined, and the s-score level the Residuals tab marks. QB2a (ADR 0143): the
+ * Portfolio tab's covariance window and estimator, EWMA's decay, the risk aversion and the mean.
  */
 export type QuantSettings = Required<Schemas['Quant']>;
-type Key = keyof QuantSettings;
+type Numeric =
+  | 'window'
+  | 'min_half_life'
+  | 'max_half_life'
+  | 'entry'
+  | 'cov_window'
+  | 'ewma_lambda'
+  | 'risk_aversion';
+export type Estimator = QuantSettings['cov_estimator'];
+export type Mean = QuantSettings['mean'];
+export const ESTIMATORS: readonly (readonly [Estimator, string])[] = [
+  ['ledoit_wolf', 'Ledoit-Wolf'],
+  ['sample', 'Sample'],
+  ['ewma', 'EWMA'],
+  ['hybrid', 'Yang-Zhang × shrunk correlation'],
+];
+export const MEANS: readonly (readonly [Mean, string])[] = [
+  ['bayes_stein', 'Bayes-Stein'],
+  ['sample', 'Sample'],
+];
 
 export const QUANT_DEFAULTS: QuantSettings = {
   window: 60,
   min_half_life: 2,
   max_half_life: 30,
   entry: 1.25,
+  cov_window: 252,
+  cov_estimator: 'ledoit_wolf',
+  ewma_lambda: 0.94,
+  risk_aversion: 3,
+  mean: 'bayes_stein',
 };
 
 /** Each field's range, as the backend's `Quant` (entry is above 0). */
-export const QUANT_RANGES: Record<Key, readonly [number, number]> = {
+export const QUANT_RANGES: Record<Numeric, readonly [number, number]> = {
   window: [20, 500],
   min_half_life: [1, 500],
   max_half_life: [1, 500],
   entry: [0, 10],
+  cov_window: [60, 1000],
+  ewma_lambda: [0.5, 0.999],
+  risk_aversion: [0.1, 100],
 };
 
-function ranged(key: Key, v: unknown): number {
+function ranged(key: Numeric, v: unknown): number {
   const [lo, hi] = QUANT_RANGES[key];
   const ok =
     typeof v === 'number' &&
     Number.isFinite(v) &&
     v <= hi &&
     (key === 'entry' ? v > lo : v >= lo) &&
-    (key !== 'window' || Number.isInteger(v));
+    ((key !== 'window' && key !== 'cov_window') || Number.isInteger(v));
   return ok ? v : QUANT_DEFAULTS[key];
+}
+
+function oneOf<T extends string>(choices: readonly (readonly [T, string])[], v: unknown, d: T): T {
+  return choices.find(([id]) => id === v)?.[0] ?? d;
 }
 
 /** Each field in its range; a reversed band falls back whole. */
@@ -41,6 +73,11 @@ export function sanitizeQuant(raw: unknown): QuantSettings {
     min_half_life: ranged('min_half_life', r['min_half_life']),
     max_half_life: ranged('max_half_life', r['max_half_life']),
     entry: ranged('entry', r['entry']),
+    cov_window: ranged('cov_window', r['cov_window']),
+    cov_estimator: oneOf(ESTIMATORS, r['cov_estimator'], QUANT_DEFAULTS.cov_estimator),
+    ewma_lambda: ranged('ewma_lambda', r['ewma_lambda']),
+    risk_aversion: ranged('risk_aversion', r['risk_aversion']),
+    mean: oneOf(MEANS, r['mean'], QUANT_DEFAULTS.mean),
   };
   if (q.min_half_life > q.max_half_life) {
     q.min_half_life = QUANT_DEFAULTS.min_half_life;

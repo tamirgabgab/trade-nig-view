@@ -23,6 +23,7 @@ export const PAGE_TABS = {
     ['rotation', 'Rotation'],
     ['breadth', 'Breadth'],
     ['residuals', 'Residuals'],
+    ['portfolio', 'Portfolio'],
   ],
   planner: [
     ['market', 'Market'],

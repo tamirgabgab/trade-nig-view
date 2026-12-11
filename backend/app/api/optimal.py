@@ -32,32 +32,32 @@ from app.models.bars import SECONDS_PER_DAY, FloatArray, ts_to_date
 router = APIRouter(tags=["sectors"])
 
 
-class Record(BaseModel):
+class PortfolioRecord(BaseModel):
     mean: float | None = Field(description="Its return a year, a fraction")
     vol: float | None = Field(description="Its volatility a year, a fraction")
     sharpe: float | None = Field(description="Mean over volatility (no risk-free rate)")
 
 
-class WalkedForward(Record):
+class PortfolioWalk(PortfolioRecord):
     periods: int = Field(description="Out-of-sample returns behind it")
     undefined: int = Field(description="Estimates where it was not defined: held in cash")
     beats_equal: bool | None = Field(description="Its Sharpe ratio above 1/N's; null for 1/N")
 
 
-class Tail(BaseModel):
+class PortfolioTail(BaseModel):
     var: float = Field(description="A period's loss at the level, a fraction of the portfolio")
     es: float
     component: list[float] = Field(description="Each holding's part of the VaR: sums to it")
     component_es: list[float] = Field(description="Each holding's part of the ES: sums to it")
 
 
-class Point(BaseModel):
+class PortfolioPoint(BaseModel):
     name: optimal.Name
     weights: list[float] | None = Field(description="By symbol, summing to 1; null: undefined")
-    in_sample: Record | None
-    walked: WalkedForward | None = Field(description="Null without one full window and more")
-    normal: Tail | None
-    historical: Tail | None = Field(description="Filtered historical simulation")
+    in_sample: PortfolioRecord | None
+    walked: PortfolioWalk | None = Field(description="Null without one full window and more")
+    normal: PortfolioTail | None
+    historical: PortfolioTail | None = Field(description="Filtered historical simulation")
 
 
 class PortfolioResponse(BaseModel):
@@ -78,7 +78,7 @@ class PortfolioResponse(BaseModel):
         description="Kan and Zhou's unbiased value of the same; null when it is below zero"
     )
     level: float
-    points: list[Point]
+    points: list[PortfolioPoint]
     survivorship: bool = Field(description="Today's members only: the past looks better")
     note: str | None = Field(description="Why there are no points")
     missing: list[str]
@@ -89,12 +89,12 @@ def _number(x: float) -> float | None:
     return float(x) if math.isfinite(x) else None
 
 
-def _record(mean: float, vol: float) -> Record:
-    return Record(mean=_number(mean), vol=_number(vol), sharpe=_number(mean / vol))
+def _record(mean: float, vol: float) -> PortfolioRecord:
+    return PortfolioRecord(mean=_number(mean), vol=_number(vol), sharpe=_number(mean / vol))
 
 
-def _tail(r: portfolio_risk.Risk) -> Tail:
-    return Tail(
+def _tail(r: portfolio_risk.Risk) -> PortfolioTail:
+    return PortfolioTail(
         var=r.var, es=r.es, component=r.component.tolist(), component_es=r.component_es.tolist()
     )
 
@@ -184,7 +184,7 @@ def get_portfolio(
             point.normal = _tail(portfolio_risk.normal(w, mu, cov, level))
             point.historical = _tail(portfolio_risk.historical(w, scenario, level))
         if rec is not None:
-            point.walked = WalkedForward(
+            point.walked = PortfolioWalk(
                 mean=_number(rec.mean),
                 vol=_number(rec.vol),
                 sharpe=_number(rec.sharpe),
@@ -212,9 +212,9 @@ def _frontier(answer: PortfolioResponse, fitted: optimal.Fitted, t: int, per_yea
 
 def _point(
     name: optimal.Name, w: FloatArray | None, mu: FloatArray, cov: FloatArray, per_year: int
-) -> Point:
+) -> PortfolioPoint:
     """Its weights and in-sample point (its tails and record: the caller's)."""
-    point = Point(
+    point = PortfolioPoint(
         name=name, weights=None, in_sample=None, walked=None, normal=None, historical=None
     )
     if w is not None:
