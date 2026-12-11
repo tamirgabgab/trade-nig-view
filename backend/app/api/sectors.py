@@ -796,9 +796,9 @@ def get_residuals(
         reference = None if bench is None else daily.get(bench)
         for info in group.members:
             etf = benchmark_of(info)
-            frame = daily.get(info)
             if etf is None or bench is None or bench.symbol != etf:
                 continue
+            frame = daily.get(info)
             row = ResidualRow(
                 symbol=info.symbol,
                 display=info.display,
