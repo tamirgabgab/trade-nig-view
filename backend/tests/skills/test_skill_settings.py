@@ -245,11 +245,20 @@ def test_odds_and_why_send_the_odds_tabs_request(
     assert why.code == 0, why.out
     assert sent(why, "POST", "/odds") == sent(odds, "POST", "/odds")
     # The why card's size is the Size & check tab's request after this Odds Run: DT8's span
-    # (`useTradeSpan`, Same time of day off) and the Run's probability (`oddsFor`).
-    p = why.wire.answers[-2]["p"]
+    # (`useTradeSpan`, Same time of day off) and the Run's probability only when its origin is the
+    # last closed bar (`oddsFor`): this drawing is 30 bars back, so none (the combined review).
+    assert why.wire.answers[-2]["origin_last_closed"] is False
     span = {"interval": "1D", "entry_time": plan["time"], "bars": 10, "flat_by": None}
     assert sent(why, "POST", "/trade-plan/size") == size_request(
-        plan, saved["day_trading"], trade=span, odds_p=p
+        plan, saved["day_trading"], trade=span, odds_p=None
+    )
+    last = draw(api, "1D", 1, 1.05, 0.97)
+    now = skill(api, "chartlab-why", "AAPL", "--interval", "1D", "--h", "10")
+    o = now.wire.answers[-2]
+    assert o["origin_last_closed"] is True
+    span = {"interval": "1D", "entry_time": last["time"], "bars": 10, "flat_by": None}
+    assert sent(now, "POST", "/trade-plan/size") == size_request(
+        last, saved["day_trading"], trade=span, odds_p=o["p"]
     )
 
 
@@ -501,13 +510,20 @@ def test_news_lists_the_saved_bars(skill: Skill, api: TestClient) -> None:
     assert query(skill(api, "chartlab-news", "AAPL", "--limit", "5"), "/news")["limit"] == ["5"]
 
 
-def test_near_points_not_below_far_points_fall_back_to_the_defaults() -> None:
-    """``sanitizeKnobs`` wants near_points below far_points; the backend allows them equal."""
+def test_near_points_past_far_points_fall_back_as_the_screen() -> None:
+    """``sanitizeKnobs`` (DT17, A10): near equal to far is kept with every knob; near past far
+    falls back to the pair's defaults only."""
     s = AppSettings().model_dump(mode="json")
     s["day_trading"]["setup_history"] |= {"near_points": 10, "far_points": 10, "confidence": 0.9}
     s["day_trading"]["session_clock"]["flat_by"] = "time"
     parts = ca.screen_parts(s, "setup-history", "5m")
-    assert parts["settings"] == ca.SETUP_KNOBS
+    assert parts["settings"]["confidence"] == 0.9
+    assert (parts["settings"]["near_points"], parts["settings"]["far_points"]) == (10, 10)
+    s["day_trading"]["setup_history"] |= {"near_points": 20, "far_points": 15}
+    knobs = ca.screen_parts(s, "setup-history", "5m")["settings"]
+    assert knobs["confidence"] == 0.9
+    pair = (ca.SETUP_KNOBS["near_points"], ca.SETUP_KNOBS["far_points"])
+    assert (knobs["near_points"], knobs["far_points"]) == pair
     assert ca.screen_parts(s, "session", "5m")["recent_days"] == 60
     assert ca.screen_parts(s, "session", "1D") == {}  # no Same time of day on daily bars
     assert ca.screen_parts(s, "odds", "1M")["flat_by"] is None  # a month is not intraday

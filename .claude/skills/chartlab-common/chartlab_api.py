@@ -506,8 +506,9 @@ def screen_parts(settings: dict[str, Any], request: str, interval: str = "1D") -
     dt = settings["day_trading"]
     clock = dt["session_clock"]
     knobs = dt["setup_history"]
-    if knobs["near_points"] >= knobs["far_points"]:  # sanitizeKnobs
-        knobs = SETUP_KNOBS
+    if knobs["near_points"] > knobs["far_points"]:  # sanitizeKnobs: the pair falls back only
+        pair = ("near_points", "far_points")
+        knobs = knobs | {k: SETUP_KNOBS[k] for k in pair}
     flat_by = clock["flat_by_time"] if clock["flat_by"] == "time" and intraday(interval) else None
     bars = settings["storage"]["history_bars"]
     limit = {} if bars == HISTORY_BARS else {"history_limit": bars}
