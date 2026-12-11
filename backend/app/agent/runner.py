@@ -29,9 +29,11 @@ bar's borrow with each new bar, and a fill's units with it.
 
 **Weights and limits (AG4, ADR 0094).** The account weighs its sleeves by the definition's
 ``weighting`` (``definition``; risk parity's :math:`\sigma` the sleeve's HAR forecast a year at the
-close before the entry, none yet: no allocation) and gates their entries by its ``limits``
-(``portfolio.combine``): each entry a limit cut is a ``block`` row (``blocked`` or ``trimmed``,
-its reason, the dollars asked and given), each daily loss stop a ``block`` row ``stop``.
+close before the entry, none yet: no allocation; ERC and HRP from the covariance of the
+symbols' daily closes, a day's its last bar's, before the entry's day: ``by_covariance``) and
+gates their entries by its ``limits`` (``portfolio.combine``): each entry a limit cut is a
+``block`` row (``blocked`` or ``trimmed``, its reason, the dollars asked and given), each daily
+loss stop a ``block`` row ``stop``.
 **The kill switch:** the first close :math:`c^*` at which the account's equity (in dollars) is
 :math:`D` below its peak (``portfolio.drawdown``), on final bars (a provisional bar may be revised:
 a kill is for good), is a ``kill`` row; from it each sleeve enters
@@ -48,6 +50,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import numpy as np
 
+from app.analysis.covariance import last_per
 from app.api.backtest import BacktestSettings, engine_settings
 from app.api.strategies import signals_of, source_of
 from app.backtest.engine import AT_CLOSE, AT_OPEN, BoolArray, Run, Settings
@@ -59,6 +62,7 @@ from app.backtest.portfolio import (
     Limits,
     Sleeve,
     Weight,
+    by_covariance,
     combine,
     drawdown,
     held_equally,
@@ -375,6 +379,16 @@ def _weight(
             return target / (n * sigma) if sigma > 0 else None
 
         return parity
+    if definition.weighting in ("erc", "hrp"):
+        days = [r.frame.time // SECONDS_PER_DAY for r in sleeves]
+        last = [last_per(d) for d in days]  # a day's close: its last bar's
+        return by_covariance(
+            "erc" if definition.weighting == "erc" else "hrp",
+            [r.info.symbol for r in sleeves],
+            [(d[j], r.frame.close[j]) for r, d, j in zip(sleeves, days, last, strict=True)],
+            [d[r.start :] for r, d in zip(sleeves, days, strict=True)],
+            len(sleeves) / n,
+        )
     return lambda _i, _k: 1 / n
 
 
