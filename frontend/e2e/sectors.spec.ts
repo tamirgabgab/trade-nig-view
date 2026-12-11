@@ -207,3 +207,21 @@ test('the ETF lab: SPY against its sector ETFs net of costs, and every setting (
   ).toBeVisible({ timeout: 30_000 });
   await expect(research.getByText('Not run yet for this set.')).toBeVisible();
 });
+
+test('the research universe: its members by sector and nothing loaded before Load (QB4)', async ({
+  page,
+}) => {
+  await freshStart(page);
+  await page.getByRole('button', { name: 'Sectors', exact: true }).click();
+  const research = page.getByRole('region', { name: 'Sectors', exact: true });
+  await research.getByRole('tab', { name: 'Universe' }).click();
+
+  // e2e/data/research: AAPL, NVDA, MSFT and JPM today, GONE in the past (2016 to mid-2019).
+  const facts = research.getByRole('definition');
+  await expect(facts.first()).toHaveText('5: 4 today, 1 past');
+  await expect(research.getByRole('button', { name: 'Load', exact: true })).toBeEnabled();
+  await expect(research.getByText(/Nothing loads before Load: 5 members/)).toBeVisible();
+  const sectors = research.getByRole('table', { name: "Today's members by sector" });
+  await expect(sectors.getByRole('row', { name: /Information Technology/ })).toContainText('3');
+  await expect(sectors.getByRole('row', { name: /Past members \(no sector\)/ })).toContainText('1');
+});

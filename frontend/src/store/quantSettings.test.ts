@@ -1,6 +1,6 @@
 import { QUANT_DEFAULTS, sanitizeQuant } from './quantSettings.ts';
 
-describe('sanitizeQuant (QB1, QB2a, QB2b, QB3)', () => {
+describe('sanitizeQuant (QB1, QB2a, QB2b, QB3, QB4)', () => {
   it('keeps a valid document and fills what is missing', () => {
     const q = {
       window: 90,
@@ -20,6 +20,7 @@ describe('sanitizeQuant (QB1, QB2a, QB2b, QB3)', () => {
       fdr_method: 'by',
       family_alpha: 0.1,
       family_block_days: 5,
+      research_from: 2020,
     };
     expect(sanitizeQuant(q)).toEqual(q);
     expect(sanitizeQuant(undefined)).toEqual(QUANT_DEFAULTS);
@@ -43,5 +44,7 @@ describe('sanitizeQuant (QB1, QB2a, QB2b, QB3)', () => {
       QUANT_DEFAULTS,
     );
     expect(sanitizeQuant({ family_block_days: 21.5 }).family_block_days).toBe(21);
+    expect(sanitizeQuant({ research_from: 2010 }).research_from).toBe(2016); // before 2016
+    expect(sanitizeQuant({ research_from: 2019.5 }).research_from).toBe(2016);
   });
 });

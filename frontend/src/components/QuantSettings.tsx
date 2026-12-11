@@ -207,6 +207,28 @@ export function QuantSettings() {
           <LearnLink target="multiple-testing">How it works</LearnLink>
         </p>
       </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>Research universe</legend>
+        <div className={styles.fields}>
+          <NumberField
+            label="Daily bars from"
+            kind="year"
+            value={q.research_from}
+            min={QUANT_RANGES.research_from[0]}
+            max={QUANT_RANGES.research_from[1]}
+            step={1}
+            onCommit={(v) => {
+              set({ quant: { ...q, research_from: whole('research_from', v) } });
+            }}
+          />
+        </div>
+        <p className={styles.hint}>
+          The first year of the research universe&apos;s daily bars (Sectors › Universe): every
+          member of the S&amp;P 500 since then, today&apos;s and past ones. 2016 is the first year
+          Alpaca has, for the past members Yahoo no longer lists. A later year loads less and misses
+          more of the market&apos;s history.
+        </p>
+      </fieldset>
     </>
   );
 }

@@ -4,7 +4,7 @@ import { QUANT_DEFAULTS } from '../store/quantSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { QuantSettings } from './QuantSettings.tsx';
 
-describe('Settings › Quant (QB1, QB2a, QB3)', () => {
+describe('Settings › Quant (QB1, QB2a, QB3, QB4)', () => {
   beforeEach(() => {
     useSettingsStore.setState({ quant: QUANT_DEFAULTS });
   });
@@ -37,5 +37,14 @@ describe('Settings › Quant (QB1, QB2a, QB3)', () => {
       fdr_method: 'by',
       fdr_q: 0.2,
     });
+  });
+
+  it("takes the research universe's first year whole (QB4)", () => {
+    render(<QuantSettings />);
+    const from = screen.getByRole('spinbutton', { name: /^Daily bars from/ });
+    expect(from).toHaveValue(2016);
+    fireEvent.change(from, { target: { value: '2019.6' } });
+    fireEvent.keyDown(from, { key: 'Enter' });
+    expect(useSettingsStore.getState().quant.research_from).toBe(2020);
   });
 });

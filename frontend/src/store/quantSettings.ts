@@ -23,7 +23,8 @@ type Numeric =
   | 'turnover_cost'
   | 'fdr_q'
   | 'family_alpha'
-  | 'family_block_days';
+  | 'family_block_days'
+  | 'research_from';
 export type Estimator = QuantSettings['cov_estimator'];
 export type Mean = QuantSettings['mean'];
 export type FdrMethod = QuantSettings['fdr_method'];
@@ -60,6 +61,7 @@ export const QUANT_DEFAULTS: QuantSettings = {
   fdr_method: 'bh',
   family_alpha: 0.05,
   family_block_days: 21,
+  research_from: 2016,
 };
 
 /** Each field's range, as the backend's `Quant` (entry and the cap are above 0). */
@@ -78,10 +80,16 @@ export const QUANT_RANGES: Record<Numeric, readonly [number, number]> = {
   fdr_q: [0.001, 0.5],
   family_alpha: [0.001, 0.5],
   family_block_days: [1, 252],
+  research_from: [2016, 2025],
 };
 
 /** The fields that count days: a typed 100.5 is kept as 101 (the backend takes integers). */
-export const WHOLE: ReadonlySet<Numeric> = new Set(['window', 'cov_window', 'family_block_days']);
+export const WHOLE: ReadonlySet<Numeric> = new Set([
+  'window',
+  'cov_window',
+  'family_block_days',
+  'research_from',
+]);
 
 /** The fields whose least is excluded. */
 export const ABOVE: ReadonlySet<Numeric> = new Set(['entry', 'cap']);
@@ -122,6 +130,7 @@ export function sanitizeQuant(raw: unknown): QuantSettings {
     fdr_method: oneOf(FDR_METHODS, r['fdr_method'], QUANT_DEFAULTS.fdr_method),
     family_alpha: ranged('family_alpha', r['family_alpha']),
     family_block_days: ranged('family_block_days', r['family_block_days']),
+    research_from: ranged('research_from', r['research_from']),
   };
   if (q.min_half_life > q.max_half_life) {
     q.min_half_life = QUANT_DEFAULTS.min_half_life;

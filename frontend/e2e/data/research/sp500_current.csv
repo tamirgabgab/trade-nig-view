@@ -1,0 +1,6 @@
+# The end-to-end tests' S&P 500 today (QB4).
+ticker,name,sector,industry,cik
+AAPL,Apple Inc.,Information Technology,"Technology Hardware, Storage & Peripherals",320193
+JPM,JPMorgan Chase,Financials,Diversified Banks,19617
+MSFT,Microsoft,Information Technology,Systems Software,789019
+NVDA,Nvidia,Information Technology,Semiconductors,1045810

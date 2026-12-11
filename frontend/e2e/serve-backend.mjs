@@ -52,6 +52,7 @@ const child = spawn(
       OFFLINE: '1',
       FIXTURES_DIR: data,
       UNIVERSE_FILE: join(data, 'universe.toml'),
+      RESEARCH_DIR: join(data, 'research'),
       CHARTLAB_DATA_DIR: dataDir,
       CHARTLAB_CORS_ORIGINS: 'http://127.0.0.1:5183',
       TIINGO_API_KEY: '',

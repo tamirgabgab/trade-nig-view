@@ -5119,6 +5119,42 @@
         }
       }
     },
+    "/api/research-universe": {
+      "get": {
+        "tags": [
+          "research-universe"
+        ],
+        "summary": "Research Universe",
+        "operationId": "research_universe_api_research_universe_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchUniverseOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/research-universe/load": {
+      "post": {
+        "tags": [
+          "research-universe"
+        ],
+        "summary": "Load",
+        "description": "Put the research universe's daily bars in the backfill queue (kept across restarts).",
+        "operationId": "load_api_research_universe_load_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
     "/api/data-quality": {
       "get": {
         "tags": [
@@ -30250,6 +30286,35 @@
         ],
         "title": "MinuteRequest"
       },
+      "MissingMember": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current",
+            "description": "In the index today"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "name",
+          "current",
+          "reason"
+        ],
+        "title": "MissingMember"
+      },
       "ModelChoice": {
         "properties": {
           "name": {
@@ -36554,6 +36619,13 @@
             "minimum": 1.0,
             "title": "Family Block Days",
             "default": 21
+          },
+          "research_from": {
+            "type": "integer",
+            "maximum": 2025.0,
+            "minimum": 2016.0,
+            "title": "Research From",
+            "default": 2016
           }
         },
         "additionalProperties": false,
@@ -38063,6 +38135,117 @@
           "profile"
         ],
         "title": "ResearchSummary"
+      },
+      "ResearchUniverseOut": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of",
+            "description": "The last day the membership file knows"
+          },
+          "since": {
+            "type": "string",
+            "format": "date",
+            "title": "Since",
+            "description": "The first day of the daily bars (Settings > Quant)"
+          },
+          "loading": {
+            "type": "boolean",
+            "title": "Loading",
+            "description": "Load was pressed: the bars are kept current by the queue"
+          },
+          "members": {
+            "type": "integer",
+            "title": "Members",
+            "description": "Members of the S&P 500 since `since`, today's and past"
+          },
+          "current": {
+            "type": "integer",
+            "title": "Current"
+          },
+          "past": {
+            "type": "integer",
+            "title": "Past"
+          },
+          "loaded": {
+            "type": "integer",
+            "title": "Loaded",
+            "description": "Members with daily bars"
+          },
+          "from_alpaca": {
+            "type": "integer",
+            "title": "From Alpaca",
+            "description": "Loaded members whose bars came from Alpaca"
+          },
+          "missing": {
+            "type": "integer",
+            "title": "Missing"
+          },
+          "queued": {
+            "type": "integer",
+            "title": "Queued"
+          },
+          "past_missing_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Past Missing Share",
+            "description": "Past members without bars over all past members, once none is queued"
+          },
+          "etfs": {
+            "type": "integer",
+            "title": "Etfs"
+          },
+          "etfs_loaded": {
+            "type": "integer",
+            "title": "Etfs Loaded"
+          },
+          "sectors": {
+            "items": {
+              "$ref": "#/components/schemas/SectorCount"
+            },
+            "type": "array",
+            "title": "Sectors"
+          },
+          "unknown_sector": {
+            "type": "integer",
+            "title": "Unknown Sector",
+            "description": "Past members: no sector"
+          },
+          "missing_members": {
+            "items": {
+              "$ref": "#/components/schemas/MissingMember"
+            },
+            "type": "array",
+            "title": "Missing Members"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "since",
+          "loading",
+          "members",
+          "current",
+          "past",
+          "loaded",
+          "from_alpaca",
+          "missing",
+          "queued",
+          "past_missing_share",
+          "etfs",
+          "etfs_loaded",
+          "sectors",
+          "unknown_sector",
+          "missing_members"
+        ],
+        "title": "ResearchUniverseOut"
       },
       "ResearchUpdate": {
         "properties": {
@@ -41572,6 +41755,43 @@
         ],
         "title": "SectorChoice"
       },
+      "SectorCount": {
+        "properties": {
+          "sector": {
+            "type": "string",
+            "enum": [
+              "Information Technology",
+              "Communication Services",
+              "Consumer Discretionary",
+              "Financials",
+              "Health Care",
+              "Industrials",
+              "Consumer Staples",
+              "Energy",
+              "Utilities",
+              "Materials",
+              "Real Estate"
+            ],
+            "title": "Sector"
+          },
+          "members": {
+            "type": "integer",
+            "title": "Members",
+            "description": "Today's members in the sector"
+          },
+          "loaded": {
+            "type": "integer",
+            "title": "Loaded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sector",
+          "members",
+          "loaded"
+        ],
+        "title": "SectorCount"
+      },
       "SectorGroup": {
         "properties": {
           "name": {
@@ -45008,6 +45228,7 @@
               "residuals",
               "portfolio",
               "etfs",
+              "universe",
               "last"
             ],
             "title": "Research",

@@ -1,0 +1,7 @@
+# S&P 500 membership since 2016-01-01, as of 2026-08-18: the end-to-end tests' few members (QB4).
+ticker,first,last
+AAPL,2016-01-01,
+JPM,2016-01-01,
+MSFT,2016-01-01,
+NVDA,2016-01-01,
+GONE,2016-01-01,2019-06-30

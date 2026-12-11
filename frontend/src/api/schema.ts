@@ -1764,6 +1764,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/research-universe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Research Universe */
+        get: operations["research_universe_api_research_universe_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research-universe/load": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Load
+         * @description Put the research universe's daily bars in the backfill queue (kept across restarts).
+         */
+        post: operations["load_api_research_universe_load_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/data-quality": {
         parameters: {
             query?: never;
@@ -12569,6 +12606,20 @@ export interface components {
              */
             marked: boolean;
         };
+        /** MissingMember */
+        MissingMember: {
+            /** Symbol */
+            symbol: string;
+            /** Name */
+            name: string;
+            /**
+             * Current
+             * @description In the index today
+             */
+            current: boolean;
+            /** Reason */
+            reason: string;
+        };
         /** ModelChoice */
         ModelChoice: {
             /** Name */
@@ -15406,6 +15457,11 @@ export interface components {
              * @default 21
              */
             family_block_days: number;
+            /**
+             * Research From
+             * @default 2016
+             */
+            research_from: number;
         };
         /** QuoteOut */
         QuoteOut: {
@@ -16035,6 +16091,67 @@ export interface components {
             symbol: string;
             /** Profile */
             profile: string;
+        };
+        /** ResearchUniverseOut */
+        ResearchUniverseOut: {
+            /**
+             * As Of
+             * Format: date
+             * @description The last day the membership file knows
+             */
+            as_of: string;
+            /**
+             * Since
+             * Format: date
+             * @description The first day of the daily bars (Settings > Quant)
+             */
+            since: string;
+            /**
+             * Loading
+             * @description Load was pressed: the bars are kept current by the queue
+             */
+            loading: boolean;
+            /**
+             * Members
+             * @description Members of the S&P 500 since `since`, today's and past
+             */
+            members: number;
+            /** Current */
+            current: number;
+            /** Past */
+            past: number;
+            /**
+             * Loaded
+             * @description Members with daily bars
+             */
+            loaded: number;
+            /**
+             * From Alpaca
+             * @description Loaded members whose bars came from Alpaca
+             */
+            from_alpaca: number;
+            /** Missing */
+            missing: number;
+            /** Queued */
+            queued: number;
+            /**
+             * Past Missing Share
+             * @description Past members without bars over all past members, once none is queued
+             */
+            past_missing_share: number | null;
+            /** Etfs */
+            etfs: number;
+            /** Etfs Loaded */
+            etfs_loaded: number;
+            /** Sectors */
+            sectors: components["schemas"]["SectorCount"][];
+            /**
+             * Unknown Sector
+             * @description Past members: no sector
+             */
+            unknown_sector: number;
+            /** Missing Members */
+            missing_members: components["schemas"]["MissingMember"][];
         };
         /** ResearchUpdate */
         ResearchUpdate: {
@@ -17603,6 +17720,21 @@ export interface components {
              * @description Symbols of the last run in the sector, its ETF included
              */
             on_board: number;
+        };
+        /** SectorCount */
+        SectorCount: {
+            /**
+             * Sector
+             * @enum {string}
+             */
+            sector: "Information Technology" | "Communication Services" | "Consumer Discretionary" | "Financials" | "Health Care" | "Industrials" | "Consumer Staples" | "Energy" | "Utilities" | "Materials" | "Real Estate";
+            /**
+             * Members
+             * @description Today's members in the sector
+             */
+            members: number;
+            /** Loaded */
+            loaded: number;
         };
         /** SectorGroup */
         SectorGroup: {
@@ -19219,7 +19351,7 @@ export interface components {
              * @default returns
              * @enum {string}
              */
-            research: "returns" | "map" | "strength" | "correlation" | "rotation" | "breadth" | "residuals" | "portfolio" | "etfs" | "last";
+            research: "returns" | "map" | "strength" | "correlation" | "rotation" | "breadth" | "residuals" | "portfolio" | "etfs" | "universe" | "last";
             /**
              * Planner
              * @default market
@@ -25877,6 +26009,44 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    research_universe_api_research_universe_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchUniverseOut"];
+                };
+            };
+        };
+    };
+    load_api_research_universe_load_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
