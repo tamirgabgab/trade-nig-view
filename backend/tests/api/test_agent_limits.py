@@ -16,9 +16,9 @@ from fastapi.testclient import TestClient
 
 from app.agent.definition import AgentDefinition, Frozen, digest
 from app.agent.runner import AgentRun, cursor_of, run_agent
-from app.analysis import covariance
+from app.analysis import constrained, covariance
 from app.api.agents import started_of
-from app.backtest.portfolio import Limits, erc_weights, hrp_weights
+from app.backtest.portfolio import AGENT_CAP, Limits, erc_weights, hrp_weights
 from app.backtest.strategy import PythonStrategy, RulesStrategy
 from app.data.trading_calendar import nyse_hours
 from tests.api.test_agents import (
@@ -276,12 +276,13 @@ def test_a_definition_with_a_calc_hashes_apart_and_at_the_default_as_before() ->
     assert digest(other, frozen) != digest(plain, frozen)
 
 
-@pytest.mark.parametrize("spread", ["erc", "hrp"])
+@pytest.mark.parametrize("spread", ["erc", "hrp", "capped"])
 def test_erc_and_hrp_size_by_the_covariance_before_the_entry_day(
     saved: TestClient, spread: str
 ) -> None:
-    """QB2a (ADR 0143): the first entry takes its symbol's ERC (HRP) share of the Ledoit-Wolf
-    covariance of the two symbols' daily returns up to the close before the entry's day."""
+    """QB2a (ADR 0143): the first entry takes its symbol's ERC (HRP; QB2b, ADR 0145: capped
+    minimum variance) share of the Ledoit-Wolf covariance of the two symbols' daily returns up to
+    the close before the entry's day."""
     ran = _ran(saved, _agent(saved, _single(["AAPL", "SPY"]) | {"weighting": spread}))
     i, amount = _first_amount(ran)
     r = ran.sleeves[i]
@@ -296,6 +297,12 @@ def test_erc_and_hrp_size_by_the_covariance_before_the_entry_day(
     prices = np.array([[row[d] for row in rows] for d in before])
     cov = covariance.ledoit_wolf(prices[1:] / prices[:-1] - 1)[0]
     names = [s.info.symbol for s in ran.sleeves]
-    w = erc_weights(cov) if spread == "erc" else hrp_weights(cov, names)
+    w = (
+        erc_weights(cov)
+        if spread == "erc"
+        else hrp_weights(cov, names)
+        if spread == "hrp"
+        else constrained.capped(cov, cap=AGENT_CAP).w
+    )
     assert amount == pytest.approx(float(w[i]) * ran.capital, rel=1e-9)
     assert 0 < amount < ran.capital

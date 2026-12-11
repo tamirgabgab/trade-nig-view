@@ -59,7 +59,7 @@ function summary(rows: EtfLabRow[], etf: string): string {
  */
 export function EtfLabTab() {
   const quant = useSettingsStore((s) => s.quant);
-  const [set, setSet] = useState('sectors');
+  const [set, setSet] = useState<string | null>(null); // null: the first the universe has
   const query: EtfLabQuery = {
     set,
     window: quant.cov_window,
@@ -89,7 +89,10 @@ export function EtfLabTab() {
     setRunning(true);
     setRunError(null);
     setProgress(null);
-    runEtfGrid(query, { signal: next.signal, onProgress: setProgress })
+    runEtfGrid(
+      { ...query, set: data?.set ?? set },
+      { signal: next.signal, onProgress: setProgress },
+    )
       .then(() => client.invalidateQueries({ queryKey: ['sectors', 'etf-lab'] }))
       .catch((cause: unknown) => {
         if (!isStopped(cause)) setRunError(errorText(cause));
@@ -108,18 +111,16 @@ export function EtfLabTab() {
         <label className={styles.field}>
           Set
           <select
-            value={set}
+            value={data?.set ?? set ?? ''}
             onChange={(event) => {
               setSet(event.target.value);
             }}
           >
-            {(data?.sets ?? [{ id: 'sectors', label: 'The market against the sector ETFs' }]).map(
-              (s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
-                </option>
-              ),
-            )}
+            {(data?.sets ?? []).map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
           </select>
         </label>
       </div>
@@ -275,8 +276,9 @@ export function EtfLabTab() {
                 <h3 className={styles.subhead}>Every setting</h3>
                 <p className={styles.note}>
                   Each method on windows of 126, 252 and 504 days and, where it reads one, λ of 1,
-                  3, 10 and ∞, all walked from the same day: each one is a trial of {etf}, so the
-                  deflated Sharpe counts them all.{' '}
+                  3, 10 and ∞ (the optimum&apos;s ∞ is the minimum variance), all walked from the
+                  same day over up to ten years (the table above walks the last three): each one is
+                  a trial of {etf}, so the deflated Sharpe counts them all.{' '}
                   <LearnLink target="constrained-portfolios">Constrained portfolios</LearnLink>
                 </p>
                 <div className={styles.bar}>
@@ -309,6 +311,12 @@ export function EtfLabTab() {
                       {format(saved.etf.sharpe, 'ratio')} over the same days;{' '}
                       {format(saved.trials, 'count')} trials so far.
                     </p>
+                    {!data.saved_matches && (
+                      <p className={styles.warning} role="note">
+                        <strong>Other settings:</strong> this run used other settings than Settings
+                        › Quant&apos;s now; run every setting again to see these.
+                      </p>
+                    )}
                     <div
                       className={styles.matrixFrame}
                       tabIndex={0}

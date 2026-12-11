@@ -48,14 +48,17 @@ binaries, so every solver is numpy.
   it walks in the grid). `GET /sectors/etf-lab` (the user's four sets: SPY against the sector ETFs, each sector ETF
   against its stocks, QQQ against its members in the universe — a code constant, checked by hand — and TA35 against
   the Tel Aviv shares; a set shows when its ETF and two members are here) walks each method under the current
-  settings with the ETF over the same days, the style weights, the implied returns, the deflated Sharpe over the
+  settings over the last three years after its window (`SCREEN_WALK`, so the request stays inside its budget) with
+  the ETF over the same days, the style weights, the implied returns, the deflated Sharpe over the
   trials so far and the last kept grid. A new **ETF lab** tab in Sectors shows it with "Beats/Does not beat 1/N" and
   the ETF in words, the survivorship and paper-only warnings always, and "candidates".
 - **Every setting.** `POST /sectors/etf-lab/grid/job` runs each method on windows 126/252/504 and $\lambda$ 1/3/10/∞
-  (70 walks) from the same day in a **worker process** (`ProcessPoolExecutor`, one worker, `spawn`, so a pure-Python
+  (67 walks: the optimum's ∞ is the minimum variance, walked once) over ten years from the same day, each window
+  with its own Yang-Zhang volatility (the hybrid estimator's $D$), in a **worker process** (`ProcessPoolExecutor`, one worker, `spawn`, so a pure-Python
   loop never holds the API's threads), inside a Planner job with progress and Cancel. Each walk is a trial of the
-  ETF in the registry (`etf-lab`, keyed by method, window, $\lambda$ and a hash of the other settings and the cost,
-  so a repeated run adds nothing), and the result is kept in `app.db` (`etf_lab`) with `computed_at`.
+  ETF in the registry (`etf-lab`, keyed by the method and only the settings it reads, and the cost: a repeated run
+  adds nothing, and a setting a method ignores is not a new trial of it), and the result is kept in `app.db`
+  (`etf_lab`) with `computed_at` and its settings' key; the screen says when Settings › Quant has moved since.
 - **Agents.** One new weighting, `capped`: the long-only minimum variance on the same Ledoit-Wolf covariance as ERC
   and HRP, under a fixed `AGENT_CAP` of 0.25 (raised to 1/N), not Settings › Quant's, so a saved account's numbers
   never move (the user's answer). Equal stays the default; the other weightings are untouched (their tests pin them).

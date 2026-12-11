@@ -552,7 +552,8 @@ export function parseEtfGrid(body: unknown): EtfLabGrid {
 
 /** The ETF lab's request: the set and Settings › Quant's portfolio fields and limits. */
 export interface EtfLabQuery extends Limits {
-  set: string;
+  /** Null: the first set the universe has. */
+  set: string | null;
   window: number;
   estimator: Portfolio['estimator'];
   ewma_lambda: number;
@@ -565,13 +566,13 @@ export function useEtfLab(q: EtfLabQuery) {
     queryKey: ['sectors', 'etf-lab', q],
     queryFn: ({ signal }) => {
       const params = new URLSearchParams({
-        set: q.set,
         window: String(q.window),
         estimator: q.estimator,
         ewma_lambda: String(q.ewma_lambda),
         risk_aversion: String(q.risk_aversion),
         mean: q.mean,
       });
+      if (q.set !== null) params.set('set', q.set);
       limitParams(params, q);
       return apiGet(`/sectors/etf-lab?${params.toString()}`, parseEtfLab, { signal });
     },

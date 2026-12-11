@@ -177,7 +177,7 @@ An ETF against the best portfolio of its own members, walked forward net of cost
 
 ![Sectors › ETF lab on SPY against the sector ETFs](img/research-etf-lab.png)
 
-- **Set:** **SPY against the sector ETFs** (the default), each sector's ETF against its stocks, QQQ against its
+- **Set:** **SPY against the sector ETFs** (the default, or the first set the universe has), each sector's ETF against its stocks, QQQ against its
   members in the universe, and TA35 against the Tel Aviv shares; a set shows when its ETF and two members are in the
   universe.
 - **Paper only** and **Survivorship** always: the members are today's, so their past looks better than it was, and
@@ -186,7 +186,7 @@ An ETF against the best portfolio of its own members, walked forward net of cost
   not, and says which beat the ETF.
 - **The table of methods:** the ETF over the same days, then **1/N**, **Minimum variance**, **Mean-variance**,
   **Long-only, capped**, **L1 limit**, **L2 (ridge)**, **Turnover cost**, **Least MAD** and **Style replica** (the
-  ETF's style weights held as a book), each on Settings › Quant's settings: return, volatility and Sharpe ratio a
+  ETF's style weights held as a book), each on Settings › Quant's settings over the last three years: return, volatility and Sharpe ratio a
   year, the **Deflated** Sharpe over the ETF's trials so far, the **Tracking error** against the ETF, the **Active
   share** against its style weights, **Turnover/yr**, **Costs/yr**, **Holdings**, and **Against 1/N** and **Against**
   the ETF in words.
@@ -194,8 +194,9 @@ An ETF against the best portfolio of its own members, walked forward net of cost
   1992), its R² (how much of the ETF they explain; below 0 they explain less than their average would), and the
   returns λΣw under which those weights are the optimum, beside the window's mean.
 - **Every setting:** **Run every setting** walks each method on windows of 126, 252 and 504 days and, where it reads
-  one, λ of 1, 3, 10 and ∞, all from the same day, in the background with its progress and **Cancel**. Each one is a
-  trial of the ETF, so the deflated Sharpe counts them all; the table keeps the last run of the set with its date.
+  one, λ of 1, 3, 10 and ∞, all from the same day over up to ten years, in the background with its progress and
+  **Cancel**. Each one is a trial of the ETF, so the deflated Sharpe counts them all; the table keeps the last run of
+  the set with its date, and **Other settings** says when it ran with settings other than Settings › Quant's now.
 - Candidates to study, not a recommendation to buy. More in [Constrained portfolios](learn:constrained-portfolios).
 
 ## Survivorship

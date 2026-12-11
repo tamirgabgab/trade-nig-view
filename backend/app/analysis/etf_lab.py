@@ -126,10 +126,8 @@ def weights(  # noqa: PLR0911 - one return a method
         case "l2":
             return constrained.ridge(cov, q, limits.eta * scale)
         case "turnover":
-            p = np.full(n, 1.0 / n) if held is None else held
-            return constrained.capped(
-                cov, q, max(limits.cap, float(p.max())), p, limits.tau * scale, held
-            ).w
+            p = np.full(n, 1.0 / n) if held is None else held  # may have drifted above the cap
+            return constrained.capped(cov, q, limits.cap, p, limits.tau * scale, held).w
         case "mad":
             return constrained.mad(r, limits.cap, w0=held).w
         case "style":
@@ -195,7 +193,11 @@ def walk(
             shares.append(style_weights(past, b, shares[-1] if shares else None)[0])
         for m in methods:
             h = held[m]
-            w = weights(m, past, fitted, limits, x.risk_aversion, h, b)
+            w = (
+                shares[-1]  # the style weights, estimated once a date
+                if m == "style" and b is not None
+                else weights(m, past, fitted, limits, x.risk_aversion, h, b)
+            )
             if w is None:
                 w = np.full(n, 1.0 / n)
             trade = 0.0 if h is None else float(np.abs(w - h).sum())

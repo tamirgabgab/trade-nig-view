@@ -40,12 +40,18 @@ def test_capped_matches_the_enumeration(seed: int, t: int, n: int, cap: float, l
 
 @pytest.mark.parametrize(("seed", "t", "n"), CASES)
 @pytest.mark.parametrize("cost", [0.05, 0.5, 2.0])
-def test_the_turnover_cost_matches_the_enumeration(seed: int, t: int, n: int, cost: float) -> None:
+@pytest.mark.parametrize("above", [False, True])
+def test_the_turnover_cost_matches_the_enumeration(
+    seed: int, t: int, n: int, cost: float, above: bool
+) -> None:
+    """``above``: the weights held have drifted over the cap (the walk's case)."""
     cov, mu = problem(seed, t, n)
     k = cost * float(np.diag(cov).mean())  # in the covariance's units: some weights stay at p
     q = constrained.frontier_q(mu, 3.0)
     p = np.random.default_rng(seed).dirichlet(np.ones(n))
-    cap = max(0.6, float(p.max()))
+    if above:
+        p = np.r_[0.7, 0.3 * p[1:] / p[1:].sum()]
+    cap = 0.5 if above else max(0.6, float(p.max()))
     got = constrained.capped(cov, q, cap, p, k)
     assert got.exact
     close(got.w, g.capped(cov.tolist(), q.tolist(), cap, p.tolist(), k))

@@ -53,7 +53,8 @@ $\pi = \lambda\Sigma s$ are the means under which $s$ is the optimum (Black and 
 window's mean (the budget leaves a constant free).
 
 **Every setting** walks each method on windows of 126, 252 and 504 days and, where it reads one, $\lambda$ of 1, 3,
-10 and $\infty$, all from the same day; each is a trial of the ETF in the registry, and the **deflated Sharpe**
+10 and $\infty$ (the optimum's $\infty$ is the minimum variance, walked once), all from the same day; each is a
+trial of the ETF in the registry, keyed by only the settings its method reads, and the **deflated Sharpe**
 (Bailey and López de Prado 2014) discounts each Sharpe ratio by the number and spread of the trials so far.
 
 ## Defaults

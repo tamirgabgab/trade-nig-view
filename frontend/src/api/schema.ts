@@ -8513,6 +8513,11 @@ export interface components {
             /** @description The last Every setting run of this set */
             saved: components["schemas"]["LabGrid"] | null;
             /**
+             * Saved Matches
+             * @description False: the saved run used other settings
+             */
+            saved_matches: boolean;
+            /**
              * Survivorship
              * @description Today's members only: the past looks better
              */
@@ -10759,6 +10764,11 @@ export interface components {
              * @description The ETF's trials in the registry, every run's
              */
             trials: number;
+            /**
+             * Settings
+             * @description The settings it ran with (``LabParams.settings_key``)
+             */
+            settings: string;
             etf: components["schemas"]["PortfolioRecord"];
             /** Rows */
             rows: components["schemas"]["GridRow"][];
@@ -10809,9 +10819,9 @@ export interface components {
         LabParams: {
             /**
              * Set
-             * @default sectors
+             * @description Null: the first
              */
-            set: string;
+            set?: string | null;
             /**
              * Window
              * @default 252
@@ -26030,7 +26040,8 @@ export interface operations {
     get_lab_api_sectors_etf_lab_get: {
         parameters: {
             query?: {
-                set?: string;
+                /** @description Null: the first */
+                set?: string | null;
                 window?: number;
                 estimator?: "sample" | "ledoit_wolf" | "ewma" | "hybrid";
                 ewma_lambda?: number;

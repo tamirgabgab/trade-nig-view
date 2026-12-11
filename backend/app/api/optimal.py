@@ -112,12 +112,13 @@ class PortfolioResponse(BaseModel):
     failed: list[str]
 
 
-def _number(x: float) -> float | None:
+def finite(x: float) -> float | None:
     return float(x) if math.isfinite(x) else None
 
 
-def _record(mean: float, vol: float) -> PortfolioRecord:
-    return PortfolioRecord(mean=_number(mean), vol=_number(vol), sharpe=_number(mean / vol))
+def record_of(mean: float, vol: float) -> PortfolioRecord:
+    sharpe = finite(mean / vol) if vol > 0 else None
+    return PortfolioRecord(mean=finite(mean), vol=finite(vol), sharpe=sharpe)
 
 
 def _tail(r: portfolio_risk.Risk) -> PortfolioTail:
@@ -245,7 +246,7 @@ def get_portfolio(
     scenario = portfolio_risk.scenarios(recent, ewma_lambda)
     cov, mu = fitted.cov.cov, fitted.mu
     answer.periods, answer.as_of = len(recent), ts_to_date(last_day * SECONDS_PER_DAY)
-    answer.shrinkage, answer.condition = fitted.cov.shrinkage, _number(fitted.cov.condition)
+    answer.shrinkage, answer.condition = fitted.cov.shrinkage, finite(fitted.cov.condition)
     answer.ill_conditioned = fitted.cov.ill_conditioned
     answer.mean_shrinkage = fitted.shrinkage
     _frontier(answer, fitted, len(recent), per_year)
@@ -259,9 +260,9 @@ def get_portfolio(
             point.historical = _tail(portfolio_risk.historical(w, scenario, level))
         if rec is not None:
             point.walked = PortfolioWalk(
-                mean=_number(rec.mean),
-                vol=_number(rec.vol),
-                sharpe=_number(rec.sharpe),
+                mean=finite(rec.mean),
+                vol=finite(rec.vol),
+                sharpe=finite(rec.sharpe),
                 periods=rec.periods,
                 undefined=rec.undefined,
                 beats_equal=None if name == "equal" else bool(rec.sharpe > equal),
@@ -301,7 +302,7 @@ def _constrained(
             ConstrainedPoint(
                 name=m,
                 weights=w.tolist(),
-                in_sample=_record(
+                in_sample=record_of(
                     float(fitted.mu @ w) * per_year,
                     math.sqrt(float(w @ fitted.cov @ w) * per_year),
                 ),
@@ -309,9 +310,9 @@ def _constrained(
                 walked=None
                 if rec is None
                 else ConstrainedWalk(
-                    mean=_number(rec.mean),
-                    vol=_number(rec.vol),
-                    sharpe=_number(rec.sharpe),
+                    mean=finite(rec.mean),
+                    vol=finite(rec.vol),
+                    sharpe=finite(rec.sharpe),
                     turnover=rec.turnover,
                     cost=rec.cost,
                     beats_equal=None if m == "equal" else bool(rec.sharpe > equal),
@@ -343,7 +344,7 @@ def _point(
     )
     if w is not None:
         point.weights = w.tolist()
-        point.in_sample = _record(
+        point.in_sample = record_of(
             float(mu @ w) * per_year, math.sqrt(float(w @ cov @ w) * per_year)
         )
     return point

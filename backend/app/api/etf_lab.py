@@ -7,7 +7,8 @@ its stocks, QQQ against its members in the universe, and the TA-35 against the T
 each against **today's** members only (the survivorship warning), a part of the index (the style
 analysis's :math:`R^2` says how much of it they explain).
 
-The screen's request computes the current settings only. **Every setting** (each method, window
+The screen's request computes the current settings only, over the last ``SCREEN_WALK`` days
+after its window. **Every setting** (each method, window
 and :math:`\\lambda`) is a job started by a click: its walks run in a worker process (a pure-Python
 loop in the API's thread would hold every request), each one is a trial in the registry
 (``app.api.trials``, under ``STRUCTURE`` and the ETF), judged with the deflated Sharpe, and the
@@ -32,7 +33,7 @@ from app.analysis.covariance import Estimator, Grid
 from app.api import trials as tr
 from app.api.deps import get_backfill, get_bar_service, get_etf_lab, get_trials, get_universe
 from app.api.jobs import JobOut, Jobs, Tick, get_planner_jobs, job_out, no_tick
-from app.api.optimal import PortfolioRecord, prepare
+from app.api.optimal import PortfolioRecord, finite, prepare, record_of
 from app.api.sectors import MARKET, Daily, Named, groups
 from app.backtest.engine import Settings
 from app.backtest.evaluation import deflated_sharpe, moments
@@ -49,6 +50,9 @@ router = APIRouter(tags=["sectors"])
 
 #: Daily bars read for each symbol: ten years, for the longest window and the walks after it.
 LAB_TAIL = 2520
+#: The days the screen walks after its window (three years; Every setting walks ``LAB_TAIL``):
+#: its request stays inside the 200 ms budget.
+SCREEN_WALK = 756
 SECTORS, NASDAQ = "sectors", "nasdaq100"
 #: The Nasdaq-100's members today among the universe's stocks (checked by hand on 2026-12-11;
 #: the universe holds no list of an index's members).
@@ -117,7 +121,9 @@ def labs(universe: Universe) -> list[Lab]:
 class LabParams(BaseModel):
     """The set and Settings > Quant's portfolio fields."""
 
-    set: str = Field(default=SECTORS, min_length=1, max_length=60)
+    set: str | None = Field(
+        default=None, min_length=1, max_length=60, description="Null: the first"
+    )
     window: int = Field(default=covariance.WINDOW, ge=60, le=1000)
     estimator: Estimator = "ledoit_wolf"
     ewma_lambda: float = Field(default=covariance.EWMA_LAMBDA, ge=0.5, le=0.999)
@@ -132,12 +138,29 @@ class LabParams(BaseModel):
         return etf_lab.Limits(self.cap, self.l1_limit, self.l2, self.turnover_cost)
 
     def settings_key(self, cost: float) -> str:
-        """What else moves a trial's Sharpe: each setting is its own trial."""
+        """Every setting the Every setting run reads (it walks each window and lambda itself)."""
         text = (
             f"{self.estimator}|{self.ewma_lambda}|{self.mean}|{self.cap}|{self.l1_limit}|"
             f"{self.l2}|{self.turnover_cost}|{cost}"
         )
         return hashlib.sha1(text.encode()).hexdigest()[:12]  # noqa: S324 - a key
+
+    def trial_key(self, method: etf_lab.Method, window: int, lam: float, cost: float) -> str:
+        """Only what ``method`` reads, so a setting it ignores never counts as a new trial."""
+        cov = self.estimator + (f"{self.ewma_lambda}" if self.estimator == "ewma" else "")
+        mean = f"{lam}|{self.mean}" if math.isfinite(lam) else "inf"  # q = mu / lambda = 0
+        reads = {
+            "equal": "",
+            "min_variance": f"{window}|{cov}",
+            "optimum": f"{window}|{cov}|{mean}",
+            "capped": f"{window}|{cov}|{mean}|{self.cap}",
+            "l1": f"{window}|{cov}|{mean}|{self.l1_limit}",
+            "l2": f"{window}|{cov}|{mean}|{self.l2}",
+            "turnover": f"{window}|{cov}|{mean}|{self.cap}|{self.turnover_cost}",
+            "mad": f"{window}|{self.cap}",
+            "style": f"{window}",
+        }[method]
+        return f"{method}:{reads}|{cost}"
 
 
 class LabSet(BaseModel):
@@ -183,6 +206,7 @@ class LabGrid(BaseModel):
     as_of: date | None
     start: date | None = Field(description="The first day walked, the same for every row")
     trials: int = Field(description="The ETF's trials in the registry, every run's")
+    settings: str = Field(description="The settings it ran with (``LabParams.settings_key``)")
     etf: PortfolioRecord
     rows: list[GridRow]
 
@@ -202,25 +226,18 @@ class EtfLabResponse(BaseModel):
     style: LabStyle | None
     trials: int = Field(description="The ETF's trials in the registry so far")
     saved: LabGrid | None = Field(description="The last Every setting run of this set")
+    saved_matches: bool = Field(description="False: the saved run used other settings")
     survivorship: bool = Field(description="Today's members only: the past looks better")
     note: str | None
     missing: list[str]
     failed: list[str]
 
 
-def _number(x: float) -> float | None:
-    return float(x) if math.isfinite(x) else None
-
-
-def _record(mean: float, vol: float) -> PortfolioRecord:
-    return PortfolioRecord(mean=_number(mean), vol=_number(vol), sharpe=_number(mean / vol))
-
-
-def _lab(universe: Universe, name: str) -> tuple[list[Lab], Lab]:
+def _lab(universe: Universe, name: str | None) -> tuple[list[Lab], Lab]:
     all_labs = labs(universe)
-    found = next((lab for lab in all_labs if lab.id == name), None)
+    found = next((lab for lab in all_labs if name in (None, lab.id)), None)
     if found is None:
-        raise UnknownLabError(f"No ETF set named {name!r}")
+        raise UnknownLabError(f"No ETF set named {name!r}" if name else "No ETF set")
     return all_labs, found
 
 
@@ -309,6 +326,7 @@ def _empty(all_labs: list[Lab], lab: Lab, cost: float) -> EtfLabResponse:
         style=None,
         trials=0,
         saved=None,
+        saved_matches=False,
         survivorship=True,
         note=None,
         missing=[],
@@ -338,7 +356,10 @@ def get_lab(
     cost = Settings().cost
     answer = _empty(all_labs, lab, cost)
     answer.saved = _saved(store, lab)
-    data = _data(lab, Daily(service, queue, LAB_TAIL), p, p.window, answer)
+    answer.saved_matches = answer.saved is not None and answer.saved.settings == p.settings_key(
+        cost
+    )
+    data = _data(lab, Daily(service, queue, p.window + SCREEN_WALK), p, p.window, answer)
     if data is None:
         return answer
     limits = p.limits()
@@ -362,7 +383,7 @@ def get_lab(
         float(oos.mean()) * data.per_year,
         float(oos.std()) * math.sqrt(data.per_year),
     )
-    answer.etf_record = _record(etf_mean, etf_vol)
+    answer.etf_record = record_of(etf_mean, etf_vol)
     etf_sharpe = etf_mean / etf_vol if etf_vol > 0 else math.nan
     answer.periods = data.span
     answer.as_of = ts_to_date(data.last_day * SECONDS_PER_DAY)
@@ -374,7 +395,7 @@ def get_lab(
     implied += fitted.mu.mean() - implied.mean()  # centred on the mean (the budget's constant)
     answer.style = LabStyle(
         weights=style.tolist(),
-        r2=_number(r2),
+        r2=finite(r2),
         implied=(implied * data.per_year).tolist(),
         mean=(fitted.mu * data.per_year).tolist(),
     )
@@ -399,7 +420,7 @@ def get_lab(
             deflated=None,
         )
         if rec is not None:
-            row.mean, row.vol, row.sharpe = _number(rec.mean), _number(rec.vol), _number(rec.sharpe)
+            row.mean, row.vol, row.sharpe = finite(rec.mean), finite(rec.vol), finite(rec.sharpe)
             row.turnover, row.cost, row.holdings = rec.turnover, rec.cost, rec.holdings
             row.tracking_error, row.active_share = rec.tracking_error, rec.active_share
             row.beats_equal = None if m == "equal" else bool(rec.sharpe > equal)
@@ -418,12 +439,15 @@ class Config:
 
 def configs(risk_aversion: float) -> list[Config]:
     """Every setting of the grid: 1/N once (it reads no window), each method without a lambda
-    by window, each with one by window and lambda."""
+    by window, each with one by window and lambda (the optimum's infinite lambda is the minimum
+    variance, already walked)."""
     out = [Config("equal", WINDOWS[0], risk_aversion)]
     for m in etf_lab.AGAINST:
         if m == "equal":
             continue
         lams = LAMBDAS if m in etf_lab.WITH_LAMBDA else (risk_aversion,)
+        if m == "optimum":
+            lams = tuple(x for x in lams if math.isfinite(x))
         out += [Config(m, w, lam) for w in WINDOWS for lam in lams]
     return out
 
@@ -440,11 +464,14 @@ def run_grid(
     each a trial; the result kept for the screen."""
     cost = Settings().cost
     answer = _empty([lab], lab, cost)
-    data = _data(lab, daily, p, max(WINDOWS), answer)
-    if data is None:
-        raise ChartLabError(answer.note or "No data")
+    datas: dict[int, Data] = {}
+    for w in sorted(WINDOWS, reverse=True):  # the longest first: it sets the start
+        found = _data(lab, daily, p, w, answer)
+        if found is None:
+            raise ChartLabError(answer.note or "No data")
+        datas[w] = found
+    data = datas[max(WINDOWS)]
     tick(0.05)
-    step = covariance.DAYS_A_WEEK if data.kind == "weekly" else 1
     start = data.span
     grid = configs(p.risk_aversion)
     limits = p.limits()
@@ -456,11 +483,12 @@ def run_grid(
                 etf_lab.walk_one,
                 data.r,
                 c.method,
-                max(c.window // step, 1),
+                datas[c.window].span,
                 data.hold,
                 start,
                 data.per_year,
-                replace(data.x, risk_aversion=c.risk_aversion),
+                # each window's own Yang-Zhang volatility (the hybrid's D)
+                replace(datas[c.window].x, risk_aversion=c.risk_aversion),
                 limits,
                 cost,
                 data.bench,
@@ -478,13 +506,12 @@ def run_grid(
     etf_mean = float(oos.mean()) * data.per_year
     etf_vol = float(oos.std()) * math.sqrt(data.per_year)
     etf_sharpe = etf_mean / etf_vol if etf_vol > 0 else math.nan
-    key = p.settings_key(cost)
     counted = tr.record(
         trials,
         STRUCTURE,
         lab.etf.symbol,
         {
-            f"{c.method}:{c.window}:{c.risk_aversion}:{key}": w.sharpe
+            p.trial_key(c.method, c.window, c.risk_aversion, cost): w.sharpe
             if math.isfinite(w.sharpe)
             else 0.0
             for c, w in done.items()
@@ -498,9 +525,9 @@ def run_grid(
             risk_aversion=c.risk_aversion
             if c.method in etf_lab.WITH_LAMBDA and math.isfinite(c.risk_aversion)
             else None,
-            mean=_number(done[c].mean),
-            vol=_number(done[c].vol),
-            sharpe=_number(done[c].sharpe),
+            mean=finite(done[c].mean),
+            vol=finite(done[c].vol),
+            sharpe=finite(done[c].sharpe),
             deflated=_deflated(done[c].returns, counted, data.per_year),
             beats_equal=None if c.method == "equal" else bool(done[c].sharpe > equal),
             beats_etf=bool(done[c].sharpe > etf_sharpe),
@@ -512,7 +539,8 @@ def run_grid(
         as_of=ts_to_date(data.last_day * SECONDS_PER_DAY),
         start=_day(data.ends, data.kind, start),
         trials=counted.count,
-        etf=_record(etf_mean, etf_vol),
+        settings=p.settings_key(cost),
+        etf=record_of(etf_mean, etf_vol),
         rows=rows,
     )
     found = store.get(lab.id)

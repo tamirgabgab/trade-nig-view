@@ -6058,12 +6058,20 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 60,
-              "default": "sectors",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Null: the first",
               "title": "Set"
-            }
+            },
+            "description": "Null: the first"
           },
           {
             "name": "window",
@@ -20926,6 +20934,11 @@
             ],
             "description": "The last Every setting run of this set"
           },
+          "saved_matches": {
+            "type": "boolean",
+            "title": "Saved Matches",
+            "description": "False: the saved run used other settings"
+          },
           "survivorship": {
             "type": "boolean",
             "title": "Survivorship",
@@ -20973,6 +20986,7 @@
           "style",
           "trials",
           "saved",
+          "saved_matches",
           "survivorship",
           "note",
           "missing",
@@ -26024,6 +26038,11 @@
             "title": "Trials",
             "description": "The ETF's trials in the registry, every run's"
           },
+          "settings": {
+            "type": "string",
+            "title": "Settings",
+            "description": "The settings it ran with (``LabParams.settings_key``)"
+          },
           "etf": {
             "$ref": "#/components/schemas/PortfolioRecord"
           },
@@ -26041,6 +26060,7 @@
           "as_of",
           "start",
           "trials",
+          "settings",
           "etf",
           "rows"
         ],
@@ -26146,11 +26166,18 @@
       "LabParams": {
         "properties": {
           "set": {
-            "type": "string",
-            "maxLength": 60,
-            "minLength": 1,
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Set",
-            "default": "sectors"
+            "description": "Null: the first"
           },
           "window": {
             "type": "integer",

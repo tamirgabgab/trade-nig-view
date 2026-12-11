@@ -4,6 +4,7 @@ Planner job, and the screen's budget."""
 
 from __future__ import annotations
 
+import math
 import time
 from typing import Any
 
@@ -11,7 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.analysis import etf_lab
-from app.api.etf_lab import LAMBDAS, WINDOWS, configs
+from app.api.etf_lab import LAMBDAS, WINDOWS, LabParams, configs
 
 SECTOR = "Information Technology"
 
@@ -23,8 +24,9 @@ def get(client: TestClient, **params: Any) -> dict[str, Any]:
 
 
 def test_the_sets_and_every_method_against_the_etf(e2e_client: TestClient) -> None:
-    body = get(e2e_client)
+    body = get(e2e_client)  # no set: the first
     assert [s["id"] for s in body["sets"]] == ["sectors", SECTOR]
+    assert body["set"] == "sectors"
     assert body["etf"]["symbol"] == "SPY"
     assert [m["symbol"] for m in body["members"]] == ["XLK", "XLF"]
     assert body["survivorship"] is True
@@ -52,6 +54,7 @@ def test_the_sets_and_every_method_against_the_etf(e2e_client: TestClient) -> No
     assert sum(style["implied"]) == pytest.approx(sum(style["mean"]))  # centred on the mean
     assert body["trials"] == 0
     assert body["saved"] is None
+    assert body["saved_matches"] is False
 
 
 def test_a_sector_against_its_stocks(e2e_client: TestClient) -> None:
@@ -72,7 +75,8 @@ def test_the_grid_has_every_setting() -> None:
     grid = configs(3.0)
     with_lambda = len(etf_lab.WITH_LAMBDA)
     without = len(etf_lab.AGAINST) - 1 - with_lambda  # 1/N once
-    assert len(grid) == 1 + len(WINDOWS) * (without + with_lambda * len(LAMBDAS))
+    # The optimum's infinite lambda is the minimum variance: walked once.
+    assert len(grid) == 1 + len(WINDOWS) * (without + with_lambda * len(LAMBDAS) - 1)
     assert len(set(grid)) == len(grid)
 
 
@@ -85,13 +89,18 @@ def test_every_setting_is_a_trial_and_is_kept(e2e_client: TestClient) -> None:
     assert all(r["deflated"] is None or 0 <= r["deflated"] <= 1 for r in grid["rows"])
     body = get(e2e_client)
     assert body["saved"] == grid
+    assert body["saved_matches"] is True
     assert body["trials"] == grid["trials"]
     assert any(r["deflated"] is not None for r in body["rows"])
-    # The same settings again are the same trials; another cap is new ones.
+    # The same settings again are the same trials; another cap is new ones only for the
+    # methods that read the cap.
     again = e2e_client.post("/api/sectors/etf-lab/grid", json={"set": "sectors"}).json()
     assert again["trials"] == grid["trials"]
     other = e2e_client.post("/api/sectors/etf-lab/grid", json={"set": "sectors", "cap": 0.6})
-    assert other.json()["trials"] == 2 * grid["trials"]
+    reads_cap = [c for c in configs(3.0) if c.method in {"capped", "turnover", "mad"}]
+    assert other.json()["trials"] == grid["trials"] + len(reads_cap)
+    assert get(e2e_client, cap=0.6)["saved_matches"] is True
+    assert get(e2e_client)["saved_matches"] is False  # the saved run is the 0.6 one
 
 
 def test_the_job_gives_the_same_rows(e2e_client: TestClient) -> None:
@@ -113,3 +122,15 @@ def test_the_screen_s_request_is_inside_its_budget(e2e_client: TestClient) -> No
     start = time.perf_counter()
     get(e2e_client)
     assert time.perf_counter() - start < 0.2
+
+
+def test_a_trial_s_key_reads_only_what_its_method_reads() -> None:
+    p, other = LabParams(), LabParams(l2=5.0, ewma_lambda=0.9, cap=0.5)
+    assert p.trial_key("min_variance", 252, 3.0, 0.0005) == other.trial_key(
+        "min_variance", 252, 3.0, 0.0005
+    )  # no L2, no cap, and the EWMA's lambda only with the EWMA
+    assert p.trial_key("l2", 252, 3.0, 0.0005) != other.trial_key("l2", 252, 3.0, 0.0005)
+    assert p.trial_key("capped", 252, math.inf, 0.0005) == LabParams(mean="sample").trial_key(
+        "capped", 252, math.inf, 0.0005
+    )  # q = mu / lambda = 0: no mean read
+    assert p.trial_key("style", 126, 3.0, 0.0005) != p.trial_key("style", 252, 3.0, 0.0005)

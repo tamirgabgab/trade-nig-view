@@ -35,7 +35,8 @@ const GRID = {
   computed_at: '2026-12-10T08:00:00Z',
   as_of: '2026-11-20',
   start: '2023-01-30',
-  trials: 70,
+  trials: 67,
+  settings: 'abc123',
   etf: { mean: 0.12, vol: 0.17, sharpe: 0.7 },
   rows: [
     {
@@ -52,7 +53,7 @@ const GRID = {
     {
       method: 'optimum',
       window: 252,
-      risk_aversion: null,
+      risk_aversion: 10,
       mean: 0.1,
       vol: 0.2,
       sharpe: 0.5,
@@ -74,7 +75,7 @@ const GRID = {
   ],
 };
 
-function stub(saved: unknown = null) {
+function stub(saved: unknown = null, matches = true) {
   const asked: URL[] = [];
   let started: RequestInit | undefined;
   stubApi({
@@ -86,7 +87,7 @@ function stub(saved: unknown = null) {
           { id: 'sectors', label: 'SPY against the sector ETFs' },
           { id: 'Information Technology', label: 'XLK against Information Technology' },
         ],
-        set: url.searchParams.get('set'),
+        set: url.searchParams.get('set') ?? 'sectors', // none: the first
         etf: { symbol: 'SPY', display: 'SPY', name: 'S&P 500' },
         members: [
           { symbol: 'XLK', display: 'XLK', name: 'Technology' },
@@ -107,6 +108,7 @@ function stub(saved: unknown = null) {
         style: { weights: [0.42, 0.58], r2: 0.912, implied: [0.1, 0.12], mean: [0.11, 0.11] },
         trials: 0,
         saved,
+        saved_matches: saved !== null && matches,
         survivorship: true,
         note: null,
         missing: [],
@@ -139,7 +141,8 @@ describe('the ETF lab', () => {
     const table = await screen.findByRole('table', {
       name: 'SPY against the portfolios of its members',
     });
-    expect(api.last()?.get('set')).toBe('sectors');
+    expect(api.last()?.get('set')).toBeNull(); // the backend's first set
+    expect(screen.getByLabelText('Set')).toHaveValue('sectors');
     expect(api.last()?.get('cap')).toBe('0.4');
     expect(screen.getByText('Paper only:')).toBeInTheDocument();
     expect(screen.getByText('Survivorship:')).toBeInTheDocument();
@@ -159,7 +162,9 @@ describe('the ETF lab', () => {
     expect(within(style).getByRole('row', { name: /XLF/ })).toHaveTextContent(
       'XLF58.00%12.00%11.00%',
     );
-    expect(screen.getByText(/explains 0\.912 of its variance/)).toBeInTheDocument();
+    const r2 = screen.getByText('0.912'); // a statistic's 3 digits, marked for e2e/digits
+    expect(r2).toHaveAttribute('data-digits');
+    expect(r2.parentElement).toHaveTextContent(/explains 0\.912 of its variance/);
     expect(screen.getByText('Not run yet for this set.')).toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText('Set'), 'Information Technology');
@@ -167,7 +172,7 @@ describe('the ETF lab', () => {
   });
 
   it('runs every setting in the background with the same request', async () => {
-    const api = stub(GRID);
+    const api = stub(GRID, false);
     const user = userEvent.setup();
     render(<ResearchPage className={undefined} />);
     await user.click(await screen.findByRole('tab', { name: 'ETF lab' }));
@@ -177,11 +182,12 @@ describe('the ETF lab', () => {
     expect(body['cap']).toBe(0.4);
     const grid = screen.getByRole('table', { name: "Every setting's walk" });
     expect(within(grid).getByRole('row', { name: /Mean-variance/ })).toHaveTextContent(
-      'Mean-variance252∞',
+      'Mean-variance25210.00',
     );
     expect(within(grid).getByRole('row', { name: /Long-only, capped/ })).toHaveTextContent(
       'Long-only, capped5043.00',
     );
-    expect(screen.getByText(/70 trials so far/)).toBeInTheDocument();
+    expect(screen.getByText(/67 trials so far/)).toBeInTheDocument();
+    expect(screen.getByText('Other settings:')).toBeInTheDocument(); // run with other settings
   });
 });
