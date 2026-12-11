@@ -46,6 +46,11 @@ the scans and the live prices must not slow down.
 - **Survivorship stated.** `/api/research-universe` gives the share of past members missing once nothing is queued;
   the Universe tab states it with the missing members and their reasons.
 
+- **No file lock.** Research jobs are not in `LOCKED`, like the daily lane: locking would hold the whole queue while
+  `scripts/backfill` runs, and their Alpaca calls are a few hundred, once.
+- **Cboe BZX.** Eight iShares ETFs are listed on Cboe BZX: their exchange is "Cboe BZX" (now in `US_EXCHANGES`, the
+  NYSE calendar), so their auctions come from venue Z; "CBOE" stays the VIX's.
+
 ## Consequences
 - About 750 daily downloads on first Load, behind the chart's, then the daily lane's upkeep.
 - The past members' sector is unknown; QB5's sector work uses today's members only and says so.
