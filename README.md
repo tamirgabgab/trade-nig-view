@@ -117,7 +117,7 @@ user's machine.
 - **Crypto**: BTC, ETH and SOL against the dollar on UTC days, every day of the week; daily bars from Yahoo, intraday
   bars and the live price (the quotes' midpoint) from Alpaca's crypto data, seconds charts from the quotes, the
   spread by hour, and live tiles first on the Markets page.
-- **44 indicators**, picked in a dialog of groups, favourites and recently used, with a preview of each on the
+- **45 indicators**, picked in a dialog of groups, favourites and recently used, with a preview of each on the
   chart's last bars; each verified like a DUT: a scalar golden model on every bar, TA-Lib where it applies, and
   property tests including no lookahead.
 - 20+ drawing tools (trend lines, Fibonacci, channels, ranges, XABCD and head-and-shoulders patterns, a trade plan),
@@ -173,7 +173,8 @@ user's machine.
   mark, and a stock's next earnings date, entered by hand, with a warning in the Trade plan and the pre-trade check
   when a planned trade holds it ("unknown" with no date).
 - **Odds** (ADR 0130; paper only): one calibrated probability that a Trade plan's target comes before its stop,
-  stacked from the forecast, a saved model's meta-label, the regime, the setup and the session clock, walked forward
+  stacked from the forecast, a saved model's meta-label, the regime, the setup, the session clock and the residual
+  s-score, walked forward
   with purging and an embargo, calibrated (isotonic or Platt) on earlier windows only, and judged by its Brier score
   against the base rate (a source that adds nothing gets weight zero, and a model that does not beat the base rate
   says so); conformal ranges for the move over the holding time, split and normalised by volatility, with their
@@ -367,7 +368,13 @@ user's machine.
   tile grouped by sector and coloured by its return; a correlation matrix of daily returns on a diverging scale and
   any pair over time; a rotation map (relative strength against relative momentum, each sector with its trail, by a
   documented formula of ChartLab's own, and a player that replays the trails day by day); and breadth (the share of members above their 50-
-  and 200-day averages, an advance/decline line), with a survivorship warning wherever today's members are used.
+  and 200-day averages, an advance/decline line); and residuals (QB1, ADR 0142): each US stock's betas against SPY
+  and its sector ETF, R², its residual's half-life and s-score, the candidates marked and any stock's s-score and
+  cumulative residual over time, with a survivorship warning wherever today's members are used.
+- **Residual mean reversion** (QB1, ADR 0142): a stock's return less what SPY and its sector ETF explain, its
+  running sum fitted as an AR(1) over a rolling window, and the s-score of Avellaneda and Lee where its half-life is
+  in a band (Settings › Quant); as an indicator that reads the other symbols' bars, a backtest family (its short
+  side in backtests only) and a sixth source of the Odds tab's stack.
 - A Markets view, the overview at a glance: index tiles (SPX, NDX, DJI, VIX, TA35, TA125, a US index with its ETF
   live under it), the sector map, the movers (up, down and unusual volume, the US and Tel Aviv each on its own),
   breadth, the day's news and the Bank of Israel's rate, yearly inflation and dollar rate with the value before

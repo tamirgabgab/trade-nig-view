@@ -1,7 +1,7 @@
 # Sectors
 
-The sectors side by side: their returns, a map of their members, relative strength, correlation, rotation and
-breadth. A sector here is its ETF (XLK, XLF, …) and the Tel Aviv 35 group is the TA35 index; the members (5 leading
+The sectors side by side: their returns, a map of their members, relative strength, correlation, rotation,
+breadth and each stock's residual against its sector. A sector here is its ETF (XLK, XLF, …) and the Tel Aviv 35 group is the TA35 index; the members (5 leading
 US stocks per sector, 12 TA35 shares) are shown one by one and counted only in breadth. Like Markets, it reads the
 daily bars already on disk and queues the missing ones for [the backfill](learn:guide-data#the-backfill).
 
@@ -11,10 +11,10 @@ daily bars already on disk and queues the missing ones for [the backfill](learn:
 
 - **Sectors:** the button in the top bar's **Views** group (Alt+Shift+3), or "Go to sectors" in the command
   palette. It opens on the **Returns** tab the first time, then on the tab you left.
-- **Sector research:** the tabs **Returns**, **Map**, **Relative strength**, **Correlation**, **Rotation** and
-  **Breadth**.
+- **Sector research:** the tabs **Returns**, **Map**, **Relative strength**, **Correlation**, **Rotation**,
+  **Breadth** and **Residuals**.
 - **Returns** (the switch above the tabs' content): **Total return** (on adjusted closes, dividends reinvested, the
-  default) or **Price return** (on closes). It applies to every tab except Breadth. Against an index (TA35) both
+  default) or **Price return** (on closes). It applies to every tab except Breadth and Residuals. Against an index (TA35) both
   sides are price returns whatever you choose, since an index pays no dividends.
 - Each symbol's values are as of its own last bar, from its newest 1,200 daily bars (Relative strength reads the
   whole history). Tel Aviv can be a day ahead of New York.
@@ -111,11 +111,31 @@ How many members are above their own averages, and the advance/decline line.
 - **see the sectors by their ETFs:** opens Rotation on the sector ETFs.
 - More in [Market breadth](learn:market-breadth).
 
+## Residuals
+
+What part of each US stock's move its market and its sector do not explain, and how far that part is from its own
+mean (QB1).
+
+- Each row is a US stock with a sector ETF: its daily dividend-adjusted log returns over the last **Regression
+  window** days (60 at first) regressed on SPY and on its sector ETF with SPY taken out of it. The columns: the
+  **ETF**, **β market** (the whole market beta), **β sector** (the sector's own part), **R²**, the residual's
+  volatility a year, the **Half-life** of its mean reversion in days, **κ/yr** (its speed) and the **s-score**.
+- **s-score:** how many of its own standard deviations the residual's running sum is from its mean. It shows only
+  when the half-life is inside Settings › Quant's band (2 to 30 days at first); outside it the residual does not
+  revert fast enough to score, and the cell is "—". A stock beyond the **Candidate beyond |s|** level (1.25) is
+  bold. A low s-score is not a buy signal by itself: the residual may keep drifting.
+- **A stock's name** (a button): shows its s-score bar by bar and its cumulative residual return under the table;
+  a second click hides them.
+- The same s-score is the indicator **Residual Mean Reversion (s-score)**, a source of the Trade plan's Odds tab
+  and the backtest family **Residual mean reversion** (its short side in backtests only).
+- **see the sectors by their ETFs:** opens Rotation on the sector ETFs.
+- More in [Residual mean reversion](learn:residual-mean-reversion).
+
 ## Survivorship
 
 The members are the leading stocks of 2026. A stock that led its sector in 2026 mostly rose to get there, so any
 view of the members over past years looks better than the sector was; the sector ETFs held whatever their index
-held at the time. The warning shows on Map and Breadth always, on Correlation and Rotation when a group is chosen,
+held at the time. The warning shows on Map, Breadth and Residuals always, on Correlation and Rotation when a group is chosen,
 and on Markets from 1W on. Its button, **see the sectors by their ETFs**, leads to Rotation on the ETFs, which do
 not have this bias. More in [Market breadth](learn:market-breadth#limits).
 

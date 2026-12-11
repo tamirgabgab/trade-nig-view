@@ -20,7 +20,7 @@ The background picture of **My image** stays in this browser only (it is large).
 - **Search settings:** type part of a setting's name; each match shows its name and section, and a click opens
   that section.
 - **The sections**, down the left: **General**, **Appearance**, **Chart**, **Numbers**, **Dates & time**, **Currency**, **Day trading**,
-  **Market data**, **Calculations**, **Backtests**, **Planner**, **Equity**, **Agents**, **Claude**, **Indicators &
+  **Market data**, **Calculations**, **Backtests**, **Quant**, **Planner**, **Equity**, **Agents**, **Claude**, **Indicators &
   drawings**, **My defaults**, **Storage**, **Keys & privacy** and **About** (↑ and ↓ move between them; a short
   window scrolls the list). The header's `?` opens the section of this chapter that is shown.
 - **Reset section** (every section but My defaults and About): that section's settings back to the
@@ -413,6 +413,16 @@ costs is typed; its **Save as my default** writes them here and **Reset to app d
     open with; a saved strategy keeps its own.
   - **Profile at start-up:** the profile the Strategy tab opens on: **Position** at first, **Day**, **Swing**,
     **Long-term**, or **The last one** (the one used last). An open strategy draft keeps its own.
+
+## Quant
+
+The residual s-score of Sectors › [Residuals](learn:guide-research#residuals) and of the Odds tab's source.
+
+- **Residual s-score:** **Regression window** (days, 60 at first, 20 to 500), **Shortest half-life** and **Longest
+  half-life** (days, 2 and 30: the band where the s-score is shown), **Candidate beyond |s|** (1.25: the rows marked
+  in bold) and **Exit inside |s|** (0.5). A change that would put the shortest half-life above the longest, or the
+  exit at or above the candidate level, is not kept. More in [Residual mean
+  reversion](learn:residual-mean-reversion).
 
 ## Planner
 

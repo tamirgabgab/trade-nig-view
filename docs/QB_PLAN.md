@@ -274,15 +274,30 @@ learning (FinRL), Qlib, backtrader, vectorbt, `mlfinlab` (proprietary), transfer
 daily bars, yfinance fundamentals in backtests (not point in time), and any feature sold on its win rate without its
 tail.
 
+## Answers (2026-12-11, before QB1)
+The user's answers to the questions asked at the start of QB1 (ADR 0142):
+- **Regression:** SPY and the sector ETF with SPY taken out of it (orthogonal), so β market is the whole market
+  beta and β sector the sector's own part; the residual is the same as the plain two-factor regression's.
+- **Data path:** the indicator reads other symbols' bars from QB1 on (`IndicatorSpec.peers`, brought forward from
+  QB6); without them its output is NaN, never a guess. The "auto" benchmark is the sector SPDR of the stock's GICS
+  sector (`SECTOR_ETFS`); QB4 adds the industry ETFs.
+- **Size:** one round, not split.
+- **Oracle:** numpy only (an `lstsq` golden per window and exact fractions for the hand vectors); no `statsmodels`.
+- **Screen:** a new Residuals tab in the Sectors view, and Settings › Quant.
+- **Short side:** in backtests only; a paper account refuses a strategy that goes short on the s-score.
+
 ## Questions still open (asked before QB1)
 1. **When:** after DEF11 and DT16, or now beside them?
 2. **Dependencies:** `statsmodels`, `skfolio` and `arch` as dev-only test oracles (like TA-Lib)? Or numpy-only oracles?
-3. **Where on screen:** a "Relations" tab in the Sectors view, a group in Research, or a view of its own?
+   (QB1: numpy only.)
+3. **Where on screen:** a "Relations" tab in the Sectors view, a group in Research, or a view of its own? (QB1: a
+   Residuals tab in Sectors.)
 4. **SEC EDGAR (QB7):** yes, no or later? This would answer DT_PLAN's question 9 and replace DT9.
 5. **The index's membership (QB4):** which source of the S&P 500's past members, and keep past members' bars where
    a provider has them?
 6. **The correlated-loss haircut (DT5):** keep Pearson on returns, or read QB2's shrunk correlation?
 7. **The agent:** QB8's ranking shown only until the forward record supports it, or used at once?
-8. **Short legs:** QB1's short side in backtests only, or also in paper accounts (borrow modelled)?
+8. **Short legs:** QB1's short side in backtests only, or also in paper accounts (borrow modelled)? (Answered:
+   backtests only.)
 9. **The ETFs and the Nasdaq-100 (QB4):** which of the ~25 ETFs also join the trading universe (the chart and the
    watchlists)? Add the Nasdaq-100's US members outside the S&P 500?

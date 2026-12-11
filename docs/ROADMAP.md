@@ -867,8 +867,8 @@ Asked for by the user on 2026-12-10 ([QB_PLAN.md](QB_PLAN.md), the research in
 [QUANT_RESEARCH.md](QUANT_RESEARCH.md)): methods and repos for a bot that finds relationships between stocks and uses
 fundamentals, ordered critical first, the riskiest last, filtered to the rounds that add real value to the agent;
 the interface must not get slower. The deferred ideas are listed in the plan.
-- [ ] QB1 — Beta and residuals against SPY and the sector ETF; residual mean reversion (OU s-score, half-life, a rule
-  family, a DT11 source) (critical)
+- [x] QB1 — Beta and residuals against SPY and the sector ETF; residual mean reversion (OU s-score, half-life, a rule
+  family, a DT11 source) (critical) — ADR 0142
 - [ ] QB2 — Covariance (sample, Ledoit-Wolf, EWMA), portfolio VaR/ES and component VaR, true risk parity and HRP (critical)
 - [ ] QB3 — Family-wise tests: Benjamini-Hochberg FDR, Hansen SPA, Romano-Wolf StepM (critical)
 - [ ] QB4 — The research universe: all of the S&P 500 and about 25 ETFs (industry, factor, cross-asset), daily bars
