@@ -69,7 +69,7 @@ export function LeaderboardDetail({
               <td>{formatFraction(s.strategy?.cagr)}</td>
               <td>{formatFraction(s.buy_and_hold?.cagr)}</td>
               <td>{s.trades ?? s.strategy?.trades ?? '—'}</td>
-              <td>
+              <td className={t.verdict}>
                 <FamilyVerdict row={s.family} />
               </td>
             </tr>

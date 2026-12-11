@@ -30,3 +30,10 @@
   gap: var(--space-2);
   align-items: center;
 }
+
+/* A symbol's family verdict (QB3) is words: it wraps in the tab's width, left-aligned. */
+.compact .verdict {
+  min-width: 10rem;
+  white-space: normal;
+  text-align: start;
+}
