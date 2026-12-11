@@ -27,7 +27,7 @@ const stat = (x: number | null) => format(x, 'stat');
 
 /** The Odds tab's result (DT11, ADR 0130): the verdict, the Brier scores against the constant
  *  with the reliability diagram, the sources now and the conformal ranges; DT12's card of why
- *  (ADR 0132) under the verdict; QB3 (ADR 0146): each source's p against the constant and its
+ *  (ADR 0132) under the verdict; QB3 (ADR 0147): each source's p against the constant and its
  *  q-value among the sources, in words. */
 export function OddsResult({ odds, stale }: { odds: Odds; stale: boolean }) {
   const decimals = useChartDataStore((s) => s.data?.decimals ?? 2);

@@ -1,4 +1,4 @@
-"""QB3 (ADR 0146): hand vectors, the tests' size by Monte Carlo and their timing budget."""
+"""QB3 (ADR 0147): hand vectors, the tests' size by Monte Carlo and their timing budget."""
 
 from __future__ import annotations
 
@@ -106,7 +106,7 @@ def test_the_seed_fixes_the_result() -> None:
 #: 300 families of independent bars (so a block of 1, the right one); the stated tolerance is
 #: three binomial standard deviations above the level. The studentization by the bootstrap's own
 #: variance adds about half a point in samples this short (3,000 families: SPA 6.1%, StepM 5.9%
-#: and BH 10.8% against the exact t-test's 5.5%; ADR 0146).
+#: and BH 10.8% against the exact t-test's 5.5%; ADR 0147).
 REPS = 300
 
 

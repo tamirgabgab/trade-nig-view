@@ -34,7 +34,7 @@ r"""Honest evaluation (B4, ADR 0047): pure statistics of luck against skill.
   model's out-of-sample and holdout daily returns by the same block bootstrap; the 5, 50 and 95%
   points at each step, and a **simultaneous** lower band that 95% of the paths never cross over
   the whole record (``simultaneous``), so that leaving it has a false alarm of 5% over the record.
-* **Tests on a family** (QB3, ADR 0146): :math:`K` strategies against a benchmark on the same
+* **Tests on a family** (QB3, ADR 0147): :math:`K` strategies against a benchmark on the same
   :math:`n` bars, :math:`d_{t,k} = r_{t,k} - r_{0,t}`, :math:`\bar d_k` its mean. The stationary
   bootstrap's resampled means :math:`\bar d^*_{k,b}` (``family_means``) give
   :math:`\hat\omega_k^2 = \frac nB \sum_b (\bar d^*_{k,b} - \bar d_k)^2` and the studentized
@@ -332,7 +332,7 @@ def sign_test(wins: int, n: int) -> float:
     return min(1.0, 2 * tail)
 
 
-# --- QB3 (ADR 0146): tests on a family of strategies --------------------------------------------
+# --- QB3 (ADR 0147): tests on a family of strategies --------------------------------------------
 
 FdrMethod = Literal["bh", "by"]
 BoolArray = npt.NDArray[np.bool_]

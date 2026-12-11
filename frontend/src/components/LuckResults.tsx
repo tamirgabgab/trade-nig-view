@@ -48,7 +48,7 @@ function spread(label: string, r: Resampled | null | undefined, why: string) {
 /**
  * Luck against skill for the backtest (B4): its trades and its bar returns redrawn 1,000 times
  * each from seed 0 (Settings › Calculations, DEF6), the chance its true Sharpe is above zero, and the Deflated Sharpe among
- * every configuration of its rules tried on the symbol. QB3 (ADR 0146): its excess over
+ * every configuration of its rules tried on the symbol. QB3 (ADR 0147): its excess over
  * buy-and-hold on the same bars, bootstrapped in blocks, as a family of one.
  */
 export function LuckResults({ query }: { query: LuckQuery }) {

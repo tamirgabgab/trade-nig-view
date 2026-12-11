@@ -15299,7 +15299,7 @@ export interface components {
          * @description Settings > Quant (QB1, ADR 0142): the residual's regression window and the half-life band
          *     where its s-score is defined (``app.analysis.beta``), read by the Sectors view's Residuals tab
          *     and DT11's s-score source; the s-score level the tab marks. QB2a (ADR 0143): the Portfolio
-         *     tab's covariance and optimum (``app.analysis.optimal``). QB3 (ADR 0146): the tests on a
+         *     tab's covariance and optimum (``app.analysis.optimal``). QB3 (ADR 0147): the tests on a
          *     family of strategies.
          */
         Quant: {

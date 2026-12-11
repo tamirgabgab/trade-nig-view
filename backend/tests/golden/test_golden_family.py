@@ -1,4 +1,4 @@
-"""QB3 (ADR 0146): the family tests against their plain-loop golden models
+"""QB3 (ADR 0147): the family tests against their plain-loop golden models
 (``tests/golden/family_models.py``) on the same bootstrap indices, ``rtol=1e-9, atol=1e-12``."""
 
 from __future__ import annotations

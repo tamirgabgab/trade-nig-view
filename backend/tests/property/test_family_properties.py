@@ -1,4 +1,4 @@
-"""QB3 (ADR 0146): properties of the family tests (hypothesis)."""
+"""QB3 (ADR 0147): properties of the family tests (hypothesis)."""
 
 from __future__ import annotations
 

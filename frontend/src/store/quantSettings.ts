@@ -5,7 +5,7 @@ import { isRecord, type Schemas } from '../api/client.ts';
  * its s-score is defined, and the s-score level the Residuals tab marks. QB2a (ADR 0143): the
  * Portfolio tab's covariance window and estimator, EWMA's decay, the risk aversion and the mean.
  * QB2b (ADR 0145): the constrained portfolios' cap, L1 limit, L2 penalty and turnover cost.
- * QB3 (ADR 0146): the tests on a family, its false discovery rate and method, SPA's and StepM's
+ * QB3 (ADR 0147): the tests on a family, its false discovery rate and method, SPA's and StepM's
  * level and the bootstrap's mean block.
  */
 export type QuantSettings = Required<Schemas['Quant']>;

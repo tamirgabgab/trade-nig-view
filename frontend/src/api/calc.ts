@@ -33,7 +33,7 @@ export function resamples(): { draws?: number; seed?: number } {
 export type FamilyParams = Schemas['FamilyParams'];
 
 /**
- * The tests on a family (QB3, ADR 0146): Settings › Quant's FDR level and method, SPA's and
+ * The tests on a family (QB3, ADR 0147): Settings › Quant's FDR level and method, SPA's and
  * StepM's level and the mean block, with Settings › Calculations' draws and seed, in the
  * backend's order (a leaderboard run's config is compared as JSON).
  */

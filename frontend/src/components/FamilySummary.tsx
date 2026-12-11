@@ -3,7 +3,7 @@ import { BENCHMARKS, METHODS, type FamilyTests } from './familyText.ts';
 import { format } from './formatNumber.ts';
 
 /**
- * A family's tests in one paragraph (QB3, ADR 0146): how many distinct members survive it
+ * A family's tests in one paragraph (QB3, ADR 0147): how many distinct members survive it
  * (Romano-Wolf StepM), how many are discoveries at the false discovery rate (Benjamini-Hochberg
  * or -Yekutieli), and Hansen's SPA p-values for the best of them, consistent with the lower and
  * upper (White's Reality Check) beside it. `against` names the benchmark when it is not generic.

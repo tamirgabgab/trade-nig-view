@@ -91,7 +91,7 @@ def test_each_cell_of_a_sweep_is_its_backtest(api: TestClient) -> None:
     idea = body["idea"]["idea"]
     assert (idea["source"], idea["split"], idea["trials"]) == ("sweep", None, 5)
 
-    # QB3 (ADR 0146): the family against buy-and-hold, one row per cell, a cell's survival
+    # QB3 (ADR 0147): the family against buy-and-hold, one row per cell, a cell's survival
     # by StepM, its p and q in range.
     family = body["family"]
     assert family["benchmark"] == "buy_and_hold"

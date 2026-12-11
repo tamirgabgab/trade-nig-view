@@ -16,7 +16,7 @@ import { datesIn } from './calendar.ts';
 /**
  * A sweep's grid (B4): the chosen metric of every point, green above zero and red below (the
  * strongest at the largest), the best point outlined; under it its neighbours, the probability of
- * backtest overfitting and the Deflated Sharpe among the trials; QB3 (ADR 0146): the points as one
+ * backtest overfitting and the Deflated Sharpe among the trials; QB3 (ADR 0147): the points as one
  * family against buy-and-hold, and whether the best survives it, in words.
  */
 export function SweepResults({ query }: { query: SweepQuery }) {

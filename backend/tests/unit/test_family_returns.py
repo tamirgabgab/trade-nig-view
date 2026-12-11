@@ -1,4 +1,4 @@
-"""QB3 (ADR 0146): the leaderboard's daily excess returns and their files."""
+"""QB3 (ADR 0147): the leaderboard's daily excess returns and their files."""
 
 from __future__ import annotations
 

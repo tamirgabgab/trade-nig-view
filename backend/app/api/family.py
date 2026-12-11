@@ -1,4 +1,4 @@
-"""The tests on a family of strategies as the screens get them (QB3, ADR 0146).
+"""The tests on a family of strategies as the screens get them (QB3, ADR 0147).
 
 A family is one scan's run: a sweep's points, one leaderboard run's rows on a symbol, one ETF lab
 grid's settings. Each member's excess over the benchmark on the same bars goes through

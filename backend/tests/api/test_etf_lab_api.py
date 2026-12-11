@@ -87,7 +87,7 @@ def test_every_setting_is_a_trial_and_is_kept(e2e_client: TestClient) -> None:
     assert len(grid["rows"]) == len(configs(3.0))
     assert grid["trials"] == len(configs(3.0))
     assert all(r["deflated"] is None or 0 <= r["deflated"] <= 1 for r in grid["rows"])
-    # QB3 (ADR 0146): every setting against the ETF, and against 1/N (itself not tested there).
+    # QB3 (ADR 0147): every setting against the ETF, and against 1/N (itself not tested there).
     vs_etf, vs_equal = grid["vs_etf"], grid["vs_equal"]
     assert vs_etf["benchmark"] == "etf"
     assert vs_equal["benchmark"] == "equal"

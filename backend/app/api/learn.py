@@ -132,7 +132,7 @@ CONCEPT_PAGES: dict[str, str] = {
     "portfolio-optimization": "Portfolio optimization",
     # Constrained portfolios and the ETF lab (QB2b, ADR 0145).
     "constrained-portfolios": "Constrained portfolios and the ETF lab",
-    # Tests on a family of strategies (QB3, ADR 0146).
+    # Tests on a family of strategies (QB3, ADR 0147).
     "multiple-testing": "Tests on a family: FDR, SPA and StepM",
 }
 #: The user guide's chapters (``docs/guide/<slug without "guide-">.md``, Phase PU), in reading

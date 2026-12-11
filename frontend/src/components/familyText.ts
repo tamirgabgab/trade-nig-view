@@ -1,6 +1,6 @@
 import type { Schemas } from '../api/client.ts';
 
-/** The tests on a family of strategies (QB3, ADR 0146), as the screens get them. */
+/** The tests on a family of strategies (QB3, ADR 0147), as the screens get them. */
 export type FamilyTests = Schemas['FamilyTests'];
 export type FamilyTestRow = Schemas['FamilyTestRow'];
 

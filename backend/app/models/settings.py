@@ -1216,7 +1216,7 @@ class Quant(BaseModel):
     """Settings > Quant (QB1, ADR 0142): the residual's regression window and the half-life band
     where its s-score is defined (``app.analysis.beta``), read by the Sectors view's Residuals tab
     and DT11's s-score source; the s-score level the tab marks. QB2a (ADR 0143): the Portfolio
-    tab's covariance and optimum (``app.analysis.optimal``). QB3 (ADR 0146): the tests on a
+    tab's covariance and optimum (``app.analysis.optimal``). QB3 (ADR 0147): the tests on a
     family of strategies."""
 
     model_config = ConfigDict(extra="forbid")
@@ -1244,7 +1244,7 @@ class Quant(BaseModel):
     l1_limit: float = Field(default=1.6, ge=1, le=5)
     l2: float = Field(default=1.0, ge=0, le=100)
     turnover_cost: float = Field(default=0.5, ge=0, le=100)
-    #: QB3 (ADR 0146): the tests on a family (``app.backtest.evaluation``). The false discovery
+    #: QB3 (ADR 0147): the tests on a family (``app.backtest.evaluation``). The false discovery
     #: rate q and its method (Benjamini-Hochberg, or Benjamini-Yekutieli under any dependence);
     #: SPA's and StepM's alpha; the bootstrap's mean block in trading days (a month). Its draws
     #: and seed are Settings > Calculations'.

@@ -59,7 +59,7 @@ const names = <T extends string>(all: readonly (readonly [T, string])[]) =>
  * tab marks. A change that would reverse the band is not kept. QB2a (ADR 0143): the Portfolio
  * tab's covariance window and estimator, EWMA's decay, the risk aversion and the mean. QB2b
  * (ADR 0145): the constrained portfolios' limits (the Portfolio tab and the ETF lab). QB3 (ADR
- * 0146): the tests on a family of strategies (a sweep, a leaderboard run, the ETF lab's grid, the
+ * 0147): the tests on a family of strategies (a sweep, a leaderboard run, the ETF lab's grid, the
  * Odds tab's sources).
  */
 export function QuantSettings() {

@@ -1,4 +1,4 @@
-"""QB3 (ADR 0146): plain-loop golden models of the family tests (``app.backtest.evaluation``),
+"""QB3 (ADR 0147): plain-loop golden models of the family tests (``app.backtest.evaluation``),
 on the same stationary-bootstrap indices (``stationary_index``, ``CHUNK`` draws at a time)."""
 
 from __future__ import annotations

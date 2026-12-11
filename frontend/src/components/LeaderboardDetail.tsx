@@ -9,7 +9,7 @@ import { Button } from './Button.tsx';
 
 /**
  * A leaderboard row in full: its numbers, out-of-sample summary, holdout and symbols; Save. QB3
- * (ADR 0146): on each symbol, whether it survives the run's rows as one family.
+ * (ADR 0147): on each symbol, whether it survives the run's rows as one family.
  */
 export function LeaderboardDetail({
   row,

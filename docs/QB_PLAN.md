@@ -1,6 +1,6 @@
 # Phase QB — The quant bot: relationships between stocks, fundamentals, portfolio risk (plan)
 
-- Status: **in progress**. QB1 (ADR 0142), QB2a (ADR 0143), QB2b (ADR 0145) and QB3 (ADR 0146) are built
+- Status: **in progress**. QB1 (ADR 0142), QB2a (ADR 0143), QB2b (ADR 0145) and QB3 (ADR 0147) are built
   (2026-12-11); every other round is a future task. QB2 was widened
   and split into QB2a and QB2b on 2026-12-11 (the user's request; the research: [QB2_RESEARCH.md](QB2_RESEARCH.md)).
 - Asked for by the user on 2026-12-10: research common mathematical methods and GitHub repos for a bot that "relies on
@@ -345,7 +345,7 @@ The user's answers to the questions asked at the start of QB2b:
   stores its result with `computed_at`.
 
 ## Answers (2026-12-11, before QB3)
-The user's answers to the questions asked at the start of QB3 (ADR 0146):
+The user's answers to the questions asked at the start of QB3 (ADR 0147):
 - **Oracle:** numpy only, as in QB1 to QB2b; no `arch` (it brings `scipy` and `statsmodels` and draws its own
   indices). A scalar-loop golden model on the same bootstrap indices is the exact check.
 - **The family:** one scan's run: a sweep's points, one leaderboard run's rows (on each symbol) and one ETF lab

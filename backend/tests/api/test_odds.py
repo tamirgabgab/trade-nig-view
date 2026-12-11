@@ -66,7 +66,7 @@ def test_each_source_against_the_constant_on_its_rows(e2e_client: TestClient) ->
     for s in body["sources"]:
         if s["n"] > 0:
             assert s["skill"] == pytest.approx(1 - s["brier"] / s["brier_constant"])
-    # QB3 (ADR 0146): each source's p against the constant, its q among the sources.
+    # QB3 (ADR 0147): each source's p against the constant, its q among the sources.
     tested = [s for s in body["sources"] if s["p_value"] is not None]
     assert tested
     for s in tested:

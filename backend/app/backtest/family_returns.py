@@ -1,4 +1,4 @@
-"""The leaderboard's out-of-sample excess returns, kept for its family tests (QB3, ADR 0146).
+"""The leaderboard's out-of-sample excess returns, kept for its family tests (QB3, ADR 0147).
 
 Each row's (a family and a side) out-of-sample equity on each symbol, and buy-and-hold's over
 the same bars, are read at each day's last bar (a session's, for intraday bars, ``bar_days``);

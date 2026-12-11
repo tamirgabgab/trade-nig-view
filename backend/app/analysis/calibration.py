@@ -111,7 +111,7 @@ def skill_lower_bound(
 def skill_p_value(p: FloatArray, c: FloatArray, y: FloatArray, lag: int) -> float:
     r"""The one-sided Diebold-Mariano p-value of ``p`` beating the constant ``c``:
     :math:`\Phi(\bar d / \mathrm{se}_{HAC})` with :math:`d_i = (p_i - y_i)^2 - (c_i - y_i)^2`
-    (small when ``p``'s losses are lower; QB3, ADR 0146); NaN when it cannot be computed."""
+    (small when ``p``'s losses are lower; QB3, ADR 0147); NaN when it cannot be computed."""
     d = (p - y) ** 2 - (c - y) ** 2
     se = hac_mean_se(d, lag)
     if not (math.isfinite(se) and se > 0):

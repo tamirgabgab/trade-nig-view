@@ -36534,7 +36534,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Quant",
-        "description": "Settings > Quant (QB1, ADR 0142): the residual's regression window and the half-life band\nwhere its s-score is defined (``app.analysis.beta``), read by the Sectors view's Residuals tab\nand DT11's s-score source; the s-score level the tab marks. QB2a (ADR 0143): the Portfolio\ntab's covariance and optimum (``app.analysis.optimal``). QB3 (ADR 0146): the tests on a\nfamily of strategies."
+        "description": "Settings > Quant (QB1, ADR 0142): the residual's regression window and the half-life band\nwhere its s-score is defined (``app.analysis.beta``), read by the Sectors view's Residuals tab\nand DT11's s-score source; the s-score level the tab marks. QB2a (ADR 0143): the Portfolio\ntab's covariance and optimum (``app.analysis.optimal``). QB3 (ADR 0147): the tests on a\nfamily of strategies."
       },
       "QuoteOut": {
         "properties": {

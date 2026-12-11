@@ -1,4 +1,4 @@
-# ADR 0146 — Tests on a family of strategies: Benjamini-Hochberg FDR, Hansen's SPA and Romano-Wolf StepM (QB3)
+# ADR 0147 — Tests on a family of strategies: Benjamini-Hochberg FDR, Hansen's SPA and Romano-Wolf StepM (QB3)
 
 - Status: Accepted (2026-12-11). Round QB3 of `docs/QB_PLAN.md`; the user's answers are in "Answers (2026-12-11,
   before QB3)". Builds on B4's evaluation (`app.backtest.evaluation`: the stationary bootstrap, PBO, the Deflated
