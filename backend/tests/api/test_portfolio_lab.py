@@ -4,6 +4,7 @@ ETFs with SPY, a sector's members, and a set across markets on weekly returns.""
 from __future__ import annotations
 
 import time
+from datetime import date, timedelta
 from typing import Any
 
 import numpy as np
@@ -70,6 +71,16 @@ def test_a_set_across_markets_is_on_weekly_returns(e2e_client: TestClient) -> No
     assert body["grid"] == "weekly"
     assert "TA35.TA" in [s["symbol"] for s in body["symbols"]]
     assert body["periods"] == 252 // covariance.DAYS_A_WEEK
+    # As of a real day: the daily set's last common day or a few days before it, not a week index.
+    daily = get(e2e_client)["as_of"]
+    assert date.fromisoformat(daily) - timedelta(days=7) < date.fromisoformat(body["as_of"])
+    assert body["as_of"] <= daily
+
+
+def test_a_window_shorter_than_the_symbols_need_says_so(e2e_client: TestClient) -> None:
+    body = get(e2e_client, tel_aviv=True, window=60)  # 12 weeks
+    assert body["points"] == []
+    assert body["note"] == "Too few common weekly returns: 12 in the window for 4 symbols"
 
 
 def test_a_pair_is_a_portfolio(e2e_client: TestClient) -> None:

@@ -290,7 +290,7 @@ def test_erc_and_hrp_size_by_the_covariance_before_the_entry_day(
     rows: list[dict[int, float]] = []
     for s in ran.sleeves:
         days = s.frame.time // 86_400
-        rows.append(dict(zip(days.tolist(), s.frame.close.tolist(), strict=True)))
+        rows.append(dict(zip(days.tolist(), s.frame.adj_close.tolist(), strict=True)))
     common = sorted(set(rows[0]) & set(rows[1]))
     before = [d for d in common if d < day][-(covariance.WINDOW + 1) :]
     prices = np.array([[row[d] for row in rows] for d in before])

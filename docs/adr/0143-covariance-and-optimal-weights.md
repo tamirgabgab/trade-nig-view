@@ -35,8 +35,11 @@ of fourteen optimized portfolios reliably beat 1/N out of sample. The round had 
   name, so the weights do not depend on the symbols' order; quasi-diagonal order; recursive bisection by halves with
   inverse-variance cluster weights. Both are new weighting modes of the paper accounts (`Weighting` "erc", "hrp"),
   summing to the whole equity like equal (the user's answer; no target volatility). They read the Ledoit-Wolf
-  covariance of the last 252 daily returns strictly before each entry's day and give nothing before 60 (fixed
-  constants, not Settings › Quant, so a saved account's hash never moves). Equal, fixed and risk parity are
+  covariance of the last 252 daily returns of adjusted closes strictly before each entry's day (50 weekly returns
+  before its week when the symbols' calendars differ, as the screen does) and give nothing with fewer than 60 (12
+  weekly, and never $N + 2$ or fewer) or with a symbol that did not move in the window (fixed constants, not Settings
+  › Quant, so a saved account's hash never moves). A Newton step that no halving makes acceptable ends the
+  iteration at the last accepted point. Equal, fixed and risk parity are
   untouched: a test pins their numbers from before the round. The new account default stays Equal; the board and
   the watchlist runs keep their own choices.
 - **Portfolio VaR and ES (`app.analysis.portfolio_risk`).** Normal ($z\sigma_p - \mu_p$) with marginal and Euler
@@ -44,7 +47,9 @@ of fourteen optimized portfolios reliably beat 1/N out of sample. The round had 
   volatility to today's) whose components are each holding's loss on the quantile's scenarios, interpolated as the
   quantile is, so they add up to the VaR exactly.
 - **The screen.** `GET /api/sectors/portfolio` (the set as Correlation's, the window, estimator, $\lambda$s, mean and
-  level) and a **Portfolio** tab in Sectors (the user's answer): the frontier with 1/N, minimum variance, the
+  level; a note instead of points when the window holds $N + 2$ returns or fewer, or fewer than 20, or a symbol did
+  not move in it; a return over a missing or bad price left out as a gap; on the weekly grid, as of the earliest of
+  the symbols' last days in the last common week) and a **Portfolio** tab in Sectors (the user's answer): the frontier with 1/N, minimum variance, the
   optimum, tangency, ERC and HRP; a table of each one in sample and **walked forward** (estimated on the window
   before each month, held the month, gross of costs, tangency in cash where undefined) with "Beats 1/N" or "Does not
   beat 1/N" in words and a line naming the winners; each one's weights and component VaR/ES. An in-sample warning

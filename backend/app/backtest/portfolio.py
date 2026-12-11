@@ -17,9 +17,11 @@ Idle cash earns nothing; nothing trades between entries. The weight is
   sleeve's volatility forecast a year :math:`\sigma` at the close before the entry (HAR, B3);
   no forecast yet, no allocation;
 * **ERC** and **HRP** (QB2a, ADR 0143): the symbol's share of ``erc_weights`` or ``hrp_weights``
-  of the Ledoit-Wolf covariance of the symbols' daily returns over the year before the entry's
-  day (``by_covariance``), split equally between the sleeves on that symbol. The shares add up
-  to 1 as equal weight's do; under ``MIN_RETURNS`` common returns, no allocation.
+  of the Ledoit-Wolf covariance of the symbols' daily returns (on adjusted closes; weekly ones
+  when their calendars differ) over the year before the entry's day (``by_covariance``), split
+  equally between the sleeves on that symbol. The shares add up to 1 as equal weight's do; under
+  ``MIN_RETURNS`` common returns (a fifth of them weekly, and more than :math:`N + 2`), or with
+  a symbol that did not move, no allocation.
 
 **Equal risk contribution** (Maillard, Roncalli and Teiletche 2010): the weights whose risk
 contributions :math:`w_i (\Sigma w)_i` are all :math:`\sigma_p^2 / N`. With :math:`b_i = 1/N`,
@@ -472,6 +474,8 @@ def erc_weights(cov: FloatArray) -> FloatArray:
             if (nxt > 0).all() and f(nxt) <= now + slack:
                 break
             t /= 2
+        else:
+            break  # no step lowers f: y is as close as it gets
         y = nxt
     return y / y.sum()
 
@@ -536,27 +540,36 @@ def by_covariance(
     closes: Sequence[tuple[IntArray, FloatArray]],
     entries: Sequence[IntArray],
     share: float = 1.0,
+    weekly: bool = False,
 ) -> Weight:
     """The weight of sleeve ``i`` entering on its bar ``k`` (module docstring): ``symbols`` and
     ``closes`` (epoch days and adjusted closes, a bar a day) by sleeve, ``entries`` each sleeve's
-    bars' epoch days; ``share`` of the equity in all (the sleeves that run of all those asked)."""
+    bars' epoch days; ``share`` of the equity in all (the sleeves that run of all those asked);
+    ``weekly`` returns (and a fifth of the window and the least count) when the symbols trade on
+    different calendars, whose daily correlation reads low."""
     from app.analysis import covariance  # noqa: PLC0415 - analysis imports the backtest
 
     names = sorted(set(symbols))
     first = {s: symbols.index(s) for s in names}
     days, prices = covariance.grid(
-        [closes[first[s]][0] for s in names], [closes[first[s]][1] for s in names], "daily"
+        [closes[first[s]][0] for s in names],
+        [closes[first[s]][1] for s in names],
+        "weekly" if weekly else "daily",
     )
     returns = covariance.simple_returns(prices)
+    step = covariance.DAYS_A_WEEK if weekly else 1
+    window, least = covariance.WINDOW // step, max(MIN_RETURNS // step, len(names) + 3)
     count = {s: symbols.count(s) for s in names}
     cache: dict[int, FloatArray | None] = {}
 
     def at(day: int) -> FloatArray | None:
         if day not in cache:
-            end = int(np.searchsorted(days, day)) - 1  # returns to the close before ``day``
-            r = returns[max(end - covariance.WINDOW, 0) : max(end, 0)]
+            # Returns to the close before ``day`` (before its week on the weekly grid).
+            key = (day + 3) // 7 if weekly else day  # covariance.week_of
+            end = int(np.searchsorted(days, key)) - 1
+            r = returns[max(end - window, 0) : max(end, 0)]
             r = r[np.isfinite(r).all(axis=1)]
-            if len(r) < MIN_RETURNS:
+            if len(r) < least or not (r.std(axis=0) > 0).all():  # a flat symbol: no allocation
                 cache[day] = None
             else:
                 cov = covariance.ledoit_wolf(r)[0]

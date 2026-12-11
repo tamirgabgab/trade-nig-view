@@ -75,7 +75,7 @@ from app.backtest.sizing import har_volatility
 from app.data.bar_service import BarService
 from app.data.sessions import session_days
 from app.data.spread_profile import SpreadCurve, SpreadProfiles
-from app.data.trading_calendar import nyse_hours
+from app.data.trading_calendar import calendar_for, nyse_hours
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval
 from app.models.symbols import SymbolInfo
 
@@ -385,9 +385,10 @@ def _weight(
         return by_covariance(
             "erc" if definition.weighting == "erc" else "hrp",
             [r.info.symbol for r in sleeves],
-            [(d[j], r.frame.close[j]) for r, d, j in zip(sleeves, days, last, strict=True)],
+            [(d[j], r.frame.adj_close[j]) for r, d, j in zip(sleeves, days, last, strict=True)],
             [d[r.start :] for r, d in zip(sleeves, days, strict=True)],
             len(sleeves) / n,
+            weekly=len({calendar_for(r.info) for r in sleeves}) > 1,
         )
     return lambda _i, _k: 1 / n
 

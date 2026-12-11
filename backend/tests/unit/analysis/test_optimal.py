@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 
 from app.analysis import covariance, frontier, optimal, portfolio_risk
-from app.backtest.portfolio import erc_weights, hrp_weights, risk_contributions
+from app.backtest.portfolio import by_covariance, erc_weights, hrp_weights, risk_contributions
 from tests.golden.optimal_models import returns
 
 # ---------------------------------------------------------------- hand vectors
@@ -253,3 +253,31 @@ def test_the_normal_marginal_var_is_its_derivative() -> None:
         e = np.eye(3)[i] * h
         up, down = (portfolio_risk.normal(w + s * e, mu, cov, 0.95).var for s in (1, -1))
         assert risk.marginal[i] == pytest.approx((up - down) / (2 * h), rel=1e-7)
+
+
+def test_a_symbol_that_did_not_move_gets_no_allocation() -> None:
+    """A flat close makes the covariance singular: ERC and HRP size nothing rather than fail."""
+    days = np.arange(20_000, 20_100)
+    rising = 100 * np.cumprod(1 + returns(5, 100, 1)[:, 0])
+    flat = np.full(100, 50.0)
+    for spread in ("erc", "hrp"):
+        w = by_covariance(spread, ["A", "B"], [(days, rising), (days, flat)], [days, days])
+        assert w(0, 99) is None
+
+
+def test_weekly_weights_read_only_the_weeks_before_the_entry() -> None:
+    days = np.arange(20_000, 21_000)
+    r = returns(6, 1000, 3)
+    closes = 100 * np.cumprod(1 + r, axis=0)
+    names = ["A", "B", "C"]
+    entry = 901  # day 20,901, a Tuesday: its week (covariance.week_of) starts on day 20,899
+    changed = closes.copy()
+    changed[entry - 2 :] *= 1.5  # the entry's week, from before the entry's day: not read
+    weights: list[list[float | None]] = []
+    for c in (closes, changed):
+        w = by_covariance(
+            "erc", names, [(days, c[:, i]) for i in range(3)], [days] * 3, weekly=True
+        )
+        weights.append([w(i, entry) for i in range(3)])
+    assert weights[0] == weights[1]
+    assert abs(sum(v or 0.0 for v in weights[0]) - 1) < 1e-12

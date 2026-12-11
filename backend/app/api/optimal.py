@@ -147,10 +147,17 @@ def get_portfolio(
     days = [f.time // SECONDS_PER_DAY for _, f in held]
     periods, prices = covariance.grid(days, [f.adj_close for _, f in held], kind)
     returns = covariance.simple_returns(prices)
+    keep = np.isfinite(returns).all(axis=1)  # a return over a bad price is left out, as a gap
+    returns, ends = returns[keep], periods[1:][keep]
     per_year = covariance.PERIODS_A_YEAR[kind]
     span = window if kind == "daily" else max(window // covariance.DAYS_A_WEEK, 1)
-    if len(returns) < max(2 * n, 20) or not np.isfinite(returns).all():
-        answer.note = f"Too few common days: {len(returns)} returns for {n} symbols"
+    t = min(span, len(returns))
+    if t < max(n + 3, 20):  # T > N + 2: Bayes-Stein's and Kan and Zhou's least
+        answer.note = f"Too few common {kind} returns: {t} in the window for {n} symbols"
+        return answer
+    flat = [i.symbol for (i, _), sd in zip(held, returns[-t:].std(axis=0), strict=True) if sd <= 0]
+    if flat:
+        answer.note = f"No move in the window: {', '.join(flat)}"
         return answer
     # Each symbol's Yang-Zhang volatility a day at each return's close (the hybrid's D). A week's
     # close is not one bar's: on the weekly grid, and where it is not known yet, the window's
@@ -159,7 +166,15 @@ def get_portfolio(
     if kind == "daily":
         for j, ((_, f), d) in enumerate(zip(held, days, strict=True)):
             yz = hv.rolling_variance(f, "yang_zhang", window)
-            sigma[:, j] = np.sqrt(yz[np.searchsorted(d, periods[1:])])
+            sigma[:, j] = np.sqrt(yz[np.searchsorted(d, ends)])
+    # The last common day: on the weekly grid, the earliest of the symbols' last days that week.
+    last_day = (
+        int(ends[-1])
+        if kind == "daily"
+        else min(
+            int(d[np.searchsorted(covariance.week_of(d), ends[-1], "right") - 1]) for d in days
+        )
+    )
     x = optimal.Inputs(
         [i.symbol for i, _ in held], estimator, ewma_lambda, risk_aversion, mean, sigma
     )
@@ -169,7 +184,7 @@ def get_portfolio(
     walked = optimal.walk_forward(returns, span, optimal.HOLD[kind], per_year, x)
     scenario = portfolio_risk.scenarios(recent, ewma_lambda)
     cov, mu = fitted.cov.cov, fitted.mu
-    answer.periods, answer.as_of = len(recent), ts_to_date(int(periods[-1]) * SECONDS_PER_DAY)
+    answer.periods, answer.as_of = len(recent), ts_to_date(last_day * SECONDS_PER_DAY)
     answer.shrinkage, answer.condition = fitted.cov.shrinkage, _number(fitted.cov.condition)
     answer.ill_conditioned = fitted.cov.ill_conditioned
     answer.mean_shrinkage = fitted.shrinkage

@@ -21,6 +21,10 @@ const PORTFOLIO: { key: Numeric; label: string; unit?: string; step: number }[] 
   { key: 'risk_aversion', label: 'Risk aversion λ', step: 0.5 },
 ];
 
+/** The windows are counts of days: a typed 100.5 is kept as 101 (the backend takes integers). */
+const whole = (key: Numeric, v: number) =>
+  key === 'window' || key === 'cov_window' ? Math.round(v) : v;
+
 const names = <T extends string>(all: readonly (readonly [T, string])[]) =>
   Object.fromEntries(all) as Record<T, string>;
 
@@ -51,7 +55,7 @@ export function QuantSettings() {
               max={QUANT_RANGES[f.key][1]}
               step={f.step}
               onCommit={(v) => {
-                const next = { ...q, [f.key]: v };
+                const next = { ...q, [f.key]: whole(f.key, v) };
                 if (next.min_half_life <= next.max_half_life) {
                   set({ quant: next });
                 }
@@ -99,7 +103,7 @@ export function QuantSettings() {
               max={QUANT_RANGES[f.key][1]}
               step={f.step}
               onCommit={(v) => {
-                set({ quant: { ...q, [f.key]: v } });
+                set({ quant: { ...q, [f.key]: whole(f.key, v) } });
               }}
             />
           ))}

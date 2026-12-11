@@ -254,7 +254,7 @@ export function PortfolioTab({ onEtfs }: { onEtfs: () => void }) {
                           <th scope="col">Part of the VaR</th>
                           <th scope="col">Part of the ES</th>
                           <th scope="col">Part of the FHS VaR</th>
-                          <th scope="col">Part of the ES</th>
+                          <th scope="col">Part of the FHS ES</th>
                         </tr>
                       </thead>
                       <tbody>
