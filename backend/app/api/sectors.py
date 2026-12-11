@@ -787,7 +787,9 @@ def get_residuals(
     _, home, _ = _market_groups(universe)
     daily = Daily(service, queue, TAIL)
     market_info = universe.resolve(MARKET)
-    market = None if market_info is None else daily.get(market_info)
+    if market_info is None:
+        raise InvalidPairError(f"{MARKET} is not in the universe: no residual has a market")
+    market = daily.get(market_info)
     wanted = None if symbol is None else service.resolve(symbol).symbol
     rows: list[ResidualRow] = []
     series = None

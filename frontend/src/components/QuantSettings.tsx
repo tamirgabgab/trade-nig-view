@@ -10,13 +10,12 @@ const FIELDS: { key: keyof Quant; label: string; unit?: string; step: number }[]
   { key: 'min_half_life', label: 'Shortest half-life', unit: 'days', step: 1 },
   { key: 'max_half_life', label: 'Longest half-life', unit: 'days', step: 1 },
   { key: 'entry', label: 'Candidate beyond |s|', step: 0.05 },
-  { key: 'exit', label: 'Exit inside |s|', step: 0.05 },
 ];
 
 /**
  * Settings › Quant (QB1, ADR 0142): the residual's regression window and half-life band (the
  * Sectors view's Residuals tab and the Odds tab's s-score source), and the s-score levels the
- * tab marks. A change that would reverse the band or put the exit at the entry is not kept.
+ * tab marks. A change that would reverse the band is not kept.
  */
 export function QuantSettings() {
   const q = useSettingsStore((s) => s.quant);
@@ -39,7 +38,7 @@ export function QuantSettings() {
             step={f.step}
             onCommit={(v) => {
               const next = { ...q, [f.key]: v };
-              if (next.min_half_life <= next.max_half_life && next.exit < next.entry) {
+              if (next.min_half_life <= next.max_half_life) {
                 set({ quant: next });
               }
             }}

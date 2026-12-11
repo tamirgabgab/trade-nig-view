@@ -14502,7 +14502,7 @@ export interface components {
          * Quant
          * @description Settings > Quant (QB1, ADR 0142): the residual's regression window and the half-life band
          *     where its s-score is defined (``app.analysis.beta``), read by the Sectors view's Residuals tab
-         *     and DT11's s-score source; the s-score levels the tab marks.
+         *     and DT11's s-score source; the s-score level the tab marks.
          */
         Quant: {
             /**
@@ -14525,11 +14525,6 @@ export interface components {
              * @default 1.25
              */
             entry: number;
-            /**
-             * Exit
-             * @default 0.5
-             */
-            exit: number;
         };
         /** QuoteOut */
         QuoteOut: {

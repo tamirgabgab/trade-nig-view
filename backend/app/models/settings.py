@@ -1203,7 +1203,7 @@ class Privacy(BaseModel):
 class Quant(BaseModel):
     """Settings > Quant (QB1, ADR 0142): the residual's regression window and the half-life band
     where its s-score is defined (``app.analysis.beta``), read by the Sectors view's Residuals tab
-    and DT11's s-score source; the s-score levels the tab marks."""
+    and DT11's s-score source; the s-score level the tab marks."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -1212,16 +1212,13 @@ class Quant(BaseModel):
     #: The half-life band, in bars, where the residual counts as mean-reverting.
     min_half_life: float = Field(default=2.0, ge=1, le=500)
     max_half_life: float = Field(default=30.0, ge=1, le=500)
-    #: A candidate beyond this |s| (the classic 1.25); its exit inside ``exit`` (0.5).
+    #: A candidate beyond this |s| (the classic 1.25).
     entry: float = Field(default=1.25, gt=0, le=10)
-    exit: float = Field(default=0.5, ge=0, le=10)
 
     @model_validator(mode="after")
     def _ordered(self) -> Quant:
         if self.min_half_life > self.max_half_life:
             raise ValueError("min_half_life must not be above max_half_life")
-        if self.exit >= self.entry:
-            raise ValueError("exit must be below entry")
         return self
 
 

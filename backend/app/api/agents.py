@@ -226,6 +226,17 @@ def _out(name: str, revision: int, document: Document) -> AgentOut:
     )
 
 
+def _shorts_on_residual(strategy: RulesStrategy) -> bool:
+    """A short entry condition reads a ``residual_mr`` indicator."""
+    ids = {i for i, ind in enumerate(strategy.indicators) if ind.id == "residual_mr"}
+    return any(
+        op.indicator in ids
+        for group in strategy.short.entry
+        for cond in group
+        for op in (cond.left, cond.right)
+    )
+
+
 def _check(definition: AgentDefinition, strategies: DocumentStore, service: BarService) -> None:
     """Each strategy saved and on an interval of its profile, each symbol known and in the
     account's currency."""
@@ -235,11 +246,10 @@ def _check(definition: AgentDefinition, strategies: DocumentStore, service: BarS
             raise StrategyNotFoundError(f"No strategy named {s.strategy!r} is saved")
         strategy = _STRATEGY.validate_python(found[1]["strategy"])
         profile = PROFILES[strategy.profile]
-        if (
-            isinstance(strategy, RulesStrategy)
-            and strategy.short.entry
-            and any(i.id == "residual_mr" for i in strategy.indicators)
-        ):  # the user's decision (QB1, ADR 0142): its short side is for backtests only
+        # The user's decision (QB1, ADR 0142): a short on the s-score is for backtests only.
+        # shortcut: a Python strategy's ind() calls are not seen here; check them once one shorts
+        # on the s-score.
+        if isinstance(strategy, RulesStrategy) and _shorts_on_residual(strategy):
             raise InvalidAgentError(
                 f"{s.strategy} goes short on the s-score: that side is for backtests only. "
                 "Save its long-only variant for a paper account"

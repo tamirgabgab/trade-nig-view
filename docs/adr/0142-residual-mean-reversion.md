@@ -41,8 +41,8 @@ is fast enough. An indicator here read only its own symbol's bars.
   betas, R², annualised residual volatility, half-life, κ and s-score from adjusted closes (the newest 1,200 daily
   bars), and for `symbol` its s-score and cumulative residual (exp of the running sum, less 1) by day. The tab marks
   |s| ≥ the entry level and carries the survivorship warning.
-- **Settings › Quant** (`AppSettings.quant`): window 20 to 500, half-life band 1 to 500 with min ≤ max, entry in
-  (0, 10] and exit below it. `SCHEMA_VERSION` stays 3: an older document reads with the defaults.
+- **Settings › Quant** (`AppSettings.quant`): window 20 to 500, half-life band 1 to 500 with min ≤ max, and the
+  candidate level in (0, 10] (the family's exit stays its own axis). `SCHEMA_VERSION` stays 3: an older document reads with the defaults.
 
 ## Consequences
 - Indicators that need other symbols (QB6's cross-sectional ones) use `peers` with no new plumbing.

@@ -240,7 +240,8 @@ def features(
     elif benchmark_of(d.info) is None:
         why[5] = "a US stock with a sector ETF only"
     else:
-        why[5] = f"the daily bars of {MARKET} or {benchmark_of(d.info)} are not here"
+        etf = benchmark_of(d.info)
+        why[5] = f"the {body.interval.value} bars of {MARKET} or {etf} are not here"
     return raw, expected, why
 
 

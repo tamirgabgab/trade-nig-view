@@ -7,6 +7,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Iterable
+from functools import partial
 from http import HTTPStatus
 from pathlib import Path
 from typing import Annotated, Literal, get_args
@@ -34,6 +35,7 @@ from app.indicators.registry import (
     Category,
     IndicatorSpec,
     bind_symbol,
+    load_peers,
     resolve_params,
 )
 from app.models.bars import BarFrame, FloatArray, Interval, ts_to_iso_dates
@@ -389,6 +391,10 @@ def _check_operands(conditions: Iterable[Condition], specs: list[IndicatorSpec])
                 )
 
 
+def _peer_bars(service: BarService, interval: Interval, limit: int, symbol: str) -> BarFrame:
+    return service.get_bars(symbol, interval, limit=limit).frame
+
+
 def _lab_frame(
     source: SyntheticSource | SymbolSource, service: BarService
 ) -> tuple[BarFrame, SymbolInfo | None]:
@@ -416,9 +422,20 @@ def learn_lab(
     ]
     _check_operands(request.conditions, specs)
     frame, info = _lab_frame(request.source, service)
-    outputs = [
-        spec.run(frame, bind_symbol(spec, p, info)) for spec, p in zip(specs, params, strict=True)
-    ]
+    source = request.source
+    outputs: list[dict[str, FloatArray]] = []
+    for spec, p in zip(specs, params, strict=True):
+        bound = bind_symbol(spec, p, info)
+        peers = (
+            None  # made-up bars: no other symbol's bars match them
+            if isinstance(source, SyntheticSource)
+            else load_peers(
+                spec,
+                bound,
+                partial(_peer_bars, service, Interval(source.interval), source.bars),
+            )
+        )
+        outputs.append(spec.run(frame, bound, peers=peers))
     study = None
     if request.conditions:
         es = event_study(frame.close, evaluate(request.conditions, frame, outputs), request.horizon)

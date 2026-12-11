@@ -205,6 +205,8 @@ def _luck(
             frame = bars(ev.interval)
             source = IndicatorSource(frame, ev.interval, bars, context, ev.bars.symbol)
             signals = signals_of(body.strategy, source, files)
+            if source.read_peers:  # a copy shuffles this symbol's days only, not SPY's or the ETF's
+                return None, "No luck check for the s-score: the copies shuffle one symbol's days."
             start = start_of(frame, ev.interval, body.start)
             t = trade(
                 frame,

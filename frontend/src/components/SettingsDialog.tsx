@@ -330,7 +330,6 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Shortest half-life', 'quant'],
   ['Longest half-life', 'quant'],
   ['Candidate beyond |s|', 'quant'],
-  ['Exit inside |s|', 'quant'],
   ['Keys', 'privacy'],
   ['What leaves the machine', 'privacy'],
   ['Log level', 'privacy'],

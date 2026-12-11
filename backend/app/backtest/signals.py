@@ -137,6 +137,8 @@ class IndicatorSource:
         # Other symbols' bars (the s-score's market and sector ETF); None: none (NaN values).
         self._peers = peers
         self._peer_bars: dict[tuple[str, Interval], BarFrame] = {}
+        #: An indicator here read other symbols' bars (whether or not they were given).
+        self.read_peers = False
         self._allowed = tuple(allowed)
         # Context bars and their outputs do not depend on the decision bars: shared by prefixes.
         self._bars: dict[Interval, BarFrame] = {}
@@ -179,6 +181,9 @@ class IndicatorSource:
         self, spec: IndicatorSpec, params: Params, interval: Interval
     ) -> dict[str, BarFrame] | None:
         peers = self._peers
+        if not spec.peers(params):
+            return None
+        self.read_peers = True
         if peers is None:
             return None
 

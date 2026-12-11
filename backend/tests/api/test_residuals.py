@@ -12,7 +12,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.analysis import beta
+from app.api.agents import _shorts_on_residual  # pyright: ignore[reportPrivateUsage]
 from app.api.sectors import TAIL
+from app.backtest.strategy import RulesStrategy
 from app.backtest.families import FAMILIES, variant
 from tests.api.conftest import E2E_DATA
 from tests.api.test_odds import run as odds
@@ -154,7 +156,7 @@ def test_the_quant_settings_reach_the_source(e2e_client: TestClient) -> None:
     wide = jpm(e2e_client, setup=None, quant={"min_half_life": 1, "max_half_life": 200})
     n = [{s["id"]: s for s in b["sources"]}["residual"]["n"] for b in (narrow, wide)]
     assert n[0] < n[1]
-    bad = e2e_client.post("/api/odds", json={"quant": {"entry": 0.5, "exit": 1.0}})
+    bad = e2e_client.post("/api/odds", json={"quant": {"min_half_life": 30, "max_half_life": 2}})
     assert bad.status_code == 422
 
 
@@ -182,3 +184,52 @@ def test_a_paper_account_takes_the_long_side_only(e2e_client: TestClient) -> Non
     definition["strategies"] = [{"strategy": "resid-long", "symbols": ["AAPL"]}]
     ok = e2e_client.post("/api/agents", json={"name": "a", "definition": definition})
     assert ok.status_code == 200, ok.text
+
+
+def test_a_reversed_half_life_band_is_refused_not_blank(e2e_client: TestClient) -> None:
+    params = {"min_half_life": 40, "max_half_life": 10}
+    r = e2e_client.post(
+        "/api/indicators/compute", json={"symbol": "NVDA", "id": "residual_mr", "params": params}
+    )
+    assert r.status_code == 422
+    assert "must not be above" in r.json()["detail"]
+
+
+def test_the_learn_lab_reads_the_market_and_the_etf(e2e_client: TestClient) -> None:
+    body = e2e_client.post(
+        "/api/learn/lab",
+        json={"source": {"kind": "symbol", "symbol": "JPM", "bars": 600},
+              "indicators": [{"id": "residual_mr"}]},
+    ).json()  # fmt: skip
+    s = body["indicators"][0]["outputs"]["s"]
+    assert any(v is not None for v in s)
+
+
+def test_the_luck_check_says_why_it_cannot_shuffle_the_s_score(e2e_client: TestClient) -> None:
+    family = next(f for f in FAMILIES if f.id == "residual_reversion")
+    strategy = variant(family.strategy, "long").model_dump(mode="json")  # type: ignore[arg-type]
+    r = e2e_client.post("/api/research/run", json={"symbol": "JPM", "strategy": strategy})
+    assert r.status_code == 200, r.text
+    assert r.json()["luck"] is None
+    assert r.json()["luck_note"] == (
+        "No luck check for the s-score: the copies shuffle one symbol's days."
+    )
+
+
+def test_only_a_short_entry_on_the_s_score_is_refused() -> None:
+    family = next(f for f in FAMILIES if f.id == "residual_reversion")
+    long, both = (variant(family.strategy, side) for side in ("long", "both"))  # type: ignore[arg-type]
+    assert isinstance(long, RulesStrategy)
+    assert isinstance(both, RulesStrategy)
+    assert not _shorts_on_residual(long)
+    assert _shorts_on_residual(both)
+    # A short on another rule, the s-score a long filter only: allowed.
+    other = both.model_copy(
+        update={
+            "short": both.short.model_copy(
+                update={"entry": [[c.model_copy(update={"left": c.right}) for c in g]
+                                  for g in both.short.entry]}
+            )
+        }
+    )  # fmt: skip
+    assert not _shorts_on_residual(other)

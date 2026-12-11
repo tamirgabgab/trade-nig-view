@@ -418,10 +418,11 @@ costs is typed; its **Save as my default** writes them here and **Reset to app d
 
 The residual s-score of Sectors › [Residuals](learn:guide-research#residuals) and of the Odds tab's source.
 
+![Settings › Quant](img/settings-quant.png)
+
 - **Residual s-score:** **Regression window** (days, 60 at first, 20 to 500), **Shortest half-life** and **Longest
-  half-life** (days, 2 and 30: the band where the s-score is shown), **Candidate beyond |s|** (1.25: the rows marked
-  in bold) and **Exit inside |s|** (0.5). A change that would put the shortest half-life above the longest, or the
-  exit at or above the candidate level, is not kept. More in [Residual mean
+  half-life** (days, 2 and 30: the band where the s-score is shown) and **Candidate beyond |s|** (1.25: the rows
+  marked in bold). A change that would put the shortest half-life above the longest is not kept. More in [Residual mean
   reversion](learn:residual-mean-reversion).
 
 ## Planner

@@ -25,6 +25,7 @@ from app.indicators.core import nan_like
 from app.indicators.registry import (
     ComputeFn,
     IndicatorSpec,
+    InvalidParamsError,
     OutputSpec,
     Params,
     ParamSpec,
@@ -72,8 +73,18 @@ def peers(params: Params) -> tuple[str, ...]:
     return () if etf == "auto" else (MARKET, etf)
 
 
-def compute(frame: BarFrame, _params: Params) -> dict[str, FloatArray]:
+def _band(params: Params) -> tuple[float, float]:
+    lo, hi = float(params["min_half_life"]), float(params["max_half_life"])
+    if lo > hi:
+        raise InvalidParamsError(
+            f"'min_half_life' ({lo:g}) must not be above 'max_half_life' ({hi:g})"
+        )
+    return lo, hi
+
+
+def compute(frame: BarFrame, params: Params) -> dict[str, FloatArray]:
     """No other symbol's bars: no value."""
+    _band(params)
     return {"s": nan_like(frame.close)}
 
 
@@ -83,8 +94,7 @@ def with_peers(frames: PeerFrames) -> ComputeFn:
         if not names or any(n not in frames for n in names):
             return compute(frame, params)
         market, sector = (beta.align(frame.time, frames[n].time, frames[n].close) for n in names)
-        lo, hi = float(params["min_half_life"]), float(params["max_half_life"])
-        fit = beta.fit_closes(frame.close, market, sector, int(params["length"]), (lo, hi))
+        fit = beta.fit_closes(frame.close, market, sector, int(params["length"]), _band(params))
         return {"s": fit.s}
 
     return run
