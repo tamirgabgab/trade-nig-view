@@ -292,5 +292,7 @@ def test_a_failing_member_is_counted_apart_from_those_waiting(world: World) -> N
     queue.load_research()
     assert queue.step() == 0  # US1's daily bars
     world.yahoo.fail = ProviderError("Yahoo is down")
-    assert queue.step() > 0  # NEW, the first research member, fails: the queue waits
+    waited = queue.step()  # NEW, the first research member, fails: the queue waits
+    assert waited is not None
+    assert waited > 0
     assert queue.research_failing() == {"NEW"}
