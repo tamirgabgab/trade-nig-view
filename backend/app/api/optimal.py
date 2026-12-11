@@ -1,0 +1,225 @@
+"""``/api/sectors/portfolio`` (QB2a, ADR 0143): a group's covariance, its six portfolios (1/N,
+minimum variance, the mean-variance optimum, tangency, ERC, HRP) with their weights, their
+in-sample point against the efficient frontier, their record walked forward against 1/N, and
+each one's VaR and ES with each holding's part. The math is ``app.analysis.optimal``.
+
+The set is the Correlation tab's: the sector ETFs with the market (and, on request, the other
+markets' indices), or one group's benchmark with its members. Daily bars from the cache only
+(``app.api.sectors.Daily``); a set across markets is on weekly returns.
+"""
+
+from __future__ import annotations
+
+import math
+from datetime import date
+from typing import Annotated
+
+import numpy as np
+from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, Field
+
+from app.analysis import covariance, frontier, optimal, portfolio_risk
+from app.analysis.covariance import Estimator, Grid
+from app.api.deps import get_backfill, get_bar_service, get_universe
+from app.api.sectors import TAIL, Daily, GroupName, Named, correlation_set
+from app.data.backfill import BackfillQueue
+from app.data.bar_service import BarService
+from app.data.trading_calendar import calendar_for
+from app.data.universe import Universe
+from app.indicators import hv
+from app.models.bars import SECONDS_PER_DAY, FloatArray, ts_to_date
+
+router = APIRouter(tags=["sectors"])
+
+
+class Record(BaseModel):
+    mean: float | None = Field(description="Its return a year, a fraction")
+    vol: float | None = Field(description="Its volatility a year, a fraction")
+    sharpe: float | None = Field(description="Mean over volatility (no risk-free rate)")
+
+
+class WalkedForward(Record):
+    periods: int = Field(description="Out-of-sample returns behind it")
+    undefined: int = Field(description="Estimates where it was not defined: held in cash")
+    beats_equal: bool | None = Field(description="Its Sharpe ratio above 1/N's; null for 1/N")
+
+
+class Tail(BaseModel):
+    var: float = Field(description="A period's loss at the level, a fraction of the portfolio")
+    es: float
+    component: list[float] = Field(description="Each holding's part of the VaR: sums to it")
+    component_es: list[float] = Field(description="Each holding's part of the ES: sums to it")
+
+
+class Point(BaseModel):
+    name: optimal.Name
+    weights: list[float] | None = Field(description="By symbol, summing to 1; null: undefined")
+    in_sample: Record | None
+    walked: WalkedForward | None = Field(description="Null without one full window and more")
+    normal: Tail | None
+    historical: Tail | None = Field(description="Filtered historical simulation")
+
+
+class PortfolioResponse(BaseModel):
+    symbols: list[Named]
+    grid: Grid = Field(description="Weekly when the set mixes markets")
+    periods: int = Field(description="Returns in the window used")
+    as_of: date | None
+    estimator: Estimator
+    shrinkage: float | None = Field(description="Ledoit-Wolf's delta (the hybrid's too)")
+    condition: float | None = Field(description="The covariance's condition number")
+    ill_conditioned: bool = Field(description="Above 10,000: the optimal weights are unstable")
+    mean: optimal.Mean
+    mean_shrinkage: float | None = Field(description="Bayes-Stein's phi; null: the sample mean")
+    frontier_mean: list[float] = Field(description="The efficient branch, a year")
+    frontier_vol: list[float]
+    sharpe_max: float | None = Field(description="Tangency's in-sample Sharpe ratio a year")
+    sharpe_unbiased: float | None = Field(
+        description="Kan and Zhou's unbiased value of the same; null when it is below zero"
+    )
+    level: float
+    points: list[Point]
+    survivorship: bool = Field(description="Today's members only: the past looks better")
+    note: str | None = Field(description="Why there are no points")
+    missing: list[str]
+    failed: list[str]
+
+
+def _number(x: float) -> float | None:
+    return float(x) if math.isfinite(x) else None
+
+
+def _record(mean: float, vol: float) -> Record:
+    return Record(mean=_number(mean), vol=_number(vol), sharpe=_number(mean / vol))
+
+
+def _tail(r: portfolio_risk.Risk) -> Tail:
+    return Tail(
+        var=r.var, es=r.es, component=r.component.tolist(), component_es=r.component_es.tolist()
+    )
+
+
+@router.get("/sectors/portfolio", response_model=PortfolioResponse)
+def get_portfolio(
+    service: Annotated[BarService, Depends(get_bar_service)],
+    queue: Annotated[BackfillQueue, Depends(get_backfill)],
+    universe: Annotated[Universe, Depends(get_universe)],
+    group: GroupName = None,
+    tel_aviv: Annotated[bool, Query(description="Add the other markets' indices")] = False,
+    window: Annotated[int, Query(ge=60, le=1000)] = covariance.WINDOW,
+    estimator: Estimator = "ledoit_wolf",
+    ewma_lambda: Annotated[float, Query(ge=0.5, le=0.999)] = covariance.EWMA_LAMBDA,
+    risk_aversion: Annotated[float, Query(ge=0.1, le=100)] = 3.0,
+    mean: optimal.Mean = "bayes_stein",
+    level: Annotated[float, Query(gt=0.5, lt=1)] = 0.95,
+) -> PortfolioResponse:
+    """The set's six portfolios (module docstring) as of its last common day."""
+    daily = Daily(service, queue, TAIL)
+    infos = correlation_set(universe, group, tel_aviv)
+    held = [(i, f) for i in infos if (f := daily.get(i)) is not None]
+    kind: Grid = "weekly" if len({calendar_for(i) for i, _ in held}) > 1 else "daily"
+    answer = PortfolioResponse(
+        symbols=[Named(symbol=i.symbol, display=i.display) for i, _ in held],
+        grid=kind,
+        periods=0,
+        as_of=None,
+        estimator=estimator,
+        shrinkage=None,
+        condition=None,
+        ill_conditioned=False,
+        mean=mean,
+        mean_shrinkage=None,
+        frontier_mean=[],
+        frontier_vol=[],
+        sharpe_max=None,
+        sharpe_unbiased=None,
+        level=level,
+        points=[],
+        survivorship=group is not None,
+        note=None,
+        missing=daily.missing,
+        failed=daily.failed,
+    )
+    n = len(held)
+    if n < 2:  # noqa: PLR2004 - a portfolio of one is no choice
+        answer.note = "A portfolio needs two symbols with daily bars"
+        return answer
+    days = [f.time // SECONDS_PER_DAY for _, f in held]
+    periods, prices = covariance.grid(days, [f.adj_close for _, f in held], kind)
+    returns = covariance.simple_returns(prices)
+    per_year = covariance.PERIODS_A_YEAR[kind]
+    span = window if kind == "daily" else max(window // covariance.DAYS_A_WEEK, 1)
+    if len(returns) < max(2 * n, 20) or not np.isfinite(returns).all():
+        answer.note = f"Too few common days: {len(returns)} returns for {n} symbols"
+        return answer
+    # Each symbol's Yang-Zhang volatility a day at each return's close (the hybrid's D). A week's
+    # close is not one bar's: on the weekly grid, and where it is not known yet, the window's
+    # close-to-close volatility stands in (``covariance.estimate``).
+    sigma = np.full(returns.shape, np.nan)
+    if kind == "daily":
+        for j, ((_, f), d) in enumerate(zip(held, days, strict=True)):
+            yz = hv.rolling_variance(f, "yang_zhang", window)
+            sigma[:, j] = np.sqrt(yz[np.searchsorted(d, periods[1:])])
+    x = optimal.Inputs(
+        [i.symbol for i, _ in held], estimator, ewma_lambda, risk_aversion, mean, sigma
+    )
+    recent = returns[-span:]
+    last = len(returns) - 1
+    fitted = optimal.fit(recent, last, x)
+    walked = optimal.walk_forward(returns, span, optimal.HOLD[kind], per_year, x)
+    scenario = portfolio_risk.scenarios(recent, ewma_lambda)
+    cov, mu = fitted.cov.cov, fitted.mu
+    answer.periods, answer.as_of = len(recent), ts_to_date(int(periods[-1]) * SECONDS_PER_DAY)
+    answer.shrinkage, answer.condition = fitted.cov.shrinkage, _number(fitted.cov.condition)
+    answer.ill_conditioned = fitted.cov.ill_conditioned
+    answer.mean_shrinkage = fitted.shrinkage
+    _frontier(answer, fitted, len(recent), per_year)
+    equal = math.nan if walked is None else walked["equal"].sharpe
+    for name in optimal.NAMES:
+        rec = None if walked is None else walked[name]
+        point = _point(name, fitted.weights[name], mu, cov, per_year)
+        if point.in_sample is not None:  # defined: its tails
+            w = fitted.weights[name]
+            assert w is not None  # noqa: S101 - in_sample says so
+            point.normal = _tail(portfolio_risk.normal(w, mu, cov, level))
+            point.historical = _tail(portfolio_risk.historical(w, scenario, level))
+        if rec is not None:
+            point.walked = WalkedForward(
+                mean=_number(rec.mean),
+                vol=_number(rec.vol),
+                sharpe=_number(rec.sharpe),
+                periods=rec.periods,
+                undefined=rec.undefined,
+                beats_equal=None if name == "equal" else bool(rec.sharpe > equal),
+            )
+        answer.points.append(point)
+    return answer
+
+
+def _frontier(answer: PortfolioResponse, fitted: optimal.Fitted, t: int, per_year: int) -> None:
+    """The efficient branch up to the highest mean of a point or a symbol, and tangency's
+    in-sample Sharpe ratio with Kan and Zhou's unbiased value, each a year."""
+    s, mu = fitted.scalars, fitted.mu
+    tops = [float(mu @ w) for w in fitted.weights.values() if w is not None]
+    m, sd = frontier.frontier(s, max([*tops, float(mu.max())]))
+    answer.frontier_mean = (m * per_year).tolist()
+    answer.frontier_vol = (sd * math.sqrt(per_year)).tolist()
+    if s.b > 0:
+        answer.sharpe_max = math.sqrt(s.c * per_year)
+        u = frontier.unbiased(s.c, len(mu), t)
+        answer.sharpe_unbiased = math.sqrt(u * per_year) if u >= 0 else None
+
+
+def _point(
+    name: optimal.Name, w: FloatArray | None, mu: FloatArray, cov: FloatArray, per_year: int
+) -> Point:
+    """Its weights and in-sample point (its tails and record: the caller's)."""
+    point = Point(
+        name=name, weights=None, in_sample=None, walked=None, normal=None, historical=None
+    )
+    if w is not None:
+        point.weights = w.tolist()
+        point.in_sample = _record(
+            float(mu @ w) * per_year, math.sqrt(float(w @ cov @ w) * per_year)
+        )
+    return point

@@ -1203,7 +1203,8 @@ class Privacy(BaseModel):
 class Quant(BaseModel):
     """Settings > Quant (QB1, ADR 0142): the residual's regression window and the half-life band
     where its s-score is defined (``app.analysis.beta``), read by the Sectors view's Residuals tab
-    and DT11's s-score source; the s-score level the tab marks."""
+    and DT11's s-score source; the s-score level the tab marks. QB2a (ADR 0143): the Portfolio
+    tab's covariance and optimum (``app.analysis.optimal``)."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -1214,6 +1215,15 @@ class Quant(BaseModel):
     max_half_life: float = Field(default=30.0, ge=1, le=500)
     #: A candidate beyond this |s| (the classic 1.25).
     entry: float = Field(default=1.25, gt=0, le=10)
+    #: QB2a (ADR 0143): the Sectors view's Portfolio tab. Daily returns in the covariance's
+    #: window (a year); its estimator; EWMA's decay a day (RiskMetrics' 0.94).
+    cov_window: int = Field(default=252, ge=60, le=1000)
+    cov_estimator: Literal["sample", "ledoit_wolf", "ewma", "hybrid"] = "ledoit_wolf"
+    ewma_lambda: float = Field(default=0.94, ge=0.5, le=0.999)
+    #: The mean-variance optimum's lambda in max w'mu - lambda/2 w'Sigma w (no unit).
+    risk_aversion: float = Field(default=3.0, ge=0.1, le=100)
+    #: The mean the optimum and tangency read: Jorion's Bayes-Stein or the sample's.
+    mean: Literal["bayes_stein", "sample"] = "bayes_stein"
 
     @model_validator(mode="after")
     def _ordered(self) -> Quant:

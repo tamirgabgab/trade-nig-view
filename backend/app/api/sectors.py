@@ -529,6 +529,19 @@ def _numbers(values: FloatArray) -> list[float | None]:
     return [_number(v) for v in values]
 
 
+def correlation_set(universe: Universe, group: str | None, tel_aviv: bool) -> list[SymbolInfo]:
+    """The sector ETFs with the market (and, with ``tel_aviv``, the other markets' indices), or
+    one group's benchmark with its members."""
+    if group is None:
+        market, home, away = _market_groups(universe)
+        chosen = [market, *(g.benchmark for g in home)]
+        if tel_aviv:
+            chosen += [g.benchmark for g in away]
+        return [i for i in chosen if i is not None]
+    picked = _group(universe, group)
+    return [i for i in (picked.benchmark, *picked.members) if i is not None]
+
+
 GroupName = Annotated[str | None, Query(min_length=1, max_length=60)]
 Window = Annotated[int, Query(ge=5, le=252)]
 
@@ -548,15 +561,7 @@ def get_correlation(
     """The correlation of daily log returns over the last ``window`` days every symbol has: the
     sector ETFs with the market (and, on request, the other markets' indices), or one group's
     benchmark with its members; with ``a`` and ``b``, that pair's value at every day."""
-    if group is None:
-        market, home, away = _market_groups(universe)
-        chosen = [market, *(g.benchmark for g in home)]
-        if tel_aviv:
-            chosen += [g.benchmark for g in away]
-        infos = [i for i in chosen if i is not None]
-    else:
-        picked = _group(universe, group)
-        infos = [i for i in (picked.benchmark, *picked.members) if i is not None]
+    infos = correlation_set(universe, group, tel_aviv)
     if any(i.type == "index" for i in infos):
         basis = "price"  # an index pays no dividends: price returns for every series
     daily = Daily(service, queue, TAIL)
