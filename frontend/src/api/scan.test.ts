@@ -11,6 +11,14 @@ describe('the scan', () => {
     expect(nextScanMs(at(1_200, 9_000), 1_200_000)).toBe(305_000);
   });
 
+  it('scans once more while a row waits for the window’s late last bar (DT17)', () => {
+    const waiting = {
+      ...at(1_000, 900),
+      rows: [{ state: 'waiting' }],
+    } as unknown as ScanResult;
+    expect(nextScanMs(waiting, 1_000_000)).toBe((300 - 100) * 1000 + 5000);
+  });
+
   it('rejects a body that is not a scan', () => {
     expect(() => parseScan({ rows: [] })).toThrow('Unexpected /api/scan/orb response');
     expect(parseScan({ rows: [], left_out: [] }).rows).toEqual([]);

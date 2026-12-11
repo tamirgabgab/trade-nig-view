@@ -24,9 +24,9 @@ that fails the volume is not a trigger; a later bar may be. With the volume off 
 is DT1's ``orb_firings``, bar for bar.
 
 **States** at ``now``: *not open yet* (before the session's open), *forming* (the range has not
-closed), *triggered* (the bar and its close), *expired* (no trigger by the window's end),
-*waiting* (the distance, in %, from the last close to the range's edge), *no data* (no bar of
-today: a halt, a thin stock, or no data).
+closed), *triggered* (the bar and its close), *expired* (no trigger by the window's end, with
+its last bar in or a bar late), *waiting* (the distance, in %, from the last close to the range's
+edge), *no data* (no bar of today: a halt, a thin stock, or no data).
 
 **Most traded.** Relative volume: today's volume to the last closed bar over the mean, over the
 ``n`` sessions before, of the volume in the same span from their open; or today's dollar volume
@@ -167,7 +167,9 @@ def orb_state(
     beyond = (frame.close > level) if side == "long" else (frame.close < level)
     after = today & (frame.time >= opens + minutes * 60)
     low = volume_x is not None and bool((beyond & after & (frame.time + STEP <= window_end)).any())
-    state = "expired" if now >= window_end else "waiting"
+    # The window's last bar lands a few seconds after its close: one bar's grace while it is due.
+    due = at + STEP < window_end <= at + 2 * STEP and now < window_end + STEP
+    state = "expired" if now >= window_end and not due else "waiting"
     return OrbState(
         side,
         state,
