@@ -41,7 +41,7 @@ from app.data.bar_service import BarService
 from app.data.trading_calendar import calendar_for
 from app.data.universe import Universe
 from app.errors import ChartLabError
-from app.models.bars import SECONDS_PER_DAY, FloatArray, ts_to_date
+from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray, ts_to_date
 from app.models.symbols import SymbolInfo
 from app.storage.documents import SCHEMA_VERSION, DocumentStore
 
@@ -233,7 +233,7 @@ class Data:
     r: FloatArray
     x: optimal.Inputs
     kind: Grid
-    ends: FloatArray
+    ends: IntArray
     last_day: int
     per_year: int
     span: int
@@ -271,7 +271,7 @@ def _data(lab: Lab, daily: Daily, p: LabParams, window: int, answer: EtfLabRespo
         ready.returns[:, 1:],
         x,
         kind,
-        ready.ends.astype(float),
+        ready.ends,
         ready.last_day,
         ready.per_year,
         ready.span,
@@ -279,7 +279,7 @@ def _data(lab: Lab, daily: Daily, p: LabParams, window: int, answer: EtfLabRespo
     )
 
 
-def _day(ends: FloatArray, kind: Grid, row: int) -> date:
+def _day(ends: IntArray, kind: Grid, row: int) -> date:
     """The day (a week's Monday on the weekly grid: ``covariance.week_of`` inverted) of return
     ``row``."""
     day = int(ends[row]) * 7 - 3 if kind == "weekly" else int(ends[row])
@@ -323,35 +323,9 @@ def _saved(store: DocumentStore, lab: Lab) -> LabGrid | None:
     return LabGrid.model_validate(cast("dict[str, Any]", found[1])["grid"])
 
 
-def params(
-    set_: Annotated[str, Query(alias="set", min_length=1, max_length=60)] = SECTORS,
-    window: Annotated[int, Query(ge=60, le=1000)] = covariance.WINDOW,
-    estimator: Estimator = "ledoit_wolf",
-    ewma_lambda: Annotated[float, Query(ge=0.5, le=0.999)] = covariance.EWMA_LAMBDA,
-    risk_aversion: Annotated[float, Query(ge=0.1, le=100)] = 3.0,
-    mean: optimal.Mean = "bayes_stein",
-    cap: Annotated[float, Query(gt=0, le=1)] = etf_lab.DEFAULTS.cap,
-    l1_limit: Annotated[float, Query(ge=1, le=5)] = etf_lab.DEFAULTS.delta,
-    l2: Annotated[float, Query(ge=0, le=100)] = etf_lab.DEFAULTS.eta,
-    turnover_cost: Annotated[float, Query(ge=0, le=100)] = etf_lab.DEFAULTS.tau,
-) -> LabParams:
-    return LabParams(
-        set=set_,
-        window=window,
-        estimator=estimator,
-        ewma_lambda=ewma_lambda,
-        risk_aversion=risk_aversion,
-        mean=mean,
-        cap=cap,
-        l1_limit=l1_limit,
-        l2=l2,
-        turnover_cost=turnover_cost,
-    )
-
-
 @router.get("/sectors/etf-lab", response_model=EtfLabResponse)
 def get_lab(
-    p: Annotated[LabParams, Depends(params)],
+    p: Annotated[LabParams, Query()],
     service: Annotated[BarService, Depends(get_bar_service)],
     queue: Annotated[BackfillQueue, Depends(get_backfill)],
     universe: Annotated[Universe, Depends(get_universe)],

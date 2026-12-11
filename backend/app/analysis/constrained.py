@@ -85,9 +85,6 @@ DUAL_TOL = 1e-9
 @dataclass(frozen=True, slots=True)
 class Solution:
     w: FloatArray
-    nu: float  # the budget's multiplier
-    theta: float  # the L1 limit's multiplier (0 elsewhere)
-    steps: int  # gradient steps taken
     exact: bool  # the KKT system was solved and checked
 
 
@@ -306,7 +303,7 @@ def capped(
     if k == 0:
         found = _active_set(cov, q, cap, start)
         if found is not None and kkt_box(cov, q, found[0], cap) <= KKT_TOL * _scale(cov, q, 0.0):
-            return Solution(found[0], found[1], 0.0, 0, True)
+            return Solution(found[0], True)
     smooth_l = _largest_eigenvalue(cov)
     w = start
     taken = 0
@@ -317,10 +314,10 @@ def capped(
             if tried is None:
                 break
             if tried[2]:
-                return Solution(tried[0], tried[1], 0.0, taken, True)
+                return Solution(tried[0], True)
             guess = project(tried[0], 1.0, cap, p, 0.0)
         if taken >= MAX_STEPS:
-            return Solution(w, math.nan, 0.0, taken, False)
+            return Solution(w, False)
         w = _fista(cov, q, w, prox, smooth_l, BLOCK)
         taken += BLOCK
 
@@ -466,7 +463,7 @@ def l1_limited(
         return capped(cov, q, 1.0, w0=w0)
     free = _unconstrained(cov, q)
     if float(np.abs(free).sum()) <= delta:
-        return Solution(free, math.nan, 0.0, 0, True)
+        return Solution(free, True)
     feasible = (
         w0 is not None
         and abs(float(w0.sum()) - 1) <= BUDGET_TOL
@@ -475,7 +472,7 @@ def l1_limited(
     begin = w0 if feasible and w0 is not None else _on_the_limit(free, delta)
     found = _active_set_l1(cov, q, delta, begin)
     if found is not None and kkt_l1(cov, q, found[0], delta) <= KKT_TOL * _scale(cov, q, 0.0):
-        return Solution(found[0], found[1], found[2], 0, True)
+        return Solution(found[0], True)
     up, down = (delta + 1) / 2, (delta - 1) / 2
     start = free if w0 is None else w0
     u = project(np.maximum(start, 0.0), up, math.inf)
@@ -493,9 +490,9 @@ def l1_limited(
         w = uv[:n] - uv[n:]
         polished = _polish_l1(cov, q, w, delta)
         if polished is not None:
-            return Solution(polished[0], polished[1], polished[2], taken, True)
+            return Solution(polished[0], True)
         if taken >= MAX_STEPS:
-            return Solution(w, math.nan, math.nan, taken, False)
+            return Solution(w, False)
         uv = _fista(lifted_q, lifted, uv, prox, smooth_l, BLOCK)
         taken += BLOCK
 
@@ -624,21 +621,18 @@ def mad(r: FloatArray, cap: float = 1.0, w0: FloatArray | None = None) -> Soluti
     t, n = r.shape
     cap = max(cap, 1.0 / n)
     if cap * n <= 1 + 1e-12:  # only 1/N fits
-        return Solution(np.full(n, 1.0 / n), math.nan, 0.0, 0, True)
+        return Solution(np.full(n, 1.0 / n), True)
     a = r - r.mean(axis=0)
     w = np.full(n, 1.0 / n) if w0 is None else project(w0, 1.0, cap)
     floor = MAD_FLOOR * float(np.abs(a).max())
-    taken = 0
     for step in range(MAD_STEPS):
         if step % MAD_TRY == 0:
             vertex = _vertex_mad(a, w, cap)
             if vertex is not None:
-                return Solution(vertex, math.nan, 0.0, taken, True)
+                return Solution(vertex, True)
         weights = 1.0 / np.maximum(np.abs(a @ w), floor)
-        found = capped((a * weights[:, None]).T @ a / t, None, cap, w0=w)
-        taken += found.steps
-        w = found.w
-    return Solution(w, math.nan, 0.0, taken, False)
+        w = capped((a * weights[:, None]).T @ a / t, None, cap, w0=w).w
+    return Solution(w, False)
 
 
 def effective_count(w: FloatArray) -> float:
