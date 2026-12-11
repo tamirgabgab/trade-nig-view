@@ -92,14 +92,15 @@ highest model and effort among its rounds.
 | DT6 | Setups: the five daily rules as strategies, the ORB scan and trigger | Done (ADR 0127) | Sonnet 5.5, high | S4, with DT7 (the trigger becomes an alert) |
 | DT7 | Alerts from the plan and the clock | Done (ADR 0127) | Sonnet 5.5, high | S4, with DT6 |
 | DT8 | News before the trade: tags, new since you looked, earnings inside the trade | Done (ADR 0128) | Sonnet 5.5, high | S5, alone (question 9: later, no SEC) |
-| DT9 | Optional: earnings from SEC filings (a new source) | Future, waits for question 9 | Opus 5.5, high | S5 with DT8, or alone |
-| DT10 | Optional: Congress's disclosed trades (a new source) | Future, waits for question 9 | Sonnet 5.5, high | Alone (a new source and a PDF dependency) |
+| DT9 | Optional: earnings from SEC filings (a new source) | Moved to QB7 (2026-12-11, the user's decision): QB7's point-in-time fundamentals store from SEC EDGAR carries DT9's report | Opus 5.5, high | In Phase QB |
+| DT10 | Optional: Congress's disclosed trades (a new source) | Dropped (2026-12-11, the user's decision): disclosed weeks late, no use for a day trade, a PDF dependency | Sonnet 5.5, high | — |
 | DT11 | One calibrated probability and conformal ranges | Done (ADR 0130) | Opus 5.5, high | S6, alone (walk-forward with purging, the heaviest statistics) |
 | DT12 | The "why" card and what would change the decision | Done (2026-12-07, ADR 0132) | Opus 5.5, high | S7 (DT13 out, answer 11) |
 | DT13 | The decision journal and the calibration of the user's own confidence | Done (2026-12-07, ADR 0133) | Sonnet 5.5, high | S7 (`/chartlab-journal` in DT15b) |
 | DT14 | The day-trade desk: one screen through the steps | Done (2026-12-10, ADR 0135) | Opus 5.5, high | S8, alone (it needs DT1 to DT13) |
 | DT15 | Claude skills over ChartLab, like the pack's | Done (2026-12-10, ADR 0136) | Sonnet 5.5, high | DT15a and DT15b together, after DT14 (DT9 and DT10's skills out) |
 | DT16 | The close: learn pages, the guide, a review, one combined demo | Done (2026-12-10, ADR 0140) | Sonnet 5.5, medium | S9, with DT15b |
+| DT17 | The open items of DT16's review | In work (2026-12-11, ADR 0142) | Opus 5.5, high | Alone, after DT16 |
 
 At most nine sessions for DT1 to DT16 (DT10 and DT15a apart), fewer if the user merges more.
 
@@ -264,6 +265,15 @@ the area's tests, the guide and a demo line in `HANDOFF.md`.
   - Learn pages (the setup's history and break-even, MAE and MFE, the session clock, sizing to a max loss, Kelly
     from the lower bound and the evidence ladder, costs and survivorship bias, the pre-trade check, the opening-range breakout, calibration and
     conformal ranges, the "why" card), the guide and its screenshots, a review against the rules, one combined demo.
+- **DT17 — The open items of DT16's review.** *Opus 5.5, high.* Asked for by the user on 2026-12-11.
+  - Safety first: no Alpaca host at all in `.claude/skills` (F17).
+  - The desk's Odds step follows the journal's rule (the drawing's entry on the last closed bar).
+  - D12: "Beats the constant" only when a Diebold-Mariano test (HAC, lag h - 1) says so at a confidence of
+    Settings > Probabilities (95% one-sided); else "Cannot tell yet". D7: each source's Brier beside the
+    constant's on the same rows, and its skill.
+  - DT-22: a gap through the stop holds no MFE on that bar (the open only).
+  - The scan's "expired" a step early; the review's wording rows; the History tab's A6, A8, A10, A11; the skills'
+    F5, F8, F9, F10, F13, F14, F16, F19.
 
 ## Questions still open (asked before DT1)
 5. **Sides** (answered before DT1, below): long only, like the pack, or long and short, like the Trade plan?
@@ -610,3 +620,13 @@ step is a new step with its own harness.
 | 2 | The skills and the saved settings (DT-D1) | Send them as the screen does: one helper adds the Settings parts each tab sends, and a test per skill compares its request with the screen's |
 | 3 | Two thresholds (DT-D3, DT-D6) | A minimum in both: an isotonic end block pools with its neighbour until it holds 20 points (a field of Settings › Probabilities); a daily correlation from under 20 common returns is "not measured" and counts as 1 (the cautious side), said on the screen |
 | 4 | The small ones (DT-D9, D11, D12, D13; D7) | Fix the opening range's default (15 minutes everywhere), the both-bar MFE (capped at the target) and the σ window (set by each bar's own rate, so a new bar moves no past σ); the sources' Brier on the same rows and the "beats the constant" minimum stay open (D7, D12) |
+
+## Answers (before DT17)
+Asked on 2026-12-11. The user approved the round, DT9 moved to QB7 and DT10 dropped, then answered:
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | D12: how to say the combined model beats the constant | A Diebold-Mariano test on the paired Brier loss difference, its variance by Newey-West (HAC) with lag h - 1 for the overlapping labels; the lower bound of the skill is shown |
+| 2 | D12: the confidence | A field of Settings > Day trading > Probabilities, 95% (one-sided) by default |
+| 3 | D7: each source against the constant | The constant's Brier on the source's own rows and the source's skill, two new columns; the combined p does not move |
+| 4 | DT-22: a bar that gaps through the stop | Its MFE held stops at the open: the bar's high is never held (the bars before it and the open only) |

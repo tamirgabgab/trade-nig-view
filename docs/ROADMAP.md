@@ -853,14 +853,15 @@ for predicting entries and exits and sizing positions; everything that fits Char
 - [x] DT6 — Setups: the five daily rules as strategies and the intraday opening-range scan and trigger (ADR 0127)
 - [x] DT7 — Alerts from the plan (stop, target, flat-by), time and % move rules, the opening bell (ADR 0127)
 - [x] DT8 — News before the trade: tags, new since you looked, the move, an earnings date inside the trade (ADR 0128)
-- [ ] DT9 — Optional: earnings from SEC filings (a new source)
-- [ ] DT10 — Optional: Congress's disclosed trades (a new source)
+- [~] DT9 — Optional: earnings from SEC filings (a new source): moved to QB7 (2026-12-11, the user's decision)
+- [~] DT10 — Optional: Congress's disclosed trades (a new source): dropped (2026-12-11, the user's decision)
 - [x] DT11 — One calibrated probability from the models and the setup, and conformal ranges for the move (ADR 0130)
 - [x] DT12 — The "why" card (the decision's formula with its numbers) and what would change the decision (ADR 0132)
 - [x] DT13 — The decision journal and the calibration of the user's own confidence (ADR 0133)
 - [x] DT14 — The day-trade desk: one screen through the steps, each the tab's own part, with no hand-off (ADR 0135)
 - [x] DT15 — Claude skills over ChartLab's own API, like the pack's (DT15a over today's API, DT15b over DT's tools; ADR 0136)
 - [x] DT16 — The close: learn pages, the guide, a review, one combined demo (2026-12-10, ADR 0140): the DT learn pages deepened and an index page, the guide's "Day trading: where to start" and four new pictures, [DT_REVIEW.md](DT_REVIEW.md) (DT-1 to DT-23 fixed; the eleven number-changing decisions the user approved fixed, D7 and D12 open), one combined demo. **Phase DT done** (DT9 and DT10, optional, not built).
+- [ ] DT17 — The open items of DT16's review: the desk's Odds step, the odds' test against the constant (D12) and each source's (D7), a gap's MFE (DT-22), the scan's expiry, wording, the History tab's and the skills' small gaps (ADR 0142)
 
 ### Phase QB — The quant bot: relationships between stocks, fundamentals, portfolio risk (planned 2026-12-10)
 Asked for by the user on 2026-12-10 ([QB_PLAN.md](QB_PLAN.md), the research in
