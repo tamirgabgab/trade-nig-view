@@ -123,6 +123,14 @@ def test_duplicates_and_exits() -> None:
     assert not v.exit
 
 
+def test_a_trade_closed_today_is_no_duplicate() -> None:
+    # closed today: in the day's risk and trades, never a duplicate (DT-D2; combined review)
+    shut = [pt.Entry("AAPL", 1, 99, 97, 10, True, 20.0, closed=True)]
+    v = run(ticket(), shut)
+    assert "duplicate" not in {r.code for r in v.reasons}
+    assert codes(run(ticket(), shut * 5)) == ["trades"]  # CHECK: 5 trades a day
+
+
 def test_correlated_entries_are_one_bet() -> None:
     held = [pt.Entry("MSFT", 1, 300, 297, 20, False, 60.0)]
     # 50 + 0.9 x 60 = 104 > 100

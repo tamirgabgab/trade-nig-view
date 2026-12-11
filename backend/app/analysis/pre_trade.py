@@ -11,7 +11,8 @@ A ticket is checked against
 * **the entry window** (09:45 to 15:30 New York by default): on an early close its end moves to the
   close less the same margin as on a full day (16:00 less 15:30, so 12:30 on a 13:00 close); a coin
   has none; futures, forex and Tel Aviv are not checked (ADR 0124);
-* **duplicates**: the same symbol on the same side today (an entry of the day or a position held);
+* **duplicates**: the same symbol on the same side today (an entry of the day or a position
+  held; a paper trade closed today is none, DT-D2);
 * **the price's age**: a fresh price older than the limit is not trusted;
 * **Kelly**: 0 at the lower bound is no edge; **the ladder**: the loss at most its cap of the max
   loss; **the correlated bet**: :math:`L + \sum_j \rho^+_j L_j` at most the max loss
@@ -296,7 +297,11 @@ def check(  # noqa: PLR0912, PLR0915 - one ticket's every rule, each a few lines
                 "Enter inside the window (Settings, Day trading, Pre-trade check)",
             )
         )
-    same = [e for e in entries if e.today and e.symbol == ticket.symbol and e.side == ticket.side]
+    same = [
+        e
+        for e in entries
+        if e.today and not e.closed and e.symbol == ticket.symbol and e.side == ticket.side
+    ]  # a trade closed today is no duplicate (DT-D2)
     if same:
         out.append(
             Reason(
