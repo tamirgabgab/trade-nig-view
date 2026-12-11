@@ -89,7 +89,8 @@ losses at the stops.
 Two cases are set apart (DT16, ADR 0140). A correlation from fewer than 20 common daily returns is **not measured**
 (two returns always give $\pm 1$): it counts as $\rho^+_j = 1$, the whole loss, the cautious side, and the check's line
 says "not measured: counted whole". A trade a paper account **closed today** is no longer a position: its realised
-loss counts in the day's risk and trades, never in the correlated bet.
+loss counts in the day's risk and trades, never in the correlated bet, and it is no duplicate of a new
+entry on the same symbol and side (the combined review of DT16 and DT17, ADR 0146).
 
 ## The fresh price
 For an entry now at the market the size uses the newest price: IEX's live minute, else the newest cached bar, if

@@ -486,7 +486,7 @@ entry. Paper only: ChartLab sends no order anywhere.
     with where it came from and how old it is;
   - **Pre-trade check:** **PASS** or **BLOCK**, then every reason (**Blocks** or **Warning**) with its **Fix**:
     the stop's side, the max loss, reward to risk, today's risk and trades, the entry window, a second entry on the
-    same symbol and side, a stale price, Kelly, the evidence ladder, correlated positions, and earnings inside the
+    same symbol and side (a paper trade closed today is none), a stale price, Kelly, the evidence ladder, correlated positions, and earnings inside the
     trade (a warning only; unknown with no date). The other side of a
     position a paper account holds is an exit, only warned. Beside it, today's risk at the stops and what
     correlates with it;

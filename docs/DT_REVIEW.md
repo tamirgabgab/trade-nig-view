@@ -86,6 +86,21 @@ Each was seen by a reader after DT16; DT17 fixed or checked them, each fix with 
 | History tab (A6, A8, A10, A11) | The recent window's "too few"; no borrow line on a short and the fan in prices only; near = far reset every knob; a flat-by before the open accepted, the exits' flat-by unchecked silently | Fixed: `recent_why`; the borrow line and the fan as %; only near > far falls back, the pair only; History refuses it, `flat_by_note` |
 | Skills (F5, F8, F9, F10, F13, F14, F16, F17, F19) | Smaller request and wording gaps of single skills | Fixed, each with a test (`backend/tests/skills`); F17: no Alpaca host at all in `.claude/skills` |
 
+## The combined review of DT16 and DT17 (ADR 0146)
+
+One `code-review` at `high` over both rounds' commits, for what falls between them. Each fix has a failing test first.
+
+| # | Where | Finding | Fix |
+|---|---|---|---|
+| 1 | `api/odds.py`, `journalView.oddsFor` | The desk and Record decision guessed whether the origin was the last closed bar; the journal decides by `close_times(...) <= now` | `/odds` returns `origin_last_closed` by the journal's rule; the frontend reads it |
+| 2 | `chartlab-common` `screen_parts` | near = far reset every knob, unlike the screen since DT17 | Only near > far falls back, the pair only |
+| 3 | `chartlab-why`, `chartlab-journal` | DT11's p used off the last closed bar | Kept only when `origin_last_closed`, else the reason |
+| 4 | `desk/deskSteps.ts` | The Why step hid the odds' reason when missing | Shown |
+| 5 | `api/realized.py` | `realized_5m` measured every bar over the last bar's month (a later bar moved earlier sigmas) | The month per bar (`volatility.month_bars`), as DT-D13; numbers move (ADR 0146) |
+| 6 | `analysis/pre_trade.py`, `analysis/why.py` | A paper trade closed today blocked a new entry as a duplicate | No duplicate; still in the day's risk and trades (the user's answer, as DT-D2) |
+| 7 | `analysis/volatility.py` | The per-bar month and weight computed in a Python loop | Vectorised, same numbers (a property test against the loop) |
+| 8 | The desk and the journal | Two spellings of "drawing's" | One, ASCII |
+
 ## Documented gaps (kept, the user's answer 5)
 
 | Gap | Where it is written |

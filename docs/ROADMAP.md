@@ -862,6 +862,7 @@ for predicting entries and exits and sizing positions; everything that fits Char
 - [x] DT15 — Claude skills over ChartLab's own API, like the pack's (DT15a over today's API, DT15b over DT's tools; ADR 0136)
 - [x] DT16 — The close: learn pages, the guide, a review, one combined demo (2026-12-10, ADR 0140): the DT learn pages deepened and an index page, the guide's "Day trading: where to start" and four new pictures, [DT_REVIEW.md](DT_REVIEW.md) (DT-1 to DT-23 fixed; the eleven number-changing decisions the user approved fixed, D7 and D12 open), one combined demo. **Phase DT done** (DT9 and DT10, optional, not built).
 - [x] DT17 — The open items of DT16's review (2026-12-11): the desk's Odds step, the odds' test against the constant (D12) and each source's (D7), a gap's MFE (DT-22), the scan's expiry, wording, the History tab's and the skills' small gaps (ADR 0144)
+- [x] DT17 follow-up — The combined review of DT16 and DT17 (2026-12-11): eight findings fixed; the realized month per bar, a closed trade no duplicate (ADR 0146)
 
 ### Phase QB — The quant bot: relationships between stocks, fundamentals, portfolio risk (planned 2026-12-10)
 Asked for by the user on 2026-12-10 ([QB_PLAN.md](QB_PLAN.md), the research in
