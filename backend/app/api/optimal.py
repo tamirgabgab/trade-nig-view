@@ -177,10 +177,9 @@ def get_portfolio(
     equal = math.nan if walked is None else walked["equal"].sharpe
     for name in optimal.NAMES:
         rec = None if walked is None else walked[name]
-        point = _point(name, fitted.weights[name], mu, cov, per_year)
-        if point.in_sample is not None:  # defined: its tails
-            w = fitted.weights[name]
-            assert w is not None  # noqa: S101 - in_sample says so
+        w = fitted.weights[name]
+        point = _point(name, w, mu, cov, per_year)
+        if w is not None:
             point.normal = _tail(portfolio_risk.normal(w, mu, cov, level))
             point.historical = _tail(portfolio_risk.historical(w, scenario, level))
         if rec is not None:

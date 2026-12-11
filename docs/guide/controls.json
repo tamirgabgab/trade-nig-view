@@ -68,7 +68,8 @@
     "^Settings › General › Sounds › Volume \\d+%$": "guide-settings#general",
     "^Watchlist and details › Scan › Scan results › [^›]+$": "guide-chart#scan",
     "^Watchlist and details › Desk › (?:Scan|News and earnings date|Trigger|Exits|Setup history and session clock|Calibrated odds and range|Size and evidence|Pre-trade check|Why card|Alerts from the plan|Record in the journal) (?:Done|Waiting|Missing|Blocked|Stale)(?: Skipped)?$": "guide-desk#the-steps",
-    "^Watchlist and details › Desk › [^›]+ › ": "guide-desk#inside-a-step"
+    "^Watchlist and details › Desk › [^›]+ › ": "guide-desk#inside-a-step",
+    "^Sectors › Portfolio › Portfolios › [^›]+$": "guide-research#portfolio"
   },
   "controls": {
     "App toolbar › Alert": "guide-chart#alerts",
@@ -1419,7 +1420,20 @@
     "Settings › Settings sections › Keys & privacy": "guide-settings#search-reset-export-and-import",
     "Settings › Keys & privacy › Log › Log level": "guide-settings#keys-privacy",
     "Settings › Keys & privacy › Reset section": "guide-settings#search-reset-export-and-import",
-    "Settings › About › Versions › Copy diagnostics": "guide-settings#about"
+    "Settings › About › Versions › Copy diagnostics": "guide-settings#about",
+    "Sectors › Sector research › Portfolio": "guide-research#opening-sectors",
+    "Sectors › Portfolio › Set": "guide-research#portfolio",
+    "Sectors › Portfolio › Add the other markets' indexes": "guide-research#portfolio",
+    "Sectors › Portfolio › VaR level": "guide-research#portfolio",
+    "Settings › Quant › Portfolio › Covariance": "guide-settings#quant",
+    "Settings › Quant › Portfolio › Expected return": "guide-settings#quant",
+    "Settings › Quant › Portfolio › Covariance window": "guide-settings#quant",
+    "Settings › Quant › Portfolio › EWMA decay λ": "guide-settings#quant",
+    "Settings › Quant › Portfolio › Risk aversion λ": "guide-settings#quant",
+    "Agents › Accounts › Start a portfolio › Weights › Equal risk (ERC): each adds the same risk": "guide-agents#starting-a-portfolio",
+    "Agents › Accounts › Start a portfolio › Weights › Hierarchical (HRP): by clusters of correlation": "guide-agents#starting-a-portfolio",
+    "Agents › Paper agents › New paper agent › Weights › Equal risk (ERC): each adds the same risk": "guide-agents#paper-agents",
+    "Agents › Paper agents › New paper agent › Weights › Hierarchical (HRP): by clusters of correlation": "guide-agents#paper-agents"
   },
   "manual": {
     "Planner › Compare › Cancel (while Simulate runs)": "guide-planner#compare",

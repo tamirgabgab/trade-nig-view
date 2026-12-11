@@ -869,8 +869,8 @@ fundamentals, ordered critical first, the riskiest last, filtered to the rounds 
 the interface must not get slower. The deferred ideas are listed in the plan.
 - [x] QB1 — Beta and residuals against SPY and the sector ETF; residual mean reversion (OU s-score, half-life, a rule
   family, a DT11 source) (critical) — ADR 0142
-- [ ] QB2a — Covariance (sample, Ledoit-Wolf, EWMA, a Yang-Zhang hybrid), the closed-form optimal weights and the
-  efficient frontier, true risk parity and HRP, portfolio VaR/ES and component VaR (critical)
+- [x] QB2a — Covariance (sample, Ledoit-Wolf, EWMA, a Yang-Zhang hybrid), the closed-form optimal weights and the
+  efficient frontier, true risk parity and HRP, portfolio VaR/ES and component VaR (critical) — ADR 0143
 - [ ] QB2b — Weights under constraints solved numerically (long-only, L1, L2, turnover); an ETF against the optimum
   of its parts, walked forward (high)
 - [ ] QB3 — Family-wise tests: Benjamini-Hochberg FDR, Hansen SPA, Romano-Wolf StepM (critical)

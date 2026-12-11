@@ -1,7 +1,7 @@
 # Sectors
 
 The sectors side by side: their returns, a map of their members, relative strength, correlation, rotation,
-breadth and each stock's residual against its sector. A sector here is its ETF (XLK, XLF, …) and the Tel Aviv 35 group is the TA35 index; the members (5 leading
+breadth, each stock's residual against its sector and the optimal weights of a set against 1/N. A sector here is its ETF (XLK, XLF, …) and the Tel Aviv 35 group is the TA35 index; the members (5 leading
 US stocks per sector, 12 TA35 shares) are shown one by one and counted only in breadth. Like Markets, it reads the
 daily bars already on disk and queues the missing ones for [the backfill](learn:guide-data#the-backfill).
 
@@ -12,9 +12,9 @@ daily bars already on disk and queues the missing ones for [the backfill](learn:
 - **Sectors:** the button in the top bar's **Views** group (Alt+Shift+3), or "Go to sectors" in the command
   palette. It opens on the **Returns** tab the first time, then on the tab you left.
 - **Sector research:** the tabs **Returns**, **Map**, **Relative strength**, **Correlation**, **Rotation**,
-  **Breadth** and **Residuals**.
+  **Breadth**, **Residuals** and **Portfolio**.
 - **Returns** (the switch above the tabs' content): **Total return** (on adjusted closes, dividends reinvested, the
-  default) or **Price return** (on closes). It applies to every tab except Breadth and Residuals. Against an index (TA35) both
+  default) or **Price return** (on closes). It applies to every tab except Breadth, Residuals and Portfolio. Against an index (TA35) both
   sides are price returns whatever you choose, since an index pays no dividends.
 - Each symbol's values are as of its own last bar, from its newest 1,200 daily bars (Relative strength reads the
   whole history). Tel Aviv can be a day ahead of New York.
@@ -133,11 +133,41 @@ mean (QB1).
 - **see the sectors by their ETFs:** opens Rotation on the sector ETFs.
 - More in [Residual mean reversion](learn:residual-mean-reversion).
 
+## Portfolio
+
+How six ways of splitting money over a set would have done, in sample and walked forward against 1/N, and where each
+one's risk sits (QB2a).
+
+![Sectors › Portfolio on the sector ETFs and the market](img/research-portfolio.png)
+
+- **Set:** **The sector ETFs and the market** (the default) or one group (its benchmark and members); **Add the other
+  markets' indexes** adds TA35 to the default set. A set that mixes Tel Aviv and New York uses weekly returns, and
+  the tab says so.
+- **VaR level:** **95%** (the default) or **99%**.
+- **The chart:** the in-sample efficient frontier (the least volatility for each return, a year) and the six
+  portfolios on it or under it: **1/N**, **Minimum variance**, **Mean-variance** (Settings › Quant's risk aversion),
+  **Tangency** (the highest Sharpe ratio; undefined when the minimum variance's mean is not above zero), **Equal risk
+  (ERC)** and **Hierarchical (HRP)**.
+- **The table Portfolios against 1/N:** each one's return, volatility and Sharpe ratio a year **In sample**, then
+  **Walked forward, gross of costs** (estimated on the window before each month and held that month) with
+  **Against 1/N**: **Beats 1/N** or **Does not beat 1/N** on the Sharpe ratio; the line above the table names the
+  methods that did and counts those that did not. Then the **VaR** and **ES** a day (a week), **Normal** and
+  **Filtered historical**.
+- **A portfolio's name** (a button): shows its weights and each holding's part of the VaR and the ES under the table;
+  the parts add up to the portfolio's (Minimum variance at first).
+- The note under the tables: the covariance (Settings › Quant), its shrinkage and condition number, the mean
+  (Bayes-Stein's pull or the sample's) and tangency's Sharpe ratio before and after its bias.
+- **Warnings:** **In sample** always; **Unstable** when the covariance's condition number is above 10,000; the
+  survivorship warning for a group's members.
+- Settings › [Quant](learn:guide-settings#quant) sets the window, the covariance, EWMA's λ, the risk aversion and the
+  mean. Candidates to study, not a recommendation to buy. More in [Portfolio
+  optimization](learn:portfolio-optimization).
+
 ## Survivorship
 
 The members are the leading stocks of 2026. A stock that led its sector in 2026 mostly rose to get there, so any
 view of the members over past years looks better than the sector was; the sector ETFs held whatever their index
-held at the time. The warning shows on Map, Breadth and Residuals always, on Correlation and Rotation when a group is chosen,
+held at the time. The warning shows on Map, Breadth and Residuals always, on Correlation, Rotation and Portfolio when a group is chosen,
 and on Markets from 1W on. Its button, **see the sectors by their ETFs**, leads to Rotation on the ETFs, which do
 not have this bias. More in [Market breadth](learn:market-breadth#limits).
 

@@ -240,3 +240,16 @@ def test_sixty_symbols_take_milliseconds() -> None:
     for _ in range(5):
         optimal.fit(r, 251, x)
     assert (time.perf_counter() - start) / 5 < 0.05  # measured ~5 ms
+
+
+def test_the_normal_marginal_var_is_its_derivative() -> None:
+    """dVaR/dw_i by central differences (without the budget: VaR is defined for any w)."""
+    cov = np.array([[0.04, 0.006, 0.002], [0.006, 0.09, 0.009], [0.002, 0.009, 0.0225]])
+    mu = np.array([0.08, 0.12, 0.05])
+    w = np.array([0.5, 0.2, 0.3])
+    risk = portfolio_risk.normal(w, mu, cov, 0.95)
+    h = 1e-6
+    for i in range(3):
+        e = np.eye(3)[i] * h
+        up, down = (portfolio_risk.normal(w + s * e, mu, cov, 0.95).var for s in (1, -1))
+        assert risk.marginal[i] == pytest.approx((up - down) / (2 * h), rel=1e-7)
