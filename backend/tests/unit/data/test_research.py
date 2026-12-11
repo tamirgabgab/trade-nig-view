@@ -58,18 +58,16 @@ def small(tmp_path: Path) -> ResearchUniverse:
     )
 
 
-def test_the_files_give_the_members_their_stays_sector_and_cik(small: ResearchUniverse) -> None:
+def test_the_files_give_the_members_their_stays_and_sector(small: ResearchUniverse) -> None:
     assert small.as_of == date(2020, 12, 31)
     assert [m.info.symbol for m in small.members] == ["A", "B", "E1", "US1", "NEW", "C"]
     a, c = small.member("A"), small.member("C")
     assert a is not None
     assert c is not None
-    assert (a.info.name, a.info.sector, a.info.industry, a.cik) == (
-        "Alpha", "Energy", "Oil & Gas", 123,
-    )  # fmt: skip
+    assert (a.info.name, a.info.sector, a.info.industry) == ("Alpha", "Energy", "Oil & Gas")
     assert (a.info.group, a.current) == (GROUP, True)
-    assert (c.info.name, c.info.sector, c.cik, c.current) == (
-        "C (a past member of the S&P 500)", None, None, False,
+    assert (c.info.name, c.info.sector, c.current) == (
+        "C (a past member of the S&P 500)", None, False,
     )  # fmt: skip
     us1 = small.member("US1")
     assert us1 is not None
@@ -141,7 +139,7 @@ def test_the_committed_files() -> None:
     current = [m for m in research.members if m.current]
     assert len(current) == len(research.on(research.as_of)) >= 500
     assert len({m.info.symbol for m in research.members}) == len(research.members)
-    assert all(m.info.sector is not None and m.cik is not None for m in current)
+    assert all(m.info.sector is not None for m in current)
     assert all("." not in m.info.symbol for m in research.members)  # Yahoo's form: BRK-B
     assert all(m.stays[0].first >= date(2016, 1, 1) for m in research.members)
     assert 480 <= len(research.on(date(2016, 1, 4))) <= 510

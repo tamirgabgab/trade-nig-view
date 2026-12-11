@@ -8,7 +8,7 @@ machine; the source is ``fja05680/sp500``, MIT, built from Wikipedia, CC BY-SA):
 
 - ``sp500_members.csv``: one row per stay in the index, ``ticker,first,last`` (``last`` empty:
   still in it), as of the date in its header line;
-- ``sp500_current.csv``: today's members with their GICS sector, sub-industry and CIK;
+- ``sp500_current.csv``: today's members with their GICS sector, sub-industry and CIK (for QB7);
 - ``renames.csv``: ``old,new,date`` from Alpaca's ``name_changes``: a renamed company is one
   research symbol under its newest ticker, its stays under every name joined.
 
@@ -61,7 +61,6 @@ class Stay:
 class Member:
     info: SymbolInfo
     stays: tuple[Stay, ...]
-    cik: int | None  # today's members only (QB7 reads EDGAR by it)
 
     @property
     def current(self) -> bool:
@@ -96,7 +95,6 @@ class ResearchUniverse:
                 Member(
                     info=info if info is not None else _info(ticker, row),
                     stays=tuple(stays[ticker]),
-                    cik=int(row[4]) if row is not None and row[4].isdigit() else None,
                 )
             )
         etfs = [s for s in trading.symbols if s.type == "etf" and calendar_for(s) == "nyse"]
