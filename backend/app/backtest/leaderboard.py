@@ -132,6 +132,7 @@ class SymbolRun:
     decided: int = 0  # its trades a minimum counts (``holdout.decided``)
     start: int = 0  # the bar ``equity`` starts at (AG5's daily returns)
     trades: tuple[Trade, ...] = ()  # its out-of-sample trades, at the frame's bars (AG6)
+    held_equity: FloatArray | None = None  # buy-and-hold's over ``equity``'s bars (QB3)
 
 
 @dataclass(slots=True, eq=False)
@@ -296,7 +297,7 @@ def _finish(x: Listing, track: _Track, settings: Settings) -> SymbolRun:
         per_year,
         settings.capital,
     )
-    held = hold(frame.take(slice(0, e)), b, settings, x.info)[1]
+    held_equity, held = hold(frame.take(slice(0, e)), b, settings, x.info)
     return SymbolRun(
         x.info,
         track.sharpes,
@@ -309,6 +310,7 @@ def _finish(x: Listing, track: _Track, settings: Settings) -> SymbolRun:
         decided(track.trades),
         b,
         tuple(track.placed),
+        held_equity,
     )
 
 

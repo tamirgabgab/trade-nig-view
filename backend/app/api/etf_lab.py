@@ -33,7 +33,7 @@ from app.analysis import constrained, covariance, etf_lab, optimal
 from app.analysis.covariance import Estimator, Grid
 from app.api import trials as tr
 from app.api.deps import get_backfill, get_bar_service, get_etf_lab, get_trials, get_universe
-from app.api.family import FamilyOut, FamilyParams, family
+from app.api.family import FamilyParams, FamilyTests, family
 from app.api.jobs import JobOut, Jobs, Tick, get_planner_jobs, job_out, no_tick
 from app.api.optimal import PortfolioRecord, finite, prepare, record_of
 from app.api.sectors import MARKET, Daily, Named, groups
@@ -211,11 +211,11 @@ class LabGrid(BaseModel):
     settings: str = Field(description="The settings it ran with (``LabParams.settings_key``)")
     etf: PortfolioRecord
     rows: list[GridRow]
-    vs_etf: FamilyOut | None = Field(
+    vs_etf: FamilyTests | None = Field(
         default=None,
         description="Every row against the ETF, one entry a row (QB3); null: kept before QB3",
     )
-    vs_equal: FamilyOut | None = Field(
+    vs_equal: FamilyTests | None = Field(
         default=None, description="Every row but 1/N against 1/N (its own entry is null)"
     )
 

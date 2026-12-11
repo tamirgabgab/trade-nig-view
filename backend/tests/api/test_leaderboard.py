@@ -173,6 +173,15 @@ def test_a_planted_edge_is_found_and_saves_as_v1_then_v2(  # noqa: PLR0915 - one
     assert all(r["holdout"] is None for r in rows[1:])  # only the chosen model sees it
     assert [s["symbol"] for s in top["symbols"]] == symbols
     assert top["values"] == top["windows"][-1]["values"]
+    # QB3: on each symbol the 14 rows are one family against buy-and-hold.
+    assert set(run["family"]) == set(symbols)
+    assert all(f["benchmark"] == "buy_and_hold" for f in run["family"].values())
+    assert top["tested"] == 3
+    assert top["survives"] >= 2
+    # The screen reads the stored result: no bootstrap in the request (QB3, 200 ms).
+    started_at = time.perf_counter()
+    assert client.get(f"{URL}/long_term").json()["run"]["family"] == run["family"]
+    assert time.perf_counter() - started_at < 0.2
     ranks = [r["rank"] for r in rows if r["rank"] is not None]
     assert ranks == list(range(1, len(ranks) + 1))
     dsrs = [r["median_dsr"] for r in rows if r["rank"] is not None]
@@ -216,6 +225,7 @@ def test_a_planted_edge_is_found_and_saves_as_v1_then_v2(  # noqa: PLR0915 - one
             row["trials"],
         )
         assert s["track_bars"] == row["returns"]["count"]
+        assert s["survives"] == row["family"]["survives"]  # QB3: marked on the model's ticket
         # A Deflated Sharpe above 95 % is a record longer than its MinTRL, and the reverse.
         assert s["min_track_bars"] is not None
         assert (s["min_track_bars"] <= s["track_bars"]) == (s["deflated_sharpe"] >= 0.95)
@@ -357,6 +367,8 @@ def test_random_walks_give_nothing_confident(client: TestClient) -> None:
     assert run["rows"]
     assert all(r["median_dsr"] is None or r["median_dsr"] < CONFIDENT for r in run["rows"])
     assert all(r["beat"] * 2 <= r["scored"] for r in run["rows"])  # none beats buy-and-hold
+    assert all(r["tested"] == 3 for r in run["rows"])
+    assert all(r["survives"] == 0 for r in run["rows"])  # QB3: none survives its family
     top = run["rows"][0]
     saved = client.post(
         f"{URL}/long_term/save", json={"family": top["family"], "side": top["side"]}
@@ -420,6 +432,10 @@ def test_resume_walks_only_what_is_missing(
     assert {(r["family"], r["side"]) for r in again["rows"]} == {
         (r["family"], r["side"]) for r in first["rows"]
     }
+    # QB3: the rows walked before the stop kept their returns: every row is tested at the end.
+    assert set(again["family"]) == set(symbols)
+    assert all(r["tested"] == 2 for r in again["rows"])
+    assert again["family"] == first["family"]
     # Other choices start a new run.
     walked.clear()
     client.post(f"{URL}/position/run", json={**body, "in_sample_years": 3})

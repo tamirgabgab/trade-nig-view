@@ -42,7 +42,7 @@ from app.api.deps import (
     get_spread_profiles,
     get_trials,
 )
-from app.api.family import FamilyOut, FamilyParams, family
+from app.api.family import FamilyParams, FamilyTests, family
 from app.api.ideas import Idea, IdeaOut, Outcome, Split, day_of, save, why
 from app.api.strategies import HISTORY_LIMIT, Evaluated, Times, bar_times, evaluate, signals_of
 from app.backtest import evaluation as stats
@@ -249,7 +249,7 @@ class SweepResponse(BaseModel):
     trials: int = Field(description="Configurations of these rules tried on this symbol")
     deflated_sharpe: float | None = Field(description="The best cell's, among the trials")
     idea: IdeaOut | None = Field(description="The best cell, saved as an idea")
-    family: FamilyOut | None = Field(
+    family: FamilyTests | None = Field(
         default=None,
         description="The points against buy-and-hold on the same bars, one row a cell (QB3); "
         "null: under 30 bars or no point ran",
@@ -288,7 +288,7 @@ def sweep_warnings(
 
 def _family(
     runs: Sequence[Traded | None], held: FloatArray, capital: float, body: SweepRequest
-) -> FamilyOut | None:
+) -> FamilyTests | None:
     """The points that ran against buy-and-hold on the same bars (QB3), one row a cell."""
     ran = [t for t in runs if t is not None]
     if not ran:
@@ -742,7 +742,7 @@ class LuckResponse(BaseModel):
     probabilistic_sharpe: float | None = Field(description="P(the true Sharpe is above 0)")
     deflated_sharpe: float | None
     trials: int = Field(description="Configurations of these rules tried on this symbol")
-    against_hold: FamilyOut | None = Field(
+    against_hold: FamilyTests | None = Field(
         default=None,
         description="The run alone against buy-and-hold on the same bars (QB3); null: under 30 "
         "bars",

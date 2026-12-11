@@ -36,6 +36,7 @@ from app.api.backtest import BacktestSettings, engine_settings
 from app.api.deps import (
     get_bar_service,
     get_claude,
+    get_family_returns,
     get_leaderboard,
     get_leaderboard_jobs,
     get_meter,
@@ -46,6 +47,7 @@ from app.api.deps import (
     get_universe,
 )
 from app.api.evaluate import WALK_STEPS
+from app.api.family import FamilyParams, FamilyTestRow, FamilyTests, family
 from app.api.ideas import why
 from app.api.sectors import NO_SECTOR, placed
 from app.api.strategies import Evidence, SavedModel, SymbolEvidence, WalkOf, source_of
@@ -57,16 +59,19 @@ from app.backtest import evaluation as stats
 from app.backtest import leaderboard as lb
 from app.backtest.evaluation import Moments
 from app.backtest.families import SIDE_LABELS, SIDES, Axis, Family, Side, families_of, variant
+from app.backtest.family_returns import FamilyReturns, Series, daily_excess, on_symbol
 from app.backtest.holdout import annual_return
 from app.backtest.metrics import Metrics, bar_returns
 from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.research import moved, numbers
+from app.backtest.signals import bar_days
 from app.backtest.strategy import RulesStrategy
 from app.data.bar_service import BarService
 from app.data.spread_profile import SpreadProfiles
 from app.data.universe import Universe
 from app.display import fmt
 from app.errors import ChartLabError, RevisionConflictError
+from app.models.bars import Interval
 from app.models.calc import HOLDOUT_PCT, MIN_TRADES, HoldoutPct, MinTrades
 from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
 
@@ -113,6 +118,10 @@ class LeaderboardConfig(BaseModel):
     )
     min_trades: MinTrades = Field(
         default=MIN_TRADES, description="The out-of-sample trades a row needs (DEF6)"
+    )
+    family: FamilyParams = Field(
+        default_factory=FamilyParams,
+        description="The tests on each symbol's rows when the run ends (QB3)",
     )
 
     @property
@@ -195,6 +204,11 @@ class SymbolOut(BaseModel):
         description="Its out-of-sample trades the strategy closed (a close at a window's end does "
         "not count; null in a row saved before ADR 0053)",
     )
+    family: FamilyTestRow | None = Field(
+        default=None,
+        description="Against buy-and-hold among the run's rows on this symbol (QB3); null: not "
+        "tested (the run has not finished, or ran before QB3)",
+    )
 
 
 class WindowOut(BaseModel):
@@ -240,6 +254,8 @@ class RowOut(BaseModel):
     worst_drawdown: float | None
     median_return: float | None
     median_hold_return: float | None
+    survives: int = Field(default=0, description="Symbols where it survives its family (StepM)")
+    tested: int = Field(default=0, description="Symbols where its family was tested")
     note: str | None = None
     holdout: HoldoutOut | None = None
     rank: int | None = None
@@ -258,6 +274,11 @@ class RunOut(BaseModel):
     done: int = Field(description="Windows walked, over every family")
     total: int
     rows: list[RowOut] = Field(description="Ranked first, by the median Deflated Sharpe")
+    family: dict[str, FamilyTests] = Field(
+        default_factory=dict[str, FamilyTests],
+        description="Each symbol's family of rows (its rows are on the rows' symbols); empty: "
+        "not tested yet (QB3)",
+    )
 
 
 class SectorChoice(BaseModel):
@@ -356,6 +377,8 @@ def _over(symbols: list[SymbolOut]) -> dict[str, Any]:
         "beat": sum(1 for s in done if s.beat),
         "scored": len(done),
         "trades": sum(s.trades or 0 for s in done),
+        "survives": sum(1 for s in done if s.family is not None and s.family.survives),
+        "tested": sum(1 for s in done if s.family is not None),
         "worst_drawdown": min(
             (s.strategy.max_drawdown for s in done if s.strategy is not None), default=None
         ),
@@ -479,6 +502,7 @@ def evidence_of(row: RowOut) -> Evidence:
                 bars_per_year=s.bars_per_year,
                 holdout_return=None if h is None else annual_return(h.strategy),
                 holdout_hold_return=None if h is None else annual_return(h.buy_and_hold),
+                survives=None if s.family is None else s.family.survives,
             )
         )
     return Evidence(
@@ -723,6 +747,51 @@ def rows_of(document: Document) -> dict[str, RowOut]:
     return {k: RowOut.model_validate(v) for k, v in rows.items()}
 
 
+def series_of(
+    walked: lb.Walked, listings: Sequence[lb.Listing], interval: Interval, capital: float
+) -> dict[str, Series]:
+    """Each symbol's daily excess over buy-and-hold out of sample (QB3)."""
+    frames = {x.info.symbol: x.frame for x in listings}
+    out: dict[str, Series] = {}
+    for run in walked.runs:
+        equity, held = run.equity, run.held_equity
+        if equity is None or held is None or len(held) != len(equity):
+            continue
+        days = bar_days(frames[run.info.symbol], interval)[run.start : run.start + len(equity)]
+        if len(days) == len(equity):
+            out[run.info.symbol] = daily_excess(days, equity, held, capital, run.bars_per_year)
+    return out
+
+
+def tested(
+    rows: dict[str, RowOut], returns: FamilyReturns, profile: ProfileId, params: FamilyParams
+) -> tuple[dict[str, RowOut], dict[str, FamilyTests]]:
+    """On each symbol, the rows that ran there against buy-and-hold as one family (QB3); each
+    row's symbols with their result, and each symbol's family (its rows left in ``rows``)."""
+    by_symbol: dict[str, dict[str, Series]] = {}
+    for name in rows:
+        for symbol, series in (returns.load(profile, name) or {}).items():
+            by_symbol.setdefault(symbol, {})[name] = series
+    results: dict[tuple[str, str], FamilyTestRow] = {}
+    families_out: dict[str, FamilyTests] = {}
+    for symbol, members in by_symbol.items():
+        names, excess, per_year = on_symbol(members)
+        out = family(excess, params, per_year, "buy_and_hold")
+        if out is None:
+            continue
+        families_out[symbol] = out.model_copy(update={"rows": []})
+        for name, result in zip(names, out.rows, strict=True):
+            if result is not None:
+                results[name, symbol] = result
+    updated: dict[str, RowOut] = {}
+    for name, row in rows.items():
+        symbols = [
+            s.model_copy(update={"family": results.get((name, s.symbol))}) for s in row.symbols
+        ]
+        updated[name] = row.model_copy(update={**_over(symbols), "symbols": symbols})
+    return updated, families_out
+
+
 def run_job(  # noqa: PLR0915 - one run in order: load, walk each family, deflate, holdout
     job: _Job,
     profile: ProfileId,
@@ -730,6 +799,7 @@ def run_job(  # noqa: PLR0915 - one run in order: load, walk each family, deflat
     trials: DocumentStore,
     service: BarService,
     profiles: SpreadProfiles,
+    returns: FamilyReturns,
 ) -> None:
     """Walk every family of ``profile`` not walked yet, saving each; then the top on the holdout.
     However it ends, every row is deflated by the final count of the profile's trials."""
@@ -768,6 +838,8 @@ def run_job(  # noqa: PLR0915 - one run in order: load, walk each family, deflat
         count = len(lb.windows(first, holdout, config.in_sample_years, config.out_of_sample_years))
         parts = _parts(store, profile, config)
         job.total = count * len(parts)
+        if not rows:  # a new run: the last run's returns are not its rows'
+            returns.clear(profile)
         save()
         for family, side in parts:
             name = f"{family.id}:{side}"
@@ -798,6 +870,7 @@ def run_job(  # noqa: PLR0915 - one run in order: load, walk each family, deflat
                 tr.record(trials, f"leaderboard:{profile}", run.info.symbol, run.sharpes)
             row = row_of(family, side, walked, settings.capital)
             rows[name] = deflate(row, tried, min_trades)
+            returns.save(profile, name, series_of(walked, listings, interval, settings.capital))
             save()
         rows = {k: deflate(r, tried, min_trades) for k, r in rows.items()}
         top = next((r for r in ranked(list(rows.values())) if r.rank == 1), None)
@@ -808,6 +881,9 @@ def run_job(  # noqa: PLR0915 - one run in order: load, walk each family, deflat
         # A family added while it ran (Claude's) is not walked yet: Run resumes with it.
         missing = any(f"{f.id}:{d}" not in rows for f, d in _parts(store, profile, config))
         document["status"] = "stopped" if missing else "done"
+        if not missing:  # every row walked: each symbol's rows are one family (QB3)
+            rows, found = tested(rows, returns, profile, config.family)
+            document["family"] = {k: v.model_dump(mode="json") for k, v in found.items()}
     except lb.Stopped:
         document["status"] = "stopped"
     except Exception as e:
@@ -893,6 +969,11 @@ def _run_out(
         done=done,
         total=total,
         rows=ranked(rows),
+        family={
+            k: FamilyTests.model_validate(v)
+            for k, v in cast("dict[str, Any]", document.get("family") or {}).items()
+            if keep is None or keep(k)
+        },
     )
 
 
@@ -960,6 +1041,7 @@ def start_run(
     trials: Annotated[DocumentStore, Depends(get_trials)],
     service: Annotated[BarService, Depends(get_bar_service)],
     profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
+    returns: Annotated[FamilyReturns, Depends(get_family_returns)],
 ) -> RunOut:
     """Start the profile's run in the background, or resume the last one if it did not finish
     with the same choices (its last day and holdout kept)."""
@@ -985,7 +1067,10 @@ def start_run(
         )
         document["status"], document["error"] = "running", None
         write_run(store, profile, revision, document)
-        jobs.start(profile, lambda job: run_job(job, profile, store, trials, service, profiles))
+        jobs.start(
+            profile,
+            lambda job: run_job(job, profile, store, trials, service, profiles, returns),
+        )
     return _run_out(document, True, (0, 0))
 
 
@@ -996,6 +1081,7 @@ def resume_run(
     trials: DocumentStore,
     service: BarService,
     profiles: SpreadProfiles,
+    returns: FamilyReturns,
 ) -> None:
     """Resume the profile's last run with its own choices (it walks the families it has not
     walked); a finished one has nothing to walk. ``LeaderboardBusyError``: a run is going on."""
@@ -1004,7 +1090,7 @@ def resume_run(
         raise LeaderboardError(f"The {PROFILES[profile].label} leaderboard has not run yet")
     if last.get("status") != "done":
         config = LeaderboardConfig.model_validate(last["config"])
-        start_run(profile, config, store, jobs, trials, service, profiles)
+        start_run(profile, config, store, jobs, trials, service, profiles, returns)
 
 
 @router.post(

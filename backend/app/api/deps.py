@@ -8,6 +8,7 @@ from fastapi import Request
 
 from app.agent.journal import Journal
 from app.assistant.claude import ClaudeNotConfiguredError
+from app.backtest.family_returns import FamilyReturns
 from app.backtest.python_loader import PythonStrategies
 from app.data.alerts import AlertService
 from app.data.backfill import BackfillQueue
@@ -224,6 +225,10 @@ def get_practice(request: Request) -> DocumentStore:
 
 def get_leaderboard(request: Request) -> DocumentStore:
     return cast("DocumentStore", request.app.state.leaderboard)
+
+
+def get_family_returns(request: Request) -> FamilyReturns:
+    return cast("FamilyReturns", request.app.state.family_returns)
 
 
 def get_leaderboard_jobs(request: Request) -> Jobs:

@@ -90,6 +90,18 @@ def test_each_cell_of_a_sweep_is_its_backtest(api: TestClient) -> None:
 
     idea = body["idea"]["idea"]
     assert (idea["source"], idea["split"], idea["trials"]) == ("sweep", None, 5)
+
+    # QB3 (ADR 0146): the family against buy-and-hold, one row per cell, a cell's survival
+    # by StepM, its p and q in range.
+    family = body["family"]
+    assert family["benchmark"] == "buy_and_hold"
+    assert len(family["rows"]) == 5
+    assert 1 <= family["tested"] <= 5  # the cells that traded alike count once
+    assert family["survivors"] <= family["tested"]
+    assert all(r is not None for r in family["rows"])
+    assert family["spa_lower"] <= family["spa_consistent"] <= family["spa_upper"]
+    for r in family["rows"]:
+        assert 0 < r["p"] <= r["q"] <= 1
     assert idea["strategy"]["indicators"][0]["params"]["length"] == (10, 15, 20, 25, 30)[b]
     assert (idea["first"], idea["last"]) == (body["first"], body["last"])
     assert idea["name"] == "Cross, swept"
@@ -320,6 +332,11 @@ def test_luck_and_skill(api: TestClient) -> None:
     assert body["probabilistic_sharpe"] == pytest.approx(stats.psr(m, 0.0))
     assert body["trials"] == 1
     assert body["deflated_sharpe"] == pytest.approx(body["probabilistic_sharpe"])  # one trial
+    against = body["against_hold"]  # QB3: one strategy against buy-and-hold
+    assert (against["benchmark"], len(against["rows"])) == ("buy_and_hold", 1)
+    row = against["rows"][0]
+    # One member: White's p is its own p when it beat the benchmark, else 1 (T = max(t, 0)).
+    assert against["spa_upper"] == pytest.approx(row["p"] if (row["t"] or 0) > 0 else 1.0)
     assert _post(api, "luck") == body  # a fixed seed
 
 

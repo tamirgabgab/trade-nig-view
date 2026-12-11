@@ -49,7 +49,7 @@ class FamilyParams(BaseModel):
         )
 
 
-class FamilyRow(BaseModel):
+class FamilyTestRow(BaseModel):
     t: float | None = Field(description="The mean excess, studentized; null: no variation")
     p: float = Field(description="Alone against the benchmark (bootstrap)")
     q: float = Field(description="Its q-value in the family (FDR)")
@@ -58,7 +58,7 @@ class FamilyRow(BaseModel):
     hlz: bool = Field(description="t above 3 (Harvey, Liu and Zhu): a note, not a test")
 
 
-class FamilyOut(BaseModel):
+class FamilyTests(BaseModel):
     benchmark: Literal["buy_and_hold", "etf", "equal"]
     params: FamilyParams
     bars: int = Field(description="The bars every member was tested on")
@@ -69,7 +69,7 @@ class FamilyOut(BaseModel):
     spa_lower: float
     spa_consistent: float = Field(description="Hansen's SPA p-value, the one to read")
     spa_upper: float = Field(description="White's Reality Check, studentized")
-    rows: list[FamilyRow | None] = Field(description="One a member, in order; null: not tested")
+    rows: list[FamilyTestRow | None] = Field(description="One a member, in order; null: not tested")
 
 
 def block_bars(days: int, per_year: float) -> int:
@@ -85,7 +85,7 @@ def family(
     per_year: float,
     benchmark: Literal["buy_and_hold", "etf", "equal"],
     members: list[bool] | None = None,
-) -> FamilyOut | None:
+) -> FamilyTests | None:
     """The tests on ``excess`` (one column a member, one row a bar); ``members``: which of the
     output's rows have a column (the others are null), all by default. None under ``MIN_BARS``
     bars or without a member."""
@@ -98,7 +98,7 @@ def family(
         distinct, block, params.alpha, params.q, params.method, params.draws, params.seed
     )
     rows = [
-        FamilyRow(
+        FamilyTestRow(
             t=None if math.isnan(f.t[j]) else float(f.t[j]),
             p=float(f.p[j]),
             q=float(f.q[j]),
@@ -110,7 +110,7 @@ def family(
     ]
     present = members if members is not None else [True] * k
     it = iter(rows)
-    return FamilyOut(
+    return FamilyTests(
         benchmark=benchmark,
         params=params,
         bars=n,

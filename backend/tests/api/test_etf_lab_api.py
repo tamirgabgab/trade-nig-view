@@ -87,6 +87,17 @@ def test_every_setting_is_a_trial_and_is_kept(e2e_client: TestClient) -> None:
     assert len(grid["rows"]) == len(configs(3.0))
     assert grid["trials"] == len(configs(3.0))
     assert all(r["deflated"] is None or 0 <= r["deflated"] <= 1 for r in grid["rows"])
+    # QB3 (ADR 0146): every setting against the ETF, and against 1/N (itself not tested there).
+    vs_etf, vs_equal = grid["vs_etf"], grid["vs_equal"]
+    assert vs_etf["benchmark"] == "etf"
+    assert vs_equal["benchmark"] == "equal"
+    assert len(vs_etf["rows"]) == len(vs_equal["rows"]) == len(configs(3.0))
+    assert vs_equal["rows"][0] is None
+    assert all(r is not None for r in vs_etf["rows"])
+    assert all(r is not None for r in vs_equal["rows"][1:])
+    for f in (vs_etf, vs_equal):
+        assert f["survivors"] <= f["tested"]
+        assert f["spa_lower"] <= f["spa_consistent"] <= f["spa_upper"]
     body = get(e2e_client)
     assert body["saved"] == grid
     assert body["saved_matches"] is True

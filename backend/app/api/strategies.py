@@ -92,6 +92,11 @@ class SymbolEvidence(BaseModel):
     bars_per_year: float | None
     holdout_return: float | None = Field(description="Its net annual return on the holdout")
     holdout_hold_return: float | None = Field(description="Buy-and-hold's, over the same bars")
+    survives: bool | None = Field(
+        default=None,
+        description="Survived its family on this symbol (StepM against buy-and-hold, QB3); "
+        "null: not tested (saved before QB3, or its run had not finished)",
+    )
 
 
 class Evidence(BaseModel):

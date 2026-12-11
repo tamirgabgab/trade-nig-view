@@ -101,6 +101,7 @@ from app.api import (
 )
 from app.api.deps import LARGEST
 from app.assistant.meter import Ledger
+from app.backtest.family_returns import FamilyReturns
 from app.backtest.python_loader import PythonStrategies
 from app.config import Settings, get_settings
 from app.data.alerts import AlertNotFoundError, AlertService
@@ -508,6 +509,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.meter = Ledger(app_db, live_settings.get)  # DEF7: what Claude cost, the budget
     app.state.leaderboard_jobs = leaderboard.Jobs()
     app.state.planner_jobs = jobs.Jobs()
+    # QB3: each leaderboard row's out-of-sample excess returns, for its family tests.
+    app.state.family_returns = FamilyReturns(settings.chartlab_data_dir / "leaderboard-returns")
     app.state.leaderboard_jobs.resume = partial(
         leaderboard.resume_run,
         store=app.state.leaderboard,
@@ -515,6 +518,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         trials=app.state.trials,
         service=app.state.bar_service,
         profiles=app.state.spread_profiles,
+        returns=app.state.family_returns,
     )
     # AG7 (ADR 0098): Claude's explanations of tickets, and its reviews.
     app.state.explanations = DocumentStore(app_db, "explanations", ChartLabError)
