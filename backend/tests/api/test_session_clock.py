@@ -185,6 +185,7 @@ def test_the_exits_say_flat_by_is_not_checked_off_the_modelled_calendars(
     """DT17 (A11, ADR 0124's promise): on a calendar the clock does not model, flat-by is not
     checked, and the exits say so (as the spread's "not checked")."""
     assert exits(e2e_client)["flat_by_note"] is None
+
     def unsupported(_info: object) -> bool:
         return False
 
