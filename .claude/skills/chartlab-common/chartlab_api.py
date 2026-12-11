@@ -71,7 +71,11 @@ class ProblemError(Exception):
         self.status = status
         self.title = str(problem.get("title") or f"HTTP {status}")
         self.detail = str(problem.get("detail") or "")
-        super().__init__(f"{self.title}: {self.detail}" if self.detail else self.title)
+        # A validation error's fields (``app.errors._handle_validation``): each where and why.
+        errors = cast("list[dict[str, Any]]", problem.get("errors") or [])
+        fields = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in errors)
+        text = f"{self.title}: {self.detail}" if self.detail else self.title
+        super().__init__(f"{text} ({fields})" if fields else text)
 
 
 class RefusedError(Exception):
@@ -380,6 +384,25 @@ def age(f: Formatter, t: float | int | str | None, stale: bool = False) -> str:
 def age_s(f: Formatter, seconds: float | None) -> str:
     """An age the API gave in seconds, as whole minutes."""
     return "age unknown" if seconds is None else f"{f(seconds // 60, 'count')} min old"
+
+
+def aged(f: Formatter, seconds: float | None) -> str:
+    """An age the API gave in seconds with its clock time, for an answer that gives no time of
+    its own: "as of <the clock minus the age>, <n> min old"."""
+    return (
+        "age unknown"
+        if seconds is None
+        else f"as of {when(NOW[0]() - seconds)}, {age_s(f, seconds)}"
+    )
+
+
+def fresh_quote(f: Formatter, fresh: dict[str, Any], decimals: int | None) -> str:
+    """The Size & check tab's fresh price (``POST /trade-plan/size``'s ``fresh``) beside its own
+    source and age."""
+    return (
+        f"{f(fresh['price'], 'price', decimals=decimals)} ({fresh['source'] or 'no source'}, "
+        f"{aged(f, fresh['age_s'])}{'' if fresh['fresh'] else ', too old to use'})"
+    )
 
 
 # --- Output --------------------------------------------------------------------------------------

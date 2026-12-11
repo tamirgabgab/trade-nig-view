@@ -20,7 +20,6 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
     f = ca.formatter(api)
     d = ca.decimals_of(api, args.symbol)
     s = api.call("POST /trade-plan/size", body=ca.size_body(args, plan, api.settings()))
-    fresh = s["fresh"]
     acct = s["account"]
     out = [
         f"Size on {args.symbol}, {s['side']}, from {plan['source']}: entry "
@@ -29,8 +28,7 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
         f"{acct['name'] or acct['source']} "
         f"(equity {f(acct['equity'], 'money', currency='$')}, cash "
         f"{f(acct['cash'], 'money', currency='$')}).",
-        f"Fresh price {f(fresh['price'], 'price', decimals=d)} ({fresh['source'] or 'no source'}, "
-        f"{ca.age_s(f, fresh['age_s'])}{'' if fresh['fresh'] else ', too old to use'}); sized at "
+        f"Fresh price {ca.fresh_quote(f, s['fresh'], d)}; sized at "
         f"{f(s['price'], 'price', decimals=d)}"
         + (" (the fresh price moved it, the worse for the side)." if s["resized"] else "."),
     ]

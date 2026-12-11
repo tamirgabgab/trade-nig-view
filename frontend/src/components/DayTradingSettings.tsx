@@ -101,7 +101,7 @@ export function DayTradingSettings() {
           label="Near the break-even (points)"
           value={knobs.near_points}
           min={0}
-          max={Math.min(50, knobs.far_points - 0.5)}
+          max={Math.min(50, knobs.far_points)}
           step={1}
           inline
           onCommit={(v) => {
@@ -111,7 +111,7 @@ export function DayTradingSettings() {
         <NumberField
           label="Well above or below (points)"
           value={knobs.far_points}
-          min={knobs.near_points + 0.5}
+          min={knobs.near_points}
           max={100}
           step={1}
           inline

@@ -12,7 +12,7 @@ The user asks for a symbol's news, whether anything new came out, or whether an 
 The running ChartLab app's own API on this machine: `GET /api/news`, `GET /api/earnings/{symbol}` (and the settings).
 
 ## Inputs
-The symbol; `--interval` and `--limit` as the News tab's (`--limit` defaults to Settings › Day trading › News' bars listed, as the screen sends it).
+The symbol; `--interval` and `--limit` as the News tab's (`--limit` defaults to Settings › Day trading › News' bars listed, as the screen sends it). A headline is new as the screen marks it: after the newest one the News tab showed, and within News' days back.
 
 ## Steps
 ```

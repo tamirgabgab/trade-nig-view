@@ -39,7 +39,10 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
                 f(q["change_pct"], "percent", signed=True),
                 q["error"]
                 or (
-                    "waiting for its download" if q["pending"] else ca.age(f, q["time"], q["stale"])
+                    "waiting for its download"
+                    if q["pending"] and q["time"] is None  # queued: no values yet
+                    else ca.age(f, q["time"], q["stale"])
+                    + (", refreshing" if q["pending"] else "")  # served while it refreshes
                 ),
             ]
         )

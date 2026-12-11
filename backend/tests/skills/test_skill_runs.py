@@ -18,7 +18,8 @@ from app.data.cache.news_cache import NewsCache
 from app.data.news import Headline
 from app.display import fmt
 from app.models.bars import date_to_ts
-from tests.skills.conftest import NOW, Ran
+from tests.skills.conftest import NOW, SKILLS_DIR, Ran
+from tests.skills.test_skills import frontmatter
 
 Skill = Callable[..., Ran]
 
@@ -346,7 +347,7 @@ def test_news_reads_and_marks_nothing(skill: Skill, api: TestClient, tmp_path: A
     NewsCache(tmp_path / "data" / "bars.db").store(
         ["AAPL"], date_to_ts(date(2026, 10, 1)), date_to_ts(date(2026, 11, 21)), [headline]
     )
-    ran = skill(api, "chartlab-news", "AAPL")
+    ran = skill(api, "chartlab-news", "AAPL", now=NOW.timestamp())  # New: within the days back
     assert ran.code == 0, ran.out
     n = ran.wire.answers[1]
     (h,) = [h for b in n["bars"] for h in b["headlines"]]
@@ -411,3 +412,112 @@ def test_journal_append_only_and_the_agents_untouched(skill: Skill, api: TestCli
     assert "void: typed the wrong stop" in listed.out
     assert "40%" in listed.out
     assert (ok(api.get("/api/accounts")), ok(api.get("/api/agents"))) == agents_before
+
+
+# --- The review's gaps (F5, F9, F10, F13, F14, F19) ----------------------------------------------
+
+
+def minutes_old(seconds: float) -> str:
+    """The skill's "as of <the clock minus the age>, <n> min old" on the fixed clock."""
+    at = datetime.fromtimestamp(NOW.timestamp() - seconds, UTC).strftime("%Y-%m-%d %H:%M UTC")
+    return f"as of {at}, {fmt(seconds // 60, 'count')} min old"
+
+
+def test_check_warns_of_earnings_inside_the_trade(skill: Skill, api: TestClient) -> None:
+    """F5: with the drawing's width in bars, the check sends DT8's span as the Size & check tab."""
+    plan = draw(api, "5m", 3, 1.05, 0.97)
+    ok(api.put("/api/earnings/AAPL", json={"date": "2026-11-20", "when": "after_close"}))
+    argv = ("chartlab-check", "AAPL", "--interval", "5m", "--h", "100")
+    ran = skill(api, *argv, now=NOW.timestamp())
+    assert ran.code == 0, ran.out
+    span = {"interval": "5m", "entry_time": plan["time"], "bars": 100, "flat_by": None}
+    assert sent(ran, "POST", "/trade-plan/size")["trade"] == span
+    reasons = ran.wire.answers[-1]["check"]["reasons"]
+    (reason,) = [r for r in reasons if r["code"] == "earnings"]
+    assert reason["text"] == "Earnings inside the trade: 2026-11-20, after the close"
+    assert f"| warn | {reason['text']} | {reason['fix']} |" in ran.out
+    plain = skill(api, "chartlab-check", "AAPL", now=NOW.timestamp())
+    assert sent(plain, "POST", "/trade-plan/size")["trade"] is None
+    assert "Earnings not checked: type --interval and --h" in plain.out
+    half = skill(api, "chartlab-check", "AAPL", "--interval", "5m")
+    assert (half.code, half.wire.calls) == (1, [])
+    assert half.out.startswith("--interval and --h go together")
+
+
+def test_news_marks_new_only_within_the_days_back(
+    skill: Skill, api: TestClient, tmp_path: Any
+) -> None:
+    """F9: New as the screen's ``isNew``: after ``seen`` and within Settings' days back (7)."""
+    old = int(datetime(2026, 9, 18, 17, tzinfo=UTC).timestamp())
+    recent = int(datetime(2026, 11, 20, 17, tzinfo=UTC).timestamp())
+    headlines = [
+        Headline(t, t, text, "benzinga", f"https://x/{t}", ("AAPL",))
+        for t, text in ((old, "Two Months Ago"), (recent, "This Week"))
+    ]
+    NewsCache(tmp_path / "data" / "bars.db").store(
+        ["AAPL"], date_to_ts(date(2026, 9, 1)), date_to_ts(date(2026, 11, 21)), headlines
+    )
+    ran = skill(api, "chartlab-news", "AAPL", now=NOW.timestamp())
+    assert ran.code == 0, ran.out
+    assert ran.wire.answers[1]["seen"] is None
+    assert "| new | This Week |" in ran.out
+    assert "| — | Two Months Ago |" in ran.out
+
+
+def test_a_validation_error_names_the_field(skill: Skill, api: TestClient) -> None:
+    """F10: a 422's ``errors`` are printed, each field with its message."""
+    draw(api, "1h", 5, 1.01, 0.995)
+    argv = ("AAPL", "--interval", "1h", "--h", "5", "--flat-by", "9:30")
+    ran = skill(api, "chartlab-session", *argv)
+    assert ran.code == 1
+    (error,) = ran.wire.answers[-1]["errors"]  # the 422's problem+json
+    assert ran.out == (
+        "ChartLab refused it: Unprocessable Content: Request validation failed "
+        f"({'.'.join(map(str, error['loc']))}: {error['msg']})\n"
+    )
+    assert "flat_by" in ran.out
+
+
+def test_size_and_check_with_typed_values_and_no_drawing(skill: Skill, api: TestClient) -> None:
+    """F13: no drawing, every value typed (``--time`` included, as the refusal asks for it)."""
+    bars = ok(api.get("/api/bars", params={"symbol": "AAPL", "interval": "5m"}))["bars"]
+    t, close = seconds(bars[-3]["time"]), bars[-3]["close"]
+    typed = ("--entry", str(close), "--stop", str(close * 0.97), "--target", str(close * 1.05))
+    for name in ("chartlab-size", "chartlab-check"):
+        refused = skill(api, name, "AAPL", *typed)
+        assert refused.out.startswith("No Trade plan drawing on AAPL: draw one on the chart, or ")
+        assert "type --time." in refused.out
+        ran = skill(api, name, "AAPL", *typed, "--time", str(t), now=NOW.timestamp())
+        assert ran.code == 0, ran.out
+        assert "from typed values:" in ran.out
+        assert "--time" in frontmatter(name)["argument-hint"]
+        assert "`--time`" in (SKILLS_DIR / name / "SKILL.md").read_text("utf-8")
+
+
+def test_check_prints_the_fresh_price_beside_its_own_age(skill: Skill, api: TestClient) -> None:
+    """F14: the age follows the fresh price, never the price the trade is sized at."""
+    draw(api, "5m", 3, 1.05, 0.97)
+    for name in ("chartlab-check", "chartlab-size"):
+        ran = skill(api, name, "AAPL", now=NOW.timestamp())
+        assert ran.code == 0, ran.out
+        s = ran.wire.answers[-1]
+        fresh = s["fresh"]
+        price = fmt(fresh["price"], "price", decimals=2)
+        age = minutes_old(fresh["age_s"])
+        assert f"resh price {price} ({fresh['source']}, {age}" in ran.out  # F19: its clock time
+        assert (
+            f"{fmt(s['price'], 'price', decimals=2)} ({fmt(fresh['age_s'] // 60, 'count')}"
+            not in (ran.out)
+        )
+
+
+def test_orb_ages_carry_the_bars_time(skill: Skill, api: TestClient) -> None:
+    """F19: each age beside the time of the bar it is the age of (``last_time``)."""
+    ran = skill(api, "chartlab-orb", now=NOW.timestamp())
+    assert ran.code == 0, ran.out
+    (r,) = answered(ran, "POST", "/scan/orb")
+    timed = [x for x in r["rows"] if x["last_time"] is not None]
+    assert timed
+    for x in timed:
+        at = datetime.fromtimestamp(x["last_time"], UTC).strftime("%Y-%m-%d %H:%M UTC")
+        assert f"| {fmt(x['age_s'] // 60, 'count')} min old (the bar of {at}) |" in ran.out

@@ -167,8 +167,10 @@ def orb_state(
     beyond = (frame.close > level) if side == "long" else (frame.close < level)
     after = today & (frame.time >= opens + minutes * 60)
     low = volume_x is not None and bool((beyond & after & (frame.time + STEP <= window_end)).any())
-    # The window's last bar lands a few seconds after its close: one bar's grace while it is due.
-    due = at + STEP < window_end <= at + 2 * STEP and now < window_end + STEP
+    # The window's last whole bar lands a few seconds after its close: a bar's grace while it is
+    # due (the window may end off the 5m grid: its last bar closes at or before the end).
+    last_close = opens + (window_end - opens) // STEP * STEP
+    due = at + STEP < last_close <= at + 2 * STEP and now < last_close + STEP
     state = "expired" if now >= window_end and not due else "waiting"
     return OrbState(
         side,

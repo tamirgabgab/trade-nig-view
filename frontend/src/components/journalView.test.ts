@@ -49,7 +49,7 @@ it('freezes DT11 only on the very drawing and bar it ran on', () => {
   );
   expect(oddsFor(RUN, { ...NOW, h: 13 }).odds).toBeNull();
   expect(oddsFor(RUN, { ...NOW, interval: '1m' }).odds).toBeNull();
-  expect(oddsFor(RUN, { ...NOW, bar: 1_300 })).toEqual({
+  expect(oddsFor(RUN, { ...NOW, bar: 1_300, before: 1_000 })).toEqual({
     odds: null,
     missing: 'a new bar since the Odds Run',
   });
@@ -62,4 +62,13 @@ it('freezes DT11 only from a Run of the last closed bar (DT17)', () => {
   expect(
     oddsFor({ ...RUN, odds: { ...RUN.odds, origin_time: 700 } }, { ...NOW, before: 700 }).odds,
   ).not.toBeNull();
+});
+
+it('says not the last closed bar before a new bar when running again cannot help (code review)', () => {
+  // Two bars on: the Run's origin is neither the last bar nor the one before it.
+  expect(oddsFor(RUN, { ...NOW, bar: 1_600, before: 1_300 }).missing).toBe(NOT_LAST);
+  // One bar on: running again gives an origin on the bar before the last, which counts.
+  expect(oddsFor(RUN, { ...NOW, bar: 1_300, before: 1_000 }).missing).toBe(
+    'a new bar since the Odds Run',
+  );
 });

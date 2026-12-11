@@ -100,7 +100,7 @@ highest model and effort among its rounds.
 | DT14 | The day-trade desk: one screen through the steps | Done (2026-12-10, ADR 0135) | Opus 5.5, high | S8, alone (it needs DT1 to DT13) |
 | DT15 | Claude skills over ChartLab, like the pack's | Done (2026-12-10, ADR 0136) | Sonnet 5.5, high | DT15a and DT15b together, after DT14 (DT9 and DT10's skills out) |
 | DT16 | The close: learn pages, the guide, a review, one combined demo | Done (2026-12-10, ADR 0140) | Sonnet 5.5, medium | S9, with DT15b |
-| DT17 | The open items of DT16's review | In work (2026-12-11, ADR 0144) | Opus 5.5, high | Alone, after DT16 |
+| DT17 | The open items of DT16's review | Done (2026-12-11, ADR 0144) | Opus 5.5, high | Alone, after DT16 |
 
 At most nine sessions for DT1 to DT16 (DT10 and DT15a apart), fewer if the user merges more.
 
@@ -271,7 +271,7 @@ the area's tests, the guide and a demo line in `HANDOFF.md`.
   - D12: "Beats the constant" only when a Diebold-Mariano test (HAC, lag h - 1) says so at a confidence of
     Settings > Probabilities (95% one-sided); else "Cannot tell yet". D7: each source's Brier beside the
     constant's on the same rows, and its skill.
-  - DT-22: a gap through the stop holds no MFE on that bar (the open only).
+  - DT-22: a gap through the stop holds no MFE on that bar (the bars before it only).
   - The scan's "expired" a step early; the review's wording rows; the History tab's A6, A8, A10, A11; the skills'
     F5, F8, F9, F10, F13, F14, F16, F19.
 
@@ -629,4 +629,4 @@ Asked on 2026-12-11. The user approved the round, DT9 moved to QB7 and DT10 drop
 | 1 | D12: how to say the combined model beats the constant | A Diebold-Mariano test on the paired Brier loss difference, its variance by Newey-West (HAC) with lag h - 1 for the overlapping labels; the lower bound of the skill is shown |
 | 2 | D12: the confidence | A field of Settings > Day trading > Probabilities, 95% (one-sided) by default |
 | 3 | D7: each source against the constant | The constant's Brier on the source's own rows and the source's skill, two new columns; the combined p does not move |
-| 4 | DT-22: a bar that gaps through the stop | Its MFE held stops at the open: the bar's high is never held (the bars before it and the open only) |
+| 4 | DT-22: a bar that gaps through the stop | Its MFE held stops at the open: the bar's high is never held (the bars before it only; the open is past the stop) |

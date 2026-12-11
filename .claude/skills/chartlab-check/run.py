@@ -16,23 +16,37 @@ WRITES: set[str] = set()
 
 
 def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
+    if (args.interval is None) != (args.h is None):
+        raise ca.RefusedError(
+            "--interval and --h go together: the trade's bars and its width in bars, for the "
+            "earnings check (DT8)."
+        )
     plan = ca.drawn_plan(api, args)
     f = ca.formatter(api)
     d = ca.decimals_of(api, args.symbol)
-    s = api.call("POST /trade-plan/size", body=ca.size_body(args, plan, api.settings()))
+    trade = None if args.h is None else ca.trade_span(args, plan)  # DT8, as the Size & check tab
+    s = api.call(
+        "POST /trade-plan/size", body=ca.size_body(args, plan, api.settings(), trade=trade)
+    )
     c = s["check"]
     verdict = "PASS" if c["passed"] else "BLOCK"
     out = [
         f"Pre-trade check on {args.symbol}, {s['side']}, from {plan['source']}: entry "
         f"{f(plan['entry'], 'price', decimals=d)}, stop {f(plan['stop'], 'price', decimals=d)}, "
-        f"{ca.units(f, s['units'])} units at {f(s['price'], 'price', decimals=d)} "
-        f"({ca.age_s(f, s['fresh']['age_s'])}).",
+        f"{ca.units(f, s['units'])} units at {f(s['price'], 'price', decimals=d)}"
+        + (" (the fresh price moved it, the worse for the side)" if s["resized"] else "")
+        + f"; fresh price {ca.fresh_quote(f, s['fresh'], d)}.",
         f"**{verdict}**"
         + (" (the other side of a position held: only warned)" if c["exit"] else ""),
         f"Loss at the stop {f(c['loss'], 'money', currency='$')}; today's losses at the stops with "
         f"this one {f(c['day_risk'], 'money', currency='$')}; with the correlated entries "
         f"{f(c['correlated'], 'money', currency='$')}.",
     ]
+    if trade is None:
+        out.append(
+            "Earnings not checked: type --interval and --h (the trade's bars and its width in "
+            "bars) for the warning of a report inside the trade."
+        )
     if c["reasons"]:
         out += [
             "",
@@ -80,6 +94,8 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     p = ca.parser(__doc__ or "")
     ca.plan_arguments(p, horizon=False)
+    p.add_argument("--interval", help="the bars, e.g. 5m (with --h: the earnings check)")
+    p.add_argument("--h", type=int, help="the trade's width in bars (with --interval)")
     ca.size_arguments(p)
     return ca.main(p, run, ENDPOINTS, WRITES, argv)
 

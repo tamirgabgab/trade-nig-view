@@ -76,7 +76,8 @@ def test_a_gap_through_the_stop_holds_no_mfe_on_its_bar() -> None:
     assert gap.code.tolist() == [sh.STOP]
     assert gap.mfe[0] == pytest.approx(0.03 / UNIT, rel=1e-12)  # the high, as the golden model
     assert gap.mfe_held[0] == pytest.approx(0.002 / UNIT, rel=1e-12)
-    # A gap whose open is the best price held: the open (no bar before beats it).
+    # Nothing above the entry before the gap: the entry bar's high, 100, is 0 R (the open, 98,
+    # is past the stop and never above the entry).
     first = one([(100, 100, 100, 100), (100, 100, 99.9, 99.9), (98, 103, 97, 102)])
     assert first.mfe_held[0] == pytest.approx(0.0, abs=1e-12)
 

@@ -49,7 +49,7 @@ bar's own exit side taken at the exit price (a target exit's MFE is the target, 
 the stop or its gap), its other side whole (conservative). The MFE *held*, which the quantiles and
 "From history" read, stops a both bar's at the target: the bar is the stop, so a high past the
 target was never held (DT16, ADR 0140); and a gap through the stop's at its open: the trade closed
-there, so that bar's high was never held (DT17, DT-22, ADR 0144).
+there, so that bar's high was never held: the bars before it only (DT17, DT-22, ADR 0144).
 
 **Overlaps.** A firing counts only once the previous counted one has exited (:math:`f \ge` its exit
 bar), so the counted trades never overlap and the hit rate's interval holds. The **random bar**
@@ -351,7 +351,7 @@ def walk(
         mfe_held=np.where(
             both,
             np.minimum(r_of(best), r_of(up)),
-            np.where(gap_s, r_of(np.maximum(prior, ok)), r_of(best)),
+            np.where(gap_s, r_of(prior), r_of(best)),  # the entry bar is before it: finite
         ),
     )
 
