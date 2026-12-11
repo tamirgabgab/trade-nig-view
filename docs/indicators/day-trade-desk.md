@@ -47,7 +47,9 @@ A result is used by a later step only while it is of the same drawing, by the ru
   evidence is thin again.
 - The **Odds Run** is kept by the drawing, its holding time and the chart's last bar. A new bar or a moved
   drawing makes it stale: its probability is not sent to the check, its card is not shown as this drawing's, and
-  the journal freezes no probability with a decision.
+  the journal freezes no probability with a decision. An Odds Run of a drawing whose entry is not the last closed
+  bar (or the one before a bar still forming) is of then, not now: the step says so, and the check and Record
+  decision leave its probability out too (DT17, one rule for the three).
 - The **alerts** are stale when the plan's dated alerts are at other prices than the drawing's; when one of them
   is paused, has fired or was deleted, the step waits instead.
 

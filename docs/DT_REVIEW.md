@@ -46,7 +46,7 @@ its fix.
 | DT-19 | low | `analysis/why.py:281` | On an exact tie of a risk row and a value row the stop flip named the risk kind while the size bound the earlier row (a hypothesis case found while fixing DT-D5). | fixed in `27e9d5c` |
 | DT-20 | low | `analysis/pre_trade.py:248` | The check's trades text wrote its counts raw, not through `fmt`. | fixed in `34af901` |
 | DT-21 | medium | `api/journal.py` (the DT-D4 fix) | Code review: a dropped Odds Run gave "a new bar since the Odds Run" for a drawing on an older bar, and its p still put the under-break-even warning in the frozen check. | fixed in the cleanup commit: the true reason, and the check reads no p |
-| DT-22 | low | `analysis/setup_history.py` (`mfe_held`) | Code review: a gap through the stop that then ran past the target keeps its whole high, as DT-D9's both bar did. Capping it changes DT1's numbers beyond the approved D9. | decision (asked after DT16) |
+| DT-22 | low | `analysis/setup_history.py` (`mfe_held`) | Code review: a gap through the stop that then ran past the target keeps its whole high, as DT-D9's both bar did. Capping it changes DT1's numbers beyond the approved D9. | fixed in DT17 (ADR 0144, the user's answer 4): the held MFE stops at the open |
 | DT-23 | low | `SizeAnswer.tsx`, `deskSteps.ts`, `chartlab-session` | Code review: the ρ line named one cause of several; the Why step called this drawing's failed newest Run "another drawing's"; `/chartlab-session` dropped a typed `--k` on daily bars without a word. | fixed in the cleanup commit (the skill refuses) |
 
 ### Decisions (each would change a number: they wait for the user, then an ADR)
@@ -62,29 +62,29 @@ every fix is recorded in [ADR 0140](adr/0140-phase-dt-review.md).
 | DT-D4 | medium | `api/journal.py:224` | The journal freezes DT11's p of an older origin (a drawing on an earlier bar; even 2001-01-02) as the model's p "at that moment". | fixed in `27e9d5c` (answer 1): only an Odds Run whose origin is the last closed bar is frozen, else none, "the drawing's entry is not the last closed bar" (see DT-21) |
 | DT-D5 | medium | `analysis/why.py:268-288` | The stop at which another limit binds often lies past the stop where reward:risk refuses (flip 99.00 against 99.33): at it the size is 0, so the line names a stop that sizes nothing. | fixed in `27e9d5c` (answer 1): none past the reward:risk stop, with that reason |
 | DT-D6 | medium | `analysis/position_size.py:308` | The daily correlation is measured from 3 common days (2 returns), always ±1: a new listing held short sizes a long to 0. | fixed in `ed2969b` (answer 3): under 20 common returns not measured, counted as ρ⁺ = 1 (the cautious side), said on the check's line |
-| DT-D7 | medium | `api/odds.py:333-347` | Each source's Brier "alone" is scored on its own rows, the combined and the constant on others (the setup alone 0.1780 on 304 rows reads as beating the constant 0.1941, which on those rows is 0.1768). | open (answer 4: kept as it is for now) |
+| DT-D7 | medium | `api/odds.py:333-347` | Each source's Brier "alone" is scored on its own rows, the combined and the constant on others (the setup alone 0.1780 on 304 rows reads as beating the constant 0.1941, which on those rows is 0.1768). | fixed in DT17 (ADR 0144): the constant and the skill on each source's own rows |
 | DT-D8 | medium | `api/setup_history.py:417`, `data/trading_calendar.py:95` | History on Tel Aviv and futures intraday bars reads the NYSE's close: TASE 1h counts no firing (all "too late"); the clock and the exits already refuse those calendars. | fixed in `27e9d5c` (answer 1): History and the odds refuse those intraday bars ("use daily bars") |
 | DT-D9 | low | `analysis/setup_history.py:361` | A bar touching both levels is the stop, but its MFE takes the bar's high whole (1.5 R past a 1 R target): the MFE quantiles and the "From history" target lean high. | fixed in `e287f14` (answer 4): a new `mfe_held` caps a both bar's at the target; the golden model's `mfe` unchanged |
 | DT-D10 | low | `analysis/setup_history.py:583` | `skipped` counts the firing on the drawing's own bar (it has no next bar), so the tab says "1 firings could not enter" in the usual case. | fixed in `27e9d5c` (answer 1) |
 | DT-D11 | low | `api/setup_history.py:64`, `SETUP_DEFAULTS.minutes` | The History tab's opening range is 30 minutes by default; the answers before DT2/DT3 say 15 (the scan's and Draw the plan's), so the desk draws on 15 and its Exits step reads 30. | fixed in `51a76c4` (answer 4) |
-| DT-D12 | low | `api/odds.py:378` | "Beats the constant" has no minimum of scored rows (39 rows, skill 0.022). | open (answer 4: kept as it is for now) |
+| DT-D12 | low | `api/odds.py:378` | "Beats the constant" has no minimum of scored rows (39 rows, skill 0.022). | fixed in DT17 (ADR 0144): a Diebold-Mariano test at Settings' confidence; else "Cannot tell yet" |
 | DT-D13 | medium | `analysis/volatility.py:229` (pre-DT, shared with the Trade plan) | Every bar's σ window is set by the bar rate at the last bar: on intraday bars appending bars moves past σ, so past DT1 firings and DT11's walked p move (no price is read ahead; the bar count is). | fixed in `faac1c9` (answer 4): each bar's month from the rate up to it; it also moves the Trade plan's and the risk card's numbers (by up to 1.3e-4 relative on AAPL's long history; more on a history under a year, where the rate settles); the DT2 snapshot and DEF6's risk card re-recorded |
 
-## Open after DT16 (found, not fixed this round)
+## Open after DT16, closed in DT17 (ADR 0144)
 
-Each was seen by a reader and is small; none changes a number the user acts on. They are left for a later round.
+Each was seen by a reader after DT16; DT17 fixed or checked them, each fix with a failing test first.
 
-| Where | Finding |
-|---|---|
-| `analysis/orb_scan.py:170`, `frontend/src/api/scan.ts:27` | The scan can read "expired" a step early at the window's end (the reader's case; not run again in DT16). |
-| `data/alerts.py` (Alert my plan) | The plan's note on a dated alert: wording. |
-| ORB scan request | `window_end` is not validated against `window_start`. |
-| `api/odds_why.py` | The zero-weight slice's why line and an unknown source's status: wording. |
-| `api/odds.py` | The calibration's "Not enough yet (x of ...)" text: wording. |
-| `analysis/pre_trade.py:170` | A price a minute old reads "1 minutes". |
-| `desk/useDeskFacts.ts` | The desk's Odds step calls a fresh Odds Run of a drawing whose entry is an older bar done, while Record decision and the journal (DT-D4) leave its p out and say why. Record decision accepts the last bar or the one before it (the chart's last may be forming); with no forming bar, an origin on the bar before is shown as frozen and the journal then leaves it out, with its reason. |
-| History tab (A6, A8, A10, A11 of the frontend reader) | A refused Run's wording, the borrow line on a short, Settings' near and far horizon equal after a sanitise, a flat-by before the open accepted without a note. |
-| Skills (F5, F8, F9, F10, F13, F14, F16, F17, F19 of the skills reader) | Smaller request and wording gaps of single skills (the check's trade span, the brief's age, the news' days back, a 422's field); F17 asks for a test that no skill names an Alpaca host (`test_alpaca_safety.py` reads `backend` and `scripts`). |
+| Where | Finding | DT17 |
+|---|---|---|
+| `analysis/orb_scan.py`, `frontend/src/api/scan.ts` | The scan read "expired" a step early at the window's end | Fixed: a bar's grace while the window's last bar is due; the tab scans until no row waits (`tests/unit/test_orb_scan.py`) |
+| `data/alerts.py` (Alert my plan) | The plan's note on a dated alert: wording | Read again and kept |
+| ORB scan request | `window_end` not validated against `window_start` | Already validated by `CheckSettings`; a test pins the 422 |
+| `api/odds_why.py` | The zero-weight slice's why line and an unknown source's status: wording | Read again and kept (the session pair is zero only when both weights are) |
+| `api/odds.py`, `analysis/meta_models.py` | "Not enough yet (x of ...)": wording | The odds' text goes through `fmt`; AG6's in `meta_models` is kept (`fmt` there is a circular import) |
+| `analysis/pre_trade.py` | "1 minutes" | Fixed: "1 minute" |
+| `desk/useDeskFacts.ts` | The desk's Odds step called an older bar's Run done | Fixed: one rule (`oddsFor`) for the desk, Record decision and the check's warning |
+| History tab (A6, A8, A10, A11) | The recent window's "too few"; no borrow line on a short and the fan in prices only; near = far reset every knob; a flat-by before the open accepted, the exits' flat-by unchecked silently | Fixed: `recent_why`; the borrow line and the fan as %; only near > far falls back, the pair only; History refuses it, `flat_by_note` |
+| Skills (F5, F8, F9, F10, F13, F14, F16, F17, F19) | Smaller request and wording gaps of single skills | Fixed, each with a test (`backend/tests/skills`); F17: no Alpaca host at all in `.claude/skills` |
 
 ## Documented gaps (kept, the user's answer 5)
 

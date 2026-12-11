@@ -142,7 +142,8 @@ it, so nothing looks ahead. A path still open at flat-by is closed there, wherev
 | $F_d$ | session $d$'s flat-by | UTC seconds |
 
 **What it adds.** All history beside the recent window (60 days at first), **Still open at flat-by** (given the
-fill) and the price at flat-by of those paths: its 5 %, median and 95 %, from the same paths. The heat map reads the
+fill) and the price at flat-by of those paths: its 5 %, median and 95 %, from the same paths, as prices and as % from
+the entry. With no recent numbers the column says why: too few paths, or none reached the entry. The heat map reads the
 same paths; the calibration stays the plain plan's. At least 100 paths are needed: widen $k$ when the tab says there
 are too few.
 

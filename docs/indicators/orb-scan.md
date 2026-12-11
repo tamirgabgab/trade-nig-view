@@ -28,7 +28,8 @@ downloads.
 ## The states
 
 *Not open yet*, *Range forming*, *Waiting* (with the distance from the last close to the level, in %),
-*Matched the rule* (the bar and its close), *Expired* (no trigger by the window's end), *No data* (no bar of today:
+*Matched the rule* (the bar and its close), *Expired* (no trigger by the window's end; the window's last 5m bar lands a few seconds after its close, so a row
+waits one bar's grace for it, and the tab scans until no row waits), *No data* (no bar of today:
 a halt, a thin stock, or no data; the scan says it is partial). Only bars closed by now count, and each price shows
 its age.
 

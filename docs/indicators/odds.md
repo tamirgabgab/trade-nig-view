@@ -107,9 +107,25 @@ B = \frac1n \sum_{i=1}^{n} (p_i - y_i)^2, \qquad \text{skill} = 1 - \frac{B}{B_{
 $$
 
 The **constant** is each refit's training base rate, scored on the same bars. The tab shows the combined model, each
-source alone (fitted, walked and calibrated the same way) and the constant, and the reliability diagram (the
+source alone (fitted, walked and calibrated the same way) beside the constant **on that source's own bars** and its
+skill there (DT17: a source known on fewer bars is compared on those bars only), and the reliability diagram (the
 calibrated probability against the share that hit, per 10 % bin). A model that does not beat the constant is shown
 as such: its probability is then the base rate's, not an edge.
+
+**Beating it, or luck** (DT17, ADR 0144). A small skill on a few hundred bars can be luck. The tab tests it: with the
+loss differences $d_t = (p_t - y_t)^2 - (c_t - y_t)^2$ in time order, their mean $\bar d = B - B_{\text{constant}}$
+and its standard error $\hat\sigma$ by Newey-West with lag $h - 1$ (a label spans $h$ bars, so neighbouring labels
+overlap and are not independent), the Diebold-Mariano test. The skill's one-sided lower bound at confidence $c$ is
+
+$$
+\text{skill}_{\text{low}} = -\frac{\bar d + z_c\,\hat\sigma}{B_{\text{constant}}}
+$$
+
+and the badge reads **Beats the constant** only when it is above 0; **Cannot tell yet** when the model scored better
+on these bars but the bound is not above 0; **Does not beat the constant** when it scored no better. The confidence is
+Settings › Day trading › Probabilities › *Beats the constant with confidence* (95 %, one-sided, $z = 1.645$).
+Example: 39 bars with a skill of 0.022 read "beats" before DT17; their lower bound is below 0, so now "Cannot tell
+yet".
 
 **A computed example.** Targets hit 40 % of the time: the constant says 0.40 for every bar and scores
 $B = 0.4 \times 0.6^2 + 0.6 \times 0.4^2 = 0.24$. A model scoring 0.228 on the same bars has a skill of

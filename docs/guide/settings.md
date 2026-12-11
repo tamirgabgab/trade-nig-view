@@ -313,6 +313,9 @@ in $ takes the stricter, and 0 turns a limit off:
 - **Least points at an end** (in an isotonic end block; 20): the isotonic map's lowest and highest blocks pool with their
   neighbour until each holds this many calibration points, so a few top scores that all hit do not map to a certain
   100% (or a few bottom ones to 0%).
+- **Beats with confidence** (the combined model beats the constant with this confidence, %; 95): the Odds tab says
+  **Beats the constant** only when a Diebold-Mariano test puts the skill's lower bound above 0 at this one-sided
+  confidence, else **Cannot tell yet** (DT17).
 
 **What would change it** (the Odds tab's [why card](learn:odds-why)):
 

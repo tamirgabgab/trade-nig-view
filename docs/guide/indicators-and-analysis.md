@@ -538,10 +538,12 @@ recommendation.
   Probabilities).
 - **What it shows:**
   - the probability now, the break-even hit rate (before costs) and whether the combined model **beats the
-    constant** (the base rate) by its Brier score out of sample; a model that does not is said so, and its number
-    is the base rate's;
+    constant** (the base rate) by its Brier score out of sample, by a test at Settings › Probabilities' confidence
+    (**Cannot tell yet** when it scored better but not surely, with the skill's lower bound); a model that does not
+    is said so, and its number is the base rate's;
   - **Out of sample:** the Brier score (lower is better) of the combined model, of each source alone and of the
-    constant, on the same bars, and the reliability diagram (calibrated forecast against the share that hit);
+    constant, and beside each the constant's on the same bars and the skill, and the reliability diagram
+    (calibrated forecast against the share that hit);
   - **The sources now:** each one **Kept** (with its weights), **Weight 0: adds nothing** (removed because the model
     did as well without it), or **Left out** (why: intraday only, beyond the forecast's horizon, no model chosen),
     and the share of the refits that kept it;

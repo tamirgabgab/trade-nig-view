@@ -131,7 +131,9 @@ $$
 Both are positive numbers of R. On the exit bar only the exit's own side is cut at the exit price (a target exit's
 MFE is the target, a stop exit's MAE is the stop or its gap); the other side of that bar counts whole, the cautious
 reading. One exception (DT16, ADR 0140): a bar touching both levels is counted as the stop, so a high past the target
-on it was never held; its MFE stops at the target. The tab gives their quartiles and the 90th percentile for all the firings, the winners and the losers.
+on it was never held; its MFE stops at the target. Likewise a gap through the stop (DT17, ADR 0144): the trade closed
+at the open, past the stop, so that bar's high was never held; its MFE is the bars before it and the open. The tab
+gives their quartiles and the 90th percentile for all the firings, the winners and the losers.
 
 **A computed example.** A long entered at 100 with its stop 1σ down, σ = 1 %: the risk is
 $100\,(1 - e^{-0.01}) = 0.995$. A winner whose lowest low was 99.5 had an MAE of $0.5/0.995 = 0.50R$; a loser that
@@ -169,7 +171,8 @@ stands out is a question for more data, not an answer.
 - **The recent window** (60 days intraday, a year daily) is small: read it as a check on whether the setup still
   behaves, not as a second test.
 - **One bar, one price.** Fills at the next open assume you could trade it; a thin open or a halt says otherwise.
-- **A short's borrow** is not charged.
+- **A short's borrow** is not charged, and the tab says so on a short.
+- **A flat-by at or before the open** closes every firing before it enters: the Run refuses it with the fix.
 - **A strategy's reach:** it is computed on its newest 250,000 bars (about two and a half years of 1-minute
   bars), so on a longer history its firings start later than the random bars they are compared to.
 - **Parameters:** a strategy runs with its defaults; searching its parameters here would be trying many
