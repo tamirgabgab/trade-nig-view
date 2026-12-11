@@ -168,7 +168,7 @@ def record(args: argparse.Namespace, api: ca.Api) -> list[str]:
         + (
             f(saved["odds"]["p"], "fraction")
             if saved["odds"] and saved["odds"]["p"] is not None
-            else f"none ({saved['odds_missing'] or (saved['odds'] or {}).get('why')})"
+            else f"none ({saved['odds_missing'] or (saved['odds'] and saved['odds']['why'])})"
         )
         + ".",
         "A recorded decision never changes: a mistake is voided with its reason and stays visible.",
