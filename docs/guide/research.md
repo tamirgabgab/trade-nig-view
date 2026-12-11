@@ -214,15 +214,16 @@ refreshes it on your machine, with Alpaca's renamed tickers when its keys are in
 - **Load:** nothing downloads before it. It queues every member's daily bars in [the
   backfill](learn:guide-data#the-backfill), behind the chart's and the trading universe's: today's members first, one
   sector at a time in turn, so a partial load is balanced, then the past members. A member no provider serves comes
-  from Alpaca's adjusted daily bars when its keys are set. Once loaded, the backfill keeps the bars current, also after
-  a restart. While it loads, a line in the button's place counts the members loaded and still queued.
-- **The facts:** the members (today's and past), the ones loaded, the ones from Alpaca, the missing, the ETFs loaded and
-  the date the membership file is as of.
-- **Today's members by sector:** today's members by their GICS sector, with the past members on a row of their own:
-  the file has no sector for them.
+  from Alpaca's adjusted daily bars when its keys are set. Once loaded, the backfill reads them again once a day, also
+  after a restart. While it loads, a line in the button's place counts the members loaded and still queued.
+- **The facts:** the members (today's and past), the ones loaded, the ones from Alpaca, the missing, the ones failing
+  (a provider error: tried again later, an hour apart at most), the ETFs loaded and the date the membership file is as
+  of.
+- **Today's members by sector:** today's members by their GICS sector, with the past members on a row of their own
+  (**Past members, or no sector**): the file has no sector for them.
 - **Missing members:** each with the reason: no provider has its bars, or its bars cover less than 90% of its days in
-  the index (the ticker may now be another company's). A missing member is not asked for again until the membership
-  file changes.
+  the index (the ticker may now be another company's). A missing member is asked for again only when the membership
+  file, Settings › Quant's first year or Alpaca's keys change.
 - **Survivorship:** a past member without bars is left out of every result over the universe; once the load ends the
   warning gives the share of the past members that are missing. A company that went bankrupt or was bought often has
   no bars left anywhere, so the more are missing, the better the past looks.

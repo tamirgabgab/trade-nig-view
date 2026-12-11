@@ -275,7 +275,7 @@ class BackfillQueue:
         }
         self._research_since = research_since
         self._research_fallback = research_fallback  # Alpaca's adjusted daily bars, when on
-        self._research_done: set[str] = set()  # loaded (or refreshed) in this run
+        self._research_done: set[tuple[str, date]] = set()  # loaded in this run, from that day
         self._always = always  # scripts/backfill: intraday whatever the stored "running" says
         self._clock = clock
         self._today = today
@@ -348,13 +348,19 @@ class BackfillQueue:
             self._touch()
 
     def research_missing(self, state: Document | None = None) -> dict[str, str]:
-        """The research members stored as missing for this membership file, with the reason."""
+        """The research members stored as missing with the reason, for this membership file,
+        first year and fallback (a change of any asks them again)."""
         state = self._state() if state is None else state
-        if self._research is None or state.get("research_of") != self._research.as_of.isoformat():
+        if self._research is None or state.get("research_of") != self._research_of(self._research):
             return {}
         return {
             k: str(v.get("reason", "")) for k, v in _records(state.get("research_missing")).items()
         }
+
+    def research_failing(self) -> set[str]:
+        """The research members whose download failed in this run (retried with the back-off):
+        neither loaded nor missing, and not waiting their turn either."""
+        return {j.symbol for j, n in self._fails.items() if j.kind == "research" and n > 0}
 
     @property
     def research_loading(self) -> bool:
@@ -674,8 +680,12 @@ class BackfillQueue:
         if self._research is None or not state.get("research"):
             return
         missing = self.research_missing(state)
+        since = self._research_since()
         for symbol in self._research_by:
-            if symbol not in self._research_done and symbol not in missing:
+            member = self._research.member(symbol)
+            last = None if member is None else member.stays[-1].last
+            left = last is not None and last < since  # out of the index before the first year
+            if not left and (symbol, since) not in self._research_done and symbol not in missing:
                 yield Job("research", symbol)
 
     def _intraday(self, marked: set[str]) -> Iterator[Job]:
@@ -776,7 +786,7 @@ class BackfillQueue:
                 return error
             reason = self._research.uncovered(info.symbol, cached.frame.time, since)
         if reason is not None:
-            of = self._research.as_of.isoformat()
+            of = self._research_of(self._research)
 
             def change(document: Document) -> None:
                 if document.get("research_of") != of:
@@ -786,8 +796,14 @@ class BackfillQueue:
                 )
 
             self._mutate(change)
-        self._research_done.add(info.symbol)
+        self._research_done.add((info.symbol, since))
         return None
+
+    def _research_of(self, research: ResearchUniverse) -> str:
+        """What the stored missing members hold for: the membership file, the first year and
+        whether Alpaca's bars were asked."""
+        fallback = "alpaca" if self._research_fallback is not None else "no fallback"
+        return f"{research.as_of}|{self._research_since()}|{fallback}"
 
     def _check_actions(self, actions: CorporateActions, info: SymbolInfo) -> str | None:
         try:

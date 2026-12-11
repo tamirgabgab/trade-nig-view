@@ -446,7 +446,7 @@ covariance, optimum and constraints of Sectors › [Portfolio](learn:guide-resea
   against the constant. More in [Tests on a family](learn:multiple-testing).
 - **Research universe** (QB4): **Daily bars from** (the year, 2016 at first; 2016 to 2025): the members of the S&P
   500 since then and how far back Sectors › [Universe](learn:guide-research#universe) loads their daily bars. A later
-  year loads less; the bars already on disk stay.
+  year loads less and skips the members that left before it; an earlier one downloads the members again from it.
 
 ## Planner
 

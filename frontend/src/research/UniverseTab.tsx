@@ -70,6 +70,12 @@ export function UniverseTab() {
             </dd>
             <dt>Missing</dt>
             <dd>{count(u.missing)}</dd>
+            {u.failing > 0 && (
+              <>
+                <dt>Failing</dt>
+                <dd>{`${count(u.failing)}: tried again later, an hour apart at most`}</dd>
+              </>
+            )}
             <dt>ETFs</dt>
             <dd>{`${count(u.etfs_loaded)} of ${count(u.etfs)} loaded`}</dd>
             <dt>Membership</dt>
@@ -104,7 +110,7 @@ export function UniverseTab() {
                   </tr>
                 ))}
                 <tr>
-                  <th scope="row">Past members (no sector)</th>
+                  <th scope="row">Past members, or no sector</th>
                   <td>{count(u.unknown_sector)}</td>
                   <td>—</td>
                 </tr>

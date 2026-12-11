@@ -1,7 +1,8 @@
 """The research universe's daily bars (QB4, ADR 0148): ``BarService.research_daily`` (``since``,
 no data against a failure, Alpaca's adjusted bars for a past member) and the backfill queue's
 research lane (only after Load, after the trading universe, missing members stored and not asked
-again until the membership file changes). No thread, no network."""
+again until the membership file, the first year or the fallback changes; read once a day; a
+member that left before the first year not asked). No thread, no network."""
 
 from __future__ import annotations
 
@@ -108,14 +109,19 @@ class World:
         self.alpaca_calls.append(info.symbol)
         return daily(SINCE, date(2025, 12, 15)) if info.symbol == "GONE" else BarFrame.empty()
 
-    def queue(self) -> BackfillQueue:
+    def queue(
+        self, since: date = SINCE, fallback: bool = True, today: date = TODAY
+    ) -> BackfillQueue:
+        """The app at a start on ``today``, with Settings > Quant's first day ``since`` and
+        Alpaca's keys set or not."""
+        now = date_to_ts(today) + 23 * 3600.0
         trading = Universe([US1])
         self.service = BarService(
             trading,
             BarCache(self.path / "bars.db"),
             [self.yahoo],
-            clock=lambda: NOW,
-            today=lambda: TODAY,
+            clock=lambda: now,
+            today=lambda: today,
             retry_sleep=lambda _s: None,
         )
         self.research = ResearchUniverse.load(self.path / "research", trading)
@@ -130,10 +136,10 @@ class World:
             DocumentStore(self.path / "app.db", "backfill", ChartLabError),
             FileLock(self.path / "backfill.lock"),
             research=self.research,
-            research_since=lambda: SINCE,
-            research_fallback=self.fallback,
-            clock=lambda: NOW,
-            today=lambda: TODAY,
+            research_since=lambda: since,
+            research_fallback=self.fallback if fallback else None,
+            clock=lambda: now,
+            today=lambda: today,
             rng=random.Random(7),
             on_job=on_job,
         )
@@ -220,3 +226,71 @@ def test_research_daily_tells_no_data_from_a_failure(world: World) -> None:
     with pytest.raises(DataUnavailableError) as raised:
         world.service.research_daily(none.info, SINCE, world.fallback)
     assert not isinstance(raised.value, NoDataError)
+
+
+def symbols(calls: list[tuple[str, date]]) -> list[str]:
+    return [s for s, _ in calls]
+
+
+def test_a_day_later_alpaca_series_are_refreshed_by_alpaca_only(world: World) -> None:
+    queue = world.queue()
+    queue.load_research()
+    drain(queue)
+    world.yahoo.calls.clear()
+    world.alpaca_calls.clear()
+    drain(world.queue())  # a restart the same day: nothing is downloaded again
+    assert (world.yahoo.calls, world.alpaca_calls) == ([], [])
+    drain(world.queue(today=TODAY + timedelta(days=1)))
+    assert "GONE" not in symbols(world.yahoo.calls)  # never a reused ticker's bars spliced in
+    assert world.alpaca_calls == ["GONE"]
+    gone = world.service.coverage(world.research.member("GONE").info, Interval.D1)  # type: ignore[union-attr]
+    assert gone is not None
+    assert gone.source == "alpaca"
+
+
+def test_an_earlier_first_year_downloads_the_members_again_and_asks_the_missing(
+    world: World,
+) -> None:
+    queue = world.queue()
+    queue.load_research()
+    drain(queue)
+    world.yahoo.calls.clear()
+    earlier = SINCE - timedelta(days=30)
+    again = world.queue(since=earlier)  # Settings > Quant moved back, then a restart
+    assert again.research_missing() == {}
+    drain(again)
+    assert ("NEW", earlier) in world.yahoo.calls  # in full from the new first day
+    assert "NONE" in symbols(world.yahoo.calls)
+    new = world.service.coverage(world.research.member("NEW").info, Interval.D1)  # type: ignore[union-attr]
+    assert new is not None
+    assert new.start_ts == date_to_ts(earlier)
+
+
+def test_the_missing_without_alpaca_are_asked_again_once_its_keys_are_set(world: World) -> None:
+    queue = world.queue(fallback=False)
+    queue.load_research()
+    drain(queue)
+    assert {"GONE", "NONE"} <= set(queue.research_missing())
+    assert world.alpaca_calls == []
+    keyed = world.queue()
+    assert keyed.research_missing() == {}
+    drain(keyed)
+    assert "GONE" not in keyed.research_missing()
+    assert "GONE" in world.alpaca_calls
+
+
+def test_a_member_that_left_before_the_first_year_is_not_asked(world: World) -> None:
+    queue = world.queue(since=date(2026, 1, 1))  # OLD, GONE, NONE and REUSED left in 2025
+    queue.load_research()
+    drain(queue)
+    assert symbols(world.yahoo.calls) == ["US1", "NEW"]
+    assert world.alpaca_calls == []
+
+
+def test_a_failing_member_is_counted_apart_from_those_waiting(world: World) -> None:
+    queue = world.queue()
+    queue.load_research()
+    assert queue.step() == 0  # US1's daily bars
+    world.yahoo.fail = ProviderError("Yahoo is down")
+    assert queue.step() > 0  # NEW, the first research member, fails: the queue waits
+    assert queue.research_failing() == {"NEW"}

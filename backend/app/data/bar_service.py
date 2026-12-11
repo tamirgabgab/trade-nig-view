@@ -498,12 +498,10 @@ class BarService:
         base: Interval,
         extended: bool = False,
         fresh_after: float | None = None,
-        since: date | None = None,
     ) -> CachedBars:
         """The cached series of ``base``; ``extended``: the separate series with the extended
         hours (US stocks and ETFs, 1m and 5m, ADR 0045); ``fresh_after`` (epoch seconds): a
-        series fetched before it is refreshed, whatever its TTL (a live account's bar closed);
-        ``since``: a daily series downloaded in full is taken from that day only (QB4)."""
+        series fetched before it is refreshed, whatever its TTL (a live account's bar closed)."""
         if base not in BASE_INTERVALS:
             raise ValueError(f"{base} is not a base interval")
         if is_synthetic(info):
@@ -511,7 +509,7 @@ class BarService:
         with self._lock_for(f"{info.symbol}|{series_key(base, extended)}"):
             if base is Interval.SEC1:
                 return self._ensure_seconds(info)
-            return self._ensure(info, base, extended, fresh_after, since)
+            return self._ensure(info, base, extended, fresh_after)
 
     def research_daily(
         self,
@@ -519,23 +517,47 @@ class BarService:
         since: date,
         fallback: Callable[[SymbolInfo, date, date], BarFrame] | None = None,
     ) -> CachedBars:
-        """A research symbol's daily bars from ``since`` (QB4, ADR 0148): the provider chain's,
-        else ``fallback``'s (Alpaca's, adjusted for splits and dividends, for a past member that
-        Yahoo no longer lists), stored as that source's. Raises NoDataError when no one has any."""
-        try:
-            return self.history(info, Interval.D1, since=since)
-        except NoDataError:
-            if fallback is None:
-                raise
+        """A research symbol's daily bars from ``since`` (QB4, ADR 0148), read once a day: the
+        provider chain's, else ``fallback``'s (Alpaca's, adjusted for splits and dividends, for a
+        past member that Yahoo no longer lists), stored as that source's. A series that starts
+        after ``since`` (the first year moved earlier) is downloaded again in full; one from
+        ``fallback`` is refreshed by it only. Raises NoDataError when no one has any."""
         key = series_key(Interval.D1)
-        with self._lock_for(f"{info.symbol}|{key}"):
+        lock = self._lock_for(f"{info.symbol}|{key}")
+        with lock:
+            coverage = self._cache.coverage(info.symbol, key)
             today = self._today()
-            try:
-                frame, _ = validate_bars(fallback(info, since, today), symbol=info.symbol)
-            except ProviderError as exc:
-                raise DataUnavailableError(f"No 1d data for {info.symbol}: {exc}") from exc
-            if len(frame) == 0:
-                raise NoDataError(f"No 1d data for {info.symbol}: no provider has its bars")
+            whole = coverage is not None and ts_to_date(coverage.start_ts) <= since
+            if coverage is not None and whole:
+                fresh = ts_to_date(int(coverage.fetched_at)) >= today
+                if fresh or (coverage.source == AlpacaProvider.id and fallback is None):
+                    frame = self._cache.read(info.symbol, key)
+                    return CachedBars(
+                        frame, coverage.source, stale=not fresh, fetched_at=coverage.fetched_at
+                    )
+        if coverage is not None and whole and coverage.source != AlpacaProvider.id:
+            return self.history(info, Interval.D1)  # the tail, as any daily series
+        with lock:
+            frame: BarFrame | None = None
+            source = AlpacaProvider.id
+            if coverage is None or coverage.source != AlpacaProvider.id:
+                try:
+                    result = self._fetch(info, Interval.D1, since, today, require_data=True)
+                    frame, source = result.frame, result.source
+                except NoDataError:
+                    if fallback is None:
+                        raise
+            if frame is None:
+                if fallback is None:
+                    raise DataUnavailableError(
+                        f"No 1d data for {info.symbol}: its bars come from Alpaca, not set up"
+                    )
+                try:
+                    frame, _ = validate_bars(fallback(info, since, today), symbol=info.symbol)
+                except ProviderError as exc:
+                    raise DataUnavailableError(f"No 1d data for {info.symbol}: {exc}") from exc
+                if len(frame) == 0:
+                    raise NoDataError(f"No 1d data for {info.symbol}: no provider has its bars")
             now = self._clock()
             self._cache.store(
                 info.symbol,
@@ -544,11 +566,11 @@ class BarService:
                 covered_start_ts=date_to_ts(since),
                 covered_end_ts=date_to_ts(today),
                 fetched_at=now,
-                source=AlpacaProvider.id,
+                source=source,
                 replace_all=True,
             )
             return CachedBars(
-                self._cache.read(info.symbol, key), AlpacaProvider.id, stale=False, fetched_at=now
+                self._cache.read(info.symbol, key), source, stale=False, fetched_at=now
             )
 
     # ------------------------------------------------------------------ bars to the second
@@ -805,12 +827,7 @@ class BarService:
         )
 
     def _ensure(
-        self,
-        info: SymbolInfo,
-        base: Interval,
-        ext: bool = False,
-        fresh_after: float | None = None,
-        since: date | None = None,
+        self, info: SymbolInfo, base: Interval, ext: bool = False, fresh_after: float | None = None
     ) -> CachedBars:
         key = series_key(base, ext)
         coverage = self._cache.coverage(info.symbol, key)
@@ -838,7 +855,7 @@ class BarService:
         only = coverage.source if coverage is not None and base.is_intraday else None
         full = coverage is None
         start = (
-            since
+            None
             if coverage is None
             else max(
                 min(ts_to_date(coverage.end_ts), today) - timedelta(days=self._tail_days[base]),
@@ -855,14 +872,14 @@ class BarService:
                 )
                 if not corrected and not overlap_consistent(cached, result.frame):
                     result = self._fetch(
-                        info, base, since, today, require_data=True, only=only, ext=ext
+                        info, base, None, today, require_data=True, only=only, ext=ext
                     )
                     kept = rescaled_before(cached, result.frame) if base.is_intraday else None
                     if kept is not None and len(kept):
                         result.frame = BarFrame.concat([kept, result.frame])
                         start = ts_to_date(coverage.start_ts)
                     else:
-                        start = since
+                        start = None
                     result.warnings.append(
                         f"{info.symbol}: adjustment changed (split or dividend), "
                         f"full {base} history re-downloaded"

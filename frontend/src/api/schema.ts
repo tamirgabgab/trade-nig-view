@@ -16132,7 +16132,15 @@ export interface components {
             from_alpaca: number;
             /** Missing */
             missing: number;
-            /** Queued */
+            /**
+             * Failing
+             * @description Members whose download failed in this run: retried later
+             */
+            failing: number;
+            /**
+             * Queued
+             * @description Members waiting their turn
+             */
             queued: number;
             /**
              * Past Missing Share
@@ -16147,7 +16155,7 @@ export interface components {
             sectors: components["schemas"]["SectorCount"][];
             /**
              * Unknown Sector
-             * @description Past members: no sector
+             * @description Members in no sector's row: the past members (no sector) and any other
              */
             unknown_sector: number;
             /** Missing Members */

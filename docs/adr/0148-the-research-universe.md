@@ -30,15 +30,19 @@ the scans and the live prices must not slow down.
   sessions of its stays from the first year; otherwise it is missing with that reason.
 - **Loading.** Nothing loads before Sectors › Universe › Load (the user's answer). Load sets `research` in the
   backfill document; the queue then runs a research lane after the trading universe's daily lane: today's members
-  round-robin over the sectors (a partial load is balanced), then the past members. A first download starts at
-  Settings › Quant › **Daily bars from** (2016 at first, `BarService.history(since=)`).
+  round-robin over the sectors (a partial load is balanced), then the past members, except those that left before
+  Settings › Quant › **Daily bars from** (2016 at first). `BarService.research_daily` reads a member once a day (a
+  series fetched today is read as it is, so a restart downloads nothing), downloads it in full from that year when
+  its series starts later (the year moved earlier), and refreshes a series from Alpaca through Alpaca only, so a
+  ticker Yahoo now gives to another company is never spliced onto a past member's bars.
 - **Who has no bars.** A provider answering "no such ticker" is an empty answer, not a fault: Tiingo's 404 now returns
   an empty frame as Yahoo's missing ticker already did, and `BarService` raises `NoDataError` (a
   `DataUnavailableError`) when every provider answered empty and none failed or was paused. Only then the research
   lane asks Alpaca's adjusted daily bars (`adjustment=all`, background calls), which keep many delisted stocks;
   their bars are stored with Alpaca as the source. A member still without bars is stored as missing with the reason
-  (`research_missing` in the backfill document, keyed by the membership's date) and is not asked again until the
-  files change; a provider fault stays a retry with the queue's back-off.
+  (`research_missing` in the backfill document, keyed by the membership's date, the first year and whether Alpaca was
+  asked) and is not asked again until one of them changes, so adding Alpaca's keys later retries them; a provider
+  fault stays a retry with the queue's back-off, counted apart as failing so the load can end.
 - **Survivorship stated.** `/api/research-universe` gives the share of past members missing once nothing is queued;
   the Universe tab states it with the missing members and their reasons.
 

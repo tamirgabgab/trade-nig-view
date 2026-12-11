@@ -223,5 +223,5 @@ test('the research universe: its members by sector and nothing loaded before Loa
   await expect(research.getByText(/Nothing loads before Load: 5 members/)).toBeVisible();
   const sectors = research.getByRole('table', { name: "Today's members by sector" });
   await expect(sectors.getByRole('row', { name: /Information Technology/ })).toContainText('3');
-  await expect(sectors.getByRole('row', { name: /Past members \(no sector\)/ })).toContainText('1');
+  await expect(sectors.getByRole('row', { name: /Past members, or no sector/ })).toContainText('1');
 });

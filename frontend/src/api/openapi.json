@@ -38182,9 +38182,15 @@
             "type": "integer",
             "title": "Missing"
           },
+          "failing": {
+            "type": "integer",
+            "title": "Failing",
+            "description": "Members whose download failed in this run: retried later"
+          },
           "queued": {
             "type": "integer",
-            "title": "Queued"
+            "title": "Queued",
+            "description": "Members waiting their turn"
           },
           "past_missing_share": {
             "anyOf": [
@@ -38216,7 +38222,7 @@
           "unknown_sector": {
             "type": "integer",
             "title": "Unknown Sector",
-            "description": "Past members: no sector"
+            "description": "Members in no sector's row: the past members (no sector) and any other"
           },
           "missing_members": {
             "items": {
@@ -38237,6 +38243,7 @@
           "loaded",
           "from_alpaca",
           "missing",
+          "failing",
           "queued",
           "past_missing_share",
           "etfs",

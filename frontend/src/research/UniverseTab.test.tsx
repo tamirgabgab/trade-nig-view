@@ -14,9 +14,10 @@ const answer = (loading: boolean) => ({
   members: 745,
   current: 503,
   past: 242,
-  loaded: loading ? 700 : 0,
+  loaded: loading ? 698 : 0,
   from_alpaca: loading ? 150 : 0,
   missing: loading ? 45 : 0,
+  failing: loading ? 2 : 0,
   queued: loading ? 0 : 745,
   past_missing_share: loading ? 0.18595 : null,
   etfs: 40,
@@ -62,10 +63,11 @@ describe('the Universe tab', () => {
 
     await user.click(screen.getByRole('button', { name: 'Load' }));
     expect(state.loads).toBe(1);
-    expect(await screen.findByRole('status')).toHaveTextContent('Loaded: 700 of 745 members');
+    expect(await screen.findByRole('status')).toHaveTextContent('Loaded: 698 of 745 members');
     expect(screen.queryByRole('button', { name: 'Load' })).not.toBeInTheDocument();
     expect(screen.getByLabelText('The research universe')).toHaveTextContent(
-      'Members745: 503 today, 242 pastLoaded700 (150 from Alpaca)Missing45ETFs40 of 40 loaded',
+      'Members745: 503 today, 242 pastLoaded698 (150 from Alpaca)Missing45' +
+        'Failing2: tried again later, an hour apart at mostETFs40 of 40 loaded',
     );
     // The survivorship limit: the share of past members missing, in words and digits.
     expect(screen.getByRole('note')).toHaveTextContent(
