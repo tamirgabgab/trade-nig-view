@@ -374,8 +374,11 @@ user's machine.
   and its sector ETF, R², its residual's half-life and s-score, the candidates marked and any stock's s-score and
   cumulative residual over time; and optimal weights (QB2a, ADR 0143): the in-sample efficient frontier of a set
   with 1/N, minimum variance, the mean-variance optimum, tangency, ERC and HRP, each walked forward against 1/N with
-  "Beats 1/N" or "Does not beat 1/N", and each one's weights and part of the VaR and ES; with a survivorship warning
-  wherever today's members are used.
+  "Beats 1/N" or "Does not beat 1/N", and each one's weights and part of the VaR and ES, beside the constrained
+  portfolios walked net of costs (QB2b); and the ETF lab (QB2b, ADR 0145): SPY, a sector ETF, QQQ or TA35 against
+  the optimum of its own members, each method walked forward net of costs with its tracking error, active share,
+  turnover and effective holdings, the ETF's style weights and implied returns, and every setting run in the
+  background as trials judged by the deflated Sharpe; with a survivorship warning wherever today's members are used.
 - **Residual mean reversion** (QB1, ADR 0142): a stock's return less what SPY and its sector ETF explain, its
   running sum fitted as an AR(1) over a rolling window, and the s-score of Avellaneda and Lee where its half-life is
   in a band (Settings › Quant); as an indicator that reads the other symbols' bars, a backtest family (its short
@@ -384,6 +387,10 @@ user's machine.
   correlation covariances with their condition number (Settings › Quant), the closed-form optimal weights with a
   Bayes-Stein mean and the in-sample Sharpe ratio beside its unbiased value, normal and filtered-historical VaR and
   ES with each holding's part, and equal risk contribution and hierarchical risk parity as paper-account weights.
+- **Constrained portfolios** (QB2b, ADR 0145): long-only with a cap, an L1 limit (130/30), an L2 pull toward 1/N, a
+  turnover cost and the least mean absolute deviation, solved in numpy to their KKT conditions (Settings › Quant's
+  limits), walked forward net of the backtester's commission; a capped minimum-variance weighting for the paper
+  accounts.
 - A Markets view, the overview at a glance: index tiles (SPX, NDX, DJI, VIX, TA35, TA125, a US index with its ETF
   live under it), the sector map, the movers (up, down and unusual volume, the US and Tel Aviv each on its own),
   breadth, the day's news and the Bank of Israel's rate, yearly inflation and dollar rate with the value before

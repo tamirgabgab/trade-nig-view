@@ -12,9 +12,9 @@ daily bars already on disk and queues the missing ones for [the backfill](learn:
 - **Sectors:** the button in the top bar's **Views** group (Alt+Shift+3), or "Go to sectors" in the command
   palette. It opens on the **Returns** tab the first time, then on the tab you left.
 - **Sector research:** the tabs **Returns**, **Map**, **Relative strength**, **Correlation**, **Rotation**,
-  **Breadth**, **Residuals** and **Portfolio**.
+  **Breadth**, **Residuals**, **Portfolio** and **ETF lab**.
 - **Returns** (the switch above the tabs' content): **Total return** (on adjusted closes, dividends reinvested, the
-  default) or **Price return** (on closes). It applies to every tab except Breadth, Residuals and Portfolio. Against an index (TA35) both
+  default) or **Price return** (on closes). It applies to every tab except Breadth, Residuals, Portfolio and ETF lab. Against an index (TA35) both
   sides are price returns whatever you choose, since an index pays no dividends.
 - Each symbol's values are as of its own last bar, from its newest 1,200 daily bars (Relative strength reads the
   whole history). Tel Aviv can be a day ahead of New York.
@@ -157,17 +157,52 @@ one's risk sits (QB2a).
   the parts add up to the portfolio's (Minimum variance at first).
 - The note under the tables: the covariance (Settings › Quant), its shrinkage and condition number, the mean
   (Bayes-Stein's pull or the sample's) and tangency's Sharpe ratio before and after its bias.
+- **The table Constrained portfolios against 1/N** (QB2b), under the heading **Under constraints, net of costs**:
+  **1/N**, **Long-only, capped** (minimum variance or the optimum with each weight at most the cap), **L1 limit**
+  (the sum of the weights' sizes at most the limit: 1 is long-only, 1.6 a 130/30 book), **L2 (ridge)**,
+  **Turnover cost** and **Least MAD** (the least mean absolute deviation). Each one's return, volatility and Sharpe
+  ratio **In sample** and its **Holdings** (1/Σw², the effective number of symbols held), then **Walked forward, net
+  of costs**: re-estimated each month, the weights drifting between, paying the backtester's commission on each
+  trade; its **Turnover/yr**, **Costs/yr** and **Against 1/N** in words. Least MAD walks only in the ETF lab's Every
+  setting (**In the ETF lab**). The table under it lists each one's weights.
 - **Warnings:** **In sample** always; **Unstable** when the covariance's condition number is above 10,000; the
   survivorship warning for a group's members.
-- Settings › [Quant](learn:guide-settings#quant) sets the window, the covariance, EWMA's λ, the risk aversion and the
-  mean. Candidates to study, not a recommendation to buy. More in [Portfolio
-  optimization](learn:portfolio-optimization).
+- Settings › [Quant](learn:guide-settings#quant) sets the window, the covariance, EWMA's λ, the risk aversion, the
+  mean and the constraints. Candidates to study, not a recommendation to buy. More in [Portfolio
+  optimization](learn:portfolio-optimization) and [Constrained portfolios](learn:constrained-portfolios).
+
+## ETF lab
+
+An ETF against the best portfolio of its own members, walked forward net of costs (QB2b).
+
+![Sectors › ETF lab on SPY against the sector ETFs](img/research-etf-lab.png)
+
+- **Set:** **SPY against the sector ETFs** (the default), each sector's ETF against its stocks, QQQ against its
+  members in the universe, and TA35 against the Tel Aviv shares; a set shows when its ETF and two members are in the
+  universe.
+- **Paper only** and **Survivorship** always: the members are today's, so their past looks better than it was, and
+  they are only a part of the ETF.
+- **The line above the table** names the methods that beat 1/N's Sharpe ratio net of costs, counts those that do
+  not, and says which beat the ETF.
+- **The table of methods:** the ETF over the same days, then **1/N**, **Minimum variance**, **Mean-variance**,
+  **Long-only, capped**, **L1 limit**, **L2 (ridge)**, **Turnover cost**, **Least MAD** and **Style replica** (the
+  ETF's style weights held as a book), each on Settings › Quant's settings: return, volatility and Sharpe ratio a
+  year, the **Deflated** Sharpe over the ETF's trials so far, the **Tracking error** against the ETF, the **Active
+  share** against its style weights, **Turnover/yr**, **Costs/yr**, **Holdings**, and **Against 1/N** and **Against**
+  the ETF in words.
+- **Style analysis and implied returns:** the long-only mix of the members closest to the ETF's returns (Sharpe
+  1992), its R² (how much of the ETF they explain; below 0 they explain less than their average would), and the
+  returns λΣw under which those weights are the optimum, beside the window's mean.
+- **Every setting:** **Run every setting** walks each method on windows of 126, 252 and 504 days and, where it reads
+  one, λ of 1, 3, 10 and ∞, all from the same day, in the background with its progress and **Cancel**. Each one is a
+  trial of the ETF, so the deflated Sharpe counts them all; the table keeps the last run of the set with its date.
+- Candidates to study, not a recommendation to buy. More in [Constrained portfolios](learn:constrained-portfolios).
 
 ## Survivorship
 
 The members are the leading stocks of 2026. A stock that led its sector in 2026 mostly rose to get there, so any
 view of the members over past years looks better than the sector was; the sector ETFs held whatever their index
-held at the time. The warning shows on Map, Breadth and Residuals always, on Correlation, Rotation and Portfolio when a group is chosen,
+held at the time. The warning shows on Map, Breadth, Residuals and ETF lab always, on Correlation, Rotation and Portfolio when a group is chosen,
 and on Markets from 1W on. Its button, **see the sectors by their ETFs**, leads to Rotation on the ETFs, which do
 not have this bias. More in [Market breadth](learn:market-breadth#limits).
 

@@ -172,3 +172,38 @@ test('correlation, rotation and breadth of the sectors', async ({ page }) => {
   await research.getByRole('link', { name: 'Market breadth' }).first().click();
   await expect(page.getByRole('heading', { name: 'Market breadth' }).first()).toBeVisible();
 });
+
+test('the ETF lab: SPY against its sector ETFs net of costs, and every setting (QB2b)', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await freshStart(page);
+  await page.getByRole('button', { name: 'Sectors', exact: true }).click();
+  const research = page.getByRole('region', { name: 'Sectors', exact: true });
+  await research.getByRole('tab', { name: 'ETF lab' }).click();
+  const table = research.getByRole('table', { name: 'SPY against the portfolios of its members' });
+  await expect(table).toBeVisible({ timeout: 30_000 });
+  // Paper only and survivorship, always; 1/N is the benchmark and each other method says, in
+  // words, whether it beats it.
+  await expect(research.getByText('Paper only:')).toBeVisible();
+  await expect(research.getByText('Survivorship:')).toBeVisible();
+  await expect(table.getByRole('row', { name: /^1\/N/ })).toContainText('The benchmark');
+  await expect(table.getByRole('row', { name: /^Long-only, capped/ })).toContainText(
+    /(Does not beat|Beats) 1\/N/,
+  );
+  await expect(research.getByRole('status')).toContainText('1/N');
+  await expect(
+    research.getByRole('table', { name: "SPY's style weights and the returns they imply" }),
+  ).toBeVisible();
+  // Every setting: in the background, then kept with its trials.
+  await research.getByRole('button', { name: 'Run every setting' }).click();
+  const grid = research.getByRole('table', { name: "Every setting's walk" });
+  await expect(grid).toBeVisible({ timeout: 90_000 });
+  await expect(research.getByText(/trials so far/)).toBeVisible();
+  // A sector against its stocks.
+  await research.getByRole('combobox', { name: 'Set' }).selectOption('Information Technology');
+  await expect(
+    research.getByRole('table', { name: 'XLK against the portfolios of its members' }),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(research.getByText('Not run yet for this set.')).toBeVisible();
+});

@@ -130,6 +130,8 @@ CONCEPT_PAGES: dict[str, str] = {
     "meta-labeling": "Meta-labeling",
     # Optimal weights (QB2a, ADR 0143).
     "portfolio-optimization": "Portfolio optimization",
+    # Constrained portfolios and the ETF lab (QB2b, ADR 0145).
+    "constrained-portfolios": "Constrained portfolios and the ETF lab",
 }
 #: The user guide's chapters (``docs/guide/<slug without "guide-">.md``, Phase PU), in reading
 #: order: slug -> title.

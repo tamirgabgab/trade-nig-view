@@ -877,6 +877,31 @@
    ```
    צפוי: הכול passed.
 
+**מסלול Phase QB (‏QB2b, ‏ADR 0145)**
+724. ‏[QB2b] להפעיל:
+   ```powershell
+   cd $HOME\chartlab
+   .\scripts\dev.ps1 -Open
+   ```
+   ב-Sectors יש טאב חדש אחרון, **ETF lab**. אין בו מתג Total/Price return. למעלה שתי אזהרות קבועות: **Paper only** (כולל העמלה של ה-backtester, ‏0.05% מכל עסקה) ו-**Survivorship**.
+725. ‏[QB2b] ‏**Set** = SPY against the sector ETFs (ברירת המחדל). השורה שמעל הטבלה אומרת במילים אילו שיטות מנצחות את ה-Sharpe של 1/N נטו מעלויות, כמה לא, ואילו מנצחות את SPY.
+726. ‏[QB2b] הטבלה: שורת SPY עצמו ("The benchmark"), ואחריה 1/N, ‏Minimum variance, ‏Mean-variance, ‏Long-only, capped, ‏L1 limit, ‏L2 (ridge), ‏Turnover cost, ‏Least MAD, ‏Style replica. בכל שורה Return/yr, ‏Vol/yr, ‏Sharpe, ‏Deflated, ‏Tracking error, ‏Active share, ‏Turnover/yr, ‏Costs/yr, ‏Holdings, ו-**Against 1/N** ו-**Against SPY** במילים. ‏Least MAD: "Walked forward only in Every setting". ‏Style replica: ‏Active share ‏0.00%. כל המספרים עם 2 ספרות לכל היותר (חוץ מ-R² שהוא סטטיסטיקה, 3).
+727. ‏[QB2b] ‏**Style analysis and implied returns**: לכל ETF של סקטור משקל style (הסכום 100%), תשואה מרומזת וממוצע החלון. ההערה מתחת אומרת כמה מ-SPY הם מסבירים (R²).
+728. ‏[QB2b] ‏**Run every setting**: פס התקדמות עם Cancel. ‏Cancel באמצע עוצר בלי שגיאה. ריצה עד הסוף: טבלת **Every setting's walk** עם 70 שורות (שיטה, חלון 126/252/504, ‏λ ‏1/3/10/∞), ‏Deflated לכל אחת, ושורה "Run … trials so far". אחרי הריצה, ‏Deflated מופיע גם בטבלה העליונה. ריצה שנייה עם אותן הגדרות לא מגדילה את מספר ה-trials.
+729. ‏[QB2b] ‏**Set** = XLK against Information Technology (וגם QQQ against its members, ו-TA35 against Tel Aviv): המניות של הקבוצה, "Not run yet for this set.", ו-R² נמוך יותר.
+730. ‏[QB2b] טאב **Portfolio**: מתחת לטבלה הקיימת כותרת **Under constraints, net of costs** עם 1/N, ‏Long-only, capped, ‏L1 limit, ‏L2 (ridge), ‏Turnover cost ו-Least MAD ("In the ETF lab"). עמודות Holdings, ‏Turnover/yr, ‏Costs/yr ו-Against 1/N במילים, וטבלת משקלות לכל שיטה. המספרים של ששת התיקים של QB2a לא השתנו.
+731. ‏[QB2b] ‏Settings › **Quant** › **Constraints**: ‏Most in one symbol (‏0.25), ‏Gross limit (L1) (‏1.6), ‏L2 penalty η (‏1), ‏Turnover cost τ (‏0.5). ‏Most in one symbol = 0.4: בטאב Portfolio אף משקל של Long-only, capped לא עולה על 40%. ‏0 נדחה (חייב להיות מעל 0). ‏Reset section מחזיר את ארבעתם.
+732. ‏[QB2b] ‏Agents › Accounts › **Start a portfolio** (וגם New paper agent עם שני מודלים): תחת Weights אפשרות חדשה **Capped minimum variance: long-only, 25% at most each**. ברירת המחדל נשארת Equal. חשבון שנפתח איתה מציג בפרטים "(capped minimum variance)". חשבונות קיימים לא זזו.
+733. ‏[QB2b] ‏Settings › General › **Sectors opens on** מציע גם ETF lab. דף הלימוד **Constrained portfolios and the ETF lab** נפתח מהקישורים בטאבים ומ-Settings › Quant.
+734. ‏[QB2b] הבדיקות של QB2b על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/test_constrained.py tests/golden/test_golden_constrained.py tests/golden/test_golden_etf_lab.py tests/property/test_constrained_properties.py tests/api/test_etf_lab_api.py tests/api/test_portfolio_lab.py tests/unit/analysis/test_optimal.py tests/property/test_optimal_properties.py tests/unit/test_portfolio_weights_pin.py; cd ..
+   cd frontend; npx vitest run src/research src/store/quantSettings.test.ts src/components/QuantSettings.test.tsx src/agents
+   npm run e2e -- --trace off e2e/sectors.spec.ts e2e/guide-coverage.spec.ts e2e/digits.spec.ts
+   ```
+   צפוי: הכול passed.
+
 ## כללים קבועים
 הכללים עצמם (שפה, ‏Git ומיזוג `origin/main` לפני push, ה-pipeline אחרי מימוש, סוף סבב ובדיקת ה-CI, ‏Smart App Control, נתונים, ‏Alpaca) נמצאים ב-`CLAUDE.md`, ולא חוזרים כאן (‏V8-8). כאן רק מה שאין שם:
 - **‏Review 3:** לכל ממצא חשוב יש בדיקה שנכשלת לפני התיקון. הממצאים נרשמים ב-`docs/REVIEW3.md`.

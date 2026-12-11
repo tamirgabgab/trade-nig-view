@@ -352,6 +352,14 @@ test('markets and research', async ({ page }) => {
   await page.mouse.move(0, 0);
   await page.waitForTimeout(1000);
   await page.screenshot(shot('research-portfolio'));
+  // ETF lab (QB2b): SPY against the sector ETFs' portfolios, net of costs.
+  await research.getByRole('tab', { name: 'ETF lab' }).click();
+  await research
+    .getByRole('table', { name: 'SPY against the portfolios of its members' })
+    .waitFor({ timeout: 30_000 });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(1000);
+  await page.screenshot(shot('research-etf-lab'));
 });
 
 test('planner', async ({ page }) => {

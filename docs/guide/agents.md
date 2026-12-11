@@ -347,7 +347,11 @@ In **Accounts**, choose the **Portfolio** card and **Start a portfolio**. The pa
   - **Hierarchical (HRP): by clusters of correlation:** the symbols grouped by how they move together, and the money
     split between the groups by their variance. ERC and HRP read the covariance of the symbols' last 252 daily returns
     (Ledoit-Wolf) up to the close before each entry's day, add up to the whole equity and buy nothing before 60 common
-    days; more in [Portfolio optimization](learn:portfolio-optimization).
+    days; more in [Portfolio optimization](learn:portfolio-optimization);
+  - **Capped minimum variance: long-only, 25% at most each:** the least variance on the same covariance with no
+    short and each symbol at most 25% of the equity (more when there are fewer than four symbols: 1/N); a fixed
+    cap, not Settings › Quant's, so a saved account's numbers never move. More in [Constrained
+    portfolios](learn:constrained-portfolios).
 - **Limits:** the strictest of its models' profiles' in Settings › Agents (each limit's smallest), each on or off.
 - **Amount ₪** (Settings › Agents' **Account capital**); **Save as my default** writes the amount and the target
   volatility there, **Reset to app default** puts the app's back; then **Start the portfolio** (or **Cancel**, **Close**, `Esc` or **Back**).

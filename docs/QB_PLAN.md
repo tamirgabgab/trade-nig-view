@@ -1,7 +1,7 @@
 # Phase QB — The quant bot: relationships between stocks, fundamentals, portfolio risk (plan)
 
-- Status: **in progress**. QB1 (ADR 0142) and QB2a (ADR 0143) are built (2026-12-11); every other round is a future
-  task. QB2 was widened
+- Status: **in progress**. QB1 (ADR 0142), QB2a (ADR 0143) and QB2b (ADR 0145) are built (2026-12-11); every
+  other round is a future task. QB2 was widened
   and split into QB2a and QB2b on 2026-12-11 (the user's request; the research: [QB2_RESEARCH.md](QB2_RESEARCH.md)).
 - Asked for by the user on 2026-12-10: research common mathematical methods and GitHub repos for a bot that "relies on
   fundamental and mathematical analysis, finds the relationships between certain stocks and proposes future
@@ -174,7 +174,9 @@ pipeline, the area's tests, the guide, its ADR and a demo line in `HANDOFF.md` (
   - Oracle: `skfolio` or `PyPortfolioOpt` (dev only), or numpy only as in QB1 (asked before the round). Ideas from:
     `skfolio`, `Riskfolio-Lib`, DeMiguel et al. (2009) for the 1/N baseline that every mode is compared with.
 - **QB2b — Weights under constraints, and an ETF against the optimum.** *Opus 5.5, high.* (High, not critical:
-  placed here because it builds on QB2a alone.)
+  placed here because it builds on QB2a alone.) **Built (ADR 0145):** the projected gradient starts and an
+  active-set method finishes each solver exactly; MAD only (semivariance and CVaR deferred); the ETF lab in a new
+  Sectors tab with every setting as a background job.
   - Numerical solvers in numpy: long-only and a cap by projected gradient on the simplex; an $L_1$ limit on the
     weights (sparse; $\delta = 1$ is long-only, 1.6 is 130/30) and an $L_1$ cost on the turnover by proximal
     gradient; $L_2$ in closed form ($\Sigma \to \Sigma + \eta I$). Each checked against the closed form where the

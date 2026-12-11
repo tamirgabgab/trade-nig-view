@@ -420,7 +420,8 @@ costs is typed; its **Save as my default** writes them here and **Reset to app d
 ## Quant
 
 The residual s-score of Sectors › [Residuals](learn:guide-research#residuals) and of the Odds tab's source, and the
-covariance and optimum of Sectors › [Portfolio](learn:guide-research#portfolio).
+covariance, optimum and constraints of Sectors › [Portfolio](learn:guide-research#portfolio) and
+[ETF lab](learn:guide-research#etf-lab).
 
 ![Settings › Quant](img/settings-quant.png)
 
@@ -432,6 +433,11 @@ covariance and optimum of Sectors › [Portfolio](learn:guide-research#portfolio
   correlation**), **Expected return** (**Bayes-Stein** at first, or **Sample**), **Covariance window** (days, 252, 60
   to 1,000), **EWMA decay λ** (0.94, 0.5 to 0.999) and **Risk aversion λ** (3, 0.1 to 100). The paper accounts' ERC
   and HRP weights do not read these. More in [Portfolio optimization](learn:portfolio-optimization).
+- **Constraints** (QB2b): **Most in one symbol** (of the book, 0.25; above 0 to 1, raised to 1/N), **Gross limit
+  (L1)** (× the book, 1.6; 1 to 5: 1 is long-only, 1.6 a 130/30 book), **L2 penalty η** (in average variances, 1;
+  0 to 100: 0 is minimum variance, a large η 1/N) and **Turnover cost τ** (in average variances, 0.5; 0 to 100).
+  The paper accounts' **Capped minimum variance** weighting keeps its own cap of 25%. More in [Constrained
+  portfolios](learn:constrained-portfolios).
 
 ## Planner
 

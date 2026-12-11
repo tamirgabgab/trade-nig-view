@@ -70,7 +70,14 @@ test('Markets and Sectors show at most 2 decimals', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Markets' })).toBeVisible();
   await expect.poll(() => overlong(page)).toEqual([]);
   await view(page, /^Sectors$/);
-  await expect(page.getByRole('region', { name: 'Sectors', exact: true })).toBeVisible();
+  const sectors = page.getByRole('region', { name: 'Sectors', exact: true });
+  await expect(sectors).toBeVisible();
+  await expect.poll(() => overlong(page)).toEqual([]);
+  // The ETF lab (QB2b): its tables of weights, returns and costs; R² is a statistic (3).
+  await sectors.getByRole('tab', { name: 'ETF lab' }).click();
+  await expect(sectors.getByRole('table', { name: /against the portfolios/ })).toBeVisible({
+    timeout: 30_000,
+  });
   await expect.poll(() => overlong(page)).toEqual([]);
 });
 

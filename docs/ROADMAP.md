@@ -872,8 +872,8 @@ the interface must not get slower. The deferred ideas are listed in the plan.
   family, a DT11 source) (critical) — ADR 0142
 - [x] QB2a — Covariance (sample, Ledoit-Wolf, EWMA, a Yang-Zhang hybrid), the closed-form optimal weights and the
   efficient frontier, true risk parity and HRP, portfolio VaR/ES and component VaR (critical) — ADR 0143
-- [ ] QB2b — Weights under constraints solved numerically (long-only, L1, L2, turnover); an ETF against the optimum
-  of its parts, walked forward (high)
+- [x] QB2b — Weights under constraints solved numerically (long-only, L1, L2, turnover, MAD); an ETF against the
+  optimum of its parts, walked forward net of costs, with style analysis and every setting as trials (high) — ADR 0145
 - [ ] QB3 — Family-wise tests: Benjamini-Hochberg FDR, Hansen SPA, Romano-Wolf StepM (critical)
 - [ ] QB4 — The research universe: all of the S&P 500 and about 25 ETFs (industry, factor, cross-asset), daily bars
   only, apart from the trading universe, loaded in stages (high)

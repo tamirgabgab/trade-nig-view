@@ -263,11 +263,12 @@ export function EtfLabTab() {
                     <p className={styles.note}>
                       The long-only mix of the members closest to {etf}&apos;s returns over the last{' '}
                       {String(data.periods)} {data.grid === 'weekly' ? 'weeks' : 'days'} (Sharpe
-                      1992) explains {format(data.style.r2, 'stat')} of its variance (R²; below 0
-                      the members explain less than their average would). The implied returns are
-                      λΣw, the means under which those weights are the optimum, centred on the
-                      window&apos;s. To {data.as_of === null ? '—' : datesIn(data.as_of)}, walked
-                      from {data.start === null ? '—' : datesIn(data.start)}.
+                      1992) explains <span data-digits>{format(data.style.r2, 'stat')}</span> of its
+                      variance (R²; below 0 the members explain less than their average would). The
+                      implied returns are λΣw, the means under which those weights are the optimum,
+                      centred on the window&apos;s. To{' '}
+                      {data.as_of === null ? '—' : datesIn(data.as_of)}, walked from{' '}
+                      {data.start === null ? '—' : datesIn(data.start)}.
                     </p>
                   </>
                 )}
