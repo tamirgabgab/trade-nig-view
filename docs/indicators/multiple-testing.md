@@ -42,8 +42,10 @@ dependence, stricter). A member is a discovery when $q \le$ Settings › Quant's
 
 **Hansen's SPA.** $T = \max(\max_k t_k, 0)$. Under the null each member's mean is recentred by $g_k$ and
 
-$$T^*_b = \max\Bigl(\max_k \frac{\sqrt n\,(\bar d^*_{b,k} - g_k)}{\hat\omega_k}, 0\Bigr), \qquad p = \frac{1 + \#\{T^*_b
-\ge T\}}{B + 1}.$$
+$$
+T^*_b = \max\Bigl(\max_k \frac{\sqrt n\,(\bar d^*_{b,k} - g_k)}{\hat\omega_k}, 0\Bigr), \qquad
+p = \frac{1 + \#\{T^*_b \ge T\}}{B + 1}.
+$$
 
 Three recentrings give three p-values: **lower** $g_k = \max(\bar d_k, 0)$; **consistent**
 $g_k = \bar d_k\,\mathbf 1\{\bar d_k \ge -\hat\omega_k\sqrt{2\ln\ln n / n}\}$ (a clearly poor member no longer
