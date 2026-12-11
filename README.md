@@ -203,7 +203,9 @@ user's machine.
   the request and sends it only after a yes. They send the saved Settings as the screen does, so a skill and its
   tab answer the same question. `scripts/install-skills` copies them to `~/.claude/skills`.
 - **Day trading, reviewed** (ADR 0140): the Phase DT review register (`docs/DT_REVIEW.md`), a learn index page
-  ("Day trading: the path, page by page") and the guide's "Day trading: where to start".
+  ("Day trading: the path, page by page") and the guide's "Day trading: where to start"; its open items closed
+  (ADR 0144): "beats the constant" only by a Diebold-Mariano test at Settings' confidence, each odds source beside
+  the constant on its own bars, and a gap through the stop holding no MFE on its bar.
 - VaR and ES by four methods with their backtests (Kupiec, Christoffersen, Acerbi-Szekely); market-regime tests
   (variance ratio, Hurst by DFA, multifractal spectrum).
 - Each of these tabs opens on a verdict card: the answer in words, one key number with its interval or test, and

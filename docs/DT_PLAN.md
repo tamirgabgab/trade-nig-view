@@ -100,7 +100,7 @@ highest model and effort among its rounds.
 | DT14 | The day-trade desk: one screen through the steps | Done (2026-12-10, ADR 0135) | Opus 5.5, high | S8, alone (it needs DT1 to DT13) |
 | DT15 | Claude skills over ChartLab, like the pack's | Done (2026-12-10, ADR 0136) | Sonnet 5.5, high | DT15a and DT15b together, after DT14 (DT9 and DT10's skills out) |
 | DT16 | The close: learn pages, the guide, a review, one combined demo | Done (2026-12-10, ADR 0140) | Sonnet 5.5, medium | S9, with DT15b |
-| DT17 | The open items of DT16's review | In work (2026-12-11, ADR 0144) | Opus 5.5, high | Alone, after DT16 |
+| DT17 | The open items of DT16's review | Done (2026-12-11, ADR 0144) | Opus 5.5, high | Alone, after DT16 |
 
 At most nine sessions for DT1 to DT16 (DT10 and DT15a apart), fewer if the user merges more.
 
