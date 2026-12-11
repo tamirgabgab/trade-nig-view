@@ -5,7 +5,11 @@ from __future__ import annotations
 
 from app.analysis import orb_scan as orb
 from app.models.bars import BarFrame
-from tests.golden.test_golden_orb_scan import CALENDAR, FIRST, _frame
+from tests.golden.test_golden_orb_scan import (  # the golden test's frame, as it builds it
+    CALENDAR,
+    FIRST,
+    _frame,  # pyright: ignore[reportPrivateUsage]
+)
 
 
 def test_expired_waits_for_the_windows_last_bar() -> None:
