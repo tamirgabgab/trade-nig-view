@@ -48,7 +48,12 @@ export interface Drawn {
   h: number;
   /** The chart's last bar (its time as the chart has it). */
   bar: string | number | undefined;
+  /** The bar before it: the chart's last bar may still be forming, so it is the last closed one. */
+  before?: string | number | undefined;
 }
+
+export const NEW_BAR = 'a new bar since the Odds Run';
+export const NOT_LAST = 'the drawing’s entry is not the last closed bar';
 
 /**
  * DT11's numbers to freeze with a decision: the Odds tab's last Run, only on this very drawing
@@ -67,7 +72,10 @@ export function oddsFor(
     run.target === now.target &&
     run.h === now.h;
   if (!same) return { odds: null, missing: 'the drawing changed since the Odds Run' };
-  if (run.bar !== now.bar) return { odds: null, missing: 'a new bar since the Odds Run' };
+  if (run.bar !== now.bar) return { odds: null, missing: NEW_BAR };
+  // Only a Run whose origin is the last closed bar is the model's p now (DT-D4, DT17).
+  const origin = run.odds.origin_time;
+  if (origin !== now.bar && origin !== now.before) return { odds: null, missing: NOT_LAST };
   return { odds: run.odds, missing: null };
 }
 

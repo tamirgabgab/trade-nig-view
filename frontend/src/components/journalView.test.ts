@@ -1,4 +1,10 @@
-import { JOURNAL_DEFAULTS, oddsFor, sanitizeJournalKnobs, type Drawn } from './journalView.ts';
+import {
+  JOURNAL_DEFAULTS,
+  NOT_LAST,
+  oddsFor,
+  sanitizeJournalKnobs,
+  type Drawn,
+} from './journalView.ts';
 import type { OddsRun } from '../store/setupRunStore.ts';
 
 const NOW: Drawn = {
@@ -47,4 +53,13 @@ it('freezes DT11 only on the very drawing and bar it ran on', () => {
     odds: null,
     missing: 'a new bar since the Odds Run',
   });
+});
+
+it('freezes DT11 only from a Run of the last closed bar (DT17)', () => {
+  const old = { ...RUN, odds: { ...RUN.odds, origin_time: 400 } };
+  expect(oddsFor(old, NOW)).toEqual({ odds: null, missing: NOT_LAST });
+  // A forming last bar: the bar before it is the last closed one.
+  expect(
+    oddsFor({ ...RUN, odds: { ...RUN.odds, origin_time: 700 } }, { ...NOW, before: 700 }).odds,
+  ).not.toBeNull();
 });

@@ -116,3 +116,27 @@ def test_the_scan_catches_each_kind_of_violation(text: str, expected: str) -> No
 )
 def test_market_data_use_passes_the_scan(text: str) -> None:
     assert violations(text) == []
+
+
+def skill_violations(text: str) -> list[str]:
+    """The skills talk to ChartLab on loopback only: they may name no Alpaca host at all, the data
+    hosts included, with or without a scheme (DT17, the skills reader's F17)."""
+    return [f"host {h}" for h in HOST.findall(text)]
+
+
+def test_the_skills_name_no_alpaca_host() -> None:
+    skills = REPO_ROOT / ".claude" / "skills"
+    bad = {
+        str(f.relative_to(REPO_ROOT)): found
+        for f in skills.rglob("*")
+        if f.is_file()
+        and "__pycache__" not in f.parts
+        and (found := skill_violations(f.read_text(encoding="utf-8", errors="replace")))
+    }
+    assert bad == {}
+
+
+def test_a_bare_data_host_in_a_skill_is_caught() -> None:
+    text = "See data.alpaca.markets/v1beta1/news"
+    assert violations(text) == []  # allowed in the backend, which reads market data
+    assert skill_violations(text) == ["host data.alpaca.markets"]

@@ -30,7 +30,7 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
     report = api.call("GET /earnings/{symbol}", {"symbol": args.symbol})["report"]
     out = [f"News on {n['symbol']} ({n['interval']} bars)."]
     if not n["offered"]:
-        out.append("No news here: a US stock or ETF with a news provider (Alpaca's keys) only.")
+        out.append("No news here: headlines come from Alpaca, for US stocks and ETFs.")
     moves = {m["day"]: m for m in n["moves"]}
     seen = n["seen"]
     rows: list[list[str]] = []

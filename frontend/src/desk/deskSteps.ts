@@ -63,6 +63,9 @@ export type RunFact =
   /** A bar closed since it ran (the Odds Run only: the History Run is kept by the drawing). */
   | 'new_bar';
 
+/** The Odds Run's fact: also of a drawing whose entry is not the last closed bar (DT17). */
+export type OddsFact = RunFact | 'not_last';
+
 export interface DeskFacts {
   symbol: string;
   /** A Bar Replay of this symbol is on: nothing is recorded, and the scan is of today. */
@@ -91,7 +94,7 @@ export interface DeskFacts {
   /** The kept History Run is of the drawing as it stands: what Size & check sizes on, whatever
    *  a later Run did. */
   historyKept: boolean;
-  odds: RunFact;
+  odds: OddsFact;
   /** The fresh Odds Run gave no probability, and why ("not enough yet"). */
   oddsWhy: string | null;
   /** Why this drawing's Odds Run failed, in the endpoint's words (null: not known). */
@@ -249,6 +252,11 @@ function odds(f: DeskFacts): Verdict {
       return ['stale', 'The drawing changed since the Odds Run: Run it again'];
     case 'new_bar':
       return ['stale', 'A new bar since the Odds Run: Run it again'];
+    case 'not_last':
+      return [
+        'missing',
+        'The drawing’s entry is not the last closed bar: its odds are of then, not now (draw the plan on the last bar)',
+      ];
     case 'fresh':
       return f.oddsWhy === null
         ? ['done', 'The Odds Run is of this drawing and this bar']

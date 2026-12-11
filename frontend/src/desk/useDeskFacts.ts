@@ -7,7 +7,7 @@ import { useExits } from '../api/tradeExits.ts';
 import { useRunState } from '../api/useSharedRun.ts';
 import { barSeconds } from '../chart/visibleRange.ts';
 import { flatByOf } from '../components/exitRulesView.ts';
-import { oddsFor } from '../components/journalView.ts';
+import { NEW_BAR, NOT_LAST, oddsFor } from '../components/journalView.ts';
 import { isNew } from '../components/newsView.ts';
 import { SETUP_DEFAULTS } from '../components/setupHistoryView.ts';
 import { useDrawnPlan } from '../components/useDrawnPlan.ts';
@@ -20,7 +20,7 @@ import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useSetupRun } from '../store/setupRunStore.ts';
-import type { DeskFacts, RunFact } from './deskSteps.ts';
+import type { DeskFacts, OddsFact, RunFact } from './deskSteps.ts';
 
 /** Alert my plan's stop and target alerts (`app.data.alerts.plan_alerts`' titles). */
 const PLAN_TITLE = / (?:stop|target) /; // the price may hold a space (a separator)
@@ -50,11 +50,11 @@ const ofThis = (v: Sent | undefined, p: Plan) =>
   v.request.target === p.target;
 
 /** A Run in flight or failed for this drawing as it stands, else what the kept Run says. */
-function runFact(
+function runFact<F extends OddsFact>(
   state: { variables: Sent | undefined; isPending: boolean; isError: boolean },
   plan: Plan,
-  kept: RunFact,
-): RunFact {
+  kept: F,
+): F | 'running' | 'failed' {
   if (!ofThis(state.variables, plan)) return kept;
   return state.isPending ? 'running' : state.isError ? 'failed' : kept;
 }
@@ -83,6 +83,7 @@ export function useDeskFacts() {
   const daysBack = useSettingsStore((s) => s.news.days_back);
   const { drawn, entry, target, stop, h, cursor } = useDrawnPlan();
   const lastBar = bars?.at(-1)?.time;
+  const beforeBar = bars?.at(-2)?.time;
 
   // DT6: the scan as the Scan tab asks for it.
   const { scan, universe, symbols, listsLoaded } = useScan();
@@ -151,15 +152,17 @@ export function useDeskFacts() {
           ? 'fresh'
           : 'new_bar';
   const ranAt = bars?.findLastIndex((b) => b.time === historyRun?.bar) ?? -1;
-  const found = oddsFor(oddsRun, now);
-  const keptOdds: RunFact =
+  const found = oddsFor(oddsRun, { ...now, before: beforeBar });
+  const keptOdds: OddsFact =
     oddsRun === undefined
       ? 'none'
       : found.odds !== null
         ? 'fresh'
-        : oddsFor(oddsRun, { ...now, bar: oddsRun.bar }).odds !== null
+        : found.missing === NEW_BAR
           ? 'new_bar'
-          : 'moved';
+          : found.missing === NOT_LAST
+            ? 'not_last'
+            : 'moved';
 
   // DT4 and DT5: the Size & check tab's own request.
   const sizeCheck = useSizeCheck();
