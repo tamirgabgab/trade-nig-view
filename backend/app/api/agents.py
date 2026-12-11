@@ -233,7 +233,17 @@ def _check(definition: AgentDefinition, strategies: DocumentStore, service: BarS
         found = strategies.get(s.strategy)
         if found is None:
             raise StrategyNotFoundError(f"No strategy named {s.strategy!r} is saved")
-        profile = PROFILES[_STRATEGY.validate_python(found[1]["strategy"]).profile]
+        strategy = _STRATEGY.validate_python(found[1]["strategy"])
+        profile = PROFILES[strategy.profile]
+        if (
+            isinstance(strategy, RulesStrategy)
+            and strategy.short.entry
+            and any(i.id == "residual_mr" for i in strategy.indicators)
+        ):  # the user's decision (QB1, ADR 0142): its short side is for backtests only
+            raise InvalidAgentError(
+                f"{s.strategy} goes short on the s-score: that side is for backtests only. "
+                "Save its long-only variant for a paper account"
+            )
         if s.interval is not None and s.interval not in profile.decision_intervals:
             allowed = ", ".join(profile.decision_intervals)
             raise InvalidStrategyError(

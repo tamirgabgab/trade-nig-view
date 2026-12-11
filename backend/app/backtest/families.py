@@ -23,6 +23,8 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from app.indicators.residual_mr import ENTRY, EXIT
+
 from .profiles import ProfileId
 from .research import with_number
 from .strategy import EntryOrder, RulesStrategy, SideRules
@@ -238,6 +240,7 @@ def _breakout(entry: int, leave: int) -> dict[str, Any]:
 
 
 _FAST, _SLOW, _WEEKLY = _ind(0, "ma"), _ind(1, "ma"), _ind(2, "ma")
+_S_SCORE = _ind(0, "s")
 _RSI, _RSI_TREND = _ind(0, "rsi"), _ind(1, "ma")
 #: The RSI under 30 with the trend (the close beyond a slower average), out over 70; mirrored.
 _RSI_PULLBACK: dict[str, Any] = {
@@ -337,6 +340,38 @@ FAMILIES: tuple[Family, ...] = (
             {"id": "sma", "params": {"length": 30}, "interval": "1W"},
         ],
         **_RSI_PULLBACK,
+    ),
+    _family(
+        "residual_reversion",
+        "Residual mean reversion",
+        (
+            Axis(
+                "Entry: s-score under",
+                ("long", "entry", 0, 0, "right", "value"),
+                (-1.0, -1.25, -1.5, -2.0),
+                integer=False,
+            ),
+            Axis(
+                "Exit: s-score over",
+                ("long", "exit", 0, 0, "right", "value"),
+                (-0.75, -0.5, -0.25, 0.0),
+                integer=False,
+            ),
+        ),
+        {**_POSITION, "exits": {**_POSITION["exits"], "time_stop_bars": 30}},
+        description="Long when a stock's s-score against SPY and its sector ETF falls under "
+        "-1.25 (it fell more than they explain, and its residual mean-reverts), out over -0.5 or "
+        "after 30 days; short over 1.25, out under 0.5 (QB1, Avellaneda and Lee). US stocks "
+        "only. 15% volatility target, 3 ATR stop.",
+        indicators=[{"id": "residual_mr"}],
+        long={
+            "entry": [_c(_S_SCORE, "lt", {"value": -ENTRY})],
+            "exit": [_c(_S_SCORE, "gt", {"value": -EXIT})],
+        },
+        short={
+            "entry": [_c(_S_SCORE, "gt", {"value": ENTRY})],
+            "exit": [_c(_S_SCORE, "lt", {"value": EXIT})],
+        },
     ),
     _family(
         "channel_breakout_stop",

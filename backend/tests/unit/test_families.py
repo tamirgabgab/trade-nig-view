@@ -18,6 +18,7 @@ from app.backtest.signals import IndicatorSource, rule_signals
 from app.data.resample import aggregate, resample
 from app.models.bars import BarFrame, Interval
 from app.models.symbols import SymbolInfo
+from tests.golden.beta_model import frame_of, planted
 
 DAY = PROFILES[ProfileId.DAY]
 SETTINGS = Settings(
@@ -93,6 +94,27 @@ def daily(profile: ProfileId, symbol: str) -> lb.Listing:
     )
 
 
+def planted_stock() -> lb.Listing:
+    """A technology stock whose residual against SPY and XLK mean-reverts (QB1), with them."""
+    y, m, s = planted(2000, 3)
+    stock = SymbolInfo.model_validate(
+        {**info("S3").model_dump(), "type": "stock", "sector": "Information Technology"}
+    )
+    peers = {"SPY": frame_of(m), "XLK": frame_of(s)}
+    frame = frame_of(y)
+    return lb.Listing(
+        stock,
+        IndicatorSource(
+            frame,
+            Interval.D1,
+            lambda iv: resample(frame, iv),
+            PROFILES[ProfileId.POSITION].context_intervals,
+            stock,
+            lambda symbol, _iv: peers[symbol],
+        ),
+    )
+
+
 def median_sharpe(family: Family, listings: list[lb.Listing]) -> float:
     holdout = lb.holdout_start(listings)
     walked = lb.walk(
@@ -137,6 +159,8 @@ def test_every_family_signals_on_its_profiles_bars(family: Family) -> None:
         frame = five_minute(3, 300, 0.1)  # the daily regime needs 252 sessions
         interval = Interval.MIN5 if family.profile == ProfileId.DAY else Interval.H1
         listing = intraday(frame, interval, "S3")
+    elif family.id == "residual_reversion":
+        listing = planted_stock()
     else:
         listing = daily(family.profile, "S3")
     for side in ("long", "short", "both"):  # the last: both sides have an entry
