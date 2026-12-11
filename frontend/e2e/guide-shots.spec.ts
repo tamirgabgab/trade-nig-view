@@ -347,7 +347,7 @@ test('markets and research', async ({ page }) => {
   // Portfolio (QB2a): the frontier and the six portfolios against 1/N.
   await research.getByRole('tab', { name: 'Portfolio' }).click();
   await research
-    .getByRole('table', { name: 'Portfolios against 1/N' })
+    .getByRole('table', { name: 'Portfolios against 1/N', exact: true })
     .waitFor({ timeout: 30_000 });
   await page.mouse.move(0, 0);
   await page.waitForTimeout(1000);
