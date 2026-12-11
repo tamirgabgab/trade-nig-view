@@ -8,6 +8,13 @@ export const ratio = (v: number | null | undefined) => format(v, 'ratio');
 export const same = (a: LeaderboardConfig, b: LeaderboardConfig) =>
   JSON.stringify(a) === JSON.stringify(b);
 
+/** The same walk: the configs without their tests on a family (QB3), which another Run redoes
+ *  from the kept returns without walking again. */
+export const sameWalk = (a: LeaderboardConfig, b: LeaderboardConfig) => {
+  const walk = (c: LeaderboardConfig) => JSON.stringify({ ...c, family: null });
+  return walk(a) === walk(b);
+};
+
 /** The next version: one more than the highest saved name's vN (gaps after a delete stay). */
 export const nextVersion = (saved: readonly string[]) =>
   Math.max(0, ...saved.map((name) => Number(/ — v(\d+)/.exec(name)?.[1] ?? 0))) + 1;

@@ -770,7 +770,10 @@ def tested(
     row's symbols with their result, and each symbol's family (its rows left in ``rows``)."""
     by_symbol: dict[str, dict[str, Series]] = {}
     for name in rows:
-        for symbol, series in (returns.load(profile, name) or {}).items():
+        kept = returns.load(profile, name)
+        if kept is None:  # walked before QB3 (or its file is gone): a part is not the family
+            return rows, {}
+        for symbol, series in kept.items():
             by_symbol.setdefault(symbol, {})[name] = series
     results: dict[tuple[str, str], FamilyTestRow] = {}
     families_out: dict[str, FamilyTests] = {}
@@ -1050,11 +1053,18 @@ def start_run(
     config = body.model_dump(mode="json")
     with jobs.idle():  # no other run starts between the check and the writes
         revision, last = read_run(store, profile)
+        was = None if last is None else LeaderboardConfig.model_validate(last["config"])
+        was_json = None if was is None else was.model_dump(mode="json")
+        # The family tests (QB3) are not the walk: other family settings resume the run, and a
+        # done run's rows are tested again from their kept returns, nothing walked again.
         resume = (
             last is not None
-            and last.get("status") != "done"
-            and LeaderboardConfig.model_validate(last["config"]).model_dump(mode="json") == config
+            and was_json is not None
+            and _walk_of(was_json) == _walk_of(config)
+            and (last.get("status") != "done" or was_json["family"] != config["family"])
         )
+        if last is not None and resume:
+            last["config"] = config
         document: Document = (
             last
             if last is not None and resume
@@ -1072,6 +1082,11 @@ def start_run(
             lambda job: run_job(job, profile, store, trials, service, profiles, returns),
         )
     return _run_out(document, True, (0, 0))
+
+
+def _walk_of(config: dict[str, Any]) -> dict[str, Any]:
+    """A run's config without the tests on its family: what its walk depends on."""
+    return {k: v for k, v in config.items() if k != "family"}
 
 
 def resume_run(

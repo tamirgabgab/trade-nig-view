@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
-import { familyParams } from '../api/calc.ts';
+import { familyFrom, familyParams } from '../api/calc.ts';
 import { errorText } from '../api/client.ts';
 import { isStopped, type JobProgress } from '../api/jobs.ts';
 import {
@@ -62,6 +62,7 @@ function summary(rows: EtfLabRow[], etf: string): string {
  */
 export function EtfLabTab() {
   const quant = useSettingsStore((s) => s.quant);
+  const calculations = useSettingsStore((s) => s.calculations);
   const [set, setSet] = useState<string | null>(null); // null: the first the universe has
   const query: EtfLabQuery = {
     set,
@@ -84,6 +85,10 @@ export function EtfLabTab() {
   const data = lab.data;
   const etf = data?.etf?.display ?? 'the ETF';
   const saved = data?.saved ?? null;
+  // QB3: the family tests are not in the grid's settings key, so their own settings are compared.
+  const staleFamily =
+    saved?.vs_etf != null &&
+    JSON.stringify(saved.vs_etf.params) !== JSON.stringify(familyFrom(quant, calculations));
 
   const run = () => {
     controller.current?.abort();
@@ -314,10 +319,12 @@ export function EtfLabTab() {
                       {format(saved.etf.sharpe, 'ratio')} over the same days;{' '}
                       {format(saved.trials, 'count')} trials so far.
                     </p>
-                    {!data.saved_matches && (
+                    {(!data.saved_matches || staleFamily) && (
                       <p className={styles.warning} role="note">
                         <strong>Other settings:</strong> this run used other settings than Settings
-                        › Quant&apos;s now; run every setting again to see these.
+                        › Quant&apos;s now
+                        {data.saved_matches && ' (its tests on the family)'}; run every setting
+                        again to see these.
                       </p>
                     )}
                     <div

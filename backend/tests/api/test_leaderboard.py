@@ -22,6 +22,7 @@ from app.api import leaderboard as api
 from app.api.evaluate import CONFIDENT
 from app.api.sectors import NO_SECTOR
 from app.backtest.families import Axis, Family
+from app.backtest.family_returns import FamilyReturns
 from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.strategy import RulesStrategy
 from app.storage.documents import Document, DocumentStore
@@ -436,8 +437,21 @@ def test_resume_walks_only_what_is_missing(
     assert set(again["family"]) == set(symbols)
     assert all(r["tested"] == 2 for r in again["rows"])
     assert again["family"] == first["family"]
-    # Other choices start a new run.
+    # Other family settings test the done run again from its kept returns: nothing walked.
     walked.clear()
+    strict = {**body, "family": {**body["family"], "alpha": 0.001}}
+    client.post(f"{URL}/position/run", json=strict)
+    tested = finish(client)["run"]
+    assert (tested["status"], walked) == ("done", [])
+    assert all(f["params"]["alpha"] == 0.001 for f in tested["family"].values())
+    assert sum(r["survives"] for r in tested["rows"]) <= sum(r["survives"] for r in again["rows"])
+    # A row whose returns were not kept (walked before QB3): no family is tested, not a part.
+    returns = cast("FamilyReturns", client.app.state.family_returns)  # type: ignore[attr-defined]
+    returns.file("position", gone).unlink()
+    client.post(f"{URL}/position/run", json=body)
+    assert finish(client)["run"]["family"] == {}
+    assert walked == []
+    # Other choices start a new run.
     client.post(f"{URL}/position/run", json={**body, "in_sample_years": 3})
     assert finish(client)["run"]["status"] == "done"
     assert len(walked) == 14  # 7 families x 2 sides

@@ -33,7 +33,7 @@ def family(seed: int, k: int, n: int = 120) -> np.ndarray:
 
 
 @settings(max_examples=40, deadline=None)
-@given(seeds, st.integers(1, 6), st.floats(0.0, 0.01))
+@given(seeds, st.integers(1, 6), st.floats(1e-6, 0.01))  # below 0 surely: not float noise
 def test_adding_a_poor_strategy_never_lowers_spa(seed: int, k: int, worse: float) -> None:
     """On the same draws (the indices do not depend on the strategies), a strategy whose mean
     excess is at most 0 cannot raise T and can only raise each draw's maximum."""

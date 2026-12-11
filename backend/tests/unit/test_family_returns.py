@@ -5,7 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
+import pytest
 
+from app.api import family as family_api
+from app.api.family import FamilyParams, family
 from app.backtest.family_returns import FamilyReturns, Series, daily_excess, on_symbol
 
 
@@ -48,3 +51,17 @@ def test_a_symbol_s_rows_meet_on_their_shared_days() -> None:
     assert names == ["a", "b"]
     np.testing.assert_array_equal(excess, [[0.2, 1.0], [0.3, 2.0]])
     assert per_year == 252.0
+
+
+def test_the_block_is_at_most_a_quarter_of_the_bars() -> None:
+    """A month of 1m bars (21 x 390) on 40 bars would make most draws a rotation (code review)."""
+    d = np.random.default_rng(1).normal(0.001, 0.01, (40, 2))
+    out = family(d, FamilyParams(), 252 * 390, "buy_and_hold")
+    assert out is not None
+    assert out.block_bars == 10
+
+
+def test_too_large_a_family_is_not_tested_in_a_request(monkeypatch: pytest.MonkeyPatch) -> None:
+    d = np.random.default_rng(1).normal(0.001, 0.01, (40, 2))
+    monkeypatch.setattr(family_api, "MAX_WORK", 40 * 1000 * 3 - 1)
+    assert family(d, FamilyParams(), 252, "buy_and_hold") is None

@@ -430,7 +430,8 @@ they did out of sample, after correcting for every try.
   buy-and-hold (QB3, Settings › Quant's **Family of strategies**; the excess is each day's, from the out-of-sample
   walk); a row's detail says it per symbol in words, with its q and p, and **Tests on each symbol's family** under
   the rows gives each family's survivors, discoveries and SPA p-values. A run made with other family settings
-  than Settings › Quant's now says so. A saved model's ticket marks **Its family** from it (a mark, not a filter).
+  than Settings › Quant's now says so, and **Run** then tests the same rows again from their kept returns, walking
+  nothing. A saved model's ticket marks **Its family** from it (a mark, not a filter).
 - **Leaderboard rows:** click a row to open its detail under it (its symbols and its holdout), one row at a time;
   the top row is open at first, and a click on the open row closes it. The top row is run on the holdout, as is any
   row you save.

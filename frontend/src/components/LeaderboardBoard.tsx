@@ -19,12 +19,13 @@ import { useProfileStore } from '../store/profileStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { FamilySummary } from './FamilySummary.tsx';
+import { format } from './formatNumber.ts';
 import f from './ForecastPanel.module.css';
 import t from './Leaderboard.module.css';
 import { LeaderboardClaude } from './LeaderboardClaude.tsx';
 import { LeaderboardDetail } from './LeaderboardDetail.tsx';
 import { LeaderboardStatus } from './LeaderboardStatus.tsx';
-import { nextVersion, ratio, same } from './leaderboardText.ts';
+import { nextVersion, ratio, same, sameWalk } from './leaderboardText.ts';
 import { LearnLink } from './LearnLink.tsx';
 import { NumberField } from './NumberField.tsx';
 import styles from './StrategyPanel.module.css';
@@ -70,7 +71,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
   const asked = { ...config, holdout_pct, min_trades, family: familyFrom(quant, calculations) };
   // One leaderboard runs at a time: another profile's run holds this one's buttons too.
   const running = run?.status === 'running' || (data.running ?? null) !== null;
-  const resume = run !== null && run.status !== 'done' && !running && same(run.config, asked);
+  const resume = run !== null && run.status !== 'done' && !running && sameWalk(run.config, asked);
   const refresh = () => client.invalidateQueries({ queryKey: ['leaderboard', profile] });
   const edit = (change: Partial<LeaderboardConfig>) => {
     setDraft({ ...config, ...change });
@@ -178,13 +179,16 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
             ))}
         </select>
       </label>
-      {run !== null && !same(run.config, asked) && (
+      {run !== null && !sameWalk(run.config, asked) && (
         <p className={f.note}>
           Run with these choices replaces this profile&apos;s last run, and its configurations are
           added to the count each symbol&apos;s Deflated Sharpe is deflated by.
-          {run.status === 'done' &&
-            JSON.stringify(run.config.family) !== JSON.stringify(asked.family) &&
-            " Its tests on a family used other settings than Settings › Quant's now."}
+        </p>
+      )}
+      {run !== null && sameWalk(run.config, asked) && !same(run.config, asked) && (
+        <p className={f.note} role="note">
+          Its tests on a family used other settings than Settings › Quant&apos;s now: Run tests the
+          same rows again from their kept returns, walking nothing.
         </p>
       )}
       <div className={styles.actions}>
@@ -280,7 +284,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
         )}
         <Button
           size="sm"
-          disabled={running || same(config, data.defaults)}
+          disabled={running || sameWalk(config, data.defaults)}
           onClick={() => {
             setDraft(data.defaults);
           }}
@@ -375,10 +379,12 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
                       )}
                     </th>
                     <td>{ratio(row.median_dsr)}</td>
-                    <td>{`${String(row.beat)}/${String(row.scored)}`}</td>
+                    <td>{`${format(row.beat, 'count')}/${format(row.scored, 'count')}`}</td>
                     <td>{row.trades}</td>
                     <td>
-                      {row.tested === 0 ? '—' : `${String(row.survives)}/${String(row.tested)}`}
+                      {row.tested === 0
+                        ? '—'
+                        : `${format(row.survives, 'count')}/${format(row.tested, 'count')}`}
                     </td>
                   </tr>
                   {open && (

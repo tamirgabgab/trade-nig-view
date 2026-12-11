@@ -23,6 +23,8 @@ from app.models.settings import Quant
 #: Fewer bars than this test nothing: the bootstrap's variance would be noise.
 MIN_BARS = 30
 TRADING_DAYS = 252
+#: Draws x bars x (members + 1) above this is not tested inside a request (seconds, not minutes).
+MAX_WORK = 5e10
 
 
 class FamilyParams(BaseModel):
@@ -88,12 +90,14 @@ def family(
 ) -> FamilyTests | None:
     """The tests on ``excess`` (one column a member, one row a bar); ``members``: which of the
     output's rows have a column (the others are null), all by default. None under ``MIN_BARS``
-    bars or without a member."""
+    bars, without a member, or above ``MAX_WORK``. The mean block is at most a quarter of the
+    bars: a block near the sample's length makes most draws a rotation of it, with the same mean,
+    and the bootstrap's spread collapses."""
     n, k = excess.shape
-    if n < MIN_BARS or k == 0:
+    if n < MIN_BARS or k == 0 or params.draws * n * (k + 1) > MAX_WORK:
         return None
     distinct, inverse = np.unique(excess, axis=1, return_inverse=True)
-    block = block_bars(params.block_days, per_year)
+    block = min(block_bars(params.block_days, per_year), n // 4)
     f = ev.run_family(
         distinct, block, params.alpha, params.q, params.method, params.draws, params.seed
     )

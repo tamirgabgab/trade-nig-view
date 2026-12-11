@@ -224,3 +224,14 @@ describe('the ETF lab', () => {
     expect(screen.getByText('Other settings:')).toBeInTheDocument(); // run with other settings
   });
 });
+
+describe('the ETF lab’s tests on the family (QB3)', () => {
+  it('says a kept run used other family settings than Settings’ now', async () => {
+    stub(GRID, true);
+    useSettingsStore.setState({ quant: { ...QUANT_DEFAULTS, fdr_q: 0.05 } });
+    const user = userEvent.setup();
+    render(<ResearchPage className={undefined} />);
+    await user.click(await screen.findByRole('tab', { name: 'ETF lab' }));
+    expect(await screen.findByText(/\(its tests on the family\)/)).toBeInTheDocument();
+  });
+});

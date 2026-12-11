@@ -23,6 +23,10 @@ DSR and PBO.
   $\bar D^* = W D / n$ with $W_{b,t}$ the counts of bar $t$ in draw $b$ (`bincount` per chunk): 0.03 s for 400
   members × 2,520 bars × 1,000 draws against 2.9 s for gathering, identical to $6\cdot10^{-18}$. So the sweep
   computes its family inside its own response, the ETF lab inside its existing grid job, and no new job exists.
+- **The block and the size.** The mean block is Settings' days in bars, at most a quarter of the sample: a block
+  near the sample's length makes most draws a rotation with the same mean, and the spread collapses (found in the
+  code review on 1m bars, 21 × 390 bars against ~2,700). A family whose draws × bars × (members + 1) exceeds
+  $5\cdot10^{10}$ is not tested inside a request (`MAX_WORK`): its field is null.
 - **Studentisation.** $\hat\omega_k^2 = \frac nB\sum_b(\bar d^*_{b,k} - \bar d_k)^2$, $t_k = \sqrt n\,\bar
   d_k/\hat\omega_k$. A member with no variation relative to its scale ($\max|d - \bar d| \le 10^{-10}\max|d|$, or
   $\hat\omega$ at float noise) is not tested: $t$ is null and $p = 1$.
@@ -67,8 +71,11 @@ DSR and PBO.
   order-invariant, BH ⊇ Bonferroni, BY ⊆ BH, a poor member never lowers SPA, StepM monotone in α), timings
   (50 × 2,520 × 1,000 under 1 s, 400 under 2 s) and the API fields on every screen. No lookahead test applies: the
   tests are statistics of a whole sample, not a value at bar $t$.
-- The leaderboard's family is the run's: changing Settings › Quant's family fields asks for a new run (the board
-  says the tests used other settings), like the ETF lab's "Other settings".
+- The leaderboard's walk does not depend on the family settings: the resume check compares the config without
+  `family`, a stopped run resumes with the family settings asked now, and Run on a done run whose only change is
+  `family` tests the same rows again from the kept returns, walking nothing. A row with no kept returns (walked
+  before QB3, or its file removed) leaves the whole run untested rather than testing a part of the family. The ETF
+  lab says "Other settings (its tests on the family)" when its kept grid used other family settings.
 - With 1,000 draws no p-value is below about 0.001; on short samples BH can exceed $q$ a little (the learn page says
   so).
 - Learn page `docs/indicators/multiple-testing.md`; the guide's Settings › Quant, Strategies, Research and Odds lines.

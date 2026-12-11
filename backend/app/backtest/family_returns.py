@@ -51,7 +51,7 @@ class FamilyReturns:
     def __init__(self, root: Path) -> None:
         self.root = root
 
-    def _file(self, profile: str, row: str) -> Path:
+    def file(self, profile: str, row: str) -> Path:
         name = hashlib.sha1(row.encode()).hexdigest()  # noqa: S324 - a file name
         return self.root / profile / f"{name}.npz"
 
@@ -59,7 +59,7 @@ class FamilyReturns:
         shutil.rmtree(self.root / profile, ignore_errors=True)
 
     def save(self, profile: str, row: str, series: dict[str, Series]) -> None:
-        path = self._file(profile, row)
+        path = self.file(profile, row)
         path.parent.mkdir(parents=True, exist_ok=True)
         arrays: dict[str, np.ndarray] = {"row": np.array(row)}
         for k, (symbol, s) in enumerate(series.items()):
@@ -70,7 +70,7 @@ class FamilyReturns:
 
     def load(self, profile: str, row: str) -> dict[str, Series] | None:
         """The row's series; None when it was not kept (a run from before QB3)."""
-        path = self._file(profile, row)
+        path = self.file(profile, row)
         if not path.exists():
             return None
         with np.load(path, allow_pickle=False) as f:
