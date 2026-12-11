@@ -87,5 +87,4 @@ def on_symbol(rows: dict[str, Series]) -> tuple[list[str], FloatArray, float]:
     names = list(rows)
     shared = reduce(np.intersect1d, (rows[n].days for n in names))
     columns = [rows[n].excess[np.isin(rows[n].days, shared)] for n in names]
-    per_year = rows[names[0]].per_year
-    return names, np.column_stack(columns) if columns else np.empty((0, 0)), per_year
+    return names, np.column_stack(columns), rows[names[0]].per_year

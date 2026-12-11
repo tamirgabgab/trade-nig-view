@@ -37,7 +37,7 @@ export type FamilyParams = Schemas['FamilyParams'];
  * StepM's level and the mean block, with Settings › Calculations' draws and seed, in the
  * backend's order (a leaderboard run's config is compared as JSON).
  */
-export const familyFrom = (q: Pick<QuantSettings, Quantish>, c: Calculations): FamilyParams => ({
+export const familyFrom = (q: QuantSettings, c: Calculations): FamilyParams => ({
   q: q.fdr_q,
   method: q.fdr_method,
   alpha: q.family_alpha,
@@ -45,7 +45,6 @@ export const familyFrom = (q: Pick<QuantSettings, Quantish>, c: Calculations): F
   draws: c.draws,
   seed: c.seed,
 });
-type Quantish = 'fdr_q' | 'fdr_method' | 'family_alpha' | 'family_block_days';
 
 /** Settings' `familyFrom` fields that are not the default; none when every one is (`resamples`). */
 export function familyParams(): { family?: Partial<FamilyParams> } {
