@@ -222,6 +222,7 @@ export function TradePlanPanel({ embedded = false }: { embedded?: boolean }) {
                   h={plan.h}
                   reference={plan.reference}
                   decimals={decimals}
+                  entry={entry.price}
                   all={s}
                   recent={
                     plan.clock === null

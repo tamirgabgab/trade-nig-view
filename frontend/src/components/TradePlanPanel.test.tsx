@@ -183,7 +183,7 @@ it('reads the same time of day: all history beside the recent window, and flat-b
     within(median)
       .getAllByRole('cell')
       .map((c) => c.textContent),
-  ).toEqual(['100.00', '100.20']);
+  ).toEqual(['100.00 (0.00%)', '100.20 (+0.20%)']); // prices and % from the entry (DT17)
   expect(screen.getByText(/within ±2 bars/)).toBeInTheDocument();
   expect(
     within(table).getByRole('rowheader', { name: 'Neither by bar 12 or flat-by' }),

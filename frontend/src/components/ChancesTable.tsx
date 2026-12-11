@@ -15,6 +15,7 @@ function chanceRows(
   reference: number | null,
   clock: boolean,
   price: (x: number) => string,
+  entry: number | undefined,
 ): ChanceRow[] {
   const rows: ChanceRow[] = [
     ['Entry filled', undefined, (s) => pct(s.pFill)],
@@ -35,7 +36,11 @@ function chanceRows(
   if (clock) {
     const fan = (i: number) => (s: PlanSummary) => {
       const x = s.flatFan?.[i];
-      return x === undefined ? '–' : price(x);
+      if (x === undefined) return '–';
+      // The fan as prices and as % from the entry (DT17, A8: the DT2 answer).
+      return entry === undefined
+        ? price(x)
+        : `${price(x)} (${format((x / entry - 1) * 100, 'percent', { signed: true })})`;
     };
     rows.push(
       [
@@ -73,15 +78,22 @@ export function ChancesTable({
   decimals,
   all,
   recent,
+  entry,
 }: {
   h: number;
   reference: number | null;
   decimals: number;
   all: PlanSummary;
   recent?: { label: string; s: PlanSummary | null; why: string | null } | undefined;
+  /** The entry's price: the flat-by fan also as % from it. */
+  entry?: number | undefined;
 }) {
-  const rows = chanceRows(h, reference, recent !== undefined, (x) =>
-    format(x, 'price', { decimals }),
+  const rows = chanceRows(
+    h,
+    reference,
+    recent !== undefined,
+    (x) => format(x, 'price', { decimals }),
+    entry,
   );
   return (
     <table className={styles.table} aria-label="Plan chances">

@@ -354,6 +354,11 @@ function Result({ history, stale }: { history: SetupHistory; stale: boolean }) {
           Spread not charged: {history.spread_note}.
         </p>
       )}
+      {history.side === 'short' && (
+        <p className={`${styles.note} ${styles.section}`}>
+          A short’s borrow is not charged: its fee and availability are not known here.
+        </p>
+      )}
       <section className={styles.section} aria-label="Samples">
         <h3 className={styles.heading}>
           The setup against a random bar ({format(history.target_sigmas, 'ratio')}σ target,{' '}

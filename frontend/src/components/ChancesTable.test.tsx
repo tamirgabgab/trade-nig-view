@@ -32,3 +32,18 @@ it('says why the recent window has no numbers (DT17, A6)', () => {
   expect(screen.getAllByText('no path reached the entry').length).toBeGreaterThan(0);
   expect(screen.queryByText('too few')).toBeNull();
 });
+
+it('shows the flat-by fan as prices and as % from the entry (DT17, A8)', () => {
+  render(
+    <ChancesTable
+      h={12}
+      reference={0.4}
+      decimals={2}
+      all={ALL}
+      entry={100}
+      recent={{ label: 'Since', s: ALL, why: null }}
+    />,
+  );
+  expect(screen.getAllByText('99.00 (−1.00%)').length).toBe(2);
+  expect(screen.getAllByText('101.00 (+1.00%)').length).toBe(2);
+});

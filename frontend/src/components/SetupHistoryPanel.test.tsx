@@ -91,6 +91,7 @@ it('runs only on Run and shows the net verdict beside gross', async () => {
   expect(within(table).getByRole('columnheader', { name: 'R net' })).toBeInTheDocument();
   expect(screen.getByText(/Survivorship/)).toBeInTheDocument();
   expect(screen.getByText(/Spread not charged/)).toBeInTheDocument();
+  expect(screen.queryByText(/borrow is not charged/)).toBeNull(); // a long has none
   // A changed field marks the result as stale until the next Run.
   fireEvent.change(screen.getByLabelText('Spread'), { target: { value: 'off' } });
   expect(screen.getByText(/changed since this Run/)).toBeInTheDocument();
@@ -148,4 +149,22 @@ it('closes at my flat-by on intraday bars and keeps the Run for the exit rules (
     expect(posted[1]).toMatchObject({ interval: '5m', flat_by: '15:30' });
   });
   useSettingsStore.setState(useSettingsStore.getInitialState());
+});
+
+it('says a short’s borrow is not charged (DT17, A8)', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) =>
+      Promise.resolve(
+        json(
+          url.endsWith('/strategies')
+            ? { saved: [], examples: [], python: [] }
+            : { ...setupHistoryBody(), side: 'short' },
+        ),
+      ),
+    ),
+  );
+  renderWithQuery(<SetupHistoryPanel />);
+  fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+  expect(await screen.findByText(/A short’s borrow is not charged/)).toBeInTheDocument();
 });
