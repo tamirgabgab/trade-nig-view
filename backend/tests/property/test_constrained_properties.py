@@ -5,6 +5,8 @@ the book trades."""
 
 from __future__ import annotations
 
+from itertools import pairwise
+
 import numpy as np
 from hypothesis import given, settings
 from hypothesis import strategies as st
@@ -49,9 +51,9 @@ def test_a_tighter_limit_never_lowers_the_variance(seed: int, n: int) -> None:
     var = [
         float(w @ cov @ w) for w in (constrained.l1_limited(cov, None, d).w for d in (3, 2, 1.5, 1))
     ]
-    assert all(a <= b * (1 + 1e-9) + 1e-15 for a, b in zip(var, var[1:], strict=False))
+    assert all(a <= b * (1 + 1e-9) + 1e-15 for a, b in pairwise(var))
     var = [float(w @ cov @ w) for w in (constrained.capped(cov, cap=c).w for c in (1, 0.6, 0.4))]
-    assert all(a <= b * (1 + 1e-9) + 1e-15 for a, b in zip(var, var[1:], strict=False))
+    assert all(a <= b * (1 + 1e-9) + 1e-15 for a, b in pairwise(var))
 
 
 @settings(max_examples=40, deadline=None)

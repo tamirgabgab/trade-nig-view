@@ -96,6 +96,7 @@ def test_every_setting_is_a_trial_and_is_kept(e2e_client: TestClient) -> None:
 
 def test_the_job_gives_the_same_rows(e2e_client: TestClient) -> None:
     job = e2e_client.post("/api/sectors/etf-lab/grid/job", json={"set": SECTOR}).json()
+    state = "running"
     for _ in range(600):
         state = e2e_client.get(f"/api/planner/jobs/{job['id']}").json()["state"]
         if state != "running":
