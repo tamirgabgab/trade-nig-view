@@ -48,7 +48,8 @@ for a gap, at its close for *neither*, and the larger of the two for an exit ins
 bar's own exit side taken at the exit price (a target exit's MFE is the target, a stop exit's MAE
 the stop or its gap), its other side whole (conservative). The MFE *held*, which the quantiles and
 "From history" read, stops a both bar's at the target: the bar is the stop, so a high past the
-target was never held (DT16, ADR 0140).
+target was never held (DT16, ADR 0140); and a gap through the stop's at its open: the trade closed
+there, so that bar's high was never held (DT17, DT-22, ADR 0142).
 
 **Overlaps.** A firing counts only once the previous counted one has exited (:math:`f \ge` its exit
 bar), so the counted trades never overlap and the hit rate's interval holds. The **random bar**
@@ -311,7 +312,7 @@ def walk(
     hit_code = np.where(target, TARGET, np.where(both, BOTH, STOP))
     code = np.where(~exits, np.where(complete, NEITHER, OPEN), hit_code).astype(np.int64)
     x_exit = np.where(~exits, oc, np.where(gap_t | gap_s, ok, np.where(target, up, down)))
-    best, worst = _extremes(valid, hi, lo, k, x_exit, target, exits)
+    best, worst, prior = _extremes(valid, hi, lo, k, x_exit, target, exits)
 
     def money(x: FloatArray) -> FloatArray:
         return sign * np.exp(sign * x)
@@ -347,7 +348,11 @@ def walk(
         r_net_target=net(up),
         mae=r_of(np.zeros(rows)) - r_of(worst),
         mfe=r_of(best),
-        mfe_held=np.where(both, np.minimum(r_of(best), r_of(up)), r_of(best)),
+        mfe_held=np.where(
+            both,
+            np.minimum(r_of(best), r_of(up)),
+            np.where(gap_s, r_of(np.maximum(prior, ok)), r_of(best)),
+        ),
     )
 
 
@@ -359,17 +364,19 @@ def _extremes(
     x_exit: FloatArray,
     target: Bools,
     exits: Bools,
-) -> tuple[FloatArray, FloatArray]:
+) -> tuple[FloatArray, FloatArray, FloatArray]:
     """The highest high and lowest low held (oriented): the bars before the exit bar whole; on
-    it the exit side at the exit price, the other side whole."""
+    it the exit side at the exit price, the other side whole. Also the bars before's highest high
+    alone (-inf with none)."""
     rows = np.arange(len(k))
     width: int = hi.shape[1]
     before: Bools = valid & (np.arange(width)[None, :] < k[:, None])
     up_side = np.where(target, x_exit, hi[rows, k])
     down_side = np.where(exits & ~target, x_exit, lo[rows, k])
-    best = np.maximum(np.where(before, hi, -np.inf).max(axis=1), up_side)
+    prior = np.where(before, hi, -np.inf).max(axis=1)
+    best = np.maximum(prior, up_side)
     worst = np.minimum(np.where(before, lo, np.inf).min(axis=1), down_side)
-    return best, worst
+    return best, worst, prior
 
 
 def _halves(

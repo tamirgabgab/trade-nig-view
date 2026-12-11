@@ -67,11 +67,18 @@ def test_a_both_bars_held_mfe_stops_at_the_target() -> None:
     target = one([(100, 100, 100, 100), (100, 101, 99.5, 100.5), (100.5, 102.5, 100, 102)])
     assert target.mfe_held[0] == target.mfe[0]  # only a both bar is held at the target
     assert sh.excursions(p)["losers"][1][0] == pytest.approx(2.0302515071109313, rel=1e-12)
-    # A gap through the stop that then runs past the target keeps its high (DT-22: the user's
-    # decision, not D9's both bar).
+
+
+def test_a_gap_through_the_stop_holds_no_mfe_on_its_bar() -> None:
+    """DT17 (DT-22, ADR 0142): the trade closed at the gap's open, past the stop, so that bar's
+    high (103, past the target) was never held: the MFE held is bar 1's high, 100.2."""
     gap = one([(100, 100, 100, 100), (100, 100.2, 99.8, 100), (98, 103, 97, 102)])
     assert gap.code.tolist() == [sh.STOP]
-    assert gap.mfe_held[0] == gap.mfe[0]
+    assert gap.mfe[0] == pytest.approx(0.03 / UNIT, rel=1e-12)  # the high, as the golden model
+    assert gap.mfe_held[0] == pytest.approx(0.002 / UNIT, rel=1e-12)
+    # A gap whose open is the best price held: the open (no bar before beats it).
+    first = one([(100, 100, 100, 100), (100, 100, 99.9, 99.9), (98, 103, 97, 102)])
+    assert first.mfe_held[0] == pytest.approx(0.0, abs=1e-12)
 
 
 def test_neither_exits_at_the_horizon_close_and_a_short_window_is_open() -> None:
