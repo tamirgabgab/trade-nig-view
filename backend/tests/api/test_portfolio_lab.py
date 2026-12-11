@@ -100,7 +100,7 @@ def test_bad_settings_are_422(e2e_client: TestClient, params: dict[str, Any]) ->
 
 def test_the_screen_s_request_is_inside_its_budget(e2e_client: TestClient) -> None:
     """Performance rule 3: the tab's request under 200 ms (after the bars are read once)."""
-    get(e2e_client)
+    get(e2e_client, group="Information Technology")  # the same group: its bars are read here
     start = time.perf_counter()
     get(e2e_client, group="Information Technology")
     assert time.perf_counter() - start < 0.2
