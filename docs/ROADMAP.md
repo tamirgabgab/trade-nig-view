@@ -918,6 +918,8 @@ Paper only. The questions before NT1 are at the end of the plan.
 - [ ] NT6 — The live board: every watcher and symbol, its state and its distance to firing (Sonnet 5.5, high)
 - [ ] NT7 — The research agent: it searches, tests honestly and proposes watchers; may split NT7a/NT7b (Opus 5.5, high)
 - [ ] NT8 — The close: the guide, the learn pages, a review, one combined demo (Sonnet 5.5, medium)
+- NT9 — Future, not scheduled: an always-on host (a small computer at home or a rented server), so alerts work with
+  the computer off; written down for later at the user's request (2026-12-12)
 
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their
