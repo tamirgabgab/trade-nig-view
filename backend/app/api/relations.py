@@ -75,27 +75,27 @@ class RelationsOut(BaseModel):
     groups: list[GroupOut]
 
 
-class Node(BaseModel):
+class MapNode(BaseModel):
     symbol: str
     sector: str | None
     cluster: int
 
 
-class Edge(BaseModel):
+class MapEdge(BaseModel):
     a: int = Field(description="Indices into `nodes`")
     b: int
     rho: float
 
 
-class MapOut(BaseModel):
+class RelationsMap(BaseModel):
     group: str
     label: str
     size: int = Field(description="The group's stocks in the matrix")
-    nodes: list[Node]
-    edges: list[Edge]
+    nodes: list[MapNode]
+    edges: list[MapEdge]
 
 
-class SeriesOut(BaseModel):
+class RelationsSeries(BaseModel):
     symbol: str
     etf: str
     time: list[str]
@@ -246,14 +246,14 @@ def members_of(
     raise UnknownGroupError(f"Unknown group {group!r}")
 
 
-@router.get("/relations/map", response_model=MapOut)
+@router.get("/relations/map", response_model=RelationsMap)
 def get_map(
     lab: Lab,
     request: Request,
     universe: Annotated[Universe, Depends(get_universe)],
     watchlists: Annotated[DocumentStore, Depends(get_watchlists)],
     group: Annotated[str, Query(min_length=1, max_length=120)] = TRADING,
-) -> MapOut:
+) -> RelationsMap:
     """The group's tree on the stored denoised matrix (module docstring)."""
     stored = lab.stored()
     if stored is None:
@@ -263,31 +263,33 @@ def get_map(
     members = np.array(sorted({where[s] for s in wanted if s in where}), dtype=np.int64)
     sector = {r.symbol: r.sector for r in stored.summary.breaks}
     if len(members) == 0:
-        return MapOut(group=group, label=label, size=0, nodes=[], edges=[])
+        return RelationsMap(group=group, label=label, size=0, nodes=[], edges=[])
     dist = relations.distance(stored.matrix)
     kept, edges = relations.group_tree(dist, members, _quant(request).map_nodes)
     nodes = [
-        Node(
+        MapNode(
             symbol=stored.symbols[int(i)],
             sector=sector.get(stored.symbols[int(i)]),
             cluster=int(stored.labels[int(i)]),
         )
         for i in kept
     ]
-    return MapOut(
+    return RelationsMap(
         group=group,
         label=label,
         size=len(members),
         nodes=nodes,
         edges=[
-            Edge(a=int(a), b=int(b), rho=float(stored.matrix[kept[a], kept[b]]))
+            MapEdge(a=int(a), b=int(b), rho=float(stored.matrix[kept[a], kept[b]]))
             for a, b in edges.tolist()
         ],
     )
 
 
-@router.get("/relations/series", response_model=SeriesOut)
-def get_series(lab: Lab, symbol: Annotated[str, Query(min_length=1, max_length=20)]) -> SeriesOut:
+@router.get("/relations/series", response_model=RelationsSeries)
+def get_series(
+    lab: Lab, symbol: Annotated[str, Query(min_length=1, max_length=20)]
+) -> RelationsSeries:
     """A scanned stock's rolling correlation with its ETF and its range's lower bound over the
     last year."""
     stored = lab.stored()
@@ -298,7 +300,7 @@ def get_series(lab: Lab, symbol: Annotated[str, Query(min_length=1, max_length=2
     k = stored.scanned.index(symbol)
     etf = next(r.etf for r in stored.summary.breaks if r.symbol == symbol)
     days = stored.days_tail
-    return SeriesOut(
+    return RelationsSeries(
         symbol=symbol,
         etf=etf,
         time=[date.fromordinal(int(d) + _EPOCH).isoformat() for d in days],

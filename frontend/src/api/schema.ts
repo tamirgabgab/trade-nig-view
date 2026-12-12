@@ -7564,18 +7564,6 @@ export interface components {
             /** @description Null: no date entered */
             report: components["schemas"]["EarningsDate"] | null;
         };
-        /** Edge */
-        Edge: {
-            /**
-             * A
-             * @description Indices into `nodes`
-             */
-            a: number;
-            /** B */
-            b: number;
-            /** Rho */
-            rho: number;
-        };
         /**
          * EdgeIn
          * @description DT1's numbers of the drawing's last History Run (its `all` and `recent` groups).
@@ -11965,6 +11953,13 @@ export interface components {
             /** Markdown */
             markdown: string;
         };
+        /** LeftOut */
+        LeftOut: {
+            /** Symbol */
+            symbol: string;
+            /** Reason */
+            reason: string;
+        };
         /** Level */
         Level: {
             /**
@@ -12504,6 +12499,53 @@ export interface components {
             y_xirr: number | null;
             /** Difference */
             difference: number;
+        };
+        /** MapEdge */
+        MapEdge: {
+            /**
+             * A
+             * @description Indices into `nodes`
+             */
+            a: number;
+            /** B */
+            b: number;
+            /** Rho */
+            rho: number;
+        };
+        /** MapNode */
+        MapNode: {
+            /** Symbol */
+            symbol: string;
+            /** Sector */
+            sector: string | null;
+            /** Cluster */
+            cluster: number;
+        };
+        /** MapOut */
+        MapOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "isotonic" | "platt";
+            /**
+             * A
+             * @description Platt: p = sigmoid(a logit(p_raw) + b)
+             */
+            a: number | null;
+            /** B */
+            b: number | null;
+            /**
+             * S0
+             * @description Isotonic: the knots around p_raw (s0, g0) to (s1, g1)
+             */
+            s0: number | null;
+            /** S1 */
+            s1: number | null;
+            /** G0 */
+            g0: number | null;
+            /** G1 */
+            g1: number | null;
         };
         /** MapRow */
         MapRow: {
@@ -13354,15 +13396,6 @@ export interface components {
              */
             top: components["schemas"]["NewsRow"][];
         };
-        /** Node */
-        Node: {
-            /** Symbol */
-            symbol: string;
-            /** Sector */
-            sector: string | null;
-            /** Cluster */
-            cluster: number;
-        };
         /** Note */
         Note: {
             /** Seq */
@@ -13537,7 +13570,7 @@ export interface components {
              * @description sigmoid(log_odds), before the calibration
              */
             p_raw: number;
-            calibration: components["schemas"]["app__api__odds_why__MapOut"];
+            calibration: components["schemas"]["MapOut"];
             /** P */
             p: number;
             /**
@@ -16275,6 +16308,31 @@ export interface components {
              */
             width: number | null;
         };
+        /** RelationsLeftOut */
+        RelationsLeftOut: {
+            /** Reason */
+            reason: string;
+            /** Count */
+            count: number;
+            /** Symbols */
+            symbols: string[];
+        };
+        /** RelationsMap */
+        RelationsMap: {
+            /** Group */
+            group: string;
+            /** Label */
+            label: string;
+            /**
+             * Size
+             * @description The group's stocks in the matrix
+             */
+            size: number;
+            /** Nodes */
+            nodes: components["schemas"]["MapNode"][];
+            /** Edges */
+            edges: components["schemas"]["MapEdge"][];
+        };
         /** RelationsOut */
         RelationsOut: {
             /** @description Null: never computed */
@@ -16288,6 +16346,19 @@ export interface components {
             job: components["schemas"]["JobOut"] | null;
             /** Groups */
             groups: components["schemas"]["GroupOut"][];
+        };
+        /** RelationsSeries */
+        RelationsSeries: {
+            /** Symbol */
+            symbol: string;
+            /** Etf */
+            etf: string;
+            /** Time */
+            time: string[];
+            /** Rho */
+            rho: (number | null)[];
+            /** Lower */
+            lower: (number | null)[];
         };
         /** RelationsSummary */
         RelationsSummary: {
@@ -16341,7 +16412,7 @@ export interface components {
              */
             members: number;
             /** Left Out */
-            left_out: components["schemas"]["app__api__relations_run__LeftOut"][];
+            left_out: components["schemas"]["RelationsLeftOut"][];
             /**
              * Signals
              * @description Eigenvalues above lambda+: the clusters' count
@@ -17795,7 +17866,7 @@ export interface components {
              * Left Out
              * @description Not a US stock or ETF, or under the liquidity
              */
-            left_out: components["schemas"]["app__api__scan__LeftOut"][];
+            left_out: components["schemas"]["LeftOut"][];
             /**
              * Candidates
              * @description Rows past stage 1 (closes)
@@ -18316,19 +18387,6 @@ export interface components {
             worst_year_pct: number;
             /** Longest Losing Streak */
             longest_losing_streak: number;
-        };
-        /** SeriesOut */
-        SeriesOut: {
-            /** Symbol */
-            symbol: string;
-            /** Etf */
-            etf: string;
-            /** Time */
-            time: string[];
-            /** Rho */
-            rho: (number | null)[];
-            /** Lower */
-            lower: (number | null)[];
         };
         /** SeriesQuality */
         SeriesQuality: {
@@ -19856,7 +19914,7 @@ export interface components {
              * @default returns
              * @enum {string}
              */
-            research: "returns" | "map" | "strength" | "correlation" | "rotation" | "breadth" | "residuals" | "portfolio" | "etfs" | "universe" | "last";
+            research: "returns" | "map" | "strength" | "correlation" | "rotation" | "breadth" | "residuals" | "portfolio" | "etfs" | "relations" | "universe" | "last";
             /**
              * Planner
              * @default market
@@ -23177,64 +23235,6 @@ export interface components {
              * @description Symbols that took part in the choice
              */
             symbols: number;
-        };
-        /** MapOut */
-        app__api__odds_why__MapOut: {
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "isotonic" | "platt";
-            /**
-             * A
-             * @description Platt: p = sigmoid(a logit(p_raw) + b)
-             */
-            a: number | null;
-            /** B */
-            b: number | null;
-            /**
-             * S0
-             * @description Isotonic: the knots around p_raw (s0, g0) to (s1, g1)
-             */
-            s0: number | null;
-            /** S1 */
-            s1: number | null;
-            /** G0 */
-            g0: number | null;
-            /** G1 */
-            g1: number | null;
-        };
-        /** MapOut */
-        app__api__relations__MapOut: {
-            /** Group */
-            group: string;
-            /** Label */
-            label: string;
-            /**
-             * Size
-             * @description The group's stocks in the matrix
-             */
-            size: number;
-            /** Nodes */
-            nodes: components["schemas"]["Node"][];
-            /** Edges */
-            edges: components["schemas"]["Edge"][];
-        };
-        /** LeftOut */
-        app__api__relations_run__LeftOut: {
-            /** Reason */
-            reason: string;
-            /** Count */
-            count: number;
-            /** Symbols */
-            symbols: string[];
-        };
-        /** LeftOut */
-        app__api__scan__LeftOut: {
-            /** Symbol */
-            symbol: string;
-            /** Reason */
-            reason: string;
         };
         /** AccountOut */
         app__api__scenario__AccountOut: {
@@ -26727,7 +26727,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__api__relations__MapOut"];
+                    "application/json": components["schemas"]["RelationsMap"];
                 };
             };
             /** @description Validation Error */
@@ -26758,7 +26758,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SeriesOut"];
+                    "application/json": components["schemas"]["RelationsSeries"];
                 };
             };
             /** @description Validation Error */

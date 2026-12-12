@@ -170,6 +170,7 @@ PageTabResearch = Literal[
     "residuals",
     "portfolio",
     "etfs",
+    "relations",
     "universe",
     "last",
 ]

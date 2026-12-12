@@ -282,7 +282,7 @@ class BreakRow(BaseModel):
     measured: int = Field(description="Days of its last year with a range")
 
 
-class LeftOut(BaseModel):
+class RelationsLeftOut(BaseModel):
     reason: str
     count: int
     symbols: list[str]
@@ -301,7 +301,7 @@ class RelationsSummary(BaseModel):
     fdr_method: FdrMethod
     stocks: int = Field(description="Stocks in the matrix")
     members: int = Field(description="Members of the S&P 500 on `as_of` (point in time)")
-    left_out: list[LeftOut]
+    left_out: list[RelationsLeftOut]
     signals: int = Field(description="Eigenvalues above lambda+: the clusters' count")
     edge: float | None = Field(description="Marchenko-Pastur's lambda+")
     sigma2: float | None
@@ -613,7 +613,9 @@ class Relations:
             fdr_method=p.fdr_method,
             stocks=len(m.kept),
             members=members,
-            left_out=[LeftOut(reason=k, count=len(v), symbols=v[:50]) for k, v in left.items()],
+            left_out=[
+                RelationsLeftOut(reason=k, count=len(v), symbols=v[:50]) for k, v in left.items()
+            ],
             signals=m.signals,
             edge=_num(m.edge),
             sigma2=_num(m.sigma2),

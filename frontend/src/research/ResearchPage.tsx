@@ -12,6 +12,7 @@ import { BreadthTab } from './BreadthTab.tsx';
 import { CorrelationTab } from './CorrelationTab.tsx';
 import { EtfLabTab } from './EtfLabTab.tsx';
 import { PortfolioTab } from './PortfolioTab.tsx';
+import { RelationsTab } from './RelationsTab.tsx';
 import { ResidualsTab } from './ResidualsTab.tsx';
 import { RelativeStrength } from './RelativeStrength.tsx';
 import styles from './Research.module.css';
@@ -33,6 +34,7 @@ const GUIDE: Record<Tab, string> = {
   residuals: 'guide-research#residuals',
   portfolio: 'guide-research#portfolio',
   etfs: 'guide-research#etf-lab',
+  relations: 'guide-research#relations',
   universe: 'guide-research#universe',
 };
 const BASES: [Basis, string][] = [
@@ -43,7 +45,8 @@ const BASES: [Basis, string][] = [
 /**
  * The research pages (E2 and E3, ADR 0067 and 0068; the map, G4): the sectors of the universe,
  * their returns, a map of their members, relative strength, correlation, rotation and breadth;
- * residuals (QB1), optimal weights (QB2a), the ETF lab (QB2b) and the research universe (QB4). The chart stays mounted under the page; a
+ * residuals (QB1), optimal weights (QB2a), the ETF lab (QB2b), the relationships lab (QB5) and the
+ * research universe (QB4). The chart stays mounted under the page; a
  * symbol's name charts it.
  */
 export function ResearchPage({ className }: { className: string | undefined }) {
@@ -80,7 +83,7 @@ export function ResearchPage({ className }: { className: string | undefined }) {
       />
       {/* Breadth reads closes, Residuals, Portfolio and the ETF lab adjusted closes whatever the
           basis, and the Universe tab has no returns: no switch there. */}
-      {!['breadth', 'residuals', 'portfolio', 'etfs', 'universe'].includes(tab) && (
+      {!['breadth', 'residuals', 'portfolio', 'etfs', 'relations', 'universe'].includes(tab) && (
         <div className={styles.bar}>
           <SegmentedControl
             label="Returns"
@@ -118,6 +121,7 @@ export function ResearchPage({ className }: { className: string | undefined }) {
         {tab === 'residuals' && <ResidualsTab onEtfs={toEtfs} />}
         {tab === 'portfolio' && <PortfolioTab onEtfs={toEtfs} />}
         {tab === 'etfs' && <EtfLabTab />}
+        {tab === 'relations' && <RelationsTab />}
         {tab === 'universe' && <UniverseTab />}
       </div>
     </section>

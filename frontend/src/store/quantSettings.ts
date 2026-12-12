@@ -24,10 +24,17 @@ type Numeric =
   | 'fdr_q'
   | 'family_alpha'
   | 'family_block_days'
-  | 'research_from';
+  | 'research_from'
+  | 'relations_window'
+  | 'break_window'
+  | 'break_coverage'
+  | 'break_history'
+  | 'map_nodes'
+  | 'factor_window';
 export type Estimator = QuantSettings['cov_estimator'];
 export type Mean = QuantSettings['mean'];
 export type FdrMethod = QuantSettings['fdr_method'];
+export type RelationsSource = QuantSettings['relations_source'];
 export const ESTIMATORS: readonly (readonly [Estimator, string])[] = [
   ['ledoit_wolf', 'Ledoit-Wolf'],
   ['sample', 'Sample'],
@@ -41,6 +48,11 @@ export const MEANS: readonly (readonly [Mean, string])[] = [
 export const FDR_METHODS: readonly (readonly [FdrMethod, string])[] = [
   ['bh', 'Benjamini-Hochberg'],
   ['by', 'Benjamini-Yekutieli'],
+];
+
+export const SOURCES: readonly (readonly [RelationsSource, string])[] = [
+  ['returns', 'Returns'],
+  ['residuals', 'Residuals (QB1)'],
 ];
 
 export const QUANT_DEFAULTS: QuantSettings = {
@@ -62,6 +74,13 @@ export const QUANT_DEFAULTS: QuantSettings = {
   family_alpha: 0.05,
   family_block_days: 21,
   research_from: 2016,
+  relations_source: 'returns',
+  relations_window: 504,
+  break_window: 63,
+  break_coverage: 0.95,
+  break_history: 756,
+  map_nodes: 50,
+  factor_window: 504,
 };
 
 /** Each field's range, as the backend's `Quant` (entry and the cap are above 0). */
@@ -81,6 +100,12 @@ export const QUANT_RANGES: Record<Numeric, readonly [number, number]> = {
   family_alpha: [0.001, 0.5],
   family_block_days: [1, 252],
   research_from: [2016, 2025],
+  relations_window: [126, 1260],
+  break_window: [21, 252],
+  break_coverage: [0.8, 0.995],
+  break_history: [252, 2520],
+  map_nodes: [10, 200],
+  factor_window: [126, 2520],
 };
 
 /** The fields that count days: a typed 100.5 is kept as 101 (the backend takes integers). */
@@ -89,6 +114,11 @@ export const WHOLE: ReadonlySet<Numeric> = new Set([
   'cov_window',
   'family_block_days',
   'research_from',
+  'relations_window',
+  'break_window',
+  'break_history',
+  'map_nodes',
+  'factor_window',
 ]);
 
 /** The fields whose least is excluded. */
@@ -131,6 +161,13 @@ export function sanitizeQuant(raw: unknown): QuantSettings {
     family_alpha: ranged('family_alpha', r['family_alpha']),
     family_block_days: ranged('family_block_days', r['family_block_days']),
     research_from: ranged('research_from', r['research_from']),
+    relations_source: oneOf(SOURCES, r['relations_source'], QUANT_DEFAULTS.relations_source),
+    relations_window: ranged('relations_window', r['relations_window']),
+    break_window: ranged('break_window', r['break_window']),
+    break_coverage: ranged('break_coverage', r['break_coverage']),
+    break_history: ranged('break_history', r['break_history']),
+    map_nodes: ranged('map_nodes', r['map_nodes']),
+    factor_window: ranged('factor_window', r['factor_window']),
   };
   if (q.min_half_life > q.max_half_life) {
     q.min_half_life = QUANT_DEFAULTS.min_half_life;

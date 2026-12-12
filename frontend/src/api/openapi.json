@@ -5270,7 +5270,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__api__relations__MapOut"
+                  "$ref": "#/components/schemas/RelationsMap"
                 }
               }
             }
@@ -5315,7 +5315,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SeriesOut"
+                  "$ref": "#/components/schemas/RelationsSeries"
                 }
               }
             }
@@ -18923,30 +18923,6 @@
         ],
         "title": "EarningsOut"
       },
-      "Edge": {
-        "properties": {
-          "a": {
-            "type": "integer",
-            "title": "A",
-            "description": "Indices into `nodes`"
-          },
-          "b": {
-            "type": "integer",
-            "title": "B"
-          },
-          "rho": {
-            "type": "number",
-            "title": "Rho"
-          }
-        },
-        "type": "object",
-        "required": [
-          "a",
-          "b",
-          "rho"
-        ],
-        "title": "Edge"
-      },
       "EdgeIn": {
         "properties": {
           "target": {
@@ -28596,6 +28572,24 @@
         ],
         "title": "LearnPage"
       },
+      "LeftOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "reason"
+        ],
+        "title": "LeftOut"
+      },
       "Level": {
         "properties": {
           "kind": {
@@ -29912,6 +29906,151 @@
           "difference"
         ],
         "title": "MapCell"
+      },
+      "MapEdge": {
+        "properties": {
+          "a": {
+            "type": "integer",
+            "title": "A",
+            "description": "Indices into `nodes`"
+          },
+          "b": {
+            "type": "integer",
+            "title": "B"
+          },
+          "rho": {
+            "type": "number",
+            "title": "Rho"
+          }
+        },
+        "type": "object",
+        "required": [
+          "a",
+          "b",
+          "rho"
+        ],
+        "title": "MapEdge"
+      },
+      "MapNode": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "sector": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sector"
+          },
+          "cluster": {
+            "type": "integer",
+            "title": "Cluster"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "sector",
+          "cluster"
+        ],
+        "title": "MapNode"
+      },
+      "MapOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "isotonic",
+              "platt"
+            ],
+            "title": "Kind"
+          },
+          "a": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "A",
+            "description": "Platt: p = sigmoid(a logit(p_raw) + b)"
+          },
+          "b": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "B"
+          },
+          "s0": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "S0",
+            "description": "Isotonic: the knots around p_raw (s0, g0) to (s1, g1)"
+          },
+          "s1": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "S1"
+          },
+          "g0": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "G0"
+          },
+          "g1": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "G1"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "a",
+          "b",
+          "s0",
+          "s1",
+          "g0",
+          "g1"
+        ],
+        "title": "MapOut"
       },
       "MapRow": {
         "properties": {
@@ -31969,36 +32108,6 @@
         ],
         "title": "NewsSummary"
       },
-      "Node": {
-        "properties": {
-          "symbol": {
-            "type": "string",
-            "title": "Symbol"
-          },
-          "sector": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Sector"
-          },
-          "cluster": {
-            "type": "integer",
-            "title": "Cluster"
-          }
-        },
-        "type": "object",
-        "required": [
-          "symbol",
-          "sector",
-          "cluster"
-        ],
-        "title": "Node"
-      },
       "Note": {
         "properties": {
           "seq": {
@@ -32369,7 +32478,7 @@
             "description": "sigmoid(log_odds), before the calibration"
           },
           "calibration": {
-            "$ref": "#/components/schemas/app__api__odds_why__MapOut"
+            "$ref": "#/components/schemas/MapOut"
           },
           "p": {
             "type": "number",
@@ -38400,6 +38509,72 @@
         ],
         "title": "RegimeSpectrum"
       },
+      "RelationsLeftOut": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason",
+          "count",
+          "symbols"
+        ],
+        "title": "RelationsLeftOut"
+      },
+      "RelationsMap": {
+        "properties": {
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size",
+            "description": "The group's stocks in the matrix"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/MapNode"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/MapEdge"
+            },
+            "type": "array",
+            "title": "Edges"
+          }
+        },
+        "type": "object",
+        "required": [
+          "group",
+          "label",
+          "size",
+          "nodes",
+          "edges"
+        ],
+        "title": "RelationsMap"
+      },
       "RelationsOut": {
         "properties": {
           "result": {
@@ -38445,6 +38620,62 @@
           "groups"
         ],
         "title": "RelationsOut"
+      },
+      "RelationsSeries": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "etf": {
+            "type": "string",
+            "title": "Etf"
+          },
+          "time": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Time"
+          },
+          "rho": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Rho"
+          },
+          "lower": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Lower"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "etf",
+          "time",
+          "rho",
+          "lower"
+        ],
+        "title": "RelationsSeries"
       },
       "RelationsSummary": {
         "properties": {
@@ -38513,7 +38744,7 @@
           },
           "left_out": {
             "items": {
-              "$ref": "#/components/schemas/app__api__relations_run__LeftOut"
+              "$ref": "#/components/schemas/RelationsLeftOut"
             },
             "type": "array",
             "title": "Left Out"
@@ -41807,7 +42038,7 @@
           },
           "left_out": {
             "items": {
-              "$ref": "#/components/schemas/app__api__scan__LeftOut"
+              "$ref": "#/components/schemas/LeftOut"
             },
             "type": "array",
             "title": "Left Out",
@@ -42974,62 +43205,6 @@
         ],
         "title": "SequenceOut",
         "description": "A path's sequence measures (``app.data.synthetic_shuffle.Measures``), in %."
-      },
-      "SeriesOut": {
-        "properties": {
-          "symbol": {
-            "type": "string",
-            "title": "Symbol"
-          },
-          "etf": {
-            "type": "string",
-            "title": "Etf"
-          },
-          "time": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Time"
-          },
-          "rho": {
-            "items": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "type": "array",
-            "title": "Rho"
-          },
-          "lower": {
-            "items": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "type": "array",
-            "title": "Lower"
-          }
-        },
-        "type": "object",
-        "required": [
-          "symbol",
-          "etf",
-          "time",
-          "rho",
-          "lower"
-        ],
-        "title": "SeriesOut"
       },
       "SeriesQuality": {
         "properties": {
@@ -46263,6 +46438,7 @@
               "residuals",
               "portfolio",
               "etfs",
+              "relations",
               "universe",
               "last"
             ],
@@ -54205,181 +54381,6 @@
           "symbols"
         ],
         "title": "WindowOut"
-      },
-      "app__api__odds_why__MapOut": {
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "isotonic",
-              "platt"
-            ],
-            "title": "Kind"
-          },
-          "a": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "A",
-            "description": "Platt: p = sigmoid(a logit(p_raw) + b)"
-          },
-          "b": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "B"
-          },
-          "s0": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "S0",
-            "description": "Isotonic: the knots around p_raw (s0, g0) to (s1, g1)"
-          },
-          "s1": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "S1"
-          },
-          "g0": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "G0"
-          },
-          "g1": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "G1"
-          }
-        },
-        "type": "object",
-        "required": [
-          "kind",
-          "a",
-          "b",
-          "s0",
-          "s1",
-          "g0",
-          "g1"
-        ],
-        "title": "MapOut"
-      },
-      "app__api__relations__MapOut": {
-        "properties": {
-          "group": {
-            "type": "string",
-            "title": "Group"
-          },
-          "label": {
-            "type": "string",
-            "title": "Label"
-          },
-          "size": {
-            "type": "integer",
-            "title": "Size",
-            "description": "The group's stocks in the matrix"
-          },
-          "nodes": {
-            "items": {
-              "$ref": "#/components/schemas/Node"
-            },
-            "type": "array",
-            "title": "Nodes"
-          },
-          "edges": {
-            "items": {
-              "$ref": "#/components/schemas/Edge"
-            },
-            "type": "array",
-            "title": "Edges"
-          }
-        },
-        "type": "object",
-        "required": [
-          "group",
-          "label",
-          "size",
-          "nodes",
-          "edges"
-        ],
-        "title": "MapOut"
-      },
-      "app__api__relations_run__LeftOut": {
-        "properties": {
-          "reason": {
-            "type": "string",
-            "title": "Reason"
-          },
-          "count": {
-            "type": "integer",
-            "title": "Count"
-          },
-          "symbols": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Symbols"
-          }
-        },
-        "type": "object",
-        "required": [
-          "reason",
-          "count",
-          "symbols"
-        ],
-        "title": "LeftOut"
-      },
-      "app__api__scan__LeftOut": {
-        "properties": {
-          "symbol": {
-            "type": "string",
-            "title": "Symbol"
-          },
-          "reason": {
-            "type": "string",
-            "title": "Reason"
-          }
-        },
-        "type": "object",
-        "required": [
-          "symbol",
-          "reason"
-        ],
-        "title": "LeftOut"
       },
       "app__api__scenario__AccountOut": {
         "properties": {

@@ -1,0 +1,70 @@
+.card {
+  min-width: 0;
+  max-width: 900px;
+  margin: var(--space-3) 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  font-variant-numeric: tabular-nums;
+}
+
+.title {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-strong);
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.title a {
+  margin-left: var(--space-2);
+  color: var(--color-accent-text);
+  font-size: var(--text-small);
+  font-weight: 400;
+}
+
+.sentence {
+  margin: var(--space-2) 0;
+  color: var(--color-text);
+}
+
+.table {
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-size: var(--text-small);
+}
+
+.table th,
+.table td {
+  padding: var(--space-1) var(--space-2);
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table th:first-child,
+.table td:nth-child(2) {
+  text-align: left;
+}
+
+.table thead th {
+  color: var(--color-text-muted);
+}
+
+.table tr[data-significant] td,
+.table tr[data-significant] th {
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+
+.note {
+  max-width: 100ch;
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+}
+
+.error {
+  margin: var(--space-2) 0;
+  color: var(--color-warning);
+}

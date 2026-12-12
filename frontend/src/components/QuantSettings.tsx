@@ -4,6 +4,7 @@ import {
   FDR_METHODS,
   MEANS,
   QUANT_RANGES,
+  SOURCES,
   WHOLE,
 } from '../store/quantSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
@@ -41,6 +42,15 @@ const FAMILY: { key: Numeric; label: string; unit?: string; step: number }[] = [
   { key: 'family_block_days', label: 'Mean block', unit: 'days', step: 1 },
 ];
 
+const RELATIONS: { key: Numeric; label: string; unit?: string; step: number }[] = [
+  { key: 'relations_window', label: 'Matrix window', unit: 'days', step: 1 },
+  { key: 'map_nodes', label: 'Map nodes', unit: 'stocks', step: 1 },
+  { key: 'break_window', label: 'Break window', unit: 'days', step: 1 },
+  { key: 'break_coverage', label: 'Range coverage', step: 0.005 },
+  { key: 'break_history', label: 'Range history', unit: 'days', step: 1 },
+  { key: 'factor_window', label: 'Factor window', unit: 'days', step: 1 },
+];
+
 /** A number field of the Quant settings, its least excluded where `ABOVE` says. */
 function bounds(key: Numeric) {
   const [lo, hi] = QUANT_RANGES[key];
@@ -60,7 +70,7 @@ const names = <T extends string>(all: readonly (readonly [T, string])[]) =>
  * tab's covariance window and estimator, EWMA's decay, the risk aversion and the mean. QB2b
  * (ADR 0145): the constrained portfolios' limits (the Portfolio tab and the ETF lab). QB3 (ADR
  * 0147): the tests on a family of strategies (a sweep, a leaderboard run, the ETF lab's grid, the
- * Odds tab's sources).
+ * Odds tab's sources). QB5 (ADR 0149): the relationships lab's windows, range and map.
  */
 export function QuantSettings() {
   const q = useSettingsStore((s) => s.quant);
@@ -205,6 +215,45 @@ export function QuantSettings() {
           Benjamini-Yekutieli) gives each a q-value, and Hansen&apos;s SPA asks whether the best is
           better at all. The Odds tab&apos;s sources take the same FDR.{' '}
           <LearnLink target="multiple-testing">How it works</LearnLink>
+        </p>
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>Relationships</legend>
+        <div className={styles.fields}>
+          <SettingChoice
+            id="settings-relations-source"
+            label="Matrix of"
+            value={q.relations_source}
+            all={SOURCES.map(([id]) => id)}
+            names={names(SOURCES)}
+            long
+            onChange={(relations_source) => {
+              set({ quant: { ...q, relations_source } });
+            }}
+          />
+          {RELATIONS.map((f) => (
+            <NumberField
+              key={f.key}
+              label={f.label}
+              unit={f.unit}
+              value={q[f.key]}
+              min={QUANT_RANGES[f.key][0]}
+              max={QUANT_RANGES[f.key][1]}
+              step={f.step}
+              onCommit={(v) => {
+                set({ quant: { ...q, [f.key]: whole(f.key, v) } });
+              }}
+            />
+          ))}
+        </div>
+        <p className={styles.hint}>
+          Sectors › Relations: the correlation matrix of the research universe&apos;s daily returns
+          (or their residuals) over the matrix window, denoised by Marchenko-Pastur; a group&apos;s
+          map shows at most the map nodes. A stock&apos;s correlation with its sector ETF over the
+          break window is a break when it falls below the range that covers this share of its own
+          last range-history days (BH over the scan, at the family&apos;s q). Factor exposure
+          regresses daily returns over the factor window.{' '}
+          <LearnLink target="relationships">How it works</LearnLink>
         </p>
       </fieldset>
       <fieldset className={styles.group}>
