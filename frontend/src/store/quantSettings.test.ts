@@ -1,6 +1,6 @@
 import { QUANT_DEFAULTS, sanitizeQuant } from './quantSettings.ts';
 
-describe('sanitizeQuant (QB1, QB2a, QB2b, QB3, QB4, QB5)', () => {
+describe('sanitizeQuant (QB1, QB2a, QB2b, QB3, QB4, QB5, QB8)', () => {
   it('keeps a valid document and fills what is missing', () => {
     const q = {
       window: 90,
@@ -28,6 +28,17 @@ describe('sanitizeQuant (QB1, QB2a, QB2b, QB3, QB4, QB5)', () => {
       break_history: 504,
       map_nodes: 30,
       factor_window: 252,
+      ranking_horizons: [5, 21, 63],
+      ranking_horizon: 21,
+      ic_min_stocks: 50,
+      ranking_quantiles: 10,
+      ranking_cost_bps: 5,
+      ranking_candidates: 5,
+      ranking_pool: 5,
+      ranking_max_rho: 0.5,
+      regime_days: 21,
+      plan_stop_sigma: 1.5,
+      plan_target_sigma: 3,
     };
     expect(sanitizeQuant(q)).toEqual(q);
     expect(sanitizeQuant({ map_nodes: 5000, relations_source: 'prices' })).toEqual(QUANT_DEFAULTS);
@@ -54,5 +65,17 @@ describe('sanitizeQuant (QB1, QB2a, QB2b, QB3, QB4, QB5)', () => {
     expect(sanitizeQuant({ family_block_days: 21.5 }).family_block_days).toBe(21);
     expect(sanitizeQuant({ research_from: 2010 }).research_from).toBe(2016); // before 2016
     expect(sanitizeQuant({ research_from: 2019.5 }).research_from).toBe(2016);
+  });
+
+  it('keeps the board possible (QB8)', () => {
+    const d = QUANT_DEFAULTS;
+    const sorted = sanitizeQuant({ ranking_horizons: [21, 5], ranking_horizon: 5 });
+    expect(sorted.ranking_horizons).toEqual([5, 21]);
+    expect(sanitizeQuant({ ranking_horizons: [5, 7] }).ranking_horizons).toEqual([1, 5, 10, 21]);
+    expect(sanitizeQuant({ ranking_horizons: [] }).ranking_horizons).toEqual([1, 5, 10, 21]);
+    expect(sanitizeQuant({ ranking_horizons: [1, 5], ranking_horizon: 21 })).toEqual(d);
+    expect(sanitizeQuant({ ranking_pool: 5, ranking_candidates: 10 })).toEqual(d);
+    expect(sanitizeQuant({ ic_min_stocks: 30.5, plan_stop_sigma: 0 })).toEqual(d);
+    expect(sanitizeQuant({ ranking_max_rho: 0.05 }).ranking_max_rho).toBe(0.7);
   });
 });

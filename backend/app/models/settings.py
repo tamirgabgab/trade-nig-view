@@ -175,7 +175,7 @@ PageTabResearch = Literal[
     "last",
 ]
 PageTabPlanner = Literal["market", "home", "compare", "withdraw", "equity", "last"]
-PageTabAgents = Literal["recommendations", "accounts", "paper", "reviews", "last"]
+PageTabAgents = Literal["recommendations", "ranking", "accounts", "paper", "reviews", "last"]
 
 
 class StartTabs(BaseModel):
@@ -1232,6 +1232,10 @@ class Privacy(BaseModel):
     log_level: LogLevel | None = None
 
 
+#: The horizons QB8 tests a feature on, in trading days (ADR 0154).
+RankingHorizon = Literal[1, 2, 3, 5, 10, 15, 21, 42, 63]
+
+
 class Quant(BaseModel):
     """Settings > Quant (QB1, ADR 0142): the residual's regression window and the half-life band
     where its s-score is defined (``app.analysis.beta``), read by the Sectors view's Residuals tab
@@ -1287,11 +1291,36 @@ class Quant(BaseModel):
     break_history: int = Field(default=756, ge=252, le=2520)
     map_nodes: int = Field(default=50, ge=10, le=200)
     factor_window: int = Field(default=504, ge=126, le=2520)
+    #: QB8 (ADR 0154): the ranking across stocks (``app.analysis.ranking``). The horizons the
+    #: features are tested on (trading days) and the board's; the stocks a day's rank-IC needs;
+    #: the quantile groups; the cost a side without a measured spread (bps); the board's most
+    #: candidates, the candidates its odds are computed for, and the correlation a candidate must
+    #: stay under with each one taken; the regime sources' trend (days); the candidate's stop and
+    #: target in its volatility over the horizon.
+    ranking_horizons: list[RankingHorizon] = Field(
+        default_factory=lambda: [1, 5, 10, 21], min_length=1, max_length=6
+    )
+    ranking_horizon: RankingHorizon = 10
+    ic_min_stocks: int = Field(default=30, ge=10, le=500)
+    ranking_quantiles: int = Field(default=5, ge=2, le=10)
+    ranking_cost_bps: float = Field(default=10.0, ge=0, le=100)
+    ranking_candidates: int = Field(default=10, ge=1, le=50)
+    ranking_pool: int = Field(default=20, ge=1, le=100)
+    ranking_max_rho: float = Field(default=0.7, ge=0.1, le=1)
+    regime_days: int = Field(default=63, ge=5, le=252)
+    plan_stop_sigma: float = Field(default=1.0, gt=0, le=5)
+    plan_target_sigma: float = Field(default=1.5, gt=0, le=10)
 
     @model_validator(mode="after")
     def _ordered(self) -> Quant:
         if self.min_half_life > self.max_half_life:
             raise ValueError("min_half_life must not be above max_half_life")
+        if self.ranking_horizon not in self.ranking_horizons:
+            raise ValueError("ranking_horizon must be one of ranking_horizons")
+        if len(set(self.ranking_horizons)) != len(self.ranking_horizons):
+            raise ValueError("ranking_horizons must not repeat")
+        if self.ranking_pool < self.ranking_candidates:
+            raise ValueError("ranking_pool must not be under ranking_candidates")
         return self
 
 

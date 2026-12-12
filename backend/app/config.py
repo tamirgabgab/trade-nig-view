@@ -56,6 +56,7 @@ class Settings(BaseSettings):
     backup_thread: bool = True
     backup_dir: Path | None = None
     relations_thread: bool = True  # QB5: the relationships lab's daily run (tests start it)
+    ranking_thread: bool = True  # QB8: the ranking's nightly run (tests start it)
     learn_dir: Path = REPO_ROOT / "docs" / "indicators"  # learn pages, <learn_slug>.md
     guide_dir: Path = REPO_ROOT / "docs" / "guide"  # the user guide (Phase PU), <chapter>.md, img/
     strategies_dir: Path = REPO_ROOT / "strategies"  # the user's Python strategies, <name>.py

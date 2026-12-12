@@ -1,0 +1,952 @@
+r"""The ranking's run (QB8, ADR 0154): the panel read from the bars cache, the tests and the board's
+odds in a worker process, the result stored for the screen.
+
+**The panel.** The days are the market's (SPY's closed sessions) from ``WARM`` sessions before
+January 1 of Settings > Quant's ``research_from`` (the features' warm-up) to the last one closed.
+The stocks are every member of the S&P 500 with a stay in that span (``ResearchUniverse``) and the
+trading universe's US stocks. Each symbol's daily bars are read from the cache, one at a time, and
+only its adjusted closes on the panel's days are kept (nothing downloads here; offline, the
+fixtures); a member whose bars are not its own (``research_missing``) is left out, and counted.
+
+**Point in time.** A member counts in a day's test only on the days of its stays in the index; a
+trading-universe stock outside the index counts on every day (it was chosen today: the survivorship
+the screen states). A feature at day :math:`t` reads closes up to :math:`t` (each computed along the
+stock's own bars), its forward return starts at :math:`t + 1` (``ranking.forward_returns``).
+
+**The features** (the user's answer, 2026-12-12): the s-score against SPY and the sector's ETF
+(QB1, Settings > Quant's window and half-life band), the 12-1 momentum and the 52-week high's
+nearness (QB6, their defaults), and the beta against SPY over ``BETA_DAYS`` (``beta_vs``).
+
+**The run** (Performance rules 1 to 5, QB_PLAN): the panel is read in the job's thread, then one
+spawned worker process runs, in stages a Cancel can stop between, the features in chunks of
+``CHUNK`` stocks, each feature's tests over the horizons (``ranking``), and the board's candidates
+(``app.agent.ranking_board``). Benjamini-Hochberg runs over every (feature, horizon); each one's
+tranche Sharpe is a trial (``app.api.trials``). The board then gets DT4's size and DT5's check on
+Settings > Day trading's account and today's entries, and QB2a's limit on correlated candidates.
+The result is stored with ``computed_at``, a hash of the panel and the settings' key (``app.db``,
+read in a few milliseconds), each night's board beside it for the forward record. A run whose
+memory would pass Settings > Storage's limit is refused.
+
+**By itself**: as QB5's, a thread starts the job when a session closed after the stored one (once
+most stocks' bars have it) or the settings moved; a failed or cancelled attempt waits for the next.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import math
+import multiprocessing
+import threading
+import time
+from collections.abc import Callable, Sequence
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime
+from typing import cast
+
+import numpy as np
+from pydantic import BaseModel, Field
+
+from app.agent import ranking_board as rb
+from app.analysis import beta, covariance
+from app.analysis import position_size as ps
+from app.analysis import pre_trade as pt
+from app.analysis import ranking as rk
+from app.analysis.sectors import log_returns
+from app.api import trials
+from app.api.jobs import Job, Jobs, Tick
+from app.api.relations_run import EPOCH, closed_days, finite, on_days, wait_for
+from app.api.trade_size import VerdictOut, day_entries, verdict_out
+from app.backtest.evaluation import FdrMethod, fdr
+from app.data.adjust import dividend_adjust
+from app.data.backfill import BackfillQueue
+from app.data.bar_service import BarService
+from app.data.research import Member, ResearchUniverse
+from app.data.trading_calendar import calendar_for
+from app.data.universe import Universe
+from app.display import fmt
+from app.errors import ChartLabError
+from app.indicators.benchmark import rolling_beta
+from app.indicators.high_52w import nearness
+from app.indicators.momentum import momentum
+from app.indicators.residual_mr import MARKET, benchmark_of
+from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray
+from app.models.settings import AppSettings
+from app.models.symbols import SymbolInfo
+from app.storage.documents import SCHEMA_VERSION, DocumentStore
+
+logger = logging.getLogger(__name__)
+
+JOB_KIND = "ranking"
+DOCUMENT = "latest"
+BOARD_PREFIX = "board-"
+#: The features: (id, name).
+FEATURES: tuple[tuple[str, str], ...] = (
+    ("s_score", "s-score vs SPY and sector (QB1)"),
+    ("momentum", "12-1 momentum (QB6)"),
+    ("high_52w", "52-week high nearness (QB6)"),
+    ("beta", "Beta vs SPY, 60 days"),
+)
+YEAR, SKIP, BETA_DAYS = 252, 21, 60
+#: Sessions before research_from's January 1 that the features warm up on.
+WARM = YEAR + SKIP + 10
+#: Stocks per stage of the features (a Cancel waits for one stage at most).
+CHUNK = 100
+EVERY_S = 900.0
+#: A stock with bars on the newest session counts as caught up when this share of them has it.
+CAUGHT_UP = 0.95
+#: Bytes a cell of the panel may take over the run (the closes, four features, a horizon's
+#: forward returns and ranks): a bound for the memory check.
+BYTES_A_CELL = 96
+#: DT5's reasons that only a fresh price inside the window can settle (the board is made at night).
+LATER: frozenset[str] = frozenset({"closed", "window", "no_price", "price_age"})
+RECHECK = "Recheck with a fresh price inside the entry window before taking it"
+SURVIVORSHIP = (
+    "Point in time: an S&P 500 member counts only on its days in the index; a trading-universe "
+    "stock outside it counts on every day (chosen today: survivorship)"
+)
+
+
+class RankingRunError(ChartLabError):
+    status = 422
+    code = "ranking_unavailable"
+
+
+@dataclass(frozen=True, slots=True)
+class Params:
+    """What the run reads of the settings (its key is stored with the result)."""
+
+    settings: AppSettings
+
+    def key(self) -> str:
+        q = self.settings.quant
+        d = self.settings.day_trading
+        part = {
+            "ranking": [
+                q.ranking_horizons,
+                q.ranking_horizon,
+                q.ic_min_stocks,
+                q.ranking_quantiles,
+                q.ranking_cost_bps,
+                q.ranking_candidates,
+                q.ranking_pool,
+                q.ranking_max_rho,
+                q.regime_days,
+                q.plan_stop_sigma,
+                q.plan_target_sigma,
+                q.fdr_q,
+                q.fdr_method,
+                q.research_from,
+                q.window,
+                q.min_half_life,
+                q.max_half_life,
+                q.cov_window,
+            ],
+            "probabilities": d.probabilities.model_dump(mode="json"),
+            "sizing": d.sizing.model_dump(mode="json"),
+            "check": d.check.model_dump(mode="json"),
+        }
+        text = json.dumps(part, sort_keys=True)
+        return hashlib.sha1(text.encode()).hexdigest()[:12]  # noqa: S324 - a key
+
+    @property
+    def cost(self) -> float:
+        """The round trip's cost as a log return (``ranking_cost_bps`` a side)."""
+        return 2 * self.settings.quant.ranking_cost_bps / 1e4
+
+
+@dataclass(slots=True)
+class Panel:
+    days: IntArray  # days since 1970-01-01, ascending
+    start: int  # the first day the tests count (research_from's January 1)
+    symbols: list[str]
+    infos: list[SymbolInfo]
+    trading: FloatArray  # 1.0: a trading-universe stock (a board candidate)
+    in_index: np.ndarray  # a research member (its days in the index are in ``member``)
+    member: np.ndarray  # days x stocks: counts in that day's test (point in time)
+    close: FloatArray  # days x stocks (adjusted; NaN: no bar)
+    market: FloatArray  # SPY's closes
+    sector: FloatArray  # days x stocks: each stock's sector ETF (NaN: none)
+    past: int = 0  # members with a stay in the span
+    missing: int = 0  # of them, left out: bars not their own, or none yet
+    left_out: dict[str, list[str]] = field(default_factory=dict[str, list[str]])
+
+    def digest(self) -> str:
+        h = hashlib.sha1(usedforsecurity=False)
+        for a in (self.days, self.close, self.member, self.market):
+            h.update(np.ascontiguousarray(a).tobytes())
+        h.update(json.dumps(self.symbols).encode())
+        return h.hexdigest()[:16]
+
+
+# ---------------------------------------------------------------- the worker's stages
+
+
+def stock_features(
+    close: FloatArray,
+    market: FloatArray,
+    sector: FloatArray,
+    window: int,
+    band: tuple[float, float],
+) -> FloatArray:
+    """One stock's four features (days x 4) along its own bars (its finite closes), NaN
+    elsewhere. Each reads closes up to its day only."""
+    out = np.full((len(close), len(FEATURES)), np.nan)
+    ok = np.isfinite(close)
+    if ok.sum() < 2:  # noqa: PLR2004 - a return needs two closes
+        return out
+    c, m, s = close[ok], market[ok], sector[ok]
+    if np.isfinite(s).any():
+        out[ok, 0] = beta.fit_closes(c, m, s, window, band).s
+    out[ok, 1] = momentum(c, YEAR, SKIP)
+    out[ok, 2] = nearness(c, c, YEAR)
+    out[ok, 3] = rolling_beta(log_returns(c), log_returns(m), BETA_DAYS)
+    return out
+
+
+def features_stage(
+    close: FloatArray,
+    market: FloatArray,
+    sector: FloatArray,
+    window: int,
+    band: tuple[float, float],
+) -> FloatArray:
+    """A chunk's features: days x stocks x 4."""
+    cols = [
+        stock_features(close[:, i], market, sector[:, i], window, band)
+        for i in range(close.shape[1])
+    ]
+    return np.stack(cols, axis=1) if cols else np.zeros((len(close), 0, len(FEATURES)))
+
+
+@dataclass(frozen=True, slots=True)
+class Tested:
+    h: int
+    inference: rk.Inference
+    median_n: float
+    quantiles: rk.Quantiles
+    sharpe: float
+
+
+def tests_stage(
+    f: FloatArray, close: FloatArray, horizons: Sequence[int], cost: float, q: int, min_n: int
+) -> list[Tested]:
+    """One feature's tests at each horizon (``ranking``'s docstring)."""
+    out: list[Tested] = []
+    costs = np.full(close.shape[1], cost)
+    for h in horizons:
+        y = rk.forward_returns(close, h)
+        ic = rk.daily_ic(f, y, min_n)
+        inference = rk.newey_west(ic.ic, h)
+        counted = ic.n[np.isfinite(ic.ic)]
+        sign = -1.0 if inference.mean < 0 else 1.0
+        book = rk.tranches(rk.top(f, sign, q, min_n), close, costs, h)
+        out.append(
+            Tested(
+                h,
+                inference,
+                float(np.median(counted)) if len(counted) else 0.0,
+                rk.quantiles(f, y, costs, q, min_n),
+                rk.sharpe(book),
+            )
+        )
+    return out
+
+
+# ---------------------------------------------------------------- what is stored
+
+
+class FeatureTest(BaseModel):
+    feature: str
+    h: int = Field(description="The horizon, trading days")
+    ic: float | None = Field(description="The mean daily rank-IC")
+    t: float | None = Field(description="Its Newey-West t")
+    p: float | None = Field(description="Two-sided")
+    q: float | None = Field(description="Its BH (or BY) q-value over every (feature, horizon)")
+    passed: bool
+    days: int = Field(description="Days with an IC (at least ic_min_stocks stocks)")
+    lags: int
+    stocks: float = Field(description="The median stocks a day the IC ran on")
+    gross: list[float | None] = Field(
+        description="Each quantile's mean forward return, lowest first"
+    )
+    net: list[float | None] = Field(description="The same, less the round trip's cost")
+    sharpe: float | None = Field(description="The top tranches' annual Sharpe (net): the trial")
+
+
+class FeatureOut(BaseModel):
+    id: str
+    name: str
+    used: bool = Field(description="In the composite: passed at the board's horizon")
+    sign: int = Field(description="+1: higher ranks higher; -1: lower ranks higher")
+    why: str | None
+
+
+class SourceRow(BaseModel):
+    id: str
+    name: str
+    status: rb.Status
+    why: str | None
+    regime: bool
+    skill: float | None = Field(description="Its Brier skill alone, out of sample")
+    q: float | None = Field(description="Its q-value over the stack's sources")
+
+
+class BoardRow(BaseModel):
+    symbol: str
+    name: str
+    rank: int = Field(description="Its place in the composite's ranking of the candidates")
+    score: float = Field(description="The composite")
+    entry: float
+    stop: float
+    target: float
+    p: float | None = Field(description="DT11's calibrated P(target before stop)")
+    p_low: float | None
+    p_high: float | None
+    e_r: float | None = Field(description="Expected R net of costs")
+    e_r_low: float | None
+    e_r_high: float | None
+    cost_r: float | None
+    neither: float | None = Field(description="The past plays' share hitting neither side")
+    labelled: int
+    beats_constant: bool | None
+    why: str | None
+    units: float = Field(description="DT4's size (whole shares)")
+    binding: ps.LimitId | None
+    check: VerdictOut
+    sources: list[SourceRow]
+
+
+class Skipped(BaseModel):
+    symbol: str
+    e_r: float | None
+    why: str
+
+
+class RegimeOut(BaseModel):
+    id: str
+    name: str
+    kept: int = Field(description="Candidates whose stack kept it")
+    scored: int = Field(description="Candidates it was tested on")
+
+
+class ForwardRow(BaseModel):
+    as_of: date
+    h: int
+    stocks: int = Field(description="The board's candidates with both closes")
+    board: float | None = Field(description="Their mean simple return over h, net of costs")
+    universe: float | None = Field(description="The trading stocks' mean simple return, gross")
+
+
+class LeftOut(BaseModel):
+    reason: str
+    count: int
+    symbols: list[str]
+
+
+class RankingSummary(BaseModel):
+    computed_at: datetime
+    as_of: date = Field(description="The last closed session the run saw")
+    inputs: str = Field(description="A hash of the panel (the bars, the members, the symbols)")
+    settings: str = Field(description="The key of the settings it read")
+    first_day: date = Field(description="The tests' first day")
+    horizons: list[int]
+    horizon: int = Field(description="The board's")
+    fdr_q: float
+    fdr_method: FdrMethod
+    cost_bps: float
+    min_stocks: int
+    stocks: int = Field(description="Stocks with bars in the panel")
+    members: int = Field(description="Members of the S&P 500 on `as_of` with bars")
+    past: int = Field(description="Members with a stay since the first day")
+    missing: int = Field(description="Of them, left out: bars not their own, or none yet")
+    survivorship: str
+    left_out: list[LeftOut]
+    tests: list[FeatureTest]
+    features: list[FeatureOut]
+    candidates: int = Field(description="Trading stocks with a composite on `as_of`")
+    board: list[BoardRow]
+    skipped: list[Skipped]
+    board_note: str | None = Field(description="Why the board is empty, or a recheck")
+    regime: list[RegimeOut]
+    forward: list[ForwardRow]
+
+
+# ---------------------------------------------------------------- the service
+
+
+class Ranking:
+    """The stored result, the job that makes it and the thread that starts it by itself."""
+
+    def __init__(
+        self,
+        store: DocumentStore,
+        service: BarService,
+        queue: BackfillQueue,
+        research: ResearchUniverse,
+        universe: Universe,
+        jobs: Jobs,
+        trials_store: DocumentStore,
+        entries: DocumentStore,
+        settings: Callable[[], AppSettings],
+        memory: Callable[[], float],
+        *,
+        thread: bool,
+    ) -> None:
+        self._store, self._service, self._queue = store, service, queue
+        self._research, self._universe, self._jobs = research, universe, jobs
+        self._trials, self._entries = trials_store, entries
+        self._settings, self._memory = settings, memory
+        self._lock = threading.Lock()
+        self._tried: tuple[str, date] | None = None
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+        if thread:
+            self._thread = threading.Thread(target=self._loop, daemon=True, name="ranking")
+            self._thread.start()
+
+    # ------------------------------------------------------------ reading
+
+    def summary(self) -> RankingSummary | None:
+        found = self._store.get(DOCUMENT)
+        return None if found is None else RankingSummary.model_validate(found[1]["summary"])
+
+    def running(self) -> Job | None:
+        job = self._jobs.last.get(JOB_KIND)
+        return job if job is not None and job.ended is None else None
+
+    def stale(self, summary: RankingSummary) -> bool:
+        return summary.settings != Params(self._settings()).key()
+
+    # ------------------------------------------------------------ the run
+
+    def start(self) -> Job:
+        with self._lock:
+            return self.running() or self._jobs.start(JOB_KIND, self.run)
+
+    def run(self, tick: Tick) -> RankingSummary:
+        p = Params(self._settings())
+        q = p.settings.quant
+        panel = self._panel(p, tick)
+        t, n = panel.close.shape
+        if n == 0:
+            raise RankingRunError("No stock has daily bars yet: they are downloading")
+        context = multiprocessing.get_context("spawn")
+        with ProcessPoolExecutor(max_workers=1, mp_context=context) as pool:
+            try:
+                feats = np.full((t, n, len(FEATURES)), np.nan)
+                band = (q.min_half_life, q.max_half_life)
+                for k in range(0, n, CHUNK):
+                    cols = slice(k, k + CHUNK)
+                    job = pool.submit(
+                        features_stage,
+                        panel.close[:, cols],
+                        panel.market,
+                        panel.sector[:, cols],
+                        q.window,
+                        band,
+                    )
+                    feats[:, cols] = wait_for(job, tick, 0.2 + 0.2 * k / n)
+                tested: list[list[Tested]] = []
+                for j in range(len(FEATURES)):
+                    job = pool.submit(
+                        tests_stage,
+                        np.where(panel.member, feats[:, :, j], np.nan),
+                        panel.close,
+                        q.ranking_horizons,
+                        p.cost,
+                        q.ranking_quantiles,
+                        q.ic_min_stocks,
+                    )
+                    tested.append(wait_for(job, tick, 0.4 + 0.3 * j / len(FEATURES)))
+                tick(0.7)
+                tests, features = self._verdicts(tested, p)
+                score = self._score(feats[-1], panel, features)
+                pool_ = self._pool(score, panel, q.ranking_pool)
+                odds: list[rb.Odds] = []
+                for c, i in enumerate(pool_):
+                    frames = self._frames(panel.infos[i])
+                    job = pool.submit(
+                        rb.candidate,
+                        panel.infos[i],
+                        frames,
+                        q.ranking_horizon,
+                        q,
+                        p.settings.day_trading.probabilities,
+                        p.cost,
+                    )
+                    odds.append(wait_for(job, tick, 0.7 + 0.25 * c / max(len(pool_), 1)))
+            except BaseException:
+                pool.shutdown(wait=False, cancel_futures=True)
+                raise
+        summary = self._summary(panel, p, tests, features, score, pool_, odds)
+        self._save(summary)
+        tick(1.0)
+        return summary
+
+    def _verdicts(
+        self, tested: list[list[Tested]], p: Params
+    ) -> tuple[list[FeatureTest], list[FeatureOut]]:
+        """BH over every (feature, horizon); each one's Sharpe recorded as a trial; a feature
+        is used when it passes at the board's horizon, with the sign of its IC there."""
+        q = p.settings.quant
+        flat = [(j, x) for j, row in enumerate(tested) for x in row]
+        pvals = np.array([x.inference.p for _, x in flat])
+        qv = np.full(len(flat), np.nan)
+        ok = np.isfinite(pvals)
+        if ok.any():
+            qv[ok] = fdr(pvals[ok], q.fdr_method)
+        tests: list[FeatureTest] = []
+        for (j, x), qq in zip(flat, qv.tolist(), strict=True):
+            i = x.inference
+            tests.append(
+                FeatureTest(
+                    feature=FEATURES[j][0],
+                    h=x.h,
+                    ic=finite(i.mean),
+                    t=finite(i.t),
+                    p=finite(i.p),
+                    q=finite(qq),
+                    passed=math.isfinite(qq) and qq <= q.fdr_q,
+                    days=i.days,
+                    lags=i.lags,
+                    stocks=x.median_n,
+                    gross=[finite(v) for v in x.quantiles.gross],
+                    net=[finite(v) for v in x.quantiles.net],
+                    sharpe=finite(x.sharpe),
+                )
+            )
+        for j, (fid, _) in enumerate(FEATURES):
+            sharpes = {f"h{x.h}": x.sharpe for x in tested[j] if math.isfinite(x.sharpe)}
+            if sharpes:
+                trials.record(self._trials, f"qb8:{fid}", "research universe", sharpes)
+        features: list[FeatureOut] = []
+        for fid, name in FEATURES:
+            at = next(x for x in tests if x.feature == fid and x.h == q.ranking_horizon)
+            sign = -1 if (at.ic or 0.0) < 0 else 1
+            if at.passed:
+                why = None
+            elif at.ic is None or at.p is None:
+                why = f"not tested: under {fmt(q.ic_min_stocks, 'count')} stocks a day"
+            else:
+                why = (
+                    f"q {fmt(at.q or 1.0, 'number')} above {fmt(q.fdr_q, 'number')} at "
+                    f"{at.h} days: not used"
+                )
+            features.append(FeatureOut(id=fid, name=name, used=at.passed, sign=sign, why=why))
+        return tests, features
+
+    @staticmethod
+    def _score(last: FloatArray, panel: Panel, features: list[FeatureOut]) -> FloatArray:
+        """The composite on the last day over the members then and the trading stocks."""
+        used = [j for j, f in enumerate(features) if f.used]
+        if not used:
+            return np.full(len(panel.symbols), np.nan)
+        seen = panel.member[-1] | (panel.trading > 0)
+        rows = [np.where(seen, last[:, j], np.nan)[None, :] for j in used]
+        return rk.composite(rows, [float(features[j].sign) for j in used])[0]
+
+    @staticmethod
+    def _pool(score: FloatArray, panel: Panel, size: int) -> list[int]:
+        idx = np.argsort(-np.nan_to_num(score, nan=-np.inf)).tolist()
+        return [i for i in idx if panel.trading[i] > 0 and math.isfinite(score[i])][:size]
+
+    def due(self) -> tuple[str, date] | None:
+        """As QB5's: the attempt to start by itself, or None."""
+        if self.running() is not None:
+            return None
+        market = self._universe.resolve(MARKET)
+        frame = None if market is None else self._frame(market, 5)
+        last = (
+            np.zeros(0, np.int64) if frame is None else closed_days(frame.time // SECONDS_PER_DAY)
+        )
+        if len(last) == 0:
+            return None
+        newest = date.fromordinal(int(last[-1]) + EPOCH)
+        attempt = (Params(self._settings()).key(), newest)
+        summary = self.summary()
+        if attempt == self._tried or (
+            summary is not None and newest <= summary.as_of and not self.stale(summary)
+        ):
+            return None
+        if (summary is None or newest > summary.as_of) and not self._caught_up(newest):
+            return None
+        return attempt
+
+    def _caught_up(self, newest: date) -> bool:
+        """Most trading stocks with bars have one on ``newest`` (the research members are read
+        once per app run, as QB5's)."""
+        frames = [self._frame(info, 1) for info in self._trading()]
+        have = [f for f in frames if f is not None]
+        day = newest.toordinal() - EPOCH
+        fresh = sum(int(f.time[-1]) // SECONDS_PER_DAY >= day for f in have)
+        return len(have) > 0 and fresh >= CAUGHT_UP * len(have)
+
+    def stop(self) -> None:
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(5)
+
+    def _loop(self) -> None:
+        self._stop.wait(90)  # not at the start, and after QB5's
+        while not self._stop.is_set():
+            try:
+                attempt = self.due()
+                if attempt is not None:
+                    self._tried = attempt
+                    self.start()
+            except Exception:
+                logger.exception("Starting the ranking run failed")
+            self._stop.wait(EVERY_S)
+
+    # ------------------------------------------------------------ the panel
+
+    def _frame(self, info: SymbolInfo, tail: int | None = None) -> BarFrame | None:
+        """The symbol's daily bars, split and dividend adjusted (None: none yet)."""
+        try:
+            if self._queue.live:
+                cached = self._queue.daily(info, tail)
+                frame = None if cached is None else cached.frame
+            else:
+                frame = self._service.daily(info).frame
+                frame = frame if tail is None else frame.take(slice(-tail, None))
+        except ChartLabError:
+            return None
+        return None if frame is None or len(frame) == 0 else dividend_adjust(frame)
+
+    def _frames(self, info: SymbolInfo) -> dict[str, BarFrame]:
+        """What one candidate's odds read: its bars, SPY's, its sector ETF's, the regime ETFs'."""
+        etf = benchmark_of(info)
+        names = {info.symbol, MARKET, *rb.REGIME_SYMBOLS, *([etf] if etf else [])}
+        out: dict[str, BarFrame] = {}
+        for name in names:
+            found = info if name == info.symbol else self._universe.resolve(name)
+            frame = None if found is None else self._frame(found)
+            if frame is not None:
+                out[name] = frame
+        if info.symbol not in out:
+            raise RankingRunError(f"No daily bars of {info.symbol}")
+        return out
+
+    def _trading(self) -> list[SymbolInfo]:
+        return [
+            s
+            for s in self._universe.symbols
+            if s.type == "stock" and s.currency == "USD" and calendar_for(s) == "nyse"
+        ]
+
+    def _panel(self, p: Params, tick: Tick) -> Panel:  # noqa: PLR0915 - one pass, in order
+        q = p.settings.quant
+        market = self._universe.resolve(MARKET)
+        spy = None if market is None else self._frame(market)
+        if spy is None:
+            raise RankingRunError(f"No daily bars of {MARKET} yet: they are downloading")
+        all_days = closed_days(spy.time // SECONDS_PER_DAY)
+        first = date(q.research_from, 1, 1).toordinal() - EPOCH
+        k = int(np.searchsorted(all_days, first))
+        days = all_days[max(0, k - WARM) :]
+        start = k - max(0, k - WARM)
+        need = q.ranking_horizon + rk.LAG + 2
+        if len(days) - start < need:
+            raise RankingRunError(f"{MARKET} has too few closed sessions since {q.research_from}")
+        end = date.fromordinal(int(days[-1]) + EPOCH)
+        since = date.fromordinal(int(days[start]) + EPOCH)
+        members = {
+            m.info.symbol: m
+            for m in self._research.members
+            if any(s.first <= end and (s.last is None or s.last >= since) for s in m.stays)
+        }
+        trading = {s.symbol: s for s in self._trading()}
+        infos = {**{s: m.info for s, m in members.items()}, **trading}
+        cells = len(days) * len(infos)
+        if BYTES_A_CELL * cells > self._memory():
+            raise RankingRunError(
+                f"{fmt(len(infos), 'count')} stocks over {fmt(len(days), 'count')} days need "
+                f"about {fmt(BYTES_A_CELL * cells / 1e9, 'number')} GB, "
+                f"{fmt(self._memory() / 1e9, 'number')} GB at most (Settings > Storage)"
+            )
+        missing = self._queue.research_missing()
+        etf_close: dict[str, FloatArray] = {}
+        symbols: list[str] = []
+        kept: list[SymbolInfo] = []
+        columns: list[FloatArray] = []
+        sectors: list[FloatArray] = []
+        masks: list[np.ndarray] = []
+        left: dict[str, list[str]] = {}
+        gone = 0
+        for c, (symbol, info) in enumerate(infos.items()):
+            if c % 50 == 0:
+                tick(0.2 * c / max(len(infos), 1))
+            member = members.get(symbol)
+            frame = None
+            if symbol in missing:
+                left.setdefault("bars that are not its own (QB4)", []).append(symbol)
+            else:
+                frame = self._frame(info)
+                if frame is None:
+                    left.setdefault("no daily bars yet", []).append(symbol)
+            if frame is None:
+                gone += member is not None
+                continue
+            etf = benchmark_of(info)
+            if etf is not None and etf not in etf_close:
+                found = self._universe.resolve(etf)
+                ef = None if found is None else self._frame(found)
+                etf_close[etf] = np.full(len(days), np.nan) if ef is None else on_days(days, ef)
+            symbols.append(symbol)
+            kept.append(info)
+            columns.append(on_days(days, frame))
+            sectors.append(etf_close[etf] if etf is not None else np.full(len(days), np.nan))
+            masks.append(np.ones(len(days), bool) if member is None else _held(days, member))
+        member = np.column_stack(masks) if masks else np.zeros((len(days), 0), bool)
+        member[:start] = False
+        return Panel(
+            days=days,
+            start=start,
+            symbols=symbols,
+            infos=kept,
+            trading=np.array([float(s in trading) for s in symbols]),
+            in_index=np.array([s in members for s in symbols], dtype=bool),
+            member=member,
+            close=np.column_stack(columns) if columns else np.zeros((len(days), 0)),
+            market=on_days(days, spy),
+            sector=np.column_stack(sectors) if sectors else np.zeros((len(days), 0)),
+            past=len(members),
+            missing=gone,
+            left_out=left,
+        )
+
+    # ------------------------------------------------------------ the board and storing
+
+    def _board(
+        self,
+        panel: Panel,
+        p: Params,
+        score: FloatArray,
+        pool_: list[int],
+        odds: list[rb.Odds],
+    ) -> tuple[list[BoardRow], list[Skipped], str | None]:
+        """Ranked by E[R], limited by the correlation, each sized (DT4) and checked (DT5)."""
+        q, d = p.settings.quant, p.settings.day_trading
+        skipped: list[Skipped] = []
+        ranked: list[int] = []
+        for k, o in enumerate(odds):
+            if math.isfinite(o.e_r):
+                ranked.append(k)
+            else:
+                skipped.append(Skipped(symbol=panel.symbols[pool_[k]], e_r=None,
+                                       why=o.why or "no calibrated odds"))  # fmt: skip
+        ranked.sort(key=lambda k: -odds[k].e_r)
+        rho = _correlation(panel.close[:, [pool_[k] for k in ranked]], q.cov_window)
+        taken = rk.pick(list(range(len(ranked))), rho, q.ranking_max_rho, q.ranking_candidates)
+        for r, k in enumerate(ranked):
+            if r in taken:
+                continue
+            close_to = [t for t in taken if t < r and not rho[r, t] < q.ranking_max_rho]
+            if close_to:
+                t = max(close_to, key=lambda t: np.nan_to_num(rho[r, t], nan=1.0))
+                why = f"correlated with {panel.symbols[pool_[ranked[t]]]}"
+                if math.isfinite(rho[r, t]):
+                    why += f" ({fmt(rho[r, t], 'number')})"
+            else:
+                why = f"the board is full ({fmt(q.ranking_candidates, 'count')})"
+            skipped.append(Skipped(symbol=panel.symbols[pool_[k]], e_r=odds[k].e_r, why=why))
+        now = time.time()
+        rows: list[BoardRow] = []
+        rechecked = False
+        order = sorted(pool_, key=lambda i: -score[i])
+        for r in taken:
+            k = ranked[r]
+            i, o = pool_[k], odds[k]
+            info = panel.infos[i]
+            today = pt.trading_day(info, now)
+            entries = [
+                pt.Entry(
+                    e.symbol,
+                    1 if e.side == "long" else -1,
+                    e.entry,
+                    e.stop,
+                    e.units,
+                    True,
+                    e.units * abs(e.entry - e.stop),
+                )
+                for e in day_entries(self._entries, now)
+                if e.day == today
+            ]
+            mine = self._frame(info)
+            rho_e = [_rho(mine, self._frame_of(e.symbol), d.sizing.correlation_days, now)
+                     for e in entries]  # fmt: skip
+            open_, open_rho = pt.open_bet(entries, rho_e, 1)
+            s = d.sizing
+            sized = ps.size(side=1, entry=o.entry, stop=o.stop, target=o.target, fresh=None,
+                            immediate=False, account=s.account, cash=s.cash or s.account, s=s,
+                            edge=None, open_=open_, rho=open_rho, kelly_rows=False)  # fmt: skip
+            ticket = pt.Ticket(info.symbol, 1, o.entry, o.stop, o.target, sized.units, 0.0,
+                               level=sized.ladder.level, rho=tuple(rho_e))  # fmt: skip
+            v = pt.check(ticket, entries, info, now, s.account, s, d.check)
+            reasons = tuple(x for x in v.reasons if x.code not in LATER)
+            rechecked = rechecked or len(reasons) < len(v.reasons)
+            v = pt.Verdict(
+                not any(x.block for x in reasons), v.exit, reasons, v.loss, v.day_risk,
+                v.correlated,
+            )  # fmt: skip
+            rows.append(
+                BoardRow(
+                    symbol=info.symbol,
+                    name=info.name,
+                    rank=order.index(i) + 1,
+                    score=float(score[i]),
+                    entry=o.entry,
+                    stop=o.stop,
+                    target=o.target,
+                    p=finite(o.p),
+                    p_low=finite(o.p_low),
+                    p_high=finite(o.p_high),
+                    e_r=finite(o.e_r),
+                    e_r_low=finite(o.e_r_low),
+                    e_r_high=finite(o.e_r_high),
+                    cost_r=finite(o.cost_r),
+                    neither=finite(o.neither),
+                    labelled=o.labelled,
+                    beats_constant=o.beats_constant,
+                    why=o.why,
+                    units=sized.units,
+                    binding=sized.binding,
+                    check=verdict_out(v),
+                    sources=[SourceRow.model_validate(x, from_attributes=True) for x in o.sources],
+                )
+            )
+        note = RECHECK if rechecked else None
+        if not pool_:
+            note = "No candidate: no feature passed the test, or no trading stock has a composite"
+        elif not rows:
+            note = "No candidate has calibrated odds yet"
+        return rows, skipped, note
+
+    def _frame_of(self, symbol: str) -> BarFrame | None:
+        info = self._universe.resolve(symbol)
+        return None if info is None else self._frame(info)
+
+    def _summary(
+        self,
+        panel: Panel,
+        p: Params,
+        tests: list[FeatureTest],
+        features: list[FeatureOut],
+        score: FloatArray,
+        pool_: list[int],
+        odds: list[rb.Odds],
+    ) -> RankingSummary:
+        q = p.settings.quant
+        board, skipped, note = self._board(panel, p, score, pool_, odds)
+        regime = [
+            RegimeOut(
+                id=rid,
+                name=name,
+                kept=sum(any(s.id == rid and s.status == "kept" for s in o.sources) for o in odds),
+                scored=sum(any(s.id == rid for s in o.sources) for o in odds),
+            )
+            for rid, name, _, _ in rb.REGIME
+        ]
+        as_of = date.fromordinal(int(panel.days[-1]) + EPOCH)
+        left = [LeftOut(reason=k, count=len(v), symbols=v[:50]) for k, v in panel.left_out.items()]
+        return RankingSummary(
+            computed_at=datetime.now(UTC),
+            as_of=as_of,
+            inputs=panel.digest(),
+            settings=p.key(),
+            first_day=date.fromordinal(int(panel.days[panel.start]) + EPOCH),
+            horizons=list(q.ranking_horizons),
+            horizon=q.ranking_horizon,
+            fdr_q=q.fdr_q,
+            fdr_method=q.fdr_method,
+            cost_bps=q.ranking_cost_bps,
+            min_stocks=q.ic_min_stocks,
+            stocks=len(panel.symbols),
+            members=int((panel.member[-1] & panel.in_index).sum()),
+            past=panel.past,
+            missing=panel.missing,
+            survivorship=SURVIVORSHIP,
+            left_out=left,
+            tests=tests,
+            features=features,
+            candidates=int(np.isfinite(score[panel.trading > 0]).sum()),
+            board=board,
+            skipped=skipped,
+            board_note=note,
+            regime=regime,
+            forward=self._forward(panel, p),
+        )
+
+    def _forward(self, panel: Panel, p: Params) -> list[ForwardRow]:
+        """Each stored board's realised return once its horizon has closed (newest first)."""
+        where = {s: i for i, s in enumerate(panel.symbols)}
+        trading = np.flatnonzero(panel.trading > 0)
+        out: list[ForwardRow] = []
+        for name, _, _, doc in self._store.list():
+            if not name.startswith(BOARD_PREFIX):
+                continue
+            day = date.fromisoformat(str(doc["as_of"])).toordinal() - EPOCH
+            h = cast("int", doc["h"])
+            t = int(np.searchsorted(panel.days, day))
+            if t >= len(panel.days) or panel.days[t] != day or t + rk.LAG + h >= len(panel.days):
+                continue
+            a, b = panel.close[t + rk.LAG], panel.close[t + rk.LAG + h]
+            simple = b / a - 1
+            n, board = _mean(
+                simple[[where[s] for s in cast("list[str]", doc["symbols"]) if s in where]]
+            )
+            _, universe = _mean(simple[trading])
+            net = None if board is None else board - p.cost
+            out.append(ForwardRow(as_of=date.fromordinal(day + EPOCH), h=h, stocks=n,
+                                  board=net, universe=universe))  # fmt: skip
+        return sorted(out, key=lambda r: r.as_of, reverse=True)
+
+    def _save(self, summary: RankingSummary) -> None:
+        for name, doc in (
+            (f"{BOARD_PREFIX}{summary.as_of.isoformat()}", {
+                "as_of": summary.as_of.isoformat(),
+                "h": summary.horizon,
+                "symbols": [r.symbol for r in summary.board],
+            }),
+            (DOCUMENT, {"summary": summary.model_dump(mode="json")}),
+        ):  # fmt: skip
+            found = self._store.get(name)
+            revision = 0 if found is None else found[0]
+            self._store.put(name, revision, {"schema_version": SCHEMA_VERSION, **doc})
+
+
+def _held(days: IntArray, member: Member) -> np.ndarray:
+    """The days of the member's stays in the index (both ends inclusive)."""
+    out = np.zeros(len(days), bool)
+    for s in member.stays:
+        first = s.first.toordinal() - EPOCH
+        last = math.inf if s.last is None else s.last.toordinal() - EPOCH
+        out |= (days >= first) & (days <= last)
+    return out
+
+
+def _correlation(close: FloatArray, window: int) -> FloatArray:
+    """Ledoit-Wolf's correlation (QB2a) of the columns' daily log returns over the last
+    ``window`` days on which every column has one (NaN: under DT16's ``MIN_RHO_RETURNS`` such
+    days, where two returns would always give +-1)."""
+    n = close.shape[1]
+    r = log_returns(close[-window - 1 :])[1:]
+    r = r[np.isfinite(r).all(axis=1)]
+    if n == 0 or len(r) < ps.MIN_RHO_RETURNS:
+        return np.full((n, n), np.nan)
+    cov, _ = covariance.ledoit_wolf(r)
+    sd = np.sqrt(np.diag(cov))
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return cov / np.outer(sd, sd)
+
+
+def _mean(x: FloatArray) -> tuple[int, float | None]:
+    x = x[np.isfinite(x)]
+    return len(x), float(x.mean()) if len(x) else None
+
+
+def _rho(a: BarFrame | None, b: BarFrame | None, days: int, now: float) -> float:
+    return math.nan if a is None or b is None else ps.daily_rho(a, b, days, int(now))

@@ -423,7 +423,7 @@ class Relations:
         context = multiprocessing.get_context("spawn")
         with ProcessPoolExecutor(max_workers=1, mp_context=context) as pool:
             try:
-                matrix = _wait(pool.submit(matrix_stage, panel, p), tick, 0.3)
+                matrix = wait_for(pool.submit(matrix_stage, panel, p), tick, 0.3)
                 tick(0.5)
                 parts: list[Breaks] = []
                 chunks = [scanned[k : k + CHUNK] for k in range(0, len(scanned), CHUNK)]
@@ -432,7 +432,7 @@ class Relations:
                     job = pool.submit(
                         breaks_stage, panel.close[:, chunk], panel.bench_close[:, cols], p
                     )
-                    parts.append(_wait(job, tick, 0.5 + 0.45 * c / max(len(chunks), 1)))
+                    parts.append(wait_for(job, tick, 0.5 + 0.45 * c / max(len(chunks), 1)))
                     tick(0.5 + 0.45 * (c + 1) / max(len(chunks), 1))
             except BaseException:
                 pool.shutdown(wait=False, cancel_futures=True)
@@ -454,7 +454,7 @@ class Relations:
         market = self._universe.resolve(MARKET)
         frame = None if market is None else self._frame(market, 5)
         last = (
-            np.zeros(0, np.int64) if frame is None else _closed_days(frame.time // SECONDS_PER_DAY)
+            np.zeros(0, np.int64) if frame is None else closed_days(frame.time // SECONDS_PER_DAY)
         )
         if len(last) == 0:
             return None
@@ -519,7 +519,7 @@ class Relations:
         spy = self._frame(market, slack)
         if spy is None:
             raise RelationsRunError(f"No daily bars of {MARKET} yet: they are downloading")
-        days = _closed_days(spy.time // SECONDS_PER_DAY)[-p.rows :]
+        days = closed_days(spy.time // SECONDS_PER_DAY)[-p.rows :]
         if len(days) < p.window + 1:
             raise RelationsRunError(
                 f"{MARKET} has {fmt(len(days), 'count')} closed sessions, "
@@ -684,7 +684,7 @@ class Relations:
 EPOCH = date(1970, 1, 1).toordinal()
 
 
-def _wait[T](future: Future[T], tick: Tick, done: float) -> T:
+def wait_for[T](future: Future[T], tick: Tick, done: float) -> T:
     """The stage's result, ticking (so a Cancel stops the run) while it runs."""
     while True:
         try:
@@ -699,7 +699,7 @@ def _joined(parts: list[Breaks], m: int) -> Breaks:
     return Breaks(**{f: np.concatenate([getattr(x, f) for x in parts]) for f in Breaks.__slots__})
 
 
-def _closed_days(days: IntArray) -> IntArray:
+def closed_days(days: IntArray) -> IntArray:
     """The days whose NYSE session closed by now (a day the calendar does not know stays: the
     fixtures' synthetic days)."""
     session_day, _, closes = nyse_hours()

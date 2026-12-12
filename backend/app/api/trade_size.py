@@ -285,7 +285,7 @@ def _edge(e: EdgeIn | None) -> ps.Edge | None:
                    e.recent_target, e.recent_stop, e.pbo)  # fmt: skip
 
 
-def _verdict(v: pt.Verdict) -> VerdictOut:
+def verdict_out(v: pt.Verdict) -> VerdictOut:
     return VerdictOut(
         passed=v.passed,
         exit=v.exit,
@@ -355,7 +355,7 @@ def post_size(
     )
     verdict = pt.check(ticket, entries, info, now, account, body.sizing, body.check)
     lad = sized.ladder
-    checked = _with_earnings(_verdict(verdict), earnings, info, body.trade)
+    checked = _with_earnings(verdict_out(verdict), earnings, info, body.trade)
     checked = with_odds(checked, body)
     card = size_why.explain(
         sized=sized,
@@ -572,7 +572,7 @@ def post_check_list(
                 fresh=fresh,
                 units=units,
                 binding="slice" if by_slice < sized.units else sized.binding,
-                check=_verdict(verdict),
+                check=verdict_out(verdict),
             )
         )
     return ListResponse(room=split.room, unspent=split.unspent, rows=out, account=acct)

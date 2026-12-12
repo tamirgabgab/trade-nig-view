@@ -76,6 +76,7 @@ def test_tranches_by_hand() -> None:
     out = rk.tranches(top, close, np.array([0.1]), h=1)
     np.testing.assert_allclose(out, [np.nan, np.nan, 1.0 - 0.1, np.nan], equal_nan=True)
     assert rk.sharpe(np.array([0.01, 0.03])) == pytest.approx(math.sqrt(252) * 0.02 / 0.01)
+    assert math.isnan(rk.sharpe(np.array([0.01, np.nan])))  # no spread: no trial
 
 
 def test_composite_counts_a_missing_feature_as_zero() -> None:

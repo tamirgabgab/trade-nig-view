@@ -11,6 +11,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from app.analysis import ranking as rk
+from app.api.ranking_run import stock_features
 
 _seeds = st.integers(0, 10_000)
 
@@ -85,3 +86,20 @@ def test_pick_never_takes_two_correlated(seed: int, n: int, max_rho: float, k: i
         if i not in taken:
             before = [j for j in taken if order.index(j) < order.index(i)]
             assert any(rho[i, j] >= max_rho for j in before)
+
+
+@settings(max_examples=10, deadline=None)
+@given(_seeds, st.integers(280, 340), st.data())
+def test_a_stocks_features_read_no_later_bar(seed: int, t: int, data: st.DataObject) -> None:
+    """check_no_lookahead on the run's four features (the s-score, the 12-1 momentum, the 52-week
+    high, the beta), each along the stock's own bars with gaps: day k's values on the days up to
+    k equal the full series'."""
+    rng = np.random.default_rng(seed)
+    walk = np.exp(np.cumsum(rng.normal(0, 0.01, size=(t, 3)), axis=0))
+    close, market, sector = (walk[:, 0] * walk[:, 1], walk[:, 1], walk[:, 2] * walk[:, 1])
+    close[rng.random(t) < 0.03] = np.nan
+    full = stock_features(close, market, sector, 60, (2.0, 30.0))
+    for k in data.draw(st.lists(st.integers(250, t - 1), min_size=1, max_size=4)):
+        cut = slice(0, k + 1)
+        part = stock_features(close[cut], market[cut], sector[cut], 60, (2.0, 30.0))
+        np.testing.assert_allclose(part[k], full[k], rtol=1e-12, atol=1e-15)

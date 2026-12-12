@@ -2010,6 +2010,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ranking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Board
+         * @description The stored run (or none), whether the settings moved since, and a run in progress.
+         */
+        get: operations["get_board_api_ranking_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ranking/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run
+         * @description Compute now (a job in a worker process: ``/planner/jobs`` has its progress and Cancel).
+         */
+        post: operations["run_api_ranking_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ranking/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Run Result
+         * @description A run's result, or its error.
+         */
+        get: operations["run_result_api_ranking_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/data-quality": {
         parameters: {
             query?: never;
@@ -5586,6 +5646,70 @@ export interface components {
              * @description Dollars left
              */
             cash: number;
+        };
+        /** BoardRow */
+        BoardRow: {
+            /** Symbol */
+            symbol: string;
+            /** Name */
+            name: string;
+            /**
+             * Rank
+             * @description Its place in the composite's ranking of the candidates
+             */
+            rank: number;
+            /**
+             * Score
+             * @description The composite
+             */
+            score: number;
+            /** Entry */
+            entry: number;
+            /** Stop */
+            stop: number;
+            /** Target */
+            target: number;
+            /**
+             * P
+             * @description DT11's calibrated P(target before stop)
+             */
+            p: number | null;
+            /** P Low */
+            p_low: number | null;
+            /** P High */
+            p_high: number | null;
+            /**
+             * E R
+             * @description Expected R net of costs
+             */
+            e_r: number | null;
+            /** E R Low */
+            e_r_low: number | null;
+            /** E R High */
+            e_r_high: number | null;
+            /** Cost R */
+            cost_r: number | null;
+            /**
+             * Neither
+             * @description The past plays' share hitting neither side
+             */
+            neither: number | null;
+            /** Labelled */
+            labelled: number;
+            /** Beats Constant */
+            beats_constant: boolean | null;
+            /** Why */
+            why: string | null;
+            /**
+             * Units
+             * @description DT4's size (whole shares)
+             */
+            units: number;
+            /** Binding */
+            binding: ("max_loss" | "position_cap" | "largest_order" | "cash" | "kelly" | "ladder" | "correlated") | null;
+            check: components["schemas"]["VerdictOut"];
+            /** Sources */
+            sources: components["schemas"]["SourceRow"][];
         };
         /**
          * BoundOut
@@ -9590,6 +9714,84 @@ export interface components {
             /** P95 */
             p95: number;
         };
+        /** FeatureOut */
+        FeatureOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Used
+             * @description In the composite: passed at the board's horizon
+             */
+            used: boolean;
+            /**
+             * Sign
+             * @description +1: higher ranks higher; -1: lower ranks higher
+             */
+            sign: number;
+            /** Why */
+            why: string | null;
+        };
+        /** FeatureTest */
+        FeatureTest: {
+            /** Feature */
+            feature: string;
+            /**
+             * H
+             * @description The horizon, trading days
+             */
+            h: number;
+            /**
+             * Ic
+             * @description The mean daily rank-IC
+             */
+            ic: number | null;
+            /**
+             * T
+             * @description Its Newey-West t
+             */
+            t: number | null;
+            /**
+             * P
+             * @description Two-sided
+             */
+            p: number | null;
+            /**
+             * Q
+             * @description Its BH (or BY) q-value over every (feature, horizon)
+             */
+            q: number | null;
+            /** Passed */
+            passed: boolean;
+            /**
+             * Days
+             * @description Days with an IC (at least ic_min_stocks stocks)
+             */
+            days: number;
+            /** Lags */
+            lags: number;
+            /**
+             * Stocks
+             * @description The median stocks a day the IC ran on
+             */
+            stocks: number;
+            /**
+             * Gross
+             * @description Each quantile's mean forward return, lowest first
+             */
+            gross: (number | null)[];
+            /**
+             * Net
+             * @description The same, less the round trip's cost
+             */
+            net: (number | null)[];
+            /**
+             * Sharpe
+             * @description The top tranches' annual Sharpe (net): the trial
+             */
+            sharpe: number | null;
+        };
         /** FeesIn */
         FeesIn: {
             /**
@@ -10018,6 +10220,31 @@ export interface components {
              * @description The best tuning grid points (auto only)
              */
             tuning: components["schemas"]["Tried"][];
+        };
+        /** ForwardRow */
+        ForwardRow: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** H */
+            h: number;
+            /**
+             * Stocks
+             * @description The board's candidates with both closes
+             */
+            stocks: number;
+            /**
+             * Board
+             * @description Their mean simple return over h, net of costs
+             */
+            board: number | null;
+            /**
+             * Universe
+             * @description The trading stocks' mean simple return, gross
+             */
+            universe: number | null;
         };
         /** FrequencyInfo */
         FrequencyInfo: {
@@ -12239,13 +12466,6 @@ export interface components {
             slug: string;
             /** Markdown */
             markdown: string;
-        };
-        /** LeftOut */
-        LeftOut: {
-            /** Symbol */
-            symbol: string;
-            /** Reason */
-            reason: string;
         };
         /** LessonCell */
         LessonCell: {
@@ -16291,6 +16511,59 @@ export interface components {
              * @default 504
              */
             factor_window: number;
+            /** Ranking Horizons */
+            ranking_horizons?: (1 | 2 | 3 | 5 | 10 | 15 | 21 | 42 | 63)[];
+            /**
+             * Ranking Horizon
+             * @default 10
+             * @enum {integer}
+             */
+            ranking_horizon: 1 | 2 | 3 | 5 | 10 | 15 | 21 | 42 | 63;
+            /**
+             * Ic Min Stocks
+             * @default 30
+             */
+            ic_min_stocks: number;
+            /**
+             * Ranking Quantiles
+             * @default 5
+             */
+            ranking_quantiles: number;
+            /**
+             * Ranking Cost Bps
+             * @default 10
+             */
+            ranking_cost_bps: number;
+            /**
+             * Ranking Candidates
+             * @default 10
+             */
+            ranking_candidates: number;
+            /**
+             * Ranking Pool
+             * @default 20
+             */
+            ranking_pool: number;
+            /**
+             * Ranking Max Rho
+             * @default 0.7
+             */
+            ranking_max_rho: number;
+            /**
+             * Regime Days
+             * @default 63
+             */
+            regime_days: number;
+            /**
+             * Plan Stop Sigma
+             * @default 1
+             */
+            plan_stop_sigma: number;
+            /**
+             * Plan Target Sigma
+             * @default 1.5
+             */
+            plan_target_sigma: number;
         };
         /** QuoteOut */
         QuoteOut: {
@@ -16332,6 +16605,107 @@ export interface components {
              * @description Highest high of the last 365 days of daily bars
              */
             high_52w: number | null;
+        };
+        /** RankingOut */
+        RankingOut: {
+            result: components["schemas"]["RankingSummary"] | null;
+            /** Stale */
+            stale: boolean;
+            job: components["schemas"]["JobOut"] | null;
+        };
+        /** RankingSummary */
+        RankingSummary: {
+            /**
+             * Computed At
+             * Format: date-time
+             */
+            computed_at: string;
+            /**
+             * As Of
+             * Format: date
+             * @description The last closed session the run saw
+             */
+            as_of: string;
+            /**
+             * Inputs
+             * @description A hash of the panel (the bars, the members, the symbols)
+             */
+            inputs: string;
+            /**
+             * Settings
+             * @description The key of the settings it read
+             */
+            settings: string;
+            /**
+             * First Day
+             * Format: date
+             * @description The tests' first day
+             */
+            first_day: string;
+            /** Horizons */
+            horizons: number[];
+            /**
+             * Horizon
+             * @description The board's
+             */
+            horizon: number;
+            /** Fdr Q */
+            fdr_q: number;
+            /**
+             * Fdr Method
+             * @enum {string}
+             */
+            fdr_method: "bh" | "by";
+            /** Cost Bps */
+            cost_bps: number;
+            /** Min Stocks */
+            min_stocks: number;
+            /**
+             * Stocks
+             * @description Stocks with bars in the panel
+             */
+            stocks: number;
+            /**
+             * Members
+             * @description Members of the S&P 500 on `as_of` with bars
+             */
+            members: number;
+            /**
+             * Past
+             * @description Members with a stay since the first day
+             */
+            past: number;
+            /**
+             * Missing
+             * @description Of them, left out: bars not their own, or none yet
+             */
+            missing: number;
+            /** Survivorship */
+            survivorship: string;
+            /** Left Out */
+            left_out: components["schemas"]["app__api__ranking_run__LeftOut"][];
+            /** Tests */
+            tests: components["schemas"]["FeatureTest"][];
+            /** Features */
+            features: components["schemas"]["FeatureOut"][];
+            /**
+             * Candidates
+             * @description Trading stocks with a composite on `as_of`
+             */
+            candidates: number;
+            /** Board */
+            board: components["schemas"]["BoardRow"][];
+            /** Skipped */
+            skipped: components["schemas"]["Skipped"][];
+            /**
+             * Board Note
+             * @description Why the board is empty, or a recheck
+             */
+            board_note: string | null;
+            /** Regime */
+            regime: components["schemas"]["RegimeOut"][];
+            /** Forward */
+            forward: components["schemas"]["ForwardRow"][];
         };
         /**
          * RateKind
@@ -16568,6 +16942,23 @@ export interface components {
              * @description Share of the history's bars in this cell
              */
             share: number;
+        };
+        /** RegimeOut */
+        RegimeOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Kept
+             * @description Candidates whose stack kept it
+             */
+            kept: number;
+            /**
+             * Scored
+             * @description Candidates it was tested on
+             */
+            scored: number;
         };
         /** RegimeRatio */
         RegimeRatio: {
@@ -18281,7 +18672,7 @@ export interface components {
              * Left Out
              * @description Not a US stock or ETF, or under the liquidity
              */
-            left_out: components["schemas"]["LeftOut"][];
+            left_out: components["schemas"]["app__api__scan__LeftOut"][];
             /**
              * Candidates
              * @description Rows past stage 1 (closes)
@@ -19980,6 +20371,15 @@ export interface components {
              */
             min_slice_usd: number | null;
         };
+        /** Skipped */
+        Skipped: {
+            /** Symbol */
+            symbol: string;
+            /** E R */
+            e_r: number | null;
+            /** Why */
+            why: string;
+        };
         /** SlippageRow */
         SlippageRow: {
             /**
@@ -20056,6 +20456,32 @@ export interface components {
              * @default 60
              */
             volume: number;
+        };
+        /** SourceRow */
+        SourceRow: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "kept" | "zero" | "left_out";
+            /** Why */
+            why: string | null;
+            /** Regime */
+            regime: boolean;
+            /**
+             * Skill
+             * @description Its Brier skill alone, out of sample
+             */
+            skill: number | null;
+            /**
+             * Q
+             * @description Its q-value over the stack's sources
+             */
+            q: number | null;
         };
         /** Spent */
         Spent: {
@@ -20341,7 +20767,7 @@ export interface components {
              * @default recommendations
              * @enum {string}
              */
-            agents: "recommendations" | "accounts" | "paper" | "reviews" | "last";
+            agents: "recommendations" | "ranking" | "accounts" | "paper" | "reviews" | "last";
         };
         /** StatsBlock */
         StatsBlock: {
@@ -23739,6 +24165,22 @@ export interface components {
              * @description Symbols that took part in the choice
              */
             symbols: number;
+        };
+        /** LeftOut */
+        app__api__ranking_run__LeftOut: {
+            /** Reason */
+            reason: string;
+            /** Count */
+            count: number;
+            /** Symbols */
+            symbols: string[];
+        };
+        /** LeftOut */
+        app__api__scan__LeftOut: {
+            /** Symbol */
+            symbol: string;
+            /** Reason */
+            reason: string;
         };
         /** AccountOut */
         app__api__scenario__AccountOut: {
@@ -27484,6 +27926,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FactorExposure"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_board_api_ranking_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RankingOut"];
+                };
+            };
+        };
+    };
+    run_api_ranking_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+        };
+    };
+    run_result_api_ranking_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RankingSummary"];
                 };
             };
             /** @description Validation Error */

@@ -244,10 +244,11 @@ def tranches(
 
 
 def sharpe(r: FloatArray) -> float:
-    """:math:`\\sqrt{252}\\,\\bar r / s_r` over the finite values (0 with under 2 or no spread)."""
+    """:math:`\\sqrt{252}\\,\\bar r / s_r` over the finite values (NaN with under 2 or no
+    spread: no trial to record)."""
     x = r[np.isfinite(r)]
     if len(x) < 2 or not x.std() > 0:  # noqa: PLR2004 - a spread needs two
-        return 0.0
+        return math.nan
     return float(math.sqrt(BARS_A_YEAR) * x.mean() / x.std())
 
 
