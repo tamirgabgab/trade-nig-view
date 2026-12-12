@@ -405,11 +405,8 @@ export function PortfolioTab({ onEtfs }: { onEtfs: () => void }) {
                     : `Bayes-Stein's, ${format(data.mean_shrinkage, 'fraction')} of the way to the minimum variance portfolio's`}
                   . Tangency&apos;s in-sample Sharpe ratio a year is{' '}
                   {format(data.sharpe_max, 'ratio')}
-                  {data.sharpe_max === null
-                    ? ''
-                    : data.sharpe_unbiased === null
-                      ? '; less its bias (Kan and Zhou, a guide with a shrunk mean or covariance) nothing is left'
-                      : `; less its bias (Kan and Zhou, a guide with a shrunk mean or covariance) about ${format(data.sharpe_unbiased, 'ratio')}`}
+                  {data.sharpe_max !== null &&
+                    `; less its bias (Kan and Zhou, a guide with a shrunk mean or covariance) ${data.sharpe_unbiased === null ? 'nothing is left' : `about ${format(data.sharpe_unbiased, 'ratio')}`}`}
                   . The VaR and the ES are a {period}&apos;s loss at{' '}
                   {format(data.level, 'fraction')}, normal and by filtered historical simulation;
                   each holding&apos;s parts add up to them. Explained, with the formulas, in{' '}
