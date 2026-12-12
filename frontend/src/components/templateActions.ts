@@ -128,10 +128,11 @@ export function applyTemplate(
   specs: readonly IndicatorInfo[],
 ): void {
   const ui = useUiStore.getState();
+  // The backend names a missing indicator too; this catches an indicator list loaded earlier.
   const unknown = template.items
     .filter((i) => !specs.some((s) => s.id === i.id))
     .map((i) => `${i.id}: not in the indicator list`);
-  const problems = [...template.problems, ...(template.problems.length ? [] : unknown)];
+  const problems = template.problems.length > 0 ? template.problems : unknown;
   if (problems.length > 0) {
     ui.showToast(`Can't apply ${quoted(template.name)}: ${problems.join('; ')}.`);
     return;
@@ -169,7 +170,7 @@ function failed(error: unknown): void {
   useUiStore
     .getState()
     .showToast(
-      `Could not save the template: ${error instanceof Error ? error.message : String(error)}`,
+      `Could not change the template: ${error instanceof Error ? error.message : String(error)}`,
     );
 }
 

@@ -279,5 +279,5 @@ li.option {
 }
 
 .problems {
-  color: var(--color-danger-text, var(--color-text));
+  color: var(--color-error-text);
 }
