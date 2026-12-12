@@ -886,15 +886,15 @@ the interface must not get slower. The deferred ideas are listed in the plan.
 - [ ] QB8 — Ranking across symbols for the paper agent, limited by the covariance, shown only first (high)
 - [ ] QB9 — The close: learn pages, the guide, a review, one combined demo
 
-### Phase LP — More for the interface: calendar, the journal's lessons, chart and screener (planned 2026-12-12)
+### Phase LP — More for the interface: calendar, the journal's lessons, chart and screener (in progress, 2026-12-12)
 Asked for by the user on 2026-12-12 ([LP_PLAN.md](LP_PLAN.md)): ten of fifteen proposals that improve the interface,
 picked by the user, split into rounds; built on what exists (the exchange calendar, corporate actions, the decision
 journal, alerts, drawings on the backend, synthetic symbols, the rules engine). The questions before LP1 are at the
 end of the plan.
-- [ ] LP1 — The calendar: one event store (holidays, half days, earnings, dividends, splits, Bank of Israel dates) and
+- [x] LP1 — The calendar: one event store (holidays, half days, earnings, dividends, splits, Bank of Israel dates) and
   the Calendar tab
-- [ ] LP2 — Markers on the chart: the calendar's events and your trades (the decision journal, the paper accounts)
-- [ ] LP3 — Tags on decisions and paper trades (setup, mistake, emotion)
+- [x] LP2 — Markers on the chart: the calendar's events and your trades (the decision journal, the paper accounts)
+- [x] LP3 — Tags on decisions and paper trades (setup, mistake, emotion)
 - [ ] LP4 — The journal's lessons: R by tag with the family's test, weekday × hour, a month calendar
 - [ ] LP5 — Alerts on drawings (horizontal line, ray, trend line, channel)
 - [ ] LP6 — Named templates of indicators (and the chart's look)

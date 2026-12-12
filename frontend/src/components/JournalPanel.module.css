@@ -15,3 +15,33 @@
 .wrap td {
   white-space: normal;
 }
+
+/* LP3's tag picker: a group's tags as checkboxes that wrap, its name before them. */
+.tagGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0 0 var(--space-1);
+  padding: 0;
+  border: 0;
+  color: var(--color-text);
+}
+
+.tagGroup > legend {
+  float: left;
+  margin-right: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}

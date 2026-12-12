@@ -14,6 +14,7 @@ import {
   SPLIT,
   type ChartDefaults,
   type DefaultChart,
+  type ChartMarks,
 } from '../store/chartDefaults.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { Button } from './Button.tsx';
@@ -32,6 +33,16 @@ const names = <T extends string>(list: readonly { id: T; label: string }[]) =>
  * and DEF4's grid, crosshair, legend values, view, session breaks and countdown), the grid of
  * charts, and what a new chart opens with (ETH, ADJ and the default chart, ADR 0125).
  */
+/** LP2's markers: the calendar's events of the symbol, and your trades in it. */
+const MARKS: [keyof ChartMarks, string][] = [
+  ['earnings', 'Earnings (E)'],
+  ['dividends', 'Dividends, on the ex-date (D)'],
+  ['splits', 'Splits (S)'],
+  ['halfDays', 'Half days (H)'],
+  ['journal', 'My journal’s fills and exits'],
+  ['paper', 'The paper accounts’ entries and exits'],
+];
+
 export function ChartSettings() {
   const settings = useSettingsStore();
   const chart = settings.chart;
@@ -182,6 +193,21 @@ export function ChartSettings() {
         />
         Countdown to the bar’s close
       </label>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>Markers on the bars</legend>
+        {MARKS.map(([key, label]) => (
+          <label key={key} className={panel.check}>
+            <input
+              type="checkbox"
+              checked={chart.marks[key]}
+              onChange={(event) => {
+                edit({ marks: { ...chart.marks, [key]: event.target.checked } });
+              }}
+            />
+            {label}
+          </label>
+        ))}
+      </fieldset>
       <fieldset className={styles.group}>
         <legend className={panel.label}>Grid of charts</legend>
         <div className={styles.fields}>

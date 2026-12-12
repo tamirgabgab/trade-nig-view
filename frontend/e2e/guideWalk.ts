@@ -279,20 +279,20 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
   await history.getByRole('region', { name: 'Headline' }).waitFor({ timeout: 60_000 });
   await history.locator('summary', { hasText: 'Details' }).click();
   await collect('Trade plan History, after a Run');
-  // Size & check (DT4, DT5), with a row in its list.
-  await page.getByRole('tab', { name: 'Size & check' }).click();
-  const size = page.getByRole('tabpanel', { name: 'Size & check' });
+  // Check (DT4, DT5), with a row in its list.
+  await page.getByRole('tab', { name: 'Check' }).click();
+  const size = page.getByRole('tabpanel', { name: 'Check' });
   await size.getByRole('table', { name: 'Sizing limits' }).waitFor({ timeout: 30_000 });
   await size.getByRole('button', { name: 'Add the drawing' }).click();
-  await collect('Trade plan Size & check');
+  await collect('Trade plan Check');
   // Odds (DT11), after a Run.
   await page.getByRole('tab', { name: 'Odds' }).click();
   const odds = page.getByRole('tabpanel', { name: 'Odds' });
   await odds.getByRole('button', { name: 'Run' }).click();
   await odds.getByRole('table', { name: 'Odds ranges' }).waitFor({ timeout: 120_000 });
   await collect('Trade plan Odds');
-  // The Journal (DT13), with a decision recorded in Size & check.
-  await page.getByRole('tab', { name: 'Size & check' }).click();
+  // The Journal (DT13), with a decision recorded in Check.
+  await page.getByRole('tab', { name: 'Check' }).click();
   await size.getByLabel(/Your P\(target before stop\)/).fill('60');
   await size.getByRole('button', { name: 'Record as skipped' }).click();
   await size.getByRole('status').filter({ hasText: 'Recorded as skipped' }).waitFor();
@@ -353,6 +353,15 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
 
   await walkStrategy(page, collect);
   await walkSynthetic(page, collect);
+
+  // The calendar (LP1): the rail's page, a month and its agenda.
+  await page.getByRole('button', { name: 'Open calendar' }).click();
+  const calendar = page.getByRole('region', { name: 'Calendar', exact: true });
+  await calendar.waitFor();
+  await collect('Calendar');
+  await calendar.getByRole('radio', { name: 'Agenda' }).click();
+  await collect('Calendar: agenda');
+  await calendar.getByRole('radio', { name: 'Month' }).click();
 
   // Relations computed first, then the other views tab by tab (ending on the Planner), its runs.
   await walkRelations(page, collect);

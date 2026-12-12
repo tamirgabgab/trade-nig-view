@@ -55,6 +55,20 @@ export function Accounts() {
   useEffect(() => {
     if (go?.tab === 'accounts') useUiStore.setState({ agentsGo: null });
   }, [go]);
+  // A paper account's marker on the chart (LP2): that account, on its card.
+  const row = useUiStore((s) => s.rowGo);
+  const [rowTook, setRowTook] = useState(0);
+  const marked = row?.place === 'account' ? list.find((a) => a.id === row.id) : undefined;
+  if (row !== null && marked !== undefined && row.seq !== rowTook) {
+    setRowTook(row.seq);
+    setPortfolio(marked.portfolio);
+    setPicked(marked.id);
+    setStarting(false);
+  }
+  const markedProfile = marked?.portfolio === false ? marked.profile : null;
+  useEffect(() => {
+    if (markedProfile !== null) useProfileStore.getState().setProfile(markedProfile);
+  }, [markedProfile, rowTook]);
   const label = (id: Choice) =>
     id === 'portfolio' ? 'Portfolio' : (labels.find((p) => p.id === id)?.label ?? id);
   // A profile's account: its newest not retired (a portfolio is not a profile's).

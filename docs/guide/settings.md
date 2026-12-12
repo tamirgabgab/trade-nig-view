@@ -113,6 +113,9 @@ The background picture of **My image** stays in this browser only (it is large).
   Off at first.
 - **Countdown to the bar's close:** a second label under the last price on the price axis, `mm:ss` or `h:mm:ss`
   until the bar closes, from 1m to 1D, while the market is open (crypto: always). Off at first.
+- **Markers on the bars** ([The chart area](learn:guide-chart#the-chart-area)): **Earnings (E)**, **Dividends, on
+  the ex-date (D)**, **Splits (S)** and **Half days (H)** (on at first), **My journal's fills and exits** (on) and
+  **The paper accounts' entries and exits** (off).
 - Every one of these applies at once to every open chart, as the candle colours do.
 
 **Grid of charts** (see [Several charts](learn:guide-chart#several-charts)):
@@ -248,7 +251,7 @@ what it costs are set on the tab itself.
 - **Stop at least × the spread** (3): a stop closer to the entry than this many spreads at that time of day is
   refused.
 
-**Sizing** (the Trade plan's [Size & check](learn:guide-indicators-and-analysis#size-and-check)); a limit in % and
+**Sizing** (the Trade plan's [Check](learn:guide-indicators-and-analysis#check)); a limit in % and
 in $ takes the stricter, and 0 turns a limit off:
 
 - **Account** ($10,000 at first) and **Cash** (0: all of it): what the tab sizes on with Settings as its account.
@@ -332,13 +335,20 @@ in $ takes the stricter, and 0 turns a limit off:
 - **Decisions a bin needs** (5) and **Decisions a Brier score needs** (20): under these, **Not enough yet** and no
   number. They change only how the journal is scored, never a recorded decision.
 
+**Journal tags** (the tags of [Record decision](guide-indicators-and-analysis#check) and of the
+[Journal tab](guide-indicators-and-analysis#journal)): three groups, **Setup**, **Mistake** and **Emotion**, each
+starting with four examples. Each tag's name is its own field (**Rename** it there; it is saved when you leave the
+field, and the decisions holding it keep it), the number beside it is the decisions holding it, and **×** deletes it
+(Undo in the message puts it back with its decisions). **New … tag** and **Add** add one to the group. Saved at
+once, beside the journal, not with the other settings.
+
 **Desk** (the [Desk tab](learn:guide-desk)):
 
 - **Require a History Run before a decision** (on): the desk's Record decision records nothing until the History
   tab's Run is of this drawing.
 - **No "entered" on a BLOCK** (on): while the pre-trade check blocks, the desk records the decision only as
   skipped.
-- Both are the desk's own: the Size & check tab asks for neither, and a decision recorded from either place is the
+- Both are the desk's own: the Check tab asks for neither, and a decision recorded from either place is the
   same record.
 - **Desk steps shown:** a checkbox for each of the eleven steps (all on). A hidden step is not listed on the desk
   and is not counted as skipped.

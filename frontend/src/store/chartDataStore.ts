@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 
+import type { MarkGroup } from '../components/useChartMarks.ts';
+
 import type { Bar } from '../api/bars.ts';
 import type { Gap } from '../api/analysis.ts';
 import type { SeriesQuery } from '../api/indicators.ts';
@@ -22,11 +24,16 @@ export interface ChartDataState {
   data: ChartData | null;
   /** Bar under the crosshair; null when it is off the data. */
   hoverIndex: number | null;
-  /** A request to scroll the chart to a bar (the Gaps panel); `seq` makes repeats distinct. */
-  focus: { time: Bar['time']; seq: number } | null;
+  /** A request to scroll the chart to a bar (the Gaps panel); `seq` makes repeats distinct. With
+   *  `day`, `time` is a 'YYYY-MM-DD' day: the first bar on or after it (the calendar, LP1). */
+  focus: { time: Bar['time']; seq: number; day?: boolean } | null;
   setData: (data: ChartData) => void;
   setHoverIndex: (index: number | null) => void;
   focusBar: (time: Bar['time']) => void;
+  focusDay: (day: string) => void;
+  /** The marker groups the Object tree hides (LP2), on every chart, for this session. */
+  hiddenMarks: ReadonlySet<MarkGroup>;
+  toggleMarks: (group: MarkGroup) => void;
 }
 
 /** Not persisted: the chart publishes it, the side panels read it. */
@@ -42,5 +49,16 @@ export const useChartDataStore = create<ChartDataState>()((set) => ({
   },
   focusBar: (time) => {
     set((s) => ({ focus: { time, seq: (s.focus?.seq ?? 0) + 1 } }));
+  },
+  hiddenMarks: new Set(),
+  toggleMarks: (group) => {
+    set((s) => {
+      const hidden = new Set(s.hiddenMarks);
+      if (!hidden.delete(group)) hidden.add(group);
+      return { hiddenMarks: hidden };
+    });
+  },
+  focusDay: (day) => {
+    set((s) => ({ focus: { time: day, seq: (s.focus?.seq ?? 0) + 1, day: true } }));
   },
 }));

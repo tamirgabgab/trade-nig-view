@@ -38,7 +38,7 @@ export const BROKE: Record<Schemas['DecisionRecord']['broke'][number], string> =
   size: 'Larger than the size',
 };
 
-/** The drawing the Size & check tab records now, as the Odds tab's Run must match it. */
+/** The drawing the Check tab records now, as the Odds tab's Run must match it. */
 export interface Drawn {
   symbol: string;
   interval: string;

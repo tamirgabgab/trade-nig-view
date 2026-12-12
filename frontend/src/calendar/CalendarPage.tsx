@@ -1,0 +1,247 @@
+import { useMemo, useState } from 'react';
+
+import { EVENT_KINDS, useCalendar, type CalendarEvent, type EventKind } from '../api/calendar.ts';
+import { errorText } from '../api/client.ts';
+import { useWatchlists } from '../api/watchlists.ts';
+import { formatDay } from '../components/calendar.ts';
+import { localDate } from '../components/formatClock.ts';
+import { format } from '../components/formatNumber.ts';
+import { PageHeader } from '../components/PageHeader.tsx';
+import { SegmentedControl } from '../components/SegmentedControl.tsx';
+import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
+import { useNow } from '../components/useNow.ts';
+import { useRowFocus } from '../components/useRowFocus.ts';
+import planner from '../planner/Planner.module.css';
+import { useChartDataStore } from '../store/chartDataStore.ts';
+import { useChartStore } from '../store/chartStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
+import styles from './Calendar.module.css';
+import { eventText, KIND_NAMES, monthWeeks, shiftMonth, sourceText } from './events.ts';
+
+type Mode = 'month' | 'agenda';
+const ALL = '';
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function monthName(month: string): string {
+  const [y = '', m = '1'] = month.split('-');
+  return `${MONTHS[Number(m) - 1] ?? ''} ${y}`;
+}
+
+/** A symbol's event opens its symbol on the chart at its day (Go to date's scroll); the market's
+ *  opens the chart's symbol there. */
+function openOnChart(event: CalendarEvent) {
+  const chart = useChartStore.getState();
+  if (event.symbol !== null && chart.symbol !== event.symbol) chart.setSymbol(event.symbol);
+  useChartDataStore.getState().focusDay(event.date);
+  useUiStore.getState().setView('chart');
+}
+
+function EventButton({ event }: { event: CalendarEvent }) {
+  const text = eventText(event);
+  const source = sourceText(event);
+  return (
+    <button
+      type="button"
+      className={styles.event}
+      data-kind={event.kind}
+      title={`${text} · ${source} · Open on the chart`}
+      aria-label={`${text} (${source}): open on the chart`}
+      onClick={() => {
+        openOnChart(event);
+      }}
+    >
+      <span className={styles.text}>{text}</span>
+      <span className={styles.source}>{source}</span>
+    </button>
+  );
+}
+
+/**
+ * The calendar (LP1, ADR 0150): a month grid or an agenda of the market's days off, the Bank of
+ * Israel's decisions and the watchlists' earnings, dividends and splits, each with its source;
+ * today marked. Filters by kind and by watchlist. A click opens the event's symbol on the chart
+ * at its day. Information, not advice.
+ */
+export function CalendarPage({ className }: { className: string | undefined }) {
+  const zone = useDisplayTimeZone();
+  const today = localDate(Math.floor(useNow(60_000).getTime() / 1000), zone);
+  const [month, setMonth] = useState(today.slice(0, 7));
+  const [mode, setMode] = useState<Mode>('month');
+  // An event marker's click on the chart (LP2): its month.
+  useRowFocus<string>((go) => (go.place === 'calendar' ? go.id : null), { onTake: setMonth });
+  const [kinds, setKinds] = useState<ReadonlySet<EventKind>>(new Set(EVENT_KINDS));
+  const [list, setList] = useState(ALL);
+  const watchlists = useWatchlists().data ?? [];
+  const chosen = watchlists.find((w) => w.name === list);
+  const weeks = useMemo(() => monthWeeks(month), [month]);
+  const first = weeks[0]?.[0] ?? `${month}-01`;
+  const last = weeks.at(-1)?.at(-1) ?? `${month}-28`;
+  const query = useCalendar({
+    start: first,
+    end: last,
+    symbols: chosen === undefined ? null : chosen.sections.flatMap((s) => s.symbols),
+  });
+  const events = useMemo(
+    () => (query.data?.events ?? []).filter((e) => kinds.has(e.kind)),
+    [query.data, kinds],
+  );
+  const byDay = useMemo(() => {
+    const out = new Map<string, CalendarEvent[]>();
+    for (const e of events) out.set(e.date, [...(out.get(e.date) ?? []), e]);
+    return out;
+  }, [events]);
+  const inMonth = events.filter((e) => e.date.startsWith(month));
+  const pending = query.data?.pending ?? [];
+
+  const actions = (
+    <>
+      <button
+        type="button"
+        className={styles.step}
+        aria-label="Previous month"
+        onClick={() => {
+          setMonth(shiftMonth(month, -1));
+        }}
+      >
+        ‹
+      </button>
+      <span className={styles.month} aria-live="polite">
+        {monthName(month)}
+      </span>
+      <button
+        type="button"
+        className={styles.step}
+        aria-label="Next month"
+        onClick={() => {
+          setMonth(shiftMonth(month, 1));
+        }}
+      >
+        ›
+      </button>
+      <button
+        type="button"
+        className={styles.today}
+        onClick={() => {
+          setMonth(today.slice(0, 7));
+        }}
+      >
+        This month
+      </button>
+      <SegmentedControl
+        label="Calendar view"
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: 'month', label: 'Month' },
+          { value: 'agenda', label: 'Agenda' },
+        ]}
+      />
+    </>
+  );
+
+  return (
+    <section className={[planner.shell, className].join(' ')} aria-label="Calendar">
+      <PageHeader title="Calendar" actions={actions} guide="guide-chart#the-calendar" />
+      <div className={styles.page}>
+        <div className={styles.filters} role="group" aria-label="Calendar filters">
+          <label className={styles.field}>
+            Watchlist
+            <select
+              value={list}
+              onChange={(e) => {
+                setList(e.target.value);
+              }}
+            >
+              <option value={ALL}>Every watchlist</option>
+              {watchlists.map((w) => (
+                <option key={w.name} value={w.name}>
+                  {w.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {EVENT_KINDS.map((kind) => (
+            <label key={kind} className={styles.check} data-kind={kind}>
+              <input
+                type="checkbox"
+                checked={kinds.has(kind)}
+                onChange={(e) => {
+                  const next = new Set(kinds);
+                  if (e.target.checked) next.add(kind);
+                  else next.delete(kind);
+                  setKinds(next);
+                }}
+              />
+              {KIND_NAMES[kind]}
+            </label>
+          ))}
+        </div>
+        {query.isError && (
+          <p className={planner.error} role="alert">
+            {errorText(query.error)}
+          </p>
+        )}
+        {pending.length > 0 && (
+          <p className={planner.note} role="status">
+            Still reading the dividends, splits and earnings of {pending.join(', ')}: they fill in
+            by themselves.
+          </p>
+        )}
+        {mode === 'month' ? (
+          <table className={styles.grid} aria-label={`${monthName(month)} events`}>
+            <thead>
+              <tr>
+                {WEEKDAYS.map((d) => (
+                  <th key={d} scope="col">
+                    {d}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {weeks.map((week) => (
+                <tr key={week[0]}>
+                  {week.map((day) => (
+                    <td
+                      key={day}
+                      data-other={day.startsWith(month) ? undefined : ''}
+                      data-today={day === today ? '' : undefined}
+                      aria-current={day === today ? 'date' : undefined}
+                    >
+                      <span className={styles.day}>{format(Number(day.slice(8)), 'count')}</span>
+                      {(byDay.get(day) ?? []).map((e) => (
+                        <EventButton key={`${e.kind} ${e.symbol ?? ''} ${e.date}`} event={e} />
+                      ))}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <ol className={styles.agenda} aria-label={`${monthName(month)} agenda`}>
+            {inMonth.length === 0 && query.data !== undefined && (
+              <li className={planner.note}>No events this month with these filters.</li>
+            )}
+            {[...new Set(inMonth.map((e) => e.date))].map((day) => (
+              <li
+                key={day}
+                data-today={day === today ? '' : undefined}
+                aria-current={day === today ? 'date' : undefined}
+              >
+                <h3 className={styles.agendaDay}>
+                  {formatDay(day)}
+                  {day === today ? ' · Today' : ''}
+                </h3>
+                {(byDay.get(day) ?? []).map((e) => (
+                  <EventButton key={`${e.kind} ${e.symbol ?? ''}`} event={e} />
+                ))}
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </section>
+  );
+}

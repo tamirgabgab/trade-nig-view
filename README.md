@@ -445,6 +445,15 @@ user's machine.
   beside the chart from 1,024 px.
 - A user guide that matches the screen (UX13): read whole against the new UI, every picture retaken, the Strategy
   chapter in the order of the tab's sections; the statistics' 3 decimals marked and checked with the rest.
+- A calendar (LP1, LP2, ADR 0150): the NYSE's holidays and half days, the Bank of Israel's rate decisions, your
+  earnings dates and Yahoo's (unofficial, may move), and Alpaca's dividends (with their pay dates) and splits for
+  every watchlist's symbols, as a month or an agenda, filtered by kind and watchlist, read once a day in the
+  background; the same events as E, D, S and H markers on the chart with your journal's fills and exits (and the
+  paper accounts' with a toggle), each on the bar that holds its time, a click opening its row, and the next event
+  as a chip by the legend.
+- Tags on the decision journal (LP3, ADR 0151): setup, mistake and emotion lists edited in Settings › Day trading,
+  picked when a decision is recorded, edited and filtered on the Journal tab, kept beside the append-only journal so
+  no recorded number changes; a paper trade's strategy as its setup tag.
 - Yahoo (default), Tiingo fallback, Alpaca SIP bars back to 2016, bars to the second from SIP trades, the
   bid-ask spread from SIP quotes and live prices from the IEX stream (market data only), a SQLite cache, a Data
   quality tab with the spread by time of day and Alpaca's dividends and splits checked against Yahoo's (a legend

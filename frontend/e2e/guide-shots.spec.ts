@@ -70,6 +70,16 @@ test('equity sweep', async ({ page }) => {
   await page.screenshot(shot('equity-sweep'));
 });
 
+test('the calendar', async ({ page }) => {
+  // LP1: the month of the fixtures' events (e2e/data/calendar), today marked.
+  await page.clock.setFixedTime(new Date('2026-11-16T15:00:00Z'));
+  await freshStart(page);
+  await page.getByRole('button', { name: 'Open calendar' }).click();
+  await expect(page.getByText('Nov 2026')).toBeVisible();
+  await page.mouse.move(0, 0);
+  await page.screenshot(shot('calendar'));
+});
+
 test('the chart', async ({ page }) => {
   await chartWithIndicators(page);
   await page.screenshot(shot('overview'));
@@ -197,7 +207,7 @@ test('indicators and analysis', async ({ page }) => {
     .waitFor({ timeout: 60_000 });
   await page.waitForTimeout(500);
   await page.screenshot(shot('setup-history'));
-  await page.getByRole('tab', { name: 'Size & check' }).click();
+  await page.getByRole('tab', { name: 'Check' }).click();
   await page.getByRole('table', { name: 'Sizing limits' }).waitFor({ timeout: 30_000 });
   await page.waitForTimeout(500);
   await page.screenshot(shot('size-check'));
@@ -207,8 +217,8 @@ test('indicators and analysis', async ({ page }) => {
   await odds.getByRole('table', { name: 'Odds ranges' }).waitFor({ timeout: 120_000 });
   await page.waitForTimeout(500);
   await page.screenshot(shot('odds'));
-  await page.getByRole('tab', { name: 'Size & check' }).click();
-  const size = page.getByRole('tabpanel', { name: 'Size & check' });
+  await page.getByRole('tab', { name: 'Check' }).click();
+  const size = page.getByRole('tabpanel', { name: 'Check' });
   await size.getByLabel(/Your P\(target before stop\)/).fill('60');
   await size.getByRole('button', { name: 'Record as skipped' }).click();
   await size.getByRole('status').filter({ hasText: 'Recorded as skipped' }).waitFor();

@@ -597,3 +597,21 @@ def test_sizing_reads_an_accounts_dollars_and_positions_and_writes_nothing(
     assert {c["source"] for c in got["counted"]} == {"account"}
     assert len(got["counted"]) >= len(book.positions)
     assert _journal(api, account) == rows  # nothing written
+
+
+def test_the_fills_of_a_symbol_are_the_journals(api: TestClient, clock: Clock, model: str) -> None:
+    """LP2's markers: ``/api/accounts/fills`` lists the journal's fills of the symbol, no more."""
+    account = _open(api)
+    service = _service(api, clock)
+    for close in _closes(date(2026, 11, 2), date(2026, 11, 20)):
+        clock.now = _at(close + acc.FINAL_S)
+        service.step()
+    rows = _journal(api, account["id"])
+    for symbol in SYMBOLS:
+        fills = api.get("/api/accounts/fills", params={"symbol": symbol}).json()
+        taken = [r for r in rows if r["kind"] == "fill" and r["symbol"] == symbol and r["units"]]
+        assert [(f["seq"], f["time"], f["price"]) for f in fills] == [
+            (r["seq"], r["bar_time"], r["price"]) for r in taken
+        ]
+        assert {f["account"] for f in fills} <= {account["id"]}
+    assert sum(r["kind"] == "fill" for r in rows) > 0  # the walk traded

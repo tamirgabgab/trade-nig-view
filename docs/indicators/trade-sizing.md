@@ -1,6 +1,6 @@
 # Sizing a trade and the pre-trade check
 
-The Trade plan's **Size & check** tab answers the two questions after "is this setup worth taking?": *how much*,
+The Trade plan's **Check** tab answers the two questions after "is this setup worth taking?": *how much*,
 and *may I enter now?* It sizes the drawing under every limit you set and checks it against today's entries. It is
 a paper tool: ChartLab sends no order anywhere, and a size is a plan, not a guarantee: a stop can fill past its
 price on a gap.
@@ -128,5 +128,5 @@ check has no PDT rule; your broker's own margin rules still apply.
   the limit blocks rather than size on a guess.
 - Not investment advice.
 
-Where it is on the screen: the guide's [Size and check](learn:guide-indicators-and-analysis#size-and-check); the
+Where it is on the screen: the guide's [Check](learn:guide-indicators-and-analysis#check); the
 whole path of a day trade: [Day trading](learn:day-trading).

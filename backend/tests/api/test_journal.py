@@ -208,7 +208,7 @@ def test_the_scores_hold_the_users_and_the_models_on_the_same_decisions(api: Tes
 
 
 def test_the_odds_warning_is_frozen_and_changes_no_other_field(api: TestClient) -> None:
-    # DT14: the desk and the Size & check tab send the same request, so they freeze the same
+    # DT14: the desk and the Check tab send the same request, so they freeze the same
     at(api, MORNING)
     plain = record(api)
     warned = record(api, size={"odds_p": 0.2})
@@ -219,3 +219,80 @@ def test_the_odds_warning_is_frozen_and_changes_no_other_field(api: TestClient) 
     assert {**warned, "check": plain["check"]} == plain
     again = record(api, size={"odds_p": 0.2})
     assert again == warned  # the same request, whoever sent it, is the same decision
+
+
+# --- tags (LP3) ----------------------------------------------------------------------------------
+
+
+def tags(api: TestClient) -> list[dict[str, Any]]:
+    r = api.get("/api/journal/tags")
+    assert r.status_code == 200, r.text
+    return list(r.json())
+
+
+def tag_id(api: TestClient, name: str) -> int:
+    return next(int(t["id"]) for t in tags(api) if t["name"] == name)
+
+
+def test_the_tags_start_with_three_groups_of_examples(api: TestClient) -> None:
+    got = tags(api)
+    assert [t["group"] for t in got] == ["setup"] * 4 + ["mistake"] * 4 + ["emotion"] * 4
+    assert {t["uses"] for t in got} == {0}
+
+
+def test_a_decision_records_its_tags_and_its_numbers_do_not_change(api: TestClient) -> None:
+    at(api, MORNING)
+    plain = record(api)
+    tagged = record(api, tags=[tag_id(api, "Breakout"), tag_id(api, "FOMO")])
+    assert {k: v for k, v in tagged.items() if k != "time"} == {
+        k: v for k, v in plain.items() if k != "time"
+    }  # a tag is no field of the frozen decision
+    at(api, NOW)
+    got = journal(api)
+    newest, oldest = got["entries"]
+    assert newest["tags"] == sorted([tag_id(api, "Breakout"), tag_id(api, "FOMO")])
+    assert oldest["tags"] == []
+    before = {k: v for k, v in got.items() if k != "entries"}
+    api.put(f"/api/journal/{oldest['id']}/tags", json={"tags": [tag_id(api, "Fear")]})
+    after = journal(api)
+    assert {k: v for k, v in after.items() if k != "entries"} == before  # DT13's scores
+    assert after["entries"][1]["tags"] == [tag_id(api, "Fear")]
+    assert after["entries"][1]["outcome"] == oldest["outcome"]
+
+
+def test_an_unknown_tag_is_refused(api: TestClient) -> None:
+    at(api, MORNING)
+    record(api, status=422, tags=[999_999])
+    assert journal(api)["entries"] == []
+
+
+def test_create_rename_and_delete_with_its_undo(api: TestClient) -> None:
+    at(api, MORNING)
+    record(api)
+    decision = journal(api)["entries"][0]["id"]
+    r = api.post("/api/journal/tags", json={"group": "mistake", "name": "  Chased  "})
+    assert r.status_code == 200, r.text
+    chased = r.json()
+    assert (chased["name"], chased["uses"]) == ("Chased", 0)
+    same = api.post("/api/journal/tags", json={"group": "mistake", "name": "chased"})
+    assert same.status_code == 409
+    api.put(f"/api/journal/{decision}/tags", json={"tags": [chased["id"]]})
+    r = api.patch(f"/api/journal/tags/{chased['id']}", json={"name": "Chased the move"})
+    assert r.json()["uses"] == 1
+    taken = api.patch(f"/api/journal/tags/{chased['id']}", json={"name": "Too large"})
+    assert taken.status_code == 409
+    gone = api.delete(f"/api/journal/tags/{chased['id']}").json()
+    assert gone["decisions"] == [decision]
+    assert journal(api)["entries"][0]["tags"] == []
+    unknown = [*gone["decisions"], "0123456789ab"]  # a decision not in the journal is left out
+    back = api.post("/api/journal/tags", json={**gone["tag"], "decisions": unknown})
+    assert back.json()["uses"] == 1
+    assert journal(api)["entries"][0]["tags"] == [back.json()["id"]]
+    assert api.delete("/api/journal/tags/999999").status_code == 404
+    assert api.post("/api/journal/tags", json={"group": "luck", "name": "x"}).status_code == 422
+    assert api.post("/api/journal/tags", json={"group": "setup", "name": " "}).status_code == 422
+
+
+def test_tags_of_an_unknown_decision_are_refused(api: TestClient) -> None:
+    r = api.put("/api/journal/0123456789ab/tags", json={"tags": []})
+    assert r.status_code == 404

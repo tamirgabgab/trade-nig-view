@@ -91,7 +91,7 @@ export interface DeskFacts {
   historyBars: number | null;
   /** Why this drawing's History Run failed, in the endpoint's words (null: not known). */
   historyError: string | null;
-  /** The kept History Run is of the drawing as it stands: what Size & check sizes on, whatever
+  /** The kept History Run is of the drawing as it stands: what Check sizes on, whatever
    *  a later Run did. */
   historyKept: boolean;
   odds: OddsFact;
@@ -227,7 +227,7 @@ function history(f: DeskFacts): Verdict {
       return ['missing', failed('The History Run failed', f.historyError)];
     case 'moved':
       return ['stale', 'The drawing moved since the History Run: Run it again'];
-    // The History Run is kept by the drawing alone (as Size & check reads it).
+    // The History Run is kept by the drawing alone (as Check reads it).
     case 'new_bar':
     case 'fresh':
       return [
@@ -316,7 +316,7 @@ function alerts(f: DeskFacts): Verdict {
   }
 }
 
-/** Why the desk records nothing now; undefined: it may. The Size & check tab asks for less. */
+/** Why the desk records nothing now; undefined: it may. The Check tab asks for less. */
 export function recordBar(f: DeskFacts): string | undefined {
   if (f.replay) return 'A Bar Replay is in the past: a decision is recorded only live';
   if (f.seconds) return 'A seconds chart is not kept: record it on 1m or longer';

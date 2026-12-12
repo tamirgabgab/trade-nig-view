@@ -38,6 +38,7 @@ import type { ForecastView } from '../chart/forecastLayer.ts';
 import type { EquityMarks } from '../chart/equityLayer.ts';
 import type { GapZone } from '../chart/gapLayer.ts';
 import { paneDecimals, type LogicalRange } from '../chart/seriesData.ts';
+import type { EventMark } from '../chart/eventMarks.ts';
 import type { NewsMark, SignalMark } from '../chart/signalMarkers.ts';
 import { barSpan, barStarts, closedBy, intervalSeconds } from '../chart/syncTime.ts';
 import { zoneOffsetSeconds } from '../chart/timeZone.ts';
@@ -81,11 +82,14 @@ import { CompareLegend } from './CompareLegend.tsx';
 import { DrawingFloatToolbar } from './DrawingFloatToolbar.tsx';
 import { DrawingSettingsPanel } from './DrawingSettingsPanel.tsx';
 import { formatBarTime, localDate } from './formatClock.ts';
+import { NextEventChip } from './NextEventChip.tsx';
 import { historyDepth } from './historyDepth.ts';
 import { ForecastTooltip } from './ForecastTooltip.tsx';
 import { forecastView } from './forecastView.ts';
 import { useChartForecast } from './useChartForecast.ts';
+import { DEFAULT_EXCHANGE_ZONE, openMark, useChartMarks } from './useChartMarks.ts';
 import { useChartSignals } from './useChartSignals.ts';
+import { useNow } from './useNow.ts';
 import { usePracticeQuery } from './usePracticeQuery.ts';
 import { RemoveConfirm } from './RemoveConfirm.tsx';
 import { LegendOHLC } from './LegendOHLC.tsx';
@@ -216,6 +220,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   const compareRef = useRef<readonly CompareBars[]>([]);
   const signalMarksRef = useRef<readonly SignalMark[]>([]);
   const newsMarksRef = useRef<readonly NewsMark[]>([]);
+  const eventMarksRef = useRef<readonly EventMark[]>([]);
   const barsRef = useRef<readonly Bar[]>([]);
   const tradeBoxesRef = useRef<readonly TradeBox[]>([]);
   const equityMarksRef = useRef<EquityMarks | null>(null);
@@ -245,6 +250,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
       engine?.setCompare(compareRef.current);
       engine?.setSignals(signalMarksRef.current);
       engine?.setNews(newsMarksRef.current);
+      engine?.setEventMarks(eventMarksRef.current);
       engine?.setTrades(tradeBoxesRef.current);
       engine?.setEquity(equityMarksRef.current);
       unsubscribeForecast.current();
@@ -294,9 +300,11 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
           ui.openSidebar('news');
         }
       });
+      const offMarker = engine.onMarkerClick(openMark);
       unsubscribeForecast.current = () => {
         offPointer();
         offClick();
+        offMarker();
       };
     },
     [attachDrawings, forecastAt],
@@ -797,6 +805,23 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     engineRef.current?.setNews(newsMarksRef.current);
   }, [newsOn, news, barIndex, sameSeries]);
 
+  // The calendar's events and your trades as markers (LP2), each on the bar that holds its time.
+  const hiddenMarks = useChartDataStore((s) => s.hiddenMarks);
+  const today = localDate(Math.floor(useNow(60_000).getTime() / 1000), timeZone);
+  const chartMarks = useChartMarks({
+    symbol,
+    interval,
+    bars,
+    zone: zone ?? DEFAULT_EXCHANGE_ZONE,
+    hidden: hiddenMarks,
+    enabled: info !== undefined && !isSynthetic(info),
+    today,
+  });
+  useEffect(() => {
+    eventMarksRef.current = sameSeries && !history.isLoading ? chartMarks.marks : [];
+    engineRef.current?.setEventMarks(eventMarksRef.current);
+  }, [chartMarks.marks, sameSeries, history.isLoading]);
+
   // The last backtest's trades (B2), on its own symbol and bars only; in a replay a trade still
   // open at the cursor shows up to it (B6). While practising, the user's own trades instead.
   const run = useStrategyStore((s) => s.run);
@@ -964,16 +989,47 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   const focused = useRef(0);
   useEffect(() => {
     if (focusBar === null || focusBar.seq === focused.current || !ownBars || !active) return;
-    const index = barIndex.get(focusBar.time);
+    const day = focusBar.day === true ? String(focusBar.time) : null;
+    // A day (the calendar): its first intraday bar; on daily and longer bars the one that holds it
+    // (a week's or month's starts before it); the last bar when the day is past them.
+    const intraday = isIntraday(interval);
+    const onDay =
+      day === null
+        ? -1
+        : intraday
+          ? bars.findIndex((b) => localDate(b.time, timeZone) >= day)
+          : bars.findLastIndex((b) => String(b.time) <= day);
+    const index =
+      day === null
+        ? barIndex.get(focusBar.time)
+        : onDay >= 0
+          ? onDay
+          : intraday
+            ? bars.length - 1
+            : 0;
     const h = latest.current;
-    const older = barSeconds(focusBar.time) < (times[0] ?? -Infinity);
-    if (index === undefined && older && h.hasOlder) {
+    const first = bars[0];
+    const older =
+      day === null
+        ? barSeconds(focusBar.time) < (times[0] ?? -Infinity)
+        : first !== undefined && day < localDate(first.time, timeZone);
+    if ((index === undefined || day !== null) && older && h.hasOlder) {
       if (!h.isLoadingOlder) h.loadOlder();
       return;
     }
     focused.current = focusBar.seq;
-    if (index !== undefined) engineRef.current?.showBar(index);
-  }, [focusBar, barIndex, times, ownBars, history.isLoadingOlder, active]);
+    if (index !== undefined && index >= 0) engineRef.current?.showBar(index);
+  }, [
+    focusBar,
+    barIndex,
+    bars,
+    times,
+    timeZone,
+    interval,
+    ownBars,
+    history.isLoadingOlder,
+    active,
+  ]);
   const shownLines = useMemo(
     () => presentLines(indicators.lines, active ? legendFocus : null, active ? emphasis : null),
     [indicators.lines, legendFocus, emphasis, active],
@@ -1216,6 +1272,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
                 <>
                   <EquityBadge symbol={info.symbol} />
                   <CorporateActionsBadge symbol={info.symbol} className={styles.legendAction} />
+                  <NextEventChip event={chartMarks.next} today={today} />
                   {hasNews(info) && !isSecondInterval(shownInterval) && (
                     <NewsToggle className={styles.legendAction} />
                   )}

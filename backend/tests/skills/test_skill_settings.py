@@ -244,7 +244,7 @@ def test_odds_and_why_send_the_odds_tabs_request(
     why = skill(api, "chartlab-why", "AAPL", "--interval", "1D", "--h", "10")
     assert why.code == 0, why.out
     assert sent(why, "POST", "/odds") == sent(odds, "POST", "/odds")
-    # The why card's size is the Size & check tab's request after this Odds Run: DT8's span
+    # The why card's size is the Check tab's request after this Odds Run: DT8's span
     # (`useTradeSpan`, Same time of day off) and the Run's probability only when its origin is the
     # last closed bar (`oddsFor`): this drawing is 30 bars back, so none (the combined review).
     assert why.wire.answers[-2]["origin_last_closed"] is False
@@ -406,7 +406,7 @@ def test_journal_records_the_screens_request(
     record = ("record", "AAPL", "--interval", "5m", "--h", "12", "--skipped", "--confidence", "40")
     ran = skill(api, "chartlab-journal", *record, "--yes", now=NOW.timestamp())
     assert ran.code == 0, ran.out
-    # `RecordDecision` (frontend/src/components/RecordDecision.tsx): the Size & check request
+    # `RecordDecision` (frontend/src/components/RecordDecision.tsx): the Check request
     # with DT8's span, flat-by on intraday bars, no Odds Run, the History tab never opened.
     span = {"interval": "5m", "entry_time": plan["time"], "bars": 12, "flat_by": None}
     assert sent(ran, "POST", "/journal") == {

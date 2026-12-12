@@ -24,7 +24,7 @@ import contextlib
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from http import HTTPStatus
-from typing import Annotated, Literal
+from typing import Annotated, Literal, cast
 
 import numpy as np
 from fastapi import APIRouter, Depends, Query
@@ -475,6 +475,71 @@ def account_models(
 ) -> list[ModelChoice]:
     """The profile's saved models with their side, newest first: an account's choice."""
     return choices(models_of(desk.strategies, profile))
+
+
+class PaperFill(BaseModel):
+    """An entry or an exit of a paper account (LP2's markers on the chart)."""
+
+    account: str
+    name: str = Field(description="The account's")
+    seq: int = Field(description="Its row in the account's journal")
+    action: Literal["entry", "exit"]
+    time: int = Field(description="Its bar's time (UTC epoch s; a daily bar's: its day's midnight)")
+    interval: str | None = Field(description="Its bars' interval")
+    price: float
+    side: int = Field(description="1 long, -1 short")
+    strategy: str | None
+    win: bool | None = Field(description="An exit's, against its entry's price; null otherwise")
+
+
+def paper_fills(
+    rows: list[JournalRow], symbol: str, account: str = "", name: str = ""
+) -> list[PaperFill]:
+    """``symbol``'s fills in a journal, by bar (a late row in its place); a fill not taken (no
+    units) or a later run found gone (``detail['gone']`` of a run row) is left out. An exit wins
+    when it is on the right side of the strategy's last entry's price."""
+    gone = {
+        s
+        for r in rows
+        if r.kind == "run"
+        for s in cast(list[int], (r.detail or {}).get("gone", []))
+    }
+    entries: dict[str | None, tuple[int, float]] = {}
+    out: list[PaperFill] = []
+    for r in sorted(rows, key=lambda r: (r.bar_time or 0, r.seq)):
+        if (
+            r.kind != "fill"
+            or r.seq in gone
+            or r.symbol != symbol
+            or r.action not in ("entry", "exit")
+            or not r.units
+            or r.price is None
+            or r.bar_time is None
+            or r.side is None
+        ):
+            continue
+        win = None
+        if r.action == "entry":
+            entries[r.strategy] = (r.side, r.price)
+        elif (entry := entries.pop(r.strategy, None)) is not None:
+            win = entry[0] * (r.price - entry[1]) > 0
+        out.append(PaperFill(account=account, name=name, seq=r.seq, action=r.action,
+                             time=r.bar_time, interval=r.interval, price=r.price, side=r.side,
+                             strategy=r.strategy, win=win))  # fmt: skip
+    return out
+
+
+@router.get("/accounts/fills", response_model=list[PaperFill])
+def account_fills(
+    desk: Annotated[Desk, Depends(get_desk)],
+    symbol: Annotated[str, Query(min_length=1, max_length=20)],
+) -> list[PaperFill]:
+    """Every account's entries and exits of ``symbol`` from its journal (no run: cheap)."""
+    out: list[PaperFill] = []
+    for agent_id in _accounts(desk):
+        name, _, _, rows, _, _ = _account(desk, agent_id)
+        out += paper_fills(rows, symbol, agent_id, name)
+    return out
 
 
 @router.get("/accounts/{agent_id}", response_model=PaperAccountView)

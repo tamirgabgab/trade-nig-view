@@ -1,6 +1,6 @@
 """/chartlab-size: the size of a trade (DT4, ``POST /trade-plan/size``): whole units as the smallest
 of the limits, which limit decided, the fresh price it is sized at, and the evidence ladder, as the
-Size & check tab shows them. Read only: nothing is added to today's entries."""
+Check tab shows them. Read only: nothing is added to today's entries."""
 
 from __future__ import annotations
 

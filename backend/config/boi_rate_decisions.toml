@@ -1,0 +1,34 @@
+# The Bank of Israel's interest-rate decisions (LP1, ADR 0150): the dates the Monetary Committee's
+# decision is published, at 16:00 Israel time. The calendar shows them; nothing else reads them.
+#
+# Read from the Bank's published schedules on 2026-12-12 (refresh once a year, when the Bank
+# publishes the next year's list; the Bank says the dates may change and will announce it):
+#   2026: https://www.boi.org.il/media/adbevevl/2026.pdf (the Hebrew page
+#         https://www.boi.org.il/roles/monetary-policy/interest-rate-dates/), column "פרסום הריבית"
+#   2027-2028: https://www.boi.org.il/en/bank-of-israel/interest-rate-announcement-dates-2027-2028/
+#         (last updated 24/06/2026), column "Publication Date"
+# The 2028 list is partial on that page (January to April only).
+source = "https://www.boi.org.il/en/bank-of-israel/interest-rate-announcement-dates-2027-2028/"
+read_on = "2026-12-12"
+time = "16:00"
+dates = [
+    "2026-01-05",
+    "2026-02-23",
+    "2026-03-30",
+    "2026-05-25",
+    "2026-07-06",
+    "2026-09-01",
+    "2026-10-21",
+    "2026-11-23",
+    "2027-01-04",
+    "2027-02-22",
+    "2027-04-05",
+    "2027-05-24",
+    "2027-07-05",
+    "2027-08-18",
+    "2027-09-27",
+    "2027-11-22",
+    "2028-01-03",
+    "2028-02-21",
+    "2028-04-03",
+]

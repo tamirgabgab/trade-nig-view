@@ -1,6 +1,6 @@
 # Why: the terms and what would change the decision
 
-The Trade plan's **Odds** and **Size & check** tabs each carry a "why" card (DT12, ADR 0132). It takes apart the
+The Trade plan's **Odds** and **Check** tabs each carry a "why" card (DT12, ADR 0132). It takes apart the
 number the tab already computed (the probability, the size, the verdict of the check) into the pieces it was made
 of, and says how far each input would have to move for the decision to flip. It computes nothing new about the
 market: every number on it comes from the same computation as the tab, and the tab's numbers do not change.
@@ -128,5 +128,5 @@ none, its value is this trade's own loss, which the max-loss rule covers.
 * A model that does not beat the constant still has a card; the Odds tab's warning stands beside it.
 
 Where it is on the screen: the guide's [Odds](learn:guide-indicators-and-analysis#odds) and
-[Size and check](learn:guide-indicators-and-analysis#size-and-check); the whole path of a day trade:
+[Check](learn:guide-indicators-and-analysis#check); the whole path of a day trade:
 [Day trading](learn:day-trading).

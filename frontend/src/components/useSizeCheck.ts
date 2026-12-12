@@ -15,7 +15,7 @@ import { useTradeSpan } from './useTradeSpan.ts';
 const REFRESH_MS = 30_000; // the fresh price's age moves on
 
 /**
- * The drawing's size and pre-trade check (DT4, DT5, ADR 0126) as the Size & check tab and the
+ * The drawing's size and pre-trade check (DT4, DT5, ADR 0126) as the Check tab and the
  * Desk's steps both ask for it: one request, so one answer. The History Run feeds Kelly only
  * while the drawing is the one it ran on; the Odds Run's probability joins the check only on the
  * same drawing and last bar (DT14, ADR 0135).

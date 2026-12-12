@@ -163,7 +163,7 @@ export function useDeskFacts() {
             ? 'not_last'
             : 'moved';
 
-  // DT4 and DT5: the Size & check tab's own request.
+  // DT4 and DT5: the Check tab's own request.
   const sizeCheck = useSizeCheck();
   const { sized } = sizeCheck;
   const size = sized.data;

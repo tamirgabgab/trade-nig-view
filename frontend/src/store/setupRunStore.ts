@@ -51,7 +51,7 @@ interface SetupRunState {
   setOdds: (id: string, run: OddsRun) => void;
 }
 
-/** What the Plan tab's exit rules (DT3, ADR 0124), the Size & check tab (DT4, ADR 0126) and the
+/** What the Plan tab's exit rules (DT3, ADR 0124), the Check tab (DT4, ADR 0126) and the
  *  Odds tab (DT11, ADR 0130) read from the History tab, and what the journal (DT13, ADR 0133)
  *  reads from the Odds tab; not stored. */
 export const useSetupRun = create<SetupRunState>()((set) => ({

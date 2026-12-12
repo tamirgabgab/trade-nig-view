@@ -122,7 +122,7 @@ def record(args: argparse.Namespace, api: ca.Api) -> list[str]:
     if args.with_odds:  # the Odds tab's Run, on this drawing and this bar
         o = api.call("POST /odds", body=ca.odds_body(api, args, plan, d))
         keys = ("p", "why", "origin_time", "beats_constant", "brier", "brier_constant")
-        # Frozen only from an origin on the last closed bar, as the Size & check tab sends it.
+        # Frozen only from an origin on the last closed bar, as the Check tab sends it.
         odds = {k: o[k] for k in keys} if o["origin_last_closed"] else None
     flat_by = ca.screen_parts(settings, "journal", args.interval)["flat_by"]
     body: dict[str, Any] = {

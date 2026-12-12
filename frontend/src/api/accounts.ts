@@ -45,6 +45,21 @@ export const useAccounts = () =>
 
 const path = (id: string) => `/accounts/${encodeURIComponent(id)}`;
 
+export type PaperFill = Schemas['PaperFill'];
+
+/** Every paper account's entries and exits of `symbol`, for the chart's markers (LP2). */
+export const usePaperFills = (symbol: string, enabled: boolean) =>
+  useQuery({
+    queryKey: [...ACCOUNTS_KEY, 'fills', symbol],
+    queryFn: () =>
+      apiGet(`/accounts/fills?symbol=${encodeURIComponent(symbol)}`, (b) => {
+        if (!Array.isArray(b)) throw new Error('Unexpected fills response');
+        return b as PaperFill[];
+      }),
+    enabled,
+    refetchInterval: pollMs,
+  });
+
 export const useAccountView = (id: string | null) =>
   useQuery({
     queryKey: [...ACCOUNTS_KEY, id],

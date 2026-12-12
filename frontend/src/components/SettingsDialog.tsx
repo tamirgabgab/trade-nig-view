@@ -115,6 +115,8 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Right margin', 'chart'],
   ['Session breaks', 'chart'],
   ['Countdown', 'chart'],
+  ['Markers on the bars: earnings, dividends, splits, half days', 'chart'],
+  ['Markers of my journal and the paper accounts', 'chart'],
   ['Grid of charts split', 'chart'],
   ['Small chart', 'chart'],
   ['New chart extended hours (ETH)', 'chart'],

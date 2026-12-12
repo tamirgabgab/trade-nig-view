@@ -41,7 +41,7 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
 
 ### Views
 
-- **Chart, Markets, Sectors, Planner, Agents:** switch the view (Alt+Shift+1 to 5 from any view). Every view
+- **Chart, Markets, Sectors, Planner, Agents:** switch the view (Alt+Shift+1 to 5 from any view; 6: the calendar). Every view
   keeps its state while you are elsewhere: its tab, its profile, a run's results; a view's data is fetched again
   on return when it is old. The address names the place (`#/agents/accounts/long_term`: the view, its tab and,
   in Agents, the profile), so a reload and Back keep it, and the address can be bookmarked; Back closes an open
@@ -300,6 +300,16 @@ background: see [Settings](learn:guide-settings#chart).
   over a row fades the other indicators.
 - **News marks** (the button in the legend): marks over the bars with unusually many headlines (US stocks and
   ETFs, not on seconds); a click under a mark opens the News tab at that bar. Off at first.
+- **Events and your trades** on the bars ([The calendar](#the-calendar) has the dates): **E** earnings, **D** a
+  dividend on its ex-date, **S** a split, **H** a half day (the market closes early), each over the bar that holds
+  its day (on intraday bars the day's first bar; a half day and earnings after the close on its last). Your
+  decision journal's fill is an arrow at its fill price and its exit a square, green when the trade won and red
+  when it lost (blue while open); the paper accounts' entries and exits too when Settings › Chart says so (off at
+  first). A click on a trade's marker opens its row (Trade plan › Journal, or Agents › Accounts › Journal); a click
+  on an event's opens its month in the calendar. A date with no bar (a holiday, a weekend, a gap in the data) has
+  no marker: it is never moved to another bar. An event after the last bar is the **chip** by the legend instead,
+  e.g. **Earnings in 5 days** (its date and source in its tooltip). Which ones show: Settings › Chart › **Markers
+  on the bars**; the Object tree hides a whole group.
 - **The mouse:** the wheel zooms, a drag scrolls, a drag on the price axis stretches it (and turns **auto** off), a
   double-click on it fits it again. `Alt+R` resets the view. **Scroll to the latest bar** appears when the newest
   bar is off screen, and older bars load as you scroll back.
@@ -351,7 +361,8 @@ background: see [Settings](learn:guide-settings#chart).
     analysis tabs](learn:guide-indicators-and-analysis#the-analysis-tabs));
   - **Strategy** (the Strategies chapter); **Data:** **Data quality** and **Gaps**
     ([Data quality](learn:guide-data#data-quality), [Gaps](learn:guide-data#gaps));
-  - **Learn pages:** the list of this guide's chapters and the learn pages; **Calendar**: a later phase.
+  - **Learn pages:** the list of this guide's chapters and the learn pages; **Pages:** **Open calendar**
+    ([The calendar](#the-calendar)).
 - **Resize the side panel:** drag its left edge (or `←` `→` on it); a double-click returns it to 320 px. From 1,024
   to 1,099 px the panel stays beside the chart, at most 280 px wide; below 1,024 px it floats over the chart and
   closes with `Esc` or a click outside.
@@ -383,6 +394,8 @@ background: see [Settings](learn:guide-settings#chart).
 - **Indicators** on the active chart, each with **Hide** (or Show), **Settings of** and **Remove** (with Undo).
 - **Drawings** of the symbol, newest first: a click selects one on the chart, a double-click opens its settings,
   and each has Hide, Lock and Remove.
+- **Markers:** **Calendar events (E, D, S, H)**, **Journal trades** and **Paper account trades**, each with **Hide**
+  (or Show) for every chart, until the app is reloaded ([The chart area](#the-chart-area)).
 
 ### Scan
 
@@ -407,6 +420,29 @@ The opening-range (ORB) scan of the open watchlist, or of the universe (DT6, [le
   looks better on it than it was.
 - The range, the volume multiple, the ranking and the liquidity minimum are in
   [Settings › Day trading](learn:guide-settings#day-trading).
+
+## The calendar
+
+![The calendar](img/calendar.png)
+
+The rail's **Open calendar** (or `Ctrl+K` › **Open calendar**, `Alt+Shift+6`, the address `#/calendar`) opens a
+page of dated events: what the market does, and what the watchlists' symbols do. Information, not advice.
+
+- **What is on it**, each event with its source:
+  - **Holidays** and **Half days** (an early close and its time) of the NYSE, from its calendar, about a year ahead;
+  - **BoI decisions:** the Bank of Israel's interest-rate decisions, published at 16:00, from the Bank's schedule;
+  - **Earnings:** your date (the News tab's, **Your date**) and Yahoo's calendar (**Yahoo, unofficial, may move**,
+    and **estimated** when Yahoo gives only a window); your date replaces Yahoo's in the same quarter;
+  - **Dividends** (on the ex-date: the amount per share then, and the day it pays when known) and **Splits**
+    (`4-for-1`, a reverse one `1-for-10`) from Alpaca, for US stocks and ETFs only.
+- **Previous month**, **Next month** and **This month** move the month; **Month** and **Agenda** show it as a grid
+  or a list of its days. Today is marked.
+- **Watchlist:** **Every watchlist** (the symbols of all of them) or one list; the kind boxes (**Earnings**,
+  **Dividends**, **Splits**, **Half days**, **Holidays**, **BoI decisions**) show or hide each kind.
+- **A click on an event** opens its symbol on the chart at that day (a market event: the chart's symbol), like
+  Go to date.
+- Dividends, splits and Yahoo's dates are read once a day in the background; a symbol not read yet says so, and its
+  events fill in by themselves. An event without a known date is not shown.
 
 ## Keyboard shortcuts and the command palette
 

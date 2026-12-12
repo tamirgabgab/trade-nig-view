@@ -1,4 +1,4 @@
-"""The Size & check tab's "why" card (DT12, ADR 0132; ``app.analysis.why``): each limit's
+"""The Check tab's "why" card (DT12, ADR 0132; ``app.analysis.why``): each limit's
 arithmetic with the drawing's numbers, the binding one, the stop where another limit would bind,
 and every rule of the check with its value against its threshold. Read only: DT4's size and DT5's
 verdict are computed as before, and this card is built from them.

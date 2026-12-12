@@ -1,6 +1,6 @@
 """/chartlab-check: the pre-trade check (DT5, the ``check`` of ``POST /trade-plan/size``): PASS or
 BLOCK with every reason and its fix, the loss at the stop, the day's risk at the stops with this
-trade, and the correlated entries counted, as the Size & check tab shows them. Read only."""
+trade, and the correlated entries counted, as the Check tab shows them. Read only."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
     plan = ca.drawn_plan(api, args)
     f = ca.formatter(api)
     d = ca.decimals_of(api, args.symbol)
-    trade = None if args.h is None else ca.trade_span(args, plan)  # DT8, as the Size & check tab
+    trade = None if args.h is None else ca.trade_span(args, plan)  # DT8, as the Check tab
     s = api.call(
         "POST /trade-plan/size", body=ca.size_body(args, plan, api.settings(), trade=trade)
     )

@@ -34,7 +34,8 @@ learn pages' own [Glossary](learn:glossary).
   leaderboard row, agent and account.
 - **Calendar:** the [Calendar](learn:calendar) indicator (the weekday, the day, the month and trading-day counters,
   for strategies); the results panel's **Calendar** tab (each month's, year's and session's return); and the
-  sidebar's **Calendar** icon, kept for a later phase.
+  sidebar's **Open calendar**, the page of earnings, dividends, splits, holidays and the Bank of Israel's
+  decisions ([The calendar](learn:guide-chart#the-calendar)).
 - **Calibration:** how well a forecast's chances match what happened, scored by the Brier score against always
   forecasting the base rate: the forecast's P(up) under the recommendations and in the Track record, and the
   meta-label filter's P(earn) ([Capital split](learn:guide-agents#capital-split)).
@@ -248,7 +249,7 @@ dialog says under the table. `Esc` also cancels a drawing in progress.
 |---|---|---|
 | Every view | `Ctrl+K` | Open the command palette (symbols, indicators, actions) |
 | Every view | `?` | Show keyboard shortcuts |
-| Every view | `Alt+Shift+1–5` | Go to Chart, Markets, Sectors, Planner or Agents |
+| Every view | `Alt+Shift+1–6` | Go to Chart, Markets, Sectors, Planner, Agents or the Calendar |
 | Every view | `Alt+←` | Back: the place before, or close the open dialog |
 | Every view | `Ctrl+S` | Save the layout |
 | Every view | `Esc` | Close a dialog, panel or menu |

@@ -588,6 +588,44 @@ describe('ChartEngine', () => {
     expect(click).toHaveBeenCalledWith({ logical: 4, price: 990, x: 20, y: 10 });
   });
 
+  it("merges the calendar's and your trades' markers into one list, a click on one reported", () => {
+    const { engine: chart } = engine();
+    chart.setBars(BARS.slice(0, 4), { decimals: 2, hasVolume: true, resetView: true });
+    chart.setSignals([{ index: 2, kind: 'long_entry' }]);
+    chart.setEventMarks([
+      { index: 3, id: 'event:e', position: 'aboveBar', shape: 'circle', tone: 'line', text: 'E' },
+      {
+        index: 1,
+        id: 'fill:1',
+        position: 'atPriceMiddle',
+        shape: 'arrowUp',
+        tone: 'up',
+        price: 950,
+      },
+      { index: 9, id: 'event:gone', position: 'aboveBar', shape: 'circle', tone: 'warning' },
+    ]);
+    const plugin = lwc.state.markerPlugins.at(-1);
+    expect(plugin?.markers).toMatchObject([
+      { time: '2026-01-02', id: 'fill:1', position: 'atPriceMiddle', price: 950 },
+      { time: '2026-01-03', shape: 'arrowUp', position: 'belowBar' }, // the signal: nothing lost
+      { time: '2026-01-04', id: 'event:e', text: 'E' },
+    ]);
+
+    const marker = vi.fn();
+    const click = vi.fn();
+    chart.onMarkerClick(marker);
+    chart.onClick(click);
+    const at = { logical: 1, point: { x: 20, y: 10 }, paneIndex: 0 };
+    lwc.state.click?.({ ...at, hoveredInfo: { objectId: 'fill:1' } });
+    expect(marker).toHaveBeenCalledWith('fill:1');
+    expect(click).not.toHaveBeenCalled(); // no drawing placed by a marker's click
+    lwc.state.click?.({ ...at, hoveredInfo: { objectId: 'a price line' } });
+    expect(click).toHaveBeenCalledTimes(1);
+
+    chart.setEventMarks([]);
+    expect(lwc.state.markerPlugins.at(-1)?.markers).toHaveLength(1);
+  });
+
   it('writes the symbol watermark faintly on the price pane, updates it and removes it', () => {
     const { engine: chart } = engine();
     const display = DEFAULT_DISPLAY;
