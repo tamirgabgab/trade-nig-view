@@ -86,9 +86,36 @@ function journal(): Journal {
     model: empty(3),
     broke: { ...GROUP, decisions: 2, target: 1, open: 1, hit: 1, low: 0.21, high: 1, mean_r: 2 },
     kept: GROUP,
-    skipped: GROUP,
+    skipped: { ...GROUP, decisions: 3, target: 1, stop: 1, neither: 1, hit: 0.5, low: 0.09,
+               high: 0.91, mean_r: 0.4 }, // prettier-ignore
+    lessons: {
+      decisions: 7,
+      tags: [
+        { tag: 1, count: 6, tagged: summary(6, 0.25), other: null, p: null, q: null, flag: null },
+        { tag: 5, count: 0, tagged: null, other: summary(7, 0.1), p: null, q: null, flag: null },
+        { tag: 9, count: 6, tagged: summary(6, -0.5), other: summary(1, 2),
+          p: 0.001, q: 0.003, flag: 'worse' }, // prettier-ignore
+      ],
+      hours: [
+        { weekday: 0, hour: 9, count: 1, mean: null },
+        { weekday: 3, hour: 15, count: 6, mean: -0.5 },
+      ],
+      days: [{ day: '2026-11-19', count: 1, total: 2, ids: ['a'] }],
+    },
   };
 }
+
+function summary(count: number, mean: number) {
+  return { count, hits: 2, sided: 4, hit: 0.5, low: 0.15, high: 0.85, mean, total: mean * count };
+}
+
+const PAPER = {
+  trades: 7,
+  strategies: [
+    { strategy: 'ema', count: 7, tagged: summary(7, 0.012), other: null, p: null, q: null,
+      flag: null }, // prettier-ignore
+  ],
+};
 
 const TAGS = [
   { id: 1, group: 'setup', name: 'Breakout', uses: 1 },
@@ -113,7 +140,9 @@ beforeEach(() => {
           ? null
           : url === '/api/journal/tags'
             ? TAGS
-            : answer;
+            : url.startsWith('/api/accounts/lessons')
+              ? PAPER
+              : answer;
       return Promise.resolve(
         new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } }),
       );
@@ -132,7 +161,7 @@ it('asks for a first decision', async () => {
 });
 
 it('reads the journal by the settings and shows Not enough yet under the minimums', async () => {
-  useSettingsStore.setState({ journal: { bins: 10, min_bin: 6, min_brier: 30 } });
+  useSettingsStore.setState({ journal: { bins: 10, min_bin: 6, min_brier: 30, min_tag: 5 } });
   renderWithQuery(<JournalPanel />);
   const briers = await screen.findByRole('table', { name: 'Brier scores' });
   expect(calls[0]?.url).toMatch(/\/journal\?bins=10&min_bin=6&min_brier=30&confidence=0\.95$/);
@@ -227,4 +256,71 @@ it('shows no Tags line for a tag deleted since (LP3)', async () => {
   const item = await screen.findByRole('listitem', { name: 'MSFT long' });
   await screen.findByText(/Tags:/);
   expect(item).not.toHaveTextContent('Tags:');
+});
+
+it('shows the lessons: too few under the minimum, worse only through the family (LP4)', async () => {
+  renderWithQuery(<JournalPanel />);
+  const lessons = await screen.findByRole('region', { name: 'Lessons' });
+  expect(lessons).toHaveTextContent('7 entered decisions closed with an R');
+  const setup = await within(lessons).findByRole('table', { name: 'Setup tags' });
+  expect(within(setup).getByRole('row', { name: /^Breakout/ })).toHaveTextContent(
+    /6\s*50\.00% \(15\.00% to 85\.00%\)\s*0\.25\s*1\.50\s*too few\s*not tested/,
+  );
+  const mistake = within(lessons).getByRole('table', { name: 'Mistake tags' });
+  expect(within(mistake).getByRole('row', { name: /^Entered early/ })).toHaveTextContent(
+    /too few\s*7, 0\.10/,
+  );
+  const emotion = within(lessons).getByRole('table', { name: 'Emotion tags' });
+  expect(within(emotion).getByRole('row', { name: /^FOMO/ })).toHaveTextContent(
+    /−0\.50\s*−3\.00\s*1, 2\.00\s*worse \(q 0\.003\)/,
+  );
+  expect(lessons).toHaveTextContent(
+    '3 skipped decisions, apart from the rest: target first 50.00%',
+  );
+  const heat = within(lessons).getByRole('table', { name: 'Mean R by weekday and hour' });
+  expect(within(heat).getByRole('row', { name: /^Mon/ })).toHaveTextContent('too few');
+  expect(within(heat).getByRole('row', { name: /^Thu/ })).toHaveTextContent('−0.50');
+  expect(within(lessons).getByText('November 2026')).toBeInTheDocument();
+  const paper = await within(lessons).findByRole('table', { name: 'Paper trades by strategy' });
+  expect(within(paper).getByRole('row', { name: /^ema/ })).toHaveTextContent(/7\s*50\.00%.*1\.20%/);
+});
+
+it('a tag’s row and a day of the lessons filter the decisions (LP4)', async () => {
+  renderWithQuery(<JournalPanel />);
+  const lessons = await screen.findByRole('region', { name: 'Lessons' });
+  const list = screen.getByRole('list', { name: 'Recorded decisions' });
+  const fomo = await within(lessons).findByRole('button', { name: 'FOMO' });
+  fireEvent.click(fomo);
+  expect(fomo).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByLabelText('Tag')).toHaveValue('9');
+  expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+  fireEvent.click(fomo); // again: any tag
+  expect(screen.getByLabelText('Tag')).toHaveValue('');
+  expect(within(list).getAllByRole('listitem')).toHaveLength(2);
+  fireEvent.click(within(lessons).getByRole('button', { name: 'Decisions of 2026-11-19' }));
+  expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+  expect(within(list).getByRole('listitem', { name: 'AAPL long' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Clear the day' }));
+  expect(within(list).getAllByRole('listitem')).toHaveLength(2);
+  fireEvent.click(within(lessons).getByRole('button', { name: 'Previous month' }));
+  expect(within(lessons).getByText('October 2026')).toBeInTheDocument();
+  expect(within(lessons).queryByRole('button', { name: /^Decisions of/ })).toBeNull();
+});
+
+it('sends the lessons’ settings only when they are not the default (LP4)', async () => {
+  useSettingsStore.setState((s) => ({
+    journal: { ...JOURNAL_DEFAULTS, min_tag: 8 },
+    quant: { ...s.quant, fdr_q: 0.05 },
+    calculations: { ...s.calculations, seed: 4 },
+  }));
+  renderWithQuery(<JournalPanel />);
+  await screen.findByRole('region', { name: 'Lessons' });
+  expect(calls[0]?.url).toMatch(
+    /\/journal\?bins=10&min_bin=5&min_brier=20&confidence=0\.95&min_tag=8&q=0\.05&seed=4$/,
+  );
+  await vi.waitFor(() => {
+    expect(
+      calls.some((c) => c.url === '/api/accounts/lessons?confidence=0.95&min_tag=8&q=0.05&seed=4'),
+    ).toBe(true);
+  });
 });

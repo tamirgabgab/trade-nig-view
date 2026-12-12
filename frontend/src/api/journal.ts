@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { CALCULATIONS_DEFAULTS } from '../store/calcSettings.ts';
+import { QUANT_DEFAULTS } from '../store/quantSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
+import { JOURNAL_DEFAULTS } from '../components/journalView.ts';
 import { apiGet, apiPost, apiPut, isRecord, type Schemas } from './client.ts';
 
 /**
@@ -15,6 +18,10 @@ export type JournalEntry = Schemas['JournalEntry'];
 export type JournalDiagram = Schemas['JournalDiagram'];
 export type JournalGroup = Schemas['JournalGroup'];
 export type OddsIn = Schemas['OddsIn'];
+export type JournalLessons = Schemas['JournalLessons'];
+/** A tag's or a strategy's row of the lessons. */
+export type LessonComparison = Omit<Schemas['TagLesson'], 'tag'>;
+export type PaperLessons = Schemas['PaperLessons'];
 
 const KEY = ['journal'];
 
@@ -23,7 +30,27 @@ function need(body: unknown, key: string): object {
   return body;
 }
 
-/** The journal scored by Settings › Day trading › Journal, its intervals at DT1's confidence. */
+/**
+ * The lessons' family test (LP4, ADR 0153): Settings › Quant's FDR level and method and
+ * Settings › Calculations' draws and seed, each only when it is not the default (DEF6's rule,
+ * so the journal's request reads as before LP4), with the decisions a tag needs.
+ */
+function useFamily(): Record<string, string> {
+  const minTag = useSettingsStore((s) => s.journal.min_tag);
+  const { fdr_q, fdr_method } = useSettingsStore((s) => s.quant);
+  const { draws, seed } = useSettingsStore((s) => s.calculations);
+  const all: [string, string | number, string | number][] = [
+    ['min_tag', minTag, JOURNAL_DEFAULTS.min_tag],
+    ['q', fdr_q, QUANT_DEFAULTS.fdr_q],
+    ['method', fdr_method, QUANT_DEFAULTS.fdr_method],
+    ['draws', draws, CALCULATIONS_DEFAULTS.draws],
+    ['seed', seed, CALCULATIONS_DEFAULTS.seed],
+  ];
+  return Object.fromEntries(all.filter(([, v, d]) => v !== d).map(([k, v]) => [k, String(v)]));
+}
+
+/** The journal scored by Settings › Day trading › Journal, its intervals at DT1's confidence,
+ *  with its lessons (LP4). */
 export function useJournal(enabled = true) {
   const knobs = useSettingsStore((s) => s.journal);
   const confidence = useSettingsStore((s) => s.setupHistory.confidence);
@@ -32,11 +59,23 @@ export function useJournal(enabled = true) {
     min_bin: String(knobs.min_bin),
     min_brier: String(knobs.min_brier),
     confidence: String(confidence),
+    ...useFamily(),
   });
   return useQuery({
     queryKey: [...KEY, query.toString()],
     queryFn: () => apiGet(`/journal?${query.toString()}`, (b) => need(b, 'entries') as Journal),
     enabled,
+  });
+}
+
+/** The paper trades' lessons by strategy (LP4): every account's journal, as the tags'. */
+export function usePaperLessons() {
+  const confidence = useSettingsStore((s) => s.setupHistory.confidence);
+  const query = new URLSearchParams({ confidence: String(confidence), ...useFamily() });
+  return useQuery({
+    queryKey: ['paper-lessons', query.toString()],
+    queryFn: () =>
+      apiGet(`/accounts/lessons?${query.toString()}`, (b) => need(b, 'trades') as PaperLessons),
   });
 }
 

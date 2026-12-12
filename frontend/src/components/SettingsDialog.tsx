@@ -237,6 +237,7 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Reliability bins', 'day-trading'],
   ['Decisions a bin needs', 'day-trading'],
   ['Decisions a Brier score needs', 'day-trading'],
+  ['Decisions a tag needs', 'day-trading'],
   ['No “entered” on a BLOCK', 'day-trading'],
   ['Worlds', 'planner'],
   ['Retire worlds', 'planner'],

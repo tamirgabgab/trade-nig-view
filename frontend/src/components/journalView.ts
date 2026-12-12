@@ -6,13 +6,14 @@ import type { OddsRun } from '../store/setupRunStore.ts';
 /** Settings › Day trading › Journal (DT13, ADR 0133), as the backend's `JournalSettings`. */
 export type JournalKnobs = Schemas['JournalSettings'];
 
-export const JOURNAL_DEFAULTS: JournalKnobs = { bins: 10, min_bin: 5, min_brier: 20 };
+export const JOURNAL_DEFAULTS: JournalKnobs = { bins: 10, min_bin: 5, min_brier: 20, min_tag: 5 };
 
 /** [field, least, most] (the backend's bounds; all whole). */
 const BOUNDS = [
   ['bins', 2, 20],
   ['min_bin', 1, 1000],
   ['min_brier', 1, 10_000],
+  ['min_tag', 1, 1000],
 ] as const;
 
 /** Only well-formed knobs survive (storage, the server, a file); the rest are the defaults. */

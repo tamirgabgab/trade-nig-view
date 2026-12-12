@@ -23,6 +23,7 @@ import own from './JournalPanel.module.css';
 import { format } from './formatNumber.ts';
 import { BROKE, calibrationOf, OUTCOMES } from './journalView.ts';
 import { LearnLink } from './LearnLink.tsx';
+import { LessonsSection } from './LessonsSection.tsx';
 import { ReliabilityChart } from './ReliabilityChart.tsx';
 import { Skeleton } from './Skeleton.tsx';
 import { TagPicker } from './TagPicker.tsx';
@@ -48,6 +49,8 @@ export function JournalPanel() {
   const [picked, setTagged] = useState<number | null>(null);
   // A tag deleted since it was picked filters nothing (the list reads Any tag again).
   const tagged = tags.some((t) => t.id === picked) ? picked : null;
+  // A day of the lessons' calendar (LP4): its decisions, as the backend counted them.
+  const [day, setDay] = useState<{ day: string; ids: readonly string[] } | null>(null);
   const box = useRef<HTMLUListElement>(null);
   const focus = useRowFocus((go) => (go.place === 'journal' ? go.id : null), { box });
 
@@ -69,7 +72,10 @@ export function JournalPanel() {
     );
   }
   const shown = j.entries.filter(
-    (e) => (!mine || e.decision.symbol === symbol) && (tagged === null || e.tags.includes(tagged)),
+    (e) =>
+      (!mine || e.decision.symbol === symbol) &&
+      (tagged === null || e.tags.includes(tagged)) &&
+      (day === null || day.ids.includes(e.id)),
   );
   return (
     <div className={styles.panel}>
@@ -105,6 +111,17 @@ export function JournalPanel() {
         </p>
       </section>
       <Rules j={j} />
+      <LessonsSection
+        lessons={j.lessons}
+        skipped={j.skipped}
+        tags={tags}
+        tagged={tagged}
+        pickTag={setTagged}
+        day={day?.day ?? null}
+        pickDay={(d) => {
+          setDay(day?.day === d.day ? null : d);
+        }}
+      />
       <section className={styles.section} aria-label="Decisions">
         <h3 className={styles.heading}>Decisions</h3>
         <label className={styles.check}>
@@ -139,6 +156,20 @@ export function JournalPanel() {
             ))}
           </select>
         </label>
+        {day !== null && (
+          <p className={styles.note}>
+            Outcomes closed on {day.day}{' '}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setDay(null);
+              }}
+            >
+              Clear the day
+            </Button>
+          </p>
+        )}
         {shown.length === 0 && <p className={styles.note}>No decision matches.</p>}
         <ul ref={box} className={styles.reasons} aria-label="Recorded decisions">
           {shown.map((e) => (

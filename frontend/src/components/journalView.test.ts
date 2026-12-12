@@ -36,10 +36,13 @@ it('keeps only well-formed journal knobs', () => {
     ...JOURNAL_DEFAULTS,
     bins: 5,
   });
-  expect(sanitizeJournalKnobs({ bins: 21, min_bin: 1000, min_brier: 10_000 })).toEqual({
-    bins: 10,
-    min_bin: 1000,
-    min_brier: 10_000,
+  expect(
+    sanitizeJournalKnobs({ bins: 21, min_bin: 1000, min_brier: 10_000, min_tag: 1000 }),
+  ).toEqual({ bins: 10, min_bin: 1000, min_brier: 10_000, min_tag: 1000 });
+  // LP4's knob: an older saved document without it loads with its default
+  expect(sanitizeJournalKnobs({ bins: 8, min_bin: 5, min_brier: 20, min_tag: 0 })).toEqual({
+    ...JOURNAL_DEFAULTS,
+    bins: 8,
   });
 });
 

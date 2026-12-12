@@ -75,7 +75,8 @@
     "^Sectors › Portfolio › Portfolios › [^›]+$": "guide-research#portfolio",
     "^Watchlist and details › Trade plan › Check › Record decision › Decision tags › (?:Setup|Mistake|Emotion) › [^›]+$": "guide-indicators-and-analysis#check",
     "^Settings › Day trading › Journal tags › (?:Setup|Mistake|Emotion) tags › (?:Rename|Delete) [^›]+$": "guide-settings#day-trading",
-    "^Settings › Day trading › Journal tags › (?:Setup|Mistake|Emotion) tags › (?:New (?:setup|mistake|emotion) tag|Add)$": "guide-settings#day-trading"
+    "^Settings › Day trading › Journal tags › (?:Setup|Mistake|Emotion) tags › (?:New (?:setup|mistake|emotion) tag|Add)$": "guide-settings#day-trading",
+    "^Watchlist and details › Trade plan › Journal › Lessons › (?:Setup|Mistake|Emotion) › [^›]+$": "guide-indicators-and-analysis#journal"
   },
   "controls": {
     "App toolbar › Alert": "guide-chart#alerts",
@@ -1243,6 +1244,7 @@
     "Settings › Day trading › Journal › Reliability bins": "guide-settings#day-trading",
     "Settings › Day trading › Journal › Decisions a bin needs": "guide-settings#day-trading",
     "Settings › Day trading › Journal › Decisions a Brier score needs": "guide-settings#day-trading",
+    "Settings › Day trading › Journal › Decisions a tag needs": "guide-settings#day-trading",
     "Settings › Day trading › Desk › Require a History Run before a decision": "guide-settings#day-trading",
     "Settings › Day trading › Desk › No “entered” on a BLOCK": "guide-settings#day-trading",
     "Settings › Day trading › Desk › Desk steps shown › Scan": "guide-settings#day-trading",
@@ -1485,7 +1487,9 @@
     "Agents › Accounts › Start a portfolio › Weights › Hierarchical (HRP): by clusters of correlation": "guide-agents#starting-a-portfolio",
     "Agents › Accounts › Start a portfolio › Weights › Capped minimum variance: long-only, 25% at most each": "guide-agents#starting-a-portfolio",
     "Watchlist and details › Trade plan › Journal › Decisions › Tag": "guide-indicators-and-analysis#journal",
-    "Watchlist and details › Trade plan › Journal › Decisions › Edit tags": "guide-indicators-and-analysis#journal"
+    "Watchlist and details › Trade plan › Journal › Decisions › Edit tags": "guide-indicators-and-analysis#journal",
+    "Watchlist and details › Trade plan › Journal › Lessons › Results by day › Previous month": "guide-indicators-and-analysis#journal",
+    "Watchlist and details › Trade plan › Journal › Lessons › Results by day › Next month": "guide-indicators-and-analysis#journal"
   },
   "manual": {
     "Planner › Compare › Cancel (while Simulate runs)": "guide-planner#compare",
@@ -1670,6 +1674,8 @@
     "Agents › Paper agents › New paper agent › Weights › Equal risk (ERC): each adds the same risk": "guide-agents#paper-agents",
     "Agents › Paper agents › New paper agent › Weights › Hierarchical (HRP): by clusters of correlation": "guide-agents#paper-agents",
     "Agents › Paper agents › New paper agent › Weights › Capped minimum variance: long-only, 25% at most each": "guide-agents#paper-agents",
-    "Watchlist and details › Trade plan › Journal › Decisions › (Tags of this decision's checkboxes, Save tags, Cancel: after Edit tags)": "guide-indicators-and-analysis#journal"
+    "Watchlist and details › Trade plan › Journal › Decisions › (Tags of this decision's checkboxes, Save tags, Cancel: after Edit tags)": "guide-indicators-and-analysis#journal",
+    "Watchlist and details › Trade plan › Journal › Lessons › Results by day › (Decisions of a day: a day with a result)": "guide-indicators-and-analysis#journal",
+    "Watchlist and details › Trade plan › Journal › Decisions › (Clear the day: after a day of the Lessons)": "guide-indicators-and-analysis#journal"
   }
 }
