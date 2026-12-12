@@ -537,11 +537,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     # AG7 (ADR 0098): Claude's explanations of tickets, and its reviews.
     app.state.explanations = DocumentStore(app_db, "explanations", ChartLabError)
     app.state.reviews = DocumentStore(app_db, "reviews", ChartLabError)
+    app.state.relations_store = DocumentStore(app_db, "relations", ChartLabError)  # QB5
+    app.state.relations = Relations(
+        app.state.relations_store,
+        settings.chartlab_data_dir / "relations",
+        app.state.bar_service,
+        app.state.backfill,
+        app.state.research_universe,
+        universe,
+        app.state.planner_jobs,
+        live_settings.get,
+        live_settings.memory,
+        thread=settings.relations_thread,
+    )
     app.state.alerts = AlertService(
         DocumentStore(app_db, "alerts", AlertNotFoundError),
         app.state.bar_service,
         live_feed,
         settings=lambda: live_settings.get().day_trading.alerts,
+        breaks=lambda name: relations.watchlist_breaks(
+            app.state.relations, app.state.watchlists, name
+        ),
     )
     app.state.python_strategies = PythonStrategies(settings.strategies_dir)
     app.state.agent_notes = DocumentStore(app_db, "agent_notes", ChartLabError)
@@ -582,19 +598,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         app.state.agent_boards,
         agents=lambda: live_settings.get().agents,
         thread=settings.agent_thread,
-    )
-    app.state.relations_store = DocumentStore(app_db, "relations", ChartLabError)  # QB5
-    app.state.relations = Relations(
-        app.state.relations_store,
-        settings.chartlab_data_dir / "relations",
-        app.state.bar_service,
-        app.state.backfill,
-        app.state.research_universe,
-        universe,
-        app.state.planner_jobs,
-        live_settings.get,
-        live_settings.memory,
-        thread=settings.relations_thread,
     )
     app.state.backups = BackupService(
         settings.chartlab_data_dir,

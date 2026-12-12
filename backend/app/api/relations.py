@@ -12,20 +12,22 @@ matrix, capped at Settings > Quant's ``map_nodes`` (``app.analysis.relations.gro
 from __future__ import annotations
 
 from datetime import date
-from typing import Annotated, cast
+from typing import Annotated, Self, cast
 
 import numpy as np
 from fastapi import APIRouter, Depends, Query, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.analysis import factors, relations
 from app.api.deps import get_backfill, get_bar_service, get_universe, get_watchlists
 from app.api.jobs import JobOut, Jobs, get_planner_jobs, job_out
-from app.api.relations_run import Relations, RelationsSummary
+from app.api.relations_run import Relations, RelationsSummary, scan_q, states
 from app.api.sectors import Daily
+from app.data.alerts import BreakCheck
 from app.data.backfill import BackfillQueue
 from app.data.bar_service import BarService
 from app.data.universe import Universe
+from app.display import fmt
 from app.errors import ChartLabError
 from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray
 from app.models.settings import Quant
@@ -130,6 +132,12 @@ class EquityIn(BaseModel):
     days: list[int] = Field(description="Each value's day (days since 1970-01-01), ascending")
     equity: list[float]
 
+    @model_validator(mode="after")
+    def _same_length(self) -> Self:
+        if len(self.days) != len(self.equity):
+            raise ValueError("days and equity must have the same length")
+        return self
+
 
 def _quant(request: Request) -> Quant:
     return cast("LiveSettings", request.app.state.live).get().quant
@@ -165,6 +173,31 @@ def _watchlist(store: DocumentStore, name: str) -> WatchlistDocument:
     return WatchlistDocument.model_validate(
         {**document, "name": name, "revision": revision, "updated_at": updated}
     )
+
+
+def watchlist_breaks(lab: Relations, watchlists: DocumentStore, name: str) -> BreakCheck | None:
+    """A watchlist's breaks for its alert (``app.data.alerts``): BH over the watchlist's stocks,
+    the alert's own family, not over the scan (one stock's p-value never passes BH over 500).
+    None while there is no run; an unknown watchlist raises."""
+    mine = {s for sec in _watchlist(watchlists, name).sections for s in sec.symbols}
+    stored = lab.summary()
+    if stored is None:
+        return None
+    rows = [r for r in stored.breaks if r.symbol in mine]
+    nan = float("nan")
+
+    def column(xs: list[float | None]) -> FloatArray:
+        return np.array([nan if x is None else x for x in xs], dtype=np.float64)
+
+    rho, lower = column([r.rho for r in rows]), column([r.lower for r in rows])
+    q = scan_q(column([r.p for r in rows]), stored.fdr_method)
+    found = states(rho, lower, q, stored.fdr_q)
+    broken = {
+        r.symbol: f"(rho {fmt(r.rho, 'ratio')}, its range from {fmt(r.lower, 'ratio')}, vs {r.etf})"
+        for r, state in zip(rows, found, strict=True)
+        if state == "break"
+    }
+    return BreakCheck(int(stored.computed_at.timestamp()), broken)
 
 
 @router.get("/relations", response_model=RelationsOut)
@@ -395,8 +428,6 @@ def equity_factors(
     universe: Annotated[Universe, Depends(get_universe)],
 ) -> FactorExposure:
     """A strategy's equity (a backtest's ``days`` and ``equity``), its last value each day."""
-    if len(body.days) != len(body.equity):
-        raise UnknownGroupError("days and equity must have the same length")
     days, values = last_per_day(
         np.asarray(body.days, dtype=np.int64), np.asarray(body.equity, dtype=np.float64)
     )

@@ -23,12 +23,12 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field, TypeAdapter
 
 from app.agent.definition import Frozen
 from app.agent.meta_filter import Filters, FilterState
-from app.agent.recommend import Ticket, TicketFilter, ranked, ticket_of
+from app.agent.recommend import Ticket, TicketBreak, TicketFilter, ranked, ticket_of
 from app.agent.runner import SleeveRun, cursor_of, run_sleeve
 from app.api.agents import clock
 from app.api.backtest import BacktestSettings
@@ -42,6 +42,7 @@ from app.api.deps import (
 )
 from app.api.ideas import why
 from app.api.leaderboard import NO_EDGE, saved_models
+from app.api.relations_run import Relations
 from app.api.strategies import Evidence, SavedModel, StrategyNotFoundError, model_of
 from app.backtest.families import Side, side_of
 from app.backtest.portfolio import Limits, Reason, admit
@@ -139,6 +140,10 @@ def choices(models: dict[str, tuple[RulesStrategy, SavedModel]]) -> list[ModelCh
     ]
 
 
+def _lab(request: Request) -> Relations | None:
+    return getattr(request.app.state, "relations", None)
+
+
 @router.get("/recommendations/{profile}", response_model=BoardOut)
 def get_recommendations(
     profile: ProfileId,
@@ -154,6 +159,7 @@ def get_recommendations(
     ] = None,
     filters: Annotated[Filters | None, Depends(get_filters)] = None,
     agents: Annotated[Agents, Depends(get_agent_settings)] = DEFAULT_AGENTS,
+    lab: Annotated[Relations | None, Depends(_lab)] = None,
 ) -> BoardOut:
     """The profile's board (module docstring)."""
     n = agents.recommendations
@@ -222,6 +228,21 @@ def get_recommendations(
     if filters is not None and as_of is None and agents.show_filter:
         board_tickets = [
             t.model_copy(update={"filter": _line(filters, name, runs[t.symbol], t)})
+            for t in board_tickets
+        ]
+    summary = None if lab is None or as_of is not None else lab.summary()
+    if summary is not None:  # QB5's line, from the stored run (the board of now only)
+        rows = {r.symbol: r for r in summary.breaks}
+        board_tickets = [
+            t.model_copy(
+                update={
+                    "relation": TicketBreak(
+                        state=r.state, etf=r.etf, rho=r.rho, lower=r.lower, as_of=summary.as_of
+                    )
+                }
+            )
+            if (r := rows.get(t.symbol)) is not None
+            else t
             for t in board_tickets
         ]
     limits: Limits = getattr(agents.limits, profile.value)

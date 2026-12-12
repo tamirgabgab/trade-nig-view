@@ -399,7 +399,9 @@ class Relations:
     # ------------------------------------------------------------ the run
 
     def start(self) -> Job:
-        return self._jobs.start(JOB_KIND, self.run)
+        """A new run, or the one already running (a click during the nightly run joins it)."""
+        with self._lock:
+            return self.running() or self._jobs.start(JOB_KIND, self.run)
 
     def run(self, tick: Tick) -> RelationsSummary:
         p = Params.of(self._settings())

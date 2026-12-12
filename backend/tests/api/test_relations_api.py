@@ -1,0 +1,110 @@
+"""``/api/relations`` (QB5, ADR 0149) on the end-to-end data: nothing before a run, the run as a
+Planner job (in a process of its own), the screen's reads from the stored result within 200 ms,
+the stale flag, the factor exposure's missing ETFs, and the break alert on a watchlist."""
+
+from __future__ import annotations
+
+import time
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+
+def ran(client: TestClient) -> dict[str, Any]:
+    job = client.post("/api/relations/run").json()
+    assert client.post("/api/relations/run").json()["id"] == job["id"]  # one run at a time
+    for _ in range(1200):
+        state = client.get(f"/api/planner/jobs/{job['id']}").json()["state"]
+        if state not in ("queued", "running"):
+            break
+        time.sleep(0.05)
+    response = client.get(f"/api/relations/jobs/{job['id']}")
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def timed(client: TestClient, url: str, **params: Any) -> dict[str, Any]:
+    client.get(url, params=params)  # the first read loads the arrays
+    started_at = time.perf_counter()
+    response = client.get(url, params=params)
+    assert time.perf_counter() - started_at < 0.2, url  # from the stored run
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_the_lab_before_and_after_a_run(e2e_client: TestClient) -> None:
+    empty = e2e_client.get("/api/relations").json()
+    assert (empty["result"], empty["job"], empty["groups"]) == (None, None, [])
+    assert e2e_client.get("/api/relations/map", params={"group": "trading"}).status_code == 404
+
+    result = ran(e2e_client)
+    assert (result["stocks"], result["members"], result["left_out"]) == (4, 4, [])
+    assert result["source"] == "returns"
+    assert sum(c["size"] for c in result["clusters"]) == 4
+    assert {r["symbol"]: r["etf"] for r in result["breaks"]} == {
+        "AAPL": "XLK",
+        "MSFT": "XLK",
+        "NVDA": "XLK",
+        "JPM": "XLF",
+    }
+    for row in result["breaks"]:
+        assert row["state"] in ("break", "outside", "inside", "no_range")
+        assert row["calibration"] <= 756
+
+    lab = timed(e2e_client, "/api/relations")
+    assert lab["result"]["computed_at"] == result["computed_at"]
+    assert lab["stale"] is False
+    groups = {g["id"]: g["size"] for g in lab["groups"]}
+    assert groups["trading"] == 4
+    assert groups["sector:Information Technology"] == 3
+
+    tree = timed(e2e_client, "/api/relations/map", group="trading")
+    assert len(tree["nodes"]) == 4
+    assert len(tree["edges"]) == 3  # a tree spans its nodes
+    series = timed(e2e_client, "/api/relations/series", symbol="AAPL")
+    assert series["etf"] == "XLK"
+    assert len(series["time"]) == len(series["rho"]) == len(series["lower"])
+
+    unknown = e2e_client.get("/api/relations/map", params={"group": "cluster:99"})
+    assert unknown.status_code == 404
+    assert unknown.json()["code"] == "unknown_relations_group"
+
+
+def test_a_settings_change_marks_the_run_stale(e2e_client: TestClient) -> None:
+    ran(e2e_client)
+    got = e2e_client.get("/api/settings").json()
+    settings = got["settings"]
+    settings["quant"]["break_window"] = 42
+    saved = e2e_client.put(
+        "/api/settings", json={"revision": got["revision"], "settings": settings}
+    )
+    assert saved.status_code == 200, saved.text
+    assert e2e_client.get("/api/relations").json()["stale"] is True
+
+
+def test_factor_exposure_names_the_missing_etfs(e2e_client: TestClient) -> None:
+    body = e2e_client.get("/api/relations/factors", params={"symbol": "AAPL"}).json()
+    assert body["rows"] == []
+    assert "MTUM" in body["missing"]
+    assert "tilts" in body["note"]
+    bad = e2e_client.post("/api/factors", json={"days": [1, 2], "equity": [1.0]})
+    assert bad.status_code == 422
+
+
+@pytest.mark.parametrize(("watchlist", "status"), [("Default", 201), ("Nope", 404)])
+def test_a_break_alert_on_a_watchlist(e2e_client: TestClient, watchlist: str, status: int) -> None:
+    body = {
+        "symbol": "*",
+        "title": f"Correlation break in {watchlist}",
+        "trigger": "every",
+        "rule": {"kind": "break", "watchlist": watchlist},
+    }
+    response = e2e_client.post("/api/alerts", json=body)
+    assert response.status_code == status, response.text
+    if status == 201:
+        assert response.json()["symbol"] == "*"
+
+
+def test_an_unknown_accounts_factors_are_404(e2e_client: TestClient) -> None:
+    assert e2e_client.get("/api/accounts/nope/factors").status_code == 404

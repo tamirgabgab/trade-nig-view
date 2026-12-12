@@ -1801,6 +1801,147 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/relations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Lab
+         * @description The stored run (or none), whether the settings moved since, and a run in progress.
+         */
+        get: operations["get_lab_api_relations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/relations/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run
+         * @description Compute now (a job in a worker process: ``/planner/jobs`` has its progress and Cancel).
+         */
+        post: operations["run_api_relations_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/relations/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Run Result
+         * @description A run's result, or its error.
+         */
+        get: operations["run_result_api_relations_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/relations/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Map
+         * @description The group's tree on the stored denoised matrix (module docstring).
+         */
+        get: operations["get_map_api_relations_map_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/relations/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Series
+         * @description A scanned stock's rolling correlation with its ETF and its range's lower bound over the
+         *     last year.
+         */
+        get: operations["get_series_api_relations_series_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/relations/factors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stock Factors
+         * @description A stock's daily returns over Settings > Quant's ``factor_window`` days.
+         */
+        get: operations["stock_factors_api_relations_factors_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/factors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Equity Factors
+         * @description A strategy's equity (a backtest's ``days`` and ``equity``), its last value each day.
+         */
+        post: operations["equity_factors_api_factors_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/data-quality": {
         parameters: {
             query?: never;
@@ -2638,6 +2779,27 @@ export interface paths {
          * @description The account at its last run, in shekels, with the session's provisional layer.
          */
         get: operations["get_account_api_accounts__agent_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/{agent_id}/factors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Account Factors
+         * @description The account's factor exposure (QB5, ``app.api.relations.exposure``): its equity in
+         *     dollars (before the shekel's rate, which is not a factor), its last value each New York day.
+         */
+        get: operations["account_factors_api_accounts__agent_id__factors_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4112,7 +4274,7 @@ export interface components {
              */
             active: boolean;
             /** Rule */
-            rule: components["schemas"]["PriceRule"] | components["schemas"]["IndicatorRule"] | components["schemas"]["TimeRule"] | components["schemas"]["BellRule"] | components["schemas"]["MoveRule"] | components["schemas"]["OrbRule"];
+            rule: components["schemas"]["PriceRule"] | components["schemas"]["IndicatorRule"] | components["schemas"]["TimeRule"] | components["schemas"]["BellRule"] | components["schemas"]["MoveRule"] | components["schemas"]["OrbRule"] | components["schemas"]["BreakRule"];
             /**
              * Date
              * @description Watched on this exchange date only
@@ -4173,6 +4335,11 @@ export interface components {
              * @description Why it is silent today, if it is
              */
             note?: string | null;
+            /**
+             * Broken
+             * @description Break: the stocks broken in the last run it saw
+             */
+            broken?: string[];
         };
         /** AlertIn */
         AlertIn: {
@@ -4195,7 +4362,7 @@ export interface components {
              */
             active: boolean;
             /** Rule */
-            rule: components["schemas"]["PriceRule"] | components["schemas"]["IndicatorRule"] | components["schemas"]["TimeRule"] | components["schemas"]["BellRule"] | components["schemas"]["MoveRule"] | components["schemas"]["OrbRule"];
+            rule: components["schemas"]["PriceRule"] | components["schemas"]["IndicatorRule"] | components["schemas"]["TimeRule"] | components["schemas"]["BellRule"] | components["schemas"]["MoveRule"] | components["schemas"]["OrbRule"] | components["schemas"]["BreakRule"];
             /**
              * Date
              * @description Watched on this exchange date only
@@ -5364,6 +5531,69 @@ export interface components {
              */
             net_after: number;
         };
+        /** BreakRow */
+        BreakRow: {
+            /** Symbol */
+            symbol: string;
+            /** Name */
+            name: string;
+            /** Sector */
+            sector: string | null;
+            /** Etf */
+            etf: string;
+            /** Cluster */
+            cluster: number | null;
+            /**
+             * Rho
+             * @description Its correlation with the ETF over the break window
+             */
+            rho: number | null;
+            /**
+             * Lower
+             * @description The range's lower bound (one-sided)
+             */
+            lower: number | null;
+            /**
+             * P
+             * @description Its conformal p-value
+             */
+            p: number | null;
+            /**
+             * Q
+             * @description Its BH (or BY) q-value over every stock scanned
+             */
+            q: number | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "break" | "outside" | "inside" | "no_range";
+            /**
+             * Calibration
+             * @description The calibration days behind the range
+             */
+            calibration: number;
+            /**
+             * Covered
+             * @description Days of its last year inside their own range
+             */
+            covered: number;
+            /**
+             * Measured
+             * @description Days of its last year with a range
+             */
+            measured: number;
+        };
+        /** BreakRule */
+        BreakRule: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "break";
+            /** Watchlist */
+            watchlist: string;
+        };
         /**
          * BreakevenOut
          * @description The value of one input at which the options end equal (null: none in its range).
@@ -5759,6 +5989,28 @@ export interface components {
             bars: number;
             /** Can Undo */
             can_undo: boolean;
+        };
+        /** ClusterOut */
+        ClusterOut: {
+            /**
+             * Id
+             * @description 0 the largest
+             */
+            id: number;
+            /** Size */
+            size: number;
+            /** Symbols */
+            symbols: string[];
+            /**
+             * Sectors
+             * @description Its members by sector, the most first
+             */
+            sectors: components["schemas"]["SectorShare"][];
+            /**
+             * Mean Rho
+             * @description The mean denoised correlation between members
+             */
+            mean_rho: number | null;
         };
         /** Coefficient */
         Coefficient: {
@@ -7312,6 +7564,18 @@ export interface components {
             /** @description Null: no date entered */
             report: components["schemas"]["EarningsDate"] | null;
         };
+        /** Edge */
+        Edge: {
+            /**
+             * A
+             * @description Indices into `nodes`
+             */
+            a: number;
+            /** B */
+            b: number;
+            /** Rho */
+            rho: number;
+        };
         /**
          * EdgeIn
          * @description DT1's numbers of the drawing's last History Run (its `all` and `recent` groups).
@@ -7765,6 +8029,21 @@ export interface components {
              * @enum {string}
              */
             kind: "sold" | "end" | "refund";
+        };
+        /** EquityIn */
+        EquityIn: {
+            /**
+             * Subject
+             * @default this strategy
+             */
+            subject: string;
+            /**
+             * Days
+             * @description Each value's day (days since 1970-01-01), ascending
+             */
+            days: number[];
+            /** Equity */
+            equity: number[];
         };
         /** EquityLotOut */
         EquityLotOut: {
@@ -8818,6 +9097,81 @@ export interface components {
             text: string;
             usage: components["schemas"]["Usage"];
         };
+        /** FactorExposure */
+        FactorExposure: {
+            /** Subject */
+            subject: string;
+            /**
+             * Days
+             * @description Returns in the regression
+             */
+            days: number;
+            /** Start */
+            start: string | null;
+            /** End */
+            end: string | null;
+            /**
+             * Lags
+             * @description Newey-West's lag
+             */
+            lags: number | null;
+            /** R2 */
+            r2: number | null;
+            /**
+             * Mean
+             * @description The mean return a year, a fraction
+             */
+            mean: number | null;
+            /**
+             * Per Year
+             * @description Its periods a year (252: daily)
+             */
+            per_year: number | null;
+            /** Rows */
+            rows: components["schemas"]["FactorRow"][];
+            /** Sentence */
+            sentence: string;
+            /**
+             * Note
+             * @default Long-only factor ETFs less SPY measure tilts, not the academic long-short factors (Fama-French); no risk-free rate is taken off, so alpha holds the cash rate.
+             */
+            note: string;
+            /**
+             * Missing
+             * @description Factor ETFs with no daily bars here yet
+             */
+            missing: string[];
+        };
+        /** FactorRow */
+        FactorRow: {
+            /**
+             * Factor
+             * @description alpha, market, momentum, quality, value, low_volatility, size
+             */
+            factor: string;
+            /** Label */
+            label: string;
+            /**
+             * Series
+             * @description What it regresses on, e.g. MTUM - SPY
+             */
+            series: string;
+            /**
+             * Coef
+             * @description Alpha a period, or the beta
+             */
+            coef: number;
+            /**
+             * T
+             * @description Newey-West t-statistic
+             */
+            t: number | null;
+            /**
+             * Contribution
+             * @description Its part of the mean return a year, a fraction
+             */
+            contribution: number;
+        };
         /** FamilyOut */
         FamilyOut: {
             /** Id */
@@ -9702,6 +10056,21 @@ export interface components {
              * @default 500
              */
             rows: number;
+        };
+        /** GroupOut */
+        GroupOut: {
+            /**
+             * Id
+             * @description watchlist:<name>, sector:<sector>, cluster:<id> or trading
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Size
+             * @description Its stocks in the matrix
+             */
+            size: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -11596,13 +11965,6 @@ export interface components {
             /** Markdown */
             markdown: string;
         };
-        /** LeftOut */
-        LeftOut: {
-            /** Symbol */
-            symbol: string;
-            /** Reason */
-            reason: string;
-        };
         /** Level */
         Level: {
             /**
@@ -12142,32 +12504,6 @@ export interface components {
             y_xirr: number | null;
             /** Difference */
             difference: number;
-        };
-        /** MapOut */
-        MapOut: {
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "isotonic" | "platt";
-            /**
-             * A
-             * @description Platt: p = sigmoid(a logit(p_raw) + b)
-             */
-            a: number | null;
-            /** B */
-            b: number | null;
-            /**
-             * S0
-             * @description Isotonic: the knots around p_raw (s0, g0) to (s1, g1)
-             */
-            s0: number | null;
-            /** S1 */
-            s1: number | null;
-            /** G0 */
-            g0: number | null;
-            /** G1 */
-            g1: number | null;
         };
         /** MapRow */
         MapRow: {
@@ -13018,6 +13354,15 @@ export interface components {
              */
             top: components["schemas"]["NewsRow"][];
         };
+        /** Node */
+        Node: {
+            /** Symbol */
+            symbol: string;
+            /** Sector */
+            sector: string | null;
+            /** Cluster */
+            cluster: number;
+        };
         /** Note */
         Note: {
             /** Seq */
@@ -13192,7 +13537,7 @@ export interface components {
              * @description sigmoid(log_odds), before the calibration
              */
             p_raw: number;
-            calibration: components["schemas"]["MapOut"];
+            calibration: components["schemas"]["app__api__odds_why__MapOut"];
             /** P */
             p: number;
             /**
@@ -15462,6 +15807,42 @@ export interface components {
              * @default 2016
              */
             research_from: number;
+            /**
+             * Relations Source
+             * @default returns
+             * @enum {string}
+             */
+            relations_source: "returns" | "residuals";
+            /**
+             * Relations Window
+             * @default 504
+             */
+            relations_window: number;
+            /**
+             * Break Window
+             * @default 63
+             */
+            break_window: number;
+            /**
+             * Break Coverage
+             * @default 0.95
+             */
+            break_coverage: number;
+            /**
+             * Break History
+             * @default 756
+             */
+            break_history: number;
+            /**
+             * Map Nodes
+             * @default 50
+             */
+            map_nodes: number;
+            /**
+             * Factor Window
+             * @default 504
+             */
+            factor_window: number;
         };
         /** QuoteOut */
         QuoteOut: {
@@ -15893,6 +16274,102 @@ export interface components {
              * @description H(-2) - H(4): the multifractal width
              */
             width: number | null;
+        };
+        /** RelationsOut */
+        RelationsOut: {
+            /** @description Null: never computed */
+            result: components["schemas"]["RelationsSummary"] | null;
+            /**
+             * Stale
+             * @description Settings > Quant changed since it was computed
+             */
+            stale: boolean;
+            /** @description The run in progress, if one is */
+            job: components["schemas"]["JobOut"] | null;
+            /** Groups */
+            groups: components["schemas"]["GroupOut"][];
+        };
+        /** RelationsSummary */
+        RelationsSummary: {
+            /**
+             * Computed At
+             * Format: date-time
+             */
+            computed_at: string;
+            /**
+             * As Of
+             * Format: date
+             * @description The last closed session the run saw
+             */
+            as_of: string;
+            /**
+             * Inputs
+             * @description A hash of the panel (the bars and the symbols)
+             */
+            inputs: string;
+            /**
+             * Settings
+             * @description The key of Settings > Quant's part it read
+             */
+            settings: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "returns" | "residuals";
+            /** Window */
+            window: number;
+            /** Break Window */
+            break_window: number;
+            /** Coverage */
+            coverage: number;
+            /** Fdr Q */
+            fdr_q: number;
+            /**
+             * Fdr Method
+             * @enum {string}
+             */
+            fdr_method: "bh" | "by";
+            /**
+             * Stocks
+             * @description Stocks in the matrix
+             */
+            stocks: number;
+            /**
+             * Members
+             * @description Members of the S&P 500 on `as_of` (point in time)
+             */
+            members: number;
+            /** Left Out */
+            left_out: components["schemas"]["app__api__relations_run__LeftOut"][];
+            /**
+             * Signals
+             * @description Eigenvalues above lambda+: the clusters' count
+             */
+            signals: number;
+            /**
+             * Edge
+             * @description Marchenko-Pastur's lambda+
+             */
+            edge: number | null;
+            /** Sigma2 */
+            sigma2: number | null;
+            /**
+             * Eigenvalues
+             * @description The largest (at most 20), descending
+             */
+            eigenvalues: number[];
+            /** Clusters */
+            clusters: components["schemas"]["ClusterOut"][];
+            /** Breaks */
+            breaks: components["schemas"]["BreakRow"][];
+            /**
+             * Covered
+             * @description Days inside their range over every stock's last year
+             */
+            covered: number;
+            /** Measured */
+            measured: number;
         };
         /** RentIn */
         RentIn: {
@@ -17318,7 +17795,7 @@ export interface components {
              * Left Out
              * @description Not a US stock or ETF, or under the liquidity
              */
-            left_out: components["schemas"]["LeftOut"][];
+            left_out: components["schemas"]["app__api__scan__LeftOut"][];
             /**
              * Candidates
              * @description Rows past stage 1 (closes)
@@ -17817,6 +18294,13 @@ export interface components {
              */
             failed: string[];
         };
+        /** SectorShare */
+        SectorShare: {
+            /** Sector */
+            sector: string;
+            /** Count */
+            count: number;
+        };
         /**
          * SequenceOut
          * @description A path's sequence measures (``app.data.synthetic_shuffle.Measures``), in %.
@@ -17832,6 +18316,19 @@ export interface components {
             worst_year_pct: number;
             /** Longest Losing Streak */
             longest_losing_streak: number;
+        };
+        /** SeriesOut */
+        SeriesOut: {
+            /** Symbol */
+            symbol: string;
+            /** Etf */
+            etf: string;
+            /** Time */
+            time: string[];
+            /** Rho */
+            rho: (number | null)[];
+            /** Lower */
+            lower: (number | null)[];
         };
         /** SeriesQuality */
         SeriesQuality: {
@@ -20685,6 +21182,32 @@ export interface components {
             evidence: components["schemas"]["SymbolEvidence"] | null;
             /** @description The meta-label filter's line (AG6); null: none for a close */
             filter?: components["schemas"]["TicketFilter"] | null;
+            /** @description The correlation break line (QB5); null: not in the last run */
+            relation?: components["schemas"]["TicketBreak"] | null;
+        };
+        /**
+         * TicketBreak
+         * @description The relationships lab's line (QB5, ADR 0149): the stock's correlation with its sector ETF
+         *     against its own range, from the stored run; shown only, the ticket does not change.
+         */
+        TicketBreak: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "break" | "outside" | "inside" | "no_range";
+            /** Etf */
+            etf: string;
+            /** Rho */
+            rho: number | null;
+            /** Lower */
+            lower: number | null;
+            /**
+             * As Of
+             * Format: date
+             * @description The run's last closed session
+             */
+            as_of: string;
         };
         /**
          * TicketExits
@@ -22654,6 +23177,64 @@ export interface components {
              * @description Symbols that took part in the choice
              */
             symbols: number;
+        };
+        /** MapOut */
+        app__api__odds_why__MapOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "isotonic" | "platt";
+            /**
+             * A
+             * @description Platt: p = sigmoid(a logit(p_raw) + b)
+             */
+            a: number | null;
+            /** B */
+            b: number | null;
+            /**
+             * S0
+             * @description Isotonic: the knots around p_raw (s0, g0) to (s1, g1)
+             */
+            s0: number | null;
+            /** S1 */
+            s1: number | null;
+            /** G0 */
+            g0: number | null;
+            /** G1 */
+            g1: number | null;
+        };
+        /** MapOut */
+        app__api__relations__MapOut: {
+            /** Group */
+            group: string;
+            /** Label */
+            label: string;
+            /**
+             * Size
+             * @description The group's stocks in the matrix
+             */
+            size: number;
+            /** Nodes */
+            nodes: components["schemas"]["Node"][];
+            /** Edges */
+            edges: components["schemas"]["Edge"][];
+        };
+        /** LeftOut */
+        app__api__relations_run__LeftOut: {
+            /** Reason */
+            reason: string;
+            /** Count */
+            count: number;
+            /** Symbols */
+            symbols: string[];
+        };
+        /** LeftOut */
+        app__api__scan__LeftOut: {
+            /** Symbol */
+            symbol: string;
+            /** Reason */
+            reason: string;
         };
         /** AccountOut */
         app__api__scenario__AccountOut: {
@@ -26058,6 +26639,203 @@ export interface operations {
             };
         };
     };
+    get_lab_api_relations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelationsOut"];
+                };
+            };
+        };
+    };
+    run_api_relations_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+        };
+    };
+    run_result_api_relations_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelationsSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_map_api_relations_map_get: {
+        parameters: {
+            query?: {
+                group?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__api__relations__MapOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_series_api_relations_series_get: {
+        parameters: {
+            query: {
+                symbol: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stock_factors_api_relations_factors_get: {
+        parameters: {
+            query: {
+                symbol: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactorExposure"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    equity_factors_api_factors_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EquityIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactorExposure"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_quality_api_data_quality_get: {
         parameters: {
             query: {
@@ -27554,6 +28332,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaperAccountView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    account_factors_api_accounts__agent_id__factors_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactorExposure"];
                 };
             };
             /** @description Validation Error */

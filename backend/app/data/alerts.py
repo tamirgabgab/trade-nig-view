@@ -37,6 +37,11 @@ a bar's close, checked by one background thread while the app runs.
 * **ORB**: DT6's trigger (``app.analysis.orb_scan``) on the symbol's closed 5m bars of the day
   (undated: the session not closed yet, today's or the next); a trigger that closed before the
   alert was armed does not fire it.
+* **Correlation break** (QB5, ADR 0149): a watchlist's stocks against the relationships lab's
+  stored run (``app.api.relations_run``): a stock fires when it newly breaks (its correlation with
+  its sector ETF below its own conformal range, past BH over the watchlist's stocks), once per
+  run; it fires again only after a run finds it back inside. The first run it sees arms it.
+  Its ``symbol`` is ``*``: the alert is the watchlist's, each firing names its stock.
 * **A date** (``date``, the exchange's): the alert is watched on that day only. After it the
   alert is paused and marked ``expired``, and it is deleted Settings' days later (7).
 * **Alert my plan**: a plan's stop, target and flat-by time as three dated alerts in one go,
@@ -54,6 +59,7 @@ import time
 import uuid
 from collections.abc import Callable
 from contextlib import ExitStack
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from datetime import time as clock_time
 from http import HTTPStatus
@@ -95,6 +101,7 @@ OPS = ("crosses_above", "crosses_below", "gt", "lt")
 LATE_S = 60.0  # a time alert ringing this long after its time is marked late
 CLOCK_S = 15.0  # the clock's alerts (time, bell) are checked at least this often
 NY = ZoneInfo(TIMEZONES["nyse"])
+WATCHLIST = "*"  # a break alert's symbol: it watches a watchlist
 
 Side = Literal["above", "below"]
 Direction = Literal["crossing", "crossing_up", "crossing_down"]
@@ -198,7 +205,22 @@ class OrbRule(BaseModel):
     window_end: str = Field(default="15:30", pattern=HHMM, description="DT5's entry window's end")
 
 
-Rule = PriceRule | IndicatorRule | TimeRule | BellRule | MoveRule | OrbRule
+class BreakRule(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["break"]
+    watchlist: str = Field(min_length=1, max_length=80)
+
+
+@dataclass(frozen=True, slots=True)
+class BreakCheck:
+    """A watchlist's breaks in the stored run: its time and each broken stock in words."""
+
+    stamp: int
+    broken: dict[str, str]
+
+
+Rule = PriceRule | IndicatorRule | TimeRule | BellRule | MoveRule | OrbRule | BreakRule
 #: Rules checked on the price (live trades, or 1m closes every price check).
 PRICED = (PriceRule, MoveRule)
 
@@ -224,6 +246,8 @@ class AlertIn(BaseModel):
             raise ValueError("trigger: rearm is for price alerts")
         if isinstance(self.rule, OrbRule) and self.trigger != "once":
             raise ValueError("trigger: an ORB triggers once a day")
+        if isinstance(self.rule, BreakRule) and self.date is not None:
+            raise ValueError("date: a correlation break alert is not dated")
         return self
 
 
@@ -250,6 +274,9 @@ class Alert(AlertIn):
     disarmed: bool = Field(default=False, description="rearm: fired, waiting for the price back")
     expired: bool = Field(default=False, description="Dated: its day has passed")
     note: str | None = Field(default=None, description="Why it is silent today, if it is")
+    broken: list[str] = Field(
+        default_factory=list[str], description="Break: the stocks broken in the last run it saw"
+    )
 
 
 class Fired(BaseModel):
@@ -340,9 +367,10 @@ class AlertService:
         *,
         clock: Callable[[], float] = time.time,
         settings: Callable[[], AlertSettings] = AlertSettings,
+        breaks: Callable[[str], BreakCheck | None] = lambda _: None,
     ) -> None:
         self._store, self._bars, self._live, self._clock = store, bars, live, clock
-        self._settings = settings
+        self._settings, self._breaks = settings, breaks
         self._lock = threading.Lock()
         held = store.get(DOCUMENT)
         self._revision, stored = (0, {}) if held is None else held[:2]
@@ -432,6 +460,18 @@ class AlertService:
 
     def _new(self, body: AlertIn) -> Alert:
         """``body`` checked against its symbol, as a new alert (not stored yet)."""
+        if isinstance(body.rule, BreakRule):
+            self._breaks(body.rule.watchlist)  # an unknown watchlist is refused now
+            now = self._clock()
+            return Alert.model_validate(
+                {
+                    **body.model_dump(),
+                    "symbol": WATCHLIST,
+                    "id": uuid.uuid4().hex,
+                    "created_at": now,
+                    "armed_at": now,
+                }
+            )
         info = self._bars.resolve(body.symbol)
         rule, cal = body.rule, calendar_for(info)
         if isinstance(rule, IndicatorRule):  # bars it never has: refused now, not ignored later
@@ -492,7 +532,13 @@ class AlertService:
             alert = self._get(alert_id)
             if alert.active == active:
                 return alert
-            update = {"active": active, "side": None, "checked": None, "disarmed": False}
+            update = {
+                "active": active,
+                "side": None,
+                "checked": None,
+                "disarmed": False,
+                "broken": list[str](),
+            }
             alert = alert.model_copy(update={**update, "armed_at": self._clock(), "note": None})
             self._alerts[alert_id] = alert
             self._save()
@@ -576,7 +622,7 @@ class AlertService:
         if polled:
             self._polled_at = now
         for alert in alerts:
-            if isinstance(alert.rule, IndicatorRule | OrbRule):
+            if isinstance(alert.rule, IndicatorRule | OrbRule | BreakRule):
                 due = indicators
             elif isinstance(alert.rule, PRICED):
                 # live trades on each wake; a 1m close (a read of its whole cache) every price check
@@ -645,20 +691,15 @@ class AlertService:
         try:
             early = alert.date is not None and self._today(alert.symbol, now) < alert.date
             rule = alert.rule
+            fired: Fired | list[Fired] | None
             if isinstance(rule, PriceRule):
                 new, fired = self._price_step(alert, rule, now, knobs.cooldown_s, arming)
                 if early and fired is not None:  # before its day: the side only
                     new, fired = alert.model_copy(update={"side": new.side}), None
             elif early:
                 return
-            elif isinstance(rule, IndicatorRule):
-                new, fired = self._indicator_step(alert, rule, now)
-            elif isinstance(rule, MoveRule):
-                new, fired = self._move_step(alert, rule, now, arming)
-            elif isinstance(rule, OrbRule):
-                new, fired = self._orb_step(alert, rule, now)
             else:
-                new, fired = self._clock_step(alert, rule, now)
+                new, fired = self._step(alert, rule, now, arming)
         except (ChartLabError, ValueError) as e:  # no bars for now: the next check tries again
             logger.debug("Alert %s not checked: %s", alert.id, e)
             return
@@ -671,10 +712,10 @@ class AlertService:
             if self._alerts.get(alert.id) is not alert:
                 return
             self._alerts[alert.id] = new
-            if fired is not None:
+            for one in fired if isinstance(fired, list) else [fired] if fired else []:
                 self._seq += 1
-                self._log.insert(0, fired.model_copy(update={"seq": self._seq}))
-                del self._log[knobs.history_size :]
+                self._log.insert(0, one.model_copy(update={"seq": self._seq}))
+            del self._log[knobs.history_size :]
             self._save()
 
     def _price_step(
@@ -696,6 +737,38 @@ class AlertService:
         if not crossed(rule.direction, alert.side, side) or cooling:
             return new, None
         return self._fired(new, now), self._firing(alert, now, price)
+
+    def _step(
+        self, alert: Alert, rule: Rule, now: float, arming: bool
+    ) -> tuple[Alert, Fired | list[Fired] | None]:
+        """Every rule's check but the price's."""
+        if isinstance(rule, IndicatorRule):
+            return self._indicator_step(alert, rule, now)
+        if isinstance(rule, MoveRule):
+            return self._move_step(alert, rule, now, arming)
+        if isinstance(rule, OrbRule):
+            return self._orb_step(alert, rule, now)
+        if isinstance(rule, BreakRule):
+            return self._break_step(alert, rule, now)
+        if isinstance(rule, PriceRule):
+            raise TypeError("A price rule is checked in _apply")
+        return self._clock_step(alert, rule, now)
+
+    def _break_step(self, alert: Alert, rule: BreakRule, now: float) -> tuple[Alert, list[Fired]]:
+        found = self._breaks(rule.watchlist)
+        if found is None or found.stamp == alert.checked:
+            return alert, []
+        new = alert.model_copy(update={"checked": found.stamp, "broken": sorted(found.broken)})
+        fresh = [] if alert.checked is None else sorted(set(found.broken) - set(alert.broken))
+        if not fresh:  # the first run it sees arms it; history never fires
+            return new, []
+        fired = [
+            self._firing(alert, now, None).model_copy(
+                update={"symbol": s, "title": f"{alert.title}: {s} {found.broken[s]}"}
+            )
+            for s in fresh
+        ]
+        return self._fired(new, now), fired
 
     def _move_step(
         self, alert: Alert, rule: MoveRule, now: float, arming: bool
