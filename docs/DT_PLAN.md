@@ -92,7 +92,7 @@ highest model and effort among its rounds.
 | DT6 | Setups: the five daily rules as strategies, the ORB scan and trigger | Done (ADR 0127) | Sonnet 5.5, high | S4, with DT7 (the trigger becomes an alert) |
 | DT7 | Alerts from the plan and the clock | Done (ADR 0127) | Sonnet 5.5, high | S4, with DT6 |
 | DT8 | News before the trade: tags, new since you looked, earnings inside the trade | Done (ADR 0128) | Sonnet 5.5, high | S5, alone (question 9: later, no SEC) |
-| DT9 | Optional: earnings from SEC filings (a new source) | Moved to QB7 (2026-12-11, the user's decision): QB7's point-in-time fundamentals store from SEC EDGAR carries DT9's report | Opus 5.5, high | In Phase QB |
+| DT9 | Optional: earnings from SEC filings (a new source) | Moved to QB7 (2026-12-11, the user's decision): QB7's point-in-time fundamentals store from SEC EDGAR carries DT9's report; QB7 deferred (2026-12-12) | Opus 5.5, high | In Phase QB |
 | DT10 | Optional: Congress's disclosed trades (a new source) | Dropped (2026-12-11, the user's decision): disclosed weeks late, no use for a day trade, a PDF dependency | Sonnet 5.5, high | — |
 | DT11 | One calibrated probability and conformal ranges | Done (ADR 0130) | Opus 5.5, high | S6, alone (walk-forward with purging, the heaviest statistics) |
 | DT12 | The "why" card and what would change the decision | Done (2026-12-07, ADR 0132) | Opus 5.5, high | S7 (DT13 out, answer 11) |

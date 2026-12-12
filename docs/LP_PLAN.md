@@ -91,7 +91,7 @@
 - **Backend:** `GET /api/calendar?start&end&symbols` returns dated events of a few kinds, each with its source and
   when it became known:
   - `holiday` and `early_close`: from `trading_calendar` (no network);
-  - `earnings`: the user's dates (`app/data/earnings.py`), and later QB7's (question 2);
+  - `earnings`: the user's dates (`app/data/earnings.py`), and later QB7's (question 2; QB7 is deferred, 2026-12-12);
   - `dividend` and `split`: Alpaca's corporate actions for the symbols of the watchlists, cached in `bars.db` like the
     bars, refreshed at most once a day; ex-date, pay date, amount or ratio;
   - `boi`: the Bank of Israel's interest-rate decisions (question 3 for the source).

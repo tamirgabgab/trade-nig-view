@@ -853,7 +853,7 @@ for predicting entries and exits and sizing positions; everything that fits Char
 - [x] DT6 — Setups: the five daily rules as strategies and the intraday opening-range scan and trigger (ADR 0127)
 - [x] DT7 — Alerts from the plan (stop, target, flat-by), time and % move rules, the opening bell (ADR 0127)
 - [x] DT8 — News before the trade: tags, new since you looked, the move, an earnings date inside the trade (ADR 0128)
-- [~] DT9 — Optional: earnings from SEC filings (a new source): moved to QB7 (2026-12-11, the user's decision)
+- [~] DT9 — Optional: earnings from SEC filings (a new source): moved to QB7 (2026-12-11, the user's decision), deferred with it (2026-12-12)
 - [~] DT10 — Optional: Congress's disclosed trades (a new source): dropped (2026-12-11, the user's decision)
 - [x] DT11 — One calibrated probability from the models and the setup, and conformal ranges for the move (ADR 0130)
 - [x] DT12 — The "why" card (the decision's formula with its numbers) and what would change the decision (ADR 0132)
@@ -882,7 +882,8 @@ the interface must not get slower. The deferred ideas are listed in the plan.
   (ADR 0149)
 - [x] QB6 — Indicators: ADX/DMI, Supertrend, Keltner and the squeeze, 12-1 momentum, 52-week high, RVOL, anchored
   VWAP; beta, correlation and RS against a benchmark (high) (ADR 0152)
-- [ ] QB7 — Point-in-time fundamentals from SEC EDGAR: the store, DT9's report, the ratios (high; DT9 widened)
+- [~] QB7 — Point-in-time fundamentals from SEC EDGAR: the store, DT9's report, the ratios (high; DT9 widened):
+  deferred (2026-12-12, the user's decision; the reason and when it comes back are in QB_PLAN.md)
 - [ ] QB8 — Ranking across symbols for the paper agent, limited by the covariance, shown only first (high)
 - [ ] QB9 — The close: learn pages, the guide, a review, one combined demo
 
@@ -903,6 +904,20 @@ end of the plan.
 - [ ] LP9 — The free screener: filters over computed fields, saved screens, a background job (watchlists, trading universe)
 - [ ] LP10 — CSV export of the backtest's trades, the chart's bars, the journal, the screener's results
 - [ ] LP11 — The close: a review of the phase, the guide, the learn pages, the demo
+
+### Phase NT — Notifications, watchers and research that proposes them (planned 2026-12-12)
+Asked for by the user on 2026-12-12 ([NT_PLAN.md](NT_PLAN.md)): alerts on whole rules and the user's own mathematics,
+sent to Telegram (WhatsApp deferred), a live board, a follow-up that checks in hindsight what following an alert would
+have made or lost, first research on any condition, and an agent that searches, tests honestly and proposes watchers.
+Paper only. The questions before NT1 are at the end of the plan.
+- [ ] NT1 — Telegram: the channel, the outbox, Settings › Notifications and the setup script (Sonnet 5.5, high)
+- [ ] NT2 — Watchers: an alert on a whole rule over a symbol, a watchlist or the trading universe (Opus 5.5, high)
+- [ ] NT3 — Mathematical rules: a safe expression language, and the user's strategies as watchers (Opus 5.5, high)
+- [ ] NT4 — The follow-up: a shadow trade per firing, check-ins to Telegram, each watcher's record (Opus 5.5, high)
+- [ ] NT5 — First research: an event study of any condition, expression or time window (Opus 5.5, high)
+- [ ] NT6 — The live board: every watcher and symbol, its state and its distance to firing (Sonnet 5.5, high)
+- [ ] NT7 — The research agent: it searches, tests honestly and proposes watchers; may split NT7a/NT7b (Opus 5.5, high)
+- [ ] NT8 — The close: the guide, the learn pages, a review, one combined demo (Sonnet 5.5, medium)
 
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their

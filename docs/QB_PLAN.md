@@ -45,7 +45,7 @@ are.
   (B3, the measured spread, short borrow for a short leg). The survivorship limit is written beside every result
   that uses the universe (as DT1 does), with the share of the index's past members missing (QB4).
 - **Point in time, everywhere.** A value at day $t$ uses only what was known at $t$: rolling windows end at $t$; a
-  fundamental is known from its `filed` date + 1 day (QB7). Every new series has a `check_no_lookahead` property test.
+  fundamental is known from its `filed` date + 1 day (QB7, deferred). Every new series has a `check_no_lookahead` property test.
 - **Indicators are DUTs (CLAUDE.md §6).** A new indicator: a pure numpy function, its registry entry, hand vectors, a
   golden scalar-loop model, properties with `check_no_lookahead`, and a learn-page stub. Never change an existing
   indicator's id, params, defaults, numeric results or golden model.
@@ -53,7 +53,7 @@ are.
   (`statsmodels`, `skfolio`, `arch`) only as **dev-only test oracles**, the way TA-Lib is used, if the user agrees
   (question 2). No code copied from GPL or AGPL repos; code copied from a BSD or MIT repo (`arbitragelab`, `skfolio`,
   `edgartools`) keeps its notice in `NOTICE`.
-- **Data through `BarService`.** A new source (an index-membership list in QB4, SEC EDGAR in QB7) is a provider under `app/data/providers` with
+- **Data through `BarService`.** A new source (an index-membership list in QB4, SEC EDGAR in QB7, deferred) is a provider under `app/data/providers` with
   fixtures, rate limits, a circuit breaker and `OFFLINE=1`, and only with the user's approval (question 4). Tests
   never hit the network.
 - **Multiple testing.** Every search over candidates (parameters, features, clusters) records its trials in the
@@ -69,7 +69,7 @@ The chart, its indicators and today's tabs must stay as fast as they are. Estima
 round's timing test measures its own): beta and residuals for the universe over 10 years of daily bars, well under a
 second; Ledoit-Wolf and HRP on the universe's covariance, milliseconds; the ranking's nightly run, seconds. The risky
 parts are QB4's first backfill (about 500 symbols, once, in the background), QB7's first load of about 500
-companies' filings, the existing universe-wide scans if the universe simply grew (QB4 keeps them on the trading
+companies' filings (QB7 is deferred), the existing universe-wide scans if the universe simply grew (QB4 keeps them on the trading
 universe), and Python loops in a thread of the API's process
 (`app/api/jobs.py` runs its jobs as threads: numpy releases the GIL, a pure-Python loop does not, and then every
 request waits).
@@ -98,8 +98,8 @@ request waits).
 | Relationships | Pearson and rolling correlation, relative strength and its slope, RRG rotation, breadth (`analysis/sectors.py`); the correlated-loss haircut (`analysis/position_size.py`) | Beta and residuals (QB1); clusters and correlation breaks (QB5) |
 | Portfolio | 1/N, fixed, inverse volatility assuming full correlation (`backtest/portfolio.py`); limits and the kill switch | Covariance, true risk parity, HRP, portfolio VaR/ES (QB2) |
 | Rigor | PSR, DSR, MinTRL, PBO/CSCV, bootstraps, the trial registry, purged walk-forward | Family-wise tests (QB3) |
-| Signals | 44 indicators, rule families, F1, the regime, DT11's stack, AG6's meta-label | Residual mean reversion (QB1); missing indicators (QB6); fundamental features (QB7) |
-| Data | Bars (Yahoo, Tiingo, Alpaca), Bank of Israel macro, headline counts, a hand-typed earnings date; 100 symbols, 67 of them stocks | The S&P 500 as a research universe (QB4); point-in-time fundamentals from EDGAR (QB7) |
+| Signals | 44 indicators, rule families, F1, the regime, DT11's stack, AG6's meta-label | Residual mean reversion (QB1); missing indicators (QB6); fundamental features (QB7, deferred) |
+| Data | Bars (Yahoo, Tiingo, Alpaca), Bank of Israel macro, headline counts, a hand-typed earnings date; 100 symbols, 67 of them stocks | The S&P 500 as a research universe (QB4); point-in-time fundamentals from EDGAR (QB7, deferred) |
 | The agent | Tickets per (strategy, symbol), ranked by EV | Ranking across symbols, limited by the covariance (QB8) |
 
 ## Rounds at a glance
@@ -118,12 +118,12 @@ agent); Sonnet 5.5 for work that follows a pattern the project already has (indi
 | QB4 | The research universe: all of the S&P 500 and about 25 ETFs (industry, factor, cross-asset), daily bars only, apart from the trading universe; membership as of each date where a source has it; loaded in stages (about 200 balanced by sector first) | High | Opus 5.5, high | Statistical power for QB5, QB7 and QB8 (a rank-IC of 0.03 shows in about 9 months of data instead of about 66), real clusters, survivorship partly fixed; industry benchmarks for QB1, factor and cross-asset series with no new source |
 | QB5 | The relationships lab: denoised correlation clusters, the MST map, correlation breaks as alerts; exposure to the factor ETFs of a stock, a strategy or a paper account | High | Opus 5.5, high | Shows which stocks move together, warns when a relationship breaks, and says whether a strategy's edge is only a factor |
 | QB6 | Indicators: ADX/DMI, Supertrend, Keltner and the squeeze, 12-1 momentum, distance from the 52-week high, RVOL, anchored VWAP; beta, correlation and RS against a benchmark on the chart | High | Sonnet 5.5, high | Good and interesting indicators, and features for the odds |
-| QB7 | Point-in-time fundamentals from SEC EDGAR (DT9, widened): the store, DT9's quarterly report, the ratios (GP/A, E/P, B/M, asset growth) | High | Opus 5.5, high | The fundamental information the decision needs, without lookahead |
-| QB8 | Ranking across symbols for the paper agent: candidates scored by QB1, QB6 and QB7's features, with cross-asset regime features from QB4's ETFs, each through DT11, DT4 and DT5, limited by QB2's covariance, shown only first | High | Opus 5.5, high | The agent's best plan across the whole universe, not one symbol at a time |
+| QB7 | Point-in-time fundamentals from SEC EDGAR (DT9, widened): the store, DT9's quarterly report, the ratios (GP/A, E/P, B/M, asset growth) | **Deferred** (2026-12-12) | Opus 5.5, high | The fundamental information the decision needs, without lookahead |
+| QB8 | Ranking across symbols for the paper agent: candidates scored by QB1 and QB6's features, with cross-asset regime features from QB4's ETFs, each through DT11, DT4 and DT5, limited by QB2's covariance, shown only first | High | Opus 5.5, high | The agent's best plan across the whole universe, not one symbol at a time |
 | QB9 | The close: learn pages, the guide's chapter, a review of the phase, one combined demo | High | Sonnet 5.5, medium | The project's rule for closing a phase |
 
 QB1 and QB7 are the largest; either may be split in two at the start of its session if the plan says it does not fit
-(the user decides).
+(the user decides). QB7 is deferred (2026-12-12, the user's decision; see its round below): QB8 follows QB6.
 
 ## Rounds
 Each round lists what it builds, where, and the repos it takes ideas from. Every round ends with the cleanup
@@ -258,6 +258,12 @@ pipeline, the area's tests, the guide, its ADR and a demo line in `HANDOFF.md` (
   - Each is a feature for DT11's stack and QB8's ranking; the learn pages say what the evidence is (12-1 momentum and
     the 52-week high have published evidence; the rest describe the trend, the range or the volume).
 - **QB7 — Point-in-time fundamentals (DT9, widened).** *Opus 5.5, high.*
+  - **Deferred (2026-12-12, the user's decision).** The ratios forecast over months and years, the paper agent trades
+    over days and weeks, and QB8 tests every feature and drops those that fail; the earnings dates, the part a short
+    horizon uses, already come from LP1 and DT8. The cost is the phase's largest round: a new source, XBRL tag upkeep,
+    about 500 companies' filings, the user's name and email in the SEC's User-Agent, and no cover of Tel Aviv
+    listings. Back as a round of its own if QB8's forward record shows the features carry information and a slow
+    signal is missing, or if the user wants DT9's quarterly report on screen.
   - A provider for SEC EDGAR's XBRL company facts (`data.sec.gov`, 10 requests a second, a User-Agent with the
     user's name and email kept in `.env`): one company-facts file per company of QB4's research universe (about
     500 requests, about a minute at the limit), in the background; the full bulk `companyfacts.zip` is not needed.
@@ -269,9 +275,9 @@ pipeline, the area's tests, the guide, its ADR and a demo line in `HANDOFF.md` (
   - Ratios for QB8: GP/A (Novy-Marx), E/P, B/M (with ChartLab's prices), asset growth.
   - Ideas from: `edgartools` (MIT). Risks: XBRL tags that change between filers and years, about 15 years of history.
 - **QB8 — Ranking across symbols for the agent.** *Opus 5.5, high.*
-  - Each feature (QB1's s-score, QB6's 12-1 momentum and 52-week high, QB7's ratios) checked first: its rank-IC by
-    horizon and its quantile returns net of costs over the universe, through QB3's FDR; a feature that fails is not
-    used. On QB4's research universe; while it loads, the screen says how many stocks the test had.
+  - Each feature (QB1's s-score, QB6's 12-1 momentum and 52-week high; no fundamental ratios, QB7 is deferred) checked
+    first: its rank-IC by horizon and its quantile returns net of costs over the universe, through QB3's FDR; a
+    feature that fails is not used. On QB4's research universe; while it loads, the screen says how many stocks the test had.
   - A composite of the surviving features ranks the universe; the top candidates each go through DT11's odds, DT4's
     size and DT5's check; the board ranks by calibrated E[R] net of costs and its interval, and QB2's covariance
     limits how many correlated candidates one board takes.
@@ -290,6 +296,7 @@ Kept for later, each its own round if the user asks for it:
 
 | Idea | Why deferred |
 |---|---|
+| QB7, point-in-time fundamentals from SEC EDGAR (DT9's report, GP/A, E/P, B/M, asset growth) | Deferred on 2026-12-12 (the user): slow features for a fast agent, and the phase's largest round with a new source; back if QB8's record asks for a slow signal (its plan is kept under QB7 above) |
 | A full factor lab (IC decay, turnover, composites over many factors) | QB8 keeps the part the agent needs; worth a round once QB8's record shows the features carry information |
 | The academic long-short factors (Fama-French 5 + momentum, Kenneth French's library) | QB5's factor ETFs cover the long-only tilts with no new source |
 | US macro from FRED | QB8's cross-asset ETFs cover the curve, credit and the dollar with no new source |
@@ -463,7 +470,8 @@ The user's answers to the questions asked at the start of QB6 (ADR 0152):
    (QB1: numpy only.)
 3. **Where on screen:** a "Relations" tab in the Sectors view, a group in Research, or a view of its own? (QB1: a
    Residuals tab in Sectors.)
-4. **SEC EDGAR (QB7):** yes, no or later? This would answer DT_PLAN's question 9 and replace DT9.
+4. **SEC EDGAR (QB7):** yes, no or later? This would answer DT_PLAN's question 9 and replace DT9. (Answered on
+   2026-12-12: later; QB7 is deferred.)
 5. **The index's membership (QB4):** which source of the S&P 500's past members, and keep past members' bars where
    a provider has them?
 6. **The correlated-loss haircut (DT5):** keep Pearson on returns, or read QB2's shrunk correlation? (Answered
