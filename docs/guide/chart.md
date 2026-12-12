@@ -130,7 +130,9 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
   - **Correlation break in a watchlist** (QB5): **Watchlist** picks it; the alert rings when one of its stocks newly
     breaks its correlation with its sector ETF in Sectors › [Relations](learn:guide-research#relations)' run (after
     each close), BH over the watchlist's own stocks; each firing names the stock, which rings again only after a run
-    finds it back inside. Not dated; a click on it in **Your alerts** opens Sectors › Relations.
+    finds it back inside. Its trigger starts at **Every** (Only once pauses it after the first stock); it needs a
+    saved watchlist, and one deleted later leaves a note on the alert. Not dated; a click on it in **Your alerts**
+    opens Sectors › Relations.
   - A time missed while ChartLab was closed rings when it starts, marked late with its own time, on the same day
     only. An alert whose condition already holds when it is created (a time already past, a move already made, a
     price already beyond the level, an ORB already triggered) stays silent that day, and the message says why.
