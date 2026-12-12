@@ -1,4 +1,4 @@
-"""The ranking across stocks (QB8, ADR 0154): the stored run, read from ``app.db`` (no math on a
+"""The ranking across stocks (QB8, ADR 0155): the stored run, read from ``app.db`` (no math on a
 request), and the job that recomputes it (``app.api.ranking_run``)."""
 
 from __future__ import annotations

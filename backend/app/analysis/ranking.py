@@ -1,4 +1,4 @@
-r"""Ranking across stocks (QB8, ADR 0154): a feature's rank information coefficient by horizon,
+r"""Ranking across stocks (QB8, ADR 0155): a feature's rank information coefficient by horizon,
 its quantile returns net of costs, the composite of the features that pass, and the board's limit
 on correlated candidates.
 

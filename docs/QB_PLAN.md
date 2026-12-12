@@ -1,7 +1,7 @@
 # Phase QB — The quant bot: relationships between stocks, fundamentals, portfolio risk (plan)
 
 - Status: **in progress**. QB1 (ADR 0142), QB2a (ADR 0143), QB2b (ADR 0145), QB3 (ADR 0147), QB4 (ADR 0148), QB5
-  (ADR 0149), QB6 (ADR 0152) and QB8 (ADR 0154) are built (2026-12-12); QB7 is deferred and QB9 (the close)
+  (ADR 0149), QB6 (ADR 0152) and QB8 (ADR 0155) are built (2026-12-12); QB7 is deferred and QB9 (the close)
   is next. QB2 was widened
   and split into QB2a and QB2b on 2026-12-11 (the user's request; the research: [QB2_RESEARCH.md](QB2_RESEARCH.md)).
 - Asked for by the user on 2026-12-10: research common mathematical methods and GitHub repos for a bot that "relies on
@@ -466,7 +466,7 @@ The user's answers to the questions asked at the start of QB6 (ADR 0152):
   price in an up trend, red above it in a down trend; no flip markers.
 
 ## Answers (2026-12-12, before QB8)
-The user's answers to the questions asked at the start of QB8 (ADR 0154):
+The user's answers to the questions asked at the start of QB8 (ADR 0155):
 - **Size:** one round, not split into QB8a and QB8b.
 - **Candidates:** the board's candidates are the trading universe's US stocks only (live prices, the measured
   spread); the research universe (all of the S&P 500, point in time) is where the features are tested.

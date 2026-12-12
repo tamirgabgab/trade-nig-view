@@ -1,4 +1,4 @@
-# ADR 0154 — Ranking across stocks for the paper agent: rank-IC, the composite and a board shown only (QB8)
+# ADR 0155 — Ranking across stocks for the paper agent: rank-IC, the composite and a board shown only (QB8)
 
 - Status: Accepted (2026-12-12). Round QB8 of `docs/QB_PLAN.md`; the user's answers are in "Answers (2026-12-12,
   before QB8)". Builds on the s-score (QB1, ADR 0142), Ledoit-Wolf (QB2a, ADR 0143), the family tests' FDR (QB3, ADR

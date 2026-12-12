@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
 import { chime, notifyHidden } from '../store/notify.ts';
@@ -11,7 +11,7 @@ import { apiDelete, apiGet, apiPost, apiPut, fieldsOf, isRecord, type Schemas } 
  * indicators at a bar's close, checked on the server while the app runs. The page polls the list;
  * each new firing (`seq`) shows a toast, and a browser notification while the page is hidden.
  * DT7 (ADR 0127): a time of day, the opening bell, a % move, the ORB trigger, re-arm, a date, and
- * Alert my plan (a plan's three alerts in one call).
+ * Alert my plan (a plan's three alerts in one call). LP5 (ADR 0154): a drawing's line or zone.
  */
 
 /** An alert to create: the server's defaults may be left out (re-arm's distance, for one). */
@@ -69,7 +69,7 @@ export interface Alerts {
 }
 
 const TRIGGERS = ['once', 'every', 'rearm'] as const;
-const KINDS = ['price', 'indicator', 'time', 'bell', 'move', 'orb', 'break'] as const;
+const KINDS = ['price', 'indicator', 'time', 'bell', 'move', 'orb', 'break', 'drawing'] as const;
 const text = (x: unknown) => (typeof x === 'string' ? x : null);
 
 export function parseAlert(item: unknown): Alert | null {
@@ -185,7 +185,7 @@ export function parseAlerts(body: unknown): Alerts {
   throw new Error('Unexpected /api/alerts response');
 }
 
-const ALERTS_KEY = ['alerts'];
+export const ALERTS_KEY = ['alerts'];
 
 /** The alerts and their log, polled every Settings › Day trading › Alerts › Screen refresh
  *  (DEF8): one query for the panel and the notifications. */
@@ -226,7 +226,11 @@ function created(body: unknown): Alert {
 
 /** Create, pause or resume, delete, clear the log; the list reloads after each. */
 export function useAlertActions() {
-  const client = useQueryClient();
+  return alertActions(useQueryClient());
+}
+
+/** `useAlertActions` outside a component (the drawings' removal, LP5). */
+export function alertActions(client: QueryClient) {
   const after = <T>(request: Promise<T>) =>
     request.finally(() => void client.invalidateQueries({ queryKey: ALERTS_KEY }));
   const path = (id: string) => `/alerts/${encodeURIComponent(id)}`;
@@ -240,6 +244,18 @@ export function useAlertActions() {
     remove: (id: string) => after(apiDelete(path(id))),
     clearLog: () => after(apiDelete('/alerts/log')),
   };
+}
+
+/** The alerts on these drawings of `symbol` (LP5), from the list last read. */
+export function drawingAlerts(
+  client: QueryClient,
+  symbol: string | null,
+  ids: ReadonlySet<string>,
+): Alert[] {
+  const alerts = client.getQueryData<Alerts>(ALERTS_KEY)?.alerts ?? [];
+  return alerts.filter(
+    (a) => a.symbol === symbol && a.body.rule.kind === 'drawing' && ids.has(a.body.rule.drawing_id),
+  );
 }
 
 /** Each new firing: a toast, its sound (DEF3), and a browser notification while the page is hidden (each firing's

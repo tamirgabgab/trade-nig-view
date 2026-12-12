@@ -1,4 +1,4 @@
-"""QB8's run (ADR 0154), its parts by hand: the board's correlation limit (Ledoit-Wolf, QB2a), the
+"""QB8's run (ADR 0155), its parts by hand: the board's correlation limit (Ledoit-Wolf, QB2a), the
 point-in-time membership mask, and a timing bound on a full panel's tests."""
 
 from __future__ import annotations

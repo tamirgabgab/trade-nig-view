@@ -6,7 +6,7 @@ import { isRecord, type Schemas } from '../api/client.ts';
  * Portfolio tab's covariance window and estimator, EWMA's decay, the risk aversion and the mean.
  * QB2b (ADR 0145): the constrained portfolios' cap, L1 limit, L2 penalty and turnover cost.
  * QB3 (ADR 0147): the tests on a family, its false discovery rate and method, SPA's and StepM's
- * level and the bootstrap's mean block. QB8 (ADR 0154): the ranking's horizons, the board's, the
+ * level and the bootstrap's mean block. QB8 (ADR 0155): the ranking's horizons, the board's, the
  * IC's least stocks a day, the quantiles, the cost a side, the board's size, pool and correlation
  * limit, the regime's trend days and the plan's stop and target in sigma.
  */

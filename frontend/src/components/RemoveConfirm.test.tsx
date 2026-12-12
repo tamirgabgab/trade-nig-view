@@ -1,4 +1,6 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
+
+import { renderWithQuery } from '../test/render.tsx';
 
 import { GENERAL_DEFAULTS } from '../store/generalSettings.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
@@ -18,7 +20,7 @@ afterEach(() => {
 
 describe('RemoveConfirm', () => {
   it('asks before a bulk removal (today’s default)', () => {
-    render(<RemoveConfirm views={[]} />);
+    renderWithQuery(<RemoveConfirm views={[]} />);
     act(() => {
       useUiStore.getState().openModal('removeIndicators');
     });
@@ -28,7 +30,7 @@ describe('RemoveConfirm', () => {
 
   it('under Ask before: Never, removes at once with Undo (DEF3)', () => {
     useSettingsStore.setState({ general: { ...GENERAL_DEFAULTS, confirm: 'never' } });
-    render(<RemoveConfirm views={[]} />);
+    renderWithQuery(<RemoveConfirm views={[]} />);
     act(() => {
       useUiStore.getState().openModal('removeIndicators');
     });

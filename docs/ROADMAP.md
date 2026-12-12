@@ -885,7 +885,7 @@ the interface must not get slower. The deferred ideas are listed in the plan.
 - [~] QB7 — Point-in-time fundamentals from SEC EDGAR: the store, DT9's report, the ratios (high; DT9 widened):
   deferred (2026-12-12, the user's decision; the reason and when it comes back are in QB_PLAN.md)
 - [x] QB8 — Ranking across symbols for the paper agent, limited by the covariance, shown only first (high)
-  (ADR 0154)
+  (ADR 0155)
 - [ ] QB9 — The close: learn pages, the guide, a review, one combined demo
 
 ### Phase LP — More for the interface: calendar, the journal's lessons, chart and screener (in progress, 2026-12-12)
@@ -898,7 +898,7 @@ end of the plan.
 - [x] LP2 — Markers on the chart: the calendar's events and your trades (the decision journal, the paper accounts)
 - [x] LP3 — Tags on decisions and paper trades (setup, mistake, emotion)
 - [x] LP4 — The journal's lessons: R by tag with the family's test, weekday × hour, a month calendar
-- [ ] LP5 — Alerts on drawings (horizontal line, ray, trend line, channel)
+- [x] LP5 — Alerts on drawings (horizontal line and ray, trend line, ray, extended line, channel edges, rectangle)
 - [ ] LP6 — Named templates of indicators (and the chart's look)
 - [ ] LP7 — Ratio and spread symbols, an indexed scale (to 100), the Baseline chart type
 - [ ] LP8 — An indicator from another interval (the chart, strategies, alerts), on the higher interval's closed bars only

@@ -44,8 +44,9 @@ export interface DrawingCallbacks {
   openSettings: (id: string) => void;
   /** A drawing was deleted (Del): offer Undo. */
   removed: (label: string, undo: () => void) => void;
-  /** Asked before Del removes a drawing: `run` removes it (Settings › General › Confirm). */
-  confirm?: (label: string, run: () => void) => void;
+  /** Del or the eraser: removes the drawing its own way (asking first, LP5's alerts); without
+   *  it the drawing goes at once, with `removed`'s Undo. */
+  erase?: (id: string) => void;
   /** A new drawing was finished (a Statistics range opens its panel). */
   created?: (drawing: Drawing) => void;
 }
@@ -328,6 +329,10 @@ export class DrawingManager {
   // ---------------------------------------------------------------- events
 
   private readonly onPointerDown = (event: PointerEvent): void => {
+    if (event.button === 2) {
+      this.pickForMenu(event);
+      return;
+    }
     if (event.button !== 0 || this.callbacks.blocked()) return;
     const p = this.local(event);
     const s = this.store.getState();
@@ -576,20 +581,29 @@ export class DrawingManager {
     }
   };
 
+  /** A right click on a drawing selects it, so the chart's menu offers its items (LP5); off
+   *  every drawing it clears the selection, so the menu never names one not clicked. */
+  private pickForMenu(event: PointerEvent): void {
+    const p = this.local(event);
+    const s = this.store.getState();
+    if (p === null || s.tool !== null || this.callbacks.blocked()) return;
+    s.select(this.hitAt(p)?.drawing.id ?? null);
+  }
+
   /** Remove a drawing, offering Undo. */
   private erase(id: string): void {
     const drawing = this.store.getState().drawings.find((d) => d.id === id);
     if (drawing === undefined) return;
-    const run = () => {
-      const removed = this.store.getState().remove(id);
-      if (removed !== null) {
-        this.callbacks.removed(TOOL_LABELS[removed.drawing.type], () => {
-          this.store.getState().restore(removed);
-        });
-      }
-    };
-    if (this.callbacks.confirm) this.callbacks.confirm(TOOL_LABELS[drawing.type], run);
-    else run();
+    if (this.callbacks.erase) {
+      this.callbacks.erase(id);
+      return;
+    }
+    const removed = this.store.getState().remove(id);
+    if (removed !== null) {
+      this.callbacks.removed(TOOL_LABELS[removed.drawing.type], () => {
+        this.store.getState().restore(removed);
+      });
+    }
   }
 
   private readonly onKeyUp = (event: KeyboardEvent): void => {

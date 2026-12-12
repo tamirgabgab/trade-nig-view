@@ -140,7 +140,9 @@ export function AlertsPanel() {
                       </>
                     )}
                   </span>
-                  {a.note !== null && a.active && <span className={styles.meta}>{a.note}</span>}
+                  {a.note !== null && (a.active || a.kind === 'drawing') && (
+                    <span className={styles.meta}>{a.note}</span>
+                  )}
                 </button>
                 <button
                   type="button"

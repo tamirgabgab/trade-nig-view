@@ -4,7 +4,7 @@ import { apiGet, checked, type Schemas } from './client.ts';
 import { runJob, type JobWatch } from './jobs.ts';
 
 /**
- * The ranking across stocks (QB8, ADR 0154), `/api/ranking`: the stored run (each feature's test,
+ * The ranking across stocks (QB8, ADR 0155), `/api/ranking`: the stored run (each feature's test,
  * the composite's candidates with DT11's odds, DT4's size and DT5's check, the forward record);
  * Recompute runs it again as a Planner job.
  */

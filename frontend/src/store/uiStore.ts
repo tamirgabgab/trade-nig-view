@@ -26,6 +26,8 @@ export interface Ask {
   /** Verb-first, e.g. "Remove RSI 14". */
   confirmLabel: string;
   run: () => void;
+  /** A second way to go on (LP5: remove a drawing, keep its alert). */
+  alternative?: { label: string; run: () => void };
 }
 
 /** `openLearn(\`${PAGE_PREFIX}${slug}\`)` opens a learn page without its indicator on the chart. */
@@ -105,6 +107,10 @@ export interface UiState {
   symbolSeed: string;
   /** Open a modal (replacing any other); `symbolSeed` for the symbol search. */
   openModal: (modal: Modal, symbolSeed?: string) => void;
+  /** The drawing the Create alert dialog opens on (LP5), or null. */
+  alertDrawing: string | null;
+  /** Create alert on a drawing's line (LP5). */
+  openDrawingAlert: (id: string) => void;
   /** Close `modal` if it is the open one. */
   closeModal: (modal: Modal) => void;
   /** Instance whose settings panel is open, or null. */
@@ -206,7 +212,11 @@ export const useUiStore = create<UiState>()(
       modal: null,
       symbolSeed: '',
       openModal: (modal, symbolSeed = '') => {
-        set({ modal, symbolSeed });
+        set({ modal, symbolSeed, alertDrawing: null });
+      },
+      alertDrawing: null,
+      openDrawingAlert: (id) => {
+        set({ modal: 'alert', alertDrawing: id });
       },
       closeModal: (modal) => {
         set((s) => (s.modal === modal ? { modal: null } : s));

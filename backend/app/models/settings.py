@@ -1232,7 +1232,7 @@ class Privacy(BaseModel):
     log_level: LogLevel | None = None
 
 
-#: The horizons QB8 tests a feature on, in trading days (ADR 0154).
+#: The horizons QB8 tests a feature on, in trading days (ADR 0155).
 RankingHorizon = Literal[1, 2, 3, 5, 10, 15, 21, 42, 63]
 
 
@@ -1291,7 +1291,7 @@ class Quant(BaseModel):
     break_history: int = Field(default=756, ge=252, le=2520)
     map_nodes: int = Field(default=50, ge=10, le=200)
     factor_window: int = Field(default=504, ge=126, le=2520)
-    #: QB8 (ADR 0154): the ranking across stocks (``app.analysis.ranking``). The horizons the
+    #: QB8 (ADR 0155): the ranking across stocks (``app.analysis.ranking``). The horizons the
     #: features are tested on (trading days) and the board's; the stocks a day's rank-IC needs;
     #: the quantile groups; the cost a side without a measured spread (bps); the board's most
     #: candidates, the candidates its odds are computed for, and the correlation a candidate must

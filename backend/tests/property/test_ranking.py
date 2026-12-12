@@ -1,4 +1,4 @@
-"""QB8 (ADR 0154): properties of the ranking math. ``check_no_lookahead`` on every series a day's
+"""QB8 (ADR 0155): properties of the ranking math. ``check_no_lookahead`` on every series a day's
 value is read from (the composite, the trend, the top groups, the tranches' book): appending later
 days never changes it; a forward return of day t reads closes up to t + 1 + h only. Ranks are
 invariant to a monotone map, the IC is symmetric and in [-1, 1], BH never lets more noise through

@@ -4,6 +4,7 @@ import { newDrawing } from '../drawings/manager.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { jsonResponse, stubApi } from '../test/render.tsx';
+import { flushDrawingSave } from './drawingRemoval.ts';
 import { SAVE_DELAY_MS, useDrawingsSync } from './useDrawings.ts';
 
 function Sync({ symbol }: { symbol: string }) {
@@ -71,6 +72,21 @@ describe('useDrawingsSync', () => {
     });
     expect(puts).toHaveLength(1); // debounced: two edits, one save
     expect(puts[0]?.body.revision).toBe(4);
+  });
+
+  it('flushes an edit made in the same tick, before its debounce is armed (LP5 Undo)', async () => {
+    backend({ AAPL: 4 });
+    render(<Sync symbol="AAPL" />);
+    await waitFor(() => {
+      expect(useDrawingStore.getState()).toMatchObject({ symbol: 'AAPL', revision: 4 });
+    });
+    let saved: Promise<void> = Promise.resolve();
+    act(() => {
+      useDrawingStore.getState().add(line); // an Undo's restore, then at once its alerts' flush
+      saved = flushDrawingSave();
+    });
+    await saved;
+    expect(puts.map((p) => p.body.drawings.length)).toEqual([1]);
   });
 
   it('saves a pending edit before switching symbol', async () => {

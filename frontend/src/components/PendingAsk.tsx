@@ -18,6 +18,15 @@ export function PendingAsk() {
         setAsk(null);
         ask.run();
       }}
+      alternative={
+        ask.alternative && {
+          label: ask.alternative.label,
+          onSelect: () => {
+            setAsk(null);
+            ask.alternative?.run();
+          },
+        }
+      }
     />
   );
 }

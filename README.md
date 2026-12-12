@@ -370,6 +370,11 @@ user's machine.
   else its newest minute bar), history never fires, and bars that closed while the app was closed are checked at
   the start. Each firing shows a toast, and a browser notification while the page is hidden; the Alerts tab lists
   the alerts (pause, resume, delete with undo) and the log of firings.
+- Alerts on drawings (ADR 0154): Add alert on a horizontal line or ray, a trend line, a ray, an extended line, a
+  channel's edge or a rectangle (entering or exiting), from the drawing's toolbar or the chart's right-click menu.
+  The line is the one the chart draws (in bars of the chart's interval, in log price on a log chart), on the live
+  price or at a bar's close; the alert follows the drawing when it moves, expires past a trend line's end, and
+  deleting the drawing asks whether to delete its alert too or keep it paused (Undo puts both back).
 - A Sectors view (named Research before UX5): returns by sector and period (1W to 3Y, total or price return) as a heatmap,
   each sector's members against its ETF and each ETF against SPY; one pair's relative strength line with the trend
   of its last sessions (a Tel Aviv share against its index, or against SPY in dollars); a map of every member as a
@@ -417,7 +422,7 @@ user's machine.
   momentum, the 52-week high, RVOL by time of day, and the Anchored VWAP, placed with the drawing toolbar's tool or
   its settings' Pick on chart; beta, correlation and relative strength against a benchmark (Auto: the stock's sector
   ETF, else SPY) in a new "Versus a benchmark" family. Each has a learn page and the full test harness.
-- **Ranking across stocks** (QB8, ADR 0154): Agents › Ranking tests the s-score, the 12-1 momentum, the 52-week
+- **Ranking across stocks** (QB8, ADR 0155): Agents › Ranking tests the s-score, the 12-1 momentum, the 52-week
   high's nearness and the beta over the research universe, point in time (each feature's daily rank-IC by horizon
   with Newey-West, its quantiles net of costs, each a trial), and gates the board on one composite whose directions
   are set in advance (one-sided, Benjamini-Hochberg over its horizons). When it passes, its top trading stocks get

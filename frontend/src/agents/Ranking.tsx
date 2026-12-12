@@ -42,7 +42,7 @@ function spread(net: (number | null)[], ic: number | null): number | null {
 }
 
 /**
- * The ranking across stocks (QB8, ADR 0154): each feature's rank-IC by horizon (Newey-West, BH)
+ * The ranking across stocks (QB8, ADR 0155): each feature's rank-IC by horizon (Newey-West, BH)
  * and its quantiles net of costs over the research universe, point in time; the features that
  * pass rank the trading universe, the top candidates get DT11's calibrated odds of a plan with
  * the regime as sources that must pass, and the board keeps the best expected R under the

@@ -1,4 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
+
+import { renderWithQuery } from '../test/render.tsx';
 import userEvent from '@testing-library/user-event';
 
 import { newDrawing } from '../drawings/manager.ts';
@@ -43,7 +45,7 @@ beforeEach(() => {
 describe('ObjectTree', () => {
   it('lists indicators and drawings; hides, locks, selects and removes them', async () => {
     const user = userEvent.setup();
-    render(<ObjectTree />);
+    renderWithQuery(<ObjectTree />);
 
     await user.click(screen.getByRole('button', { name: 'Hide EMA 9' }));
     expect(useIndicatorStore.getState().instances[0]?.visible).toBe(false);

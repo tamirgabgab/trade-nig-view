@@ -1,4 +1,4 @@
-r"""One candidate of QB8's board (ADR 0154): DT11's calibrated odds of a plan at its last close,
+r"""One candidate of QB8's board (ADR 0155): DT11's calibrated odds of a plan at its last close,
 with the cross-asset regime as four more candidate sources, and its expected R net of costs.
 
 Run in the ranking's worker process (a Python loop), on frames read before it: nothing here reads

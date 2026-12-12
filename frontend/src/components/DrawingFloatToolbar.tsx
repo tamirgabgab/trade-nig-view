@@ -1,11 +1,13 @@
-import { Lock, LockOpen, Minus, Settings2, Trash2 } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { BellPlus, Lock, LockOpen, Minus, Settings2, Trash2 } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 
+import { ALERTABLE } from '../drawings/alertLine.ts';
 import { TOOL_LABELS } from '../drawings/manager.ts';
 import type { LineStyle } from '../drawings/types.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
-import { askFirst, removeAsk } from './askFirst.ts';
+import { removeDrawing } from './drawingRemoval.ts';
 import { ActionMenu } from './ActionMenu.tsx';
 import styles from './DrawingFloatToolbar.module.css';
 import { IconButton } from './IconButton.tsx';
@@ -19,17 +21,16 @@ const LINE_STYLES: { id: LineStyle; label: string }[] = [
 
 /**
  * Small toolbar at the top of the chart while a drawing is selected: colour, width, line style,
- * settings, lock and delete. The full settings are in the side panel.
+ * settings, an alert on its line (LP5), lock and delete. The full settings are in the side panel.
  */
 export function DrawingFloatToolbar() {
   const drawing = useDrawingStore((s) =>
     s.tool === null ? s.drawings.find((d) => d.id === s.selectedId) : undefined,
   );
   const update = useDrawingStore((s) => s.update);
-  const remove = useDrawingStore((s) => s.remove);
-  const restore = useDrawingStore((s) => s.restore);
+  const client = useQueryClient();
   const openSettings = useUiStore((s) => s.openDrawingSettings);
-  const showToast = useUiStore((s) => s.showToast);
+  const openDrawingAlert = useUiStore((s) => s.openDrawingAlert);
   const [menu, setMenu] = useState<'width' | 'style' | null>(null);
   const presence = usePresence(menu);
   const ref = useRef<HTMLDivElement>(null);
@@ -82,6 +83,15 @@ export function DrawingFloatToolbar() {
           openSettings(drawing.id);
         }}
       />
+      {ALERTABLE.has(drawing.type) && (
+        <IconButton
+          label="Add alert"
+          icon={<BellPlus size={16} />}
+          onClick={() => {
+            openDrawingAlert(drawing.id);
+          }}
+        />
+      )}
       <IconButton
         label={drawing.locked ? 'Unlock' : 'Lock'}
         icon={drawing.locked ? <Lock size={16} /> : <LockOpen size={16} />}
@@ -96,16 +106,7 @@ export function DrawingFloatToolbar() {
         icon={<Trash2 size={16} />}
         onClick={() => {
           openSettings(null);
-          askFirst(
-            removeAsk(label, () => {
-              const removed = remove(drawing.id);
-              if (removed !== null) {
-                showToast(`Removed ${label}`, () => {
-                  restore(removed);
-                });
-              }
-            }),
-          );
+          removeDrawing(client, drawing.id, label);
         }}
       />
       {presence.shown !== null && (

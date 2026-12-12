@@ -631,6 +631,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         breaks=lambda name: relations.watchlist_breaks(
             app.state.relations, app.state.watchlists, name
         ),
+        drawings=lambda symbol: app.state.drawings.get(symbol).drawings,  # LP5
     )
     app.state.python_strategies = PythonStrategies(settings.strategies_dir)
     app.state.agent_notes = DocumentStore(app_db, "agent_notes", ChartLabError)

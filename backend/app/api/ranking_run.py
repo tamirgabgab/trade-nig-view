@@ -1,4 +1,4 @@
-r"""The ranking's run (QB8, ADR 0154): the panel read from the bars cache, the tests and the board's
+r"""The ranking's run (QB8, ADR 0155): the panel read from the bars cache, the tests and the board's
 odds in a worker process, the result stored for the screen.
 
 **The panel.** The days are the market's (SPY's closed sessions) from ``WARM`` sessions before

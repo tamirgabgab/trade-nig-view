@@ -1,4 +1,4 @@
-"""QB8 (ADR 0154): hand vectors of the ranking math, and the simulation: a planted IC is found,
+"""QB8 (ADR 0155): hand vectors of the ranking math, and the simulation: a planted IC is found,
 pure-noise features pass Benjamini-Hochberg at about the stated rate."""
 
 from __future__ import annotations

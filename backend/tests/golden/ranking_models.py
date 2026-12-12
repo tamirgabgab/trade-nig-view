@@ -1,4 +1,4 @@
-"""Scalar-loop golden models of ``app.analysis.ranking`` (QB8, ADR 0154): every value by plain
+"""Scalar-loop golden models of ``app.analysis.ranking`` (QB8, ADR 0155): every value by plain
 Python loops over days and stocks, written from the module docstring, not from the code."""
 
 from __future__ import annotations

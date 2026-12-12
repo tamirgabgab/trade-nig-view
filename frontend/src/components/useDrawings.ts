@@ -1,15 +1,16 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef } from 'react';
 import { create } from 'zustand';
 
 import { ApiError } from '../api/client.ts';
 import { fetchDrawings, saveDrawings } from '../api/drawings.ts';
 import type { ChartEngine } from '../chart/ChartEngine.ts';
-import { DrawingManager } from '../drawings/manager.ts';
+import { DrawingManager, TOOL_LABELS } from '../drawings/manager.ts';
 import type { Drawing } from '../drawings/types.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { selectModalOpen, useUiStore } from '../store/uiStore.ts';
-import { askFirst, removeAsk } from './askFirst.ts';
+import { removeDrawing, setDrawingFlush } from './drawingRemoval.ts';
 import { NARROW_QUERY } from './useMediaQuery.ts';
 
 /** Saves wait this long after the last change (a drag is many changes). */
@@ -56,13 +57,14 @@ export function useDrawingsSync(symbol: string): void {
   // One save at a time: each builds on the revision the previous one returned. A change made
   // while a save is in flight is saved right after it; so are the drawings a symbol switch left.
   const inFlight = useRef(false);
+  const running = useRef<Promise<void>>(Promise.resolve());
   const queue = useRef<(Snapshot | 'latest')[]>([]);
   const save = useCallback((left?: Snapshot) => {
     const waiting = queue.current;
     if (left !== undefined || waiting.at(-1) !== 'latest') waiting.push(left ?? 'latest');
     if (inFlight.current) return;
     inFlight.current = true;
-    void (async () => {
+    running.current = (async () => {
       // The revision each symbol's last save returned (null: it failed, and a 409 reloaded it).
       const revisions = new Map<string, number | null>();
       for (let item = waiting.shift(); item !== undefined; item = waiting.shift()) {
@@ -91,6 +93,19 @@ export function useDrawingsSync(symbol: string): void {
     },
     [symbol, save],
   );
+
+  useEffect(() => {
+    // Always a save: an edit made in this tick (an Undo's restore) has no debounce armed yet.
+    setDrawingFlush(() => {
+      window.clearTimeout(pending.current);
+      pending.current = undefined;
+      save();
+      return running.current;
+    });
+    return () => {
+      setDrawingFlush(null);
+    };
+  }, [save]);
 
   // Debounced save after each change of the loaded drawings.
   useEffect(() => {
@@ -174,6 +189,7 @@ async function saveOnce({ owner, revision, drawings }: Snapshot): Promise<number
 
 /** A stable callback for ChartView's engine: runs a DrawingManager on it while it exists. */
 export function useDrawingManager(): (engine: ChartEngine | null) => void {
+  const client = useQueryClient();
   const manager = useRef<DrawingManager | null>(null);
   useEffect(
     () => () => {
@@ -181,40 +197,44 @@ export function useDrawingManager(): (engine: ChartEngine | null) => void {
     },
     [],
   );
-  return useCallback((engine: ChartEngine | null) => {
-    manager.current?.dispose();
-    manager.current =
-      engine === null
-        ? null
-        : new DrawingManager(engine, useDrawingStore, {
-            blocked: () =>
-              selectModalOpen(useUiStore.getState()) ||
-              useUiStore.getState().equityPick ||
-              useUiStore.getState().anchorPick !== null ||
-              useReplayStore.getState().mode === 'picking',
-            openSettings: (id) => {
-              useUiStore.getState().openDrawingSettings(id);
-            },
-            removed: (label, undo) => {
-              useUiStore.getState().showToast(`Removed ${label}`, undo);
-            },
-            confirm: (label, run) => {
-              askFirst(removeAsk(label, run));
-            },
-            created: (drawing) => {
-              const tab =
-                drawing.type === 'stats_range'
-                  ? 'stats'
-                  : drawing.type === 'trade_plan'
-                    ? 'tradeplan'
-                    : null;
-              if (tab === null) return;
-              // Show the tool's tab (showSidebar toggles: only when it is not showing).
-              const ui = useUiStore.getState();
-              const narrow = window.matchMedia(NARROW_QUERY).matches;
-              const open = narrow ? ui.watchlist.floating : ui.watchlist.docked;
-              if (!open || ui.sidebarTab !== tab) ui.showSidebar(tab, narrow);
-            },
-          });
-  }, []);
+  return useCallback(
+    (engine: ChartEngine | null) => {
+      manager.current?.dispose();
+      manager.current =
+        engine === null
+          ? null
+          : new DrawingManager(engine, useDrawingStore, {
+              blocked: () =>
+                selectModalOpen(useUiStore.getState()) ||
+                useUiStore.getState().equityPick ||
+                useUiStore.getState().anchorPick !== null ||
+                useReplayStore.getState().mode === 'picking',
+              openSettings: (id) => {
+                useUiStore.getState().openDrawingSettings(id);
+              },
+              removed: (label, undo) => {
+                useUiStore.getState().showToast(`Removed ${label}`, undo);
+              },
+              erase: (id) => {
+                const drawing = useDrawingStore.getState().drawings.find((d) => d.id === id);
+                if (drawing !== undefined) removeDrawing(client, id, TOOL_LABELS[drawing.type]);
+              },
+              created: (drawing) => {
+                const tab =
+                  drawing.type === 'stats_range'
+                    ? 'stats'
+                    : drawing.type === 'trade_plan'
+                      ? 'tradeplan'
+                      : null;
+                if (tab === null) return;
+                // Show the tool's tab (showSidebar toggles: only when it is not showing).
+                const ui = useUiStore.getState();
+                const narrow = window.matchMedia(NARROW_QUERY).matches;
+                const open = narrow ? ui.watchlist.floating : ui.watchlist.docked;
+                if (!open || ui.sidebarTab !== tab) ui.showSidebar(tab, narrow);
+              },
+            });
+    },
+    [client],
+  );
 }

@@ -1,4 +1,4 @@
-"""``/api/ranking`` (QB8, ADR 0154) on the end-to-end data: nothing before a run, the run as a
+"""``/api/ranking`` (QB8, ADR 0155) on the end-to-end data: nothing before a run, the run as a
 Planner job (in a process of its own), the screen's read from the stored result within 200 ms, the
 stale flag, the board's path (DT11, DT4, DT5) when the features pass, and the forward record."""
 

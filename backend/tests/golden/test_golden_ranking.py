@@ -1,4 +1,4 @@
-"""QB8 (ADR 0154): the vectorised ranking math against its scalar-loop golden model
+"""QB8 (ADR 0155): the vectorised ranking math against its scalar-loop golden model
 (``ranking_models``) on random panels with ties and gaps, ``rtol=1e-9, atol=1e-12``."""
 
 from __future__ import annotations
