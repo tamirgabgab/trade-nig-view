@@ -7,6 +7,55 @@ daily bars already on disk and queues the missing ones for [the backfill](learn:
 
 ![The Sectors view on its Rotation tab](img/research-rotation.png)
 
+## Quant: where to start
+
+The quant tools (Phase QB) ask one question each, in an order: which stocks to study, how they move together, whether
+a weighting beats the plainest one, and whether a ranking of them predicts anything. Each line names the screen and
+its guide section; the [Quant](learn:quant) learn page lists the math page of every step.
+
+1. **Load the research universe:** Sectors › [Universe](learn:guide-research#universe), **Load**: the S&P 500's members
+   since 2016, past members included, point in time. Every later step reads it, and its **Survivorship** line says
+   how many past members have no bars (the share each result is biased by).
+2. **See how they move together:** Sectors › [Relations](learn:guide-research#relations): the denoised correlation
+   matrix, its clusters and a group's tree, each stock's correlation with its sector ETF against its own range, and a
+   stock's factor exposure. Residuals (one stock against its sector ETF, the s-score) is the same idea for one
+   stock: Sectors › [Residuals](learn:guide-research#residuals).
+3. **Weigh a set against 1/N:** Sectors › [Portfolio](learn:guide-research#portfolio) for the closed-form weights
+   and their risk, then Sectors › [ETF lab](learn:guide-research#etf-lab) for the constrained ones walked forward net
+   of costs against 1/N and the ETF, with **Run every setting** as the family of trials.
+4. **Rank the stocks:** Agents › [Ranking](learn:guide-agents#ranking): four features set in advance make one
+   composite; only when its test passes does it rank the trading universe into candidates with DT11's odds, shown
+   only.
+
+The settings of every step are in [Settings › Quant](learn:guide-settings#quant), the false discovery rate's q and
+method among them.
+
+### Reading the verdicts
+
+Every verdict is a word, never a colour alone, and each screen keeps its own words for its own test:
+
+- **Passes**, **Fails** or **Not tested** (Agents › Ranking, each test row): Passes when its q is at or under the
+  family's q; Not tested when there was nothing to test (too few stocks a day, too few days, or an IC with no spread),
+  which is not a failure.
+- **Survives the family** or **Does not survive the family** (a sweep, Luck and skill, the leaderboard, the ETF lab's
+  Family columns): Romano-Wolf's StepM over every member tried, against buy-and-hold, 1/N or the ETF; **Not tested**
+  when the member could not be tested. A survivor is a candidate to study, not a proven edge.
+- **Beats 1/N**, **Does not beat 1/N** or **Not enough data** (Portfolio, ETF lab): on the Sharpe ratio walked
+  forward, one history, no test; 1/N's own row reads **The benchmark**.
+- **Beats the constant**, **Not shown better** or **Not tested** (the [Odds](learn:guide-indicators-and-analysis#odds)
+  tab's sources): a source joins the stack only when it beats the base rate out of sample after the false discovery
+  rate. Ranking says the same of its regime sources as **Kept**, **Weight 0** or **Left out**, and of a candidate's
+  odds as **Beats**, **Does not beat** or **Not yet shown to beat** the base rate.
+- **Break**, **Below its range**, **Inside** or **No range yet** (Relations): a break is below the stock's own range
+  and past the false discovery rate over the scan; below its range is the same without the FDR.
+
+**p and q.** A p-value is one test's chance of a result this strong by luck; with many tests some small p-values come
+by luck alone. The q-value is the p-value adjusted for the family: a result with q ≤ 0.10 is a discovery at a false
+discovery rate of 10%, so about one in ten of those discoveries is expected to be luck. **BH** (Benjamini-Hochberg,
+the default) holds that rate for independent or positively related tests; **BY** (Benjamini-Yekutieli) holds it under
+any dependence and is stricter, so fewer results pass. Settings › Quant picks the method and q for every screen at
+once. More in [Tests on a family](learn:multiple-testing).
+
 ## Opening Sectors
 
 - **Sectors:** the button in the top bar's **Views** group (Alt+Shift+3), or "Go to sectors" in the command

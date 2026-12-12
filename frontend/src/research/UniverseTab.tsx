@@ -38,7 +38,7 @@ export function UniverseTab() {
             <p className={styles.note} role="status">
               {u.queued > 0
                 ? `Loading in the background: ${count(u.loaded)} of ${count(u.members)} loaded, ${count(u.queued)} still queued.`
-                : `Loaded: ${count(u.loaded)} of ${count(u.members)} members; the backfill queue keeps their bars current.`}
+                : `Loaded: ${count(u.loaded)} of ${count(u.members)} members; the backfill reads their bars again once per app run.`}
             </p>
           ) : (
             <div className={styles.bar}>
