@@ -36,7 +36,7 @@ describe('the tests on a family in words (QB3)', () => {
     const p = screen.getByLabelText('Tests on the family against buy-and-hold');
     expect(p).toHaveAttribute('data-digits');
     expect(p.textContent).toContain('1 of 4 distinct candidates survive it');
-    expect(p.textContent).toContain('2 are discoveries at a false discovery rate of 10.00%');
+    expect(p.textContent).toContain('2 are discoveries at a false discovery rate q ≤ 0.100');
     expect(p.textContent).toContain("0.023 (lower 0.012, White's Reality Check 0.046)");
     expect(p.textContent).toContain('a candidate to study, not a proven edge');
     expect(p.textContent).not.toMatch(/\bbuy\b(?!-and-hold)/);

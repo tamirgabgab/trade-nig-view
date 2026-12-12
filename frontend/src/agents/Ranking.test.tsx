@@ -162,7 +162,7 @@ describe('Ranking (QB8)', () => {
     fireEvent.click(within(board).getByRole('button', { name: 'Details of JPM' }));
     expect(screen.getByText(/The day risk is past the limit/)).toBeInTheDocument();
     expect(screen.getByText(/Curve: TLT\/IEF trend: Weight 0, does not beat/)).toBeInTheDocument();
-    const record = screen.getByRole('table', { name: 'Forward record' });
+    const record = screen.getByRole('region', { name: 'Forward record' });
     expect(within(record).getByText('1.20%')).toBeInTheDocument();
   });
 

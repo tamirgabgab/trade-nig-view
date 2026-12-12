@@ -17,6 +17,7 @@ import { datesIn } from '../components/calendar.ts';
 import { computedAgo } from '../components/dateSettings.ts';
 import { format } from '../components/formatNumber.ts';
 import { LearnLink } from '../components/LearnLink.tsx';
+import { VirtualTable } from '../components/VirtualTable.tsx';
 import { VerdictReasons } from '../components/VerdictReasons.tsx';
 import { PlannerProgress } from '../planner/PlannerProgress.tsx';
 import styles from '../research/Research.module.css';
@@ -218,8 +219,14 @@ function Result({
       {r.forward.length === 0 ? (
         <p className={styles.note}>No stored board has reached its horizon yet.</p>
       ) : (
-        <table className={styles.table} aria-label="Forward record">
-          <thead>
+        // One row a night, with no cap: drawn in view only (performance rule 6, QB9's review).
+        <VirtualTable
+          label="Forward record"
+          className={undefined}
+          tableClassName={styles.table}
+          height={280}
+          count={r.forward.length}
+          head={
             <tr>
               <th scope="col">Board of</th>
               <th scope="col">Days</th>
@@ -227,9 +234,10 @@ function Result({
               <th scope="col">Their return, net</th>
               <th scope="col">Trading stocks, gross</th>
             </tr>
-          </thead>
-          <tbody>
-            {r.forward.map((f) => (
+          }
+          row={(i) => {
+            const f = r.forward[i];
+            return f === undefined ? null : (
               <tr key={f.as_of}>
                 <th scope="row">{datesIn(f.as_of)}</th>
                 <td>{count(f.h)}</td>
@@ -237,9 +245,9 @@ function Result({
                 <td>{share(f.board)}</td>
                 <td>{share(f.universe)}</td>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            );
+          }}
+        />
       )}
     </>
   );

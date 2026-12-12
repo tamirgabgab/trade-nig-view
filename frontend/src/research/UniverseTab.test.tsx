@@ -59,7 +59,7 @@ describe('the Universe tab', () => {
     expect(screen.queryByRole('radio', { name: 'Total return' })).not.toBeInTheDocument();
     expect(await screen.findByText(/Nothing loads before Load: 745 members/)).toBeInTheDocument();
     expect(screen.getByRole('note')).toHaveTextContent('known once the load ends');
-    expect(screen.queryByRole('table', { name: 'Missing members' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Missing members' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Load' }));
     expect(state.loads).toBe(1);
@@ -78,7 +78,7 @@ describe('the Universe tab', () => {
       '7372',
     );
     expect(within(sectors).getByRole('row', { name: /Past members/ })).toHaveTextContent('242—');
-    const missing = screen.getByRole('table', { name: 'Missing members' });
+    const missing = screen.getByRole('region', { name: 'Missing members' });
     expect(within(missing).getByRole('row', { name: /TWTR/ })).toHaveTextContent('In the past');
   });
 });
