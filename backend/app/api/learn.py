@@ -139,6 +139,9 @@ CONCEPT_PAGES: dict[str, str] = {
     "factor-exposure": "Factor exposure",
     # The ranking across stocks (QB8, ADR 0155).
     "cross-sectional-ranking": "Cross-sectional ranking: rank-IC, the composite and the board",
+    # The research universe (QB4, ADR 0148), and Phase QB's pages by topic (QB9).
+    "research-universe": "The research universe: the S&P 500, point in time",
+    "quant": "Quant: relationships, portfolio risk and ranking, page by page",
 }
 #: The user guide's chapters (``docs/guide/<slug without "guide-">.md``, Phase PU), in reading
 #: order: slug -> title.

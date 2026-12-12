@@ -122,8 +122,41 @@ PLANNER_SECTIONS = (
     "Where it comes from",
     "Limits",
 )
+#: Phase QB's method pages (QB9, the user's answers before QB9): one template for all of them,
+#: the indicators included, with the evidence, its decay after publication and the limits.
+QB_PAGES: set[str] = {
+    "residual-mean-reversion",
+    "portfolio-optimization",
+    "constrained-portfolios",
+    "multiple-testing",
+    "research-universe",
+    "relationships",
+    "factor-exposure",
+    "adx",
+    "supertrend",
+    "keltner",
+    "momentum-12-1",
+    "high-52w",
+    "rvol",
+    "avwap",
+    "beta-vs",
+    "corr-vs",
+    "rel-strength",
+    "cross-sectional-ranking",
+}
+QB_SECTIONS = (
+    "What it answers",
+    "Formula",
+    "Defaults",
+    "Worked example",
+    "How to read it",
+    "Evidence",
+    "Decay",
+    "Limits",
+    "Where it comes from",
+)
 #: Sections whose formulas reuse the symbols the Formula section's tables already gave.
-REUSES_SYMBOLS = {"Worked example", "Where it comes from"}
+REUSES_SYMBOLS = {"Worked example", "Where it comes from", "Evidence", "Decay"}
 SYMBOL_TABLE = "| Symbol | Meaning | Units / typical range |"
 _MATH = re.compile(r"\$\$.*?\$\$|\$[^$\n]+\$", re.DOTALL)
 #: The fields each lab kind cannot do without (LabBlock.tsx shows an error line without them).
@@ -384,5 +417,24 @@ def test_planner_page_has_its_sections_and_a_symbol_table_for_every_formula(slug
         if line.startswith("|"):
             assert not any("|" in math for math in _MATH.findall(line)), f"{slug}.md: {line[:60]}"
     # An unescaped % starts a TeX comment: the rest of the formula would vanish without an error.
+    for math in _MATH.findall(markdown):
+        assert not re.search(r"(?<!\\)%", math), f"{slug}.md: write \\% inside math: {math[:60]}"
+
+
+def test_qb_pages_are_registered() -> None:
+    assert set(ALL_PAGES) >= QB_PAGES
+    assert not QB_PAGES & (V2_PAGES | PLANNER_PAGES)
+
+
+@pytest.mark.parametrize("slug", sorted(QB_PAGES))
+def test_qb_page_has_its_sections_and_a_symbol_table_for_every_formula(slug: str) -> None:
+    """Every Phase QB page follows ``QB_SECTIONS`` (QB9), with the planner pages' math checks."""
+    markdown = (LEARN_DIR / f"{slug}.md").read_text(encoding="utf-8")
+    assert missing_sections(markdown, QB_SECTIONS) == [], f"{slug}.md: missing or out of order"
+    assert formulas_without_symbols(markdown) == [], f"{slug}.md: a formula without its symbols"
+    assert SYMBOL_TABLE in markdown
+    for line in markdown.splitlines():
+        if line.startswith("|"):
+            assert not any("|" in math for math in _MATH.findall(line)), f"{slug}.md: {line[:60]}"
     for math in _MATH.findall(markdown):
         assert not re.search(r"(?<!\\)%", math), f"{slug}.md: write \\% inside math: {math[:60]}"
