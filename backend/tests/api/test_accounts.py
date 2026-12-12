@@ -615,3 +615,23 @@ def test_the_fills_of_a_symbol_are_the_journals(api: TestClient, clock: Clock, m
         ]
         assert {f["account"] for f in fills} <= {account["id"]}
     assert sum(r["kind"] == "fill" for r in rows) > 0  # the walk traded
+
+
+def test_the_lessons_by_strategy_are_the_journals_trades(
+    api: TestClient, clock: Clock, model: str
+) -> None:
+    """LP4: ``/api/accounts/lessons`` pairs each strategy's entries and exits of the journal."""
+    account = _open(api)
+    service = _service(api, clock)
+    for close in _closes(date(2026, 11, 2), date(2026, 11, 20)):
+        clock.now = _at(close + acc.FINAL_S)
+        service.step()
+    r = api.get("/api/accounts/lessons", params={"min_tag": 1, "draws": 200})
+    assert r.status_code == 200, r.text
+    got = r.json()
+    rows = [JournalRow.model_validate(x) for x in _journal(api, account["id"])]
+    trades = accounts_api.paper_trades(rows)
+    assert got["trades"] == len(trades) > 0
+    assert [s["strategy"] for s in got["strategies"]] == sorted({t.strategy for t in trades})
+    assert sum(s["count"] for s in got["strategies"]) == len(trades)
+    assert api.get("/api/accounts/lessons", params={"min_tag": 0}).status_code == 422

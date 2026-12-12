@@ -21,9 +21,10 @@ the costs of the costliest (the highest slippage), and decides at the cursor of 
 from __future__ import annotations
 
 import contextlib
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime
 from http import HTTPStatus
+from statistics import NormalDist
 from typing import Annotated, Literal, cast
 
 import numpy as np
@@ -59,6 +60,7 @@ from app.agent.definition import (
 from app.agent.journal import JournalRow
 from app.agent.runner import AgentRun, run_agent
 from app.agent.service import AgentService, Notes, StepOut, StoredBoard
+from app.analysis import lessons as ls
 from app.api.agents import (
     AgentNotFoundError,
     AgentStartedError,
@@ -101,6 +103,7 @@ from app.macro.series import MacroSeries
 from app.macro.service import MacroService
 from app.models.bars import SECONDS_PER_DAY, Interval
 from app.models.layouts import DocumentName
+from app.models.lessons import LessonSummary, PaperLessons, PaperLessonsQuery, StrategyLesson
 from app.models.settings import Agents
 from app.planner.data import USD_ILS_BOI
 
@@ -492,41 +495,138 @@ class PaperFill(BaseModel):
     win: bool | None = Field(description="An exit's, against its entry's price; null otherwise")
 
 
-def paper_fills(
-    rows: list[JournalRow], symbol: str, account: str = "", name: str = ""
-) -> list[PaperFill]:
-    """``symbol``'s fills in a journal, by bar (a late row in its place); a fill not taken (no
-    units) or a later run found gone (``detail['gone']`` of a run row) is left out. An exit wins
-    when it is on the right side of the strategy's last entry's price."""
+@dataclass(frozen=True, slots=True)
+class _Fill:
+    seq: int
+    action: Literal["entry", "exit"]
+    time: int
+    price: float
+    side: int
+    strategy: str | None
+    symbol: str | None
+    interval: str | None
+
+
+def _taken(rows: list[JournalRow]) -> list[_Fill]:
+    """A journal's fills by bar (a late row in its place), without a fill not taken (no units)
+    or one a later run found gone (``detail['gone']`` of a run row)."""
     gone = {
         s
         for r in rows
         if r.kind == "run"
         for s in cast(list[int], (r.detail or {}).get("gone", []))
     }
+    return [
+        _Fill(
+            r.seq,
+            "entry" if r.action == "entry" else "exit",
+            r.bar_time,
+            r.price,
+            r.side,
+            r.strategy,
+            r.symbol,
+            r.interval,
+        )
+        for r in sorted(rows, key=lambda r: (r.bar_time or 0, r.seq))
+        if r.kind == "fill"
+        and r.seq not in gone
+        and r.action in ("entry", "exit")
+        and r.units
+        and r.price is not None
+        and r.bar_time is not None
+        and r.side is not None
+    ]
+
+
+def paper_fills(
+    rows: list[JournalRow], symbol: str, account: str = "", name: str = ""
+) -> list[PaperFill]:
+    """``symbol``'s fills in a journal (``_taken``). An exit wins when it is on the right side
+    of the strategy's last entry's price."""
     entries: dict[str | None, tuple[int, float]] = {}
     out: list[PaperFill] = []
-    for r in sorted(rows, key=lambda r: (r.bar_time or 0, r.seq)):
-        if (
-            r.kind != "fill"
-            or r.seq in gone
-            or r.symbol != symbol
-            or r.action not in ("entry", "exit")
-            or not r.units
-            or r.price is None
-            or r.bar_time is None
-            or r.side is None
-        ):
+    for f in _taken(rows):
+        if f.symbol != symbol:
             continue
         win = None
-        if r.action == "entry":
-            entries[r.strategy] = (r.side, r.price)
-        elif (entry := entries.pop(r.strategy, None)) is not None:
-            win = entry[0] * (r.price - entry[1]) > 0
-        out.append(PaperFill(account=account, name=name, seq=r.seq, action=r.action,
-                             time=r.bar_time, interval=r.interval, price=r.price, side=r.side,
-                             strategy=r.strategy, win=win))  # fmt: skip
+        if f.action == "entry":
+            entries[f.strategy] = (f.side, f.price)
+        elif (entry := entries.pop(f.strategy, None)) is not None:
+            win = entry[0] * (f.price - entry[1]) > 0
+        out.append(PaperFill(account=account, name=name, seq=f.seq, action=f.action, time=f.time,
+                             interval=f.interval, price=f.price, side=f.side,
+                             strategy=f.strategy, win=win))  # fmt: skip
     return out
+
+
+@dataclass(frozen=True, slots=True)
+class PaperTrade:
+    strategy: str
+    symbol: str
+    side: int
+    entry_time: int
+    exit_time: int
+    ret: float  # side * (exit / entry - 1)
+    win: bool  # the exit on the right side of the entry (LP2's)
+
+
+def paper_trades(rows: list[JournalRow]) -> list[PaperTrade]:
+    """A journal's closed entry-exit pairs, one strategy on one symbol at a time (LP4)."""
+    entries: dict[tuple[str, str], _Fill] = {}
+    out: list[PaperTrade] = []
+    for f in _taken(rows):
+        if f.strategy is None or f.symbol is None:
+            continue
+        key = (f.strategy, f.symbol)
+        if f.action == "entry":
+            entries[key] = f
+        elif (e := entries.pop(key, None)) is not None:
+            ret, win = e.side * (f.price / e.price - 1), e.side * (f.price - e.price) > 0
+            out.append(PaperTrade(f.strategy, f.symbol, e.side, e.time, f.time, ret, win))
+    return out
+
+
+def paper_lessons(journals: list[list[JournalRow]], query: PaperLessonsQuery) -> PaperLessons:
+    """Each strategy's paper trades against the other strategies' (``app.analysis.lessons``):
+    the same trade in two accounts running the same model counts once."""
+    seen: dict[tuple[str, str, int, int, int], PaperTrade] = {}
+    for rows in journals:
+        for t in paper_trades(rows):
+            seen.setdefault((t.strategy, t.symbol, t.side, t.entry_time, t.exit_time), t)
+    trades = list(seen.values())
+    names = sorted({t.strategy for t in trades})
+    x = np.array([t.ret for t in trades], dtype=np.float64)
+    hit = np.array([int(t.win) for t in trades], dtype=np.int64)
+    members = np.array([[t.strategy == s for t in trades] for s in names], dtype=np.bool_)
+    z = NormalDist().inv_cdf(1 - (1 - query.confidence) / 2)
+    compared = ls.compare(
+        x, hit, members.reshape(len(names), len(trades)), query.min_tag, z, query.q,
+        query.method, query.draws, query.seed,
+    )  # fmt: skip
+    return PaperLessons(
+        trades=len(trades),
+        strategies=[
+            StrategyLesson(
+                strategy=s,
+                count=c.count,
+                tagged=None if c.tagged is None else LessonSummary(**asdict(c.tagged)),
+                other=None if c.other is None else LessonSummary(**asdict(c.other)),
+                p=c.p,
+                q=c.q,
+                flag=c.flag,
+            )
+            for s, c in zip(names, compared, strict=True)
+        ],
+    )
+
+
+@router.get("/accounts/lessons", response_model=PaperLessons)
+def account_lessons(
+    desk: Annotated[Desk, Depends(get_desk)],
+    query: Annotated[PaperLessonsQuery, Query()],
+) -> PaperLessons:
+    """The journal's lessons of the paper trades, by strategy (LP4): every account's journal."""
+    return paper_lessons([_account(desk, a)[3] for a in _accounts(desk)], query)
 
 
 @router.get("/accounts/fills", response_model=list[PaperFill])
