@@ -51,7 +51,7 @@ export function LessonsSection({
       <p className={styles.note}>
         {format(lessons.decisions, 'count')} entered decisions closed with an R: void, open and
         skipped ones are left out. A tag is called worse or better only when it survives the family
-        test across every tag (Benjamini-Hochberg at Settings, Quant&apos;s q).
+        test across every tag (the false discovery rate of Settings, Quant).
       </p>
       {TAG_GROUPS.map(([group, name]) => {
         const rows = lessons.tags.flatMap((c) => {

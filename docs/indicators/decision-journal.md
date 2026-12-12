@@ -97,7 +97,7 @@ p = \frac{1 + \#\{b : |\Delta^*_b| \ge |\Delta|\}}{B + 1}
 $$
 
 (two-sided; one set of shuffles serves every tag, so adding a tag moves no other tag's p). The p of every tag of the
-three groups then goes through Benjamini-Hochberg at Settings, Quant's q: with $m$ p-values in ascending order,
+three groups then goes through Benjamini-Hochberg (or Benjamini-Yekutieli, when Settings, Quant says so) at its q: with $m$ p-values in ascending order,
 $q_{(i)} = \min_{j \ge i} \min(1, m\,p_{(j)}/j)$. Only a tag with $q \le q^*$ is called **worse** or **better**;
 one that looks worse alone and does not survive the family gets no word. A tag, or the decisions without it, under
 **Decisions a tag needs** (Settings, Day trading, Journal; 5 by default) says **too few**, shows no number and is not

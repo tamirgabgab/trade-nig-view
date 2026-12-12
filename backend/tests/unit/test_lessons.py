@@ -102,6 +102,14 @@ def test_the_permutation_p_is_fixed_by_its_seed_and_in_range() -> None:
     assert 1 / 501 <= one[0] <= 1
 
 
+def test_the_draws_in_chunks_are_the_draws_at_once() -> None:
+    """Over CHUNK draws the shuffles come in parts: still in range and fixed by the seed."""
+    members = np.array([[1, 1, 1, 0, 0, 0]], dtype=np.bool_)
+    one = ls.permutation_p(X, members, 1001, 5)
+    assert one == ls.permutation_p(X, members, 1001, 5)
+    assert 1 / 1002 <= one[0] <= 1
+
+
 def test_another_tag_does_not_move_a_tags_p() -> None:
     a = np.array([[1, 1, 1, 0, 0, 0]], dtype=np.bool_)
     both = np.vstack([a, np.array([[0, 1, 0, 1, 0, 1]], dtype=np.bool_)])
@@ -150,9 +158,14 @@ def test_tel_aviv_in_its_own_clock_on_a_sunday() -> None:
 
 
 def test_an_american_evening_after_utc_midnight_keeps_its_american_day() -> None:
-    late = ts(2026, 11, 20, 1, 30)  # Thursday 20:30 in New York
+    late = ts(2026, 11, 20, 1, 30)  # a bar closing Thursday 20:30 in New York
     assert ls.day_of(late, "America/New_York") == "2026-11-19"
     assert ls.day_of(late, "UTC") == "2026-11-20"
+
+
+def test_a_crypto_day_closing_at_midnight_keeps_its_own_day() -> None:
+    assert ls.day_of(ts(2026, 11, 11), "UTC") == "2026-11-10"  # the bar of 10 November
+    assert ls.day_of(ts(2026, 11, 20, 21), "America/New_York") == "2026-11-20"  # 16:00
 
 
 def test_each_day_sums_its_r_and_keeps_its_decisions() -> None:

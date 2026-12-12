@@ -611,9 +611,9 @@ and scores how sure you were against how often you were right. Paper only.
   left out):
   - **By tag:** a table for each group (**Setup**, **Mistake**, **Emotion**): each tag's decisions, the share of
     the target first with its interval, the mean R and the total R ("what it cost"), against the decisions without
-    it, and the **family test**: **worse** or **better** (with its q) only when the tag survives
-    Benjamini-Hochberg across every tag at Settings › Quant's q; **not tested** when either side is under the
-    minimum. Under **Decisions a tag needs** (Settings › Day trading › Journal): **too few**, no number. A click on
+    it, and the **family test**: **worse** or **better** (with its q) only when the tag survives the false discovery
+    rate test (Benjamini-Hochberg, or Yekutieli when chosen) across every tag at Settings › Quant's q; **not
+    tested** when either side is under the minimum. Under **Decisions a tag needs** (Settings › Day trading › Journal): **too few**, no number. A click on
     a tag's name shows only its decisions below (again: all).
   - **Skipped, as if taken:** the skipped decisions in one line, apart from the rest.
   - **Mean R by weekday and hour of the decision:** in the exchange's clock (New York for American stocks), not the

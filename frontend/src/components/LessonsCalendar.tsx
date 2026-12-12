@@ -23,9 +23,9 @@ export function LessonsCalendar({
   picked: string | null;
   pick: (day: Day) => void;
 }) {
-  const [month, setMonth] = useState(
-    () => (days.at(-1)?.day ?? new Date().toISOString()).slice(0, 7), // the newest result's month
-  );
+  // The newest result's month until the user moves: a result joined later shows its month.
+  const [moved, setMonth] = useState<string | null>(null);
+  const month = moved ?? (days.at(-1)?.day ?? new Date().toISOString()).slice(0, 7);
   const at = new Map(days.map((d) => [d.day, d]));
   return (
     <div role="group" aria-label="Results by day" className={own.calendar}>

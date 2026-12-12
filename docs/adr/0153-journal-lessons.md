@@ -27,11 +27,12 @@ number of DT13.
 - **The minimum** (answer 3): `JournalSettings.min_tag`, "Decisions a tag needs" (5, 1 to 1000). A tag under it has
   no numbers ("too few"), and a tag whose rest is under it has no test; neither enters the family. The same minimum
   hides a weekday x hour cell.
-- **The clock:** the hour of the decision's own time (answer 8) and the day of its outcome's `known_at` (the close of
-  the last bar it read), both in the symbol's exchange time zone (`SymbolInfo.timezone`). `exit_time` is a bar's
+- **The clock:** the hour of the decision's own time (answer 8) and the day of its outcome's `known_at − 1` (the last
+  second of the last bar it read, so a bar closing at midnight, a crypto day, a week or a month, keeps its day), both in the symbol's exchange time zone (`SymbolInfo.timezone`). `exit_time` is a bar's
   open, a daily bar's UTC midnight, which New York's clock would put on the day before. A symbol gone from the
   universe reads `SymbolInfo`'s default zone (New York) rather than failing. Each day carries its decisions' ids,
-  so the screen filters by them and never works out a day itself.
+  so the screen filters by them (looked up again at each answer) and never works out a day itself. The permutations
+  are drawn `evaluation.CHUNK` at a time, as `family_means`, so memory stays `CHUNK × n`.
 - **Paper trades** (answers 5 and 6) in `GET /api/accounts/lessons`, beside LP2's fills, so the decision journal
   still never reads the agents' journal (ADR 0133). Each account's taken fills (`_taken`, the filter LP2's
   `paper_fills` now shares, its output unchanged) paired by strategy and symbol; the return

@@ -1,7 +1,9 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 
 import type { Journal, JournalDiagram, JournalEntry } from '../api/journal.ts';
+import { CALCULATIONS_DEFAULTS } from '../store/calcSettings.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { QUANT_DEFAULTS } from '../store/quantSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { renderWithQuery } from '../test/render.tsx';
 import { JournalPanel } from './JournalPanel.tsx';
@@ -130,7 +132,11 @@ beforeEach(() => {
   calls = [];
   answer = journal();
   useChartStore.setState({ symbol: 'AAPL' });
-  useSettingsStore.setState({ journal: JOURNAL_DEFAULTS });
+  useSettingsStore.setState({
+    journal: JOURNAL_DEFAULTS,
+    quant: QUANT_DEFAULTS,
+    calculations: CALCULATIONS_DEFAULTS,
+  });
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string, init?: RequestInit) => {

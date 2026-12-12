@@ -22,7 +22,8 @@ test; the others' p go through Benjamini-Hochberg (or Benjamini-Yekutieli) at :m
 (:math:`\Delta < 0`) or *better*.
 
 **The clock** is the exchange's: a decision's weekday (Monday 0) and hour of its time, a
-result's day of the close of its last bar, both in the symbol's time zone, never the display's.
+result's day of the last second of its last bar (a bar closing at midnight keeps its day), both
+in the symbol's time zone, never the display's.
 """
 
 from __future__ import annotations
@@ -37,7 +38,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 
 from app.analysis.volatility import wilson
-from app.backtest.evaluation import BoolArray, FdrMethod, fdr
+from app.backtest.evaluation import CHUNK, BoolArray, FdrMethod, fdr
 from app.models.bars import FloatArray, IntArray
 
 Flag = Literal["worse", "better"]
@@ -81,15 +82,18 @@ def permutation_p(x: FloatArray, members: BoolArray, draws: int, seed: int) -> F
     if n == 0 or k == 0:
         return np.full(k, np.nan)
     rng = np.random.default_rng(seed)
-    shuffled = rng.permuted(np.tile(x, (draws, 1)), axis=1)
     m = members.astype(np.float64).T  # n x k
     inside = m.sum(axis=0)
     outside = n - inside
     total = float(x.sum())
+    far = np.zeros(k)
     with np.errstate(divide="ignore", invalid="ignore"):
         diff = (x @ m) / inside - (total - x @ m) / outside
-        star = (shuffled @ m) / inside - (total - shuffled @ m) / outside
-    p = (1 + np.sum(np.abs(star) >= np.abs(diff) - TIE, axis=0)) / (draws + 1)
+        for done in range(0, draws, CHUNK):  # memory: CHUNK x n at a time
+            shuffled = rng.permuted(np.tile(x, (min(CHUNK, draws - done), 1)), axis=1)
+            star = (shuffled @ m) / inside - (total - shuffled @ m) / outside
+            far += np.sum(np.abs(star) >= np.abs(diff) - TIE, axis=0)
+    p = (1 + far) / (draws + 1)
     return np.where((inside > 0) & (outside > 0), p, np.nan)
 
 
@@ -206,6 +210,7 @@ def slot(time: int, zone: str) -> tuple[int, int]:
     return local.weekday(), local.hour
 
 
-def day_of(time: int, zone: str) -> str:
-    """The date (YYYY-MM-DD) of a UTC second in ``zone``."""
-    return datetime.fromtimestamp(time, UTC).astimezone(ZoneInfo(zone)).date().isoformat()
+def day_of(close: int, zone: str) -> str:
+    """The date (YYYY-MM-DD) in ``zone`` of a bar closing at UTC second ``close``: its last
+    second's, so a bar closing at midnight (a crypto day, a week, a month) keeps its own day."""
+    return datetime.fromtimestamp(close - 1, UTC).astimezone(ZoneInfo(zone)).date().isoformat()
