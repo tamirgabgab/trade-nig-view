@@ -94,6 +94,7 @@ already has (a settings section, a table screen, the docs).
 | NT6 | The live board: every watcher and symbol, its state and its distance to firing | M | Sonnet 5.5, high | NT2 |
 | NT7 | The research agent: it searches, tests honestly and proposes watchers | XL (may split NT7a/NT7b) | Opus 5.5, high | NT4, NT5 |
 | NT8 | The close: the guide, the learn pages, a review of the phase, one combined demo | S | Sonnet 5.5, medium | all |
+| NT9 | Future, not scheduled: an always-on host, so alerts work with the computer off | S-M | Sonnet 5.5, high | NT1 |
 
 ## Rounds
 
@@ -264,6 +265,24 @@ already has (a settings section, a table screen, the docs).
   statistics, the agent's search and why most found rules are luck; the guide's chapter "Notifications and
   watchers"; a review of the phase; one combined demo.
 
+### NT9 — An always-on host (future, not scheduled)
+- **Status:** written down on 2026-12-12 at the user's request for later; **not part of the phase's order and not
+  started**. It runs only if the user asks for it.
+- **Why:** every round above needs the backend running; with the computer off, no alert is checked or sent. NT9 runs
+  the backend headless on a machine that is always on, so watchers and Telegram work while the user's computer is off.
+- **The host** (the user's choice when it starts): a small computer at home (a Raspberry Pi, a mini PC or an old
+  laptop: the keys stay home, ChartLab stays local) or a rented server (more reliable; the keys leave home, so an ADR
+  and a locked-down setup: no public port, access over SSH or a private network only). The backend already runs on
+  Linux (CI's ubuntu jobs, the `.sh` scripts).
+- **The scope:**
+  - a setup script for the host (install, `.env` with the keys, start after a restart, restart after a crash);
+  - the host is the only place alerts and watchers run; the app on the user's computer reads and edits them there
+    (no two copies of `app.db` to keep in sync);
+  - Telegram messages "back up after a gap" (when it was down, how many late alerts follow) and an optional daily
+    "alive" message, so the user knows when there was no coverage;
+  - the guide's chapter on the host; tests of the start and the gap message.
+- **Size:** S to M. **Model:** Sonnet 5.5, high (Opus 5.5 if the host is a rented server: secrets and exposure).
+
 ## Deferred (not in this phase unless the user asks)
 | Idea | Why deferred |
 |---|---|
@@ -272,6 +291,7 @@ already has (a settings section, a table screen, the docs).
 | Commands from Telegram (`/status`, `/pause`) | Inbound messages need their own security review (who may command the backend); outbound only first |
 | Seconds bars (1s, 5s) for watchers | A rule on moving averages changes only at a bar's close; prices are already checked every few seconds |
 | Acting on an alert automatically | Never: paper only (CLAUDE.md §10) |
+| Alerts with the computer off | Needs an always-on host: NT9, written down for the future, not scheduled |
 
 ## Questions before NT1
 1. **When:** after QB8 and QB9, before them, or beside them? And beside LP4 to LP11 (the parallel session; LP5's
