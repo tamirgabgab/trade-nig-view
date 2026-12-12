@@ -6,8 +6,9 @@ now, the last ``Params.rows`` of them. The stocks are the members of the S&P 500
 (``ResearchUniverse.on``: point in time) and the trading universe's US stocks; the sector ETFs
 and SPY beside them. Each symbol's newest daily bars are read from the cache, one symbol at a time
 (nothing downloads here: the backfill queue does that; offline, the fixtures); a member
-missing from the research universe (``research_missing``: bars not its own, or none) is left out. Live, the reads go through the backfill
-queue, which asks for a stale trading symbol (a research member is loaded once per app run).
+missing from the research universe (``research_missing``: bars not its own, or none) is left
+out. Live, the reads go through the backfill queue, which asks for a stale trading symbol (a
+research member is loaded once per app run).
 
 **The run** (Performance rules 1 to 5, QB_PLAN): the panel is read in the job's thread, then the
 math runs in one worker process (spawned, the same on Windows and Linux), in stages a Cancel
