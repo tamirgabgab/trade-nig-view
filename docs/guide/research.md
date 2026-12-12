@@ -224,9 +224,9 @@ moving with its sector, and a stock's factor exposure. Everything is read from o
   stock below.
 - **Clusters:** each cluster's stocks, their mean correlation and their main sectors; a cluster's name maps it.
 - **Correlation breaks:** every stock's correlation with its sector ETF over the break window (63 days), the lower
-  bound of its own range (one-sided, 95%, from its last 756 days), its p and q (Benjamini-Hochberg over every stock),
-  and its state: **Break** (below the range and past BH), **Below its range** (not past BH), **Inside** or **No range
-  yet** (under 126 days of its own). Breaks first; a click on a row shows the stock.
+  bound of its own range (one-sided, 95%, from its last 756 days), its p and q (the family's FDR over every stock:
+  Benjamini-Hochberg, or Benjamini-Yekutieli when Settings › Quant says so), and its state: **Break** (below the range
+  and past the FDR), **Below its range** (not past it), **Inside** or **No range yet** (under 126 days of its own). Breaks first; a click on a row shows the stock.
 - **The stock:** its rolling correlation with its ETF against its range's lower bound over the last year, and its
   **factor exposure** over Settings › Quant's factor window (as in a backtest, below).
 - A break says a stock moves apart from its sector, not which way it goes next: candidates to study, not trades. An

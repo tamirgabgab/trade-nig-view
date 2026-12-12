@@ -1249,7 +1249,7 @@
   - הכיוונים נקבעו מראש לפי הספרות: s-score נמוך, ‏momentum גבוה, קרוב לשיא, ‏beta נמוכה.
   - נבדק חד-צדדי, עם BH על 4 האופקים שלו בלבד.
   - כל feature לבד נשאר כמידע.
-  - נרשם ב-QB_PLAN וב-ADR 0154.
+  - נרשם ב-QB_PLAN וב-ADR 0155.
 - **ניקוי:**
   - ‏ponytail ‏full: הוסר `order.index`, ‏`day_entries` נקרא פעם אחת, ‏`checked` עבר ל-`client.ts` במקום להיות מועתק.
   - ‏code-review ‏high על `e76a59ce..HEAD`: תשעה ממצאים, כולם תוקנו:

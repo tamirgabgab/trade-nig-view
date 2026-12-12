@@ -648,7 +648,7 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
                   : 'Checked on every price while ChartLab runs.'
               } It follows the drawing: moving it moves the level.`
             : breaks
-              ? 'Rings when a stock of the watchlist newly breaks its correlation with its sector ETF in the relationships lab’s run (Sectors › Relations, after each close): below its own range, past BH over the watchlist’s stocks. Each stock rings once until a run finds it back inside.'
+              ? 'Rings when a stock of the watchlist newly breaks its correlation with its sector ETF in the relationships lab’s run (Sectors › Relations, after each close): below its own range, past the family’s FDR over the watchlist’s stocks. Each stock rings once until a run finds it back inside.'
               : clock === 'time'
                 ? 'Rings on trading days at this time on the exchange’s clock (UTC for a coin). Without Before the close, a time after an early close rings at the close.'
                 : clock === 'bell'

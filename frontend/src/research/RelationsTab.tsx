@@ -36,7 +36,7 @@ const ratio = (x: number | null | undefined) => format(x, 'ratio');
 /**
  * The relationships lab (QB5, ADR 0149): the research universe's correlation matrix, denoised by
  * Marchenko-Pastur, its clusters and a group's minimum spanning tree; each stock's correlation
- * with its sector ETF against its own conformal range (a break: below it, past BH over the scan);
+ * with its sector ETF against its own conformal range (a break: below it, past the FDR over the scan);
  * a stock's factor exposure. Read from the stored run; Recompute runs it again (it also runs by
  * itself after each close).
  */
@@ -140,7 +140,7 @@ export function RelationsTab() {
             </dd>
             <dt>Breaks</dt>
             <dd>
-              {`${count(broken)} of ${count(rows.length)}: below a one-sided ${format(r.coverage, 'fraction')} range over ${count(r.break_window)} days, BH q ≤ ${format(r.fdr_q, 'stat')}`}
+              {`${count(broken)} of ${count(rows.length)}: below a one-sided ${format(r.coverage, 'fraction')} range over ${count(r.break_window)} days, ${r.fdr_method.toUpperCase()} q ≤ ${format(r.fdr_q, 'stat')}`}
             </dd>
             <dt>Coverage</dt>
             <dd>

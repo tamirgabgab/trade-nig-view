@@ -176,4 +176,13 @@ describe('Ranking (QB8)', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/BH over its own 2 horizons/)).toBeInTheDocument();
   });
+
+  it('says not tested, not fails, for a test with days but no p', async () => {
+    const base = summary(false);
+    stub({ ...base, tests: [{ ...test('beta', 10, false), p: null, q: null, days: 1 }] });
+    renderWithQuery(<Ranking />);
+    const table = await screen.findByRole('table', { name: 'Feature tests' });
+    expect(within(table).getByText('Not tested')).toBeInTheDocument();
+    expect(within(table).queryByText('Fails')).toBeNull();
+  });
 });

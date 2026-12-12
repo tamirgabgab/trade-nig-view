@@ -467,9 +467,9 @@ covariance, optimum and constraints of Sectors › [Portfolio](learn:guide-resea
   to 500), **Quantiles** (5; 2 to 10), **Cost a side** (10 bps; 0 to 100), **Candidates with odds** (20; 1 to 100),
   **Board size** (10; 1 to 50, at most the candidates with odds), **Most correlation** (0.7; 0.1 to 1), **Regime trend**
   (63 days; 5 to 252), **Stop** (1 σ√h; above 0 to 5) and **Target** (1.5 σ√h; above 0 to 10: under 1.5 times the
-  stop, DT5 blocks every candidate on its least reward to risk). The false discovery rate is the family's q above. A
-  change that would leave the board's horizon out of the horizons, or the board above the candidates with odds, is
-  not kept. More in [Cross-sectional ranking](learn:cross-sectional-ranking).
+  stop, DT5 blocks every candidate on its least reward to risk). The false discovery rate is the family's q above. The
+  board's horizon stays one of the horizons, and a board size above the candidates with odds (or candidates under the
+  board) moves the other field along. More in [Cross-sectional ranking](learn:cross-sectional-ranking).
 - **Research universe** (QB4): **Daily bars from** (the year, 2016 at first; 2016 to 2025): the members of the S&P
   500 since then and how far back Sectors › [Universe](learn:guide-research#universe) loads their daily bars. A later
   year loads less and skips the members that left before it; an earlier one downloads the members again from it.
