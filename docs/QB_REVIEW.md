@@ -110,6 +110,20 @@ Each was reproduced, and reproduced again on the QB9 code. QB9 changed none of t
 | QB-D26 | info | `ranking_board.py` | The regime sources are chosen on the first walk's out-of-sample rows and judged on the same rows, so "beats the base rate" is optimistic. It follows the user's answer; recorded for QB10. |
 | QB-D27 | info | `ranking_board.py`, `ranking_run.py` | The board's plan enters at the as-of close, while the IC tests and the forward record enter at the next close. A design question. |
 
+## The code review of QB9's own commits
+
+`code-review` at high on `65abb523..HEAD` found nine; all fixed in `9c3cd8b1`:
+
+1. After a Settings › Quant change, the Relations tab asked before the change was saved (300 ms later) and kept the old answer under the new key. Each query now sends the waiting change first (`savedNow`); a test failed before.
+2. A singular window in the ETF lab's Every setting job was a 500 (QB-6 wrapped only the screens). It is a 422 `etf_lab_unavailable` with the note; a test failed before.
+3. Ranking's left-out label for a missing research member, as in Relations (QB-16).
+4. A feature's q (3 digits) on Ranking inside `data-digits`.
+5. The forward record with the virtual table's sticky header and 28 px rows.
+6. The singular-window note also names two symbols that move as one.
+7. `qb_real_run.py` prints an answer's problem (status and body), not "start it first".
+8. "Computed on" after a week in the display time zone (`computedAgo` moved to `formatClock.ts`).
+9. The missing members' rows no longer show a pointer (`.picking` holds it).
+
 ## Real data
 
 Asked of the user at the end of QB9: one Relations run and one Ranking run on the real research universe, the

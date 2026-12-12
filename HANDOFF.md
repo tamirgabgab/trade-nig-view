@@ -1108,6 +1108,46 @@
 - **גיבויים (‏M0):** בבדיקות ה-thread כבוי (`backup_thread=False` ב-conftest, ‏`BACKUP_THREAD=0` ב-E2E), ולכן אין אזהרה לפני הגיבוי הראשון.
 
 ## יומן sessions
+### 2026-12-12 — ‏Phase QB: ‏QB9, הסגירה של Phase QB (‏ADR 0157)
+- **לפני הסבב:** נשאלו שבע שאלות, וכל התשובות הן ההמלצה. הן נרשמו ב-`docs/QB_PLAN.md` ("Answers (2026-12-12, before QB9)"):
+  - ממצא שמשנה מספר נרשם ועובר ל-QB10, ולא מתוקן כאן.
+  - דפי ה-Learn כוללים את מספרי המחקרים, כל אחד עם המקור שלו.
+  - במדריך יש סעיף כניסה בראש Research.
+  - הדמו המשותף מחליף את המסלולים של כל סבב.
+  - ריצה על נתונים אמיתיים בסוף הסבב.
+  - הדפים של QB6 עוברים לתבנית של QB, והבדיקה אוכפת את זה.
+  - נוסף דף Learn חדש `research-universe`.
+- **CI אדום על main בתחילת הסבב:** `test_lp6_unchanged` נכשל, כי ה-snapshot של LP6 הוקלט לפני השדות של Settings › Quant מ-QB8. עכשיו שדה שנוסף אחרי ההקלטה צריך להחזיק את ברירת המחדל שלו (`fd8944c1`).
+- **מה נבנה:**
+  - **דפי Learn:** ‏18 דפי QB באותה תבנית (What it answers, ‏Formula, ‏Defaults, ‏Worked example, ‏How to read it, ‏Evidence, ‏Decay, ‏Limits, ‏Where it comes from). `test_learn_pages` אוכף את הסדר ואת טבלת הסמלים. נוספו דף אינדקס `quant` ודף `research-universe`. כל מספר מחקר מופיע בפנקס הראיות של הסקירה עם מקור, ומספר שלא נבדק הושמט.
+  - **המדריך:** "Quant: where to start" בראש `research.md` (‏Universe, ‏Relations, ‏ETF lab, ‏Ranking), "Reading the verdicts", ופסקה על p ו-q ו-BH מול BY. צולמו מחדש Relations, ‏ETF lab ו-Ranking.
+  - **הסקירה:** `docs/QB_REVIEW.md`. חמישה קוראים עברו כל אחד על תחום, וכל ממצא שוחזר בסקריפט או בבדיקה.
+    - ‏QB-1 עד QB-25 תוקנו. ‏QB-1 הוא תיקון בטיחות: חשבון נייר דוחה עכשיו short שתלוי ב-s-score גם דרך filter או order base.
+    - ‏QB-26 (ה-cache של Residuals) נדחה, ו-QB-27 (`renames.csv` ריק) הוא צעד שלך.
+    - ‏27 ממצאים שמשנים מספר (‏QB-D1 עד QB-D27) נרשמו ל-QB10, ושוחזרו שוב על הקוד של QB9. הטקסט שסביבם תוקן כבר עכשיו (למשל ה-spread מסומן gross).
+  - **בדיקות שהיו חסרות:** ‏AVWAP בלי lookahead (daily ועוגן בחצות), כל השדות של Fit על prefix, ‏walk-forward בלי lookahead ב-QB2a וב-QB2b, ‏Cancel של ה-grid ושל Relations, וסירוב לריצה שעוברת את מגבלת הזיכרון. כל בדיקת lookahead הוכחה כנכשלת על עותק דולף של הפונקציה. בדיקת ה-budget על הסט הגדול לא נוספה, כי ב-universe של E2E אין QQQ.
+  - **הריצה האמיתית:** `scripts/qb_real_run.py` מריץ Relations ו-Ranking דרך ה-API ושומר את `data/qb-real-run.txt`.
+- **ניקוי:**
+  - ‏ponytail ‏full: משפט Kan-Zhou נכתב פעם אחת. חוץ מזה הקוד כבר רזה.
+  - ‏code-review ‏high על `65abb523..HEAD`: תשעה ממצאים, כולם תוקנו:
+    1. אחרי שינוי ב-Settings › Quant, טאב Relations שאל את השרת לפני שההגדרות נשמרו (300ms), ושמר את התשובה הישנה תחת המפתח החדש. עכשיו כל שאילתה שולחת קודם את השינוי (`savedNow`). יש בדיקה שנכשלה קודם.
+    2. חלון סינגולרי ב-Every setting של ה-ETF lab החזיר 500. עכשיו זה 422 `etf_lab_unavailable` עם ההערה. יש בדיקה שנכשלה קודם.
+    3. ב-Ranking התווית "bars that are not its own" הוחלפה בזו של Relations.
+    4. ה-q של כל feature (שלוש ספרות) נמצא עכשיו בתוך `data-digits`.
+    5. הרקורד קדימה מקבל את ה-styles של טבלה וירטואלית (כותרת דביקה ושורות של 28px).
+    6. ההערה על חלון סינגולרי מזכירה גם שני סימולים שזזים כאחד, לא רק השעיה.
+    7. בסקריפט הריצה, תשובת שגיאה מהאפליקציה מודפסת עם הקוד והגוף שלה, ולא כ-"start it first".
+    8. ‏"Computed on" אחרי שבוע מוצג באזור הזמן של התצוגה (`computedAgo` עבר ל-`formatClock.ts`).
+    9. בשורות של Missing members אין יותר סמן של לחיצה (המחלקה `.picking`).
+  - ‏simplify לא רץ: אין כפילות או מורכבות שמצדיקות אותו. הכפילות היחידה, `computed()` של Ranking, כבר אוחדה ל-`computedAgo`.
+- **תיקון ב-E2E:** ‏`sectors.spec.ts` ציפה לאזהרת Survivorship על ה-ETF של הסקטורים. ‏QB-14 הסיר אותה בכוונה, ועכשיו הבדיקה מוודאת שהיא לא שם.
+- **בדיקות:** כל חבילת ה-backend. ‏vitest של agents, ‏research, ‏api ו-components ‏(1315). ‏lint, ‏types ו-format בשני הצדדים. ‏E2E של guide-coverage, ‏digits, ‏sectors, ‏agents ו-strategy.
+- **מגבלות ידועות של Phase QB:**
+  - ה-27 ממצאים שמשנים מספר ממתינים לך. הבולטים: ה-spread של Ranking הוא ברוטו; היישור של הבנצ'מרק לפי זמן מדויק (קריפטו ושבועות עם חג); מקרים שבהם תיקי short יורדים מתחת לאפס; ה-deflated Sharpe של המסך; ה-residuals של Relations לא קוראים את חלון הרגרסיה.
+  - ה-trading universe נבחר היום (survivorship), והמסכים אומרים את זה.
+  - ‏QB7 (פונדמנטלי מ-EDGAR) נדחה.
+  - ‏`renames.csv` ריק עד שתריץ את `research-universe` עם מפתחות Alpaca.
+- **הבא:** ‏QB10, אחרי שתחליט על ה-QB-D. לשלוח לי את `data/qb-real-run.txt`.
 ### 2026-12-12 — ‏Phase LP: ‏LP6, תבניות של אינדיקטורים (‏ADR 0156)
 - **לפני הסבב:** נשאלו 11 שאלות: החמש שביקשת, ועוד שש שעלו מהקוד ומהתשובות. התשובות נרשמו ב-`docs/LP_PLAN.md` ‏("Answers (2026-12-12, before LP6)"), ושאלה 7 סומנה כנענתה. בכל השאלות נבחרה האפשרות המומלצת, חוץ משאלה 4: בחרת "עוצרים את כל ההחלה" במקום "מחילים את השאר". לכן נשאלו עליה שתי שאלות המשך: מה חוסם (כל הבדל, גם מספר גרסה לבד), ומה עושים עם תבנית חסומה (רק רואים את הבעיות). שאר השאלות הנוספות: ייבוא (מיזוג לפי שם), המיקום בדיאלוג (קבוצה Templates), שם קיים (שואלים אם להחליף) ו-My defaults (לא נכנסים).
 - **מה נבנה:**
