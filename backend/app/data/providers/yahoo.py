@@ -11,9 +11,10 @@ requests into :data:`INTRADAY_REQUEST_DAYS` chunks.
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import replace
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
+from typing import Any, Literal, cast
 
 import numpy as np
 import pandas as pd
@@ -29,6 +30,15 @@ HistoryFn = Callable[[str, date, date], pd.DataFrame]
 
 IntradayHistoryFn = Callable[[str, date, date, str], pd.DataFrame]
 """(ticker, start, end_exclusive, yahoo interval) -> DataFrame like ``Ticker.history``."""
+
+EarningsDatesFn = Callable[[str], pd.DataFrame]
+"""ticker -> ``Ticker.get_earnings_dates``' frame (tz-aware index of past and coming reports)."""
+EarningsCalendarFn = Callable[[str], Mapping[str, Any]]
+"""ticker -> ``Ticker.calendar`` (its ``Earnings Date``: one date, or two when Yahoo estimates)."""
+
+EARNINGS_ROWS = 25
+"""Reports asked of Yahoo: the coming ones and about five years back."""
+NEW_YORK = "America/New_York"
 
 INTRADAY_MAX_DAYS: dict[Interval, int] = {Interval.H1: 729, Interval.MIN5: 59, Interval.MIN1: 29}
 """Oldest intraday bar requested per base interval, in days before today (one day inside the
@@ -129,6 +139,69 @@ def events_from_history(history: pd.DataFrame) -> tuple[list[Event], date | None
     return events, days[-1]
 
 
+def _yfinance_earnings_dates(ticker: str) -> pd.DataFrame:
+    import yfinance  # noqa: PLC0415  # pyright: ignore[reportMissingTypeStubs]
+
+    try:
+        found: pd.DataFrame | None = yfinance.Ticker(ticker).get_earnings_dates(limit=EARNINGS_ROWS)
+    except Exception as exc:  # yfinance raises many ad-hoc exception types
+        raise ProviderError(f"Yahoo earnings dates for {ticker} failed: {exc}") from exc
+    return pd.DataFrame() if found is None else found
+
+
+def _yfinance_earnings_calendar(ticker: str) -> Mapping[str, Any]:
+    import yfinance  # noqa: PLC0415  # pyright: ignore[reportMissingTypeStubs]
+
+    try:
+        found = cast("dict[str, Any] | None", yfinance.Ticker(ticker).calendar)  # pyright: ignore[reportUnknownMemberType]
+    except Exception as exc:  # yfinance raises many ad-hoc exception types
+        raise ProviderError(f"Yahoo calendar for {ticker} failed: {exc}") from exc
+    return found or {}
+
+
+@dataclass(frozen=True, slots=True)
+class Report:
+    """An earnings report on Yahoo's calendar (unofficial, may move): its day in the exchange's
+    zone, when in it, and whether Yahoo calls the date an estimate."""
+
+    day: date
+    when: Literal["before_open", "after_close", "unknown"]
+    estimated: bool = False
+
+
+def _when(stamp: pd.Timestamp) -> Literal["before_open", "after_close", "unknown"]:
+    """Before 09:30 New York: before the open; from 16:00: after the close; midnight (Yahoo's
+    "no time") or inside the session: unknown."""
+    hm = (stamp.hour, stamp.minute)
+    if hm == (0, 0) or (9, 30) <= hm < (16, 0):
+        return "unknown"
+    return "before_open" if hm < (9, 30) else "after_close"
+
+
+def earnings_from_yahoo(
+    dates: pd.DataFrame, calendar: Mapping[str, Any], zone: str = NEW_YORK
+) -> list[Report]:
+    """The reports of ``get_earnings_dates``' frame (its index read in the exchange's ``zone``),
+    oldest first; before the open or after the close on New York's session only (elsewhere the
+    time of day is unknown).
+    ``calendar``'s ``Earnings Date`` is a window when it holds two dates: the report inside it
+    (a day either side) is an estimate. With no report in ``dates``, the calendar's first date
+    is the one known (its time unknown; yfinance gives it as a plain date)."""
+    window = [d for d in calendar.get("Earnings Date", []) if isinstance(d, date)]
+    reports: list[Report] = []
+    if not dates.empty:
+        index = pd.DatetimeIndex(dates.index)
+        local = index.tz_convert(zone) if index.tz is not None else index
+        us = zone == NEW_YORK
+        reports = [Report(s.date(), _when(s) if us else "unknown") for s in local]
+    elif window:
+        reports = [Report(window[0], "unknown")]
+    if len(window) == 2:  # noqa: PLR2004 - a window: its first and last day
+        lo, hi = window[0] - timedelta(days=1), window[1] + timedelta(days=1)
+        reports = [replace(r, estimated=lo <= r.day <= hi) for r in reports]
+    return sorted(set(reports), key=lambda r: r.day)
+
+
 def _yfinance_extended(
     ticker: str, start: date, end_exclusive: date, interval: str
 ) -> pd.DataFrame:
@@ -207,6 +280,8 @@ class YahooProvider:
         actions_history: HistoryFn = _yfinance_actions,
         intraday_history: IntradayHistoryFn = _yfinance_history,
         extended_history: IntradayHistoryFn = _yfinance_extended,
+        earnings_dates: EarningsDatesFn = _yfinance_earnings_dates,
+        earnings_calendar: EarningsCalendarFn = _yfinance_earnings_calendar,
         bucket: TokenBucket | None = None,
         today: Callable[[], date] = _utc_today,
     ) -> None:
@@ -214,6 +289,7 @@ class YahooProvider:
         self._actions_history = actions_history
         self._intraday_history = intraday_history
         self._extended_history = extended_history
+        self._earnings_dates, self._earnings_calendar = earnings_dates, earnings_calendar
         self._today = today
         # Undocumented limits: stay conservative (2 req/s, bursts of 4).
         self._bucket = bucket or TokenBucket(rate=2.0, capacity=4)
@@ -240,6 +316,14 @@ class YahooProvider:
                 replace(e, value=e.value / 100) if e.kind == "dividend" else e for e in events
             ]
         return events, last
+
+    def fetch_earnings(self, symbol: SymbolInfo) -> list[Report]:
+        """Yahoo's earnings dates of ``symbol``, past and coming (two requests: the dates with
+        their times, and the calendar that says whether the next one is an estimate)."""
+        self._bucket.acquire()
+        dates = self._earnings_dates(symbol.symbol)
+        self._bucket.acquire()
+        return earnings_from_yahoo(dates, self._earnings_calendar(symbol.symbol), symbol.timezone)
 
     def supports_intraday(self, symbol: SymbolInfo, base: Interval) -> bool:
         """Not crypto (E5, ADR 0070): its intraday bars come from one venue only (Alpaca's), and

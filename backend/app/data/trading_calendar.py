@@ -12,8 +12,10 @@ Only this module imports ``exchange_calendars``.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date
 from functools import cache
+from typing import Any, Literal
 
 import numpy as np
 import pandas as pd
@@ -59,13 +61,64 @@ def _weekmask_days(start: int, end: int, weekdays: tuple[int, ...]) -> IntArray:
 
 
 @cache
-def _nyse_schedule() -> pd.DataFrame:
-    """The NYSE schedule (session index; ``open``, ``close`` in UTC), early closes included."""
+def _nyse() -> Any:  # noqa: ANN401 - exchange_calendars ships no types
     import exchange_calendars as xc  # noqa: PLC0415  # pyright: ignore[reportMissingTypeStubs]
 
-    cal = xc.get_calendar("XNYS", start=NYSE_FROM.isoformat())
-    schedule: pd.DataFrame = cal.schedule
+    return xc.get_calendar("XNYS", start=NYSE_FROM.isoformat())
+
+
+@cache
+def _nyse_schedule() -> pd.DataFrame:
+    """The NYSE schedule (session index; ``open``, ``close`` in UTC), early closes included."""
+    schedule: pd.DataFrame = _nyse().schedule
     return schedule
+
+
+@dataclass(frozen=True, slots=True)
+class DayOff:
+    """A weekday the NYSE is closed (``holiday``) or closes early (``early_close``, New York's
+    ``close`` 'HH:MM')."""
+
+    day: date
+    kind: Literal["holiday", "early_close"]
+    name: str
+    close: str | None = None
+
+
+@cache
+def _nyse_holiday_names() -> dict[date, str]:
+    _, _, last = sessions("nyse")
+    names: pd.Series = _nyse().regular_holidays.holidays(
+        NYSE_FROM.isoformat(), date.fromordinal(last + _EPOCH).isoformat(), return_name=True
+    )
+    return {d.date(): str(v) for d, v in zip(pd.DatetimeIndex(names.index), names, strict=True)}
+
+
+def nyse_days_off(start: date, end: date) -> list[DayOff]:
+    """The NYSE's holidays and early closes in ``start..end`` (inclusive), oldest first: a weekday
+    without a session is a holiday (named when it is a regular one), a session closing before
+    16:00 New York an early close. Nothing outside the calendar's known days (before 1990, or
+    past about a year ahead, where every weekday would look closed)."""
+    days, first, last = sessions("nyse")
+    lo, hi = max(_day(start), first), min(_day(end), last)
+    if lo > hi:
+        return []
+    weekdays = _weekmask_days(lo, hi + 1, (1, 2, 3, 4, 5))
+    closed = weekdays[~np.isin(weekdays, days)]
+    names = _nyse_holiday_names()
+    out = [
+        DayOff(d, "holiday", names.get(d, "Market closed"))
+        for d in (date.fromordinal(int(n) + _EPOCH) for n in closed)
+    ]
+    schedule = _nyse_schedule()
+    window = schedule.loc[start.isoformat() : end.isoformat()]
+    local = window["close"].dt.tz_convert(TIMEZONES["nyse"])
+    hours, minutes = local.dt.hour.to_numpy(), local.dt.minute.to_numpy()
+    for stamp, h, m in zip(window.index, hours, minutes, strict=True):
+        if (h, m) < (16, 0):
+            close = f"{int(h):02d}:{int(m):02d}"
+            out.append(DayOff(pd.Timestamp(stamp).date(), "early_close", "Early close", close))
+    return sorted(out, key=lambda d: d.day)
 
 
 @cache

@@ -1,0 +1,338 @@
+"""The calendar (LP1, ADR 0150): dated events from several sources, answered from what is held.
+
+**Kinds and sources.**
+
+- ``holiday`` and ``early_close``: the NYSE's (``trading_calendar.nyse_days_off``, no network),
+  within the calendar's known days only.
+- ``earnings``: the user's date of a symbol's next report (DT8, ``app.data.earnings``) and Yahoo's
+  calendar (``YahooProvider.fetch_earnings``: unofficial, may move; "estimated" when Yahoo gives a
+  window). The user's date wins over Yahoo's for the same symbol and calendar quarter.
+  Yahoo's dates are the calendar's only: DT8's earnings check reads the user's date alone.
+- ``dividend`` and ``split``: Alpaca's corporate actions (``AlpacaProvider.corporate_actions``,
+  the market-data host), each on its ex date, a dividend at its declared amount per share of its
+  day with its pay date where Alpaca gives one, a split as new / old shares (a reverse split < 1).
+  A symbol Alpaca does not cover has none: nothing is guessed.
+- ``boi_rate``: the Bank of Israel's interest-rate decisions (``config/boi_rate_decisions.toml``,
+  from the Bank's published schedule; refreshed by hand once a year).
+
+An event without a known date is left out. **Answered from the cache**: the downloaded events
+live in ``bars.db`` (``EventCache``); ``CalendarRefresher`` reads each source of each symbol (every
+watchlist's, and any asked for) at most once a day on a thread of its own, never on a request.
+Offline (``OFFLINE=1``) the downloaded kinds come from ``<fixtures>/calendar/events.json`` only.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import itertools
+import json
+import logging
+import threading
+import time
+import tomllib
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from contextlib import AbstractContextManager
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Literal, cast, get_args
+
+from app.data.corporate_actions import MARGIN, START, RawActions
+from app.data.earnings import EarningsDate, When, stored
+from app.data.providers.alpaca import serves
+from app.data.providers.alpaca_stream import alpaca_symbol
+from app.data.providers.yahoo import Report
+from app.data.trading_calendar import nyse_days_off
+from app.models.symbols import SymbolInfo
+from app.storage.documents import DocumentStore
+
+if TYPE_CHECKING:
+    from app.data.cache.event_cache import EventCache
+
+logger = logging.getLogger(__name__)
+
+EventKind = Literal["holiday", "early_close", "earnings", "dividend", "split", "boi_rate"]
+EventSource = Literal["nyse", "user", "yahoo", "alpaca", "boi"]
+KINDS: tuple[EventKind, ...] = get_args(EventKind)
+MARKET_KINDS = frozenset({"holiday", "early_close", "boi_rate"})
+
+BOI_FILE = Path(__file__).resolve().parents[2] / "config" / "boi_rate_decisions.toml"
+AHEAD = timedelta(days=400)
+"""Asked of Alpaca past today: the dividends and splits already declared."""
+RETRY_S = 3600.0
+"""A source that failed is asked again after this long, not at every pass."""
+POLL_S = 60.0
+
+
+@dataclass(frozen=True, slots=True)
+class CalendarEvent:
+    day: date
+    kind: EventKind
+    source: EventSource
+    symbol: str | None
+    title: str
+    amount: float | None = None  # a dividend's, per share of its day
+    pay_date: date | None = None  # a dividend's
+    ratio: float | None = None  # a split's new / old shares
+    time: str | None = None  # 'HH:MM' local: an early close's, a BoI decision's publication
+    when: When | None = None  # an earnings report's time of day
+    estimated: bool = False  # Yahoo calls the date an estimate
+
+
+def to_json(event: CalendarEvent) -> dict[str, Any]:
+    out: dict[str, Any] = {k: getattr(event, k) for k in CalendarEvent.__slots__}
+    out["day"] = event.day.isoformat()
+    out["pay_date"] = None if event.pay_date is None else event.pay_date.isoformat()
+    return out
+
+
+def from_json(doc: Mapping[str, Any]) -> CalendarEvent:
+    pay = doc.get("pay_date")
+    return CalendarEvent(
+        day=date.fromisoformat(str(doc["day"])),
+        kind=doc["kind"],
+        source=doc["source"],
+        symbol=doc.get("symbol"),
+        title=str(doc["title"]),
+        amount=doc.get("amount"),
+        pay_date=None if pay is None else date.fromisoformat(str(pay)),
+        ratio=doc.get("ratio"),
+        time=doc.get("time"),
+        when=doc.get("when"),
+        estimated=bool(doc.get("estimated", False)),
+    )
+
+
+def boi_decisions(path: Path) -> list[CalendarEvent]:
+    """The Bank of Israel's decision days of ``path``; ValueError unless every date is a real
+    one and they are sorted without duplicates."""
+    with path.open("rb") as f:
+        doc = tomllib.load(f)
+    days = [date.fromisoformat(str(d)) for d in doc["dates"]]
+    if any(b <= a for a, b in itertools.pairwise(days)):
+        raise ValueError(f"{path.name}: the dates must be sorted, each once")
+    at = str(doc.get("time", "16:00"))
+    return [
+        CalendarEvent(d, "boi_rate", "boi", None, "Bank of Israel rate decision", time=at)
+        for d in days
+    ]
+
+
+def _day(value: object) -> date | None:
+    try:
+        return date.fromisoformat(str(value)) if value else None
+    except ValueError:
+        return None
+
+
+def alpaca_calendar(raw: RawActions, alpaca_name: str, symbol: str) -> list[CalendarEvent]:
+    """``symbol``'s dividends and splits in Alpaca's answer (``alpaca_name``: its spelling there),
+    oldest first; a row without an ex date is left out."""
+    out: list[CalendarEvent] = []
+    for row in raw.get("cash_dividends", ()):
+        day = _day(row.get("ex_date"))
+        if row.get("symbol") == alpaca_name and day is not None and row.get("rate") is not None:
+            pay = _day(row.get("payable_date"))
+            out.append(CalendarEvent(day, "dividend", "alpaca", symbol, "Dividend",
+                                     amount=float(row["rate"]), pay_date=pay))  # fmt: skip
+    for kind in ("forward_splits", "reverse_splits"):
+        for row in raw.get(kind, ()):
+            day = _day(row.get("ex_date"))
+            if row.get("symbol") != alpaca_name or day is None:
+                continue
+            ratio = float(row["new_rate"]) / float(row["old_rate"])
+            title = "Split" if ratio >= 1 else "Reverse split"
+            out.append(CalendarEvent(day, "split", "alpaca", symbol, title, ratio=ratio))
+    return sorted(out, key=lambda e: (e.day, e.kind))
+
+
+def _quarter(d: date) -> tuple[int, int]:
+    return d.year, (d.month - 1) // 3
+
+
+def merge_earnings(
+    user: Mapping[str, EarningsDate], yahoo: Iterable[CalendarEvent]
+) -> list[CalendarEvent]:
+    """Yahoo's reports with the user's dates in place of Yahoo's of the same symbol and quarter,
+    oldest first."""
+    mine = {
+        s: CalendarEvent(date.fromisoformat(d.date), "earnings", "user", s, "Earnings", when=d.when)
+        for s, d in user.items()
+    }
+    out = [
+        e for e in yahoo if e.symbol not in mine or _quarter(e.day) != _quarter(mine[e.symbol].day)
+    ]
+    return sorted([*out, *mine.values()], key=lambda e: (e.day, e.symbol or ""))
+
+
+def _yahoo_event(symbol: str, report: Report) -> CalendarEvent:
+    return CalendarEvent(report.day, "earnings", "yahoo", symbol, "Earnings",
+                         when=report.when, estimated=report.estimated)  # fmt: skip
+
+
+class CalendarStore:
+    """The events of a window, from what is held: no provider is read here."""
+
+    def __init__(
+        self,
+        cache: EventCache,
+        earnings: DocumentStore,
+        boi: Sequence[CalendarEvent],
+        *,
+        offline: Sequence[CalendarEvent] | None = None,
+    ) -> None:
+        self._cache, self._earnings, self._boi, self._offline = cache, earnings, boi, offline
+
+    def events(
+        self, start: date, end: date, symbols: Sequence[str], kinds: Iterable[str]
+    ) -> list[CalendarEvent]:
+        """Every event of ``kinds`` from ``start`` to ``end`` (inclusive): the market's, and
+        ``symbols``' own; oldest first."""
+        wanted = set(kinds)
+        out: list[CalendarEvent] = []
+        if wanted & {"holiday", "early_close"}:
+            out += [
+                CalendarEvent(d.day, d.kind, "nyse", None, d.name, time=d.close)
+                for d in nyse_days_off(start, end)
+            ]
+        out += [e for e in self._boi if start <= e.day <= end]
+        if wanted - MARKET_KINDS and symbols:
+            # A quarter either side: the user's date replaces Yahoo's of its quarter.
+            lo, hi = start - timedelta(days=92), end + timedelta(days=92)
+            if self._offline is None:
+                held = self._cache.read(symbols, lo, hi)
+            else:
+                names = set(symbols)
+                held = [e for e in self._offline if e.symbol in names and lo <= e.day <= hi]
+            user = {s: d for s in symbols if (d := stored(self._earnings, s)) is not None}
+            yahoo = [e for e in held if e.kind == "earnings"]
+            out += [e for e in held if e.kind != "earnings"] + merge_earnings(user, yahoo)
+        return sorted(
+            (e for e in out if e.kind in wanted and start <= e.day <= end),
+            key=lambda e: (e.day, e.symbol or "", e.kind),
+        )
+
+
+def offline_events(path: Path) -> list[CalendarEvent]:
+    """The committed events of ``path`` (``<fixtures>/calendar/events.json``), none without it."""
+    if not path.exists():
+        return []
+    return [from_json(e) for e in json.loads(path.read_text(encoding="utf-8"))]
+
+
+AlpacaActions = Callable[[SymbolInfo, date, date], RawActions]
+YahooEarnings = Callable[[SymbolInfo], list[Report]]
+Source = Literal["alpaca", "yahoo"]
+
+
+def _utc_today() -> date:
+    return datetime.now(UTC).date()
+
+
+class CalendarRefresher:
+    """Reads each source of each symbol at most once a day (UTC), on a thread of its own: every
+    watchlist's symbols (``symbols``, read at each pass) and those a request asked for (``ask``).
+    A failed source is not marked read and is asked again after ``RETRY_S``."""
+
+    def __init__(
+        self,
+        cache: EventCache,
+        symbols: Callable[[], Sequence[SymbolInfo]],
+        *,
+        alpaca: AlpacaActions | None,
+        yahoo: YahooEarnings | None,
+        background: Callable[[], AbstractContextManager[object]] = contextlib.nullcontext,
+        today: Callable[[], date] = _utc_today,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self._cache, self._symbols = cache, symbols
+        self._alpaca, self._yahoo = alpaca, yahoo
+        self._background, self._today, self._clock = background, today, clock
+        self._lock = threading.Lock()
+        self._asked: dict[str, SymbolInfo] = {}
+        self._failed: dict[tuple[str, Source], float] = {}
+        self._wake = threading.Event()
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, name="calendar-refresh", daemon=True)
+
+    def _sources(self, info: SymbolInfo) -> list[Source]:
+        out: list[Source] = []
+        if self._alpaca is not None and serves(info):
+            out.append("alpaca")
+        if self._yahoo is not None and info.type == "stock":
+            out.append("yahoo")
+        return out
+
+    def _waiting(self, symbol: str, source: Source, today: date) -> bool:
+        """Not read today, and not failed within ``RETRY_S`` (then it waits for its retry)."""
+        failed = self._failed.get((symbol, source))
+        recent = failed is not None and self._clock() - failed < RETRY_S
+        return not recent and self._cache.fetched(symbol, source) != today
+
+    def pending(self, infos: Iterable[SymbolInfo]) -> list[str]:
+        """The symbols of ``infos`` with a source to read now: one that failed is not pending
+        until its retry (the page stops asking)."""
+        today = self._today()
+        return [
+            i.symbol
+            for i in infos
+            if any(self._waiting(i.symbol, s, today) for s in self._sources(i))
+        ]
+
+    def ask(self, infos: Iterable[SymbolInfo]) -> None:
+        """Read these too (a chart's symbol in no watchlist), at the next pass, which starts now."""
+        with self._lock:
+            self._asked.update({i.symbol: i for i in infos})
+        self._wake.set()
+
+    def refresh(self) -> None:
+        """One pass: every source not read today and not failed within ``RETRY_S``."""
+        with self._lock:
+            asked = list(self._asked.values())
+        seen: dict[str, SymbolInfo] = {i.symbol: i for i in [*self._symbols(), *asked]}
+        today = self._today()
+        for info in seen.values():
+            for source in self._sources(info):
+                if self._stop.is_set():
+                    return
+                if not self._waiting(info.symbol, source, today):
+                    continue
+                try:
+                    with self._background():
+                        self._read(info, source, today)
+                except Exception:  # a provider's failure: asked again later
+                    logger.warning("Calendar: %s of %s failed", source, info.symbol, exc_info=True)
+                    self._failed[(info.symbol, source)] = self._clock()
+                else:
+                    self._failed.pop((info.symbol, source), None)
+                    self._cache.mark(info.symbol, source, today)
+
+    def _read(self, info: SymbolInfo, source: Source, today: date) -> None:
+        if source == "alpaca":
+            fetch = cast("AlpacaActions", self._alpaca)
+            raw = fetch(info, START - MARGIN, today + AHEAD)
+            events = alpaca_calendar(raw, alpaca_symbol(info.symbol), info.symbol)
+            self._cache.replace(info.symbol, "alpaca", events)
+        else:
+            reports = cast("YahooEarnings", self._yahoo)(info)
+            if reports:  # its list replaces what is held from its first report on (a date that
+                # moved, past or coming, goes); older reports stay
+                events = [_yahoo_event(info.symbol, r) for r in reports]
+                self._cache.replace(info.symbol, "yahoo", events, keep_before=reports[0].day)
+
+    def start(self) -> None:
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        self._wake.set()
+        self._thread.join(timeout=5.0)
+
+    def _run(self) -> None:
+        while not self._stop.is_set():
+            try:
+                self.refresh()
+            except Exception:  # a pass that failed is retried at the next one
+                logger.warning("The calendar refresh failed", exc_info=True)
+            self._wake.wait(POLL_S)
+            self._wake.clear()

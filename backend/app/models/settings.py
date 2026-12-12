@@ -274,6 +274,20 @@ class SmallChart(BaseModel):
     height: int = Field(default=420, ge=300, le=800)
 
 
+class ChartMarks(BaseModel):
+    """What the chart marks on its bars (LP2, ADR 0150): the calendar's events of the symbol and
+    your trades in it (the paper accounts' off unless asked)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    earnings: bool = True
+    dividends: bool = True
+    splits: bool = True
+    half_days: bool = True
+    journal: bool = True
+    paper: bool = False
+
+
 class ChartPrefs(BaseModel):
     """What every chart shows (candle colours None = the theme's), at once on every chart; and
     what a new chart opens with (DEF4, ADR 0125): ETH, ADJ and the default chart."""
@@ -306,6 +320,8 @@ class ChartPrefs(BaseModel):
     #: None: a chart of a grid is never small.
     small_chart: SmallChart | None = Field(default_factory=SmallChart)
     default_chart: DefaultChart | None = None
+    #: The markers on the bars (LP2): a document saved before reads today's defaults.
+    marks: ChartMarks = Field(default_factory=ChartMarks)
 
 
 #: Digits after the point of a decimal kind: the user's rule caps them at 2 (ADR 0105).

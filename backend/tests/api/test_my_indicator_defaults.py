@@ -36,6 +36,7 @@ NEW = {
     "privacy",
     "beats_confidence",
     "quant",
+    "marks",  # LP2: the chart markers setting
     *NEW_INDICATORS,
 }
 

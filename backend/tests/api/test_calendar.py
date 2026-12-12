@@ -1,0 +1,83 @@
+"""``GET /api/calendar`` (LP1): the market's days off and the Bank of Israel's decisions, every
+watchlist's symbols' dividends, splits and earnings (offline: the committed fixtures), the user's
+earnings date in place of Yahoo's, the filters, and the window's checks."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi.testclient import TestClient
+
+
+def _get(client: TestClient, **params: str) -> dict[str, Any]:
+    r = client.get("/api/calendar", params=params)
+    assert r.status_code == 200, r.text
+    return dict(r.json())
+
+
+def _rows(found: dict[str, Any]) -> list[tuple[Any, ...]]:
+    return [(e["date"], e["kind"], e["symbol"], e["source"]) for e in found["events"]]
+
+
+def test_a_month_of_the_watchlists_symbols_and_the_market(client: TestClient) -> None:
+    found = _get(client, start="2026-11-01", end="2026-11-30")
+    assert _rows(found) == [
+        ("2026-11-10", "dividend", "AAA", "alpaca"),
+        ("2026-11-12", "dividend", "BBB", "alpaca"),
+        ("2026-11-23", "boi_rate", None, "boi"),
+        ("2026-11-26", "holiday", None, "nyse"),
+        ("2026-11-27", "early_close", None, "nyse"),
+    ]
+    dividend, *_, early = found["events"]
+    assert dividend["amount"] == 0.26
+    assert dividend["pay_date"] == "2026-11-13"
+    assert early["time"] == "13:00"
+    assert found["pending"] == []
+
+
+def test_the_symbols_and_kinds_filter(client: TestClient) -> None:
+    found = client.get(
+        "/api/calendar",
+        params=[("start", "2026-01-01"), ("end", "2027-12-31"), ("symbols", "AAA"),
+                ("kinds", "split"), ("kinds", "earnings")],
+    ).json()  # fmt: skip
+    assert _rows(found) == [
+        ("2026-06-08", "split", "AAA", "alpaca"),
+        ("2026-10-29", "earnings", "AAA", "yahoo"),
+        ("2027-01-28", "earnings", "AAA", "yahoo"),
+    ]
+    coming = found["events"][-1]
+    assert coming["estimated"] is True
+    assert coming["unofficial"] is True
+    assert coming["when"] == "after_close"
+
+
+def test_no_symbols_only_the_market(client: TestClient) -> None:
+    found = _get(client, start="2026-11-01", end="2026-11-30", symbols="")
+    assert {e["symbol"] for e in found["events"]} == {None}
+
+
+def test_the_nyses_days_off_only_beside_its_symbols(client: TestClient) -> None:
+    found = _get(client, start="2026-11-01", end="2026-11-30", symbols="AAA")  # not the NYSE's
+    assert {e["kind"] for e in found["events"]} == {"dividend", "boi_rate"}
+
+
+def test_the_users_earnings_date_wins_its_quarter(client: TestClient) -> None:
+    r = client.put("/api/earnings/AAA", json={"date": "2027-02-02", "when": "before_open"})
+    assert r.status_code == 200, r.text
+    found = _get(client, start="2027-01-01", end="2027-03-31", symbols="AAA", kinds="earnings")
+    assert _rows(found) == [("2027-02-02", "earnings", "AAA", "user")]
+    assert found["events"][0]["unofficial"] is False
+
+
+def test_a_bad_window_is_a_422(client: TestClient) -> None:
+    assert (
+        client.get("/api/calendar", params={"start": "2026-12-01", "end": "2026-11-01"}).status_code
+        == 422
+    )
+    assert (
+        client.get("/api/calendar", params={"start": "1900-01-01", "end": "2026-11-01"}).status_code
+        == 422
+    )
+    assert client.get("/api/calendar", params={"start": "2026-01-01", "end": "2026-01-02",
+                                               "kinds": "rain"}).status_code == 422  # fmt: skip

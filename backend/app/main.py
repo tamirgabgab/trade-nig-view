@@ -36,6 +36,7 @@ from app.api import (
     backtest,
     backups,
     bars,
+    calendar,
     data_settings,
     drawings,
     equity_compare,
@@ -111,10 +112,18 @@ from app.data.backfill import BackfillQueue, FileLock
 from app.data.bar_service import BarService
 from app.data.cache.auction_cache import AuctionCache
 from app.data.cache.bar_cache import BarCache
+from app.data.cache.event_cache import EventCache
 from app.data.cache.flow_cache import FlowCache
 from app.data.cache.halt_cache import HaltCache
 from app.data.cache.news_cache import NewsCache
 from app.data.cache.spread_cache import SpreadCache
+from app.data.calendar_events import (
+    BOI_FILE,
+    CalendarRefresher,
+    CalendarStore,
+    boi_decisions,
+    offline_events,
+)
 from app.data.corporate_actions import CorporateActions
 from app.data.flow_service import FlowService
 from app.data.halt_feed import HaltFeed
@@ -136,6 +145,7 @@ from app.macro.fixtures import MacroFixtureSource
 from app.macro.service import MacroCache, MacroService
 from app.models.bars import BarFrame, Interval
 from app.models.layouts import layout_v1_to_v2
+from app.models.symbols import SymbolInfo
 from app.models.synthetic import is_synthetic
 from app.privacy import ANTHROPIC_URL, apply_log_level
 from app.settings_live import LiveSettings, settings_store
@@ -221,6 +231,44 @@ def build_corporate_actions(
     if alpaca is None or not any(isinstance(p, YahooProvider) for p in providers):
         return None
     return CorporateActions(alpaca.corporate_actions, service.yahoo_actions)
+
+
+def build_calendar(
+    settings: Settings,
+    providers: list[DataProvider],
+    universe: Universe,
+    watchlists_store: DocumentStore,
+    earnings: DocumentStore,
+) -> tuple[CalendarStore, CalendarRefresher | None]:
+    """The calendar's events (LP1) and their daily refresh from Alpaca and Yahoo, started here;
+    offline (fixtures only) or without either provider there is no refresh."""
+    cache = EventCache(settings.chartlab_data_dir / "bars.db")
+    fixtures = settings.fixtures_dir / "calendar" / "events.json"
+    store = CalendarStore(
+        cache,
+        earnings,
+        boi_decisions(BOI_FILE),
+        offline=offline_events(fixtures) if settings.offline else None,
+    )
+    alpaca = next((p for p in providers if isinstance(p, AlpacaProvider)), None)
+    yahoo = next((p for p in providers if isinstance(p, YahooProvider)), None)
+    if settings.offline or (alpaca is None and yahoo is None):
+        return store, None
+
+    def symbols() -> list[SymbolInfo]:
+        lists = watchlists.list_watchlists(universe, watchlists_store).watchlists
+        names = {s for w in lists for c in w.sections for s in c.symbols}
+        return [i for s in names if (i := universe.resolve(s)) is not None]
+
+    refresher = CalendarRefresher(
+        cache,
+        symbols,
+        alpaca=None if alpaca is None else alpaca.corporate_actions,
+        yahoo=None if yahoo is None else yahoo.fetch_earnings,
+        background=nullcontext if alpaca is None else alpaca.background,
+    )
+    refresher.start()
+    return store, refresher
 
 
 def build_backfill(
@@ -358,7 +406,8 @@ def close_stores(app: FastAPI) -> None:
     app.state.records.stop()  # and this one to its store, which it closes
     app.state.filters.stop()  # and this one to its store and the trials
     app.state.backups.stop()  # and this one reads both databases
-    for feed in (app.state.live_feed, app.state.halt_feed, app.state.news_poll):
+    feeds = (app.state.live_feed, app.state.halt_feed, app.state.news_poll)
+    for feed in (*feeds, app.state.calendar_refresher):
         if feed is not None:
             feed.stop()
     stores = (
@@ -511,6 +560,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.day_entries = DocumentStore(app_db, "day_entries", ChartLabError)  # DT5
     app.state.earnings = DocumentStore(app_db, "earnings", ChartLabError)  # DT8
     app.state.news_seen = DocumentStore(app_db, "news_seen", ChartLabError)  # DT8
+    app.state.calendar, app.state.calendar_refresher = build_calendar(  # LP1
+        settings, providers, universe, app.state.watchlists, app.state.earnings
+    )
     app.state.practice = DocumentStore(app_db, "practice", practice.PracticeNotFoundError)
     app.state.leaderboard = DocumentStore(app_db, "leaderboard", leaderboard.RowNotFoundError)
     app.state.agents = DocumentStore(app_db, "agents", agents.AgentNotFoundError)
@@ -656,6 +708,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         why.router,
         reviews.router,
         halts.router,
+        calendar.router,
         alerts.router,
         news.router,
         practice.router,
