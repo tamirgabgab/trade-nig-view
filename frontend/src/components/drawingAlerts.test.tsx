@@ -130,6 +130,16 @@ describe('Add alert on a drawing', () => {
     ]);
   });
 
+  it('offers no drawing alert on a chart under a minute, and says why', () => {
+    put('trend_line');
+    useChartStore.setState({ interval: '5s' });
+    useUiStore.getState().openDrawingAlert('d1');
+    renderWithQuery(<AlertForm attrs={undefined} />);
+    expect(screen.getByLabelText('Watch')).toHaveValue('price');
+    expect(screen.queryByRole('option', { name: 'Trend line' })).toBeNull();
+    expect(screen.getByText(/A drawing alert needs a chart of 1m or longer/)).toBeInTheDocument();
+  });
+
   it('asks for a channel edge, and a rectangle rings on entering or exiting, without re-arm', () => {
     put('parallel_channel');
     useUiStore.getState().openDrawingAlert('d1');

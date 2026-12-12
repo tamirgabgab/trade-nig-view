@@ -4,6 +4,7 @@ level), pauses when the drawing is gone and comes back with it, and expires past
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
 
@@ -262,3 +263,63 @@ def test_the_drawing_state_survives_a_restart(store: DocumentStore, tmp_path: Pa
         DocumentStore(tmp_path / "app.db", "alerts", AlertNotFoundError), data, clock, board
     )
     assert again.snapshot().alerts[0].rule == alerts.snapshot().alerts[0].rule
+
+
+def test_a_line_dragged_through_a_shape_it_cannot_follow_resumes_when_fixed(
+    store: DocumentStore,
+) -> None:
+    data, clock = Bars(price=100.0), Clock(ny(WED, 11))
+    good = drawing("ray", (at(MON), 90.0), (at(TUE), 95.0))
+    board = Board(good)
+    alerts = service(store, data, clock, board)
+    alerts.create(rule())
+    board.items = [drawing("ray", (at(TUE), 95.0), (at(MON), 90.0))]  # mid-drag, backwards
+    alerts.follow("AAA")
+    stuck = alerts.snapshot().alerts[0]
+    assert (stuck.active, stuck.note) == (
+        False,
+        "The ray points into the past: it never reaches a new bar",
+    )
+    board.items = [good]  # the drag ends where it started
+    alerts.follow("AAA")
+    assert alerts.snapshot().alerts[0].active
+
+
+def test_the_line_is_placed_on_bars_back_to_its_first_anchor(store: DocumentStore) -> None:
+    data, clock = Bars(price=100.0), Clock(ny(WED, 11))
+    board = Board(drawing("trend_line", (at(TUE), 90.0), (at(MON - 10), 80.0)))
+    alerts = service(store, data, clock, board)
+    with pytest.raises(AlertRuleError):  # ended: still the bars were read from its first anchor
+        alerts.create(rule())
+    asked = data.asked[-1]
+    assert asked["start"] <= datetime.fromtimestamp(at(MON - 10), UTC).date()  # a fixed window
+
+
+def test_an_ended_alert_put_back_paused_is_kept_expired(store: DocumentStore) -> None:
+    data, clock = Bars(price=100.0), Clock(ny(WED, 11))
+    alerts = service(
+        store, data, clock, Board(drawing("trend_line", (at(MON), 90.0), (at(TUE), 95.0)))
+    )
+    body = rule().model_copy(update={"active": False})  # an Undo of its deletion
+    back = alerts.create(body)
+    assert (back.active, back.expired) == (False, True)
+
+
+def test_follow_survives_an_alert_deleted_meanwhile(store: DocumentStore) -> None:
+    data, clock = Bars(price=100.0), Clock(ny(WED, 11))
+    line = drawing("horizontal_line", (at(MON), 103.0))
+    board = Board(line)
+    alerts = service(store, data, clock, board)
+    made = alerts.create(rule())
+    board.items = []
+    alerts.follow("AAA")
+    real = alerts.set_active
+
+    def gone(alert_id: str, active: bool) -> Any:
+        alerts.delete(made.id)
+        return real(alert_id, active)
+
+    alerts.set_active = gone
+    board.items = [line]
+    alerts.follow("AAA")  # no error: the alert went between the two reads
+    assert alerts.snapshot().alerts == []

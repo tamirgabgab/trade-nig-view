@@ -4,6 +4,7 @@ one pauses them, one back resumes them."""
 
 from __future__ import annotations
 
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
@@ -16,6 +17,7 @@ from app.models.drawings import DrawingsDocument, DrawingsUpdate
 from app.storage.drawings import DrawingsRepository
 
 router = APIRouter(tags=["drawings"])
+logger = logging.getLogger(__name__)
 
 
 def _known(universe: Universe, symbol: str) -> str:
@@ -49,5 +51,8 @@ def put_drawings_of(
 ) -> DrawingsDocument:
     """Replace the drawings; ``revision`` must be the one last read (else 409 revision_conflict)."""
     saved = repo.put(_known(universe, symbol), body.revision, body.drawings)
-    alerts.follow(saved.symbol)
+    try:
+        alerts.follow(saved.symbol)
+    except Exception:  # the drawings are saved: an alert's check never fails the save
+        logger.exception("Following the alerts of %s failed", saved.symbol)
     return saved

@@ -201,8 +201,7 @@ describe('DrawingManager', () => {
     const el = chart.element();
     store.getState().setTool('horizontal_line', 'lines');
     click(el, 100, 100);
-    store.getState().select(null);
-    fire(el, 'pointerdown', 400, 200, { button: 2 }); // off the line: nothing
+    fire(el, 'pointerdown', 400, 200, { button: 2 }); // off the line: the menu is the chart's
     expect(store.getState().selectedId).toBeNull();
     fire(el, 'pointerdown', 400, 100, { button: 2 });
     expect(store.getState().selectedId).toBe(store.getState().drawings[0]?.id);

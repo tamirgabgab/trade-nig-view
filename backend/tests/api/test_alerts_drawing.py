@@ -3,11 +3,13 @@ not saved, paused when a save drops its drawing and resumed when a save brings i
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
+import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.data.alerts import GONE
+from app.data.alerts import GONE, AlertService
 
 
 def save(client: TestClient, drawings: list[dict[str, Any]]) -> None:
@@ -59,3 +61,16 @@ def test_a_rule_a_drawing_cannot_have_is_a_problem(e2e_client: TestClient) -> No
     assert refused.headers["content-type"].startswith("application/problem+json")
     seconds = {**ALERT, "rule": {**RULE, "interval": "5s"}}
     assert e2e_client.post("/api/alerts", json=seconds).status_code == 422
+
+
+def test_a_save_answers_even_when_following_its_alerts_fails(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    service = cast(AlertService, cast(FastAPI, e2e_client.app).state.alerts)
+
+    def broken(symbol: str) -> None:
+        raise RuntimeError("a bug")
+
+    monkeypatch.setattr(service, "follow", broken)
+    save(e2e_client, [line(1.0)])
+    assert e2e_client.get("/api/drawings/AAPL").json()["drawings"][0]["id"] == "h1"

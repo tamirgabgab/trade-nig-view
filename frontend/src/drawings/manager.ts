@@ -581,13 +581,13 @@ export class DrawingManager {
     }
   };
 
-  /** A right click on a drawing selects it, so the chart's menu offers its items (LP5). */
+  /** A right click on a drawing selects it, so the chart's menu offers its items (LP5); off
+   *  every drawing it clears the selection, so the menu never names one not clicked. */
   private pickForMenu(event: PointerEvent): void {
     const p = this.local(event);
     const s = this.store.getState();
     if (p === null || s.tool !== null || this.callbacks.blocked()) return;
-    const found = this.hitAt(p);
-    if (found !== null) s.select(found.drawing.id);
+    s.select(this.hitAt(p)?.drawing.id ?? null);
   }
 
   /** Remove a drawing, offering Undo. */

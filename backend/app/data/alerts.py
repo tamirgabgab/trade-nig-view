@@ -69,7 +69,7 @@ import threading
 import time
 import uuid
 from collections.abc import Callable, Sequence
-from contextlib import ExitStack
+from contextlib import ExitStack, suppress
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from datetime import time as clock_time
@@ -116,6 +116,8 @@ NY = ZoneInfo(TIMEZONES["nyse"])
 WATCHLIST = "*"  # a break alert's symbol: it watches a watchlist
 GONE = "Its drawing was deleted: it resumes if the drawing comes back"
 LINE_BARS_S = 15.0  # a drawing's bars are read again at most this often
+LINE_LEAD = timedelta(days=7)  # a drawing's bars start this long before its first anchor
+LINE_BARS_MAX = 1_000_000  # from the first anchor on, whatever the interval
 
 Side = Literal["above", "below", "inside", "outside"]
 Direction = Literal["crossing", "crossing_up", "crossing_down"]
@@ -422,7 +424,7 @@ class AlertService:
     ) -> None:
         self._store, self._bars, self._live, self._clock = store, bars, live, clock
         self._settings, self._breaks, self._drawings = settings, breaks, drawings
-        self._line_bars: dict[tuple[str, Interval, bool], tuple[float, BarFrame]] = {}
+        self._line_bars: dict[tuple[str, Interval, bool, date], tuple[float, BarFrame]] = {}
         self._lock = threading.Lock()
         held = store.get(DOCUMENT)
         self._revision, stored = (0, {}) if held is None else held[:2]
@@ -526,10 +528,11 @@ class AlertService:
             )
         info = self._bars.resolve(body.symbol)
         rule, cal = body.rule, calendar_for(info)
+        ended = False
         if isinstance(rule, IndicatorRule):  # bars it never has: refused now, not ignored later
             self._rule_bars(info.symbol, rule, limit=1)
-        elif isinstance(rule, DrawingRule):
-            self._check_drawing(info, rule, body.trigger)
+        elif isinstance(rule, DrawingRule):  # an ended line is refused, or put back expired (Undo)
+            ended = self._check_drawing(info, rule, body.trigger, active=body.active)
         elif isinstance(rule, TimeRule) and cal not in ("nyse", "always"):
             raise AlertRuleError("A time alert needs the NYSE's or a coin's clock")
         elif isinstance(rule, BellRule | OrbRule) and (
@@ -552,6 +555,7 @@ class AlertService:
             {
                 **body.model_dump(),
                 "symbol": info.symbol,
+                "expired": ended,
                 "date": day,
                 "id": uuid.uuid4().hex,
                 "created_at": now,
@@ -969,25 +973,40 @@ class AlertService:
             drawing = present.get(rule.drawing_id)
             if alert.active:
                 self._apply(alert, self._clock())
-            elif drawing is not None and (
-                alert.note == GONE or (alert.expired and _digest(drawing) != rule.seen)
+            # Paused by the server (a note says why; a user's pause has none): resumed when its
+            # drawing is back, or moved (out of an end, or of a shape it could not follow).
+            elif (
+                drawing is not None
+                and alert.note is not None
+                and (alert.note == GONE or _digest(drawing) != rule.seen)
             ):
                 with self._lock:
-                    if self._alerts.get(alert.id) is alert:
-                        self._alerts[alert.id] = alert.model_copy(update={"expired": False})
-                self.set_active(alert.id, True)
+                    if self._alerts.get(alert.id) is not alert:
+                        continue
+                    self._alerts[alert.id] = alert.model_copy(update={"expired": False})
+                with suppress(AlertNotFoundError):  # deleted meanwhile
+                    self.set_active(alert.id, True)
 
     def _drawing(self, symbol: str, drawing_id: str) -> Drawing | None:
         return next((d for d in self._drawings(symbol) if d.id == drawing_id), None)
 
-    def _line_frame(self, info: SymbolInfo, rule: DrawingRule) -> BarFrame:
-        """The bars that place a drawing's line (the chart's interval and hours), read again at
-        most every ``LINE_BARS_S`` (a live alert is checked up to once a second)."""
-        key, now = (info.symbol, rule.interval, rule.extended), self._clock()
+    def _line_frame(self, info: SymbolInfo, rule: DrawingRule, drawing: Drawing) -> BarFrame:
+        """The bars that place a drawing's line (the chart's interval and hours), from a week
+        before its first anchor, so the window never slides past an anchor (its index would
+        move); read again at most every ``LINE_BARS_S`` (a live alert is checked up to once a
+        second)."""
+        first = min(p.time for p in drawing.points)
+        start = datetime.fromtimestamp(first, UTC).date() - LINE_LEAD
+        key, now = (info.symbol, rule.interval, rule.extended, start), self._clock()
         held = self._line_bars.get(key)
         if held is None or not 0 <= now - held[0] < LINE_BARS_S:
             frame = self._bars.get_bars(
-                info.symbol, rule.interval, adjusted=False, extended=rule.extended
+                info.symbol,
+                rule.interval,
+                adjusted=False,
+                extended=rule.extended,
+                start=start,
+                limit=LINE_BARS_MAX,
             ).frame
             held = self._line_bars[key] = (now, frame)
         return held[1]
@@ -1000,8 +1019,11 @@ class AlertService:
             drawing.type, points, frame.time.astype(np.float64), log=rule.log, edge=rule.edge
         )
 
-    def _check_drawing(self, info: SymbolInfo, rule: DrawingRule, trigger: Trigger) -> None:
-        """A new drawing alert's rule against its drawing (refused now, not ignored later)."""
+    def _check_drawing(
+        self, info: SymbolInfo, rule: DrawingRule, trigger: Trigger, *, active: bool
+    ) -> bool:
+        """A new drawing alert's rule against its drawing (refused now, not ignored later);
+        whether its line has ended (refused for an active alert, kept for a paused one put back)."""
         drawing = self._drawing(info.symbol, rule.drawing_id)
         if drawing is None:
             raise AlertRuleError(f"No drawing {rule.drawing_id} on {info.display}: save it first")
@@ -1018,15 +1040,17 @@ class AlertService:
             )
         if zone and trigger == "rearm":
             raise AlertRuleError("A rectangle rings once or every time: rearm is for lines")
-        frame = self._line_frame(info, rule)
+        frame = self._line_frame(info, rule, drawing)
         try:
             line = self._shape(drawing, frame, rule)
         except drawing_line.ShapeError as e:
             raise AlertRuleError(str(e)) from None
         times = frame.time.astype(np.float64)
-        if line.status(drawing_line.bar_of(times, self._clock(), rule.interval)) == "ended":
+        ended = line.status(drawing_line.bar_of(times, self._clock(), rule.interval)) == "ended"
+        if ended and active:
             day = _day(info, rule, _span_time(drawing, last=True))
             raise AlertRuleError(f"The {_label(drawing)} ended on {day}: move its end or use a ray")
+        return ended
 
     def _drawing_step(  # noqa: PLR0911, PLR0912 - read, then one outcome a branch
         self, alert: Alert, rule: DrawingRule, now: float, cooldown_s: float
@@ -1038,11 +1062,12 @@ class AlertService:
             if drawing is None:
                 return _paused(alert, GONE), None
             seen = _digest(drawing)
-            frame = self._line_frame(info, rule)
+            armed = rule.model_copy(update={"seen": seen})
+            frame = self._line_frame(info, rule, drawing)
             try:
                 line = self._shape(drawing, frame, rule)
             except drawing_line.ShapeError as e:  # moved into a line it cannot follow
-                return _paused(alert, str(e)), None
+                return _paused(alert.model_copy(update={"rule": armed}), str(e)), None
             stamp: int | None = None
             bar: str | int | None = None
             if rule.close:
@@ -1067,7 +1092,6 @@ class AlertService:
         except ChartLabError as e:  # no bars, or a symbol gone: said, and tried again next check
             note = f"Not checked: {e}"
             return (alert if alert.note == note else alert.model_copy(update={"note": note})), None
-        armed = rule.model_copy(update={"seen": seen})
         status = line.status(x)
         if status == "ended":
             note = (

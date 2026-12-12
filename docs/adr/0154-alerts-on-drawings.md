@@ -53,9 +53,13 @@ given moment, and what happens to the alert when the drawing moves or goes.
 ## Consequences
 - A drawing's bars are read at most every 15 s per symbol, interval and hours (`LINE_BARS_S`): a live alert is
   checked up to once a second.
-- The server places anchors on up to 5000 bars of the interval (the indicator alerts' window); an anchor before them
-  is extrapolated with the first bars' spacing, as the chart does with an anchor before the bars it loaded. Where
-  the two windows differ, the line can differ slightly from the screen's.
+- The server places anchors on the interval's bars from a week before the drawing's first anchor (a window that
+  never slides past an anchor, whose index would then move by itself and ring a crossing nobody made). The chart
+  extrapolates an anchor before the bars it loaded with their spacing; where the chart has fewer bars than the
+  server, the line can differ slightly from the screen's.
+- A server pause has a note (the drawing gone, a shape it cannot follow, an end passed); a save that brings the
+  drawing back or moves it resumes such an alert, never one the user paused (no note). A paused alert put back by
+  an Undo after its line ended is kept expired rather than refused. A failing check never fails the drawings' save.
 - A line drawn on a log chart stays straight in log price for its alert even if the chart goes back to linear; a
   new alert takes the scale of the chart at that moment.
 - A notice for a missing symbol or bars stays on the alert ("Not checked: …"), which keeps trying.

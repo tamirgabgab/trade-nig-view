@@ -95,12 +95,11 @@ export function useDrawingsSync(symbol: string): void {
   );
 
   useEffect(() => {
+    // Always a save: an edit made in this tick (an Undo's restore) has no debounce armed yet.
     setDrawingFlush(() => {
-      if (pending.current !== undefined) {
-        window.clearTimeout(pending.current);
-        pending.current = undefined;
-        save();
-      }
+      window.clearTimeout(pending.current);
+      pending.current = undefined;
+      save();
       return running.current;
     });
     return () => {

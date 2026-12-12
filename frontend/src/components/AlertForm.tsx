@@ -119,7 +119,9 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
   const scaleMode = useChartStore((s) => s.scaleMode);
   const alertDrawing = useUiStore((s) => s.alertDrawing);
   const picked = useDrawingStore((s) => s.drawings.find((d) => d.id === alertDrawing));
-  const drawing = picked !== undefined && ALERTABLE.has(picked.type) ? picked : undefined;
+  const alertable = picked !== undefined && ALERTABLE.has(picked.type);
+  // Bars under a minute are the chart's only: no drawing alert there (as no indicator alert).
+  const drawing = alertable && !seconds ? picked : undefined;
   const zone = drawing?.type === 'rectangle';
   const channel = drawing?.type === 'parallel_channel';
   const [edge, setEdge] = useState<Edge>('upper');
@@ -656,7 +658,7 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
                     : clock === 'orb'
                       ? `Once, on today’s session (the next one once it has closed): rings when a 5m bar closes beyond the first ${format(scan.minutes, 'count')} minutes’ range inside the entry window (to ${windowEnd}). Matched a rule, not advice.`
                       : line === undefined
-                        ? `Checked on every price while ChartLab runs${trigger === 'every' ? ', at most once a minute' : trigger === 'rearm' ? `, again once the price is back ${format(knobs.rearm_pct, 'percent')} across the level` : ''}.${seconds && views.length > 0 ? ' Indicator alerts need a chart of 1m or longer.' : ''}`
+                        ? `Checked on every price while ChartLab runs${trigger === 'every' ? ', at most once a minute' : trigger === 'rearm' ? `, again once the price is back ${format(knobs.rearm_pct, 'percent')} across the level` : ''}.${seconds && views.length > 0 ? ' Indicator alerts need a chart of 1m or longer.' : ''}${seconds && alertable ? ' A drawing alert needs a chart of 1m or longer.' : ''}`
                         : `Checked when each ${interval} bar closes, while ChartLab runs; closed bars are checked when it starts again.`}
         </p>
         {error !== null && (
