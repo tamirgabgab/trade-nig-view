@@ -127,7 +127,7 @@ export interface ShuffleDefinition extends Common {
 /** A pair's formula: `a / b` or `a - b` (LP7). */
 export type PairOp = 'ratio' | 'spread';
 
-/** Two market symbols as one series (LP7, ADR 0157): its name is derived from them (`AAPL_SPY`
+/** Two market symbols as one series (LP7, ADR 0158): its name is derived from them (`AAPL_SPY`
  *  for a ratio, `AAPL-SPY` for a spread; `/` cannot be in a URL path) and it has no seed. */
 export interface PairDefinition extends Common {
   kind: 'pair';

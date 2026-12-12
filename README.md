@@ -106,8 +106,10 @@ user's machine.
   now; `.\scripts\restore.ps1` puts one back and keeps the file it replaces.
 
 **Charting**
-- Candles, hollow, bars, line, area and Heikin Ashi (a line or area of the open, high, low or close, its compared
-  symbols following it, ADR 0117); log and % scales; intervals from 1s to monthly (seconds built
+- Candles, hollow, bars, line, area, Heikin Ashi and Baseline (a line, area or baseline of the open, high, low or
+  close, its compared symbols following it, ADR 0117, 0158); log, % and indexed-to-100 scales; **pair symbols**:
+  type `AAPL/SPY` or `AAPL-SPY` for a ratio or a spread of two symbols, charted, compared and backtested like any
+  symbol (ADR 0158); intervals from 1s to monthly (seconds built
   from the consolidated tape's trades, with a bid-ask spread pane), with extended hours for US stocks; compare up
   to three symbols; **up to four charts at once** (side by side, stacked or 2 × 2), each its own symbol, interval and
   indicators, with the crosshair and the time span synced by time; named layouts, several watchlists, undo/redo,
@@ -336,7 +338,7 @@ user's machine.
 - Learn pages for the employee's equity (ES6): ESPP, RSU, Section 102 and Income tax, each with its formulas and a
   worked example, linked from the Equity tab's cards (the tax rules not yet verified against the law).
 - Synthetic `SYN:` symbols: scenarios, the CBS dwelling index, parametric draws (Student-t, jumps, GARCH) and
-  shuffled copies of real symbols.
+  shuffled copies of real symbols, and pairs of two real symbols (a ratio or a spread, LP7).
 
 **Data**
 - 97 symbols: the 11 sector ETFs with five leading stocks each, the TA-35 index and twelve of its shares (in

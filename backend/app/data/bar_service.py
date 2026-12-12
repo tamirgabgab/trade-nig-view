@@ -874,11 +874,11 @@ class BarService:
             self.get_bars(leg.symbol, leg_interval, adjusted=adjusted, until=until, limit=_ALL_BARS)
             for leg in (a_info, b_info)
         )
-        days = tuple(
+        days_a, days_b = (
             r.frame.session if r.frame.session is not None else r.frame.time // SECONDS_PER_DAY
             for r in (a, b)
         )
-        frame = self._pair_frame(definition, a.frame, b.frame, (days[0], days[1]))
+        frame = self._pair_frame(definition, a.frame, b.frame, (days_a, days_b))
         if not interval.is_intraday:
             frame = resample(frame, interval)
         frame = apply_transform(frame, transform)

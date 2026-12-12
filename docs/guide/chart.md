@@ -58,10 +58,16 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
   - **Symbol** is the search box; Enter or a click charts the highlighted symbol in the active chart.
   - **New synthetic symbol…** opens the synthetic-symbol editor (the Planner chapter); on a synthetic symbol the
     footer offers **Edit**.
+  - **A pair** (LP7): type two symbols with `/` for their ratio (`AAPL/SPY`) or `-` for their spread
+    (`AAPL-SPY`); the first match is the pair, marked **(a new pair)** until it is saved. Enter opens it as a
+    synthetic symbol (`SYN:AAPL_SPY`, shown as `AAPL/SPY`), drawn as a line; typed again, it opens the saved one. An
+    exact ticker wins (`BRK-B` is Berkshire, not BRK minus B). More in
+    [Pair symbols](learn:guide-planner#pair-symbols).
 - **Compare with another symbol** (`+`): the same search, titled **Compare with**. The pick is drawn as a
   percentage line, and the chart switches to the percent scale so both start at 0 %. Up to three symbols; the
   button is disabled at three. Each compared symbol has a line under the legend with a button that removes it. On a
-  minute interval a synthetic symbol has no bars and is listed as such.
+  minute interval a synthetic symbol has no bars and is listed as such (a pair has its legs' minute bars). On the
+  indexed scale, the chart stays on it: every line starts at 100.
 
 ### Intervals
 
@@ -71,7 +77,7 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
   - **Seconds** (1s, 5s, 10s, 15s, 30s) head the menu when the symbol has them: with Alpaca keys, for US stocks and
     ETFs (built from the SIP's trades) and for coins (from their quotes' midpoints).
   - The button shows and presses the minute or second interval in use. It is disabled during a bar replay, and on
-    a synthetic symbol, whose finest bars are 1h.
+    a synthetic symbol, whose finest bars are 1h (but a pair, which has its legs' minute bars).
 - **1 hour, 4 hours, 1 day, 1 week, 1 month** (`1h 4h D W M`): the one in use is pressed (on a minute or second
   interval, the minute menu is). They are locked during a bar replay. Picking one clears the bottom bar's range button.
 - A symbol that has no bars at the chosen interval falls back: a synthetic symbol on minutes to 1h, a symbol
@@ -80,11 +86,12 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
 ### Chart type
 
 - **Chart type** menu: **Candles**, **Hollow candles**, **Bars**, **Line** (its source, the close by default),
-  **Area** (the same, filled)
-  and **Heikin Ashi** (bars averaged by the backend, so their open and close are not the traded prices; the live
-  price does not move the last Heikin Ashi bar).
+  **Area** (the same, filled),
+  **Heikin Ashi** (bars averaged by the backend, so their open and close are not the traded prices; the live
+  price does not move the last Heikin Ashi bar) and **Baseline** (the line source above or below the first bar on
+  screen, in the up and down colours; the level moves as you scroll).
 - **Source: Open**, **Source: High**, **Source: Low**, **Source: Close** (the same menu, under a line): the field of
-  each bar a Line or Area chart draws, and the compared symbols with it ("the highs of AAPL and MSFT": Line, Source:
+  each bar a Line, Area or Baseline chart draws, and the compared symbols with it ("the highs of AAPL and MSFT": Line, Source:
   High, and Compare MSFT). Picked on candles or bars, the chart turns into a Line. Saved with the chart and the
   layout. For a field as a line over the candles, add the **Price** indicator (Source: any field or an average).
 
@@ -338,7 +345,7 @@ background: see [Settings](learn:guide-settings#chart).
   the drawing when it can have one): **Reset chart view**, **Add indicator**, **Forecast from this bar** (the
   fan as it would have been drawn on that past bar, to compare with what followed), **Forecast from the last bar**
   (once a past bar's forecast is shown), **Copy price** (with the price under the pointer), **Copy chart image**,
-  the logarithmic and percent scales, **Save as default chart** and **Reset default chart** (see
+  the logarithmic, percent and **Indexed to 100** scales, **Save as default chart** and **Reset default chart** (see
   [Layouts](#layouts)), and **Remove all indicators…**.
 - **The notes under the legend** on intraday bars: how far back the bars go and where older ones come from (a
   click opens the Data quality tab); and, for the last bars, that they are **provisional** (drawn faded): Yahoo's
@@ -357,8 +364,11 @@ background: see [Settings](learn:guide-settings#chart).
 - **Go to date:** a calendar (**Previous month**, **Month**, **Year**, **Next month**) whose days with loaded bars
   can be picked; the chart scrolls to that day.
 - **The clock:** the time now in the chart's time zone, and its offset from UTC.
-- **%** (**Percent scale**): the price axis in % from the first bar on screen. **log** (**Logarithmic scale**):
-  equal distances for equal ratios. Only one at a time; a click on the active one goes back to prices.
+- **%** (**Percent scale**): the price axis in % from the first bar on screen. **100** (**Indexed to 100 scale**):
+  the same, with the first bar on screen at 100 (with Compare, every line starts there). **log** (**Logarithmic
+  scale**): equal distances for equal ratios. Only one at a time; a click on the active one goes back to prices. On
+  a spread with a value at or below zero the three are off (the button's tooltip says why): they need prices above
+  zero.
 - **auto** (**Auto-fit price scale**): the axis follows the bars on screen.
 - **ADJ** (**Adjust history for dividends**): on, past prices are lowered by the dividends paid since, so returns
   include them; off, the prices traded. Splits are always adjusted.
@@ -366,7 +376,7 @@ background: see [Settings](learn:guide-settings#chart).
   outside the session shaded). Only on 1m to 30m bars of US stocks and ETFs whose source has them.
 - **SPR** (**Bid-ask spread pane**): a pane with the quoted spread (time-weighted, in cents and basis points), from
   the SIP's quotes. Only on seconds bars.
-- %, log, auto and ADJ are saved with the layout; ETH and SPR in this browser.
+- %, 100, log, auto and ADJ are saved with the layout; ETH and SPR in this browser.
 - **The badge** at the right end: **Live** (the IEX stream's state, when there is one). The backend's state is
   the dot in the top bar (below).
 - **Charts by TradingView**, last: the chart library's attribution, a link to its site (the notice and the licence
@@ -473,8 +483,8 @@ page of dated events: what the market does, and what the watchlists' symbols do.
   drawing in progress.
 - **The command palette** (`Ctrl+K`, even in a text field): **Search commands** finds, as you type:
   - the indicators on the chart (edit, learn, hide, remove);
-  - chart commands: every interval (seconds included), chart type, grid and sync, range, scale and ADJ, and
-    Create alert;
+  - chart commands: every interval (seconds included), chart type (Baseline too), grid and sync, range, scale
+    (%, indexed to 100, log, auto) and ADJ, and Create alert;
   - view commands: the theme, every sidebar tab, the other views, the shortcuts;
   - every learn page and guide chapter, every symbol, and every indicator to add.
   - every [indicator template](learn:guide-indicators-and-analysis#indicator-templates), with Replace or Add, and

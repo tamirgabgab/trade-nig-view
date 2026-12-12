@@ -265,6 +265,22 @@ total return, the same days, the same set of gaps, ranges and volumes. What chan
 the order: the drawdowns, the worst year, the streaks, and what a rule sees before each day. Inside a block the days
 keep their order, so a block keeps its own trend and its volatility clusters; across a joint nothing carries over.
 
+### A pair: two symbols as one (LP7)
+
+A pair is not drawn from anything: it is two market symbols, $A$ and $B$, on the bars both have (a bar missing in one
+is missing in the pair, never filled), with $f(x, y) = x / y$ (a ratio) or $f(x, y) = x - y$ (a spread):
+
+$$O_t = f(O^A_t, O^B_t), \quad C_t = f(C^A_t, C^B_t), \quad H_t = \max(O_t, C_t), \quad L_t = \min(O_t, C_t)$$
+
+The high and low span only the open and the close: the legs' highs need not come at the same moment, so their
+ratio is no price the pair ever had. That is why a pair is drawn as a line.
+
+When one leg is in shekels and the other in dollars, the shekel leg is first divided by $r_{d^-}$, the last
+shekels-per-dollar rate published before the bar's day $d$ (the day's own rate is published in the afternoon, after
+an intraday bar of the morning). Adjusted, each leg is adjusted first, then joined: a spread cannot be adjusted
+afterwards, since $A' - B'$ is no multiple of $A - B$. A hedge ratio ($A - kB$ with $k$ fitted on the history) is not
+offered: a $k$ fitted on all the bars knows the future.
+
 ### The hours and the bars
 
 A day's seven 1h bars run from its open to its close along a second bridge scaled by the day's volatility, with

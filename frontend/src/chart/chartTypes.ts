@@ -60,8 +60,3 @@ export type ScaleMode = (typeof SCALE_MODES)[number]['id'];
 export function isScaleMode(value: unknown): value is ScaleMode {
   return typeof value === 'string' && SCALE_MODES.some((m) => m.id === value);
 }
-
-/** Whether a scale mode needs prices above zero (a spread at or below zero cannot use it). */
-export function needsPositive(mode: ScaleMode): boolean {
-  return mode !== 'normal';
-}

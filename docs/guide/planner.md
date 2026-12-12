@@ -482,8 +482,8 @@ tax, plus the plan's cash and the other savings. The result is a spread, not one
 An invented series you can chart, backtest or plan with, as `SYN:<name>`. **Symbol search** opens **New synthetic
 symbol…**; the watchlist row's menu edits or deletes one.
 
-- **Kind:** **Lab scenario** (one of the lab's scenarios), **Dwelling prices (CBS)**, **Statistics (parametric)** or **Shuffled
-  copy of a symbol**.
+- **Kind:** **Lab scenario** (one of the lab's scenarios), **Dwelling prices (CBS)**, **Statistics (parametric)**,
+  **Shuffled copy of a symbol** or **Pair of two symbols (ratio or spread)** (below).
 - **Name** (after `SYN:`, up to 12 letters, digits, ".", "-" or "_"), **Full name**, **Seed** (the same seed gives
   the same bars).
 - **Bars (days)**, **First date** (a weekday from 1970; the last bar must be before today), **First price** and
@@ -500,6 +500,30 @@ symbol…**; the watchlist row's menu edits or deletes one.
 - **How it is built** shows the method in the dialog; **Cancel**; **Create symbol**.
 - Each day has seven 1-hour bars from 09:30 to 16:00 New York time. More in
   [Synthetic symbols](learn:synthetic-symbols).
+
+### Pair symbols
+
+Two market symbols as one series (LP7): their ratio, A / B, or their spread, A − B. Type `AAPL/SPY` or `AAPL-SPY` in
+the symbol search (or in Compare), or pick the kind **Pair of two symbols (ratio or spread)** here: **Symbol A**,
+**Symbol B**, **Formula** (**Ratio, A / B** or **Spread, A − B**) and **Open pair**. Its name comes from the two
+(`SYN:AAPL_SPY` for a ratio, `SYN:AAPL-SPY` for a spread); a saved pair is shown read only, with **Delete…**.
+
+- **Its bars:** only the bars both symbols have (a bar missing in one is missing in the pair, never filled), adjusted
+  as the chart is (ADJ), on every interval both have from 1 minute up (no seconds, no extended hours). The open is
+  the pair of the opens and the close the pair of the closes; the high and low are only the larger and smaller of the
+  two, because the legs' highs need not come at the same moment. So a pair opens as a line, and the legend says
+  **Pair: drawn as a line** (candles can still be picked). No volume.
+- **Currencies:** two symbols in the same currency stay in it (TEVA.TA against LUMI.TA, in shekels). A shekel
+  symbol against a dollar one is first put in dollars, for the ratio too, at the dollar rate (Settings › Market
+  data) published **before** each bar's day: no bar uses a rate that was not yet known. A bar with no earlier rate
+  is left out.
+- **Its price** shows 4 digits for a ratio, and the finer of the two symbols' ticks for a spread.
+- **Where it works:** as any synthetic symbol: indicators, Compare, the backtester, alerts and watchlists. The
+  Planner and the paper accounts refuse a pair (a ratio cannot be bought). A spread can go to zero or below: it is
+  still drawn, takes indicators, is compared and alerted on, but the features that need a price above zero (the
+  backtester, volatility, risk, the Trade plan and the like) say so and refuse it, and the log, % and indexed
+  scales are off on it.
+- **A hedge ratio** (A − k·B) is not offered: a β fitted on the whole history would know the future.
 
 ## What the Planner does not tell you
 

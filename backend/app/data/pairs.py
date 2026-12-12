@@ -1,4 +1,4 @@
-"""Pair symbols (LP7, ADR 0157): two market symbols as one series, a ratio or a spread.
+"""Pair symbols (LP7, ADR 0158): two market symbols as one series, a ratio or a spread.
 
 The legs are joined on time (an inner join: a bar missing in one leg is missing in the pair, never
 filled). With :math:`f(x, y) = x / y` (``ratio``) or :math:`x - y` (``spread``):

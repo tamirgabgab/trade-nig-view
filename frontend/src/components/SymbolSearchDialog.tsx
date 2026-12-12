@@ -26,7 +26,7 @@ function newPair(query: string, symbols: readonly SymbolInfo[]): SymbolInfo | nu
   const sign = pair.op === 'ratio' ? '/' : '−';
   return {
     ...pair.a,
-    symbol: NEW_PAIR + JSON.stringify([pair.a.symbol, pair.b.symbol, pair.op]),
+    symbol: NEW_PAIR + symbol,
     display: `${pair.a.display}${pair.op === 'ratio' ? '/' : '-'}${pair.b.display}`,
     name: `${pair.a.name} ${sign} ${pair.b.name} (a new pair)`,
     type: 'synthetic',
@@ -128,8 +128,9 @@ export function SymbolSearchDialog() {
           else chartPair(symbol);
         };
         if (info.symbol.startsWith(NEW_PAIR)) {
-          const [a = '', b = '', op] = JSON.parse(info.symbol.slice(NEW_PAIR.length)) as string[];
-          openPairSymbol(client, a, b, op === 'spread' ? 'spread' : 'ratio')
+          const [a = '', b = ''] = info.legs ?? [];
+          // No ticker has a '/': a ratio's display has one, a spread's none.
+          openPairSymbol(client, a, b, info.display.includes('/') ? 'ratio' : 'spread')
             .then((saved) => {
               pick(saved.symbol);
             })
