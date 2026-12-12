@@ -1,6 +1,6 @@
 # Phase LP — More for the interface: calendar, the journal's lessons, chart and screener (plan)
 
-- Status: **in progress.** LP1 and LP2 built together (2026-12-12, ADR 0150); LP3 is next.
+- Status: **in progress.** LP1 and LP2 built together (2026-12-12, ADR 0150); LP3 built (2026-12-12, ADR 0151); LP4 is next.
 - Asked for by the user on 2026-12-12: research what could be added to the interface to improve it, then build the
   ten ideas the user picked out of fifteen proposals (1, 2, 3, 5, 6, 7, 8, 9, 11 and 13), split into rounds, as
   "Phase LP". The proposals left out (4 seasonality, 10 volume profile, 12 watchlist columns and colours, 14 notes per

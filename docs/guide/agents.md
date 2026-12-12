@@ -437,8 +437,9 @@ Each of these is a row of the journal.
 - **Journal:** every event in the order it was written, newest first: `start` (the hash of the model as it was
   frozen), `order` (a decision at a bar's close: open, close, reverse, cancel, expire), `fill`, `run` (a run's
   cursor), `pause`, `resume`, `retire`, `block` (an entry a limit cut, **blocked** or **trimmed**, beside its fill;
-  or a daily loss **stop**) and `kill` (the kill switch). Each row names the bar it is about, the symbol, the action,
-  the units, the price and when it was **written**.
+  or a daily loss **stop**) and `kill` (the kill switch). Each row names the bar it is about, the symbol, its
+  strategy (the **Setup** column: the trade's setup tag, read only), the action, the units, the price and when it
+  was **written**.
 - **late:** a decision written after the open it was meant for (by more than two minutes): no backend ran when its
   bar closed (see [Running the live accounts](#running-the-live-accounts)), so the account decided on it later, at
   the price it would have had. The journal keeps it as

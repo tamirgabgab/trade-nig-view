@@ -447,6 +447,9 @@ user's machine.
   background; the same events as E, D, S and H markers on the chart with your journal's fills and exits (and the
   paper accounts' with a toggle), each on the bar that holds its time, a click opening its row, and the next event
   as a chip by the legend.
+- Tags on the decision journal (LP3, ADR 0151): setup, mistake and emotion lists edited in Settings › Day trading,
+  picked when a decision is recorded, edited and filtered on the Journal tab, kept beside the append-only journal so
+  no recorded number changes; a paper trade's strategy as its setup tag.
 - Yahoo (default), Tiingo fallback, Alpaca SIP bars back to 2016, bars to the second from SIP trades, the
   bid-ask spread from SIP quotes and live prices from the IEX stream (market data only), a SQLite cache, a Data
   quality tab with the spread by time of day and Alpaca's dividends and splits checked against Yahoo's (a legend

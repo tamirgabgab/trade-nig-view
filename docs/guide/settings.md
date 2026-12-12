@@ -335,6 +335,13 @@ in $ takes the stricter, and 0 turns a limit off:
 - **Decisions a bin needs** (5) and **Decisions a Brier score needs** (20): under these, **Not enough yet** and no
   number. They change only how the journal is scored, never a recorded decision.
 
+**Journal tags** (the tags of [Record decision](guide-indicators-and-analysis#size-and-check) and of the
+[Journal tab](guide-indicators-and-analysis#journal)): three groups, **Setup**, **Mistake** and **Emotion**, each
+starting with four examples. Each tag's name is its own field (**Rename** it there; it is saved when you leave the
+field, and the decisions holding it keep it), the number beside it is the decisions holding it, and **×** deletes it
+(Undo in the message puts it back with its decisions). **New … tag** and **Add** add one to the group. Saved at
+once, beside the journal, not with the other settings.
+
 **Desk** (the [Desk tab](learn:guide-desk)):
 
 - **Require a History Run before a decision** (on): the desk's Record decision records nothing until the History

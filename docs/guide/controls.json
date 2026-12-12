@@ -72,7 +72,10 @@
     "^Watchlist and details › Scan › Scan results › [^›]+$": "guide-chart#scan",
     "^Watchlist and details › Desk › (?:Scan|News and earnings date|Trigger|Exits|Setup history and session clock|Calibrated odds and range|Size and evidence|Pre-trade check|Why card|Alerts from the plan|Record in the journal) (?:Done|Waiting|Missing|Blocked|Stale)(?: Skipped)?$": "guide-desk#the-steps",
     "^Watchlist and details › Desk › [^›]+ › ": "guide-desk#inside-a-step",
-    "^Sectors › Portfolio › Portfolios › [^›]+$": "guide-research#portfolio"
+    "^Sectors › Portfolio › Portfolios › [^›]+$": "guide-research#portfolio",
+    "^Watchlist and details › Trade plan › Size & check › Record decision › Decision tags › (?:Setup|Mistake|Emotion) › [^›]+$": "guide-indicators-and-analysis#size-and-check",
+    "^Settings › Day trading › Journal tags › (?:Setup|Mistake|Emotion) tags › (?:Rename|Delete) [^›]+$": "guide-settings#day-trading",
+    "^Settings › Day trading › Journal tags › (?:Setup|Mistake|Emotion) tags › (?:New (?:setup|mistake|emotion) tag|Add)$": "guide-settings#day-trading"
   },
   "controls": {
     "App toolbar › Alert": "guide-chart#alerts",
@@ -1479,7 +1482,9 @@
     "Settings › Quant › Family of strategies › Mean block": "guide-settings#quant",
     "Agents › Accounts › Start a portfolio › Weights › Equal risk (ERC): each adds the same risk": "guide-agents#starting-a-portfolio",
     "Agents › Accounts › Start a portfolio › Weights › Hierarchical (HRP): by clusters of correlation": "guide-agents#starting-a-portfolio",
-    "Agents › Accounts › Start a portfolio › Weights › Capped minimum variance: long-only, 25% at most each": "guide-agents#starting-a-portfolio"
+    "Agents › Accounts › Start a portfolio › Weights › Capped minimum variance: long-only, 25% at most each": "guide-agents#starting-a-portfolio",
+    "Watchlist and details › Trade plan › Journal › Decisions › Tag": "guide-indicators-and-analysis#journal",
+    "Watchlist and details › Trade plan › Journal › Decisions › Edit tags": "guide-indicators-and-analysis#journal"
   },
   "manual": {
     "Planner › Compare › Cancel (while Simulate runs)": "guide-planner#compare",
@@ -1663,6 +1668,7 @@
     "Agents › Paper agents › New paper agent › Save as my default / Reset to app default (with two models or more)": "guide-agents#paper-agents",
     "Agents › Paper agents › New paper agent › Weights › Equal risk (ERC): each adds the same risk": "guide-agents#paper-agents",
     "Agents › Paper agents › New paper agent › Weights › Hierarchical (HRP): by clusters of correlation": "guide-agents#paper-agents",
-    "Agents › Paper agents › New paper agent › Weights › Capped minimum variance: long-only, 25% at most each": "guide-agents#paper-agents"
+    "Agents › Paper agents › New paper agent › Weights › Capped minimum variance: long-only, 25% at most each": "guide-agents#paper-agents",
+    "Watchlist and details › Trade plan › Journal › Decisions › (Tags of this decision's checkboxes, Save tags, Cancel: after Edit tags)": "guide-indicators-and-analysis#journal"
   }
 }

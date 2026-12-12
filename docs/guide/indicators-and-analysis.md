@@ -506,7 +506,8 @@ entry. Paper only: ChartLab sends no order anywhere.
   - **Evidence:** thin, moderate or strong, with each criterion (firings, interval width, recent hit, PBO) against
     the two levels; thin evidence risks a quarter of the max loss.
 - **Record decision:** **Your P(target before stop), %** (a whole percent, 1 to 99, required), **Units taken**
-  (empty: the size above) and a **Note**, then **Record as entered** or **Record as skipped**. The server freezes
+  (empty: the size above), a **Note** and its **tags** (any of **Setup**, **Mistake** and **Emotion**, ticked from
+  the lists of Settings › Day trading › Journal tags), then **Record as entered** or **Record as skipped**. The server freezes
   the size, the check, the regime, the session and the Odds tab's last Run (only on the same drawing and last bar,
   with the drawing's entry on the last closed bar; else none, and why) with it; the line under the fields says which. Not during a Bar Replay. It goes to the
   **Journal** tab, never to today's entries.
@@ -583,6 +584,9 @@ and scores how sure you were against how often you were right. Paper only.
   **Skipped**, your probability and DT11's, the outcome (**Open** until known, then **Target**, **Stop**,
   **Neither** or **Not filled**, with its R) and what was frozen with it. **Add a note** adds a line; **Void it**
   (with its reason) keeps it in the list and takes it out of the scores. Nothing recorded changes.
+- **Tags:** a decision's tags show under it; **Edit tags** ticks or unticks them, **Save tags** keeps them (a void
+  decision too). The **Tag** list above the decisions shows only those holding one tag (**Any tag**: all). A tag is
+  a label beside the decision: adding or removing one changes none of its numbers or of the scores.
 - The outcome is DT1's rule on the bars after the decision: an entry now at the next bar's open, a resting order
   when a bar reaches it; joined once.
 - More in [The decision journal](learn:decision-journal).
