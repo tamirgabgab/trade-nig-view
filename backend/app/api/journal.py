@@ -15,6 +15,9 @@
 * ``/api/journal/tags`` and ``PUT /api/journal/{id}/tags`` (LP3, ADR 0151): the setup, mistake and
   emotion tags, and a decision's. A tag is a label kept beside the journal
   (``app.storage.journal_tags``), never part of the frozen decision: no number changes.
+* ``GET /api/journal``'s ``lessons`` (LP4, ADR 0153): what each tag made or cost, a weekday x
+  hour heatmap and each day's R (``app.analysis.lessons``), from the same entries the list
+  shows, after their outcomes are joined: read only, no outcome computed a second time.
 """
 
 from __future__ import annotations
@@ -32,6 +35,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field, StringConstraints
 
 from app.analysis import decisions as dc
+from app.analysis import lessons as ls
 from app.analysis import position_size as ps
 from app.analysis import session_clock as sc
 from app.analysis import setup_history as sh
@@ -45,6 +49,13 @@ from app.data.bar_service import BarService, LiveMinutes
 from app.errors import ChartLabError
 from app.indicators.catalog import CATALOG
 from app.models.bars import BarFrame, Interval
+from app.models.lessons import (
+    FamilyQuery,
+    JournalLessons,
+    LessonCell,
+    LessonDay,
+    TagLesson,
+)
 from app.models.settings import HHMM, JournalSettings
 from app.models.symbols import SymbolInfo
 from app.storage.decisions import Decisions, Row
@@ -426,12 +437,12 @@ class JournalResponse(BaseModel):
     broke: JournalGroup = Field(description="Entered against a BLOCK or over DT4's size")
     kept: JournalGroup = Field(description="The other entered decisions")
     skipped: JournalGroup
+    lessons: JournalLessons = Field(description="By tag, weekday x hour and day (LP4)")
 
 
-class JournalQuery(JournalSettings):
-    """Section 18's journal settings, and DT1's confidence for the bins' Wilson intervals."""
-
-    confidence: float = Field(default=0.95, ge=0.8, le=0.999999)
+class JournalQuery(JournalSettings, FamilyQuery):
+    """Section 18's journal settings, DT1's confidence for the Wilson intervals, and the lessons'
+    family test (Settings > Quant's FDR, Settings > Calculations' draws and seed)."""
 
 
 def _outcome(
@@ -484,6 +495,60 @@ def _group(entries: list[JournalEntry], z: float) -> JournalGroup:
     codes: list[dc.Code | None] = [None if e.outcome is None else e.outcome.code for e in entries]
     rs = [None if e.outcome is None else e.outcome.r for e in entries]
     return JournalGroup(**asdict(dc.group(codes, rs, z)))
+
+
+def _zone(service: BarService, symbol: str) -> str:
+    """The symbol's exchange time zone; a symbol gone from the universe reads New York's."""
+    try:
+        return service.resolve(symbol).timezone
+    except ChartLabError:
+        return str(SymbolInfo.model_fields["timezone"].default)
+
+
+def _lessons(
+    entries: list[JournalEntry],
+    tag_ids: list[int],
+    service: BarService,
+    settings: JournalQuery,
+    z: float,
+) -> JournalLessons:
+    """The lessons of the entered, not void decisions closed with an R (module docstring)."""
+    rows = [
+        (e, e.outcome)
+        for e in entries
+        if e.void is None
+        and e.decision.entered
+        and e.outcome is not None
+        and e.outcome.r is not None
+    ]
+    x = np.array([o.r for _, o in rows], dtype=np.float64)
+    side = {"target": 1, "stop": 0}
+    hit = np.array([side.get(o.code, -1) for _, o in rows], dtype=np.int64)
+    zones = {s: _zone(service, s) for s in {e.decision.symbol for e, _ in rows}}
+    slots = [ls.slot(e.decision.time, zones[e.decision.symbol]) for e, _ in rows]
+    members = np.array([[t in e.tags for e, _ in rows] for t in tag_ids], dtype=np.bool_)
+    members = members.reshape(len(tag_ids), len(rows))
+    compared = ls.compare(
+        x, hit, members, settings.min_tag, z, settings.q, settings.method,
+        settings.draws, settings.seed,
+    )  # fmt: skip
+    cells = ls.heatmap(
+        np.array([d for d, _ in slots], dtype=np.int64),
+        np.array([h for _, h in slots], dtype=np.int64),
+        x,
+        settings.min_tag,
+    )
+    days = ls.days(
+        [ls.day_of(o.known_at, zones[e.decision.symbol]) for e, o in rows],
+        x,
+        [e.id for e, _ in rows],
+    )
+    return JournalLessons(
+        decisions=len(rows),
+        tags=[TagLesson(tag=t, **asdict(c)) for t, c in zip(tag_ids, compared, strict=True)],
+        hours=[LessonCell(**asdict(c)) for c in cells],
+        days=[LessonDay(**asdict(d)) for d in days],
+    )
 
 
 def _diagram(d: dc.Diagram) -> JournalDiagram:
@@ -564,6 +629,7 @@ def get_journal(
         broke=_group([e for e in entered if e.decision.broke], z),
         kept=_group([e for e in entered if not e.decision.broke], z),
         skipped=_group([e for e in live if not e.decision.entered], z),
+        lessons=_lessons(entries, [t.id for t in tags.tags()], service, settings, z),
     )
 
 

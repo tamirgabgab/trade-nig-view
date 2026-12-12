@@ -49,6 +49,7 @@ NEW = {
     "beats_confidence",
     "quant",
     "marks",  # LP2: the chart markers setting
+    "min_tag",  # LP4: the decisions a tag needs in the journal's lessons
     *NEW_INDICATORS,
 }
 

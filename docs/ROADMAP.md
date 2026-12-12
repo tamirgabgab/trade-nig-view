@@ -896,7 +896,7 @@ end of the plan.
   the Calendar tab
 - [x] LP2 — Markers on the chart: the calendar's events and your trades (the decision journal, the paper accounts)
 - [x] LP3 — Tags on decisions and paper trades (setup, mistake, emotion)
-- [ ] LP4 — The journal's lessons: R by tag with the family's test, weekday × hour, a month calendar
+- [x] LP4 — The journal's lessons: R by tag with the family's test, weekday × hour, a month calendar
 - [ ] LP5 — Alerts on drawings (horizontal line, ray, trend line, channel)
 - [ ] LP6 — Named templates of indicators (and the chart's look)
 - [ ] LP7 — Ratio and spread symbols, an indexed scale (to 100), the Baseline chart type

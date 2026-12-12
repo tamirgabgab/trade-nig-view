@@ -607,6 +607,27 @@ and scores how sure you were against how often you were right. Paper only.
 - **Your rules:** the entered decisions that broke a rule (against a BLOCK, or more units than the size), the ones
   that kept them, and the skipped ones: target, stop, neither, not filled and open, the share of the target with its
   interval, and the mean R.
+- **Lessons** (LP4, the picture below), above the decisions, on the entered decisions closed with an R (void, open and skipped ones are
+  left out):
+  - **By tag:** a table for each group (**Setup**, **Mistake**, **Emotion**): each tag's decisions, the share of
+    the target first with its interval, the mean R and the total R ("what it cost"), against the decisions without
+    it, and the **family test**: **worse** or **better** (with its q) only when the tag survives the false discovery
+    rate test (Benjamini-Hochberg, or Yekutieli when chosen) across every tag at Settings › Quant's q; **not
+    tested** when either side is under the minimum. Under **Decisions a tag needs** (Settings › Day trading › Journal): **too few**, no number. A click on
+    a tag's name shows only its decisions below (again: all).
+  - **Skipped, as if taken:** the skipped decisions in one line, apart from the rest.
+  - **Mean R by weekday and hour of the decision:** in the exchange's clock (New York for American stocks), not the
+    display's; a cell under the minimum says **too few**, uncoloured.
+  - **Total R by day:** a month of days, the day each outcome closed in the exchange's clock, green or red;
+    **Previous month** and **Next month** move it. A click on a day shows only its decisions below; **Clear the
+    day** shows all again.
+  - **Paper trades by strategy:** the paper accounts' closed trades, a strategy being its setup: the share won (an
+    exit on the right side of its entry), the mean and total return against the other strategies, with their own
+    family test. A trade two accounts made alike counts once.
+  - No advice and no score: what happened, not what to do.
+
+  ![The Journal tab's Lessons: a tag worse through the family test, the hours and a month](img/journal-lessons.png)
+
 - **Decisions:** newest first, **Only** the chart's symbol when ticked; each with its time, its side, **Entered** or
   **Skipped**, your probability and DT11's, the outcome (**Open** until known, then **Target**, **Stop**,
   **Neither** or **Not filled**, with its R) and what was frozen with it. **Add a note** adds a line; **Void it**

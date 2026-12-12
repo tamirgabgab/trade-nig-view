@@ -1,0 +1,658 @@
+{
+ "broke": {
+  "decisions": 0,
+  "high": null,
+  "hit": null,
+  "low": null,
+  "mean_r": null,
+  "neither": 0,
+  "not_filled": 0,
+  "open": 0,
+  "stop": 0,
+  "target": 0
+ },
+ "entries": [
+  {
+   "decision": {
+    "adjusted": true,
+    "broke": [],
+    "check": {
+     "passed": true,
+     "reasons": []
+    },
+    "confidence": 60,
+    "decimals": 2,
+    "entered": true,
+    "entry": 23.0,
+    "flat_by": null,
+    "h": 200,
+    "history": null,
+    "immediate": true,
+    "interval": "1m",
+    "note": "",
+    "odds": null,
+    "odds_missing": "not run",
+    "reference": 22.92,
+    "regime": {
+     "hv_rank": 13.492063492063492,
+     "regime": 0
+    },
+    "session": {
+     "minutes_in": 380.0,
+     "minutes_left": 10.0,
+     "note": null
+    },
+    "setup": null,
+    "side": "long",
+    "size": {
+     "binding": "ladder",
+     "cap": 0.25,
+     "fresh_age_s": 0.0,
+     "fresh_price": 22.92,
+     "kelly": null,
+     "level": "thin",
+     "price": 23.0,
+     "reward_risk": 2.0,
+     "units": 50.0
+    },
+    "stop": 22.5,
+    "symbol": "AAPL",
+    "target": 24.0,
+    "time": 1795207800,
+    "units": 50.0
+   },
+   "id": "decision-0",
+   "notes": [],
+   "outcome": null,
+   "tags": [],
+   "void": null
+  },
+  {
+   "decision": {
+    "adjusted": true,
+    "broke": [],
+    "check": {
+     "passed": true,
+     "reasons": []
+    },
+    "confidence": 60,
+    "decimals": 2,
+    "entered": true,
+    "entry": 23.0,
+    "flat_by": null,
+    "h": 60,
+    "history": null,
+    "immediate": true,
+    "interval": "1m",
+    "note": "void me",
+    "odds": null,
+    "odds_missing": "not run",
+    "reference": 22.92,
+    "regime": {
+     "hv_rank": 86.9047619047619,
+     "regime": 0
+    },
+    "session": {
+     "minutes_in": 50.0,
+     "minutes_left": 340.0,
+     "note": null
+    },
+    "setup": null,
+    "side": "long",
+    "size": {
+     "binding": "ladder",
+     "cap": 0.25,
+     "fresh_age_s": 0.0,
+     "fresh_price": 22.92,
+     "kelly": null,
+     "level": "thin",
+     "price": 23.0,
+     "reward_risk": 2.0,
+     "units": 50.0
+    },
+    "stop": 22.5,
+    "symbol": "AAPL",
+    "target": 24.0,
+    "time": 1795188000,
+    "units": 50.0
+   },
+   "id": "decision-1",
+   "notes": [],
+   "outcome": {
+    "both": false,
+    "code": "neither",
+    "exit_price": 22.979999999999997,
+    "exit_time": 1795191600,
+    "fill_price": 22.94,
+    "fill_time": 1795188060,
+    "known_at": 1795191660,
+    "r": 0.09090909090908354
+   },
+   "tags": [
+    9
+   ],
+   "void": {
+    "text": "typo",
+    "time": 1795210200
+   }
+  },
+  {
+   "decision": {
+    "adjusted": true,
+    "broke": [],
+    "check": {
+     "passed": true,
+     "reasons": []
+    },
+    "confidence": 60,
+    "decimals": 2,
+    "entered": true,
+    "entry": 23.0,
+    "flat_by": null,
+    "h": 60,
+    "history": null,
+    "immediate": true,
+    "interval": "1m",
+    "note": "",
+    "odds": null,
+    "odds_missing": "not run",
+    "reference": 22.92,
+    "regime": {
+     "hv_rank": 92.46031746031746,
+     "regime": 0
+    },
+    "session": {
+     "minutes_in": 45.0,
+     "minutes_left": 345.0,
+     "note": null
+    },
+    "setup": null,
+    "side": "long",
+    "size": {
+     "binding": "position_cap",
+     "cap": 0.25,
+     "fresh_age_s": 0.0,
+     "fresh_price": 22.92,
+     "kelly": null,
+     "level": "thin",
+     "price": 23.0,
+     "reward_risk": 3.999999999999929,
+     "units": 108.0
+    },
+    "stop": 22.95,
+    "symbol": "AAPL",
+    "target": 23.2,
+    "time": 1795187700,
+    "units": 108.0
+   },
+   "id": "decision-2",
+   "notes": [],
+   "outcome": {
+    "both": false,
+    "code": "stop",
+    "exit_price": 22.93,
+    "exit_time": 1795187760,
+    "fill_price": 22.93,
+    "fill_time": 1795187760,
+    "known_at": 1795187820,
+    "r": null
+   },
+   "tags": [],
+   "void": null
+  },
+  {
+   "decision": {
+    "adjusted": true,
+    "broke": [],
+    "check": {
+     "passed": true,
+     "reasons": []
+    },
+    "confidence": 30,
+    "decimals": 2,
+    "entered": false,
+    "entry": 23.0,
+    "flat_by": null,
+    "h": 60,
+    "history": null,
+    "immediate": true,
+    "interval": "1m",
+    "note": "",
+    "odds": null,
+    "odds_missing": "not run",
+    "reference": 22.92,
+    "regime": {
+     "hv_rank": 83.73015873015873,
+     "regime": 0
+    },
+    "session": {
+     "minutes_in": 40.0,
+     "minutes_left": 350.0,
+     "note": null
+    },
+    "setup": null,
+    "side": "long",
+    "size": {
+     "binding": "ladder",
+     "cap": 0.25,
+     "fresh_age_s": 0.0,
+     "fresh_price": 22.92,
+     "kelly": null,
+     "level": "thin",
+     "price": 23.0,
+     "reward_risk": 2.0,
+     "units": 50.0
+    },
+    "stop": 22.5,
+    "symbol": "AAPL",
+    "target": 24.0,
+    "time": 1795187400,
+    "units": 50.0
+   },
+   "id": "decision-3",
+   "notes": [],
+   "outcome": {
+    "both": false,
+    "code": "neither",
+    "exit_price": 22.96,
+    "exit_time": 1795191000,
+    "fill_price": 23.0,
+    "fill_time": 1795187460,
+    "known_at": 1795191060,
+    "r": -0.07999999999999857
+   },
+   "tags": [
+    9
+   ],
+   "void": null
+  },
+  {
+   "decision": {
+    "adjusted": true,
+    "broke": [],
+    "check": {
+     "passed": true,
+     "reasons": []
+    },
+    "confidence": 60,
+    "decimals": 2,
+    "entered": true,
+    "entry": 23.0,
+    "flat_by": null,
+    "h": 60,
+    "history": null,
+    "immediate": true,
+    "interval": "1m",
+    "note": "",
+    "odds": null,
+    "odds_missing": "not run",
+    "reference": 22.92,
+    "regime": {
+     "hv_rank": 96.03174603174604,
+     "regime": 0
+    },
+    "session": {
+     "minutes_in": 35.0,
+     "minutes_left": 355.0,
+     "note": null
+    },
+    "setup": null,
+    "side": "long",
+    "size": {
+     "binding": "position_cap",
+     "cap": 0.25,
+     "fresh_age_s": 0.0,
+     "fresh_price": 22.92,
+     "kelly": null,
+     "level": "thin",
+     "price": 23.0,
+     "reward_risk": 2.9999999999999645,
+     "units": 108.0
+    },
+    "stop": 22.9,
+    "symbol": "AAPL",
+    "target": 23.3,
+    "time": 1795187100,
+    "units": 108.0
+   },
+   "id": "decision-4",
+   "notes": [],
+   "outcome": {
+    "both": false,
+    "code": "stop",
+    "exit_price": 22.9,
+    "exit_time": 1795187400,
+    "fill_price": 22.99,
+    "fill_time": 1795187160,
+    "known_at": 1795187460,
+    "r": -1.0
+   },
+   "tags": [
+    1,
+    9
+   ],
+   "void": null
+  },
+  {
+   "decision": {
+    "adjusted": true,
+    "broke": [],
+    "check": {
+     "passed": true,
+     "reasons": []
+    },
+    "confidence": 60,
+    "decimals": 2,
+    "entered": true,
+    "entry": 23.0,
+    "flat_by": null,
+    "h": 60,
+    "history": null,
+    "immediate": true,
+    "interval": "1m",
+    "note": "",
+    "odds": null,
+    "odds_missing": "not run",
+    "reference": 22.92,
+    "regime": {
+     "hv_rank": 85.31746031746032,
+     "regime": 0
+    },
+    "session": {
+     "minutes_in": 30.0,
+     "minutes_left": 360.0,
+     "note": null
+    },
+    "setup": null,
+    "side": "long",
+    "size": {
+     "binding": "ladder",
+     "cap": 0.25,
+     "fresh_age_s": 0.0,
+     "fresh_price": 22.92,
+     "kelly": null,
+     "level": "thin",
+     "price": 23.0,
+     "reward_risk": 2.0,
+     "units": 50.0
+    },
+    "stop": 22.5,
+    "symbol": "AAPL",
+    "target": 24.0,
+    "time": 1795186800,
+    "units": 50.0
+   },
+   "id": "decision-5",
+   "notes": [],
+   "outcome": {
+    "both": false,
+    "code": "neither",
+    "exit_price": 23.0,
+    "exit_time": 1795190400,
+    "fill_price": 22.91,
+    "fill_time": 1795186860,
+    "known_at": 1795190460,
+    "r": 0.21951219512195438
+   },
+   "tags": [
+    1
+   ],
+   "void": null
+  }
+ ],
+ "kept": {
+  "decisions": 4,
+  "high": 0.6576197724933468,
+  "hit": 0.0,
+  "low": 0.0,
+  "mean_r": -0.3902439024390228,
+  "neither": 1,
+  "not_filled": 0,
+  "open": 1,
+  "stop": 2,
+  "target": 0
+ },
+ "model": {
+  "bins": [
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   },
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   },
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   },
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   },
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   },
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   },
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   },
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   },
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   },
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   }
+  ],
+  "brier": null,
+  "brier_constant": null,
+  "n": 0
+ },
+ "paired_user": {
+  "bins": [
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   },
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   },
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   },
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   },
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   },
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   },
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   },
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   },
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   },
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   }
+  ],
+  "brier": null,
+  "brier_constant": null,
+  "n": 0
+ },
+ "skipped": {
+  "decisions": 1,
+  "high": null,
+  "hit": null,
+  "low": null,
+  "mean_r": -0.07999999999999857,
+  "neither": 1,
+  "not_filled": 0,
+  "open": 0,
+  "stop": 0,
+  "target": 0
+ },
+ "user": {
+  "bins": [
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   },
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   },
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   },
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   },
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   },
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   },
+   {
+    "count": 2,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   },
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   },
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   },
+   {
+    "count": 0,
+    "forecast": null,
+    "high": null,
+    "low": null,
+    "observed": null
+   }
+  ],
+  "brier": null,
+  "brier_constant": null,
+  "n": 2
+ }
+}

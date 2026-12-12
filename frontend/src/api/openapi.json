@@ -3105,6 +3105,66 @@
         "operationId": "get_journal_api_journal_get",
         "parameters": [
           {
+            "name": "confidence",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 0.999999,
+              "minimum": 0.8,
+              "default": 0.95,
+              "title": "Confidence"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 0.5,
+              "minimum": 0.001,
+              "default": 0.1,
+              "title": "Q"
+            }
+          },
+          {
+            "name": "method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "bh",
+                "by"
+              ],
+              "type": "string",
+              "default": "bh",
+              "title": "Method"
+            }
+          },
+          {
+            "name": "draws",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 1000,
+              "title": "Draws"
+            }
+          },
+          {
+            "name": "seed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 0,
+              "default": 0,
+              "title": "Seed"
+            }
+          },
+          {
             "name": "bins",
             "in": "query",
             "required": false,
@@ -3141,15 +3201,15 @@
             }
           },
           {
-            "name": "confidence",
+            "name": "min_tag",
             "in": "query",
             "required": false,
             "schema": {
-              "type": "number",
-              "maximum": 0.999999,
-              "minimum": 0.8,
-              "default": 0.95,
-              "title": "Confidence"
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 5,
+              "title": "Min Tag"
             }
           }
         ],
@@ -8120,6 +8180,114 @@
                     "$ref": "#/components/schemas/ModelChoice"
                   },
                   "title": "Response Account Models Api Accounts Models  Profile  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/lessons": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Account Lessons",
+        "description": "The journal's lessons of the paper trades, by strategy (LP4): every account's journal.",
+        "operationId": "account_lessons_api_accounts_lessons_get",
+        "parameters": [
+          {
+            "name": "confidence",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 0.999999,
+              "minimum": 0.8,
+              "default": 0.95,
+              "title": "Confidence"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 0.5,
+              "minimum": 0.001,
+              "default": 0.1,
+              "title": "Q"
+            }
+          },
+          {
+            "name": "method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "bh",
+                "by"
+              ],
+              "type": "string",
+              "default": "bh",
+              "title": "Method"
+            }
+          },
+          {
+            "name": "draws",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 1000,
+              "title": "Draws"
+            }
+          },
+          {
+            "name": "seed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 0,
+              "default": 0,
+              "title": "Seed"
+            }
+          },
+          {
+            "name": "min_tag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "description": "Trades a strategy needs",
+              "default": 5,
+              "title": "Min Tag"
+            },
+            "description": "Trades a strategy needs"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperLessons"
                 }
               }
             }
@@ -27309,6 +27477,44 @@
         ],
         "title": "JournalGroup"
       },
+      "JournalLessons": {
+        "properties": {
+          "decisions": {
+            "type": "integer",
+            "title": "Decisions",
+            "description": "Entered, not void, closed with an R"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/TagLesson"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "hours": {
+            "items": {
+              "$ref": "#/components/schemas/LessonCell"
+            },
+            "type": "array",
+            "title": "Hours"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/LessonDay"
+            },
+            "type": "array",
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decisions",
+          "tags",
+          "hours",
+          "days"
+        ],
+        "title": "JournalLessons"
+      },
       "JournalResponse": {
         "properties": {
           "entries": {
@@ -27341,6 +27547,10 @@
           },
           "skipped": {
             "$ref": "#/components/schemas/JournalGroup"
+          },
+          "lessons": {
+            "$ref": "#/components/schemas/JournalLessons",
+            "description": "By tag, weekday x hour and day (LP4)"
           }
         },
         "type": "object",
@@ -27351,7 +27561,8 @@
           "model",
           "broke",
           "kept",
-          "skipped"
+          "skipped",
+          "lessons"
         ],
         "title": "JournalResponse"
       },
@@ -27584,6 +27795,13 @@
             "minimum": 1.0,
             "title": "Min Brier",
             "default": 20
+          },
+          "min_tag": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Min Tag",
+            "default": 5
           }
         },
         "additionalProperties": false,
@@ -29206,6 +29424,158 @@
           "reason"
         ],
         "title": "LeftOut"
+      },
+      "LessonCell": {
+        "properties": {
+          "weekday": {
+            "type": "integer",
+            "title": "Weekday",
+            "description": "Monday 0, in the exchange's clock"
+          },
+          "hour": {
+            "type": "integer",
+            "title": "Hour"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean",
+            "description": "Mean R; null: under the minimum"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weekday",
+          "hour",
+          "count",
+          "mean"
+        ],
+        "title": "LessonCell"
+      },
+      "LessonDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "title": "Day",
+            "description": "YYYY-MM-DD: the close of its outcome, in the exchange's clock"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total",
+            "description": "Total R"
+          },
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ids",
+            "description": "Its decisions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "count",
+          "total",
+          "ids"
+        ],
+        "title": "LessonDay"
+      },
+      "LessonSummary": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "hits": {
+            "type": "integer",
+            "title": "Hits",
+            "description": "Target first (a paper trade: a win)"
+          },
+          "sided": {
+            "type": "integer",
+            "title": "Sided",
+            "description": "Target or stop first (a paper trade: every one)"
+          },
+          "hit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hit",
+            "description": "hits / sided; null: none sided"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean",
+            "description": "Mean R (a paper trade: mean return)"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total",
+            "description": "Total R (a paper trade: the sum of the returns)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "hits",
+          "sided",
+          "hit",
+          "low",
+          "high",
+          "mean",
+          "total"
+        ],
+        "title": "LessonSummary"
       },
       "Level": {
         "properties": {
@@ -35439,6 +35809,28 @@
         ],
         "title": "PaperFill",
         "description": "An entry or an exit of a paper account (LP2's markers on the chart)."
+      },
+      "PaperLessons": {
+        "properties": {
+          "trades": {
+            "type": "integer",
+            "title": "Trades",
+            "description": "Closed entry-exit pairs, one per strategy, symbol and bars"
+          },
+          "strategies": {
+            "items": {
+              "$ref": "#/components/schemas/StrategyLesson"
+            },
+            "type": "array",
+            "title": "Strategies"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trades",
+          "strategies"
+        ],
+        "title": "PaperLessons"
       },
       "ParamInfo": {
         "properties": {
@@ -47854,6 +48246,91 @@
         ],
         "title": "StrategyIndicator"
       },
+      "StrategyLesson": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "tagged": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LessonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: under the minimum (too few)"
+          },
+          "other": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LessonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The rest; null: under the minimum"
+          },
+          "p": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P",
+            "description": "Two-sided permutation p; null: not tested"
+          },
+          "q": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q",
+            "description": "Its FDR q-value in the family; null: not tested"
+          },
+          "flag": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "worse",
+                  "better"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flag",
+            "description": "Only when q <= the level"
+          },
+          "strategy": {
+            "type": "string",
+            "title": "Strategy"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "tagged",
+          "other",
+          "p",
+          "q",
+          "flag",
+          "strategy"
+        ],
+        "title": "StrategyLesson"
+      },
       "StrategySummary": {
         "properties": {
           "name": {
@@ -49910,6 +50387,91 @@
           "name"
         ],
         "title": "TagIn"
+      },
+      "TagLesson": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "tagged": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LessonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: under the minimum (too few)"
+          },
+          "other": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LessonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The rest; null: under the minimum"
+          },
+          "p": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P",
+            "description": "Two-sided permutation p; null: not tested"
+          },
+          "q": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q",
+            "description": "Its FDR q-value in the family; null: not tested"
+          },
+          "flag": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "worse",
+                  "better"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flag",
+            "description": "Only when q <= the level"
+          },
+          "tag": {
+            "type": "integer",
+            "title": "Tag"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "tagged",
+          "other",
+          "p",
+          "q",
+          "flag",
+          "tag"
+        ],
+        "title": "TagLesson"
       },
       "TagOut": {
         "properties": {

@@ -334,6 +334,8 @@ in $ takes the stricter, and 0 turns a limit off:
 - **Reliability bins** (10): how many equal bins your probabilities are split into.
 - **Decisions a bin needs** (5) and **Decisions a Brier score needs** (20): under these, **Not enough yet** and no
   number. They change only how the journal is scored, never a recorded decision.
+- **Decisions a tag needs** (5): under it a tag, a paper strategy or an hour of the Journal tab's
+  [Lessons](guide-indicators-and-analysis#journal) says **too few**, with no number, and stays out of the family test.
 
 **Journal tags** (the tags of [Record decision](guide-indicators-and-analysis#check) and of the
 [Journal tab](guide-indicators-and-analysis#journal)): three groups, **Setup**, **Mistake** and **Emotion**, each

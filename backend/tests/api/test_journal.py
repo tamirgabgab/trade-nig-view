@@ -240,6 +240,11 @@ def test_the_tags_start_with_three_groups_of_examples(api: TestClient) -> None:
     assert {t["uses"] for t in got} == {0}
 
 
+def _dt13(body: dict[str, Any]) -> dict[str, Any]:
+    """DT13's scores: the response without its entries and LP4's lessons (which read the tags)."""
+    return {k: v for k, v in body.items() if k not in ("entries", "lessons")}
+
+
 def test_a_decision_records_its_tags_and_its_numbers_do_not_change(api: TestClient) -> None:
     at(api, MORNING)
     plain = record(api)
@@ -252,10 +257,10 @@ def test_a_decision_records_its_tags_and_its_numbers_do_not_change(api: TestClie
     newest, oldest = got["entries"]
     assert newest["tags"] == sorted([tag_id(api, "Breakout"), tag_id(api, "FOMO")])
     assert oldest["tags"] == []
-    before = {k: v for k, v in got.items() if k != "entries"}
+    before = _dt13(got)
     api.put(f"/api/journal/{oldest['id']}/tags", json={"tags": [tag_id(api, "Fear")]})
     after = journal(api)
-    assert {k: v for k, v in after.items() if k != "entries"} == before  # DT13's scores
+    assert _dt13(after) == before  # DT13's scores
     assert after["entries"][1]["tags"] == [tag_id(api, "Fear")]
     assert after["entries"][1]["outcome"] == oldest["outcome"]
 
