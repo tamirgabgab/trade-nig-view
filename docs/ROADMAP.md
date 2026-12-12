@@ -884,7 +884,8 @@ the interface must not get slower. The deferred ideas are listed in the plan.
   VWAP; beta, correlation and RS against a benchmark (high) (ADR 0152)
 - [~] QB7 — Point-in-time fundamentals from SEC EDGAR: the store, DT9's report, the ratios (high; DT9 widened):
   deferred (2026-12-12, the user's decision; the reason and when it comes back are in QB_PLAN.md)
-- [ ] QB8 — Ranking across symbols for the paper agent, limited by the covariance, shown only first (high)
+- [x] QB8 — Ranking across symbols for the paper agent, limited by the covariance, shown only first (high)
+  (ADR 0154)
 - [ ] QB9 — The close: learn pages, the guide, a review, one combined demo
 
 ### Phase LP — More for the interface: calendar, the journal's lessons, chart and screener (in progress, 2026-12-12)
