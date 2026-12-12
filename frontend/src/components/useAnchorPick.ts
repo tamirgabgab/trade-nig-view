@@ -8,6 +8,17 @@ import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { addIndicator } from './indicatorActions.ts';
 
+/**
+ * A bar's anchor: its time in UTC seconds, a daily bar's day at 00:00 UTC. An intraday bar that
+ * opens exactly at 00:00 UTC is stored a second earlier: 00:00 UTC on intraday bars means a whole
+ * day (that day's session, ADR 0150), and "the first bar at or after" a second before is this bar.
+ * shortcut: on 1s bars the bar at 23:59:59 is taken instead, a second early.
+ */
+export function anchorOf(time: Bar['time']): number {
+  const seconds = barSeconds(time);
+  return typeof time === 'number' && seconds % 86_400 === 0 ? seconds - 1 : seconds;
+}
+
 /** Start the pick for a new AVWAP (`uid` null) or the one being edited, saying how it works. */
 export function startAnchorPick(uid: string | null): void {
   const ui = useUiStore.getState();
@@ -42,14 +53,15 @@ export function useAnchorPick(
       const store = useIndicatorStore.getState();
       const instance = store.instances.find((i) => i.uid === uid);
       // A new one waits for the registry (its defaults) to arrive.
-      if (event.button !== 0 || bar === undefined || (instance ?? spec) === undefined) return;
+      if (event.button !== 0 || bar === undefined || (uid === null && spec === undefined)) return;
       event.stopPropagation();
-      const anchor = barSeconds(bar.time);
+      const anchor = anchorOf(bar.time);
       if (instance !== undefined) {
         store.setParams(instance.uid, { ...instance.params, anchor });
-      } else if (spec !== undefined) {
+      } else if (uid === null && spec !== undefined) {
         addIndicator(spec, { anchor });
       }
+      // An AVWAP removed while its pick waited is not brought back.
       done();
     };
     const onKey = (event: KeyboardEvent) => {

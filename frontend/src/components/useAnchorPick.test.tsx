@@ -9,7 +9,7 @@ import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { stubApi } from '../test/render.tsx';
 import { dayToTime, timeToDay } from './timeParam.ts';
-import { startAnchorPick, useAnchorPick } from './useAnchorPick.ts';
+import { anchorOf, startAnchorPick, useAnchorPick } from './useAnchorPick.ts';
 
 const AVWAP = {
   id: 'avwap',
@@ -107,6 +107,24 @@ describe('the Anchored VWAP pick', () => {
     expect(useIndicatorStore.getState().instances).toEqual([
       expect.objectContaining({ uid, params: { anchor: 1_709_303_600, source: 'close' } }),
     ]);
+  });
+
+  it('keeps an intraday bar at 00:00 UTC that bar, not its whole day', () => {
+    expect(anchorOf(1_704_758_400)).toBe(1_704_758_399);
+    expect(anchorOf(1_704_758_400 + 3600)).toBe(1_704_758_400 + 3600);
+    expect(anchorOf('2024-01-09')).toBe(1_704_758_400);
+  });
+
+  it('does not bring back an AVWAP removed while its pick waited', () => {
+    const uid = useIndicatorStore.getState().add('avwap', { anchor: 5, source: 'close' });
+    const element = renderPick();
+    act(() => {
+      startAnchorPick(uid);
+    });
+    useIndicatorStore.setState({ instances: [] });
+    fireEvent.pointerDown(element, { button: 0, clientX: 10 });
+    expect(useIndicatorStore.getState().instances).toEqual([]);
+    expect(useUiStore.getState().anchorPick).toBeNull();
   });
 
   it('waits for a left click, and Esc cancels it', () => {

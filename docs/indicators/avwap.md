@@ -24,7 +24,7 @@ $$
 
 ## How to place it
 - Pick **Anchored VWAP** in the drawing toolbar, then click a bar: the line starts there. Esc cancels.
-- To move it, open its settings: the anchor shows as a date (and time) and **Pick on chart** chooses it again.
+- To move it, open its settings: the anchor shows as a date and **Pick on chart** chooses its bar again.
 - **On another interval** the line starts at the first bar at or after the anchor (an anchor placed on daily bars starts
   at that day's first intraday bar). Before the first loaded bar there is no line: the sums from it are not known.
 
