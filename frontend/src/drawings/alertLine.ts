@@ -50,11 +50,11 @@ export function levelAt(
     const shift = y(pc) - (ya + slope * (xc - xa));
     if (shift > 0 === (edge === 'upper')) ya += shift;
   }
-  const start = drawing.type === 'extended_line' ? -Infinity : Math.min(xa, xb);
+  const start =
+    drawing.type === 'extended_line' ? -Infinity : drawing.type === 'ray' ? xa : Math.min(xa, xb);
   const end =
     drawing.type === 'trend_line' || drawing.type === 'parallel_channel'
       ? Math.max(xa, xb)
       : Infinity;
-  const from = drawing.type === 'ray' ? xa : start;
-  return x < from || x > end ? null : price(ya + slope * (x - xa));
+  return x < start || x > end ? null : price(ya + slope * (x - xa));
 }

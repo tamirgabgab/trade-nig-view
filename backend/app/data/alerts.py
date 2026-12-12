@@ -1005,10 +1005,7 @@ class AlertService:
         drawing = self._drawing(info.symbol, rule.drawing_id)
         if drawing is None:
             raise AlertRuleError(f"No drawing {rule.drawing_id} on {info.display}: save it first")
-        kind = drawing.type
-        if kind not in drawing_line.KINDS:
-            raise AlertRuleError(f"A {_label(drawing)} cannot have an alert")
-        channel, zone = kind == "parallel_channel", kind == "rectangle"
+        channel, zone = drawing.type == "parallel_channel", drawing.type == "rectangle"
         if channel != (rule.edge is not None):
             raise AlertRuleError(
                 "Pick the channel's upper or lower edge" if channel else "Only a channel has edges"
@@ -1040,6 +1037,7 @@ class AlertService:
             drawing = self._drawing(info.symbol, rule.drawing_id)
             if drawing is None:
                 return _paused(alert, GONE), None
+            seen = _digest(drawing)
             frame = self._line_frame(info, rule)
             try:
                 line = self._shape(drawing, frame, rule)
@@ -1052,7 +1050,6 @@ class AlertService:
                 if k < 0:
                     return alert, None
                 stamp, price = int(frame.time[k]), float(frame.close[k])
-                seen = _digest(drawing)
                 if seen == rule.seen and alert.checked is not None and stamp <= alert.checked:
                     return alert, None
                 x = float(k)
@@ -1070,7 +1067,6 @@ class AlertService:
         except ChartLabError as e:  # no bars, or a symbol gone: said, and tried again next check
             note = f"Not checked: {e}"
             return (alert if alert.note == note else alert.model_copy(update={"note": note})), None
-        seen = _digest(drawing)
         armed = rule.model_copy(update={"seen": seen})
         status = line.status(x)
         if status == "ended":

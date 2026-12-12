@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 
-import { ALERTS_KEY, alertActions, drawingAlerts } from '../api/alerts.ts';
+import { ALERTS_KEY, alertActions, drawingAlerts, type Alert } from '../api/alerts.ts';
 import { errorText } from '../api/client.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -21,6 +21,32 @@ export function flushDrawingSave(): Promise<void> {
 }
 
 /**
+ * What removing drawings does to their `alerts` (LP5): `remove` deletes them; otherwise the server,
+ * following the save, pauses them. Returns the Undo: the alerts posted again once the drawings are
+ * saved back, or the list read again.
+ */
+export function settleAlerts(client: QueryClient, alerts: Alert[], remove: boolean): () => void {
+  if (alerts.length === 0) return () => undefined;
+  const failed = (e: unknown) => {
+    useUiStore.getState().showToast(`The alerts could not be changed (${errorText(e)})`);
+  };
+  const refresh = () => {
+    void flushDrawingSave().then(() => client.invalidateQueries({ queryKey: ALERTS_KEY }));
+  };
+  if (!remove) {
+    refresh();
+    return refresh;
+  }
+  const actions = alertActions(client);
+  Promise.all(alerts.map((a) => actions.remove(a.id))).catch(failed);
+  return () => {
+    flushDrawingSave()
+      .then(() => Promise.all(alerts.map((a) => actions.create(a.body))))
+      .catch(failed);
+  };
+}
+
+/**
  * Remove drawings (`remove` takes them off the chart and returns their Undo, or null). With no
  * alert on them it asks as Settings › General › Confirm says (`bulk`: a bulk removal). With alerts
  * (LP5, ADR 0154) it always asks, since it is a choice: delete both, or the drawings only (the
@@ -35,46 +61,29 @@ export function removeDrawings(
 ): void {
   const ui = useUiStore.getState();
   const linked = drawingAlerts(client, useDrawingStore.getState().symbol, new Set(ids));
-  // The server follows a save of the drawings: the list shows the paused or resumed alerts after.
-  const refresh = () => {
-    void flushDrawingSave().then(() => client.invalidateQueries({ queryKey: ALERTS_KEY }));
-  };
-  const failed = (e: unknown) => {
-    ui.showToast(`The alerts could not be changed (${errorText(e)})`);
-  };
-  const drawingsOnly = () => {
+  const run = (deleteAlerts: boolean) => () => {
     const undo = remove();
     if (undo === null) return;
-    if (linked.length > 0) refresh();
-    const paused = linked.length > 0 ? `; ${plural(linked.length, 'alert')} paused` : '';
-    ui.showToast(`Removed ${what}${paused}`, () => {
+    const undoAlerts = settleAlerts(client, linked, deleteAlerts);
+    const alerts = plural(linked.length, 'alert');
+    const outcome =
+      linked.length === 0 ? '' : deleteAlerts ? ` and ${alerts}` : `; ${alerts} paused`;
+    ui.showToast(`Removed ${what}${outcome}`, () => {
       undo();
-      if (linked.length > 0) refresh();
+      undoAlerts();
     });
   };
   if (linked.length === 0) {
-    askFirst(removeAsk(what, drawingsOnly), bulk);
+    askFirst(removeAsk(what, run(false)), bulk);
     return;
   }
-  const alerts = plural(linked.length, 'alert');
-  const actions = alertActions(client);
   ui.setAsk({
-    title: `Delete ${what} and ${linked.length === 1 ? 'its alert' : `its ${alerts}`}?`,
+    title: `Delete ${what} and ${linked.length === 1 ? 'its alert' : `its ${plural(linked.length, 'alert')}`}?`,
     message:
       'Keep the alert and it is paused until the drawing is back. Undo in the next message puts everything back.',
     confirmLabel: 'Delete both',
-    alternative: { label: `Delete ${what} only`, run: drawingsOnly },
-    run: () => {
-      const undo = remove();
-      if (undo === null) return;
-      Promise.all(linked.map((a) => actions.remove(a.id))).catch(failed);
-      ui.showToast(`Removed ${what} and ${alerts}`, () => {
-        undo();
-        flushDrawingSave()
-          .then(() => Promise.all(linked.map((a) => actions.create(a.body))))
-          .catch(failed);
-      });
-    },
+    alternative: { label: `Delete ${what} only`, run: run(false) },
+    run: run(true),
   });
 }
 

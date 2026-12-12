@@ -1,14 +1,13 @@
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
-import { ALERTS_KEY, alertActions, drawingAlerts, useAlerts, type Alert } from '../api/alerts.ts';
-import { errorText } from '../api/client.ts';
+import { drawingAlerts, useAlerts, type Alert } from '../api/alerts.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
-import { flushDrawingSave } from './drawingRemoval.ts';
+import { settleAlerts } from './drawingRemoval.ts';
 import { plural } from './formatNumber.ts';
 import type { IndicatorView } from './useChartIndicators.ts';
 
@@ -33,25 +32,8 @@ function removeObjects(drawings: boolean, indicators: boolean, linked?: Linked):
     });
   }
   if (linked !== undefined && linked.alerts.length > 0) {
-    const { client, alerts } = linked;
-    const failed = (e: unknown) => {
-      ui.showToast(`The alerts could not be changed (${errorText(e)})`);
-    };
-    const refresh = () =>
-      flushDrawingSave().then(() => client.invalidateQueries({ queryKey: ALERTS_KEY }));
-    if (linked.remove) {
-      const actions = alertActions(client);
-      Promise.all(alerts.map((a) => actions.remove(a.id))).catch(failed);
-      parts.push(plural(alerts.length, 'alert'));
-      undo.push(() => {
-        flushDrawingSave()
-          .then(() => Promise.all(alerts.map((a) => actions.create(a.body))))
-          .catch(failed);
-      });
-    } else {
-      void refresh();
-      undo.push(() => void refresh());
-    }
+    if (linked.remove) parts.push(plural(linked.alerts.length, 'alert'));
+    undo.push(settleAlerts(linked.client, linked.alerts, linked.remove));
   }
   if (indicators) {
     const { removeAll, restoreAll } = useIndicatorStore.getState();
