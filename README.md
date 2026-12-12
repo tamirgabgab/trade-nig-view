@@ -190,6 +190,11 @@ user's machine.
   tab's probability are frozen with it, and the outcome is joined once by the setup history's own rule. Your
   reliability diagram and Brier score beside the model's and a constant on the same decisions, a Wilson interval a
   bin and "Not enough yet" under the minimums, and the decisions that broke your rules against the rest.
+  Tags for setups, mistakes and emotions (ADR 0151), and the **lessons** (ADR 0153): each tag's hit rate with its
+  Wilson interval, mean and total R against the decisions without it, called worse or better only when it survives
+  the false discovery rate test across every tag ("too few" under the minimum); the mean R by weekday and hour and
+  a month of each day's R in the exchange's clock, a tag or a day filtering the decisions; the paper trades' returns
+  by strategy with their own family test. No advice and no score.
 - **Day-trade desk** (ADR 0135; paper only, read only): a sidebar tab that walks one trade on the main chart
   through eleven steps (scan, news and earnings date, trigger, exits, setup history and session clock, odds, size,
   check, why card, alerts, journal). Each step shows a state (done, waiting, missing, blocked or stale) with its
