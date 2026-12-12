@@ -3,9 +3,13 @@ import { useRef, useState } from 'react';
 
 import { errorText } from '../api/client.ts';
 import {
+  TAG_GROUPS,
   useJournal,
   useJournalActions,
+  useJournalTags,
+  useTagActions,
   type JournalDiagram,
+  type JournalTag,
   type JournalEntry,
   type JournalGroup,
 } from '../api/journal.ts';
@@ -21,6 +25,7 @@ import { BROKE, calibrationOf, OUTCOMES } from './journalView.ts';
 import { LearnLink } from './LearnLink.tsx';
 import { ReliabilityChart } from './ReliabilityChart.tsx';
 import { Skeleton } from './Skeleton.tsx';
+import { TagPicker } from './TagPicker.tsx';
 import { useRowFocus } from './useRowFocus.ts';
 import { LEVELS } from './sizingView.ts';
 
@@ -38,6 +43,8 @@ export function JournalPanel() {
   const journal = useJournal();
   const symbol = useChartStore((s) => s.symbol);
   const [mine, setMine] = useState(false);
+  const tags = useJournalTags().data ?? [];
+  const [tagged, setTagged] = useState<number | null>(null);
   const box = useRef<HTMLUListElement>(null);
   const focus = useRowFocus((go) => (go.place === 'journal' ? go.id : null), { box });
 
@@ -58,7 +65,9 @@ export function JournalPanel() {
       </EmptyState>
     );
   }
-  const shown = mine ? j.entries.filter((e) => e.decision.symbol === symbol) : j.entries;
+  const shown = j.entries.filter(
+    (e) => (!mine || e.decision.symbol === symbol) && (tagged === null || e.tags.includes(tagged)),
+  );
   return (
     <div className={styles.panel}>
       <section className={styles.section} aria-label="Calibration">
@@ -105,9 +114,32 @@ export function JournalPanel() {
           />
           Only {symbol}
         </label>
+        <label className={`${styles.field} ${own.field}`}>
+          Tag
+          <select
+            value={tagged ?? ''}
+            onChange={(event) => {
+              setTagged(event.target.value === '' ? null : Number(event.target.value));
+            }}
+          >
+            <option value="">Any tag</option>
+            {TAG_GROUPS.map(([group, name]) => (
+              <optgroup key={group} label={name}>
+                {tags
+                  .filter((t) => t.group === group)
+                  .map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+        {shown.length === 0 && <p className={styles.note}>No decision matches.</p>}
         <ul ref={box} className={styles.reasons} aria-label="Recorded decisions">
           {shown.map((e) => (
-            <Decision key={e.id} e={e} focused={focus === e.id} />
+            <Decision key={e.id} e={e} focused={focus === e.id} tags={tags} />
           ))}
         </ul>
       </section>
@@ -242,11 +274,19 @@ function Rules({ j }: { j: { broke: JournalGroup; kept: JournalGroup; skipped: J
   );
 }
 
-function Decision({ e, focused }: { e: JournalEntry; focused: boolean }) {
+function Decision({
+  e,
+  focused,
+  tags,
+}: {
+  e: JournalEntry;
+  focused: boolean;
+  tags: readonly JournalTag[];
+}) {
   const d = e.decision;
   const o = e.outcome;
   const actions = useJournalActions();
-  const [line, setLine] = useState<'note' | 'void' | null>(null);
+  const [line, setLine] = useState<'note' | 'void' | 'tags' | null>(null);
   const [text, setText] = useState('');
   const act = line === 'void' ? actions.void : actions.note;
   const price = (x: number | null) => format(x, 'price', { decimals: d.decimals });
@@ -289,7 +329,27 @@ function Decision({ e, focused }: { e: JournalEntry; focused: boolean }) {
         {d.note !== '' && ` Note: ${d.note}`}
         {e.notes.map((n) => ` Later: ${n.text}`).join('')}
       </p>
-      {line === null ? (
+      {e.tags.length > 0 && (
+        <p className={styles.note}>
+          Tags:{' '}
+          <span className={own.tags}>
+            {tags
+              .filter((t) => e.tags.includes(t.id))
+              .map((t) => (
+                <Badge key={t.id}>{t.name}</Badge>
+              ))}
+          </span>
+        </p>
+      )}
+      {line === 'tags' ? (
+        <EditTags
+          e={e}
+          tags={tags}
+          close={() => {
+            setLine(null);
+          }}
+        />
+      ) : line === null ? (
         <div className={styles.check}>
           <Button
             size="sm"
@@ -299,6 +359,15 @@ function Decision({ e, focused }: { e: JournalEntry; focused: boolean }) {
             }}
           >
             Add a note
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setLine('tags');
+            }}
+          >
+            Edit tags
           </Button>
           {e.void === null && (
             <Button
@@ -357,5 +426,38 @@ function Decision({ e, focused }: { e: JournalEntry; focused: boolean }) {
         </form>
       )}
     </li>
+  );
+}
+
+/** A decision's tags, changed and saved at once (LP3): a label, its numbers stay as recorded. */
+function EditTags({
+  e,
+  tags,
+  close,
+}: {
+  e: JournalEntry;
+  tags: readonly JournalTag[];
+  close: () => void;
+}) {
+  const { setFor } = useTagActions();
+  const [picked, setPicked] = useState<number[]>(e.tags);
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        setFor.mutate({ id: e.id, tags: picked }, { onSuccess: close });
+      }}
+    >
+      <TagPicker tags={tags} value={picked} onChange={setPicked} label="Tags of this decision" />
+      <div className={styles.check}>
+        <Button size="sm" type="submit" disabled={setFor.isPending}>
+          Save tags
+        </Button>
+        <Button size="sm" variant="ghost" onClick={close}>
+          Cancel
+        </Button>
+        {setFor.isError && <span role="alert">Not saved: {errorText(setFor.error)}</span>}
+      </div>
+    </form>
   );
 }

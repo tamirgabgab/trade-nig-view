@@ -29,7 +29,11 @@ beforeEach(() => {
   useSetupRun.setState({ odds: {}, setup: null });
   vi.stubGlobal(
     'fetch',
-    vi.fn((_url: string, init?: RequestInit) => {
+    vi.fn((url: string, init?: RequestInit) => {
+      if (url === '/api/journal/tags') {
+        const tags = [{ id: 3, group: 'setup', name: 'Pullback', uses: 0 }];
+        return Promise.resolve(new Response(JSON.stringify(tags)));
+      }
       const body = JSON.parse(init?.body as string) as Record<string, unknown>;
       posted.push(body);
       return Promise.resolve(
@@ -165,4 +169,19 @@ it('records nothing in a Bar Replay', () => {
   const entered = screen.getByRole('button', { name: 'Record as entered' });
   expect(entered).toBeDisabled();
   expect(entered).toHaveAttribute('title', expect.stringMatching(/Bar Replay/));
+});
+
+it('records the tags picked with the decision, then clears them (LP3)', async () => {
+  view();
+  fireEvent.change(screen.getByLabelText(/Your P\(target before stop\)/), {
+    target: { value: '60' },
+  });
+  fireEvent.click(await screen.findByLabelText('Pullback'));
+  fireEvent.click(screen.getByRole('button', { name: 'Record as entered' }));
+  await vi.waitFor(() => {
+    expect(posted[0]?.['tags']).toEqual([3]);
+  });
+  await vi.waitFor(() => {
+    expect(screen.getByLabelText('Pullback')).not.toBeChecked();
+  });
 });

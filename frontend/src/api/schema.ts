@@ -1026,6 +1026,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/journal/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Tags
+         * @description Every tag, setup then mistake then emotion, each with the decisions holding it.
+         */
+        get: operations["get_tags_api_journal_tags_get"];
+        put?: never;
+        /**
+         * Post Tag
+         * @description A new tag of a group (with ``decisions``: a deleted one put back).
+         */
+        post: operations["post_tag_api_journal_tags_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/tags/{tag_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Tag
+         * @description Delete a tag and its links; the answer is what an Undo sends back.
+         */
+        delete: operations["delete_tag_api_journal_tags__tag_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Patch Tag
+         * @description Rename a tag; the decisions holding it keep it.
+         */
+        patch: operations["patch_tag_api_journal_tags__tag_id__patch"];
+        trace?: never;
+    };
+    "/api/journal/{decision_id}/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Decision Tags
+         * @description A decision's tags are now these (a void one too); what it recorded does not change.
+         */
+        put: operations["put_decision_tags_api_journal__decision_id__tags_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/odds": {
         parameters: {
             query?: never;
@@ -6793,6 +6861,11 @@ export interface components {
             odds_missing?: string | null;
             /** @description The History form's setup */
             setup?: components["schemas"]["SetupSpec"] | null;
+            /**
+             * Tags
+             * @description Its tags (LP3): kept beside it, not frozen in it
+             */
+            tags?: number[];
         };
         /** DecisionNote */
         DecisionNote: {
@@ -6956,6 +7029,11 @@ export interface components {
             /** Fresh Age S */
             fresh_age_s: number | null;
         };
+        /** DecisionTagsIn */
+        DecisionTagsIn: {
+            /** Tags */
+            tags: number[];
+        };
         /** DecisionsOut */
         DecisionsOut: {
             /** Skipped By Cap */
@@ -7066,6 +7144,15 @@ export interface components {
         Deleted: {
             /** Deleted */
             deleted: number;
+        };
+        /** DeletedTag */
+        DeletedTag: {
+            tag: components["schemas"]["TagOut"];
+            /**
+             * Decisions
+             * @description The decisions that held it: an Undo sends them back
+             */
+            decisions: string[];
         };
         /** DepositIn */
         DepositIn: {
@@ -11283,6 +11370,11 @@ export interface components {
             /** Notes */
             notes: components["schemas"]["DecisionNote"][];
             void: components["schemas"]["DecisionNote"] | null;
+            /**
+             * Tags
+             * @description Its tags' ids (LP3)
+             */
+            tags: number[];
         };
         /** JournalGroup */
         JournalGroup: {
@@ -21184,6 +21276,43 @@ export interface components {
             /** Definition */
             definition: components["schemas"]["ScenarioDefinition"] | components["schemas"]["DwellingDefinition"] | components["schemas"]["ParametricDefinition"] | components["schemas"]["ShuffleDefinition"];
         };
+        /** TagIn */
+        TagIn: {
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "setup" | "mistake" | "emotion";
+            /** Name */
+            name: string;
+            /**
+             * Decisions
+             * @description Its decisions (an Undo)
+             */
+            decisions?: string[];
+        };
+        /** TagOut */
+        TagOut: {
+            /** Id */
+            id: number;
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "setup" | "mistake" | "emotion";
+            /** Name */
+            name: string;
+            /**
+             * Uses
+             * @description Decisions holding it
+             */
+            uses: number;
+        };
+        /** TagRename */
+        TagRename: {
+            /** Name */
+            name: string;
+        };
         /**
          * TapeCheck
          * @description A limit order against the SIP trades of the bars it waited.
@@ -25364,6 +25493,158 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_tags_api_journal_tags_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagOut"][];
+                };
+            };
+        };
+    };
+    post_tag_api_journal_tags_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_tag_api_journal_tags__tag_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedTag"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_tag_api_journal_tags__tag_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagRename"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_decision_tags_api_journal__decision_id__tags_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                decision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionTagsIn"];
             };
         };
         responses: {

@@ -375,6 +375,9 @@ export function AccountDetail({
                 <th scope="col">Bar</th>
                 <th scope="col">Kind</th>
                 <th scope="col">Symbol</th>
+                <th scope="col" title="Its strategy, a setup tag (LP3): read only">
+                  Setup
+                </th>
                 <th scope="col">Action</th>
                 <th scope="col">Units</th>
                 <th scope="col">Price</th>
@@ -405,6 +408,7 @@ export function AccountDetail({
                     )}
                   </td>
                   <td>{row.symbol ?? ''}</td>
+                  <td>{row.strategy ? <Badge>{row.strategy}</Badge> : ''}</td>
                   <td>{row.action ?? ''}</td>
                   <td>{row.units != null && row.units !== 0 ? unitsNumber(row.units) : ''}</td>
                   <td>{row.price != null ? price(row.price) : ''}</td>

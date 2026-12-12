@@ -6,6 +6,7 @@ import { NewsSettingsFields } from './NewsSettingsFields.tsx';
 import { ProbabilitySettingsFields } from './ProbabilitySettingsFields.tsx';
 import { DeskSettingsFields } from '../desk/DeskSettingsFields.tsx';
 import { JournalSettingsFields } from './JournalSettingsFields.tsx';
+import { JournalTagsFields } from './JournalTagsFields.tsx';
 import { WhySettingsFields } from './WhySettingsFields.tsx';
 import { HHMM, type ClockKnobs, type ExitKnobs } from './exitRulesView.ts';
 import panel from './IndicatorSettingsPanel.module.css';
@@ -298,6 +299,7 @@ export function DayTradingSettings() {
           set({ journal: { ...journal, ...change } });
         }}
       />
+      <JournalTagsFields />
       <DeskSettingsFields
         desk={desk}
         edit={(change) => {

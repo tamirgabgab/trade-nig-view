@@ -66,6 +66,7 @@ function entry(id: string, symbol: string, change: Partial<JournalEntry> = {}): 
     },
     notes: [],
     void: null,
+    tags: [],
     ...change,
   };
 }
@@ -76,7 +77,7 @@ function journal(): Journal {
   user.brier_constant = 0.25;
   user.bins[7] = { count: 6, forecast: 0.72, observed: 0.5, low: 0.19, high: 0.81 };
   return {
-    entries: [entry('a', 'AAPL'), entry('b', 'MSFT', { outcome: null })],
+    entries: [entry('a', 'AAPL', { tags: [1, 9] }), entry('b', 'MSFT', { outcome: null })],
     user,
     paired_user: empty(3),
     model: empty(3),
@@ -85,6 +86,12 @@ function journal(): Journal {
     skipped: GROUP,
   };
 }
+
+const TAGS = [
+  { id: 1, group: 'setup', name: 'Breakout', uses: 1 },
+  { id: 5, group: 'mistake', name: 'Entered early', uses: 0 },
+  { id: 9, group: 'emotion', name: 'FOMO', uses: 1 },
+];
 
 let calls: { url: string; init?: RequestInit | undefined }[] = [];
 let answer: Journal = journal();
@@ -98,7 +105,12 @@ beforeEach(() => {
     'fetch',
     vi.fn((url: string, init?: RequestInit) => {
       calls.push({ url, init });
-      const body = init?.method === 'POST' ? null : answer;
+      const body =
+        init?.method === 'POST' || init?.method === 'PUT'
+          ? null
+          : url === '/api/journal/tags'
+            ? TAGS
+            : answer;
       return Promise.resolve(
         new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } }),
       );
@@ -177,4 +189,32 @@ it('writes a bin’s edges as they are with 8 bins, not rounded (DT16)', async (
   const bins = await screen.findByRole('table', { name: 'Reliability bins' });
   expect(within(bins).getByRole('row', { name: /^0 to 12\.50%/ })).toBeInTheDocument();
   expect(within(bins).getByRole('row', { name: /^12\.50 to 25%/ })).toBeInTheDocument();
+});
+
+it('shows a decision’s tags and filters the list by one (LP3)', async () => {
+  renderWithQuery(<JournalPanel />);
+  const item = await screen.findByRole('listitem', { name: 'AAPL long' });
+  await vi.waitFor(() => {
+    expect(item).toHaveTextContent(/Tags:\s*BreakoutFOMO/);
+  });
+  const list = screen.getByRole('list', { name: 'Recorded decisions' });
+  fireEvent.change(screen.getByLabelText('Tag'), { target: { value: '9' } });
+  expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+  fireEvent.change(screen.getByLabelText('Tag'), { target: { value: '5' } });
+  expect(screen.getByText('No decision matches.')).toBeInTheDocument();
+});
+
+it('edits a decision’s tags and saves them at once (LP3)', async () => {
+  renderWithQuery(<JournalPanel />);
+  const item = await screen.findByRole('listitem', { name: 'MSFT long' });
+  fireEvent.click(within(item).getByRole('button', { name: 'Edit tags' }));
+  const picker = within(item).getByRole('group', { name: 'Tags of this decision' });
+  fireEvent.click(await within(picker).findByLabelText('Entered early'));
+  fireEvent.click(within(item).getByRole('button', { name: 'Save tags' }));
+  await vi.waitFor(() => {
+    expect(calls.some((c) => c.url === '/api/journal/b/tags')).toBe(true);
+  });
+  const put = calls.find((c) => c.url === '/api/journal/b/tags');
+  expect(put?.init?.method).toBe('PUT');
+  expect(JSON.parse(put?.init?.body as string)).toEqual({ tags: [5] });
 });

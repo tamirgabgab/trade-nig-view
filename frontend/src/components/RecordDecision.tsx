@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { isIntraday, isSecondInterval } from '../api/bars.ts';
 import { errorText } from '../api/client.ts';
-import { useJournalActions } from '../api/journal.ts';
+import { useJournalActions, useJournalTags } from '../api/journal.ts';
 import type { SizeRequest } from '../api/tradeSize.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
@@ -13,6 +13,7 @@ import { flatByOf } from './exitRulesView.ts';
 import styles from './ForecastPanel.module.css';
 import { format } from './formatNumber.ts';
 import { oddsFor } from './journalView.ts';
+import { TagPicker } from './TagPicker.tsx';
 
 /**
  * Size & check's Record decision (DT13, ADR 0133): the user's own P(target before stop) and
@@ -49,6 +50,8 @@ export function RecordDecision({
   const [confidence, setConfidence] = useState('');
   const [units, setUnits] = useState('');
   const [note, setNote] = useState('');
+  const [picked, setPicked] = useState<number[]>([]);
+  const tags = useJournalTags().data ?? [];
   const [done, setDone] = useState<string | null>(null);
 
   const p = Number(confidence);
@@ -93,12 +96,14 @@ export function RecordDecision({
         odds_missing: missing,
         // As the Odds tab reads the History form: no strategy picked, no setup.
         setup: form?.kind === 'strategy' && form.strategy === null ? null : form,
+        tags: picked,
       },
       {
         onSuccess: (d) => {
           setConfidence('');
           setUnits('');
           setNote('');
+          setPicked([]);
           setDone(
             `Recorded as ${d.entered ? 'entered' : 'skipped'}, ${d.symbol} at your ${format(d.confidence / 100, 'fraction')}: see the Journal tab.`,
           );
@@ -151,6 +156,7 @@ export function RecordDecision({
           />
         </label>
       </div>
+      <TagPicker tags={tags} value={picked} onChange={setPicked} label="Decision tags" />
       <p className={styles.note}>
         DT11’s probability:{' '}
         {odds === null

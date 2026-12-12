@@ -3271,6 +3271,213 @@
         }
       }
     },
+    "/api/journal/tags": {
+      "get": {
+        "tags": [
+          "journal"
+        ],
+        "summary": "Get Tags",
+        "description": "Every tag, setup then mistake then emotion, each with the decisions holding it.",
+        "operationId": "get_tags_api_journal_tags_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TagOut"
+                  },
+                  "type": "array",
+                  "title": "Response Get Tags Api Journal Tags Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "journal"
+        ],
+        "summary": "Post Tag",
+        "description": "A new tag of a group (with ``decisions``: a deleted one put back).",
+        "operationId": "post_tag_api_journal_tags_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/journal/tags/{tag_id}": {
+      "patch": {
+        "tags": [
+          "journal"
+        ],
+        "summary": "Patch Tag",
+        "description": "Rename a tag; the decisions holding it keep it.",
+        "operationId": "patch_tag_api_journal_tags__tag_id__patch",
+        "parameters": [
+          {
+            "name": "tag_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Tag Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagRename"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "journal"
+        ],
+        "summary": "Delete Tag",
+        "description": "Delete a tag and its links; the answer is what an Undo sends back.",
+        "operationId": "delete_tag_api_journal_tags__tag_id__delete",
+        "parameters": [
+          {
+            "name": "tag_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Tag Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedTag"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/journal/{decision_id}/tags": {
+      "put": {
+        "tags": [
+          "journal"
+        ],
+        "summary": "Put Decision Tags",
+        "description": "A decision's tags are now these (a void one too); what it recorded does not change.",
+        "operationId": "put_decision_tags_api_journal__decision_id__tags_put",
+        "parameters": [
+          {
+            "name": "decision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{12}$",
+              "title": "Decision Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionTagsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/odds": {
       "post": {
         "tags": [
@@ -17187,6 +17394,15 @@
               }
             ],
             "description": "The History form's setup"
+          },
+          "tags": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Tags",
+            "description": "Its tags (LP3): kept beside it, not frozen in it"
           }
         },
         "type": "object",
@@ -17686,6 +17902,23 @@
         "title": "DecisionSize",
         "description": "DT4 at the moment of the decision."
       },
+      "DecisionTagsIn": {
+        "properties": {
+          "tags": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Tags"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tags"
+        ],
+        "title": "DecisionTagsIn"
+      },
       "DecisionsOut": {
         "properties": {
           "skipped_by_cap": {
@@ -17915,6 +18148,27 @@
           "deleted"
         ],
         "title": "Deleted"
+      },
+      "DeletedTag": {
+        "properties": {
+          "tag": {
+            "$ref": "#/components/schemas/TagOut"
+          },
+          "decisions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Decisions",
+            "description": "The decisions that held it: an Undo sends them back"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tag",
+          "decisions"
+        ],
+        "title": "DeletedTag"
       },
       "DepositIn": {
         "properties": {
@@ -26947,6 +27201,14 @@
                 "type": "null"
               }
             ]
+          },
+          "tags": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Tags",
+            "description": "Its tags' ids (LP3)"
           }
         },
         "type": "object",
@@ -26955,7 +27217,8 @@
           "decision",
           "outcome",
           "notes",
-          "void"
+          "void",
+          "tags"
         ],
         "title": "JournalEntry"
       },
@@ -49609,6 +49872,90 @@
         ],
         "title": "SyntheticUpdate",
         "description": "``PUT`` body: the definition and the revision it was based on (0 creates)."
+      },
+      "TagIn": {
+        "properties": {
+          "group": {
+            "type": "string",
+            "enum": [
+              "setup",
+              "mistake",
+              "emotion"
+            ],
+            "title": "Group"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "decisions": {
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{12}$"
+            },
+            "type": "array",
+            "maxItems": 10000,
+            "title": "Decisions",
+            "description": "Its decisions (an Undo)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "group",
+          "name"
+        ],
+        "title": "TagIn"
+      },
+      "TagOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "group": {
+            "type": "string",
+            "enum": [
+              "setup",
+              "mistake",
+              "emotion"
+            ],
+            "title": "Group"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "uses": {
+            "type": "integer",
+            "title": "Uses",
+            "description": "Decisions holding it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "group",
+          "name",
+          "uses"
+        ],
+        "title": "TagOut"
+      },
+      "TagRename": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "TagRename"
       },
       "TapeCheck": {
         "properties": {

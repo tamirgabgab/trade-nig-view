@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useSettingsStore } from '../store/settingsStore.ts';
-import { apiGet, apiPost, isRecord, type Schemas } from './client.ts';
+import { apiGet, apiPost, apiPut, isRecord, type Schemas } from './client.ts';
 
 /**
  * The decision journal (DT13, ADR 0133): the user's own decisions with every input frozen at the
@@ -43,7 +43,10 @@ export function useJournal(enabled = true) {
 /** Record a decision, add a note, void one; each refreshes the journal. */
 export function useJournalActions() {
   const client = useQueryClient();
-  const settle = () => client.invalidateQueries({ queryKey: KEY });
+  const settle = async () => {
+    await client.invalidateQueries({ queryKey: KEY });
+    await client.invalidateQueries({ queryKey: TAGS }); // a recorded decision's tags count
+  };
   const record = useMutation({
     mutationFn: (d: DecisionIn) => apiPost('/journal', d, (b) => need(b, 'time') as DecisionRecord),
     onSettled: settle,
@@ -59,4 +62,64 @@ export function useJournalActions() {
     onSettled: settle,
   });
   return { record, note, void: voidIt };
+}
+
+/** The journal's tags (LP3, ADR 0151): setup, mistake and emotion, each a list the user edits. */
+export type JournalTag = Schemas['TagOut'];
+export type TagGroup = JournalTag['group'];
+export type DeletedTag = Schemas['DeletedTag'];
+export const TAG_GROUPS: readonly [TagGroup, string][] = [
+  ['setup', 'Setup'],
+  ['mistake', 'Mistake'],
+  ['emotion', 'Emotion'],
+];
+
+const TAGS = ['journal-tags'];
+
+export function useJournalTags() {
+  return useQuery({
+    queryKey: TAGS,
+    queryFn: () =>
+      apiGet('/journal/tags', (b) => {
+        if (!Array.isArray(b)) throw new Error('Unexpected tags response');
+        return b as JournalTag[];
+      }),
+  });
+}
+
+const json = (method: string, body?: unknown): RequestInit => ({
+  method,
+  headers: { 'Content-Type': 'application/json' },
+  ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+});
+
+/** Create (or put back), rename and delete a tag; set a decision's. Each refreshes both lists. */
+export function useTagActions() {
+  const client = useQueryClient();
+  const settle = async () => {
+    await client.invalidateQueries({ queryKey: TAGS });
+    await client.invalidateQueries({ queryKey: KEY });
+  };
+  const asTag = (b: unknown) => need(b, 'id') as JournalTag;
+  const create = useMutation({
+    mutationFn: (t: { group: TagGroup; name: string; decisions?: string[] }) =>
+      apiPost('/journal/tags', t, asTag),
+    onSettled: settle,
+  });
+  const rename = useMutation({
+    mutationFn: ({ id, name }: { id: number; name: string }) =>
+      apiGet(`/journal/tags/${String(id)}`, asTag, json('PATCH', { name })),
+    onSettled: settle,
+  });
+  const remove = useMutation({
+    mutationFn: (id: number) =>
+      apiGet(`/journal/tags/${String(id)}`, (b) => need(b, 'tag') as DeletedTag, json('DELETE')),
+    onSettled: settle,
+  });
+  const setFor = useMutation({
+    mutationFn: ({ id, tags }: { id: string; tags: number[] }) =>
+      apiPut(`/journal/${encodeURIComponent(id)}/tags`, { tags }, () => undefined),
+    onSettled: settle,
+  });
+  return { create, rename, remove, setFor };
 }
