@@ -354,7 +354,8 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
   await walkStrategy(page, collect);
   await walkSynthetic(page, collect);
 
-  // The other views, tab by tab, then the Planner's runs.
+  // Relations computed first, then the other views tab by tab (ending on the Planner), its runs.
+  await walkRelations(page, collect);
   const views = page.getByRole('navigation', { name: 'Views' });
   for (const view of ['Markets', 'Sectors', 'Agents', 'Planner']) {
     await views.getByRole('button', { name: view }).click();
@@ -366,7 +367,6 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
       await collect(`${view}: ${(await tab.textContent()) ?? ''}`);
     }
   }
-  await walkRelations(page, collect);
   await walkPlanner(page, collect);
   await walkAgents(page, collect);
   return found;
