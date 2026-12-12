@@ -215,7 +215,7 @@ export function isActive(
 }
 
 /** A time param (UTC seconds) as its day, `formatDay`'s way; null while unset (0). */
-export function anchorDay(seconds: number): string | null {
+function anchorDay(seconds: number): string | null {
   return seconds > 0 ? formatDay(timeToDay(seconds)) : null;
 }
 

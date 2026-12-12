@@ -40,16 +40,14 @@ def anchor_bar(frame: BarFrame, anchor: int) -> int | None:
     time = frame.time
     if anchor <= 0 or len(time) == 0:
         return None
-    day = anchor // SECONDS_PER_DAY
     if frame.session is None:  # daily and longer: the first bar of the anchor's day or after
-        days = time // SECONDS_PER_DAY
-        first = int(np.searchsorted(days, day, side="left"))
-        return None if day < days[0] or first == len(time) else first
-    if anchor % SECONDS_PER_DAY == 0:  # a day on intraday bars: its session's first bar
-        first = int(np.searchsorted(frame.session, day, side="left"))
-        return None if day < frame.session[0] or first == len(time) else first
-    first = int(np.searchsorted(time, anchor, side="left"))
-    return None if anchor < time[0] or first == len(time) else first
+        keys, key = time // SECONDS_PER_DAY, anchor // SECONDS_PER_DAY
+    elif anchor % SECONDS_PER_DAY == 0:  # a day on intraday bars: its session's first bar
+        keys, key = frame.session, anchor // SECONDS_PER_DAY
+    else:
+        keys, key = time, anchor
+    first = int(np.searchsorted(keys, key, side="left"))
+    return None if key < keys[0] or first == len(time) else first
 
 
 def avwap(price: FloatArray, volume: FloatArray, start: int | None) -> FloatArray:
