@@ -2835,6 +2835,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Account Lessons
+         * @description The journal's lessons of the paper trades, by strategy (LP4): every account's journal.
+         */
+        get: operations["account_lessons_api_accounts_lessons_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts/fills": {
         parameters: {
             query?: never;
@@ -11399,6 +11419,20 @@ export interface components {
             /** Mean R */
             mean_r: number | null;
         };
+        /** JournalLessons */
+        JournalLessons: {
+            /**
+             * Decisions
+             * @description Entered, not void, closed with an R
+             */
+            decisions: number;
+            /** Tags */
+            tags: components["schemas"]["TagLesson"][];
+            /** Hours */
+            hours: components["schemas"]["LessonCell"][];
+            /** Days */
+            days: components["schemas"]["LessonDay"][];
+        };
         /** JournalResponse */
         JournalResponse: {
             /**
@@ -11417,6 +11451,8 @@ export interface components {
             /** @description The other entered decisions */
             kept: components["schemas"]["JournalGroup"];
             skipped: components["schemas"]["JournalGroup"];
+            /** @description By tag, weekday x hour and day (LP4) */
+            lessons: components["schemas"]["JournalLessons"];
         };
         /** JournalRow */
         JournalRow: {
@@ -11525,6 +11561,11 @@ export interface components {
              * @default 20
              */
             min_brier: number;
+            /**
+             * Min Tag
+             * @default 5
+             */
+            min_tag: number;
         };
         /** KeyOut */
         KeyOut: {
@@ -12205,6 +12246,77 @@ export interface components {
             symbol: string;
             /** Reason */
             reason: string;
+        };
+        /** LessonCell */
+        LessonCell: {
+            /**
+             * Weekday
+             * @description Monday 0, in the exchange's clock
+             */
+            weekday: number;
+            /** Hour */
+            hour: number;
+            /** Count */
+            count: number;
+            /**
+             * Mean
+             * @description Mean R; null: under the minimum
+             */
+            mean: number | null;
+        };
+        /** LessonDay */
+        LessonDay: {
+            /**
+             * Day
+             * @description YYYY-MM-DD: the close of its outcome, in the exchange's clock
+             */
+            day: string;
+            /** Count */
+            count: number;
+            /**
+             * Total
+             * @description Total R
+             */
+            total: number;
+            /**
+             * Ids
+             * @description Its decisions
+             */
+            ids: string[];
+        };
+        /** LessonSummary */
+        LessonSummary: {
+            /** Count */
+            count: number;
+            /**
+             * Hits
+             * @description Target first (a paper trade: a win)
+             */
+            hits: number;
+            /**
+             * Sided
+             * @description Target or stop first (a paper trade: every one)
+             */
+            sided: number;
+            /**
+             * Hit
+             * @description hits / sided; null: none sided
+             */
+            hit: number | null;
+            /** Low */
+            low: number | null;
+            /** High */
+            high: number | null;
+            /**
+             * Mean
+             * @description Mean R (a paper trade: mean return)
+             */
+            mean: number | null;
+            /**
+             * Total
+             * @description Total R (a paper trade: the sum of the returns)
+             */
+            total: number;
         };
         /** Level */
         Level: {
@@ -14797,6 +14909,16 @@ export interface components {
              * @description An exit's, against its entry's price; null otherwise
              */
             win: boolean | null;
+        };
+        /** PaperLessons */
+        PaperLessons: {
+            /**
+             * Trades
+             * @description Closed entry-exit pairs, one per strategy, symbol and bars
+             */
+            trades: number;
+            /** Strategies */
+            strategies: components["schemas"]["StrategyLesson"][];
         };
         /** ParamInfo */
         ParamInfo: {
@@ -20450,6 +20572,32 @@ export interface components {
             /** @description Null: the decision interval; else one of the profile's context intervals (its value reaches a decision bar once that context bar has closed) */
             interval?: components["schemas"]["Interval"] | null;
         };
+        /** StrategyLesson */
+        StrategyLesson: {
+            /** Count */
+            count: number;
+            /** @description Null: under the minimum (too few) */
+            tagged: components["schemas"]["LessonSummary"] | null;
+            /** @description The rest; null: under the minimum */
+            other: components["schemas"]["LessonSummary"] | null;
+            /**
+             * P
+             * @description Two-sided permutation p; null: not tested
+             */
+            p: number | null;
+            /**
+             * Q
+             * @description Its FDR q-value in the family; null: not tested
+             */
+            q: number | null;
+            /**
+             * Flag
+             * @description Only when q <= the level
+             */
+            flag: ("worse" | "better") | null;
+            /** Strategy */
+            strategy: string;
+        };
         /** StrategySummary */
         StrategySummary: {
             /** Name */
@@ -21290,6 +21438,32 @@ export interface components {
              * @description Its decisions (an Undo)
              */
             decisions?: string[];
+        };
+        /** TagLesson */
+        TagLesson: {
+            /** Count */
+            count: number;
+            /** @description Null: under the minimum (too few) */
+            tagged: components["schemas"]["LessonSummary"] | null;
+            /** @description The rest; null: under the minimum */
+            other: components["schemas"]["LessonSummary"] | null;
+            /**
+             * P
+             * @description Two-sided permutation p; null: not tested
+             */
+            p: number | null;
+            /**
+             * Q
+             * @description Its FDR q-value in the family; null: not tested
+             */
+            q: number | null;
+            /**
+             * Flag
+             * @description Only when q <= the level
+             */
+            flag: ("worse" | "better") | null;
+            /** Tag */
+            tag: number;
         };
         /** TagOut */
         TagOut: {
@@ -25384,10 +25558,15 @@ export interface operations {
     get_journal_api_journal_get: {
         parameters: {
             query?: {
+                confidence?: number;
+                q?: number;
+                method?: "bh" | "by";
+                draws?: number;
+                seed?: number;
                 bins?: number;
                 min_bin?: number;
                 min_brier?: number;
-                confidence?: number;
+                min_tag?: number;
             };
             header?: never;
             path?: never;
@@ -28783,6 +28962,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelChoice"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    account_lessons_api_accounts_lessons_get: {
+        parameters: {
+            query?: {
+                confidence?: number;
+                q?: number;
+                method?: "bh" | "by";
+                draws?: number;
+                seed?: number;
+                /** @description Trades a strategy needs */
+                min_tag?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperLessons"];
                 };
             };
             /** @description Validation Error */
