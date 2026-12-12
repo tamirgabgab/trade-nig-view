@@ -47,29 +47,40 @@ a bar's close, checked by one background thread while the app runs.
 * **Alert my plan**: a plan's stop, target and flat-by time as three dated alerts in one go,
   refused whole when the three do not fit under ``MAX_ALERTS``.
 
+**A drawing** (LP5, ADR 0154): the price against a drawing's line as the chart draws it
+(``app.analysis.drawing_line``: straight in bar index on the alert's interval, in price or in log
+price), or a rectangle's zone (``inside`` / ``outside``). The alert reads the drawing at each check:
+moving it moves the level and arms the alert afresh (a move is not a crossing; the line's slope
+carrying it through a still price is). The live price as a price alert's, against the line at the
+bar of now (``bar_of``); or ``close``: each closed bar's close against the line at that bar. A
+deleted drawing pauses the alert with ``GONE``, and its return (Undo) resumes it (``follow``, called
+when the drawings are saved). Past the end of a trend line, a channel's edge or a rectangle the
+alert is paused and ``expired``; before its first anchor it waits.
+
 The alerts, their state and the last firings Settings keeps (200 by default) are one document in
 ``app.db``. Every field added since G8 has a default, so a document written before reads as it was.
 """
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import threading
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from contextlib import ExitStack
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from datetime import time as clock_time
 from http import HTTPStatus
-from typing import Literal, Self
+from typing import Literal, Self, cast, get_args
 from zoneinfo import ZoneInfo
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from app.analysis import orb_scan, session_clock
+from app.analysis import drawing_line, orb_scan, session_clock
 from app.analysis.conditions import Condition, evaluate
 from app.analysis.pre_trade import REGULAR_CLOSE, session_window, trading_day
 from app.analysis.session_clock import parse_time
@@ -85,7 +96,8 @@ from app.display import fmt
 from app.errors import ChartLabError
 from app.indicators.catalog import get_spec
 from app.indicators.registry import resolve_params
-from app.models.bars import Interval, ts_to_iso_dates
+from app.models.bars import BarFrame, Interval, ts_to_iso_dates
+from app.models.drawings import Drawing
 from app.models.settings import HHMM, AlertSettings, CheckSettings
 from app.models.symbols import SymbolInfo
 from app.storage.documents import DocumentStore
@@ -102,9 +114,12 @@ LATE_S = 60.0  # a time alert ringing this long after its time is marked late
 CLOCK_S = 15.0  # the clock's alerts (time, bell) are checked at least this often
 NY = ZoneInfo(TIMEZONES["nyse"])
 WATCHLIST = "*"  # a break alert's symbol: it watches a watchlist
+GONE = "Its drawing was deleted: it resumes if the drawing comes back"
+LINE_BARS_S = 15.0  # a drawing's bars are read again at most this often
 
-Side = Literal["above", "below"]
+Side = Literal["above", "below", "inside", "outside"]
 Direction = Literal["crossing", "crossing_up", "crossing_down"]
+Zoning = Literal["entering", "exiting", "entering_or_exiting"]
 Trigger = Literal["once", "every", "rearm"]
 ISO_DAY = r"^\d{4}-\d{2}-\d{2}$"
 
@@ -212,6 +227,32 @@ class BreakRule(BaseModel):
     watchlist: str = Field(min_length=1, max_length=80)
 
 
+class DrawingRule(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["drawing"]
+    drawing_id: str = Field(min_length=1, max_length=64)
+    edge: Literal["upper", "lower"] | None = Field(default=None, description="A channel's edge")
+    direction: Direction | Zoning = Field(
+        default="crossing", description="A line's crossing, or a rectangle's entering or exiting"
+    )
+    interval: Interval = Field(description="The chart's: its bars place the line (bar index)")
+    extended: bool = Field(default=False, description="The chart's extended hours")
+    log: bool = Field(default=False, description="Made on a log chart: straight in log price")
+    close: bool = Field(default=False, description="At bar close: the closed bars' closes only")
+    seen: str | None = Field(
+        default=None, description="Kept by the server: the drawing's anchors it armed on"
+    )
+
+    @model_validator(mode="after")
+    def _minutes(self) -> Self:
+        if self.interval.is_seconds:
+            raise ValueError(
+                f"interval: {self.interval} bars are the chart's only; pick 1m or longer"
+            )
+        return self
+
+
 @dataclass(frozen=True, slots=True)
 class BreakCheck:
     """A watchlist's breaks in the stored run: its time, each broken stock in words and the
@@ -222,9 +263,16 @@ class BreakCheck:
     inside: frozenset[str] = frozenset()
 
 
-Rule = PriceRule | IndicatorRule | TimeRule | BellRule | MoveRule | OrbRule | BreakRule
-#: Rules checked on the price (live trades, or 1m closes every price check).
-PRICED = (PriceRule, MoveRule)
+Rule = (
+    PriceRule | IndicatorRule | TimeRule | BellRule | MoveRule | OrbRule | BreakRule | DrawingRule
+)
+
+
+def priced(rule: Rule) -> bool:
+    """Checked on the price (live trades, or 1m closes every price check)."""
+    return isinstance(rule, PriceRule | MoveRule) or (
+        isinstance(rule, DrawingRule) and not rule.close
+    )
 
 
 class AlertIn(BaseModel):
@@ -244,8 +292,8 @@ class AlertIn(BaseModel):
 
     @model_validator(mode="after")
     def _rearm_on_price(self) -> Self:
-        if self.trigger == "rearm" and not isinstance(self.rule, PriceRule):
-            raise ValueError("trigger: rearm is for price alerts")
+        if self.trigger == "rearm" and not isinstance(self.rule, PriceRule | DrawingRule):
+            raise ValueError("trigger: rearm is for price and drawing alerts")
         if isinstance(self.rule, OrbRule) and self.trigger != "once":
             raise ValueError("trigger: an ORB triggers once a day")
         if isinstance(self.rule, BreakRule) and self.date is not None:
@@ -370,9 +418,11 @@ class AlertService:
         clock: Callable[[], float] = time.time,
         settings: Callable[[], AlertSettings] = AlertSettings,
         breaks: Callable[[str], BreakCheck | None] = lambda _: None,
+        drawings: Callable[[str], Sequence[Drawing]] = lambda _: (),
     ) -> None:
         self._store, self._bars, self._live, self._clock = store, bars, live, clock
-        self._settings, self._breaks = settings, breaks
+        self._settings, self._breaks, self._drawings = settings, breaks, drawings
+        self._line_bars: dict[tuple[str, Interval, bool], tuple[float, BarFrame]] = {}
         self._lock = threading.Lock()
         held = store.get(DOCUMENT)
         self._revision, stored = (0, {}) if held is None else held[:2]
@@ -404,7 +454,7 @@ class AlertService:
         polled = [] if self._live is None else self._live.polled()
         with self._lock:
             alerts = sorted(self._alerts.values(), key=lambda a: -a.created_at)
-            mine = {a.symbol for a in alerts if a.active and isinstance(a.rule, PRICED)}
+            mine = {a.symbol for a in alerts if a.active and priced(a.rule)}
             return Alerts(
                 alerts=alerts,
                 log=list(self._log),
@@ -478,6 +528,8 @@ class AlertService:
         rule, cal = body.rule, calendar_for(info)
         if isinstance(rule, IndicatorRule):  # bars it never has: refused now, not ignored later
             self._rule_bars(info.symbol, rule, limit=1)
+        elif isinstance(rule, DrawingRule):
+            self._check_drawing(info, rule, body.trigger)
         elif isinstance(rule, TimeRule) and cal not in ("nyse", "always"):
             raise AlertRuleError("A time alert needs the NYSE's or a coin's clock")
         elif isinstance(rule, BellRule | OrbRule) and (
@@ -616,7 +668,7 @@ class AlertService:
         with self._lock:
             self._expire(now, knobs.expired_days)
             alerts = [a for a in self._alerts.values() if a.active]
-        self._watch(sorted({a.symbol for a in alerts if isinstance(a.rule, PRICED)}))
+        self._watch(sorted({a.symbol for a in alerts if priced(a.rule)}))
         indicators = now - self._indicators_at >= knobs.indicator_check_s
         if indicators:
             self._indicators_at = now
@@ -624,11 +676,11 @@ class AlertService:
         if polled:
             self._polled_at = now
         for alert in alerts:
-            if isinstance(alert.rule, IndicatorRule | OrbRule | BreakRule):
-                due = indicators
-            elif isinstance(alert.rule, PRICED):
+            if priced(alert.rule):
                 # live trades on each wake; a 1m close (a read of its whole cache) every price check
                 due = polled or alert.symbol in self._watched
+            elif isinstance(alert.rule, IndicatorRule | OrbRule | BreakRule | DrawingRule):
+                due = indicators
             else:  # the clock: every turn
                 due = True
             if due:
@@ -700,6 +752,8 @@ class AlertService:
                     new, fired = alert.model_copy(update={"side": new.side}), None
             elif early:
                 return
+            elif isinstance(rule, DrawingRule):
+                new, fired = self._drawing_step(alert, rule, now, knobs.cooldown_s)
             else:
                 new, fired = self._step(alert, rule, now, arming)
         except (ChartLabError, ValueError) as e:  # no bars for now: the next check tries again
@@ -728,7 +782,7 @@ class AlertService:
             return alert, None
         side = side_of(price, rule.level)
         if alert.disarmed:
-            return _rearmed(alert, rule, price), None
+            return _rearmed(alert, rule.level, price), None
         if side == alert.side:
             return alert, None
         new = alert.model_copy(update={"side": side, "note": None})
@@ -752,8 +806,8 @@ class AlertService:
             return self._orb_step(alert, rule, now)
         if isinstance(rule, BreakRule):
             return self._break_step(alert, rule, now)
-        if isinstance(rule, PriceRule):
-            raise TypeError("A price rule is checked in _apply")
+        if isinstance(rule, PriceRule | DrawingRule):
+            raise TypeError("A price or drawing rule is checked in _apply")
         return self._clock_step(alert, rule, now)
 
     def _break_step(self, alert: Alert, rule: BreakRule, now: float) -> tuple[Alert, list[Fired]]:
@@ -898,6 +952,159 @@ class AlertService:
             update={"bar": bar, "earlier": len(hits) - 1}
         )
 
+    def follow(self, symbol: str) -> None:
+        """``symbol``'s drawings were saved: check its drawing alerts now (a move arms them
+        afresh, a deletion pauses them, a drawing back, or an expired line moved, resumes them)."""
+        with self._lock:
+            mine = [
+                a
+                for a in self._alerts.values()
+                if a.symbol == symbol and isinstance(a.rule, DrawingRule)
+            ]
+        if not mine:
+            return
+        present = {d.id: d for d in self._drawings(symbol)}
+        for alert in mine:
+            rule = cast(DrawingRule, alert.rule)
+            drawing = present.get(rule.drawing_id)
+            if alert.active:
+                self._apply(alert, self._clock())
+            elif drawing is not None and (
+                alert.note == GONE or (alert.expired and _digest(drawing) != rule.seen)
+            ):
+                with self._lock:
+                    if self._alerts.get(alert.id) is alert:
+                        self._alerts[alert.id] = alert.model_copy(update={"expired": False})
+                self.set_active(alert.id, True)
+
+    def _drawing(self, symbol: str, drawing_id: str) -> Drawing | None:
+        return next((d for d in self._drawings(symbol) if d.id == drawing_id), None)
+
+    def _line_frame(self, info: SymbolInfo, rule: DrawingRule) -> BarFrame:
+        """The bars that place a drawing's line (the chart's interval and hours), read again at
+        most every ``LINE_BARS_S`` (a live alert is checked up to once a second)."""
+        key, now = (info.symbol, rule.interval, rule.extended), self._clock()
+        held = self._line_bars.get(key)
+        if held is None or not 0 <= now - held[0] < LINE_BARS_S:
+            frame = self._bars.get_bars(
+                info.symbol, rule.interval, adjusted=False, extended=rule.extended
+            ).frame
+            held = self._line_bars[key] = (now, frame)
+        return held[1]
+
+    def _shape(
+        self, drawing: Drawing, frame: BarFrame, rule: DrawingRule
+    ) -> drawing_line.Line | drawing_line.Zone:
+        points = [(p.time, p.price) for p in drawing.points]
+        return drawing_line.shape(
+            drawing.type, points, frame.time.astype(np.float64), log=rule.log, edge=rule.edge
+        )
+
+    def _check_drawing(self, info: SymbolInfo, rule: DrawingRule, trigger: Trigger) -> None:
+        """A new drawing alert's rule against its drawing (refused now, not ignored later)."""
+        drawing = self._drawing(info.symbol, rule.drawing_id)
+        if drawing is None:
+            raise AlertRuleError(f"No drawing {rule.drawing_id} on {info.display}: save it first")
+        kind = drawing.type
+        if kind not in drawing_line.KINDS:
+            raise AlertRuleError(f"A {_label(drawing)} cannot have an alert")
+        channel, zone = kind == "parallel_channel", kind == "rectangle"
+        if channel != (rule.edge is not None):
+            raise AlertRuleError(
+                "Pick the channel's upper or lower edge" if channel else "Only a channel has edges"
+            )
+        if zone != (rule.direction in ZONING):
+            raise AlertRuleError(
+                "A rectangle rings on Entering, Exiting or either"
+                if zone
+                else "A line rings on its crossing (up, down or either)"
+            )
+        if zone and trigger == "rearm":
+            raise AlertRuleError("A rectangle rings once or every time: rearm is for lines")
+        frame = self._line_frame(info, rule)
+        try:
+            line = self._shape(drawing, frame, rule)
+        except drawing_line.ShapeError as e:
+            raise AlertRuleError(str(e)) from None
+        times = frame.time.astype(np.float64)
+        if line.status(drawing_line.bar_of(times, self._clock(), rule.interval)) == "ended":
+            day = _day(info, rule, _span_time(drawing, last=True))
+            raise AlertRuleError(f"The {_label(drawing)} ended on {day}: move its end or use a ray")
+
+    def _drawing_step(  # noqa: PLR0911, PLR0912 - read, then one outcome a branch
+        self, alert: Alert, rule: DrawingRule, now: float, cooldown_s: float
+    ) -> tuple[Alert, Fired | None]:
+        """A drawing alert's check (module docstring)."""
+        try:
+            info = self._bars.resolve(alert.symbol)
+            drawing = self._drawing(info.symbol, rule.drawing_id)
+            if drawing is None:
+                return _paused(alert, GONE), None
+            frame = self._line_frame(info, rule)
+            try:
+                line = self._shape(drawing, frame, rule)
+            except drawing_line.ShapeError as e:  # moved into a line it cannot follow
+                return _paused(alert, str(e)), None
+            stamp: int | None = None
+            bar: str | int | None = None
+            if rule.close:
+                k = last_closed(frame.time, rule.interval, info, datetime.fromtimestamp(now, UTC))
+                if k < 0:
+                    return alert, None
+                stamp, price = int(frame.time[k]), float(frame.close[k])
+                seen = _digest(drawing)
+                if seen == rule.seen and alert.checked is not None and stamp <= alert.checked:
+                    return alert, None
+                x = float(k)
+                bar = (
+                    stamp
+                    if rule.interval.is_intraday
+                    else ts_to_iso_dates(frame.time[k : k + 1])[0]
+                )
+            else:
+                found = self._price(info.symbol)
+                if found is None:
+                    return alert, None
+                price = found
+                x = float(drawing_line.bar_of(frame.time.astype(np.float64), now, rule.interval))
+        except ChartLabError as e:  # no bars, or a symbol gone: said, and tried again next check
+            note = f"Not checked: {e}"
+            return (alert if alert.note == note else alert.model_copy(update={"note": note})), None
+        seen = _digest(drawing)
+        armed = rule.model_copy(update={"seen": seen})
+        status = line.status(x)
+        if status == "ended":
+            note = (
+                f"The {_label(drawing)} ended on {_day(info, rule, _span_time(drawing, last=True))}"
+            )
+            update = {"active": False, "expired": True, "side": None, "note": note, "rule": armed}
+            return alert.model_copy(update=update), None
+        if status == "before":
+            note = f"Starts on {_day(info, rule, _span_time(drawing, last=False))}"
+            if alert.note == note and alert.side is None and rule.seen == seen:
+                return alert, None
+            return alert.model_copy(update={"side": None, "note": note, "rule": armed}), None
+        level: float | None = None
+        if isinstance(line, drawing_line.Zone):
+            side: Side = "inside" if line.inside(price) else "outside"
+        else:
+            level = float(line.price(x))
+            side = side_of(price, level)
+        tick = {} if stamp is None else {"checked": stamp}
+        if seen != rule.seen or alert.side is None:  # armed afresh: history and moves never fire
+            update = {"side": side, "note": None, "disarmed": False, "rule": armed, **tick}
+            return alert.model_copy(update=update), None
+        if alert.disarmed and level is not None:
+            return _rearmed(alert, level, price).model_copy(update=tick), None
+        if side == alert.side:
+            return (alert.model_copy(update=tick) if tick else alert), None
+        new = alert.model_copy(update={"side": side, "note": None, **tick})
+        cooling = stamp is None and alert.fired_at is not None and now - alert.fired_at < cooldown_s
+        if cooling or not _crossed(rule.direction, alert.side, side):
+            return new, None
+        fired = self._firing(alert, now, price).model_copy(update={"bar": bar})
+        return self._fired(new, now), fired
+
     def _price(self, symbol: str) -> float | None:
         """The latest price (module docstring); None when there is none (extended hours)."""
         info = self._bars.resolve(symbol)
@@ -950,6 +1157,49 @@ class AlertService:
         self._revision = self._store.put(DOCUMENT, self._revision, state.model_dump(mode="json"))[0]
 
 
+ZONING: tuple[str, ...] = get_args(Zoning)
+
+
+def _crossed(direction: Direction | Zoning, before: Side | None, after: Side) -> bool:
+    """A line's crossing (``crossed``), or a rectangle's entering or exiting."""
+    if direction in ZONING:
+        return before not in (None, after) and (
+            direction == "entering_or_exiting" or (direction == "entering") == (after == "inside")
+        )
+    return crossed(cast(Direction, direction), before, after)
+
+
+def _digest(drawing: Drawing) -> str:
+    """The drawing's anchors in a few characters: a change is a move."""
+    text = repr([(p.time, p.price) for p in drawing.points])
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+def _label(drawing: Drawing) -> str:
+    return drawing.type.replace("_", " ")
+
+
+def _span_time(drawing: Drawing, *, last: bool) -> int:
+    """The anchor time a line starts at (``last``: ends at)."""
+    if drawing.type in ("ray", "horizontal_ray"):
+        return drawing.points[0].time
+    two = [p.time for p in drawing.points[:2]]
+    return max(two) if last else min(two)
+
+
+def _day(info: SymbolInfo, rule: DrawingRule, at: int) -> str:
+    """An anchor's day, DD/MM/YYYY: a daily bar's date (UTC), an intraday bar's on the exchange."""
+    zone = _zone(info) if rule.interval.is_intraday else UTC
+    return datetime.fromtimestamp(at, zone).strftime("%d/%m/%Y")
+
+
+def _paused(alert: Alert, note: str) -> Alert:
+    if not alert.active and alert.note == note:
+        return alert
+    update = {"active": False, "side": None, "disarmed": False, "note": note}
+    return alert.model_copy(update=update)
+
+
 def _other(side: Side) -> Side:
     return "below" if side == "above" else "above"
 
@@ -989,11 +1239,11 @@ def _due(rule: TimeRule | BellRule, info: SymbolInfo, day: str, opens: int, clos
     return closes if closes < at <= regular else at
 
 
-def _rearmed(alert: Alert, rule: PriceRule, price: float) -> Alert:
+def _rearmed(alert: Alert, level: float, price: float) -> Alert:
     """A fired ``rearm`` alert, armed again once the price is back across the level by
     ``rearm_pct`` % (on the side it crossed from)."""
     up = alert.side == "above"  # the side it fired on
-    back = rule.level * (1 - alert.rearm_pct / 100 * (1 if up else -1))
+    back = level * (1 - alert.rearm_pct / 100 * (1 if up else -1))
     if (price <= back) if up else (price >= back):
-        return alert.model_copy(update={"disarmed": False, "side": side_of(price, rule.level)})
+        return alert.model_copy(update={"disarmed": False, "side": side_of(price, level)})
     return alert

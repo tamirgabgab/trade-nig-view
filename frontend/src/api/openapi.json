@@ -12173,6 +12173,9 @@
               },
               {
                 "$ref": "#/components/schemas/BreakRule"
+              },
+              {
+                "$ref": "#/components/schemas/DrawingRule"
               }
             ],
             "title": "Rule",
@@ -12181,6 +12184,7 @@
               "mapping": {
                 "bell": "#/components/schemas/BellRule",
                 "break": "#/components/schemas/BreakRule",
+                "drawing": "#/components/schemas/DrawingRule",
                 "indicator": "#/components/schemas/IndicatorRule",
                 "move": "#/components/schemas/MoveRule",
                 "orb": "#/components/schemas/OrbRule",
@@ -12241,7 +12245,9 @@
                 "type": "string",
                 "enum": [
                   "above",
-                  "below"
+                  "below",
+                  "inside",
+                  "outside"
                 ]
               },
               {
@@ -12383,6 +12389,9 @@
               },
               {
                 "$ref": "#/components/schemas/BreakRule"
+              },
+              {
+                "$ref": "#/components/schemas/DrawingRule"
               }
             ],
             "title": "Rule",
@@ -12391,6 +12400,7 @@
               "mapping": {
                 "bell": "#/components/schemas/BellRule",
                 "break": "#/components/schemas/BreakRule",
+                "drawing": "#/components/schemas/DrawingRule",
                 "indicator": "#/components/schemas/IndicatorRule",
                 "move": "#/components/schemas/MoveRule",
                 "orb": "#/components/schemas/OrbRule",
@@ -19260,6 +19270,102 @@
         "type": "object",
         "title": "DrawingProps",
         "description": "Tool-specific properties; each tool uses only its own (checked in ``Drawing``)."
+      },
+      "DrawingRule": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "drawing",
+            "title": "Kind"
+          },
+          "drawing_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Drawing Id"
+          },
+          "edge": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "upper",
+                  "lower"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edge",
+            "description": "A channel's edge"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "crossing",
+                  "crossing_up",
+                  "crossing_down"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "entering",
+                  "exiting",
+                  "entering_or_exiting"
+                ]
+              }
+            ],
+            "title": "Direction",
+            "description": "A line's crossing, or a rectangle's entering or exiting",
+            "default": "crossing"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval",
+            "description": "The chart's: its bars place the line (bar index)"
+          },
+          "extended": {
+            "type": "boolean",
+            "title": "Extended",
+            "description": "The chart's extended hours",
+            "default": false
+          },
+          "log": {
+            "type": "boolean",
+            "title": "Log",
+            "description": "Made on a log chart: straight in log price",
+            "default": false
+          },
+          "close": {
+            "type": "boolean",
+            "title": "Close",
+            "description": "At bar close: the closed bars' closes only",
+            "default": false
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen",
+            "description": "Kept by the server: the drawing's anchors it armed on"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "drawing_id",
+          "interval"
+        ],
+        "title": "DrawingRule"
       },
       "DrawingStyle": {
         "properties": {

@@ -4404,7 +4404,7 @@ export interface components {
              */
             active: boolean;
             /** Rule */
-            rule: components["schemas"]["PriceRule"] | components["schemas"]["IndicatorRule"] | components["schemas"]["TimeRule"] | components["schemas"]["BellRule"] | components["schemas"]["MoveRule"] | components["schemas"]["OrbRule"] | components["schemas"]["BreakRule"];
+            rule: components["schemas"]["PriceRule"] | components["schemas"]["IndicatorRule"] | components["schemas"]["TimeRule"] | components["schemas"]["BellRule"] | components["schemas"]["MoveRule"] | components["schemas"]["OrbRule"] | components["schemas"]["BreakRule"] | components["schemas"]["DrawingRule"];
             /**
              * Date
              * @description Watched on this exchange date only
@@ -4432,7 +4432,7 @@ export interface components {
              * Side
              * @description Price: the level's side of the last price (null: none yet)
              */
-            side?: ("above" | "below") | null;
+            side?: ("above" | "below" | "inside" | "outside") | null;
             /**
              * Checked
              * @description Indicator: the last closed bar checked; % move: when it first read a price (UTC epoch seconds)
@@ -4492,7 +4492,7 @@ export interface components {
              */
             active: boolean;
             /** Rule */
-            rule: components["schemas"]["PriceRule"] | components["schemas"]["IndicatorRule"] | components["schemas"]["TimeRule"] | components["schemas"]["BellRule"] | components["schemas"]["MoveRule"] | components["schemas"]["OrbRule"] | components["schemas"]["BreakRule"];
+            rule: components["schemas"]["PriceRule"] | components["schemas"]["IndicatorRule"] | components["schemas"]["TimeRule"] | components["schemas"]["BellRule"] | components["schemas"]["MoveRule"] | components["schemas"]["OrbRule"] | components["schemas"]["BreakRule"] | components["schemas"]["DrawingRule"];
             /**
              * Date
              * @description Watched on this exchange date only
@@ -7598,6 +7598,52 @@ export interface components {
              * @description icon: size in px
              */
             icon_size?: number | null;
+        };
+        /** DrawingRule */
+        DrawingRule: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "drawing";
+            /** Drawing Id */
+            drawing_id: string;
+            /**
+             * Edge
+             * @description A channel's edge
+             */
+            edge?: ("upper" | "lower") | null;
+            /**
+             * Direction
+             * @description A line's crossing, or a rectangle's entering or exiting
+             * @default crossing
+             */
+            direction: ("crossing" | "crossing_up" | "crossing_down") | ("entering" | "exiting" | "entering_or_exiting");
+            /** @description The chart's: its bars place the line (bar index) */
+            interval: components["schemas"]["Interval"];
+            /**
+             * Extended
+             * @description The chart's extended hours
+             * @default false
+             */
+            extended: boolean;
+            /**
+             * Log
+             * @description Made on a log chart: straight in log price
+             * @default false
+             */
+            log: boolean;
+            /**
+             * Close
+             * @description At bar close: the closed bars' closes only
+             * @default false
+             */
+            close: boolean;
+            /**
+             * Seen
+             * @description Kept by the server: the drawing's anchors it armed on
+             */
+            seen?: string | null;
         };
         /** DrawingStyle */
         DrawingStyle: {

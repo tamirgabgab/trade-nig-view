@@ -1,4 +1,6 @@
-"""``GET/PUT /api/drawings/{symbol}`` - the chart drawings of a symbol (shared by all intervals)."""
+"""``GET/PUT /api/drawings/{symbol}`` - the chart drawings of a symbol (shared by all intervals).
+A save tells the alerts on the symbol's drawings (LP5): a moved line arms them afresh, a deleted
+one pauses them, one back resumes them."""
 
 from __future__ import annotations
 
@@ -6,7 +8,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from app.api.deps import get_drawings, get_universe
+from app.api.deps import get_alerts, get_drawings, get_universe
+from app.data.alerts import AlertService
 from app.data.universe import Universe
 from app.errors import SymbolNotFoundError
 from app.models.drawings import DrawingsDocument, DrawingsUpdate
@@ -42,6 +45,9 @@ def put_drawings_of(
     body: DrawingsUpdate,
     universe: Annotated[Universe, Depends(get_universe)],
     repo: Annotated[DrawingsRepository, Depends(get_drawings)],
+    alerts: Annotated[AlertService, Depends(get_alerts)],
 ) -> DrawingsDocument:
     """Replace the drawings; ``revision`` must be the one last read (else 409 revision_conflict)."""
-    return repo.put(_known(universe, symbol), body.revision, body.drawings)
+    saved = repo.put(_known(universe, symbol), body.revision, body.drawings)
+    alerts.follow(saved.symbol)
+    return saved
