@@ -5,7 +5,7 @@ import { STEP_ORDER, STEP_TITLES } from './deskSteps.ts';
 
 /**
  * Settings › Day trading › Desk (DT14, ADR 0135): what the Desk tab's Record decision asks for
- * (the Size & check tab asks for neither), and which of its steps show.
+ * (the Check tab asks for neither), and which of its steps show.
  */
 export function DeskSettingsFields({
   desk,
@@ -38,8 +38,8 @@ export function DeskSettingsFields({
         No “entered” on a BLOCK
       </label>
       <p className={styles.hint}>
-        Only on the Desk tab: with both off it records as the Size &amp; check tab does. A decision
-        recorded from either place is the same record.
+        Only on the Desk tab: with both off it records as the Check tab does. A decision recorded
+        from either place is the same record.
       </p>
       <fieldset className={styles.group}>
         <legend className={panel.label}>Desk steps shown</legend>

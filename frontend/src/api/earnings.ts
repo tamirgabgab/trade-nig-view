@@ -30,7 +30,7 @@ export const useEarnings = (symbol: string) =>
 /** Enter or forget a symbol's date; each refreshes the date and every check of it. */
 export function useEarningsActions(symbol: string) {
   const client = useQueryClient();
-  // The pre-trade check (Size & check) lists the earnings warning too.
+  // The pre-trade check (Check) lists the earnings warning too.
   const settle = () =>
     Promise.all(
       [['earnings'], ['trade-size']].map((queryKey) => client.invalidateQueries({ queryKey })),

@@ -12,7 +12,7 @@ import { TradePlanPanel } from './TradePlanPanel.tsx';
 const TABS = [
   ['plan', 'Plan'],
   ['history', 'History'],
-  ['size', 'Size & check'],
+  ['size', 'Check'],
   ['odds', 'Odds'],
   ['journal', 'Journal'],
 ] as const;
@@ -23,7 +23,7 @@ const TABS = [
  *  mounted, so a Run's result survives a look at the plan. */
 export function TradePlanTabs() {
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('plan');
-  // Size & check asks the server for a fresh price: only once it has been opened.
+  // Check asks the server for a fresh price: only once it has been opened.
   const [sized, setSized] = useState(false);
   if (tab === 'size' && !sized) setSized(true);
   // The journal joins outcomes from the bars: only once it has been opened.

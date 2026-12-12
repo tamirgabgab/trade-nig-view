@@ -16,7 +16,7 @@ import { oddsFor } from './journalView.ts';
 import { TagPicker } from './TagPicker.tsx';
 
 /**
- * Size & check's Record decision (DT13, ADR 0133): the user's own P(target before stop) and
+ * The Check tab's Record decision (DT13, ADR 0133): the user's own P(target before stop) and
  * whether they took it, sent with the size request so the server freezes DT4, DT5, the regime,
  * the session and DT11's last Run on this drawing and bar beside it. Never in a Bar Replay: a
  * decision is made now.

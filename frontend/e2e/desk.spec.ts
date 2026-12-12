@@ -79,7 +79,7 @@ test('DT14: one trade on the Desk, from the scan to the journal', async ({ page 
   await expect(record.getByRole('button', { name: 'Record as skipped' })).toBeDisabled();
   await expect(record).toContainText('The desk asks for a History Run on this drawing first');
 
-  // The size and the check are the Size & check tab's own.
+  // The size and the check are the Check tab's own.
   const size = await open('Size and evidence');
   await expect(size.getByRole('table', { name: 'Sizing limits' })).toBeVisible({ timeout: 30_000 });
   const check = await open('Pre-trade check');

@@ -5,7 +5,7 @@ import { LIMITS } from './sizingView.ts';
 import { RULES, type SizeExplain, shownValue, STATES } from './whyView.ts';
 
 /**
- * The Size & check tab's "why" card (DT12, ADR 0132): each limit's arithmetic, the stop at which
+ * The Check tab's "why" card (DT12, ADR 0132): each limit's arithmetic, the stop at which
  * another kind of limit would bind, the stop at which reward to risk falls to the minimum, and
  * every rule of the check with its value against its threshold. Read only.
  */

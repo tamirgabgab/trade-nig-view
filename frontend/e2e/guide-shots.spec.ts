@@ -207,7 +207,7 @@ test('indicators and analysis', async ({ page }) => {
     .waitFor({ timeout: 60_000 });
   await page.waitForTimeout(500);
   await page.screenshot(shot('setup-history'));
-  await page.getByRole('tab', { name: 'Size & check' }).click();
+  await page.getByRole('tab', { name: 'Check' }).click();
   await page.getByRole('table', { name: 'Sizing limits' }).waitFor({ timeout: 30_000 });
   await page.waitForTimeout(500);
   await page.screenshot(shot('size-check'));
@@ -217,8 +217,8 @@ test('indicators and analysis', async ({ page }) => {
   await odds.getByRole('table', { name: 'Odds ranges' }).waitFor({ timeout: 120_000 });
   await page.waitForTimeout(500);
   await page.screenshot(shot('odds'));
-  await page.getByRole('tab', { name: 'Size & check' }).click();
-  const size = page.getByRole('tabpanel', { name: 'Size & check' });
+  await page.getByRole('tab', { name: 'Check' }).click();
+  const size = page.getByRole('tabpanel', { name: 'Check' });
   await size.getByLabel(/Your P\(target before stop\)/).fill('60');
   await size.getByRole('button', { name: 'Record as skipped' }).click();
   await size.getByRole('status').filter({ hasText: 'Recorded as skipped' }).waitFor();

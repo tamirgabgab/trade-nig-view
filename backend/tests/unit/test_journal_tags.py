@@ -48,6 +48,7 @@ def test_delete_returns_its_decisions_and_an_undo_puts_them_back(tmp_path: Path)
     tags.set_for("d1", [fear.id])
     tags.set_for("d2", [fear.id])
     held = tags.delete(fear.id)
+    assert held is not None
     assert held == ["d1", "d2"]
     assert tags.by_decision() == {}
     back = tags.create("emotion", "Fear", held)

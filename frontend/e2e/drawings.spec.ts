@@ -245,9 +245,9 @@ test('DT11, DT12: the Odds tab shows a model that does not beat the constant, it
   await expect(odds.getByRole('region', { name: 'What would change it' })).toContainText(
     'Each is searched alone',
   );
-  // DT12 on Size & check: each limit's arithmetic and every rule, the passed ones too.
-  await page.getByRole('tab', { name: 'Size & check' }).click();
-  const size = page.getByRole('tabpanel', { name: 'Size & check' });
+  // DT12 on Check: each limit's arithmetic and every rule, the passed ones too.
+  await page.getByRole('tab', { name: 'Check' }).click();
+  const size = page.getByRole('tabpanel', { name: 'Check' });
   const limits = size.getByRole('table', { name: 'Limit arithmetic' });
   await expect(limits.getByRole('row', { name: /^Max loss a trade/ })).toContainText(
     'the risk a unit',
@@ -260,9 +260,7 @@ test('DT11, DT12: the Odds tab shows a model that does not beat the constant, it
   );
 });
 
-test('DT13: a decision recorded in Size & check, with the Odds Run, in the Journal', async ({
-  page,
-}) => {
+test('DT13: a decision recorded in Check, with the Odds Run, in the Journal', async ({ page }) => {
   test.setTimeout(180_000);
   const box = await page.getByTestId('chart-canvas').boundingBox();
   if (box === null) throw new Error('no chart');
@@ -279,8 +277,8 @@ test('DT13: a decision recorded in Size & check, with the Odds Run, in the Journ
   const odds = page.getByRole('tabpanel', { name: 'Odds' });
   await odds.getByRole('button', { name: 'Run' }).click();
   await odds.getByRole('table', { name: 'Odds ranges' }).waitFor({ timeout: 120_000 });
-  await page.getByRole('tab', { name: 'Size & check' }).click();
-  const size = page.getByRole('tabpanel', { name: 'Size & check' });
+  await page.getByRole('tab', { name: 'Check' }).click();
+  const size = page.getByRole('tabpanel', { name: 'Check' });
   const record = size.getByRole('region', { name: 'Record decision' });
   // The Odds Run is of this drawing and bar, but the drawing's entry is an older bar: only an
   // origin on the last bar is the model's p now, so it is left out with its reason (DT16, DT-D4;

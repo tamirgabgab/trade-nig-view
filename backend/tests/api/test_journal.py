@@ -208,7 +208,7 @@ def test_the_scores_hold_the_users_and_the_models_on_the_same_decisions(api: Tes
 
 
 def test_the_odds_warning_is_frozen_and_changes_no_other_field(api: TestClient) -> None:
-    # DT14: the desk and the Size & check tab send the same request, so they freeze the same
+    # DT14: the desk and the Check tab send the same request, so they freeze the same
     at(api, MORNING)
     plain = record(api)
     warned = record(api, size={"odds_p": 0.2})

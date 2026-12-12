@@ -6821,7 +6821,7 @@ export interface components {
         };
         /** DecisionIn */
         DecisionIn: {
-            /** @description The Size & check request: DT4 and DT5 run on it again */
+            /** @description The Check request: DT4 and DT5 run on it again */
             size: components["schemas"]["SizeRequest"];
             interval: components["schemas"]["Interval"];
             /**
@@ -7229,7 +7229,7 @@ export interface components {
         };
         /**
          * DeskSettings
-         * @description The day-trade desk (DT14, ADR 0135): what its Record decision asks for (the Size & check
+         * @description The day-trade desk (DT14, ADR 0135): what its Record decision asks for (the Check
          *     tab asks for neither), and the steps it does not show.
          */
         DeskSettings: {

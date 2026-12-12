@@ -305,7 +305,7 @@ def test_size_and_check(skill: Skill, api: TestClient) -> None:
     assert ("**PASS**" if c["passed"] else "**BLOCK**") in check.out
     shows(check.out, c["loss"], "money", currency="$")
     shows(check.out, c["day_risk"], "money", currency="$")
-    # The skills send what the Size & check tab sends before a History Run.
+    # The skills send what the Check tab sends before a History Run.
     assert size.wire.calls[-1][2] == check.wire.calls[-1][2]
     assert ok(api.get("/api/day-entries")) == []  # read only: nothing added to today's entries
 
@@ -424,7 +424,7 @@ def minutes_old(seconds: float) -> str:
 
 
 def test_check_warns_of_earnings_inside_the_trade(skill: Skill, api: TestClient) -> None:
-    """F5: with the drawing's width in bars, the check sends DT8's span as the Size & check tab."""
+    """F5: with the drawing's width in bars, the check sends DT8's span as the Check tab."""
     plan = draw(api, "5m", 3, 1.05, 0.97)
     ok(api.put("/api/earnings/AAPL", json={"date": "2026-11-20", "when": "after_close"}))
     argv = ("chartlab-check", "AAPL", "--interval", "5m", "--h", "100")
@@ -527,7 +527,7 @@ def test_journal_with_odds_freezes_none_off_the_last_closed_bar(
     skill: Skill, api: TestClient
 ) -> None:
     """The combined review of DT16 and DT17: an Odds Run of an older entry is not frozen, and the
-    skill says what the journal kept, as the Size & check tab does."""
+    skill says what the journal kept, as the Check tab does."""
     draw(api, "1D", 30, 1.05, 0.97)
     record = ("record", "AAPL", "--interval", "1D", "--h", "10", "--skipped", "--confidence", "40")
     ran = skill(api, "chartlab-journal", *record, "--with-odds", "--yes", now=NOW.timestamp())

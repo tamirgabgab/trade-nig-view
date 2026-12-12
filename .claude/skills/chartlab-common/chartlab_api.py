@@ -397,7 +397,7 @@ def aged(f: Formatter, seconds: float | None) -> str:
 
 
 def fresh_quote(f: Formatter, fresh: dict[str, Any], decimals: int | None) -> str:
-    """The Size & check tab's fresh price (``POST /trade-plan/size``'s ``fresh``) beside its own
+    """The Check tab's fresh price (``POST /trade-plan/size``'s ``fresh``) beside its own
     source and age."""
     return (
         f"{f(fresh['price'], 'price', decimals=decimals)} ({fresh['source'] or 'no source'}, "
@@ -440,7 +440,7 @@ def plan_arguments(parser: argparse.ArgumentParser, *, horizon: bool = True) -> 
 
 
 def size_arguments(parser: argparse.ArgumentParser) -> None:
-    """The Size & check tab's own inputs."""
+    """The Check tab's own inputs."""
     parser.add_argument("--resting", action="store_true", help="a resting order (else now)")
     parser.add_argument("--account", help="a paper account's id (default: Settings' account)")
 
@@ -564,7 +564,7 @@ def size_body(
     trade: dict[str, Any] | None = None,
     odds_p: float | None = None,
 ) -> dict[str, Any]:
-    """``POST /trade-plan/size``'s request, as the Size & check tab sends it before a History
+    """``POST /trade-plan/size``'s request, as the Check tab sends it before a History
     Run (no edge: no Kelly, the evidence ladder thin), with Settings' sizing and check; ``trade``
     is DT8's span (needs the drawing's width in bars), ``odds_p`` an Odds Run's on this drawing."""
     return {

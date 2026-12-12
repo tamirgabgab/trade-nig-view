@@ -21,7 +21,7 @@ import { useSizeCheck } from './useSizeCheck.ts';
 export type Part = 'size' | 'check' | 'why';
 
 /**
- * The Trade plan's Size & check tab (DT4, DT5, ADR 0126): the drawing's size under every limit at
+ * The Trade plan's Check tab (DT4, DT5, ADR 0126): the drawing's size under every limit at
  * a fresh price (the binding one marked), Kelly from the History Run's lower bound and the
  * evidence ladder, then the pre-trade check's PASS or BLOCK with every reason and its fix. A
  * ticket that passed can be added to today's entries; any decision, taken or not, can be recorded

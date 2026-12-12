@@ -2,7 +2,7 @@
 
 * ``POST /api/journal``: record a decision (entered or skipped) with the user's confidence. The
   server stamps the time and freezes every input at that moment: DT4's size and evidence level and
-  DT5's verdict, computed again by ``/trade-plan/size``'s own code from the Size & check request;
+  DT5's verdict, computed again by ``/trade-plan/size``'s own code from the Check tab's request;
   DT11's calibrated probability from the Odds tab's last Run (null with its reason otherwise); G1's
   regime and volatility rank on the last closed bar; DT2's place in the session; the History
   form's setup. A decision that entered against a BLOCK, or larger than DT4's size, is marked as
@@ -109,7 +109,7 @@ class OddsIn(BaseModel):
 
 
 class DecisionIn(BaseModel):
-    size: SizeRequest = Field(description="The Size & check request: DT4 and DT5 run on it again")
+    size: SizeRequest = Field(description="The Check request: DT4 and DT5 run on it again")
     interval: Interval
     adjusted: bool = True
     h: int = Field(ge=1, le=250, description="The window in bars (the drawing's width)")

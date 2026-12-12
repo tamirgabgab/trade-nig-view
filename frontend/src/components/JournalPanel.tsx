@@ -33,7 +33,7 @@ const NOT_YET = 'Not enough yet';
 const pct = (x: number | null) => format(x, 'fraction');
 
 /**
- * The Trade plan's Journal tab (DT13, ADR 0133): every decision recorded in Size & check, of
+ * The Trade plan's Journal tab (DT13, ADR 0133): every decision recorded in Check, of
  * every symbol, newest first, with what was known then and how it ended; how sure the user was
  * against how often they were right, beside DT11's model on the same decisions and a constant;
  * and the decisions that broke the user's own rules against the rest. Every number is the
@@ -63,8 +63,8 @@ export function JournalPanel() {
   if (j.entries.length === 0) {
     return (
       <EmptyState icon={<NotebookPen size={20} />}>
-        No decisions yet. Record one in Size &amp; check: your probability that the target comes
-        before the stop, entered or skipped.
+        No decisions yet. Record one in Check: your probability that the target comes before the
+        stop, entered or skipped.
       </EmptyState>
     );
   }

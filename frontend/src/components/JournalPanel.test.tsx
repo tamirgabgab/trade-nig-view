@@ -77,7 +77,10 @@ function journal(): Journal {
   user.brier_constant = 0.25;
   user.bins[7] = { count: 6, forecast: 0.72, observed: 0.5, low: 0.19, high: 0.81 };
   return {
-    entries: [entry('a', 'AAPL', { tags: [1, 9] }), entry('b', 'MSFT', { outcome: null, tags: [77] })],
+    entries: [
+      entry('a', 'AAPL', { tags: [1, 9] }),
+      entry('b', 'MSFT', { outcome: null, tags: [77] }),
+    ],
     user,
     paired_user: empty(3),
     model: empty(3),

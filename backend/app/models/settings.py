@@ -961,7 +961,7 @@ def _each_once(steps: list[DeskStep]) -> list[DeskStep]:
 
 
 class DeskSettings(BaseModel):
-    """The day-trade desk (DT14, ADR 0135): what its Record decision asks for (the Size & check
+    """The day-trade desk (DT14, ADR 0135): what its Record decision asks for (the Check
     tab asks for neither), and the steps it does not show."""
 
     model_config = ConfigDict(extra="forbid")

@@ -234,7 +234,7 @@ it('asks for a History Run before a decision, and records a BLOCK only as skippe
   });
 });
 
-it('records the very decision the Size & check tab records', async () => {
+it('records the very decision the Check tab records', async () => {
   useSetupRun.setState({ runs: { p: RUN as never }, odds: { p: ODDS_RUN } });
   const record = async (inside: HTMLElement) => {
     const form = await within(inside).findByRole('region', { name: 'Record decision' });
@@ -328,7 +328,7 @@ it('a failed History Run is said for its own drawing only; the kept Run still si
   await waitFor(() => {
     expect(step('Setup history')).toHaveTextContent('no volatility at the entry yet');
   });
-  // Size & check still sizes on the kept Run of this drawing, so the desk says so.
+  // Check still sizes on the kept Run of this drawing, so the desk says so.
   expect(sizes.at(-1)?.['edge']).toEqual(EDGE);
   expect(step('Size and evidence')).not.toHaveTextContent('without a History Run');
   // The stop moves: the failure was of another request, so it is not shown any more.

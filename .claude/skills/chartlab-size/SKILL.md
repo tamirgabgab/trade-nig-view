@@ -14,7 +14,7 @@ The running ChartLab app's own API on this machine: `POST /api/trade-plan/size` 
 ## Inputs
 The entry, stop, target and entry time come from the symbol's last visible Trade plan drawing (read only); `--entry`, `--stop`, `--target` and `--time` (the entry's bar: UTC seconds, or YYYY-MM-DD) override it. With no drawing, type all four. `--resting` for a resting order, `--account ID` for a paper account other than Settings' one.
 
-What it sends from the saved Settings, as the screen does: Settings › Day trading › Sizing and Pre-trade check, as the Size & check tab sends them before a History Run.
+What it sends from the saved Settings, as the screen does: Settings › Day trading › Sizing and Pre-trade check, as the Check tab sends them before a History Run.
 
 ## Steps
 ```

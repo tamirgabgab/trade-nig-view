@@ -17301,7 +17301,7 @@
         "properties": {
           "size": {
             "$ref": "#/components/schemas/SizeRequest",
-            "description": "The Size & check request: DT4 and DT5 run on it again"
+            "description": "The Check request: DT4 and DT5 run on it again"
           },
           "interval": {
             "$ref": "#/components/schemas/Interval"
@@ -18337,7 +18337,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "DeskSettings",
-        "description": "The day-trade desk (DT14, ADR 0135): what its Record decision asks for (the Size & check\ntab asks for neither), and the steps it does not show."
+        "description": "The day-trade desk (DT14, ADR 0135): what its Record decision asks for (the Check\ntab asks for neither), and the steps it does not show."
       },
       "DestinationOut": {
         "properties": {
