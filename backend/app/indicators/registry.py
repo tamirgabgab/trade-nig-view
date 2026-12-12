@@ -23,9 +23,13 @@ ComputeFn = Callable[[BarFrame, Params], dict[str, FloatArray]]
 PeerFrames = Mapping[str, BarFrame]
 CountFn = Callable[[Params], int]
 
-ParamType = Literal["int", "float", "bool", "enum", "source"]
+#: ``time``: an instant as UTC epoch seconds (an int; 0 = not set), e.g. an anchor placed by a
+#: click on a bar (``avwap``, ADR 0150); the settings panel shows it as a date and time.
+ParamType = Literal["int", "float", "bool", "enum", "source", "time"]
 PlotStyle = Literal["line", "histogram", "area", "markers", "background"]
-Category = Literal["moving_averages", "bands", "oscillators", "volatility", "volume", "structure"]
+Category = Literal[
+    "moving_averages", "bands", "oscillators", "volatility", "volume", "structure", "benchmark"
+]
 #: Each category's name in the UI, in the order the UI lists them (the indicators dialog, ADR 0076).
 CATEGORY_LABELS: dict[Category, str] = {
     "moving_averages": "Moving averages",
@@ -34,6 +38,7 @@ CATEGORY_LABELS: dict[Category, str] = {
     "volatility": "Volatility",
     "volume": "Volume",
     "structure": "Structure",
+    "benchmark": "Versus a benchmark",
 }
 Input = Literal["open", "high", "low", "close", "volume"]
 
@@ -198,7 +203,7 @@ def _check_number(spec: ParamSpec, number: float) -> None:
 def _coerce(spec: ParamSpec, value: object) -> ParamValue:
     """``value`` converted to the parameter's type, or ``InvalidParamsError``."""
     match spec.type:
-        case "int":
+        case "int" | "time":
             if isinstance(value, bool) or not isinstance(value, int | float):
                 raise InvalidParamsError(f"'{spec.name}' must be an integer")
             if isinstance(value, float) and not value.is_integer():
