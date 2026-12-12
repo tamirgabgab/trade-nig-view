@@ -165,6 +165,40 @@ test('the chart', async ({ page }) => {
   await page.screenshot(shot('several-charts'));
 });
 
+// LP5: the Create alert dialog on a trend line that reaches past the last bar.
+test('an alert on a drawing', async ({ page }) => {
+  await clearDrawings(page);
+  for (const a of (
+    (await (await page.request.get('/api/alerts')).json()) as { alerts: { id: string }[] }
+  ).alerts)
+    await page.request.delete(`/api/alerts/${a.id}`);
+  await freshStart(page);
+  const box = await page.getByTestId('chart-canvas').boundingBox();
+  if (box === null) throw new Error('no chart');
+  const end = box.width - 90;
+  const at = (x: number, y: number) => [box.x + x, box.y + y] as const;
+  await page.mouse.move(...at(end, 120));
+  await page.mouse.down();
+  await page.mouse.move(...at(end - 400, 120), { steps: 8 });
+  await page.mouse.up();
+  await page.keyboard.press('Alt+t');
+  await page.mouse.click(...at(300, 320));
+  await page.mouse.move(...at(end, 200), { steps: 4 });
+  await page.mouse.click(...at(end, 200));
+  await page
+    .getByRole('toolbar', { name: 'Trend line toolbar' })
+    .getByRole('button', { name: 'Add alert' })
+    .click();
+  await page
+    .getByRole('dialog', { name: /^Create alert on/ })
+    .getByText('The line is at')
+    .waitFor();
+  await page.waitForTimeout(500);
+  await page.screenshot(shot('drawing-alert'));
+  await page.keyboard.press('Escape');
+  await clearDrawings(page);
+});
+
 test('indicators and analysis', async ({ page }) => {
   await chartWithIndicators(page);
   await page.getByTestId('chart-canvas').click();

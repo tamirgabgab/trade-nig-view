@@ -133,6 +133,21 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
     finds it back inside. Its trigger starts at **Every** (Only once pauses it after the first stock); it needs a
     saved watchlist, and one deleted later leaves a note on the alert. Not dated; a click on it in **Your alerts**
     opens Sectors › Relations.
+  - **On a drawing** (LP5, **Add alert** on a selected drawing or in the chart's right-click menu): **Watch** shows
+    the drawing (**Trend line**, **Ray**, …), and the price is compared with its line as the chart draws it: in bars
+    of this chart's interval (a night or a weekend is one bar) and in price, or in log price when the chart is on the
+    log scale. **Edge** (a parallel channel): **Upper edge** or **Lower edge**, one alert each. **Condition**: a
+    line's **Crossing**, **Crossing up** or **Crossing down**; a rectangle's **Entering**, **Exiting** or **Entering
+    or exiting** its prices. **At bar close (…)**: only the closes of this interval's closed bars, not the live
+    price. **Re-arm** works on lines (the distance is the line's level), not on rectangles. The note under the
+    fields says where the line is on the last bar. The alert follows the drawing: moving it moves the level (and
+    arms it afresh, so a move is not a crossing; a line that slopes through a still price is). A trend line, a
+    channel and a rectangle are watched between their points only: past the end the alert shows **Expired** with the
+    end's date, and before the first point it waits. A deleted drawing pauses its alert with the reason; the row's
+    title names the drawing (**Trend line, AAPL 1D: crossing up**).
+
+    ![Create alert on a trend line: Watch shows the trend line, Condition, At bar close and where the line is on the last bar](img/drawing-alert.png)
+
   - A time missed while ChartLab was closed rings when it starts, marked late with its own time, on the same day
     only. An alert whose condition already holds when it is created (a time already past, a move already made, a
     price already beyond the level, an ORB already triggered) stays silent that day, and the message says why.
@@ -145,6 +160,7 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
 - **How an alert fires:** the backend checks alerts while the app runs, never on past bars:
   - a price alert on the live trade of a streamed US stock in the regular session, otherwise on the newest 1m
     close every 15 seconds;
+  - a drawing alert like a price alert, or at a bar's close like an indicator alert;
   - an indicator alert on closed bars of the chart's interval, once a minute. Bars that closed while the app was
     off are checked when it starts, and fire once with a count.
 - **The notification:** the page asks every 5 seconds. A firing shows a message in the app, and a browser
@@ -275,10 +291,15 @@ background: see [Settings](learn:guide-settings#chart).
 - **Stay in drawing mode:** keeps the tool for the next drawing.
 - **Lock all drawings** and **Hide all drawings** (`Alt+Shift+H`): for this session only.
 - **Remove objects** (**Nothing to remove** on an empty chart): remove the drawings, the indicators, or both, after
-  a confirmation and with Undo.
+  a confirmation and with Undo. When drawings have [alerts](#alerts), the question names them: **Remove … and N
+  alerts**, or **Remove …, keep the alerts** (paused until the drawings are back); it is asked whatever Settings ›
+  General › Confirm says.
 - While drawing, `Shift` keeps a line at 45° and `Esc` cancels. `Del` deletes the selected drawing.
 - **A selected drawing** shows a small toolbar: its colour, line width and style (not for text), its settings
-  (also a double-click on the drawing), Lock and Delete. The settings show each point's price rounded to the
+  (also a double-click on the drawing), **Add alert** (a horizontal line or ray, a trend line, a ray, an extended
+  line, a parallel channel or a rectangle: [Alerts](#alerts)), Lock and Delete. Deleting a drawing that has an
+  alert asks first, whatever Settings › General › Confirm says: **Delete both**, **Delete … only** (the alert is
+  paused, and the drawing's Undo brings it back) or **Cancel**. The settings show each point's price rounded to the
   symbol's tick; a dragged point keeps its exact price until one is typed. Under **Style**, **Save as my default**
   makes this look (colour, line width and style, a rectangle's fill, a text's size) the tool's: its next drawings
   start with it, those already made keep theirs. **Reset to app default** forgets it and puts this drawing back on
@@ -313,7 +334,8 @@ background: see [Settings](learn:guide-settings#chart).
 - **The mouse:** the wheel zooms, a drag scrolls, a drag on the price axis stretches it (and turns **auto** off), a
   double-click on it fits it again. `Alt+R` resets the view. **Scroll to the latest bar** appears when the newest
   bar is off screen, and older bars load as you scroll back.
-- **Right-click** anywhere on a chart: **Reset chart view**, **Add indicator**, **Forecast from this bar** (the
+- **Right-click** anywhere on a chart (on a drawing, it selects it first, and the menu starts with **Add alert on**
+  the drawing when it can have one): **Reset chart view**, **Add indicator**, **Forecast from this bar** (the
   fan as it would have been drawn on that past bar, to compare with what followed), **Forecast from the last bar**
   (once a past bar's forecast is shown), **Copy price** (with the price under the pointer), **Copy chart image**,
   the logarithmic and percent scales, **Save as default chart** and **Reset default chart** (see

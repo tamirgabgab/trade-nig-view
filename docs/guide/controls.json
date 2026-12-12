@@ -1676,6 +1676,12 @@
     "Agents › Paper agents › New paper agent › Weights › Capped minimum variance: long-only, 25% at most each": "guide-agents#paper-agents",
     "Watchlist and details › Trade plan › Journal › Decisions › (Tags of this decision's checkboxes, Save tags, Cancel: after Edit tags)": "guide-indicators-and-analysis#journal",
     "Watchlist and details › Trade plan › Journal › Lessons › Results by day › (Decisions of a day: a day with a result)": "guide-indicators-and-analysis#journal",
-    "Watchlist and details › Trade plan › Journal › Decisions › (Clear the day: after a day of the Lessons)": "guide-indicators-and-analysis#journal"
+    "Watchlist and details › Trade plan › Journal › Decisions › (Clear the day: after a day of the Lessons)": "guide-indicators-and-analysis#journal",
+    "<Tool> toolbar › Add alert (a line, a channel or a rectangle)": "guide-chart#the-drawing-toolbar",
+    "Chart menu (right-click) › Add alert on <drawing>": "guide-chart#the-chart-area",
+    "Create alert on <symbol> › Edge (a channel)": "guide-chart#alerts",
+    "Create alert on <symbol> › At bar close (a drawing alert)": "guide-chart#alerts",
+    "Delete <drawing> and its alert? › Delete both / Delete <drawing> only": "guide-chart#the-drawing-toolbar",
+    "Remove all drawings? › Remove N drawings, keep the alerts": "guide-chart#the-drawing-toolbar"
   }
 }
