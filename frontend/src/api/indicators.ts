@@ -7,6 +7,8 @@ import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Bar, Interval } from './bars.ts';
 import type { BarTransform } from '../chart/chartTypes.ts';
 import { barSeconds } from '../chart/visibleRange.ts';
+import { formatDay } from '../components/calendar.ts';
+import { timeToDay } from '../components/timeParam.ts';
 import { apiGet, apiPost, fieldsOf, isRecord, type Schemas } from './client.ts';
 import { newestData } from './newestData.ts';
 
@@ -62,7 +64,7 @@ export interface IndicatorInfo {
   intradayOnly: boolean;
 }
 
-const PARAM_TYPES: readonly ParamType[] = ['int', 'float', 'bool', 'enum', 'source'];
+const PARAM_TYPES: readonly ParamType[] = ['int', 'float', 'bool', 'enum', 'source', 'time'];
 const PLOTS: readonly OutputInfo['plot'][] = ['line', 'histogram', 'area', 'markers', 'background'];
 
 function str(value: unknown, field: string): string {
@@ -212,6 +214,11 @@ export function isActive(
   return value !== false && value !== 'none' && isActive(spec, switchParam, params);
 }
 
+/** A time param (UTC seconds) as its day, `formatDay`'s way; null while unset (0). */
+export function anchorDay(seconds: number): string | null {
+  return seconds > 0 ? formatDay(timeToDay(seconds)) : null;
+}
+
 /** One input as the legend shows it, or null to leave it out. */
 function shownValue(param: ParamInfo, value: ParamValue): string | null {
   const numeric = param.type === 'int' || param.type === 'float';
@@ -219,6 +226,7 @@ function shownValue(param: ParamInfo, value: ParamValue): string | null {
   if (value === param.default && (!numeric || param.name === 'offset')) return null;
   if (value === 'none') return null;
   if (param.type === 'bool') return value === true ? param.label : null;
+  if (param.type === 'time') return typeof value === 'number' ? anchorDay(value) : null;
   if (param.type === 'enum' && typeof value === 'string') {
     // The short form: "HMA (Hull)" -> "HMA".
     return optionLabel(param, value).split(' ')[0] ?? value;

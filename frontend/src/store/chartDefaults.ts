@@ -216,7 +216,7 @@ export function defaultChartOf(chart: ChartSettings, instances: IndicatorInstanc
 export function validParam(spec: ParamInfo, value: ParamValue): boolean {
   if (typeof value !== typeof spec.default) return false;
   if (typeof value === 'number') {
-    if (spec.type === 'int' && !Number.isInteger(value)) return false;
+    if (spec.type !== 'float' && !Number.isInteger(value)) return false;
     return (spec.min === null || value >= spec.min) && (spec.max === null || value <= spec.max);
   }
   return typeof value !== 'string' || spec.options.length === 0 || spec.options.includes(value);

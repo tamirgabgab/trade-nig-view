@@ -140,6 +140,10 @@ export interface UiState {
    *  (Esc cancels; drawing waits meanwhile). */
   equityPick: boolean;
   setEquityPick: (on: boolean) => void;
+  /** The Anchored VWAP pick (the toolbar's tool, or a settings panel's "Pick on chart"): the next
+   *  click on a bar anchors a new AVWAP (`uid` null) or that one there; null when not picking. */
+  anchorPick: { uid: string | null } | null;
+  setAnchorPick: (pick: { uid: string | null } | null) => void;
   /** A toast with a button of its own name (Show), not Undo. */
   showAction: (message: string, label: string, run: () => void) => void;
   /** Numbers the intents below: never reused, so one cleared after use cannot look taken. */
@@ -286,6 +290,10 @@ export const useUiStore = create<UiState>()(
       equityPick: false,
       setEquityPick: (on) => {
         set({ equityPick: on });
+      },
+      anchorPick: null,
+      setAnchorPick: (pick) => {
+        set({ anchorPick: pick });
       },
       showAction: (message, label, run) => {
         set((s) => ({

@@ -26,6 +26,8 @@ import { valueOutputs, type IndicatorView, type OutputView } from './useChartInd
 import { DASH_LABELS, differences, isSet, mineFor, registryDash } from './myIndicatorDefaults.ts';
 import { NumberInput } from './NumberInput.tsx';
 import { Button } from './Button.tsx';
+import { TimeParamField } from './TimeParamField.tsx';
+import { startAnchorPick } from './useAnchorPick.ts';
 
 /** The style an output shows now, as the store keeps it. */
 const styleOf = (output: OutputView): OutputStyle => ({
@@ -260,6 +262,33 @@ function SettingsForm({
                       {parsed.error}
                     </p>
                   )}
+                </div>
+              );
+            }
+            if (param.type === 'time') {
+              return (
+                <div key={param.name} className={styles.field}>
+                  <label htmlFor={id} className={styles.label}>
+                    {param.label}
+                  </label>
+                  <TimeParamField
+                    id={id}
+                    label={param.label}
+                    className={styles.control}
+                    value={Number(view.params[param.name] ?? param.default)}
+                    onChange={(seconds) => {
+                      commit({ [param.name]: seconds });
+                    }}
+                  />
+                  <Button
+                    onClick={() => {
+                      // The panel closes so the chart's bars can be clicked.
+                      startAnchorPick(uid);
+                      close(null);
+                    }}
+                  >
+                    Pick on chart
+                  </Button>
                 </div>
               );
             }

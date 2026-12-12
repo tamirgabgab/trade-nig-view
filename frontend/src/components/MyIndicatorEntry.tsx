@@ -6,6 +6,7 @@ import { MyDefaultDelete } from './MyDefaultDelete.tsx';
 import { DASH_LABELS, isSet } from './myIndicatorDefaults.ts';
 import { NumberField } from './NumberField.tsx';
 import styles from './SettingsDialog.module.css';
+import { TimeParamField } from './TimeParamField.tsx';
 
 /** One indicator's my default in Settings › Indicators & drawings (DEF10): its inputs and lines
  *  that differ from the registry, to change within the spec's limits, or delete. */
@@ -49,6 +50,24 @@ export function MyIndicatorEntry({ spec, mine }: { spec: IndicatorInfo; mine: In
                   setParam(p.name, p.type === 'int' ? Math.round(v) : v);
                 }}
               />
+            );
+          }
+          if (p.type === 'time') {
+            return (
+              <div key={p.name} className={`${panel.field} ${styles.wide}`}>
+                <label htmlFor={id} className={panel.label}>
+                  {p.label}
+                </label>
+                <TimeParamField
+                  id={id}
+                  label={`${spec.name} ${p.label}`}
+                  className={panel.control}
+                  value={Number(value)}
+                  onChange={(seconds) => {
+                    setParam(p.name, seconds);
+                  }}
+                />
+              </div>
             );
           }
           if (p.type === 'bool') {

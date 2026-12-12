@@ -3,6 +3,7 @@ import type { IndicatorInfo } from '../api/indicators.ts';
 import { NumberField } from './NumberField.tsx';
 import type { Price, Ref } from './ruleDraft.ts';
 import styles from './StrategyPanel.module.css';
+import { TimeParamField } from './TimeParamField.tsx';
 
 const PRICES: Price[] = ['open', 'high', 'low', 'close'];
 
@@ -110,7 +111,17 @@ export function OperandPicker({
         spec?.params
           .filter((p) => p.type !== 'bool')
           .map((p) =>
-            p.type === 'int' || p.type === 'float' ? (
+            p.type === 'time' ? (
+              <TimeParamField
+                key={p.name}
+                label={p.label}
+                className={styles.cell}
+                value={Number(value.params[p.name] ?? p.default)}
+                onChange={(seconds) => {
+                  onChange({ ...value, params: { ...value.params, [p.name]: seconds } });
+                }}
+              />
+            ) : p.type === 'int' || p.type === 'float' ? (
               <NumberField
                 inline
                 key={p.name}

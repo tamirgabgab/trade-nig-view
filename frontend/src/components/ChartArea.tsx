@@ -94,6 +94,7 @@ import { HaltBadge } from './HaltBadge.tsx';
 import { MarketStatus } from './MarketStatus.tsx';
 import { SpreadLegend } from './SpreadLegend.tsx';
 import { EquityLegend } from './EquityLegend.tsx';
+import { useAnchorPick } from './useAnchorPick.ts';
 import { useEquityCompareChart } from './useEquityCompareChart.ts';
 import { SyntheticBadge } from './SyntheticBadge.tsx';
 import { legendValues } from './legendValues.ts';
@@ -999,6 +1000,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   );
   // The Equity compare panel (ES3a): its marks over the bars and its gain pane.
   const equity = useEquityCompareChart(slot, active, bars, engineRef);
+  useAnchorPick(active, bars, engineRef);
   useEffect(() => {
     equityMarksRef.current = equity.marks;
   });
