@@ -360,6 +360,15 @@ test('markets and research', async ({ page }) => {
   await page.mouse.move(0, 0);
   await page.waitForTimeout(1000);
   await page.screenshot(shot('research-etf-lab'));
+  // Relations (QB5): a run on the four stocks, the tree, the clusters and the breaks.
+  await research.getByRole('tab', { name: 'Relations' }).click();
+  const recompute = research.getByRole('button', { name: 'Recompute', exact: true });
+  await recompute.click();
+  await expect(recompute).toBeEnabled({ timeout: 120_000 });
+  await research.getByRole('img', { name: /minimum spanning tree/ }).waitFor();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(1000);
+  await page.screenshot(shot('research-relations'));
 });
 
 test('planner', async ({ page }) => {

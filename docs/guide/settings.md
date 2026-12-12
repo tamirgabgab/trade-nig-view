@@ -444,6 +444,11 @@ covariance, optimum and constraints of Sectors › [Portfolio](learn:guide-resea
   sweep's points, a leaderboard run's rows on each symbol and the ETF lab's settings are each tested as one family
   against their benchmark with Settings › Calculations' draws and seed; the Odds tab's sources take the same FDR
   against the constant. More in [Tests on a family](learn:multiple-testing).
+- **Relationships** (QB5, Sectors › [Relations](learn:guide-research#relations)): **Matrix of** (**Returns** at first,
+  or **Residuals (QB1)**), **Matrix window** (504 days; 126 to 1,260), **Map nodes** (50; 10 to 200), **Break window**
+  (63 days; 21 to 252), **Range coverage** (0.95; 0.8 to 0.995), **Range history** (756 days; 252 to 2,520) and
+  **Factor window** (504 days; 126 to 2,520). A change marks the stored run as old and starts a new one within 15
+  minutes. More in [Relationships](learn:relationships).
 - **Research universe** (QB4): **Daily bars from** (the year, 2016 at first; 2016 to 2025): the members of the S&P
   500 since then and how far back Sectors › [Universe](learn:guide-research#universe) loads their daily bars. A later
   year loads less and skips the members that left before it; an earlier one downloads the members again from it.

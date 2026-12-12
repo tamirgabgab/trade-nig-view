@@ -154,6 +154,9 @@ does not tell you.
     first walk runs (see the card under the recommendations). Only on recommendations read now: not on the scheduled
     run's (an account's, until you change a field or click **Refresh**) and not on a past day's (the filter's model
     learnt from trades closed after it).
+  - **Correlation with its sector:** the stock's correlation with its sector ETF against its own range, from Sectors ›
+    [Relations](learn:guide-research#relations)' last run (a break, below its range, inside, or no range yet);
+    shown only, on recommendations read now.
 - **Open the chart:** the symbol on the profile's decision interval, in the Chart view. **Open the model in
   Strategy:** the model in the Strategy tab, where you can backtest it.
 - The foot names the model and the last day of the data it was chosen on.
@@ -286,7 +289,9 @@ time what it made or lost. There is at most one live account a profile, and any 
   they are weighted: equal weights, fixed weights or risk parity), its first session, its shekels at the rate of the
   start, and its symbols; then the figures of [Profit and loss in shekels](#profit-and-loss-in-shekels), its curve
   against buy-and-hold (**Scale:** **Auto**, **Linear** or **Log**) with its models' expectation band drawn on it
-  ([Track record](#track-record)), its **Risk** card ([Limits and the kill switch](#limits-and-the-kill-switch)), and six
+  ([Track record](#track-record)), its **Risk** card ([Limits and the kill switch](#limits-and-the-kill-switch)), its
+  **Factor exposure** (its equity in dollars on the market and five long-only tilts, [learn
+  page](learn:factor-exposure)), and six
   tabs:
   - **Positions:** each symbol held, its side, units, entry and price now, and the profit in shekels;
   - **Orders waiting:** the orders decided at a close and not filled yet;

@@ -366,9 +366,26 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
       await collect(`${view}: ${(await tab.textContent()) ?? ''}`);
     }
   }
+  await walkRelations(page, collect);
   await walkPlanner(page, collect);
   await walkAgents(page, collect);
   return found;
+}
+
+/** Sectors › Relations once computed (QB5): its group, map, clusters and breaks. Recompute here,
+ *  so the walk sees the same screen whether another spec ran it first or not. */
+async function walkRelations(page: Page, collect: Collect): Promise<void> {
+  await page
+    .getByRole('navigation', { name: 'Views' })
+    .getByRole('button', { name: 'Sectors' })
+    .click();
+  const region = page.getByRole('region', { name: 'Sectors', exact: true });
+  await region.getByRole('tab', { name: 'Relations' }).click();
+  const recompute = region.getByRole('button', { name: 'Recompute', exact: true });
+  await recompute.click();
+  await expect(recompute).toBeEnabled({ timeout: 120_000 }); // the run (and its Cancel) ended
+  await region.getByRole('img', { name: /minimum spanning tree/ }).waitFor();
+  await collect('Sectors: Relations, computed');
 }
 
 type Collect = (surface: string) => Promise<void>;

@@ -878,7 +878,8 @@ the interface must not get slower. The deferred ideas are listed in the plan.
 - [x] QB3 — Family-wise tests: Benjamini-Hochberg FDR, Hansen SPA, Romano-Wolf StepM (critical) (ADR 0147)
 - [x] QB4 — The research universe: all of the S&P 500 since 2016 (point in time) and 25 ETFs (industry, factor,
   cross-asset), daily bars only, apart from the trading universe, loaded by sector in turn (high) (ADR 0148)
-- [ ] QB5 — The relationships lab: denoised clusters, the MST map, correlation breaks, exposure to factor ETFs (high)
+- [x] QB5 — The relationships lab: denoised clusters, the MST map, correlation breaks, exposure to factor ETFs (high)
+  (ADR 0149)
 - [ ] QB6 — Indicators: ADX/DMI, Supertrend, Keltner and the squeeze, 12-1 momentum, 52-week high, RVOL, anchored
   VWAP; beta, correlation and RS against a benchmark (high)
 - [ ] QB7 — Point-in-time fundamentals from SEC EDGAR: the store, DT9's report, the ratios (high; DT9 widened)

@@ -225,3 +225,37 @@ test('the research universe: its members by sector and nothing loaded before Loa
   await expect(sectors.getByRole('row', { name: /Information Technology/ })).toContainText('3');
   await expect(sectors.getByRole('row', { name: /Past members, or no sector/ })).toContainText('1');
 });
+
+test('the relationships lab: Recompute, the tree, the clusters and the breaks (QB5)', async ({
+  page,
+}) => {
+  await freshStart(page);
+  await page.getByRole('button', { name: 'Sectors', exact: true }).click();
+  const research = page.getByRole('region', { name: 'Sectors', exact: true });
+  await research.getByRole('tab', { name: 'Relations' }).click();
+  const recompute = research.getByRole('button', { name: 'Recompute', exact: true });
+  await recompute.click();
+  await expect(recompute).toBeEnabled({ timeout: 120_000 });
+
+  // The e2e research universe on its last day: AAPL, NVDA, MSFT and JPM, each against its ETF.
+  await expect(research.getByLabel('The run')).toContainText('4; 4 members of the S&P 500');
+  await expect(
+    research.getByRole('img', { name: /minimum spanning tree of 4 stocks/ }),
+  ).toBeVisible();
+  const breaks = research.getByRole('region', { name: 'Correlation breaks' });
+  await expect(breaks.getByRole('row')).toHaveCount(5); // the header and four stocks
+  await expect(breaks.getByRole('row', { name: /JPM/ })).toContainText('XLF');
+
+  // A cluster maps its own stocks (here one each: unrelated synthetic returns); a stock shows its rolling correlation and factor exposure
+  // (the e2e data has no factor ETFs: the card says which are missing).
+  await research.getByRole('button', { name: 'Cluster 1', exact: true }).click();
+  await expect(research.getByText('Fewer than two of its stocks are in the matrix.')).toBeVisible();
+  await breaks.getByRole('row', { name: /JPM/ }).click();
+  await expect(research.getByRole('heading', { name: 'JPM', exact: true })).toBeVisible();
+  await expect(
+    research.getByRole('img', { name: /JPM's rolling correlation with XLF/ }),
+  ).toBeVisible();
+  await expect(research.getByRole('region', { name: "JPM's factor exposure" })).toContainText(
+    'MTUM',
+  );
+});
