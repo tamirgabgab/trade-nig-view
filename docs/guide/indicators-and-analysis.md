@@ -607,7 +607,7 @@ and scores how sure you were against how often you were right. Paper only.
 - **Your rules:** the entered decisions that broke a rule (against a BLOCK, or more units than the size), the ones
   that kept them, and the skipped ones: target, stop, neither, not filled and open, the share of the target with its
   interval, and the mean R.
-- **Lessons** (LP4), above the decisions, on the entered decisions closed with an R (void, open and skipped ones are
+- **Lessons** (LP4, the picture below), above the decisions, on the entered decisions closed with an R (void, open and skipped ones are
   left out):
   - **By tag:** a table for each group (**Setup**, **Mistake**, **Emotion**): each tag's decisions, the share of
     the target first with its interval, the mean R and the total R ("what it cost"), against the decisions without
@@ -625,6 +625,9 @@ and scores how sure you were against how often you were right. Paper only.
     exit on the right side of its entry), the mean and total return against the other strategies, with their own
     family test. A trade two accounts made alike counts once.
   - No advice and no score: what happened, not what to do.
+
+  ![The Journal tab's Lessons: a tag worse through the family test, the hours and a month](img/journal-lessons.png)
+
 - **Decisions:** newest first, **Only** the chart's symbol when ticked; each with its time, its side, **Entered** or
   **Skipped**, your probability and DT11's, the outcome (**Open** until known, then **Target**, **Stop**,
   **Neither** or **Not filled**, with its R) and what was frozen with it. **Add a note** adds a line; **Void it**

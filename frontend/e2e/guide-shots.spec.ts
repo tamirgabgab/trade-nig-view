@@ -6,6 +6,7 @@ import { removeModel, saveEdgeModel, SYMBOLS } from './agentModel.ts';
 import { drawnDesk } from './deskScan.ts';
 import { clearDrawings, freshStart, openDetails, reload } from './fixtures.ts';
 import { measure, undo } from './guideWalk.ts';
+import { stubLessons } from './lessonsStub.ts';
 
 /**
  * The user guide's screenshots (docs/guide/img), taken on the E2E data at 1280 px and twice the
@@ -237,6 +238,21 @@ test('indicators and analysis', async ({ page }) => {
   await openDetails(page);
   await page.waitForTimeout(500);
   await sidebar.screenshot(shot('risk'));
+});
+
+test("the journal's lessons", async ({ page }) => {
+  await stubLessons(page);
+  await freshStart(page);
+  await page.getByRole('button', { name: 'Show trade plan' }).click();
+  await page.getByRole('tab', { name: 'Journal' }).click();
+  const lessons = page.getByRole('region', { name: 'Lessons' });
+  await lessons.getByRole('table', { name: 'Paper trades by strategy' }).waitFor();
+  await page.evaluate(() => {
+    document.querySelector('[aria-label="Lessons"]')?.scrollIntoView({ block: 'start' });
+  });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  await page.screenshot(shot('journal-lessons'));
 });
 
 test('data', async ({ page }) => {
