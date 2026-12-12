@@ -2,12 +2,14 @@ import {
   ABOVE,
   ESTIMATORS,
   FDR_METHODS,
+  HORIZONS,
   MEANS,
   QUANT_RANGES,
   SOURCES,
   WHOLE,
 } from '../store/quantSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
+import { format } from './formatNumber.ts';
 import panel from './IndicatorSettingsPanel.module.css';
 import { LearnLink } from './LearnLink.tsx';
 import { NumberField } from './NumberField.tsx';
@@ -51,6 +53,18 @@ const RELATIONS: { key: Numeric; label: string; unit?: string; step: number }[] 
   { key: 'factor_window', label: 'Factor window', unit: 'days', step: 1 },
 ];
 
+const RANKING: { key: Numeric; label: string; unit?: string; step: number }[] = [
+  { key: 'ic_min_stocks', label: 'IC needs at least', unit: 'stocks a day', step: 1 },
+  { key: 'ranking_quantiles', label: 'Quantiles', step: 1 },
+  { key: 'ranking_cost_bps', label: 'Cost a side', unit: 'bps', step: 1 },
+  { key: 'ranking_pool', label: 'Candidates with odds', unit: 'stocks', step: 1 },
+  { key: 'ranking_candidates', label: 'Board size', unit: 'stocks', step: 1 },
+  { key: 'ranking_max_rho', label: 'Most correlation', step: 0.05 },
+  { key: 'regime_days', label: 'Regime trend', unit: 'days', step: 1 },
+  { key: 'plan_stop_sigma', label: 'Stop', unit: 'σ√h', step: 0.1 },
+  { key: 'plan_target_sigma', label: 'Target', unit: 'σ√h', step: 0.1 },
+];
+
 /** A number field of the Quant settings, its least excluded where `ABOVE` says. */
 function bounds(key: Numeric) {
   const [lo, hi] = QUANT_RANGES[key];
@@ -70,7 +84,9 @@ const names = <T extends string>(all: readonly (readonly [T, string])[]) =>
  * tab's covariance window and estimator, EWMA's decay, the risk aversion and the mean. QB2b
  * (ADR 0145): the constrained portfolios' limits (the Portfolio tab and the ETF lab). QB3 (ADR
  * 0147): the tests on a family of strategies (a sweep, a leaderboard run, the ETF lab's grid, the
- * Odds tab's sources). QB5 (ADR 0149): the relationships lab's windows, range and map.
+ * Odds tab's sources). QB5 (ADR 0149): the relationships lab's windows, range and map. QB8 (ADR
+ * 0154): the ranking's horizons, its test and its board; a change that would leave the board's
+ * horizon out of the horizons, or the pool under the board, is not kept.
  */
 export function QuantSettings() {
   const q = useSettingsStore((s) => s.quant);
@@ -254,6 +270,70 @@ export function QuantSettings() {
           last range-history days (BH over the scan, at the family&apos;s q). Factor exposure
           regresses daily returns over the factor window.{' '}
           <LearnLink target="relationships">How it works</LearnLink>
+        </p>
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>Ranking</legend>
+        <div className={styles.fields} role="group" aria-label="Ranking horizons">
+          {HORIZONS.map((h) => (
+            <label key={h} className={panel.check}>
+              <input
+                type="checkbox"
+                checked={q.ranking_horizons.includes(h)}
+                onChange={(event) => {
+                  const next = event.target.checked
+                    ? HORIZONS.filter((x) => x === h || q.ranking_horizons.includes(x))
+                    : q.ranking_horizons.filter((x) => x !== h);
+                  if (next.length >= 1 && next.length <= 6 && next.includes(q.ranking_horizon)) {
+                    set({ quant: { ...q, ranking_horizons: next } });
+                  }
+                }}
+              />
+              {`${format(h, 'count')} d`}
+            </label>
+          ))}
+        </div>
+        <div className={styles.fields}>
+          <SettingChoice
+            id="settings-ranking-horizon"
+            label="Board horizon"
+            value={String(q.ranking_horizon)}
+            all={q.ranking_horizons.map(String)}
+            names={Object.fromEntries(
+              q.ranking_horizons.map((h) => [String(h), `${format(h, 'count')} days`]),
+            )}
+            onChange={(v) => {
+              const ranking_horizon = q.ranking_horizons.find((h) => String(h) === v);
+              if (ranking_horizon !== undefined) set({ quant: { ...q, ranking_horizon } });
+            }}
+          />
+          {RANKING.map((f) => (
+            <NumberField
+              key={f.key}
+              label={f.label}
+              unit={f.unit}
+              value={q[f.key]}
+              {...bounds(f.key)}
+              step={f.step}
+              onCommit={(v) => {
+                const next = { ...q, [f.key]: whole(f.key, v) };
+                if (next.ranking_pool >= next.ranking_candidates) {
+                  set({ quant: next });
+                }
+              }}
+            />
+          ))}
+        </div>
+        <p className={styles.hint}>
+          Agents › Ranking: each feature&apos;s daily rank-IC with the return over each horizon
+          (entered the next close), on days with at least that many stocks, Newey-West t and BH at
+          the family&apos;s q; its quantiles net of the cost a side, twice. The features that pass
+          at the board&apos;s horizon rank the trading universe; the top candidates get DT11&apos;s
+          calibrated odds of a plan long at the last close, its stop and target that many σ√h away,
+          with the curve, credit, dollar and concentration trends over the regime days as sources
+          that must pass out of sample; the board keeps the best expected R whose correlation stays
+          under the most, at most its size.{' '}
+          <LearnLink target="cross-sectional-ranking">How it works</LearnLink>
         </p>
       </fieldset>
       <fieldset className={styles.group}>

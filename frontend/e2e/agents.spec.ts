@@ -193,3 +193,23 @@ test('AG1b-AG4: a board of order tickets, a paper agent, a live account and a po
     await expect(accounts).toContainText('No portfolio yet');
   }
 });
+
+test('QB8: the ranking runs as a job and says why its board is empty', async ({ page }) => {
+  test.setTimeout(240_000);
+  await freshStart(page);
+  await page.getByRole('button', { name: 'Agents', exact: true }).click();
+  const view = page.getByRole('region', { name: 'Agents' });
+  await view.getByRole('tab', { name: 'Ranking' }).click();
+  await expect(view.getByText(/Shown only:/)).toBeVisible();
+  const recompute = view.getByRole('button', { name: 'Recompute', exact: true });
+  await recompute.click();
+  await expect(recompute).toBeEnabled({ timeout: 180_000 }); // the run (and its Cancel) ended
+  await expect(view.getByText(/^Computed (just now|\d+ min ago)/)).toBeVisible();
+  const tests = view.getByRole('table', { name: 'Feature tests' });
+  await expect(tests.getByRole('row')).toHaveCount(17); // four features at four horizons
+  // Four stocks: under the 30 a day the IC needs, nothing is tested and the board stays empty.
+  await expect(tests.getByText('Not tested')).toHaveCount(16);
+  await expect(view.getByText(/No feature passed the test/)).toBeVisible();
+  await expect(view.getByRole('table', { name: 'Ranking board' })).toHaveCount(0);
+  await expectAccessible(page, 'Ranking');
+});

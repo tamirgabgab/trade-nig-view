@@ -76,7 +76,8 @@
     "^Watchlist and details › Trade plan › Check › Record decision › Decision tags › (?:Setup|Mistake|Emotion) › [^›]+$": "guide-indicators-and-analysis#check",
     "^Settings › Day trading › Journal tags › (?:Setup|Mistake|Emotion) tags › (?:Rename|Delete) [^›]+$": "guide-settings#day-trading",
     "^Settings › Day trading › Journal tags › (?:Setup|Mistake|Emotion) tags › (?:New (?:setup|mistake|emotion) tag|Add)$": "guide-settings#day-trading",
-    "^Watchlist and details › Trade plan › Journal › Lessons › (?:Setup|Mistake|Emotion) › [^›]+$": "guide-indicators-and-analysis#journal"
+    "^Watchlist and details › Trade plan › Journal › Lessons › (?:Setup|Mistake|Emotion) › [^›]+$": "guide-indicators-and-analysis#journal",
+    "^Settings › Quant › Ranking › Ranking horizons › \\d+ d$": "guide-settings#quant"
   },
   "controls": {
     "App toolbar › Alert": "guide-chart#alerts",
@@ -1489,7 +1490,19 @@
     "Watchlist and details › Trade plan › Journal › Decisions › Tag": "guide-indicators-and-analysis#journal",
     "Watchlist and details › Trade plan › Journal › Decisions › Edit tags": "guide-indicators-and-analysis#journal",
     "Watchlist and details › Trade plan › Journal › Lessons › Results by day › Previous month": "guide-indicators-and-analysis#journal",
-    "Watchlist and details › Trade plan › Journal › Lessons › Results by day › Next month": "guide-indicators-and-analysis#journal"
+    "Watchlist and details › Trade plan › Journal › Lessons › Results by day › Next month": "guide-indicators-and-analysis#journal",
+    "Agents › Agent pages › Ranking": "guide-agents#ranking",
+    "Agents › Ranking › Recompute": "guide-agents#ranking",
+    "Settings › Quant › Ranking › Board horizon": "guide-settings#quant",
+    "Settings › Quant › Ranking › IC needs at least": "guide-settings#quant",
+    "Settings › Quant › Ranking › Quantiles": "guide-settings#quant",
+    "Settings › Quant › Ranking › Cost a side": "guide-settings#quant",
+    "Settings › Quant › Ranking › Candidates with odds": "guide-settings#quant",
+    "Settings › Quant › Ranking › Board size": "guide-settings#quant",
+    "Settings › Quant › Ranking › Most correlation": "guide-settings#quant",
+    "Settings › Quant › Ranking › Regime trend": "guide-settings#quant",
+    "Settings › Quant › Ranking › Stop": "guide-settings#quant",
+    "Settings › Quant › Ranking › Target": "guide-settings#quant"
   },
   "manual": {
     "Planner › Compare › Cancel (while Simulate runs)": "guide-planner#compare",
@@ -1676,6 +1689,8 @@
     "Agents › Paper agents › New paper agent › Weights › Capped minimum variance: long-only, 25% at most each": "guide-agents#paper-agents",
     "Watchlist and details › Trade plan › Journal › Decisions › (Tags of this decision's checkboxes, Save tags, Cancel: after Edit tags)": "guide-indicators-and-analysis#journal",
     "Watchlist and details › Trade plan › Journal › Lessons › Results by day › (Decisions of a day: a day with a result)": "guide-indicators-and-analysis#journal",
-    "Watchlist and details › Trade plan › Journal › Decisions › (Clear the day: after a day of the Lessons)": "guide-indicators-and-analysis#journal"
+    "Watchlist and details › Trade plan › Journal › Decisions › (Clear the day: after a day of the Lessons)": "guide-indicators-and-analysis#journal",
+    "Agents › Ranking › Cancel (while a run goes)": "guide-agents#ranking",
+    "Agents › Ranking › Ranking board › Details of <symbol>": "guide-agents#ranking"
   }
 }

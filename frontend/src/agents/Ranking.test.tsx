@@ -1,0 +1,167 @@
+import { fireEvent, screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import type { BoardRow, RankingSummary } from '../api/ranking.ts';
+import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
+import { Ranking } from './Ranking.tsx';
+
+const test = (feature: string, h: number, passed: boolean) => ({
+  feature,
+  h,
+  ic: passed ? 0.031 : 0.004,
+  t: passed ? 3.2 : 0.4,
+  p: passed ? 0.001 : 0.7,
+  q: passed ? 0.004 : 0.8,
+  passed,
+  days: 2300,
+  lags: Math.max(h - 1, 5),
+  stocks: 480,
+  gross: [0.001, 0.002, 0.003, 0.004, 0.006],
+  net: [-0.001, 0, 0.001, 0.002, 0.004],
+  sharpe: passed ? 0.9 : 0.1,
+});
+
+const verdict = (passed: boolean): BoardRow['check'] => ({
+  passed,
+  exit: false,
+  reasons: passed
+    ? []
+    : [{ code: 'day_risk', block: true, text: 'The day risk is past the limit', fix: 'Smaller' }],
+  loss: 95,
+  day_risk: 95,
+  correlated: 95,
+});
+
+const row = (symbol: string, passed: boolean): BoardRow => ({
+  symbol,
+  name: `${symbol} Inc.`,
+  rank: 1,
+  score: 1.2,
+  entry: 100,
+  stop: 95.123,
+  target: 107.5,
+  p: 0.41,
+  p_low: 0.37,
+  p_high: 0.45,
+  e_r: 0.123456,
+  e_r_low: 0.05,
+  e_r_high: 0.2,
+  cost_r: 0.04,
+  neither: 0.1,
+  labelled: 2000,
+  beats_constant: true,
+  why: null,
+  units: 19,
+  binding: 'max_loss',
+  check: verdict(passed),
+  sources: [
+    {
+      id: 'forecast',
+      name: 'Forecast',
+      status: 'kept',
+      why: null,
+      regime: false,
+      skill: 0.01,
+      q: 0.02,
+    },
+    {
+      id: 'curve',
+      name: 'Curve: TLT/IEF trend',
+      status: 'zero',
+      why: 'does not beat the constant out of sample after the false discovery rate',
+      regime: true,
+      skill: -0.01,
+      q: 0.6,
+    },
+  ],
+});
+
+const summary = (passing: boolean): RankingSummary => ({
+  computed_at: new Date(Date.now() - 3 * 3600 * 1000).toISOString(),
+  as_of: '2026-12-11',
+  inputs: 'abc',
+  settings: 'k',
+  first_day: '2016-01-04',
+  horizons: [1, 5, 10, 21],
+  horizon: 10,
+  fdr_q: 0.1,
+  fdr_method: 'bh',
+  cost_bps: 10,
+  min_stocks: 30,
+  stocks: 612,
+  members: 500,
+  past: 640,
+  missing: 64,
+  survivorship: 'Point in time: an S&P 500 member counts only on its days in the index',
+  left_out: [],
+  tests: [test('momentum', 10, passing), test('beta', 10, false)],
+  features: [
+    {
+      id: 'momentum',
+      name: '12-1 momentum (QB6)',
+      used: passing,
+      sign: 1,
+      why: passing ? null : 'q 0.80 above 0.10 at 10 days: not used',
+    },
+    {
+      id: 'beta',
+      name: 'Beta vs SPY, 60 days',
+      used: false,
+      sign: -1,
+      why: 'q 0.80 above 0.10 at 10 days: not used',
+    },
+  ],
+  candidates: passing ? 120 : 0,
+  board: passing ? [row('MSFT', true), row('JPM', false)] : [],
+  skipped: passing ? [{ symbol: 'NVDA', e_r: 0.1, why: 'correlated with MSFT (0.81)' }] : [],
+  board_note: passing
+    ? 'Recheck with a fresh price inside the entry window before taking it'
+    : 'No candidate: no feature passed the test, or no trading stock has a composite',
+  regime: [{ id: 'curve', name: 'Curve: TLT/IEF trend', kept: 0, scored: 2 }],
+  forward: [{ as_of: '2026-11-20', h: 10, stocks: 9, board: 0.012, universe: 0.008 }],
+});
+
+function stub(result: RankingSummary | null, stale = false) {
+  stubApi({ '/api/ranking': () => jsonResponse({ result, stale, job: null }) });
+}
+
+describe('Ranking (QB8)', () => {
+  it('says shown only and that nothing is computed yet', async () => {
+    stub(null);
+    renderWithQuery(<Ranking />);
+    expect(await screen.findByText(/Not computed yet/)).toBeInTheDocument();
+    expect(screen.getByText(/Shown only:/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Recompute' })).toBeEnabled();
+  });
+
+  it('shows the tests, the board with its limits and the forward record', async () => {
+    stub(summary(true), true);
+    renderWithQuery(<Ranking />);
+    expect(await screen.findByText(/Computed 3 h ago/)).toBeInTheDocument();
+    expect(screen.getByText(/changed since this run/)).toBeInTheDocument();
+    expect(screen.getByText(/64 of 640 left out \(10\.00%\)/)).toBeInTheDocument();
+    const tests = screen.getByRole('table', { name: 'Feature tests' });
+    expect(within(tests).getByText('Passes')).toBeInTheDocument();
+    expect(within(tests).getByText('Fails')).toBeInTheDocument();
+    const board = screen.getByRole('table', { name: 'Ranking board' });
+    expect(within(board).getByText('PASS')).toBeInTheDocument();
+    expect(within(board).getByText('BLOCK')).toBeInTheDocument();
+    expect(within(board).getAllByText('95.12')).toHaveLength(2); // the price's tick
+    expect(within(board).getAllByText('+0.12 [+0.05, +0.20]')).toHaveLength(2);
+    expect(screen.getByText(/NVDA \(correlated with MSFT \(0\.81\)\)/)).toBeInTheDocument();
+    expect(screen.queryByText(/\bbuy\b/i)).toBeNull();
+    fireEvent.click(within(board).getByRole('button', { name: 'Details of JPM' }));
+    expect(screen.getByText(/The day risk is past the limit/)).toBeInTheDocument();
+    expect(screen.getByText(/Curve: TLT\/IEF trend: Weight 0, does not beat/)).toBeInTheDocument();
+    const record = screen.getByRole('table', { name: 'Forward record' });
+    expect(within(record).getByText('1.20%')).toBeInTheDocument();
+  });
+
+  it('says when no feature passes', async () => {
+    stub(summary(false));
+    renderWithQuery(<Ranking />);
+    expect(await screen.findByText(/No feature passed the test/)).toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: 'Ranking board' })).toBeNull();
+    expect(screen.getByText(/12-1 momentum \(QB6\): q 0\.80 above/)).toBeInTheDocument();
+  });
+});
