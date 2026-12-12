@@ -7,11 +7,14 @@ import own from './JournalPanel.module.css';
  */
 export function TagPicker({
   tags,
+  ready,
   value,
   onChange,
   label,
 }: {
   tags: readonly JournalTag[];
+  /** The tags are read (not loading, not failed): only then is an empty group "none yet". */
+  ready: boolean;
   value: readonly number[];
   onChange: (ids: number[]) => void;
   label: string;
@@ -23,7 +26,9 @@ export function TagPicker({
         return (
           <fieldset key={group} className={own.tagGroup}>
             <legend>{name}</legend>
-            {mine.length === 0 && <span>none yet (Settings › Day trading › Journal tags)</span>}
+            {ready && mine.length === 0 && (
+              <span>none yet (Settings › Day trading › Journal tags)</span>
+            )}
             {mine.map((t) => (
               <label key={t.id} className={own.tag}>
                 <input

@@ -262,7 +262,7 @@ def test_a_decision_records_its_tags_and_its_numbers_do_not_change(api: TestClie
 
 def test_an_unknown_tag_is_refused(api: TestClient) -> None:
     at(api, MORNING)
-    record(api, status=404, tags=[999_999])
+    record(api, status=422, tags=[999_999])
     assert journal(api)["entries"] == []
 
 
@@ -284,7 +284,9 @@ def test_create_rename_and_delete_with_its_undo(api: TestClient) -> None:
     gone = api.delete(f"/api/journal/tags/{chased['id']}").json()
     assert gone["decisions"] == [decision]
     assert journal(api)["entries"][0]["tags"] == []
-    back = api.post("/api/journal/tags", json={**gone["tag"], "decisions": gone["decisions"]})
+    unknown = [*gone["decisions"], "0123456789ab"]  # a decision not in the journal is left out
+    back = api.post("/api/journal/tags", json={**gone["tag"], "decisions": unknown})
+    assert back.json()["uses"] == 1
     assert journal(api)["entries"][0]["tags"] == [back.json()["id"]]
     assert api.delete("/api/journal/tags/999999").status_code == 404
     assert api.post("/api/journal/tags", json={"group": "luck", "name": "x"}).status_code == 422

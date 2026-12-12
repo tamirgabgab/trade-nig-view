@@ -77,7 +77,7 @@ function journal(): Journal {
   user.brier_constant = 0.25;
   user.bins[7] = { count: 6, forecast: 0.72, observed: 0.5, low: 0.19, high: 0.81 };
   return {
-    entries: [entry('a', 'AAPL', { tags: [1, 9] }), entry('b', 'MSFT', { outcome: null })],
+    entries: [entry('a', 'AAPL', { tags: [1, 9] }), entry('b', 'MSFT', { outcome: null, tags: [77] })],
     user,
     paired_user: empty(3),
     model: empty(3),
@@ -217,4 +217,11 @@ it('edits a decision’s tags and saves them at once (LP3)', async () => {
   const put = calls.find((c) => c.url === '/api/journal/b/tags');
   expect(put?.init?.method).toBe('PUT');
   expect(JSON.parse(put?.init?.body as string)).toEqual({ tags: [5] });
+});
+
+it('shows no Tags line for a tag deleted since (LP3)', async () => {
+  renderWithQuery(<JournalPanel />);
+  const item = await screen.findByRole('listitem', { name: 'MSFT long' });
+  await screen.findByText(/Tags:/);
+  expect(item).not.toHaveTextContent('Tags:');
 });

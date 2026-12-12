@@ -90,7 +90,7 @@ TagIds = Annotated[list[int], Field(max_length=30)]
 def _check_tags(tags: JournalTags, ids: list[int]) -> list[int]:
     known = {t.id for t in tags.tags()}
     if unknown := sorted(set(ids) - known):
-        raise TagNotFoundError(f"No tag {unknown[0]}")
+        raise InvalidDecisionError(f"No tag {unknown[0]}")
     return sorted(set(ids))
 
 
@@ -617,10 +617,15 @@ def get_tags(tags: Annotated[JournalTags, Depends(get_journal_tags)]) -> list[Ta
 
 
 @router.post("/journal/tags", response_model=TagOut)
-def post_tag(body: TagIn, tags: Annotated[JournalTags, Depends(get_journal_tags)]) -> TagOut:
-    """A new tag of a group (with ``decisions``: a deleted one put back)."""
+def post_tag(
+    body: TagIn,
+    tags: Annotated[JournalTags, Depends(get_journal_tags)],
+    decisions: Annotated[Decisions, Depends(get_decisions)],
+) -> TagOut:
+    """A new tag of a group (with ``decisions``: a deleted one put back, on those still known)."""
+    known = {r.decision for r in decisions.rows() if r.kind == "decision"}
     try:
-        return _out(tags.create(body.group, body.name, body.decisions))
+        return _out(tags.create(body.group, body.name, [d for d in body.decisions if d in known]))
     except TagNameTakenError as exc:
         raise TagTakenError(f"{body.group.capitalize()} already has a tag {body.name!r}") from exc
 

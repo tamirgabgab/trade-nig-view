@@ -51,7 +51,8 @@ export function RecordDecision({
   const [units, setUnits] = useState('');
   const [note, setNote] = useState('');
   const [picked, setPicked] = useState<number[]>([]);
-  const tags = useJournalTags().data ?? [];
+  const tagList = useJournalTags();
+  const tags = tagList.data ?? [];
   const [done, setDone] = useState<string | null>(null);
 
   const p = Number(confidence);
@@ -96,7 +97,7 @@ export function RecordDecision({
         odds_missing: missing,
         // As the Odds tab reads the History form: no strategy picked, no setup.
         setup: form?.kind === 'strategy' && form.strategy === null ? null : form,
-        tags: picked,
+        tags: picked.filter((id) => tags.some((t) => t.id === id)), // one deleted meanwhile: out
       },
       {
         onSuccess: (d) => {
@@ -156,7 +157,13 @@ export function RecordDecision({
           />
         </label>
       </div>
-      <TagPicker tags={tags} value={picked} onChange={setPicked} label="Decision tags" />
+      <TagPicker
+        tags={tags}
+        ready={tagList.isSuccess}
+        value={picked}
+        onChange={setPicked}
+        label="Decision tags"
+      />
       <p className={styles.note}>
         DT11’s probability:{' '}
         {odds === null

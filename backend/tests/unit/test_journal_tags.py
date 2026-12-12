@@ -64,6 +64,9 @@ def test_a_decisions_set_replaces_its_tags(tmp_path: Path) -> None:
     assert tags.by_decision() == {"d1": [c]}
     tags.set_for("d1", [])
     assert tags.by_decision() == {}
+    tags.delete(a)
+    tags.set_for("d1", [a, b])  # a deleted meanwhile: left out, no error
+    assert tags.by_decision() == {"d1": [b]}
 
 
 def test_tags_leave_the_journal_untouched_and_ride_in_the_backup(tmp_path: Path) -> None:

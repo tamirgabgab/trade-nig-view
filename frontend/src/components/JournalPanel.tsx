@@ -43,8 +43,11 @@ export function JournalPanel() {
   const journal = useJournal();
   const symbol = useChartStore((s) => s.symbol);
   const [mine, setMine] = useState(false);
-  const tags = useJournalTags().data ?? [];
-  const [tagged, setTagged] = useState<number | null>(null);
+  const tagList = useJournalTags();
+  const tags = tagList.data ?? [];
+  const [picked, setTagged] = useState<number | null>(null);
+  // A tag deleted since it was picked filters nothing (the list reads Any tag again).
+  const tagged = tags.some((t) => t.id === picked) ? picked : null;
   const box = useRef<HTMLUListElement>(null);
   const focus = useRowFocus((go) => (go.place === 'journal' ? go.id : null), { box });
 
@@ -139,7 +142,13 @@ export function JournalPanel() {
         {shown.length === 0 && <p className={styles.note}>No decision matches.</p>}
         <ul ref={box} className={styles.reasons} aria-label="Recorded decisions">
           {shown.map((e) => (
-            <Decision key={e.id} e={e} focused={focus === e.id} tags={tags} />
+            <Decision
+              key={e.id}
+              e={e}
+              focused={focus === e.id}
+              tags={tags}
+              ready={tagList.isSuccess}
+            />
           ))}
         </ul>
       </section>
@@ -278,10 +287,12 @@ function Decision({
   e,
   focused,
   tags,
+  ready,
 }: {
   e: JournalEntry;
   focused: boolean;
   tags: readonly JournalTag[];
+  ready: boolean;
 }) {
   const d = e.decision;
   const o = e.outcome;
@@ -290,6 +301,7 @@ function Decision({
   const [text, setText] = useState('');
   const act = line === 'void' ? actions.void : actions.note;
   const price = (x: number | null) => format(x, 'price', { decimals: d.decimals });
+  const mineTags = tags.filter((t) => e.tags.includes(t.id));
   return (
     <li
       aria-label={`${d.symbol} ${d.side}`}
@@ -329,15 +341,13 @@ function Decision({
         {d.note !== '' && ` Note: ${d.note}`}
         {e.notes.map((n) => ` Later: ${n.text}`).join('')}
       </p>
-      {e.tags.length > 0 && (
+      {mineTags.length > 0 && (
         <p className={styles.note}>
           Tags:{' '}
           <span className={own.tags}>
-            {tags
-              .filter((t) => e.tags.includes(t.id))
-              .map((t) => (
-                <Badge key={t.id}>{t.name}</Badge>
-              ))}
+            {mineTags.map((t) => (
+              <Badge key={t.id}>{t.name}</Badge>
+            ))}
           </span>
         </p>
       )}
@@ -345,6 +355,7 @@ function Decision({
         <EditTags
           e={e}
           tags={tags}
+          ready={ready}
           close={() => {
             setLine(null);
           }}
@@ -433,14 +444,17 @@ function Decision({
 function EditTags({
   e,
   tags,
+  ready,
   close,
 }: {
   e: JournalEntry;
   tags: readonly JournalTag[];
+  ready: boolean;
   close: () => void;
 }) {
   const { setFor } = useTagActions();
-  const [picked, setPicked] = useState<number[]>(e.tags);
+  const [checked, setPicked] = useState<number[]>(e.tags);
+  const picked = checked.filter((id) => tags.some((t) => t.id === id)); // a deleted one: out
   return (
     <form
       onSubmit={(event) => {
@@ -448,7 +462,13 @@ function EditTags({
         setFor.mutate({ id: e.id, tags: picked }, { onSuccess: close });
       }}
     >
-      <TagPicker tags={tags} value={picked} onChange={setPicked} label="Tags of this decision" />
+      <TagPicker
+        tags={tags}
+        ready={ready}
+        value={picked}
+        onChange={setPicked}
+        label="Tags of this decision"
+      />
       <div className={styles.check}>
         <Button size="sm" type="submit" disabled={setFor.isPending}>
           Save tags

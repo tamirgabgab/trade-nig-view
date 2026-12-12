@@ -1041,7 +1041,7 @@ export interface paths {
         put?: never;
         /**
          * Post Tag
-         * @description A new tag of a group (with ``decisions``: a deleted one put back).
+         * @description A new tag of a group (with ``decisions``: a deleted one put back, on those still known).
          */
         post: operations["post_tag_api_journal_tags_post"];
         delete?: never;

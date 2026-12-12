@@ -132,11 +132,12 @@ class JournalTags:
         return held if cur.rowcount > 0 else None
 
     def set_for(self, decision: str, tag_ids: Iterable[int]) -> None:
-        """``decision``'s tags are now ``tag_ids`` (each a known tag: the caller checks)."""
+        """``decision``'s tags are now those of ``tag_ids`` that exist (one deleted meanwhile is
+        left out, in the same transaction: never a failed write after the decision's)."""
         with self._lock, self._conn:
             self._conn.execute("DELETE FROM decision_tags WHERE decision = ?", (decision,))
             self._conn.executemany(
-                "INSERT OR IGNORE INTO decision_tags VALUES (?, ?)",
+                "INSERT OR IGNORE INTO decision_tags SELECT ?, id FROM journal_tags WHERE id = ?",
                 [(decision, t) for t in tag_ids],
             )
 
