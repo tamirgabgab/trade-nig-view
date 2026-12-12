@@ -67,7 +67,7 @@ def newey_west(series: list[float], h: int) -> tuple[float, float, float]:
 def quantiles(
     f: np.ndarray, y: np.ndarray, cost: np.ndarray, q: int, min_n: int
 ) -> tuple[list[float], list[float]]:
-    gross, net, days = [0.0] * q, [0.0] * q, 0
+    gross, net, seen = [0.0] * q, [0.0] * q, [0] * q
     for t in range(f.shape[0]):
         idx = [i for i in range(f.shape[1]) if math.isfinite(f[t, i]) and math.isfinite(y[t, i])]
         if len(idx) < max(min_n, q):
@@ -77,10 +77,15 @@ def quantiles(
             members = [
                 i for i, ri in zip(idx, r, strict=True) if math.floor(q * (ri - 1) / len(idx)) == k
             ]
+            if not members:
+                continue
             gross[k] += sum(y[t, i] for i in members) / len(members)
             net[k] += sum(y[t, i] - cost[i] for i in members) / len(members)
-        days += 1
-    return [g / days for g in gross], [v / days for v in net]
+            seen[k] += 1
+    return (
+        [g / n if n else math.nan for g, n in zip(gross, seen, strict=True)],
+        [v / n if n else math.nan for v, n in zip(net, seen, strict=True)],
+    )
 
 
 def tranches(

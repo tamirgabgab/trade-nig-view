@@ -73,7 +73,7 @@ from app.indicators.high_52w import nearness
 from app.indicators.momentum import momentum
 from app.indicators.residual_mr import MARKET, benchmark_of
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray
-from app.models.settings import AppSettings
+from app.models.settings import AppSettings, Quant
 from app.models.symbols import SymbolInfo
 from app.storage.documents import SCHEMA_VERSION, DocumentStore
 
@@ -467,17 +467,19 @@ class Ranking:
                 pool_ = self._pool(score, panel, q.ranking_pool)
                 odds: list[rb.Odds] = []
                 for c, i in enumerate(pool_):
-                    frames = self._frames(panel.infos[i])
-                    job = pool.submit(
-                        rb.candidate,
-                        panel.infos[i],
-                        frames,
-                        q.ranking_horizon,
-                        q,
-                        p.settings.day_trading.probabilities,
-                        p.cost,
-                    )
-                    odds.append(wait_for(job, tick, 0.7 + 0.25 * c / max(len(pool_), 1)))
+                    try:
+                        job = pool.submit(
+                            rb.candidate,
+                            panel.infos[i],
+                            self._frames(panel.infos[i]),
+                            q.ranking_horizon,
+                            q,
+                            p.settings.day_trading.probabilities,
+                            p.cost,
+                        )
+                        odds.append(wait_for(job, tick, 0.7 + 0.25 * c / max(len(pool_), 1)))
+                    except ChartLabError as e:  # one stock's history cannot sink the board
+                        odds.append(rb.Odds(math.nan, math.nan, math.nan, math.nan, why=e.detail))
             except BaseException:
                 pool.shutdown(wait=False, cancel_futures=True)
                 raise
@@ -739,20 +741,14 @@ class Ranking:
                 skipped.append(Skipped(symbol=panel.symbols[pool_[k]], e_r=None,
                                        why=o.why or "no calibrated odds"))  # fmt: skip
         ranked.sort(key=lambda k: -odds[k].e_r)
-        rho = _correlation(panel.close[:, [pool_[k] for k in ranked]], q.cov_window)
-        taken = rk.pick(list(range(len(ranked))), rho, q.ranking_max_rho, q.ranking_candidates)
+        rho, measured = _correlation(panel.close[:, [pool_[k] for k in ranked]], q.cov_window)
+        order = [r for r in range(len(ranked)) if measured[r]]
+        taken = rk.pick(order, rho, q.ranking_max_rho, q.ranking_candidates)
+        names = [panel.symbols[pool_[k]] for k in ranked]
         for r, k in enumerate(ranked):
-            if r in taken:
-                continue
-            close_to = [t for t in taken if t < r and not rho[r, t] < q.ranking_max_rho]
-            if close_to:
-                t = max(close_to, key=lambda t: np.nan_to_num(rho[r, t], nan=1.0))
-                why = f"correlated with {panel.symbols[pool_[ranked[t]]]}"
-                if math.isfinite(rho[r, t]):
-                    why += f" ({fmt(rho[r, t], 'number')})"
-            else:
-                why = f"the board is full ({fmt(q.ranking_candidates, 'count')})"
-            skipped.append(Skipped(symbol=panel.symbols[pool_[k]], e_r=odds[k].e_r, why=why))
+            if r not in taken:
+                why = _left_off(r, taken, measured[r], rho, names, q)
+                skipped.append(Skipped(symbol=names[r], e_r=odds[k].e_r, why=why))
         now = time.time()
         rows: list[BoardRow] = []
         rechecked = False
@@ -928,19 +924,41 @@ def _held(days: IntArray, member: Member) -> np.ndarray:
     return out
 
 
-def _correlation(close: FloatArray, window: int) -> FloatArray:
+def _correlation(close: FloatArray, window: int) -> tuple[FloatArray, np.ndarray]:
     """Ledoit-Wolf's correlation (QB2a) of the columns' daily log returns over the last
-    ``window`` days on which every column has one (NaN: under DT16's ``MIN_RHO_RETURNS`` such
-    days, where two returns would always give +-1)."""
+    ``window`` days on which every kept column has one, and which columns are kept. While under
+    DT16's ``MIN_RHO_RETURNS`` such days remain (two returns would always give +-1), the column
+    with the fewest returns is dropped (NaN: not measured), so one stock's gaps blank no other."""
     n = close.shape[1]
     r = log_returns(close[-window - 1 :])[1:]
-    r = r[np.isfinite(r).all(axis=1)]
-    if n == 0 or len(r) < ps.MIN_RHO_RETURNS:
-        return np.full((n, n), np.nan)
-    cov, _ = covariance.ledoit_wolf(r)
-    sd = np.sqrt(np.diag(cov))
-    with np.errstate(invalid="ignore", divide="ignore"):
-        return cov / np.outer(sd, sd)
+    fin = np.isfinite(r)
+    ok = fin.sum(axis=0) >= ps.MIN_RHO_RETURNS
+    while ok.sum() > 1 and fin[:, ok].all(axis=1).sum() < ps.MIN_RHO_RETURNS:
+        ok[int(np.argmin(np.where(ok, fin.sum(axis=0), np.inf)))] = False
+    rho = np.full((n, n), np.nan)
+    rows = r[fin[:, ok].all(axis=1)][:, ok]
+    if ok.sum() == 1:
+        rho[ok, ok] = 1.0
+    elif len(rows) >= ps.MIN_RHO_RETURNS:
+        cov, _ = covariance.ledoit_wolf(rows)
+        sd = np.sqrt(np.diag(cov))
+        with np.errstate(invalid="ignore", divide="ignore"):
+            rho[np.ix_(ok, ok)] = cov / np.outer(sd, sd)
+    return rho, ok & np.isfinite(np.diag(rho))
+
+
+def _left_off(
+    r: int, taken: list[int], measured: bool, rho: FloatArray, names: list[str], q: Quant
+) -> str:
+    """Why the board's ``r``-th by E[R] is not on it."""
+    if not measured:
+        return "too few recent days with the others to measure its correlation"
+    close_to = [t for t in taken if t < r and not rho[r, t] < q.ranking_max_rho]
+    if not close_to:
+        return f"the board is full ({fmt(q.ranking_candidates, 'count')})"
+    t = max(close_to, key=lambda t: np.nan_to_num(rho[r, t], nan=1.0))
+    rho_t = f" ({fmt(rho[r, t], 'number')})" if math.isfinite(rho[r, t]) else ""
+    return f"correlated with {names[t]}{rho_t}"
 
 
 def _mean(x: FloatArray) -> tuple[int, float | None]:

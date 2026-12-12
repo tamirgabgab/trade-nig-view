@@ -13,6 +13,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.agent import ranking_board as rb
 from app.api import ranking_run
 from app.api.ranking_run import BOARD_PREFIX, Ranking
 from app.storage.documents import SCHEMA_VERSION, DocumentStore
@@ -131,3 +132,16 @@ def test_a_run_past_the_memory_limit_is_refused(
     assert response.status_code == 422
     assert response.json()["code"] == "ranking_unavailable"
     assert "Settings > Storage" in response.json()["detail"]
+
+
+def test_a_candidate_without_its_sector_etf_still_gets_odds(e2e_client: TestClient) -> None:
+    """The s-score is left out (as DT11 does) when the sector ETF has no bars; nothing raises."""
+    app = cast(FastAPI, e2e_client.app)
+    ranking = cast(Ranking, app.state.ranking)
+    info = ranking._universe.resolve("AAPL")  # pyright: ignore[reportPrivateUsage]
+    assert info is not None
+    frames = ranking._frames(info)  # pyright: ignore[reportPrivateUsage]
+    frames.pop("XLK", None)
+    s = ranking._settings()  # pyright: ignore[reportPrivateUsage]
+    odds = rb.candidate(info, frames, 10, s.quant, s.day_trading.probabilities, 0.002)
+    assert odds.entry == pytest.approx(float(frames["AAPL"].close[-1]))

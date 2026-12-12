@@ -39,7 +39,8 @@ assumed; the composite reads the sign of the IC), from the normal (``newey_west`
 
 **Quantiles.** Each day the :math:`n_t` stocks with both values fall in :math:`q` groups by the
 feature's rank, :math:`g = \lfloor q (R^f - 1) / n_t \rfloor` (group 0 the lowest); each group's
-mean :math:`y` that day; the groups' means over the days; net, less the mean round-trip cost
+mean :math:`y` that day; the groups' means over the days it has stocks (ties share a rank, so a
+block of them can leave a group empty that day); net, less the mean round-trip cost
 :math:`c_i` (a log return) of the group's stocks that day (``quantiles``).
 
 **Tranches** (the trial's return series). Each day a tranche of the top group (by the IC's sign) is
@@ -181,19 +182,20 @@ def quantiles(f: FloatArray, y: FloatArray, cost: FloatArray, q: int, min_n: int
     """The groups' mean forward return, gross and net of the round trip ``cost`` (a stock's,
     a log return; module docstring), over the days with ``min_n`` stocks."""
     both = np.isfinite(f) & np.isfinite(y)
-    gross, net = np.zeros(q), np.zeros(q)
+    gross, net, seen = np.zeros(q), np.zeros(q), np.zeros(q)
     days = 0
     for t in np.flatnonzero(both.sum(axis=1) >= max(min_n, q)):
         g = groups(f[t, both[t]], q)
         yy, cc = y[t, both[t]], cost[both[t]]
         for k in range(q):
             m = g == k
-            gross[k] += yy[m].mean()
-            net[k] += yy[m].mean() - cc[m].mean()
+            if m.any():  # a block of ties can leave a group empty that day
+                gross[k] += yy[m].mean()
+                net[k] += yy[m].mean() - cc[m].mean()
+                seen[k] += 1
         days += 1
-    if days == 0:
-        return Quantiles(np.full(q, np.nan), np.full(q, np.nan), 0)
-    return Quantiles(gross / days, net / days, days)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return Quantiles(gross / seen, net / seen, days)
 
 
 def top(f: FloatArray, sign: float, q: int, min_n: int) -> BoolArray:

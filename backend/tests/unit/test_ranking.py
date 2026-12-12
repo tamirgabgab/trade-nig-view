@@ -63,6 +63,15 @@ def test_quantiles_by_hand() -> None:
     assert rk.quantiles(f, y, np.zeros(4), q=2, min_n=5).days == 0
 
 
+def test_quantiles_skip_a_group_ties_empty() -> None:
+    f = np.array([[1.0, 5.0, 5.0, 5.0], [1.0, 2.0, 3.0, 4.0]])
+    y = np.array([[0.1, 0.2, 0.3, 0.4], [0.1, 0.2, 0.3, 0.4]])
+    out = rk.quantiles(f, y, np.zeros(4), q=4, min_n=4)
+    # Ranks on day 0: 1, 3, 3, 3 -> groups 0, 2, 2, 2: groups 1 and 3 are empty that day.
+    np.testing.assert_allclose(out.gross, [0.1, 0.2, 0.3, 0.4])
+    assert out.days == 2
+
+
 def test_top_group_follows_the_sign() -> None:
     f = np.array([[1.0, 2.0, 3.0, 4.0]])
     np.testing.assert_array_equal(rk.top(f, 1.0, 2, 4), [[False, False, True, True]])

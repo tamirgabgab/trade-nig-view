@@ -48,6 +48,7 @@ from app.analysis.walk import known_at
 from app.api.odds import COLUMNS, SOURCES, OddsRequest, features, with_residual
 from app.api.setup_history import drawn
 from app.backtest.evaluation import fdr
+from app.errors import DataUnavailableError
 from app.indicators.forecast_signal import refit_spans
 from app.models.bars import BarFrame, FloatArray, Interval
 from app.models.settings import ProbabilitySettings, Quant
@@ -114,6 +115,8 @@ class _Bars:
 
     def get_bars(self, symbol: str, interval: Interval, **_: object) -> SimpleNamespace:
         del interval
+        if symbol not in self._frames:  # as the cache says it: the s-score is then left out
+            raise DataUnavailableError(f"No daily bars of {symbol}")
         return SimpleNamespace(frame=self._frames[symbol], symbol=self._info)
 
 

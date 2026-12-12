@@ -28,7 +28,8 @@ def test_two_columns_keep_their_sample_correlation() -> None:
     rng = np.random.default_rng(1)
     r = rng.normal(0, 0.01, size=(120, 2))
     r[:, 1] = 0.6 * r[:, 0] + 0.8 * r[:, 1]
-    rho = _correlation(_closes(r), 100)
+    rho, ok = _correlation(_closes(r), 100)
+    assert ok.all()
     want = float(np.asarray(np.corrcoef(r[-100:].T), dtype=np.float64)[0, 1])
     assert rho[0, 1] == pytest.approx(want, rel=1e-12)
     assert rho[0, 0] == pytest.approx(1.0)
@@ -40,7 +41,7 @@ def test_the_limit_skips_the_twin_and_keeps_the_rest() -> None:
     rng = np.random.default_rng(2)
     a, c, d = rng.normal(0, 0.01, size=(3, 300))
     b = a + rng.normal(0, 0.001, size=300)
-    rho = _correlation(_closes(np.column_stack([a, b, c, d])), 252)
+    rho, _ = _correlation(_closes(np.column_stack([a, b, c, d])), 252)
     assert rho[0, 1] > 0.95
     assert abs(rho[0, 2]) < 0.3
     assert abs(rho[2, 3]) < 0.3
@@ -52,9 +53,22 @@ def test_the_limit_skips_the_twin_and_keeps_the_rest() -> None:
 def test_a_missing_day_drops_from_every_column() -> None:
     closes = _closes(np.random.default_rng(3).normal(0, 0.01, size=(40, 3)))
     closes[10, 1] = np.nan  # two returns of column 1 are missing: those days drop
-    full = _correlation(closes, 39)
+    full, ok = _correlation(closes, 39)
     assert np.isfinite(full).all()
-    assert np.isnan(_correlation(closes[:20], 19)).all()  # under 20 common days: not measured
+    assert ok.all()
+    short, ok = _correlation(closes[:20], 19)  # under 20 common days: not measured
+    assert np.isnan(short).all()
+    assert not ok.any()
+
+
+def test_a_gappy_column_is_dropped_alone() -> None:
+    """One stock missing half the window leaves the others measured, itself not."""
+    closes = _closes(np.random.default_rng(4).normal(0, 0.01, size=(60, 3)))
+    closes[5:50, 1] = np.nan  # 13 returns of column 1 left: under 20
+    rho, ok = _correlation(closes, 59)
+    assert ok.tolist() == [True, False, True]
+    assert np.isfinite(rho[np.ix_([0, 2], [0, 2])]).all()
+    assert np.isnan(rho[1]).all()
 
 
 def test_membership_is_point_in_time() -> None:
