@@ -408,6 +408,10 @@ user's machine.
   ("Correlation breaks"), a watchlist alert on a break and a line on the agent's ticket; exposure to SPY and the
   factor ETFs (MTUM, QUAL, VLUE, USMV, IWM, each minus SPY) with Newey-West t-stats and a sentence, for a stock, a
   backtest and a paper account. Runs in a process pool as a job with progress and Cancel, stored with its inputs' hash.
+- **QB6's indicators** (ADR 0150): ADX/DMI, Supertrend, Keltner channels with the Bollinger squeeze shaded, 12-1
+  momentum, the 52-week high, RVOL by time of day, and the Anchored VWAP, placed with the drawing toolbar's tool or
+  its settings' Pick on chart; beta, correlation and relative strength against a benchmark (Auto: the stock's sector
+  ETF, else SPY) in a new "Versus a benchmark" family. Each has a learn page and the full test harness.
 - A Markets view, the overview at a glance: index tiles (SPX, NDX, DJI, VIX, TA35, TA125, a US index with its ETF
   live under it), the sector map, the movers (up, down and unusual volume, the US and Tel Aviv each on its own),
   breadth, the day's news and the Bank of Israel's rate, yearly inflation and dollar rate with the value before

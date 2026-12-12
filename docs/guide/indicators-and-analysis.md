@@ -67,7 +67,11 @@ a change back.
     allowed range is not applied, and once you leave the field it says what it needs;
   - a checkbox (a switch): applied at once;
   - a list (a type of average, a session): applied at once. **Source** chooses the price the formula reads:
-    close, open, high, low, hl2 (the high and low's middle), hlc3, ohlc4 or hlcc4.
+    close, open, high, low, hl2 (the high and low's middle), hlc3, ohlc4 or hlcc4. **Benchmark** (beta,
+    correlation and relative strength) is a symbol of the universe, or **Auto**: the stock's sector ETF, SPY for
+    any other dollar symbol, none for shekel symbols and crypto (nothing drawn rather than a guess);
+  - a day (the Anchored VWAP's **Anchor**): typed or picked on the calendar, it starts at that day's first bar;
+    **Pick on chart** closes the panel and the next click on a bar anchors it there, to the bar (`Esc` cancels).
   - An input that only matters when another is on is greyed out until it is (RSI's **Smoothing length** while
     **Smoothing** is None).
 - **Style:** for each output, **Visible** (shown or hidden), its **colour** and **line width** (1 to 4 px), and for
@@ -83,7 +87,7 @@ a change back.
 
 ## Reading the indicators by family
 
-The dialog groups the indicators in six families. Each indicator has a learn page with its formula, defaults,
+The dialog groups the indicators in seven families. Each indicator has a learn page with its formula, defaults,
 how to read it, its pitfalls and an exercise; this section only says what the family is for. Every indicator is
 computed on past bars only: its value at a bar never uses a later bar.
 
@@ -113,6 +117,10 @@ weeks.
 - [Bollinger Bands](learn:bollinger-bands): an average plus and minus a multiple of the standard deviation, so the
   bands widen when the price moves more.
 - [Donchian Channels](learn:donchian-channels): the highest high and lowest low of the last bars.
+- [Keltner Channels](learn:keltner): an EMA plus and minus a multiple of the ATR, with the **squeeze** shaded where
+  the whole Bollinger Bands fit inside it (a quiet stretch).
+- [Supertrend](learn:supertrend): a trailing stop line a multiple of the ATR from the price, green below it in an
+  up trend and red above it in a down trend.
 
 ### Oscillators
 
@@ -121,6 +129,11 @@ moves went one way, or how a fast average sits against a slow one. Its levels (R
 the oscillator, not of the price.
 
 - [RSI](learn:rsi), [Stochastic](learn:stochastic), [MACD](learn:macd).
+- [ADX / DMI](learn:adx): how strong the trend is (ADX, under 20 none, over 25 one), and which side leads (+DI
+  against -DI).
+- [12-1 Momentum](learn:momentum-12-1) and [52-week High](learn:high-52w): the year's return without its last
+  month, and the close as a share of the year's high; the two with published evidence behind them (see their
+  pages, and their limits).
 - [Variance Ratio and Hurst Exponent](learn:market-regime): whether the returns have trended or mean-reverted, with
   a significance test; the Regime tab (below) is their long form.
 - [Forecast: P(up)](learn:forecast-probability): the chance, estimated from the past, that the close is higher in
@@ -143,6 +156,10 @@ How much traded, and on which side. Volume confirms or questions a move; it does
 
 - [OBV](learn:obv): volume added on up bars and taken away on down bars.
 - [VWAP](learn:vwap): the day's volume-weighted average price (intraday bars only).
+- [Anchored VWAP](learn:avwap): the volume-weighted average price since a bar you choose, placed with the drawing
+  toolbar's Anchored VWAP tool.
+- [RVOL](learn:rvol): the bar's volume against the usual volume at the same time of day over the last sessions
+  (on daily bars, the last days).
 - [Volume SMA](learn:volume-sma): the average volume, drawn over the volume bars.
 - [Order Flow](learn:order-flow): the volume bought against the volume sold (intraday, for symbols whose trades were
   downloaded, see the Data chapter).
@@ -162,6 +179,16 @@ calendar.
 - [Calendar](learn:calendar): the weekday, day, month and trading-day counters, for strategies.
 - [ESPP Price](learn:espp-price): what an employee stock purchase plan with a lookback would have paid on each
   bar, the band to the price tinted, and an optional RSU grant value line (the mean of the 30 days before).
+
+### Versus a benchmark
+
+How the symbol moves against another symbol, chosen in its settings (**Auto**: its sector ETF, else SPY). Where the
+benchmark has no bar the value is empty, never a guess.
+
+- [Beta](learn:beta-vs): how far the symbol moves for each 1% of the benchmark, over the last 60 bars.
+- [Correlation](learn:corr-vs): how closely the two move together, from -1 to 1.
+- [Relative Strength](learn:rel-strength): the price over the benchmark's, rising while the symbol does better;
+  or its change over the last 63 bars.
 
 Other learn pages explain the ideas behind them: [Bars and sessions](learn:bars-and-sessions),
 [Adjusted prices](learn:adjusted-prices), [Look-ahead and replay](learn:lookahead-and-replay),
