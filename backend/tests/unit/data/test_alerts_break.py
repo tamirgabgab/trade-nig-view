@@ -75,6 +75,26 @@ def test_a_break_fires_once_per_stock_and_again_after_it_heals(tmp_path: Path) -
     assert alerts.snapshot().alerts[0].active  # every
 
 
+def test_a_stock_taken_off_the_watchlist_is_forgotten(tmp_path: Path) -> None:
+    """QB9's review: a broken stock removed from the watchlist was remembered for ever, so once
+    added back it never rang again."""
+    store = DocumentStore(tmp_path / "app.db", "alerts", AlertNotFoundError)
+    clock, runs = Clock(ny(20, 18)), Runs()
+    alerts = made(store, clock, runs)
+    alerts.create(rule())
+
+    def run(stamp: int, members: set[str], *broken: str) -> list[str]:
+        runs.found = BreakCheck(stamp, dict.fromkeys(broken, "(why)"), members=frozenset(members))
+        clock.now += HOUR
+        check(alerts)
+        return [f.symbol for f in reversed(alerts.snapshot().log)]
+
+    assert run(1, {"AAA", "XXX"}) == []  # armed
+    assert run(2, {"AAA", "XXX"}, "XXX") == ["XXX"]
+    assert run(3, {"AAA"}) == ["XXX"]  # XXX off the watchlist: forgotten
+    assert run(4, {"AAA", "XXX"}, "XXX") == ["XXX", "XXX"]  # back on it and broken: rings
+
+
 def test_a_deleted_watchlist_leaves_a_note(tmp_path: Path) -> None:
     store = DocumentStore(tmp_path / "app.db", "alerts", AlertNotFoundError)
     clock, runs = Clock(ny(20, 18)), Runs()
