@@ -34,9 +34,9 @@ from app.indicators.registry import (
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray
 from app.models.symbols import SymbolInfo
 
-#: Bars of the busiest session the lookback allows for: a session of minute bars with the
-#: extended hours (04:00 to 20:00 New York).
-BARS_PER_SESSION = 1000
+#: Bars of the longest session the lookback allows for: a day of minute bars round the clock
+#: (crypto; forex and futures trade some 23 hours).
+BARS_PER_SESSION = 1440
 
 
 def rvol(volume: FloatArray, slot: IntArray, n: int) -> FloatArray:
