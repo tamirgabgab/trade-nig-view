@@ -250,7 +250,22 @@ LP1 and LP2 are built in one session (the user's decision).
 | 10 | Remove all drawings | The same three answers, naming the alerts; Undo puts everything back |
 | 11 | The right-click menu | Right-clicking a drawing selects it (the left click's hit test), and the chart's menu starts with "Add alert on <drawing>" for a supported drawing; no other new items |
 
+## Answers (2026-12-12, before LP6)
+| # | Question | Answer |
+|---|---|---|
+| 1 | What a template carries (question 7) | Indicators only: per item the id, its version, every param, the style of each output, visibility and the pane's height (`pane_stretch`). Not the chart's type, scale or background: the chart's look stays in layouts and the default chart |
+| 2 | Apply | Two buttons, **Replace** (the chart's indicators give way to the template's) and **Add** (next to the ones there), no new setting; no confirmation; Undo in the message (and Ctrl+Z) puts back what was there in one step |
+| 3 | Add, a duplicate, the limit | An indicator already on the chart (the same id and effective params) is not added again, and the message says how many were skipped; past the 20 indicators the template adds up to the limit and names what did not fit, it does not fail whole |
+| 4 | A missing indicator or another version | **The whole apply stops** (the user's choice, against the proposal to apply the rest): nothing changes on the chart and the message names every problem |
+| 5 | A grid of several charts | The active chart only |
+| 6 | Importing a settings file | Merged by name: a template in the file replaces the one of the same name, the others stay; a file from before LP6 (no `templates`) leaves the templates as they are. Templates are their own document store in `app.db` (not the settings document), so the backup holds them and My defaults do not change |
+| 7 | Where in the Indicators dialog | A **Templates** group in the left column (with its count) beside All, Favourites and Recently used: each template with its indicators and Replace, Add, Rename and Delete; **Save as template** at the top of the list; Enter on a template is Add |
+| 8 | Save as template with a name that exists | Asks "Replace template X?"; after replacing, Undo in the message puts the old template back |
+| 9 | What blocks (follows 4) | Every difference: an indicator missing from the registry, another version (even when every param still fits: a version bump says the computation changed), a param added or removed, a value out of range, an output gone. A template applies only when it is exactly right as saved |
+| 10 | A blocked template | Only shown: the message lists every problem and the template's row says "Can't apply" with them; to fix it, add the indicators again, save over it (Replace) or delete it. No "apply the rest" and no automatic update |
+| 11 | My defaults on apply | Not used: the template's params and styles only; an output without a style of its own looks as it did when saved (the registry's), as ADR 0139's "copied in, never read as a fallback" |
+
 ## Questions still open (each asked before its round)
 6. ~~**Alerts on drawings:** which drawings, and on a live price or at a bar's close by default?~~ Answered before LP5.
-7. **Templates:** indicators only, or also the chart's type, scale and background?
+7. ~~**Templates:** indicators only, or also the chart's type, scale and background?~~ Answered before LP6.
 8. **Pair symbols:** `A / B` and `A − B` only, or also `A − k·B` with a hedge ratio (QB1's β)?

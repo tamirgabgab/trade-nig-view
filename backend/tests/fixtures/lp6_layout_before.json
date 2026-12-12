@@ -1,0 +1,69 @@
+{
+ "active": 1,
+ "charts": [
+  {
+   "adjusted": true,
+   "auto_scale": true,
+   "chart_type": "candles",
+   "compare": [],
+   "equity_compare": null,
+   "indicators": [
+    {
+     "id": "rsi",
+     "pane_stretch": 2.5,
+     "params": {
+      "length": 9
+     },
+     "styles": {},
+     "uid": "rsi-1",
+     "visible": true
+    },
+    {
+     "id": "ema",
+     "pane_stretch": null,
+     "params": {
+      "length": 50
+     },
+     "styles": {
+      "ma": {
+       "color": "#ff0000",
+       "line_style": "dashed",
+       "line_width": 3,
+       "visible": true
+      }
+     },
+     "uid": "ema-2",
+     "visible": false
+    }
+   ],
+   "interval": "1D",
+   "line_source": "close",
+   "scale_mode": "normal",
+   "symbol": "AAPL",
+   "visible_range": null
+  },
+  {
+   "adjusted": true,
+   "auto_scale": true,
+   "chart_type": "line",
+   "compare": [],
+   "equity_compare": null,
+   "indicators": [],
+   "interval": "1h",
+   "line_source": "close",
+   "scale_mode": "log",
+   "symbol": "SPY",
+   "visible_range": null
+  }
+ ],
+ "grid": "1x2",
+ "name": "lp6",
+ "revision": 1,
+ "schema_version": 2,
+ "sync": {
+  "crosshair": true,
+  "interval": false,
+  "symbol": false,
+  "time": true
+ }
+}
