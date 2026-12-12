@@ -54,7 +54,6 @@ from app.models.lessons import (
     JournalLessons,
     LessonCell,
     LessonDay,
-    LessonSummary,
     TagLesson,
 )
 from app.models.settings import HHMM, JournalSettings
@@ -506,10 +505,6 @@ def _zone(service: BarService, symbol: str) -> str:
         return str(SymbolInfo.model_fields["timezone"].default)
 
 
-def _summary(s: ls.Summary | None) -> LessonSummary | None:
-    return None if s is None else LessonSummary(**asdict(s))
-
-
 def _lessons(
     entries: list[JournalEntry],
     tag_ids: list[int],
@@ -550,20 +545,9 @@ def _lessons(
     )
     return JournalLessons(
         decisions=len(rows),
-        tags=[
-            TagLesson(
-                tag=t,
-                count=c.count,
-                tagged=_summary(c.tagged),
-                other=_summary(c.other),
-                p=c.p,
-                q=c.q,
-                flag=c.flag,
-            )
-            for t, c in zip(tag_ids, compared, strict=True)
-        ],
+        tags=[TagLesson(tag=t, **asdict(c)) for t, c in zip(tag_ids, compared, strict=True)],
         hours=[LessonCell(**asdict(c)) for c in cells],
-        days=[LessonDay(day=d.day, count=d.count, total=d.total, ids=list(d.ids)) for d in days],
+        days=[LessonDay(**asdict(d)) for d in days],
     )
 
 

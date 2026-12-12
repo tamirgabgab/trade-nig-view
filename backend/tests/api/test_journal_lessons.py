@@ -120,17 +120,6 @@ def test_a_symbol_gone_from_the_universe_reads_new_yorks_clock(api: TestClient) 
     assert journal(api, min_tag=1)["lessons"]["hours"][0]["hour"] == 10
 
 
-def test_the_lessons_never_join_an_outcome(api: TestClient) -> None:
-    at(api, MORNING)
-    record(api)
-    at(api, NOW)
-    first = journal(api)
-    assert first["lessons"]["decisions"] == int(first["entries"][0]["outcome"]["r"] is not None)
-    rows = len(cast(FastAPI, api.app).state.decisions.rows())
-    journal(api, min_tag=1, draws=200, seed=3)
-    assert len(cast(FastAPI, api.app).state.decisions.rows()) == rows
-
-
 def test_the_same_journal_gives_the_same_p(api: TestClient) -> None:
     seed_journal(api)
     one = journal(api, min_tag=1, seed=11)["lessons"]

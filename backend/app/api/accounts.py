@@ -103,7 +103,7 @@ from app.macro.series import MacroSeries
 from app.macro.service import MacroService
 from app.models.bars import SECONDS_PER_DAY, Interval
 from app.models.layouts import DocumentName
-from app.models.lessons import LessonSummary, PaperLessons, PaperLessonsQuery, StrategyLesson
+from app.models.lessons import PaperLessons, PaperLessonsQuery, StrategyLesson
 from app.models.settings import Agents
 from app.planner.data import USD_ILS_BOI
 
@@ -606,16 +606,7 @@ def paper_lessons(journals: list[list[JournalRow]], query: PaperLessonsQuery) ->
     return PaperLessons(
         trades=len(trades),
         strategies=[
-            StrategyLesson(
-                strategy=s,
-                count=c.count,
-                tagged=None if c.tagged is None else LessonSummary(**asdict(c.tagged)),
-                other=None if c.other is None else LessonSummary(**asdict(c.other)),
-                p=c.p,
-                q=c.q,
-                flag=c.flag,
-            )
-            for s, c in zip(names, compared, strict=True)
+            StrategyLesson(strategy=s, **asdict(c)) for s, c in zip(names, compared, strict=True)
         ],
     )
 
