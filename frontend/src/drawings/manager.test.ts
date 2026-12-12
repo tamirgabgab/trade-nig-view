@@ -197,6 +197,30 @@ describe('DrawingManager', () => {
     expect(store.getState().drawings).toEqual([]);
   });
 
+  it('selects the drawing under a right click, for the chart menu (LP5)', () => {
+    const el = chart.element();
+    store.getState().setTool('horizontal_line', 'lines');
+    click(el, 100, 100);
+    store.getState().select(null);
+    fire(el, 'pointerdown', 400, 200, { button: 2 }); // off the line: nothing
+    expect(store.getState().selectedId).toBeNull();
+    fire(el, 'pointerdown', 400, 100, { button: 2 });
+    expect(store.getState().selectedId).toBe(store.getState().drawings[0]?.id);
+    expect(store.getState().drawings[0]?.points[0]?.price).toBe(100); // not moved
+  });
+
+  it('hands Del to its erase callback when it has one (LP5: the alerts are asked about)', () => {
+    const erase = vi.fn();
+    manager.dispose();
+    manager = new DrawingManager(chart, store, { ...callbacks, erase });
+    store.getState().setTool('horizontal_line', 'lines');
+    click(chart.element(), 100, 100);
+    const id = store.getState().drawings[0]?.id;
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete' }));
+    expect(erase).toHaveBeenCalledWith(id);
+    expect(store.getState().drawings).toHaveLength(1);
+  });
+
   it('opens the settings of a new text label and of a double-clicked drawing', () => {
     const el = chart.element();
     store.getState().setTool('text', 'annotations');

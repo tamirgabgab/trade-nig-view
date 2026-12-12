@@ -5,12 +5,17 @@ import { isSecondInterval } from '../api/bars.ts';
 import { errorText } from '../api/client.ts';
 import { useSymbols } from '../api/market.ts';
 import { useWatchlists } from '../api/watchlists.ts';
+import { barSeconds } from '../chart/visibleRange.ts';
+import { ALERTABLE, levelAt, type Edge } from '../drawings/alertLine.ts';
+import { TOOL_LABELS } from '../drawings/manager.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
+import { useDrawingStore } from '../store/drawingStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import confirm from './ConfirmDialog.module.css';
 import panel from './IndicatorSettingsPanel.module.css';
+import { flushDrawingSave } from './drawingRemoval.ts';
 import { format } from './formatNumber.ts';
 import { ModalShell } from './ModalShell.tsx';
 import { NumberInput } from './NumberInput.tsx';
@@ -33,7 +38,15 @@ const OPS: { id: Op; label: string }[] = [
   { id: 'gt', label: 'Greater than' },
   { id: 'lt', label: 'Less than' },
 ];
+type Zoning = 'entering' | 'exiting' | 'entering_or_exiting';
+const ZONES: { id: Zoning; label: string }[] = [
+  { id: 'entering', label: 'Entering' },
+  { id: 'exiting', label: 'Exiting' },
+  { id: 'entering_or_exiting', label: 'Entering or exiting' },
+];
 const PRICE = 'price';
+/** LP5: the drawing the dialog was opened on (its line, a channel's edge, a rectangle's zone). */
+const DRAWING = 'drawing';
 const VALUE = 'value';
 /** QB5: a watchlist's stocks breaking their correlation with their sector ETF. */
 const BREAK = 'break';
@@ -71,7 +84,9 @@ const rounded = (x: number | null | undefined, decimals: number) =>
  * close on the chart's interval and series). Prefilled with the last close and the indicator's last
  * value. Bars under a minute are the chart's only: there, no indicator alerts. DT7 (ADR 0127): a time
  * of day, the opening bell, a % move from yesterday's close and the ORB trigger, a date, and re-arm
- * (a price alert that rings again once the price is back across the level).
+ * (a price alert that rings again once the price is back across the level). LP5 (ADR 0154): opened
+ * on a drawing, its line (as the chart draws it, on this chart's interval and scale) or a
+ * rectangle's zone, on every price or at each bar's close.
  */
 export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
   const closeModal = useUiStore((s) => s.closeModal);
@@ -101,8 +116,17 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
     [views, seconds],
   );
   const close = data?.bars.at(-1)?.close ?? null;
+  const scaleMode = useChartStore((s) => s.scaleMode);
+  const alertDrawing = useUiStore((s) => s.alertDrawing);
+  const picked = useDrawingStore((s) => s.drawings.find((d) => d.id === alertDrawing));
+  const drawing = picked !== undefined && ALERTABLE.has(picked.type) ? picked : undefined;
+  const zone = drawing?.type === 'rectangle';
+  const channel = drawing?.type === 'parallel_channel';
+  const [edge, setEdge] = useState<Edge>('upper');
+  const [zoning, setZoning] = useState<Zoning>('entering');
+  const [atClose, setAtClose] = useState(false);
 
-  const [source, setSource] = useState(PRICE);
+  const [source, setSource] = useState(drawing === undefined ? PRICE : DRAWING);
   const [direction, setDirection] = useState<NonNullable<Direction>>('crossing');
   const [level, setLevel] = useState(rounded(close, decimals));
   const [op, setOp] = useState<Op>('crosses_above');
@@ -130,6 +154,12 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
   const clock = CLOCK.find((c) => c.id === source)?.id;
   const number = line === undefined ? level : value;
   const breaks = source === BREAK;
+  const onDrawing = source === DRAWING && drawing !== undefined;
+  const lineNow = useMemo(() => {
+    if (drawing === undefined || data === null) return null;
+    const times = data.bars.map((b) => barSeconds(b.time));
+    return levelAt(drawing, times, times.length - 1, scaleMode === 'log', channel ? edge : null);
+  }, [drawing, data, scaleMode, channel, edge]);
   const list = watchlist || (watchlists[0]?.name ?? '');
 
   const onClose = () => {
@@ -182,6 +212,30 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
 
   const body = (): AlertBody => {
     if (clock !== undefined) return clockBody(clock);
+    if (onDrawing) {
+      const name = `${TOOL_LABELS[drawing.type]}${channel ? ` (${edge} edge)` : ''}`;
+      const how = (
+        zone ? ZONES.find((z) => z.id === zoning) : DIRECTIONS.find((d) => d.id === direction)
+      )?.label;
+      return {
+        symbol,
+        title: `${name}, ${display} ${interval}: ${(how ?? '').toLowerCase()}${atClose ? ' at bar close' : ''}`,
+        trigger,
+        active: true,
+        ...dated,
+        ...(trigger === 'rearm' && { rearm_pct: knobs.rearm_pct }),
+        rule: {
+          kind: 'drawing',
+          drawing_id: drawing.id,
+          ...(channel && { edge }),
+          direction: zone ? zoning : direction,
+          interval,
+          extended: data?.series?.extended ?? false,
+          log: scaleMode === 'log',
+          close: atClose,
+        },
+      };
+    }
     if (breaks) {
       return {
         symbol: '*',
@@ -243,6 +297,7 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
     const needsNumber =
       clock === undefined &&
       !breaks &&
+      !onDrawing &&
       (line === undefined || (target !== PRICE && !lines.some((l) => l.key === target)));
     const problem = needsNumber
       ? invalid(number)
@@ -260,6 +315,7 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
     setBusy(true);
     const alert = body();
     try {
+      if (onDrawing) await flushDrawingSave(); // the server reads the drawing as saved
       const made = await create(alert);
       onClose();
       showToast(`Created alert: ${alert.title}${made.note === null ? '' : `. ${made.note}`}`);
@@ -318,11 +374,17 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
               setSource(event.target.value);
               if (event.target.value === BREAK)
                 setTrigger('every'); // each stock rings once
-              else if (event.target.value !== PRICE && trigger === 'rearm') setTrigger('once'); // price only
+              else if (
+                event.target.value !== PRICE &&
+                event.target.value !== DRAWING &&
+                trigger === 'rearm'
+              )
+                setTrigger('once'); // price and lines only
               if (next !== undefined) setValue(rounded(next.last, decimals));
               setError(null);
             }}
           >
+            {drawing !== undefined && <option value={DRAWING}>{TOOL_LABELS[drawing.type]}</option>}
             <option value={PRICE}>Price</option>
             {lines.map((l) => (
               <option key={l.key} value={l.key}>
@@ -337,7 +399,55 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
             <option value={BREAK}>Correlation break in a watchlist</option>
           </select>
         </div>
-        {breaks ? (
+        {onDrawing ? (
+          <>
+            {channel && (
+              <div className={styles.field}>
+                <label htmlFor="alert-edge">Edge</label>
+                <select
+                  id="alert-edge"
+                  className={panel.control}
+                  value={edge}
+                  onChange={(event) => {
+                    setEdge(event.target.value === 'lower' ? 'lower' : 'upper');
+                  }}
+                >
+                  <option value="upper">Upper edge</option>
+                  <option value="lower">Lower edge</option>
+                </select>
+              </div>
+            )}
+            <div className={styles.field}>
+              <label htmlFor="alert-drawing-condition">Condition</label>
+              <select
+                id="alert-drawing-condition"
+                className={panel.control}
+                value={zone ? zoning : direction}
+                onChange={(event) => {
+                  const v = event.target.value;
+                  if (zone) setZoning(ZONES.find((z) => z.id === v)?.id ?? 'entering');
+                  else setDirection(DIRECTIONS.find((d) => d.id === v)?.id ?? 'crossing');
+                }}
+              >
+                {(zone ? ZONES : DIRECTIONS).map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <label className={panel.check}>
+              <input
+                type="checkbox"
+                checked={atClose}
+                onChange={(event) => {
+                  setAtClose(event.target.checked);
+                }}
+              />
+              At bar close ({interval})
+            </label>
+          </>
+        ) : breaks ? (
           <div className={styles.field}>
             <label htmlFor="alert-watchlist">Watchlist</label>
             <select
@@ -502,7 +612,9 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
               <option value="every">
                 {breaks ? 'Every break' : clock === undefined ? 'Every time' : 'Every day'}
               </option>
-              {source === PRICE && <option value="rearm">Re-arm when the price is back</option>}
+              {(source === PRICE || (onDrawing && !zone)) && (
+                <option value="rearm">Re-arm when the price is back</option>
+              )}
             </select>
           </div>
         )}
@@ -521,19 +633,31 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
           </div>
         )}
         <p className={styles.hint}>
-          {breaks
-            ? 'Rings when a stock of the watchlist newly breaks its correlation with its sector ETF in the relationships lab’s run (Sectors › Relations, after each close): below its own range, past BH over the watchlist’s stocks. Each stock rings once until a run finds it back inside.'
-            : clock === 'time'
-              ? 'Rings on trading days at this time on the exchange’s clock (UTC for a coin). Without Before the close, a time after an early close rings at the close.'
-              : clock === 'bell'
-                ? 'Rings at the NYSE session’s open, plus these minutes. US stocks and ETFs.'
-                : clock === 'move'
-                  ? 'Rings once a day when the price is this far from the last daily close before today.'
-                  : clock === 'orb'
-                    ? `Once, on today’s session (the next one once it has closed): rings when a 5m bar closes beyond the first ${format(scan.minutes, 'count')} minutes’ range inside the entry window (to ${windowEnd}). Matched a rule, not advice.`
-                    : line === undefined
-                      ? `Checked on every price while ChartLab runs${trigger === 'every' ? ', at most once a minute' : trigger === 'rearm' ? `, again once the price is back ${format(knobs.rearm_pct, 'percent')} across the level` : ''}.${seconds && views.length > 0 ? ' Indicator alerts need a chart of 1m or longer.' : ''}`
-                      : `Checked when each ${interval} bar closes, while ChartLab runs; closed bars are checked when it starts again.`}
+          {onDrawing
+            ? `${
+                lineNow === null
+                  ? 'Outside the drawing’s span on the last bar.'
+                  : Array.isArray(lineNow)
+                    ? `Between ${format(lineNow[0], 'price', { decimals })} and ${format(lineNow[1], 'price', { decimals })} on the last bar.`
+                    : `The line is at ${format(lineNow, 'price', { decimals })} on the last bar.`
+              } ${
+                atClose
+                  ? `Checked when each ${interval} bar closes, on its close.`
+                  : 'Checked on every price while ChartLab runs.'
+              } It follows the drawing: moving it moves the level.`
+            : breaks
+              ? 'Rings when a stock of the watchlist newly breaks its correlation with its sector ETF in the relationships lab’s run (Sectors › Relations, after each close): below its own range, past BH over the watchlist’s stocks. Each stock rings once until a run finds it back inside.'
+              : clock === 'time'
+                ? 'Rings on trading days at this time on the exchange’s clock (UTC for a coin). Without Before the close, a time after an early close rings at the close.'
+                : clock === 'bell'
+                  ? 'Rings at the NYSE session’s open, plus these minutes. US stocks and ETFs.'
+                  : clock === 'move'
+                    ? 'Rings once a day when the price is this far from the last daily close before today.'
+                    : clock === 'orb'
+                      ? `Once, on today’s session (the next one once it has closed): rings when a 5m bar closes beyond the first ${format(scan.minutes, 'count')} minutes’ range inside the entry window (to ${windowEnd}). Matched a rule, not advice.`
+                      : line === undefined
+                        ? `Checked on every price while ChartLab runs${trigger === 'every' ? ', at most once a minute' : trigger === 'rearm' ? `, again once the price is back ${format(knobs.rearm_pct, 'percent')} across the level` : ''}.${seconds && views.length > 0 ? ' Indicator alerts need a chart of 1m or longer.' : ''}`
+                        : `Checked when each ${interval} bar closes, while ChartLab runs; closed bars are checked when it starts again.`}
         </p>
         {error !== null && (
           <p id="alert-error" className={styles.error} role="alert">

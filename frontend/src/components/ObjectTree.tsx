@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { Eye, EyeOff, Lock, LockOpen, Settings2, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 
@@ -6,7 +7,7 @@ import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
-import { askFirst, removeAsk } from './askFirst.ts';
+import { removeDrawing } from './drawingRemoval.ts';
 import { removeIndicator } from './indicatorActions.ts';
 import styles from './ObjectTree.module.css';
 import type { MarkGroup } from './useChartMarks.ts';
@@ -54,11 +55,9 @@ export function ObjectTree() {
   const selectedId = useDrawingStore((s) => s.selectedId);
   const select = useDrawingStore((s) => s.select);
   const update = useDrawingStore((s) => s.update);
-  const remove = useDrawingStore((s) => s.remove);
-  const restore = useDrawingStore((s) => s.restore);
+  const client = useQueryClient();
   const openSettings = useUiStore((s) => s.openSettings);
   const openDrawingSettings = useUiStore((s) => s.openDrawingSettings);
-  const showToast = useUiStore((s) => s.showToast);
   const hiddenMarks = useChartDataStore((s) => s.hiddenMarks);
   const toggleMarks = useChartDataStore((s) => s.toggleMarks);
 
@@ -159,15 +158,7 @@ export function ObjectTree() {
                   <Action
                     label={`Remove ${label}`}
                     onClick={() => {
-                      askFirst(
-                        removeAsk(label, () => {
-                          const removed = remove(id);
-                          if (removed !== null)
-                            showToast(`Removed ${label}`, () => {
-                              restore(removed);
-                            });
-                        }),
-                      );
+                      removeDrawing(client, id, label);
                     }}
                   >
                     <Trash2 size={ICON} />

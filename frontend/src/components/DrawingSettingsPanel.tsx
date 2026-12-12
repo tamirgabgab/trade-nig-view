@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { Trash2, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 
@@ -9,7 +10,7 @@ import type { Drawing, LineStyle, ReturnUnit } from '../drawings/types.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useMyDefaults } from '../store/myDefaultsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
-import { askFirst, removeAsk } from './askFirst.ts';
+import { removeDrawing } from './drawingRemoval.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { FibLevelsTable } from './FibLevelsTable.tsx';
 import styles from './IndicatorSettingsPanel.module.css';
@@ -36,8 +37,7 @@ export function DrawingSettingsPanel() {
   const drawing = useDrawingStore((s) => s.drawings.find((d) => d.id === id));
   const decimals = useChartDataStore((s) => s.data?.decimals);
   const update = useDrawingStore((s) => s.update);
-  const remove = useDrawingStore((s) => s.remove);
-  const restore = useDrawingStore((s) => s.restore);
+  const client = useQueryClient();
   const presence = usePresence(drawing ?? null);
   const [drafts, setDrafts] = useState<Record<number, string>>({});
   // Another drawing's settings: start from its own prices.
@@ -394,16 +394,7 @@ export function DrawingSettingsPanel() {
         <Button
           onClick={() => {
             close();
-            askFirst(
-              removeAsk(label, () => {
-                const removed = remove(shown.id);
-                if (removed !== null) {
-                  showToast(`Removed ${label}`, () => {
-                    restore(removed);
-                  });
-                }
-              }),
-            );
+            removeDrawing(client, shown.id, label);
           }}
         >
           <Trash2 size={14} aria-hidden="true" /> Delete

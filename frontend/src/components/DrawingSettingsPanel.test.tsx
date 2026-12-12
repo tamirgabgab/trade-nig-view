@@ -1,4 +1,6 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
+
+import { renderWithQuery } from '../test/render.tsx';
 import userEvent from '@testing-library/user-event';
 
 import { newDrawing } from '../drawings/manager.ts';
@@ -21,7 +23,7 @@ beforeEach(() => {
 describe('DrawingSettingsPanel', () => {
   it('edits the anchor price, and follows a drag made on the chart', async () => {
     const user = userEvent.setup();
-    render(<DrawingSettingsPanel />);
+    renderWithQuery(<DrawingSettingsPanel />);
     const price = screen.getByRole('spinbutton');
     expect(price).toHaveValue(10);
 
@@ -49,14 +51,14 @@ describe('DrawingSettingsPanel', () => {
         points: [{ time: 1, price: 22.422522013 }],
       }));
     });
-    render(<DrawingSettingsPanel />);
+    renderWithQuery(<DrawingSettingsPanel />);
     expect(screen.getByRole('spinbutton')).toHaveValue(22.42);
     expect(useDrawingStore.getState().drawings[0]?.points[0]?.price).toBe(22.422522013);
     useChartDataStore.setState(useChartDataStore.getInitialState());
   });
   it('saves its look as the tool’s my default; Reset puts the app’s back, with Undo (DEF10)', async () => {
     const user = userEvent.setup();
-    render(<DrawingSettingsPanel />);
+    renderWithQuery(<DrawingSettingsPanel />);
     await user.selectOptions(screen.getByLabelText('Line width'), '3');
     await user.click(screen.getByRole('button', { name: 'Save as my default' }));
     expect(useMyDefaults.getState().drawings.horizontal_line).toEqual({
