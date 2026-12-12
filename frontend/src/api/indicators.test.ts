@@ -106,6 +106,17 @@ describe('indicator registry', () => {
     );
   });
 
+  it('parses a time param and labels it by its day, not while it is unset', () => {
+    const anchor = { name: 'anchor', type: 'time', default: 0, label: 'Anchor', min: 0, max: 1e10 };
+    const [avwap] = parseIndicatorList([
+      { ...MA_CROSS, short_name: 'AVWAP', params: [anchor], outputs: [] },
+    ]);
+    if (avwap === undefined) throw new Error('fixture');
+    expect(avwap.params[0]?.type).toBe('time');
+    expect(instanceLabel(avwap, { anchor: 0 })).toBe('AVWAP');
+    expect(instanceLabel(avwap, { anchor: 1_709_510_400 + 3600 })).toBe('AVWAP 04/03/2024');
+  });
+
   it('leaves switched-off inputs and "none" out of the label', () => {
     const [rsi] = parseIndicatorList([
       {

@@ -26623,7 +26623,8 @@
               "oscillators",
               "volatility",
               "volume",
-              "structure"
+              "structure",
+              "benchmark"
             ],
             "title": "Category"
           },
@@ -29124,7 +29125,8 @@
                   "oscillators",
                   "volatility",
                   "volume",
-                  "structure"
+                  "structure",
+                  "benchmark"
                 ]
               },
               {
@@ -35451,7 +35453,8 @@
               "float",
               "bool",
               "enum",
-              "source"
+              "source",
+              "time"
             ],
             "title": "Type"
           },

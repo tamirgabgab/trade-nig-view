@@ -220,6 +220,8 @@ def filter_response(spec: IndicatorSpec, params: Params) -> list[OutputResponse]
     labels = {o.name: o.label for o in spec.outputs}
     results: list[OutputResponse] = []
     for name, reason in reasons.items():
+        if not np.isfinite(steps[name][start:]).all():
+            continue  # an output that switches off (Supertrend's two halves) has no step response
         flat = flats[name][-1]
         band = reason is None and _band_pass(flat, flats_doubled[name][-1])
         if reason is not None:

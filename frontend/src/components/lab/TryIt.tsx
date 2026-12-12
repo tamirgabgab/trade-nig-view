@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { IndicatorInfo, Params, ParamValue } from '../../api/indicators.ts';
 import { useLab, type LabSource } from '../../api/lab.ts';
 import { formatPrice } from '../formatNumber.ts';
+import { TimeParamField } from '../TimeParamField.tsx';
 import styles from './Lab.module.css';
 import { chartLines, sliderRange, withDefaults } from './labModel.ts';
 import { LabOutcome } from './LabOutcome.tsx';
@@ -52,6 +53,20 @@ export function TryIt({ spec, initial }: { spec: IndicatorInfo; initial: Params 
                   }}
                 />
                 {p.label}
+              </label>
+            );
+          }
+          if (p.type === 'time') {
+            return (
+              <label key={p.name} className={styles.check}>
+                {p.label}
+                <TimeParamField
+                  label={p.label}
+                  value={Number(value)}
+                  onChange={(seconds) => {
+                    set(p.name, seconds);
+                  }}
+                />
               </label>
             );
           }

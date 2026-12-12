@@ -11155,7 +11155,7 @@ export interface components {
              * Category
              * @enum {string}
              */
-            category: "moving_averages" | "bands" | "oscillators" | "volatility" | "volume" | "structure";
+            category: "moving_averages" | "bands" | "oscillators" | "volatility" | "volume" | "structure" | "benchmark";
             /**
              * Category Label
              * @description The category's name in the UI
@@ -12180,7 +12180,7 @@ export interface components {
              * Category
              * @description Indicator category; null for concept pages
              */
-            category: ("moving_averages" | "bands" | "oscillators" | "volatility" | "volume" | "structure") | null;
+            category: ("moving_averages" | "bands" | "oscillators" | "volatility" | "volume" | "structure" | "benchmark") | null;
             /**
              * Category Label
              * @description The category's name in the UI; null for concept pages
@@ -14806,7 +14806,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "int" | "float" | "bool" | "enum" | "source";
+            type: "int" | "float" | "bool" | "enum" | "source" | "time";
             /** Default */
             default: boolean | number | string;
             /** Label */

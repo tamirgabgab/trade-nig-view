@@ -47,6 +47,15 @@ class TaLib(Protocol):
     def ATR(  # noqa: N802
         self, high: FloatArray, low: FloatArray, close: FloatArray, timeperiod: int
     ) -> FloatArray: ...
+    def ADX(  # noqa: N802
+        self, high: FloatArray, low: FloatArray, close: FloatArray, timeperiod: int
+    ) -> FloatArray: ...
+    def PLUS_DI(  # noqa: N802
+        self, high: FloatArray, low: FloatArray, close: FloatArray, timeperiod: int
+    ) -> FloatArray: ...
+    def MINUS_DI(  # noqa: N802
+        self, high: FloatArray, low: FloatArray, close: FloatArray, timeperiod: int
+    ) -> FloatArray: ...
     def TRANGE(self, high: FloatArray, low: FloatArray, close: FloatArray) -> FloatArray: ...  # noqa: N802
     def OBV(self, real: FloatArray, volume: FloatArray) -> FloatArray: ...  # noqa: N802
     def MAX(self, real: FloatArray, timeperiod: int) -> FloatArray: ...  # noqa: N802

@@ -190,6 +190,7 @@ export function useDrawingManager(): (engine: ChartEngine | null) => void {
             blocked: () =>
               selectModalOpen(useUiStore.getState()) ||
               useUiStore.getState().equityPick ||
+              useUiStore.getState().anchorPick !== null ||
               useReplayStore.getState().mode === 'picking',
             openSettings: (id) => {
               useUiStore.getState().openDrawingSettings(id);

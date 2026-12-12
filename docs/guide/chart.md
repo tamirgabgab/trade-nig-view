@@ -266,6 +266,9 @@ background: see [Settings](learn:guide-settings#chart).
   - **Icons:** arrows, trending up or down, check, cross, alert, info, flag, star, bell, lightning, placed with one
     click.
 - **Eraser (click a drawing to remove it):** stays on until clicked again or `Esc`; a locked drawing is spared.
+- **Anchored VWAP (click a bar to anchor it):** the next click on a bar adds an
+  [Anchored VWAP](learn:avwap) from that bar (to the second on intraday bars); `Esc` cancels, and drawing waits
+  meanwhile. Its settings' **Pick on chart** moves it to another bar.
 - **Zoom in (drag a box):** one box, which fills the chart with those bars and prices (the price axis leaves auto).
 - **Magnet mode**, with **Weak magnet (near a price)** (snaps a point to the bar's open, high, low or close when it
   is within 20 px) and **Strong magnet (always)**. Both also snap the time to the bar.

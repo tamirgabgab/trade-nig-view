@@ -1,4 +1,5 @@
 import {
+  Anchor,
   ChevronRight,
   Crosshair,
   Eraser,
@@ -20,6 +21,7 @@ import { ActionMenu, type MenuItem } from './ActionMenu.tsx';
 import { plural } from './formatNumber.ts';
 import { TOOL_GROUPS } from './drawingTools.ts';
 import { IconButton } from './IconButton.tsx';
+import { startAnchorPick } from './useAnchorPick.ts';
 import groupStyles from './ToolGroupButton.module.css';
 import { ToolGroupButton } from './ToolGroupButton.tsx';
 import styles from './Toolbar.module.css';
@@ -50,6 +52,8 @@ export function DrawingToolbar({ className }: { className?: string | undefined }
   const drawingCount = s.drawings.length;
   const indicatorCount = useIndicatorStore((st) => st.instances.length);
   const openModal = useUiStore((st) => st.openModal);
+  const anchorPick = useUiStore((st) => st.anchorPick);
+  const setAnchorPick = useUiStore((st) => st.setAnchorPick);
   const removals: { show: boolean; label: string; modal: Modal }[] = [
     {
       show: drawingCount > 0,
@@ -104,6 +108,16 @@ export function DrawingToolbar({ className }: { className?: string | undefined }
         pressed={s.pointerTool === 'eraser'}
         onClick={() => {
           s.setPointerTool(s.pointerTool === 'eraser' ? null : 'eraser');
+        }}
+      />
+      <IconButton
+        label="Anchored VWAP (click a bar to anchor it)"
+        icon={icon(Anchor)}
+        tooltipSide="right"
+        pressed={anchorPick !== null}
+        onClick={() => {
+          if (anchorPick === null) startAnchorPick(null);
+          else setAnchorPick(null);
         }}
       />
       <span className={styles.separator} aria-hidden="true" />
