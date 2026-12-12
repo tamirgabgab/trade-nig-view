@@ -113,6 +113,9 @@ The background picture of **My image** stays in this browser only (it is large).
   Off at first.
 - **Countdown to the bar's close:** a second label under the last price on the price axis, `mm:ss` or `h:mm:ss`
   until the bar closes, from 1m to 1D, while the market is open (crypto: always). Off at first.
+- **Markers on the bars** ([The chart area](learn:guide-chart#the-chart-area)): **Earnings (E)**, **Dividends, on
+  the ex-date (D)**, **Splits (S)** and **Half days (H)** (on at first), **My journal's fills and exits** (on) and
+  **The paper accounts' entries and exits** (off).
 - Every one of these applies at once to every open chart, as the candle colours do.
 
 **Grid of charts** (see [Several charts](learn:guide-chart#several-charts)):

@@ -1,6 +1,6 @@
 # Phase LP — More for the interface: calendar, the journal's lessons, chart and screener (plan)
 
-- Status: **planned** (2026-12-12). No round is built yet.
+- Status: **in progress.** LP1 and LP2 built together (2026-12-12, ADR 0150); LP3 is next.
 - Asked for by the user on 2026-12-12: research what could be added to the interface to improve it, then build the
   ten ideas the user picked out of fifteen proposals (1, 2, 3, 5, 6, 7, 8, 9, 11 and 13), split into rounds, as
   "Phase LP". The proposals left out (4 seasonality, 10 volume profile, 12 watchlist columns and colours, 14 notes per
@@ -209,12 +209,16 @@
 | 9 | Another interval | The chart, strategies and alerts (LP8 is large; it may split into LP8a and LP8b) |
 | 10 | The screener's universe | Watchlists and the trading universe, not the research universe |
 
+## Answers (2026-12-12, before LP1)
+LP1 and LP2 are built in one session (the user's decision).
+
+| # | Question | Answer |
+|---|---|---|
+| 2 | Earnings dates | The user's own dates (`app/data/earnings.py`, DT8's form) and Yahoo's earnings calendar, fetched only inside `providers/yahoo.py`, cached and refreshed at most once a day, `OFFLINE=1` fixtures only. The user's date wins over Yahoo's for the same symbol and quarter; every Yahoo date is marked "Yahoo, unofficial, may move" (and "estimated" when Yahoo says so) |
+| 3 | Bank of Israel dates | The interest-rate decisions only, from a committed file (`backend/config/boi_rate_decisions.toml`) with the dates of the Bank's published schedule (source URL and the date read in its header); no CPI release dates. A test checks it parses, is sorted, has no duplicates; refreshed once a year |
+| 4 | Trades on the chart | The decision journal's fills and exits on by default; the paper accounts' entries and exits for the chart's symbol off by default, behind one toggle in Settings › Chart |
+
 ## Questions still open (each asked before its round)
-2. **Earnings dates:** the user's own only until QB7 brings EDGAR's, or also Yahoo's earnings calendar (unofficial,
-   from the allowed Yahoo host, marked as such)?
-3. **Bank of Israel dates:** the interest-rate decisions only (from the Bank's published schedule), or also the CPI
-   release dates (the CBS site is not an allowed host: typed in once a year)?
-4. **Trades on the chart:** the decision journal only by default, or also every paper account?
 6. **Alerts on drawings:** which drawings (horizontal line, ray, trend line, channel, also a rectangle as a zone), and
    on a live price or at a bar's close by default?
 7. **Templates:** indicators only, or also the chart's type, scale and background?
