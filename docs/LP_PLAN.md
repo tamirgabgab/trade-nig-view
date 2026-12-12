@@ -158,13 +158,15 @@
 - **Tests:** save, apply (replace and add), rename, delete with Undo, a missing indicator, the export round trip.
 
 ### LP7 — Two symbols as one: ratio, spread, an indexed scale and Baseline
-- **Ratio and spread symbols:** a new synthetic kind, `pair`: `A / B`, `A − B` or `A − k·B` (question 8), on the bars
-  both symbols have (an inner join on time: a bar missing in one is missing in the pair, never filled), adjusted as the
-  chart's setting; open, high, low and close from the two closes only (a pair has no true intrabar range: the bars are
-  drawn as a line by default and say so); a name like `AAPL/SPY`; the "synthetic" mark as Phase K's.
+- **Ratio and spread symbols:** a new synthetic kind, `pair`: `A / B` or `A − B` only (question 8, answered before
+  LP7), on the bars both symbols have (an inner join on time: a bar missing in one is missing in the pair, never
+  filled), adjusted as the chart's setting; the open from the two opens and the close from the two closes, the high
+  and low the max and min of that open and close (a pair has no true intrabar range: drawn as a line by default, and
+  the legend says why); legs in different currencies are both in dollars, at the rate of the day before; a name like
+  `AAPL/SPY`; the "synthetic" mark as Phase K's.
 - **Indexed scale:** a fourth scale mode, "Indexed to 100" (Lightweight Charts' `IndexedTo100`), most useful with
   Compare; the base is the first visible bar.
-- **Baseline chart type:** above or below a level (the first visible close by default), Lightweight Charts' Baseline
+- **Baseline chart type:** above or below a level (the first visible close), Lightweight Charts' Baseline
   series, through `ChartEngine` only.
 - **Tests:** the join and the formulas against hand values, no lookahead, the menus, the E2E of a pair on the chart.
 
@@ -265,7 +267,22 @@ LP1 and LP2 are built in one session (the user's decision).
 | 10 | A blocked template | Only shown: the message lists every problem and the template's row says "Can't apply" with them; to fix it, add the indicators again, save over it (Replace) or delete it. No "apply the rest" and no automatic update |
 | 11 | My defaults on apply | Not used: the template's params and styles only; an output without a style of its own looks as it did when saved (the registry's), as ADR 0139's "copied in, never read as a fallback" |
 
+## Answers (2026-12-12, before LP7)
+| # | Question | Answer |
+|---|---|---|
+| 1 | The formulas (question 8) | `A / B` and `A − B` only. No `A − k·B`: QB1's β moves over time, and a β fitted on the whole history is lookahead |
+| 2 | A pair's OHLC | The open from the two opens and the close from the two closes; the high and low are the max and min of that open and close (no true range inside the bar). A pair is drawn as a line by default, with a note that says why |
+| 3 | Where a pair is made | Typing `AAPL/SPY` or `AAPL-SPY` in the symbol search (and in Compare) opens it as a pair and saves it as a synthetic definition with Phase K's mark; also a fifth kind, Pair, in the existing synthetic dialog |
+| 4 | Legs in different currencies (TEVA.TA against SPY) | **Converted to dollars through the rate** (the user's choice, against the proposal to allow the ratio unconverted and refuse the spread) |
+| 4a | Which rate, of which day (follows 4) | The app's one dollar rate (Settings › Market data, DEF5); each bar takes the last rate published **before its day**, so no bar sees a rate not yet published, intraday bars included. A bar with no earlier rate is left out, never filled |
+| 4b | The ratio too (follows 4) | Yes: the shekel leg is put in dollars before either formula, so TEVA.TA/SPY is TEVA in dollars over SPY |
+| 4c | Two shekel legs (follows 4) | Stay in shekels: only legs in different currencies are converted |
+| 5 | The indexed scale's base | The first visible bar (Lightweight Charts' `IndexedTo100`), not the first loaded bar |
+| 6 | Baseline's level | The first visible bar's close by default, no new setting |
+| 7 | A pair in the rest of the app | As any Phase K symbol: indicators, Compare, the backtester, alerts and watchlists, no volume, on every interval both legs hold from 1m up (no seconds, no extended hours); an inner join on time. The Planner and the paper accounts refuse a pair with the reason |
+| 8 | A spread at or below zero (raised by the code) | Refused with the reason: the chart (a line), the indicators, Compare and price alerts always work; every feature that needs a positive price (the backtester, volatility, risk, Trade plan and the like) refuses a spread with a bar at or below zero, and the log, % and indexed scales are locked on it with a tooltip. A spread that stays positive works as any symbol |
+
 ## Questions still open (each asked before its round)
 6. ~~**Alerts on drawings:** which drawings, and on a live price or at a bar's close by default?~~ Answered before LP5.
 7. ~~**Templates:** indicators only, or also the chart's type, scale and background?~~ Answered before LP6.
-8. **Pair symbols:** `A / B` and `A − B` only, or also `A − k·B` with a hedge ratio (QB1's β)?
+8. ~~**Pair symbols:** `A / B` and `A − B` only, or also `A − k·B` with a hedge ratio (QB1's β)?~~ Answered before LP7.

@@ -1,0 +1,81 @@
+{
+ "active": 0,
+ "charts": [
+  {
+   "adjusted": true,
+   "auto_scale": true,
+   "chart_type": "area",
+   "compare": [
+    "SPY",
+    "SYN:LP7WALK"
+   ],
+   "equity_compare": null,
+   "indicators": [
+    {
+     "id": "ema",
+     "pane_stretch": null,
+     "params": {
+      "length": 20
+     },
+     "styles": {},
+     "uid": "ema-1",
+     "visible": true
+    }
+   ],
+   "interval": "1D",
+   "line_source": "high",
+   "scale_mode": "percent",
+   "symbol": "AAPL",
+   "visible_range": null
+  },
+  {
+   "adjusted": true,
+   "auto_scale": true,
+   "chart_type": "line",
+   "compare": [],
+   "equity_compare": null,
+   "indicators": [],
+   "interval": "1h",
+   "line_source": "close",
+   "scale_mode": "log",
+   "symbol": "SYN:LP7WALK",
+   "visible_range": null
+  },
+  {
+   "adjusted": true,
+   "auto_scale": true,
+   "chart_type": "heikin_ashi",
+   "compare": [],
+   "equity_compare": null,
+   "indicators": [],
+   "interval": "1W",
+   "line_source": "close",
+   "scale_mode": "normal",
+   "symbol": "SPY",
+   "visible_range": null
+  },
+  {
+   "adjusted": true,
+   "auto_scale": true,
+   "chart_type": "hollow",
+   "compare": [],
+   "equity_compare": null,
+   "indicators": [],
+   "interval": "1D",
+   "line_source": "close",
+   "scale_mode": "normal",
+   "symbol": "NVDA",
+   "visible_range": null
+  }
+ ],
+ "grid": "2x2",
+ "name": "lp7",
+ "revision": 1,
+ "schema_version": 2,
+ "sync": {
+  "crosshair": true,
+  "interval": false,
+  "symbol": false,
+  "time": true
+ }
+}
