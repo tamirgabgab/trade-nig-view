@@ -375,6 +375,10 @@ user's machine.
   The line is the one the chart draws (in bars of the chart's interval, in log price on a log chart), on the live
   price or at a bar's close; the alert follows the drawing when it moves, expires past a trend line's end, and
   deleting the drawing asks whether to delete its alert too or keep it paused (Undo puts both back).
+- Indicator templates (ADR 0155): save the chart's indicators under a name (every setting, colour and pane height)
+  from the Indicators dialog's Templates group, then Replace or Add them on the active chart from the dialog or the
+  command palette, in one undo step. A template whose indicators changed since it was saved is not applied and says
+  why; templates are in the daily backup and in Settings' export and import.
 - A Sectors view (named Research before UX5): returns by sector and period (1W to 3Y, total or price return) as a heatmap,
   each sector's members against its ETF and each ETF against SPY; one pair's relative strength line with the trend
   of its last sessions (a Tel Aviv share against its index, or against SPY in dollars); a map of every member as a

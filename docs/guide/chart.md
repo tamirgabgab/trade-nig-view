@@ -477,3 +477,5 @@ page of dated events: what the market does, and what the watchlists' symbols do.
     Create alert;
   - view commands: the theme, every sidebar tab, the other views, the shortcuts;
   - every learn page and guide chapter, every symbol, and every indicator to add.
+  - every [indicator template](learn:guide-indicators-and-analysis#indicator-templates), with Replace or Add, and
+    Save indicators as template.

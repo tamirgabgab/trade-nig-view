@@ -1,6 +1,6 @@
 # Phase LP — More for the interface: calendar, the journal's lessons, chart and screener (plan)
 
-- Status: **in progress.** LP1 and LP2 built together (2026-12-12, ADR 0150); LP3 built (2026-12-12, ADR 0151); LP4 built (2026-12-12, ADR 0153); LP5 built (2026-12-12, ADR 0154); LP6 is next.
+- Status: **in progress.** LP1 and LP2 built together (2026-12-12, ADR 0150); LP3 built (2026-12-12, ADR 0151); LP4 built (2026-12-12, ADR 0153); LP5 built (2026-12-12, ADR 0154); LP6 built (2026-12-12, ADR 0155); LP7 is next.
 - Asked for by the user on 2026-12-12: research what could be added to the interface to improve it, then build the
   ten ideas the user picked out of fifteen proposals (1, 2, 3, 5, 6, 7, 8, 9, 11 and 13), split into rounds, as
   "Phase LP". The proposals left out (4 seasonality, 10 volume profile, 12 watchlist columns and colours, 14 notes per
@@ -152,7 +152,7 @@
 - **Indicator template:** a named set of indicators with their parameters, styles and panes, saved on the backend;
   applied to the active chart (replace or add), from the Indicators dialog and the command palette ("Apply template:
   Swing setup").
-- **Chart template** (question 7): the template can also carry the chart's type, scale and background.
+- **Chart template** (question 7): not built: the template carries indicators only (the user's answer before LP6).
 - **Rules:** a template names indicators by id and version; one whose indicator is missing or older is applied with a
   note per missing item, never silently; templates are in Settings' JSON export and in the backup.
 - **Tests:** save, apply (replace and add), rename, delete with Undo, a missing indicator, the export round trip.

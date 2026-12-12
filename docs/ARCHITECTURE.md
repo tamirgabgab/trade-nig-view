@@ -363,6 +363,7 @@ committed file is stale (ADR 0008). This section gives the rules and the map of 
 | `regime` | `/regime` | Trending, random or mean-reverting, with significance (ADR 0014) |
 | `drawings` | `/drawings/{symbol}` | A symbol's drawings document (§5.2) |
 | `layouts` | `/layouts` | Named layouts of one to four charts (§5.3) |
+| `templates` | `/templates`, `/templates/{name}`, `/templates/{name}/rename`, `/templates/import` | Named indicator templates: each item's id, registry version, every param, styles, visibility and pane height; a save is strict (422), a list gives each template's `problems` against today's registry, an import merges by name (ADR 0155) |
 | `watchlists` | `/watchlists` | Named watchlists; an unsaved `Default` until the first save; a `Sectors` list seeded once (ADR 0064) |
 | `synthetic` | `/synthetic` | Synthetic symbol definitions, previews and references (ADR 0031 to 0034) |
 | `macro` | `/macro/series` | Bank of Israel series (ADR 0018) |
@@ -641,7 +642,7 @@ The backtest engine is verified the same way: a scalar golden model (`tests/gold
   them for 6 h, then downloads the whole series again; the same rate limit, backoff, circuit breaker and
   stale-while-error rules as the bars; `OFFLINE=1` reads `backend/fixtures/macro/` (`scripts/make_macro_fixtures.py`).
 - **`app.db`** (`storage/`): drawings (`DrawingsRepository`), synthetic definitions (`SyntheticSymbols`), and
-  `DocumentStore` tables `layouts`, `watchlists`, `seeds` (what was seeded once, ADR 0064), `scenarios`, `strategies`,
+  `DocumentStore` tables `layouts`, `templates` (ADR 0155), `watchlists`, `seeds` (what was seeded once, ADR 0064), `scenarios`, `strategies`,
   `research`, `ideas`, `trials`, `practice`, `leaderboard`, `agents`; the agents' journal (`agent_journal`,
   append-only by triggers, ADR 0086), the bars each live run read (`agent_seen`, append-only) and the last
   reconciliation (`agent_reconciliation`, ADR 0092). Every connection opens in WAL mode and waits 30 s for a

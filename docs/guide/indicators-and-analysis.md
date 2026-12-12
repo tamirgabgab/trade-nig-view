@@ -21,7 +21,7 @@ menu. The command palette's "Add …" commands (`Ctrl+K`) add an indicator at on
   name that starts with what you typed, a word of the name, then any part of the name or description. There are no
   other aliases.
 - **Indicator groups**, each with its count: **All**, **Favourites**, **Recently used** (the last six you added),
-  then the six families (below; on screen **Moving averages**, **Bands & channels**, **Oscillators**,
+  **Templates** (the saved [indicator templates](#indicator-templates)), then the families (below; on screen **Moving averages**, **Bands & channels**, **Oscillators**,
   **Volatility**, **Volume** and **Structure**). The dialog always opens on All. Favourites and the recent list are kept in this
   browser.
 - **The list:** the name and short name, a line of description, and **Intraday only** for the indicators that have
@@ -34,6 +34,36 @@ menu. The command palette's "Add …" commands (`Ctrl+K`) add an indicator at on
 - A chart holds up to 20 indicators; at 20 the list is disabled and says so. The same indicator can be added twice
   with different settings (two RSIs, say).
 - A new indicator starts with its default settings and is the first of **Recently used**.
+
+### Indicator templates
+
+A template is a named set of indicators: each one's settings, the colour, width, dash and visibility of each line, and
+the height of its pane. It does not hold the chart's type, scale or background (a [layout](learn:guide-chart#layouts)
+or the default chart does). Templates are kept on the backend, in `app.db`, so the daily backup holds them, and
+Settings' **Export…** writes them into the settings file beside the settings.
+
+- **Templates**, in the Indicators dialog's groups, lists every template by name, with its indicators (`EMA 50, RSI
+  14`) under the name. The preview shows them one per line. Typing filters by name or indicator id.
+- **Save as template…** saves the active chart's indicators under a name you type (**Template name**, then **Save
+  template**). A name that is already a template asks **Replace template "…"?** first; Undo in the next message puts
+  the old one back.
+- **Replace** puts the highlighted template's indicators on the active chart in place of the ones there. **Add** puts
+  them beside the ones there: an indicator already on the chart with the same settings is skipped. If the chart would
+  pass 20 indicators, Add stops at 20 and the message names the ones left out. `Enter` or a click on a template is
+  Add. Either one is a single step: **Undo** in the message, or `Ctrl+Z`, puts back what was there.
+- **Rename…** gives the highlighted template another name. **Delete** removes it. Each has an Undo in its message.
+- **Can't apply:** a template is applied only when every indicator in it is exactly what the indicator list has
+  today: the indicator still exists, its version is the same, its parameters are the same set, each value is in its
+  limits, and each styled line still exists. Otherwise the row says **Can't apply** and lists every problem, Replace
+  and Add are off, and nothing on the chart changes. To fix one, put the indicators on the chart again and save over
+  it, or delete it. The version changes when an indicator's computation changes, so a template saved before such a
+  change stops applying until you save it again.
+- A template applies with exactly its own settings and colours: your [my defaults](#indicator-settings) for an
+  indicator are not used. In a grid of charts it goes on the active chart only.
+- In the command palette (`Ctrl+K`): **Apply template: *name* (Replace)** and **(Add)** for each template, and **Save
+  indicators as template…**.
+- **Import…** in Settings brings a file's templates back merged by name: one in the file replaces the template of the
+  same name, the others stay. A settings file exported before templates existed leaves them as they are.
 
 ### On the chart
 

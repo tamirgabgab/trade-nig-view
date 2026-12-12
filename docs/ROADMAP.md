@@ -898,7 +898,7 @@ end of the plan.
 - [x] LP3 — Tags on decisions and paper trades (setup, mistake, emotion)
 - [x] LP4 — The journal's lessons: R by tag with the family's test, weekday × hour, a month calendar
 - [x] LP5 — Alerts on drawings (horizontal line and ray, trend line, ray, extended line, channel edges, rectangle)
-- [ ] LP6 — Named templates of indicators (and the chart's look)
+- [x] LP6 — Named templates of indicators (indicators only, the user's answer; ADR 0155)
 - [ ] LP7 — Ratio and spread symbols, an indexed scale (to 100), the Baseline chart type
 - [ ] LP8 — An indicator from another interval (the chart, strategies, alerts), on the higher interval's closed bars only
 - [ ] LP9 — The free screener: filters over computed fields, saved screens, a background job (watchlists, trading universe)

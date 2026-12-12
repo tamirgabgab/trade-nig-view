@@ -1682,6 +1682,20 @@
     "Create alert on <symbol> › Edge (a channel)": "guide-chart#alerts",
     "Create alert on <symbol> › At bar close (a drawing alert)": "guide-chart#alerts",
     "Delete <drawing> and its alert? › Delete both / Delete <drawing> only": "guide-chart#the-drawing-toolbar",
-    "Remove all drawings? › Remove N drawings, keep the alerts": "guide-chart#the-drawing-toolbar"
+    "Remove all drawings? › Remove N drawings, keep the alerts": "guide-chart#the-drawing-toolbar",
+    "Indicators › Templates › Save as template…": "guide-indicators-and-analysis#indicator-templates",
+    "Indicators › Templates › Replace": "guide-indicators-and-analysis#indicator-templates",
+    "Indicators › Templates › Add": "guide-indicators-and-analysis#indicator-templates",
+    "Indicators › Templates › Rename…": "guide-indicators-and-analysis#indicator-templates",
+    "Indicators › Templates › Delete": "guide-indicators-and-analysis#indicator-templates",
+    "Save as template › Template name": "guide-indicators-and-analysis#indicator-templates",
+    "Save as template › Save template": "guide-indicators-and-analysis#indicator-templates",
+    "Save as template › Cancel": "guide-indicators-and-analysis#indicator-templates",
+    "Save as template › Close": "guide-indicators-and-analysis#indicator-templates",
+    "Rename template › Template name": "guide-indicators-and-analysis#indicator-templates",
+    "Rename template › Rename template": "guide-indicators-and-analysis#indicator-templates",
+    "Rename template › Cancel": "guide-indicators-and-analysis#indicator-templates",
+    "Rename template › Close": "guide-indicators-and-analysis#indicator-templates",
+    "Replace template “<name>”? › Replace template": "guide-indicators-and-analysis#indicator-templates"
   }
 }
