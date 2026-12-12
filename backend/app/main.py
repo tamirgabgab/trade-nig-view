@@ -85,6 +85,7 @@ from app.api import (
     strategies,
     symbols,
     synthetic,
+    templates,
     trade_exits,
     trade_plan,
     trade_size,
@@ -417,6 +418,7 @@ def close_stores(app: FastAPI) -> None:
     stores = (
         "drawings",
         "layouts",
+        "templates",
         "settings_store",
         "watchlists",
         "scenarios",
@@ -552,6 +554,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         app_db, "layouts", layouts.LayoutNotFoundError, steps=(layout_v1_to_v2,)
     )
     app.state.watchlists = DocumentStore(app_db, "watchlists", watchlists.WatchlistNotFoundError)
+    app.state.templates = DocumentStore(app_db, "templates", templates.TemplateNotFoundError)
     display.use_settings(live_settings.get())  # the backend's text (DEF1)
     apply_log_level(live_settings.get(), settings)  # Settings' log level over LOG_LEVEL (DEF11)
     seeds = DocumentStore(app_db, "seeds", ChartLabError)  # what was saved once (E0)
@@ -688,6 +691,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         learn.router,
         drawings.router,
         layouts.router,
+        templates.router,
         watchlists.router,
         analysis.router,
         forecast.router,

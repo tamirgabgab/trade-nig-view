@@ -2,7 +2,7 @@
 with my defaults, and a settings file exported before LP6 read exactly as before.
 
 Each ``fixtures/lp6_<name>_before.json`` was recorded on the code before LP6 (``LP6_RECORD=1``,
-commit ``62b3d4a2``). ``lp6_export_before.json`` is the Settings › Export file of that document
+commit ``62b3d4a2``). ``lp6_export_before.json`` is the Settings > Export file of that document
 (``{app, schema_version, settings}``): the frontend's import test loads it as it is.
 """
 

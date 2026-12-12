@@ -682,6 +682,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Templates
+         * @description Every template, by name, each with the problems that keep it from being applied.
+         */
+        get: operations["list_templates_api_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/templates/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Template
+         * @description Create (``revision`` 0) or replace a template; a stale ``revision`` is a 409, an item that
+         *     is not exactly what the registry takes (id, version, every param in its limits, outputs) a
+         *     422.
+         */
+        put: operations["put_template_api_templates__name__put"];
+        post?: never;
+        /**
+         * Delete Template
+         * @description Delete a template; a stale ``revision`` is a 409.
+         */
+        delete: operations["delete_template_api_templates__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/templates/{name}/rename": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rename Template
+         * @description Give a template another name (one step); a stale ``revision`` or a taken name is a 409.
+         */
+        post: operations["rename_template_api_templates__name__rename_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/templates/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Templates
+         * @description Put these templates in, merged by name (one of the same name is replaced, the others
+         *     stay): Settings' import and an Undo. Only the shape is checked, so a template saved on an
+         *     older registry comes back as it was, with its problems.
+         */
+        post: operations["import_templates_api_templates_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/watchlists": {
         parameters: {
             query?: never;
@@ -13537,6 +13625,16 @@ export interface components {
             /** Display */
             display: string;
         };
+        /**
+         * NamedTemplate
+         * @description A template in an import (Settings' file, or an Undo putting one back).
+         */
+        NamedTemplate: {
+            /** Items */
+            items: components["schemas"]["TemplateItem"][];
+            /** Name */
+            name: string;
+        };
         /** NewsBand */
         NewsBand: {
             /** Mean */
@@ -21687,6 +21785,104 @@ export interface components {
              */
             shield: boolean;
         };
+        /** TemplateDocument */
+        TemplateDocument: {
+            /** Items */
+            items: components["schemas"]["TemplateItem"][];
+            /** Name */
+            name: string;
+            /**
+             * Revision
+             * @description Bumped by every save
+             */
+            revision: number;
+            /**
+             * Updated At
+             * @description UTC ISO time of the last save
+             */
+            updated_at: string;
+            /**
+             * Problems
+             * @description Why the template cannot be applied today (empty: it can)
+             */
+            problems: string[];
+        };
+        /** TemplateImport */
+        TemplateImport: {
+            /** Templates */
+            templates: components["schemas"]["NamedTemplate"][];
+        };
+        /**
+         * TemplateItem
+         * @description One indicator of a template.
+         */
+        TemplateItem: {
+            /**
+             * Id
+             * @description Indicator id from GET /api/indicators
+             */
+            id: string;
+            /**
+             * Version
+             * @description The indicator's registry version when saved
+             */
+            version: number;
+            /**
+             * Params
+             * @description Every param of the indicator, as saved
+             */
+            params: {
+                [key: string]: boolean | number | string;
+            };
+            /**
+             * Styles
+             * @description Style per output name; an output without one: the registry's
+             */
+            styles?: {
+                [key: string]: components["schemas"]["LayoutStyle"];
+            };
+            /**
+             * Visible
+             * @default true
+             */
+            visible: boolean;
+            /** Pane Stretch */
+            pane_stretch?: number | null;
+        };
+        /** TemplateList */
+        TemplateList: {
+            /**
+             * Templates
+             * @description By name
+             */
+            templates: components["schemas"]["TemplateDocument"][];
+        };
+        /** TemplateRename */
+        TemplateRename: {
+            /**
+             * Name
+             * @description The new name
+             */
+            name: string;
+            /**
+             * Revision
+             * @description Revision the client last read
+             */
+            revision: number;
+        };
+        /**
+         * TemplateUpdate
+         * @description ``PUT`` body: the items, and the revision they were based on (optimistic locking).
+         */
+        TemplateUpdate: {
+            /** Items */
+            items: components["schemas"]["TemplateItem"][];
+            /**
+             * Revision
+             * @description Revision the client last read; 0 = create
+             */
+            revision: number;
+        };
         /** TermOut */
         TermOut: {
             /**
@@ -25027,6 +25223,194 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_templates_api_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateList"];
+                };
+            };
+        };
+    };
+    put_template_api_templates__name__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateDocument"];
+                };
+            };
+            /** @description Saved meanwhile elsewhere, or the new name is taken (problem+json) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An item the registry does not take */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_template_api_templates__name__delete: {
+        parameters: {
+            query: {
+                /** @description Revision the client last read */
+                revision: number;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No template with this name (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Saved meanwhile elsewhere, or the new name is taken (problem+json) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_template_api_templates__name__rename_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateRename"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateDocument"];
+                };
+            };
+            /** @description No template with this name (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Saved meanwhile elsewhere, or the new name is taken (problem+json) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_templates_api_templates_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateImport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateList"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -57,6 +57,24 @@ def test_delete_checks_existence_and_revision(tmp_path: Path) -> None:
     assert repo.put("Main", 0, {})[0] == 1  # created afresh
 
 
+def test_rename_checks_existence_revision_and_the_new_name(tmp_path: Path) -> None:
+    repo = store(tmp_path)
+    repo.put("A", 0, {"a": 1})
+    repo.put("B", 0, {"b": 1})
+    with pytest.raises(MissingError):
+        repo.rename("Nope", "C", 1)
+    with pytest.raises(RevisionConflictError):
+        repo.rename("A", "C", 2)
+    with pytest.raises(RevisionConflictError):
+        repo.rename("A", "B", 1)
+    assert repo.rename("A", "C", 1)[:2] == (2, {"a": 1, "schema_version": 1})
+    assert repo.get("A") is None
+    found = repo.get("C")
+    assert found is not None
+    assert found[:2] == (2, {"a": 1, "schema_version": 1})
+    assert repo.rename("C", "C", 2)[0] == 3  # the same name: only the revision moves
+
+
 def test_list_is_newest_first_then_by_name(tmp_path: Path) -> None:
     repo = store(tmp_path)
     stamps = {"c": "2026-06-01T00:00:00Z", "a": "2026-06-01T00:00:00Z", "b": "2026-06-02T00:00:00Z"}

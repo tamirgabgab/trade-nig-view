@@ -125,6 +125,32 @@ class DocumentStore:
                 )
             self._conn.execute(f"DELETE FROM {self._table} WHERE name = ?", (name,))  # noqa: S608 - table is an identifier
 
+    def rename(self, name: str, new_name: str, revision: int) -> tuple[int, Document, str]:
+        """Give ``name`` another name in one step, bumping its revision: ``(revision, document,
+        updated_at)`` as ``get``; ``not_found`` when missing, ``RevisionConflictError`` when stale
+        or when ``new_name`` is taken."""
+        with self._lock, self._conn:
+            current = self._revision(name)
+            if current == 0:
+                raise self._not_found(f"Nothing named {name!r} is saved")
+            if revision != current:
+                raise RevisionConflictError(
+                    f"{name!r} changed elsewhere (revision {current}, this window had "
+                    f"{revision}). Reload it, then rename again."
+                )
+            if new_name != name and self._revision(new_name) != 0:
+                raise RevisionConflictError(f"{new_name!r} already exists")
+            self._conn.execute(
+                f"UPDATE {self._table} SET name = ?, revision = ?, "  # noqa: S608 - table is an identifier
+                "updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE name = ?",
+                (new_name, current + 1, name),
+            )
+            row = self._conn.execute(
+                f"SELECT document, updated_at FROM {self._table} WHERE name = ?",  # noqa: S608 - table is an identifier
+                (new_name,),
+            ).fetchone()
+        return current + 1, migrate(json.loads(row[0]), self._steps), str(row[1])
+
     def revision(self, name: str) -> int:
         """The stored revision of ``name`` (0 = not stored): a cheap check before a read."""
         with self._lock:
