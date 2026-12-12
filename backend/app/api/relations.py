@@ -21,7 +21,15 @@ from pydantic import BaseModel, Field, model_validator
 from app.analysis import factors, relations
 from app.api.deps import get_backfill, get_bar_service, get_universe, get_watchlists
 from app.api.jobs import JobOut, Jobs, get_planner_jobs, job_out
-from app.api.relations_run import Relations, RelationsSummary, scan_q, states
+from app.api.relations_run import (
+    EPOCH,
+    Relations,
+    RelationsSummary,
+    finite,
+    on_days,
+    scan_q,
+    states,
+)
 from app.api.sectors import Daily
 from app.data.alerts import BreakCheck
 from app.data.backfill import BackfillQueue
@@ -303,7 +311,7 @@ def get_series(
     return RelationsSeries(
         symbol=symbol,
         etf=etf,
-        time=[date.fromordinal(int(d) + _EPOCH).isoformat() for d in days],
+        time=[date.fromordinal(int(d) + EPOCH).isoformat() for d in days],
         rho=_numbers(stored.rho_tail[k, -len(days) :]),
         lower=_numbers(stored.lower_tail[k, -len(days) :]),
     )
@@ -331,13 +339,8 @@ def exposure(
         if frame is None:
             missing.append(factors.ETFS[name])
             closes.append(np.full(len(days), np.nan))
-            continue
-        own = frame.time // SECONDS_PER_DAY
-        i = np.minimum(np.searchsorted(own, days), max(len(own) - 1, 0))
-        col = np.full(len(days), np.nan)
-        hit = own[i] == days
-        col[hit] = frame.adj_close[i[hit]]
-        closes.append(col)
+        else:
+            closes.append(on_days(days, frame))
     stacked = np.column_stack([values, *closes])
     ok = np.isfinite(stacked).all(axis=1) & (stacked > 0).all(axis=1)
     kept_days, prices = days[ok], stacked[ok]
@@ -358,7 +361,7 @@ def exposure(
                 label="Alpha",
                 series="the intercept",
                 coef=float(fit.coef[0]),
-                t=_number(fit.t[0]),
+                t=finite(fit.t[0]),
                 contribution=float(parts[0]),
             )
         )
@@ -370,7 +373,7 @@ def exposure(
                     label=factors.NAMES[name].capitalize(),
                     series=etf if name == "market" else f"{etf} - SPY",
                     coef=float(fit.coef[k]),
-                    t=_number(fit.t[k]),
+                    t=finite(fit.t[k]),
                     contribution=float(parts[k]),
                 )
             )
@@ -385,7 +388,7 @@ def exposure(
         start=None if len(kept_days) < 2 else _date(int(kept_days[0])),  # noqa: PLR2004
         end=None if len(kept_days) < 2 else _date(int(kept_days[-1])),  # noqa: PLR2004
         lags=None if fit is None else fit.lags,
-        r2=None if fit is None else _number(fit.r2),
+        r2=None if fit is None else finite(fit.r2),
         mean=None if fit is None else fit.mean * per_year,
         per_year=None if fit is None else per_year,
         rows=rows,
@@ -436,16 +439,8 @@ def equity_factors(
     return exposure(days, values, Daily(service, queue, None), universe, body.subject)
 
 
-_EPOCH = date(1970, 1, 1).toordinal()
-
-
 def _date(day: int) -> date:
-    return date.fromordinal(day + _EPOCH)
-
-
-def _number(x: float) -> float | None:
-    x = float(x)
-    return x if np.isfinite(x) else None
+    return date.fromordinal(day + EPOCH)
 
 
 def _numbers(a: FloatArray) -> list[float | None]:

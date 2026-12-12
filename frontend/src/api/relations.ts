@@ -10,7 +10,7 @@ import { runJob, type JobWatch } from './jobs.ts';
  * paper account.
  */
 
-export type RelationsLab = Schemas['RelationsOut'];
+type RelationsLab = Schemas['RelationsOut'];
 export type RelationsSummary = Schemas['RelationsSummary'];
 export type BreakRow = Schemas['BreakRow'];
 export type RelationsMap = Schemas['RelationsMap'];

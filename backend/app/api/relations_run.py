@@ -48,7 +48,7 @@ from app.data.bar_service import BarService
 from app.data.research import ResearchUniverse
 from app.data.trading_calendar import calendar_for, nyse_hours
 from app.data.universe import Universe
-from app.errors import ChartLabError, DataUnavailableError
+from app.errors import ChartLabError
 from app.indicators.residual_mr import MARKET, SECTOR_ETFS, benchmark_of
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval
 from app.models.settings import AppSettings
@@ -453,7 +453,7 @@ class Relations:
         summary = self.summary()
         if summary is None:
             return True
-        newest = date.fromordinal(int(last[-1]) + _EPOCH)
+        newest = date.fromordinal(int(last[-1]) + EPOCH)
         return newest > summary.as_of or self.stale(summary)
 
     def stop(self) -> None:
@@ -480,7 +480,7 @@ class Relations:
                 return None if cached is None or len(cached.frame) == 0 else cached.frame
             frame = self._service.daily(info).frame
             return frame.take(slice(-tail, None)) if len(frame) else None
-        except (DataUnavailableError, ChartLabError):
+        except ChartLabError:
             return None
 
     def _panel(self, p: Params, tick: Tick) -> tuple[Panel, int]:
@@ -496,7 +496,7 @@ class Relations:
             raise RelationsRunError(
                 f"{MARKET} has {len(days)} closed sessions, the window needs {p.window + 1}"
             )
-        end = date.fromordinal(int(days[-1]) + _EPOCH)
+        end = date.fromordinal(int(days[-1]) + EPOCH)
         missing = self._queue.research_missing()
         on = set(self._research.on(end))
         infos = self._stocks(on)
@@ -506,7 +506,7 @@ class Relations:
             info = self._universe.resolve(symbol)
             frame = None if info is None else self._frame(info, slack)
             if frame is not None:
-                bench_close[:, j] = _on_days(days, frame)
+                bench_close[:, j] = on_days(days, frame)
         symbols: list[str] = []
         etfs: list[str | None] = []
         columns: list[FloatArray] = []
@@ -526,7 +526,7 @@ class Relations:
                 etf = None
             symbols.append(symbol)
             etfs.append(etf)
-            columns.append(_on_days(days, frame))
+            columns.append(on_days(days, frame))
         close = np.column_stack(columns) if columns else np.zeros((len(days), 0))
         panel = Panel(days, symbols, etfs, close, bench, bench_close, left)
         return panel, len(on)
@@ -586,10 +586,10 @@ class Relations:
                 sector=sector_of[panel.symbols[i]],
                 etf=str(panel.etf[i]),
                 cluster=cluster_of.get(panel.symbols[i]),
-                rho=_num(b.rho[k]),
-                lower=_num(b.lower[k]),
-                p=_num(b.p[k]),
-                q=_num(q[k]),
+                rho=finite(b.rho[k]),
+                lower=finite(b.lower[k]),
+                p=finite(b.p[k]),
+                q=finite(q[k]),
                 state=found[k],
                 calibration=int(b.n[k]),
                 covered=int(b.covered[k]),
@@ -602,7 +602,7 @@ class Relations:
             left.setdefault(reason, []).extend(panel.symbols[i] for i in idx)
         return RelationsSummary(
             computed_at=datetime.now(UTC),
-            as_of=date.fromordinal(int(panel.days[-1]) + _EPOCH),
+            as_of=date.fromordinal(int(panel.days[-1]) + EPOCH),
             inputs=panel.digest(),
             settings=p.key(),
             source=p.source,
@@ -617,8 +617,8 @@ class Relations:
                 RelationsLeftOut(reason=k, count=len(v), symbols=v[:50]) for k, v in left.items()
             ],
             signals=m.signals,
-            edge=_num(m.edge),
-            sigma2=_num(m.sigma2),
+            edge=finite(m.edge),
+            sigma2=finite(m.sigma2),
             eigenvalues=[float(x) for x in m.eigenvalues[:20]],
             clusters=clusters,
             breaks=rows,
@@ -651,7 +651,7 @@ class Relations:
         )
 
 
-_EPOCH = date(1970, 1, 1).toordinal()
+EPOCH = date(1970, 1, 1).toordinal()
 
 
 def _wait[T](future: Future[T], tick: Tick, done: float) -> T:
@@ -681,9 +681,12 @@ def _closed_days(days: IntArray) -> IntArray:
     return days[~open_]
 
 
-def _on_days(days: IntArray, frame: BarFrame) -> FloatArray:
+def on_days(days: IntArray, frame: BarFrame) -> FloatArray:
+    """The frame's adjusted closes on ``days`` (NaN where it has no bar)."""
     out = np.full(len(days), np.nan)
     own = frame.time // SECONDS_PER_DAY
+    if len(own) == 0:
+        return out
     i = np.minimum(np.searchsorted(own, days), len(own) - 1)
     hit = own[i] == days
     out[hit] = frame.adj_close[i[hit]]
@@ -694,6 +697,6 @@ def _sector(info: SymbolInfo | None) -> Sector | None:
     return None if info is None else info.sector
 
 
-def _num(x: float) -> float | None:
+def finite(x: float) -> float | None:
     x = float(x)
     return x if np.isfinite(x) else None
