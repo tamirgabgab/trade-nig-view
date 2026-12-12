@@ -15,6 +15,7 @@ let name: string | null = null;
 // and pictures make the same symbols): the Strategy spec saves its own "v1".
 test.afterEach(async ({ request }) => {
   await removeModel(request, name);
+  name = null; // removed: the next test has none of its own
 });
 
 test('AG1b-AG4: a board of order tickets, a paper agent, a live account and a portfolio', async ({
