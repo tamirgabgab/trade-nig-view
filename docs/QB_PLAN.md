@@ -401,6 +401,35 @@ The user's answers to the questions asked at the start of QB4 (questions 5 and 9
   actions A4b already reads) and stores a table of old to new tickers in git; a renamed company is one research
   symbol across its names.
 
+## Answers (2026-12-12, before QB5)
+The user's answers to the questions asked at the start of QB5 (ADR 0149):
+- **Size:** one session, not split.
+- **Source:** returns by default; QB1's residuals (SPY and the sector ETF) as a switch in Settings › Quant (a member
+  with no sector, such as every past member, has no residual and is left out of that matrix, its count written).
+- **Windows:** 504 days for the matrix, the clusters and the map (N/T near 1 with about 500 stocks); 63 days for the
+  rolling correlation of a break.
+- **A break is measured against** the stock's sector ETF (as QB1's benchmark); a stock with no sector is not checked.
+- **Alerts:** one alert on a whole watchlist, a new kind "Correlation break": it fires once for each stock of the list
+  that enters a break, and again only after the stock is back in its range.
+- **How strict:** one-sided (a fall below the range only), 95 % coverage, and Benjamini-Hochberg over the scan's
+  conformal p-values with Settings › Quant's $q$ (as QB3); the screen also marks the stocks outside the range that do
+  not pass BH.
+- **When it runs:** by itself once a day, when the day's daily bars are cached, and by a click (Recompute); a job in a
+  worker process with progress and Cancel; the screen shows when it was computed.
+- **Partial history:** the members of the index on the window's last day (point in time, by the stays) with bars on
+  at least 95 % of the window's sessions; a missing day's standardised return is 0 (the matrix stays positive
+  semi-definite); the count left out is written.
+- **Screen:** a new Relations tab in the Sectors view (the map, the clusters, the breaks and a stock's factor
+  exposure); a strategy's exposure in the Backtest's results, a paper account's in its detail in Agents.
+- **Factor targets:** all three: a stock, a strategy (its backtest's daily returns) and a paper account (its returns
+  in dollars, before the ₪ rate).
+- **Factors:** SPY, and each factor ETF less SPY (MTUM−SPY, QUAL−SPY, VLUE−SPY, USMV−SPY, IWM−SPY): the market beta
+  and the tilts beyond the market.
+- **Oracle:** numpy only, as in QB1 to QB4 (scipy and statsmodels are not installed): scalar-loop golden models and
+  hand vectors in exact fractions.
+- **The map's 50 nodes:** a chosen group (a watchlist, a sector, a cluster, or the trading universe's stocks), its own
+  tree on the denoised matrix; a group above the setting keeps the nodes with the most edges in the group's tree.
+
 ## Questions still open (asked before QB1)
 1. **When:** after DEF11 and DT16, or now beside them?
 2. **Dependencies:** `statsmodels`, `skfolio` and `arch` as dev-only test oracles (like TA-Lib)? Or numpy-only oracles?
