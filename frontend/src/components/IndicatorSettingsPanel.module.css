@@ -83,6 +83,11 @@
   margin-bottom: var(--space-3);
 }
 
+/* A date and its calendar button do not fit the 120px column. */
+.dateField {
+  grid-template-columns: auto 1fr;
+}
+
 .label {
   color: var(--color-text);
 }

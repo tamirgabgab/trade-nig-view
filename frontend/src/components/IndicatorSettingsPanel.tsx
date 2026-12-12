@@ -267,7 +267,7 @@ function SettingsForm({
             }
             if (param.type === 'time') {
               return (
-                <div key={param.name} className={styles.field}>
+                <div key={param.name} className={`${styles.field} ${styles.dateField}`}>
                   <label htmlFor={id} className={styles.label}>
                     {param.label}
                   </label>
