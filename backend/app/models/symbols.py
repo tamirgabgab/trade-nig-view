@@ -84,6 +84,10 @@ class SymbolInfo(BaseModel):
         description="Bars to the second exist (built from Alpaca's trades: a US stock or ETF, "
         "with alpaca in DATA_PROVIDERS); set by /api/symbols, not by the universe file",
     )
+    legs: list[str] | None = Field(
+        default=None,
+        description="A pair symbol's two market symbols, [a, b] (LP7); null for any other symbol",
+    )
 
     @field_validator("session_start")
     @classmethod

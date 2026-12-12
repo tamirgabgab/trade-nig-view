@@ -11,7 +11,7 @@ from __future__ import annotations
 import datetime as dt
 from dataclasses import asdict
 from http import HTTPStatus
-from typing import Annotated, Any, cast
+from typing import Annotated, Any, Literal, cast
 
 from fastapi import APIRouter, Depends, Path, Query, Response
 from pydantic import BaseModel, Field
@@ -30,12 +30,15 @@ from app.data.bar_service import BarService
 from app.data.synthetic_returns import preview
 from app.data.synthetic_shuffle import chart_points, measures, shuffled, source_slice
 from app.data.universe import Universe
+from app.display import MINUS
 from app.errors import ChartLabError, RevisionConflictError
 from app.models.bars import BarFrame, date_to_ts, ts_to_date
 from app.models.symbols import SymbolInfo
 from app.models.synthetic import (
     FIRST_DAY,
+    RATIO_DECIMALS,
     DwellingDefinition,
+    PairDefinition,
     ReturnShape,
     ShuffleDefinition,
     SyntheticDefinition,
@@ -48,7 +51,7 @@ from app.storage.synthetic import SyntheticNotFoundError, SyntheticSymbols
 router = APIRouter(tags=["synthetic"])
 
 SymbolPath = Annotated[
-    str, Path(min_length=5, max_length=16, description="The symbol, e.g. 'SYN:WALK1'")
+    str, Path(min_length=5, max_length=20, description="The symbol, e.g. 'SYN:WALK1'")
 ]
 _CONFLICT: dict[int | str, dict[str, Any]] = {
     409: {"description": "Saved meanwhile elsewhere: reload (problem+json)"}
@@ -67,7 +70,8 @@ class SyntheticOut(BaseModel):
     symbol: str
     revision: int
     last_date: dt.date | None = Field(
-        description="The date of the last daily bar; null for a dwelling symbol (its data sets it)"
+        description="The date of the last daily bar; null for a dwelling symbol or a pair (their"
+        " data sets it)"
     )
     definition: SyntheticDefinition
 
@@ -90,7 +94,8 @@ class SyntheticReferences(BaseModel):
 
 
 def _out(revision: int, definition: SyntheticDefinition) -> SyntheticOut:
-    last = None if isinstance(definition, DwellingDefinition) else definition.last_date
+    dated = not isinstance(definition, DwellingDefinition | PairDefinition)
+    last = definition.last_date if dated else None
     return SyntheticOut(
         symbol=definition.symbol, revision=revision, last_date=last, definition=definition
     )
@@ -326,6 +331,8 @@ def put_synthetic(
     match definition:
         case DwellingDefinition():
             pass
+        case PairDefinition():
+            definition = _pair(definition.a, definition.b, definition.op, universe)
         case ShuffleDefinition():
             if definition.end >= today:
                 raise InvalidSyntheticError(
@@ -356,6 +363,81 @@ def put_synthetic(
         case _:
             pass
     return _out(store.put(definition, body.revision), definition)
+
+
+def _leg(symbol: str, universe: Universe) -> SymbolInfo:
+    info = universe.resolve(symbol)
+    if info is None or is_synthetic(info):
+        raise InvalidSyntheticError(
+            f"{symbol} is not a market symbol in the universe: a pair joins two market symbols"
+        )
+    return info
+
+
+def _pair(a: str, b: str, op: Literal["ratio", "spread"], universe: Universe) -> PairDefinition:
+    """A pair as saved: its legs as the universe names them, its currency (the legs', or dollars
+    with the shekel leg converted), its digits and ``a``'s clock (LP7)."""
+    first, second = _leg(a, universe), _leg(b, universe)
+    dollars: Literal["a", "b"] | None = None
+    currency = first.currency
+    if first.currency != second.currency:
+        currencies = {first.currency, second.currency}
+        if currencies != {"USD", "ILS"}:
+            raise InvalidSyntheticError(
+                f"{first.display} is in {first.currency} and {second.display} in"
+                f" {second.currency}: a pair converts only shekels to dollars"
+            )
+        dollars, currency = ("a" if first.currency == "ILS" else "b"), "USD"
+    sign = "/" if op == "ratio" else MINUS
+    try:
+        return PairDefinition(
+            a=first.symbol,
+            b=second.symbol,
+            op=op,
+            full_name=f"{first.name} {sign} {second.name}",
+            currency=currency,
+            dollars=dollars,
+            decimals=RATIO_DECIMALS if op == "ratio" else max(first.decimals, second.decimals),
+            timezone=first.timezone,
+            session_start=first.session_start,
+            cash_hours=first.cash_hours,
+            friday_hours=first.friday_hours,
+        )
+    except ValueError as exc:  # the same symbol twice, a symbol too long
+        raise InvalidSyntheticError(str(exc)) from exc
+
+
+class PairRequest(BaseModel):
+    """Two market symbols (a symbol or its display name) and the formula."""
+
+    a: Annotated[str, Field(min_length=1, max_length=20)]
+    b: Annotated[str, Field(min_length=1, max_length=20)]
+    op: Literal["ratio", "spread"] = "ratio"
+
+
+@router.post(
+    "/synthetic/pairs",
+    response_model=SyntheticOut,
+    responses={**_CONFLICT, 422: {"description": "Not a pair (problem+json)"}},
+)
+def open_pair(
+    body: PairRequest,
+    store: Annotated[SyntheticSymbols, Depends(get_synthetic)],
+    universe: Annotated[Universe, Depends(get_universe)],
+) -> SyntheticOut:
+    """The pair of ``a`` and ``b`` (LP7): the saved one when it exists, else saved now (typing
+    ``AAPL/SPY`` in the symbol search opens it the same way every time). A name held by another
+    kind of synthetic symbol is a 409."""
+    definition = _pair(body.a, body.b, body.op, universe)
+    found = store.get(definition.symbol)
+    if found is not None:
+        if not isinstance(found[1], PairDefinition):
+            raise RevisionConflictError(f"{definition.symbol} is another synthetic symbol")
+        return _out(*found)
+    try:
+        return _out(store.put(definition, 0), definition)
+    except RevisionConflictError:  # saved meanwhile (another tab typed it too)
+        return _out(*_found(store, definition.symbol))
 
 
 @router.delete(

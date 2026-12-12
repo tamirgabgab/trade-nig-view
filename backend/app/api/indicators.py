@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from contextlib import nullcontext
 from datetime import date
 from typing import Annotated
 
@@ -238,6 +239,7 @@ def compute_indicator(
         transform=request.transform,
         seconds=True,
         extended=request.extended,
+        positive=False,  # indicators on a spread at or below zero too (LP7)
     )
     frame = result.frame
     first = 0 if request.start is None else int(np.searchsorted(frame.time, request.start))
@@ -255,6 +257,7 @@ def compute_indicator(
             limit=1_000_000_000,
             transform=request.transform,
             seconds=True,
+            positive=False,
         ).frame
     peers = load_peers(
         spec,
@@ -270,13 +273,17 @@ def compute_indicator(
                 transform=request.transform,
                 seconds=True,
                 extended=request.extended,
+                positive=False,
             ).frame
         ),
     )
-    if spec.regular_session and result.regular_hours:  # extended hours
-        outputs = run_on_regular_hours(spec, part, bound, result.regular_hours)
-    else:
-        outputs = spec.run(part, bound, daily, peers)
+    # A spread at or below zero (LP7): a log or a ratio of its prices is NaN there, not a warning.
+    quiet = np.errstate(all="ignore") if bool(np.any(part.close <= 0)) else nullcontext()
+    with quiet:
+        if spec.regular_session and result.regular_hours:  # extended hours
+            outputs = run_on_regular_hours(spec, part, bound, result.regular_hours)
+        else:
+            outputs = spec.run(part, bound, daily, peers)
     shown = frame.take(slice(first, None))
     times: list[str] | list[int] = (
         [int(t) for t in shown.time]

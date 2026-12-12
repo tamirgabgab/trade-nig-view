@@ -1007,6 +1007,7 @@ class AlertService:
                 extended=rule.extended,
                 start=start,
                 limit=LINE_BARS_MAX,
+                positive=False,
             ).frame
             held = self._line_bars[key] = (now, frame)
         return held[1]
@@ -1132,7 +1133,9 @@ class AlertService:
             ticks = self._live.since(0, [info.symbol])[1]
             return ticks[0].price if ticks and ticks[0].regular else None
         try:
-            frame = self._bars.get_bars(info.symbol, Interval.MIN1, adjusted=False, limit=1).frame
+            frame = self._bars.get_bars(
+                info.symbol, Interval.MIN1, adjusted=False, limit=1, positive=False
+            ).frame
         except ChartLabError:  # no minute bars (a synthetic symbol): the last daily close
             return self._bars.quote(info.symbol).last
         return float(frame.close[-1]) if len(frame) else None
@@ -1145,6 +1148,7 @@ class AlertService:
             transform=rule.transform,
             extended=rule.extended,
             limit=limit,
+            positive=False,  # an alert on a spread at or below zero too (LP7)
         )
 
     @staticmethod

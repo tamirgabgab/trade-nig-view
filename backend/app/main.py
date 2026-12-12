@@ -134,6 +134,7 @@ from app.data.flow_service import FlowService
 from app.data.halt_feed import HaltFeed
 from app.data.live import CRYPTO, LiveFeed, LiveFeeds
 from app.data.news_service import NewsPoller, NewsService
+from app.data.pairs import Rate
 from app.data.providers.alpaca import AlpacaProvider, serves
 from app.data.providers.base import DataProvider, ProviderError
 from app.data.providers.fixtures import FixtureProvider
@@ -152,6 +153,7 @@ from app.models.bars import BarFrame, Interval
 from app.models.layouts import layout_v1_to_v2
 from app.models.symbols import SymbolInfo
 from app.models.synthetic import is_synthetic
+from app.planner.data import usd_ils
 from app.privacy import ANTHROPIC_URL, apply_log_level
 from app.settings_live import LiveSettings, settings_store
 from app.storage.backup import BackupService
@@ -528,6 +530,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         synthetic=SyntheticProvider(synthetic_symbols.definition, macro_service.get, source_daily),
         live=live_feed,
     )
+
+    def pair_rate() -> Rate:
+        """Shekels per dollar for a pair of a shekel and a dollar leg (LP7): the one rate (DEF5)."""
+        source = live_settings.get().market_data.fx_source
+        fx = usd_ils(cast("BarService", app.state.bar_service), macro_service, universe, source)
+        return Rate(fx.days, fx.values)
+
+    app.state.bar_service.usd_ils = pair_rate
     app.state.halt_cache = app.state.bar_service.halts = halt_cache = HaltCache(
         settings.chartlab_data_dir / "bars.db"
     )

@@ -32,6 +32,7 @@ from app.models.bars import SECONDS_PER_DAY, BarFrame, Interval, date_to_ts
 from app.models.symbols import SymbolInfo
 from app.models.synthetic import (
     DwellingDefinition,
+    PairDefinition,
     ParametricDefinition,
     ScenarioDefinition,
     ShuffleDefinition,
@@ -101,6 +102,15 @@ class SyntheticProvider:
                 return (parametric_hourly if hourly else parametric_daily)(definition), False, ()
             case ShuffleDefinition():
                 return self._shuffle_bars(definition, hourly=hourly)
+            case PairDefinition():  # the bar service joins a pair's legs itself
+                raise ProviderError(f"{definition.display} is a pair: built from its legs")
+
+    def pair(self, symbol: SymbolInfo) -> PairDefinition:
+        """A pair's definition (its legs, formula and the leg put in dollars)."""
+        definition = self._lookup(symbol)
+        if not isinstance(definition, PairDefinition):
+            raise ProviderError(f"{symbol.symbol} is not a pair")
+        return definition
 
     def _shuffle_bars(
         self, definition: ShuffleDefinition, *, hourly: bool

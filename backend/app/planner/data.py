@@ -44,6 +44,7 @@ from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Int
 from app.models.planner import INFLATION_MEAN_PCT, INFLATION_MODE, InflationMode
 from app.models.symbols import SymbolInfo, parse_session_start
 from app.models.synthetic import PREFIX as SYNTHETIC_PREFIX
+from app.models.synthetic import is_pair
 from app.planner.deposits import Deposit, day_number
 from app.planner.fills import fill_prices
 from app.planner.inflation import HISTORICAL_FROM, CpiPath, assumed_cpi, historical_cpi
@@ -171,6 +172,11 @@ def rate_on(fx: FxSeries | None, day: int) -> float | None:
 
 def asset_info(universe: Universe, request: AssetRequest) -> SymbolInfo:
     known = universe.resolve(request.symbol)
+    if known is not None and is_pair(known):
+        raise PlanError(
+            f"{known.display} is a pair of two symbols (a ratio or a spread): it cannot be bought"
+            " or held, so a plan cannot use it"
+        )
     if known is not None:
         return known
     symbol = request.symbol.strip().upper()

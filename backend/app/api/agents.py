@@ -59,6 +59,7 @@ from app.data.trading_calendar import nyse_hours
 from app.errors import ChartLabError
 from app.models.bars import Interval
 from app.models.layouts import DocumentName
+from app.models.synthetic import is_pair
 from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
 
 router = APIRouter(tags=["agents"])
@@ -264,6 +265,11 @@ def _check(definition: AgentDefinition, strategies: DocumentStore, service: BarS
             raise InvalidAgentError(f"{s.strategy}: a symbol twice")
         for symbol in s.symbols:
             info = service.resolve(symbol)
+            if is_pair(info):
+                raise InvalidAgentError(
+                    f"{info.display} is a pair of two symbols: a paper account cannot buy a ratio"
+                    " or a spread"
+                )
             if info.currency != definition.currency:
                 raise InvalidAgentError(
                     f"{info.symbol} trades in {info.currency}, the account in "

@@ -61,6 +61,14 @@ class IntervalUnavailableError(ChartLabError):
     code = "interval_unavailable"
 
 
+class PairNotPositiveError(ChartLabError):
+    """A spread (LP7) with a bar at or below zero asked for by a feature that needs positive
+    prices (the chart, the indicators and the alerts take it as it is)."""
+
+    status = HTTPStatus.UNPROCESSABLE_ENTITY
+    code = "pair_not_positive"
+
+
 class DataUnavailableError(ChartLabError):
     """No provider could deliver data and nothing is cached."""
 

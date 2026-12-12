@@ -575,3 +575,12 @@ def test_a_symbol_with_no_spread_table_at_the_start_pays_it_once_there_is_one(
 
     assert prices(agent)
     assert prices(agent) != prices(off)
+
+
+def test_a_paper_account_refuses_a_pair(saved: TestClient) -> None:
+    """LP7: a ratio or a spread cannot be bought."""
+    opened = saved.post("/api/synthetic/pairs", json={"a": "AAPL", "b": "SPY"})
+    assert opened.status_code == 200, opened.text
+    r = saved.post("/api/agents", json={"name": "x", "definition": _single(["SYN:AAPL_SPY"])})
+    assert (r.status_code, r.json()["code"]) == (422, "invalid_agent")
+    assert "pair" in r.json()["detail"]

@@ -46,6 +46,7 @@ from app.data.adjust import Dividends, dividend_adjust
 from app.data.cache.bar_cache import BarCache, Coverage
 from app.data.corporate_actions import Event
 from app.data.live import Minute
+from app.data.pairs import Rate, in_dollars, pair_bars
 from app.data.providers.alpaca import HISTORY_START as ALPACA_HISTORY_START
 from app.data.providers.alpaca import AlpacaProvider, delay_of, history_start
 from app.data.providers.alpaca import first_start as alpaca_first_start
@@ -61,6 +62,7 @@ from app.errors import (
     DataUnavailableError,
     IntervalUnavailableError,
     NoDataError,
+    PairNotPositiveError,
     SymbolNotFoundError,
 )
 from app.models.bars import (
@@ -74,7 +76,7 @@ from app.models.bars import (
     ts_to_date,
 )
 from app.models.symbols import SymbolInfo
-from app.models.synthetic import is_synthetic
+from app.models.synthetic import PairDefinition, is_pair, is_synthetic
 
 HISTORY_START = date(1970, 1, 1)
 OVERLAP_RTOL = 1e-5
@@ -316,6 +318,12 @@ class SyntheticSource(DataProvider, Protocol):
         self, symbol: SymbolInfo, base: Interval, start: date, end: date
     ) -> tuple[BarFrame, bool, tuple[str, ...]]: ...
 
+    def pair(self, symbol: SymbolInfo) -> PairDefinition: ...
+
+
+#: Every bar of a leg: a pair is joined first, then cut to the request's window.
+_ALL_BARS = 10**9
+
 
 class BarService:
     """Thread-safe facade used by the API (and later by indicators, backtests and replay)."""
@@ -372,6 +380,9 @@ class BarService:
         #: Gives the bars their news headline counts (E9, ``app.data.news_service``); set by the
         #: app.
         self.news: FlowReader | None = None
+        #: Shekels per dollar by day, the app's one rate (DEF5): a pair of a shekel leg and a
+        #: dollar leg reads it (LP7); set by the app.
+        self.usd_ils: Callable[[], Rate] | None = None
 
     def _ttl(self, base: Interval) -> float:
         """How long a series of ``base`` is served from the cache."""
@@ -504,6 +515,8 @@ class BarService:
         series fetched before it is refreshed, whatever its TTL (a live account's bar closed)."""
         if base not in BASE_INTERVALS:
             raise ValueError(f"{base} is not a base interval")
+        if is_pair(info):
+            return self._pair_history(info, base)
         if is_synthetic(info):
             return self._synthetic_history(info, base)
         with self._lock_for(f"{info.symbol}|{series_key(base, extended)}"):
@@ -803,6 +816,92 @@ class BarService:
             frame, provider.id, stale=stale, fetched_at=self._clock(), warnings=warnings
         )
 
+    def _pair_legs(self, info: SymbolInfo) -> tuple[PairDefinition, SymbolInfo, SymbolInfo]:
+        if self._synthetic is None:
+            raise DataUnavailableError(f"{info.display}: no synthetic symbols here")
+        definition = self._synthetic.pair(info)
+        return definition, self.resolve(definition.a), self.resolve(definition.b)
+
+    def _pair_frame(
+        self, definition: PairDefinition, a: BarFrame, b: BarFrame, days: tuple[IntArray, IntArray]
+    ) -> BarFrame:
+        """The pair of the legs' bars, the shekel leg first put in dollars (``days``: each leg's
+        bars' days, for the rate before them)."""
+        if definition.dollars is not None:
+            if self.usd_ils is None:
+                raise DataUnavailableError("No dollar rate here to convert a shekel leg")
+            rate = self.usd_ils()
+            if definition.dollars == "a":
+                a = in_dollars(a, days[0], rate)
+            else:
+                b = in_dollars(b, days[1], rate)
+        return pair_bars(a, b, definition.op)
+
+    def _pair_history(self, info: SymbolInfo, base: Interval) -> CachedBars:
+        """A pair's series of ``base`` from its legs' (``adj_close`` is the pair of their adjusted
+        closes, so the quotes read it as any symbol's); built on every call, never cached."""
+        definition, a_info, b_info = self._pair_legs(info)
+        a, b = self.history(a_info, base), self.history(b_info, base)
+        days = (a.frame.time // SECONDS_PER_DAY, b.frame.time // SECONDS_PER_DAY)
+        return CachedBars(
+            self._pair_frame(definition, a.frame, b.frame, days),
+            "pair",
+            stale=a.stale or b.stale,
+            fetched_at=min(a.fetched_at, b.fetched_at),
+            warnings=_leg_warnings((a_info, a.warnings), (b_info, b.warnings)),
+        )
+
+    def _pair_bars(
+        self,
+        info: SymbolInfo,
+        interval: Interval,
+        adjusted: bool,
+        start: date | None,
+        end: date | None,
+        until: date | None,
+        limit: int,
+        before: int | None,
+        transform: Transform,
+        positive: bool,
+    ) -> BarsResult:
+        """A pair's bars: its legs' (adjusted or not, cut at ``until``) joined, then resampled
+        (daily and longer: from the daily pair), transformed and windowed as any symbol's."""
+        if interval.is_seconds:
+            raise IntervalUnavailableError(f"{info.display} is a pair: 1m bars at the finest")
+        definition, a_info, b_info = self._pair_legs(info)
+        leg_interval = interval if interval.is_intraday else Interval.D1
+        a, b = (
+            self.get_bars(leg.symbol, leg_interval, adjusted=adjusted, until=until, limit=_ALL_BARS)
+            for leg in (a_info, b_info)
+        )
+        days = tuple(
+            r.frame.session if r.frame.session is not None else r.frame.time // SECONDS_PER_DAY
+            for r in (a, b)
+        )
+        frame = self._pair_frame(definition, a.frame, b.frame, (days[0], days[1]))
+        if not interval.is_intraday:
+            frame = resample(frame, interval)
+        frame = apply_transform(frame, transform)
+        sessions = frame.session if frame.session is not None else frame.time // SECONDS_PER_DAY
+        history_start = int(frame.time[0]) if len(frame) else None
+        frame, has_more_before = _window(frame, sessions, start, end, limit, before)
+        if positive and bool(np.any((frame.open <= 0) | (frame.close <= 0))):
+            raise PairNotPositiveError(
+                f"{info.display} has bars at or below zero: this needs a positive price (a"
+                " spread can be drawn, given indicators, compared and alerted on)"
+            )
+        return BarsResult(
+            symbol=info,
+            interval=interval,
+            adjusted=a.adjusted and b.adjusted,
+            frame=frame,
+            has_more_before=has_more_before,
+            source="pair",
+            stale=a.stale or b.stale,
+            warnings=_leg_warnings((a_info, a.warnings), (b_info, b.warnings)),
+            history_start=history_start,
+        )
+
     def _lock_for(self, key: str) -> threading.Lock:
         with self._locks_guard:
             return self._locks.setdefault(key, threading.Lock())
@@ -1098,8 +1197,12 @@ class BarService:
         seconds: bool = False,
         load_older: bool = False,
         extended: bool = False,
+        positive: bool = True,
     ) -> BarsResult:
         """Bars for the API. ``until`` (replay cursor) is applied before anything else.
+
+        ``positive``: a spread (LP7) with a bar at or below zero is refused
+        (:class:`PairNotPositiveError`); the chart, the indicators and the alerts pass False.
 
         ``load_older`` (the chart scrolling back, ``/api/bars``): an Alpaca series downloads older
         chunks until ``limit`` bars exist before ``before``; other callers read the cache only.
@@ -1123,6 +1226,10 @@ class BarService:
         if interval.is_seconds and not seconds:
             raise IntervalUnavailableError(
                 f"{interval} bars are for the chart and its indicators only; pick 1m or longer"
+            )
+        if is_pair(info):
+            return self._pair_bars(
+                info, interval, adjusted, start, end, until, limit, before, transform, positive
             )
         if interval.is_intraday:
             return self._intraday_bars(
@@ -1543,3 +1650,8 @@ def _window(
         older = True
         frame = frame.take(slice(len(frame) - limit, None))
     return frame, older
+
+
+def _leg_warnings(*legs: tuple[SymbolInfo, tuple[str, ...]]) -> tuple[str, ...]:
+    """A pair's warnings: each leg's, named."""
+    return tuple(f"{info.display}: {w}" for info, warnings in legs for w in warnings)

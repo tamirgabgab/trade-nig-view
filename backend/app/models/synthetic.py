@@ -1,8 +1,9 @@
 """Synthetic symbols: invented series served like market data (Phase K, ADR 0031).
 
-A definition (a lab scenario, K0, a dwelling price index, K1, the user's statistics, K2, or a
-shuffled copy of a market symbol, K3) is stored in ``app.db`` and turned into bars by
-``app.data.synthetic`` (``app.data.synthetic_shuffle`` for a copy). Its symbol is ``SYN:`` plus
+A definition (a lab scenario, K0, a dwelling price index, K1, the user's statistics, K2, a
+shuffled copy of a market symbol, K3, or a pair of two market symbols, LP7) is stored in
+``app.db`` and turned into bars by ``app.data.synthetic`` (``app.data.synthetic_shuffle`` for a
+copy, ``app.data.pairs`` for a pair). Its symbol is ``SYN:`` plus
 a ticker-like name the user chooses, so it can never shadow a real ticker (the Planner accepts any
 Yahoo ticker, not only the universe's).
 """
@@ -273,6 +274,89 @@ class ShuffleDefinition(_Definition):
         return self._info(self.currency, self.has_volume, self.decimals)
 
 
+#: A pair's symbol stays within the 20 characters every API field allows a symbol.
+MAX_PAIR_SYMBOL = 20
+#: Digits of a ratio's price (a ratio near 0.4 needs more than a price's 2).
+RATIO_DECIMALS = 4
+
+
+class PairDefinition(BaseModel):
+    """Two market symbols as one series, ``a / b`` (``ratio``) or ``a - b`` (``spread``) (LP7,
+    ``app.data.pairs``).
+
+    The symbol is derived, never chosen: ``SYN:`` plus ``a``, ``_`` (ratio) or ``-`` (spread), and
+    ``b``; the display is ``a/b`` or ``a-b``, as typed in the symbol search (``/`` cannot be in a
+    URL path segment, so it stays out of the symbol). ``currency`` is the legs' when they share
+    one, else USD (``dollars`` names the shekel leg, put in dollars at the rate before each
+    bar's day); the clock (time zone and hours) is ``a``'s; all set by the API when it is saved.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    kind: Literal["pair"] = "pair"
+    a: Annotated[str, Field(min_length=1, max_length=20, description="A market symbol")]
+    b: Annotated[str, Field(min_length=1, max_length=20, description="A market symbol")]
+    op: Literal["ratio", "spread"] = "ratio"
+    full_name: Annotated[str, Field(max_length=120)] = ""
+    currency: Annotated[str, Field(description="Set when saved")] = "USD"
+    dollars: Annotated[
+        Literal["a", "b"] | None, Field(description="The leg put in dollars; set when saved")
+    ] = None
+    decimals: Annotated[int, Field(ge=0, le=8, description="Set when saved")] = RATIO_DECIMALS
+    timezone: Annotated[str, Field(description="a's; set when saved")] = "America/New_York"
+    session_start: str | None = None
+    cash_hours: str | None = None
+    friday_hours: str | None = None
+
+    @field_validator("a", "b", mode="before")
+    @classmethod
+    def _leg_upper(cls, value: object) -> object:
+        return value.strip().upper() if isinstance(value, str) else value
+
+    @model_validator(mode="after")
+    def _legs(self) -> Self:
+        if self.a.startswith(PREFIX) or self.b.startswith(PREFIX):
+            raise ValueError("A pair's legs must be market symbols, not synthetic ones")
+        if self.a == self.b:
+            raise ValueError("A pair needs two different symbols")
+        if len(self.symbol) > MAX_PAIR_SYMBOL:
+            raise ValueError(
+                f"{self.symbol} is longer than {MAX_PAIR_SYMBOL} characters: these two symbols"
+                " cannot be a pair"
+            )
+        return self
+
+    @property
+    def name(self) -> str:
+        return self.a + ("_" if self.op == "ratio" else "-") + self.b
+
+    @property
+    def symbol(self) -> str:
+        return PREFIX + self.name
+
+    @property
+    def display(self) -> str:
+        return self.a + ("/" if self.op == "ratio" else "-") + self.b
+
+    def info(self) -> SymbolInfo:
+        return SymbolInfo(
+            symbol=self.symbol,
+            display=self.display,
+            name=self.full_name or self.display,
+            type="synthetic",
+            group=GROUP,
+            exchange="Pair",
+            currency=self.currency,
+            timezone=self.timezone,
+            has_volume=False,
+            decimals=self.decimals,
+            session_start=self.session_start,
+            cash_hours=self.cash_hours,
+            friday_hours=self.friday_hours,
+            legs=[self.a, self.b],
+        )
+
+
 def _kind(value: object) -> str:
     """The definition's kind; a body without one is a lab scenario (K0's API had no ``kind``)."""
     if isinstance(value, dict):
@@ -284,15 +368,25 @@ SyntheticDefinition = Annotated[
     Annotated[ScenarioDefinition, Tag("scenario")]
     | Annotated[DwellingDefinition, Tag("dwelling")]
     | Annotated[ParametricDefinition, Tag("parametric")]
-    | Annotated[ShuffleDefinition, Tag("shuffle")],
+    | Annotated[ShuffleDefinition, Tag("shuffle")]
+    | Annotated[PairDefinition, Tag("pair")],
     Discriminator(_kind),
 ]
 #: Parses a stored or sent definition of any kind.
 DEFINITION: TypeAdapter[
-    ScenarioDefinition | DwellingDefinition | ParametricDefinition | ShuffleDefinition
+    ScenarioDefinition
+    | DwellingDefinition
+    | ParametricDefinition
+    | ShuffleDefinition
+    | PairDefinition
 ] = TypeAdapter(SyntheticDefinition)
 
 
 def is_synthetic(info: SymbolInfo) -> bool:
     """The one test of whether a symbol is synthetic (not market data)."""
     return info.type == "synthetic"
+
+
+def is_pair(info: SymbolInfo) -> bool:
+    """Whether a symbol is a pair of two market symbols (LP7)."""
+    return info.legs is not None

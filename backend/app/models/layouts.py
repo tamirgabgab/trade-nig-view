@@ -58,8 +58,9 @@ DocumentName = Annotated[
     AfterValidator(_plain_name),
 ]
 
-ChartType = Literal["candles", "hollow", "bars", "line", "area", "heikin_ashi"]
-ScaleMode = Literal["normal", "log", "percent"]
+ChartType = Literal["candles", "hollow", "bars", "line", "area", "heikin_ashi", "baseline"]
+#: "indexed": the first visible bar is 100 (LP7).
+ScaleMode = Literal["normal", "log", "percent", "indexed"]
 #: The bar field a Line or Area chart (and its compared symbols) draws.
 LineSource = Literal["open", "high", "low", "close"]
 

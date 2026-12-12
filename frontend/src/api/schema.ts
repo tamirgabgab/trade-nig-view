@@ -161,6 +161,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/synthetic/pairs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Pair
+         * @description The pair of ``a`` and ``b`` (LP7): the saved one when it exists, else saved now (typing
+         *     ``AAPL/SPY`` in the symbol search opens it the same way every time). A name held by another
+         *     kind of synthetic symbol is a 409.
+         */
+        post: operations["open_pair_api_synthetic_pairs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bars": {
         parameters: {
             query?: never;
@@ -7343,7 +7365,7 @@ export interface components {
              * Chart Type
              * @enum {string}
              */
-            chart_type: "candles" | "hollow" | "bars" | "line" | "area" | "heikin_ashi";
+            chart_type: "candles" | "hollow" | "bars" | "line" | "area" | "heikin_ashi" | "baseline";
             /**
              * Line Source
              * @default close
@@ -7354,7 +7376,7 @@ export interface components {
              * Scale Mode
              * @enum {string}
              */
-            scale_mode: "normal" | "log" | "percent";
+            scale_mode: "normal" | "log" | "percent" | "indexed";
             /** Indicators */
             indicators?: components["schemas"]["LayoutIndicator"][];
         };
@@ -12276,7 +12298,7 @@ export interface components {
              * Chart Type
              * @enum {string}
              */
-            chart_type: "candles" | "hollow" | "bars" | "line" | "area" | "heikin_ashi";
+            chart_type: "candles" | "hollow" | "bars" | "line" | "area" | "heikin_ashi" | "baseline";
             /**
              * Line Source
              * @description The bar field a Line or Area chart and its compares draw
@@ -12288,7 +12310,7 @@ export interface components {
              * Scale Mode
              * @enum {string}
              */
-            scale_mode: "normal" | "log" | "percent";
+            scale_mode: "normal" | "log" | "percent" | "indexed";
             /**
              * Auto Scale
              * @default true
@@ -14929,6 +14951,91 @@ export interface components {
              * @default 0
              */
             insurance: number;
+        };
+        /**
+         * PairDefinition
+         * @description Two market symbols as one series, ``a / b`` (``ratio``) or ``a - b`` (``spread``) (LP7,
+         *     ``app.data.pairs``).
+         *
+         *     The symbol is derived, never chosen: ``SYN:`` plus ``a``, ``_`` (ratio) or ``-`` (spread), and
+         *     ``b``; the display is ``a/b`` or ``a-b``, as typed in the symbol search (``/`` cannot be in a
+         *     URL path segment, so it stays out of the symbol). ``currency`` is the legs' when they share
+         *     one, else USD (``dollars`` names the shekel leg, put in dollars at the rate before each
+         *     bar's day); the clock (time zone and hours) is ``a``'s; all set by the API when it is saved.
+         */
+        PairDefinition: {
+            /**
+             * Kind
+             * @default pair
+             * @constant
+             */
+            kind: "pair";
+            /**
+             * A
+             * @description A market symbol
+             */
+            a: string;
+            /**
+             * B
+             * @description A market symbol
+             */
+            b: string;
+            /**
+             * Op
+             * @default ratio
+             * @enum {string}
+             */
+            op: "ratio" | "spread";
+            /**
+             * Full Name
+             * @default
+             */
+            full_name: string;
+            /**
+             * Currency
+             * @description Set when saved
+             * @default USD
+             */
+            currency: string;
+            /**
+             * Dollars
+             * @description The leg put in dollars; set when saved
+             */
+            dollars?: ("a" | "b") | null;
+            /**
+             * Decimals
+             * @description Set when saved
+             * @default 4
+             */
+            decimals: number;
+            /**
+             * Timezone
+             * @description a's; set when saved
+             * @default America/New_York
+             */
+            timezone: string;
+            /** Session Start */
+            session_start?: string | null;
+            /** Cash Hours */
+            cash_hours?: string | null;
+            /** Friday Hours */
+            friday_hours?: string | null;
+        };
+        /**
+         * PairRequest
+         * @description Two market symbols (a symbol or its display name) and the formula.
+         */
+        PairRequest: {
+            /** A */
+            a: string;
+            /** B */
+            b: string;
+            /**
+             * Op
+             * @default ratio
+             * @enum {string}
+             */
+            op: "ratio" | "spread";
         };
         /** PairSeries */
         PairSeries: {
@@ -21798,6 +21905,11 @@ export interface components {
              * @default false
              */
             has_seconds: boolean;
+            /**
+             * Legs
+             * @description A pair symbol's two market symbols, [a, b] (LP7); null for any other symbol
+             */
+            legs?: string[] | null;
         };
         /** SymbolOut */
         SymbolOut: {
@@ -21938,11 +22050,11 @@ export interface components {
             revision: number;
             /**
              * Last Date
-             * @description The date of the last daily bar; null for a dwelling symbol (its data sets it)
+             * @description The date of the last daily bar; null for a dwelling symbol or a pair (their data sets it)
              */
             last_date: string | null;
             /** Definition */
-            definition: components["schemas"]["ScenarioDefinition"] | components["schemas"]["DwellingDefinition"] | components["schemas"]["ParametricDefinition"] | components["schemas"]["ShuffleDefinition"];
+            definition: components["schemas"]["ScenarioDefinition"] | components["schemas"]["DwellingDefinition"] | components["schemas"]["ParametricDefinition"] | components["schemas"]["ShuffleDefinition"] | components["schemas"]["PairDefinition"];
         };
         /**
          * SyntheticReferences
@@ -22008,7 +22120,7 @@ export interface components {
             /** Revision */
             revision: number;
             /** Definition */
-            definition: components["schemas"]["ScenarioDefinition"] | components["schemas"]["DwellingDefinition"] | components["schemas"]["ParametricDefinition"] | components["schemas"]["ShuffleDefinition"];
+            definition: components["schemas"]["ScenarioDefinition"] | components["schemas"]["DwellingDefinition"] | components["schemas"]["ParametricDefinition"] | components["schemas"]["ShuffleDefinition"] | components["schemas"]["PairDefinition"];
         };
         /** TagIn */
         TagIn: {
@@ -24801,6 +24913,44 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    open_pair_api_synthetic_pairs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PairRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyntheticOut"];
+                };
+            };
+            /** @description Saved meanwhile elsewhere: reload (problem+json) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a pair (problem+json) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

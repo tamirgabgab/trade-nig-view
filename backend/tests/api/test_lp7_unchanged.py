@@ -102,6 +102,8 @@ def test_a_synthetic_symbol_and_its_bars_read_as_before(client: TestClient) -> N
             s for s in client.get("/api/symbols").json() if s["symbol"] == "SYN:LP7WALK"
         ),
     }
+    # LP7 adds one field to every symbol, null but on a pair: the rest reads as before.
+    assert got["symbol"].pop("legs") is None
     for interval in ("1D", "1h", "1W"):
         bars = client.get(
             "/api/bars", params={"symbol": "SYN:LP7WALK", "interval": interval, "limit": 40}
@@ -122,3 +124,19 @@ def test_a_market_symbols_bars_read_as_before(client: TestClient, adjusted: bool
         assert bars.status_code == 200, bars.text
         got[f"{symbol}|{interval}"] = bars.json()
     assert got == _before(f"bars_{'adj' if adjusted else 'raw'}", got)
+
+
+def test_the_new_chart_type_and_scale_are_saved(client: TestClient) -> None:
+    """LP7's Baseline and Indexed to 100 round trip in a layout and in the default chart."""
+    chart = {"symbol": "AAPL", "interval": "1D", "chart_type": "baseline", "scale_mode": "indexed"}
+    layout = {"revision": 0, "grid": "1x1", "active": 0, "charts": [chart]}
+    assert client.put("/api/layouts/lp7new", json=layout).status_code == 200
+    got = client.get("/api/layouts/lp7new").json()["charts"][0]
+    assert (got["chart_type"], got["scale_mode"]) == ("baseline", "indexed")
+    doc = AppSettings().model_dump(mode="json")
+    doc["chart"]["default_chart"] = {**DEFAULT_CHART, "chart_type": "baseline"}
+    doc["chart"]["default_chart"]["scale_mode"] = "indexed"
+    saved = client.put("/api/settings", json={"revision": 0, "settings": doc})
+    assert saved.status_code == 200, saved.text
+    default = client.get("/api/settings").json()["settings"]["chart"]["default_chart"]
+    assert (default["chart_type"], default["scale_mode"]) == ("baseline", "indexed")

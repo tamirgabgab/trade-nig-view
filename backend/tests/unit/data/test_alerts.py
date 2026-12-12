@@ -360,7 +360,12 @@ def test_an_indicator_alert_reads_closed_bars_only(store: DocumentStore) -> None
         )
     )
     assert alert.checked == bars(WEEK[-1:], [0.0]).time[0]  # armed on Wednesday: no history
-    series = {"adjusted": False, "transform": Transform.HEIKIN_ASHI, "extended": False}
+    series = {
+        "adjusted": False,
+        "transform": Transform.HEIKIN_ASHI,
+        "extended": False,
+        "positive": False,
+    }
     assert data.asked[-1] == {**series, "limit": 5000}  # the chart's series
 
     data.daily = bars([*WEEK, date(2026, 11, 19)], [10.0, 10.0, 10.0, 12.0])

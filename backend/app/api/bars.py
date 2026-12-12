@@ -100,6 +100,7 @@ def get_bars(
         seconds=True,
         load_older=True,
         extended=extended,
+        positive=False,  # a spread at or below zero is still drawn (LP7)
     )
     frame = result.frame
     times: list[str] | list[int] = (
