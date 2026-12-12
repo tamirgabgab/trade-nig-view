@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { apiGet, apiPost, checked, type Schemas } from './client.ts';
 import { runJob, type JobWatch } from './jobs.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
+import { savedNow } from '../store/settingsSync.ts';
 
 /**
  * The relationships lab (QB5, ADR 0149), `/api/relations`: every read answers from the stored
@@ -33,7 +34,10 @@ export function useRelations() {
   const quant = useSettingsStore((s) => s.quant);
   return useQuery({
     queryKey: [...KEY, quant],
-    queryFn: ({ signal }) => apiGet('/relations', parseLab, { signal }),
+    queryFn: async ({ signal }) => {
+      await savedNow(); // the backend reads its saved copy: send the change first
+      return apiGet('/relations', parseLab, { signal });
+    },
     placeholderData: keepPreviousData,
   });
 }
@@ -48,8 +52,12 @@ export function useRelationsMap(group: string | null, computedAt: string | undef
   const nodes = useSettingsStore((s) => s.quant.map_nodes);
   return useQuery({
     queryKey: [...KEY, 'map', group, computedAt, nodes],
-    queryFn: ({ signal }) =>
-      apiGet(`/relations/map?group=${encodeURIComponent(group ?? '')}`, parseMap, { signal }),
+    queryFn: async ({ signal }) => {
+      await savedNow();
+      return apiGet(`/relations/map?group=${encodeURIComponent(group ?? '')}`, parseMap, {
+        signal,
+      });
+    },
     enabled: group !== null && computedAt !== undefined,
     placeholderData: keepPreviousData,
   });
@@ -72,10 +80,12 @@ export function useStockFactors(symbol: string | null) {
   const window = useSettingsStore((s) => s.quant.factor_window);
   return useQuery({
     queryKey: [...KEY, 'factors', symbol, window],
-    queryFn: ({ signal }) =>
-      apiGet(`/relations/factors?symbol=${encodeURIComponent(symbol ?? '')}`, parseFactors, {
+    queryFn: async ({ signal }) => {
+      await savedNow();
+      return apiGet(`/relations/factors?symbol=${encodeURIComponent(symbol ?? '')}`, parseFactors, {
         signal,
-      }),
+      });
+    },
     enabled: symbol !== null,
   });
 }

@@ -14,8 +14,9 @@ import {
 import { Badge } from '../components/Badge.tsx';
 import { Button } from '../components/Button.tsx';
 import { datesIn } from '../components/calendar.ts';
-import { computedAgo } from '../components/dateSettings.ts';
+import { computedAgo } from '../components/formatClock.ts';
 import { format } from '../components/formatNumber.ts';
+import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import { LearnLink } from '../components/LearnLink.tsx';
 import { VirtualTable } from '../components/VirtualTable.tsx';
 import { VerdictReasons } from '../components/VerdictReasons.tsx';
@@ -47,6 +48,7 @@ function spread(net: (number | null)[], ic: number | null): number | null {
  */
 export function Ranking() {
   const board = useRanking();
+  const zone = useDisplayTimeZone();
   const client = useQueryClient();
   const [progress, setProgress] = useState<JobProgress | null>(null);
   const [running, setRunning] = useState(false);
@@ -95,7 +97,7 @@ export function Ranking() {
           {r === null
             ? 'Not computed yet: it also runs by itself after each close.'
             : datesIn(
-                `Computed ${computedAgo(r.computed_at)} on the bars to ${r.as_of}; it runs again by itself after each close.`,
+                `Computed ${computedAgo(r.computed_at, zone)} on the bars to ${r.as_of}; it runs again by itself after each close.`,
               )}
         </span>
       </div>
@@ -180,7 +182,8 @@ function Result({
         tests={r.tests}
         name={(id) => r.features.find((f) => f.id === id)?.name ?? id}
       />
-      <ul className={styles.note} aria-label="Features used">
+      {/* A feature's q is a statistic (3 digits). */}
+      <ul className={styles.note} aria-label="Features used" data-digits>
         {r.features.map((f) => (
           <li key={f.id}>
             {`${f.name}: ${f.sign > 0 ? 'higher' : 'lower'} ranks higher (set in advance); ${f.why}`}
@@ -222,7 +225,7 @@ function Result({
         // One row a night, with no cap: drawn in view only (performance rule 6, QB9's review).
         <VirtualTable
           label="Forward record"
-          className={undefined}
+          className={styles.virtual}
           tableClassName={styles.table}
           height={280}
           count={r.forward.length}

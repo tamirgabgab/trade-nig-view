@@ -84,8 +84,3 @@ export function relativeTime(seconds: number, nowSeconds: number): string | null
   if (age < DAY) return `${format(Math.floor(age / HOUR), 'count')} h ago`;
   return `${plural(Math.floor(age / DAY), 'day')} ago`;
 }
-
-/** A stored run's age, "3 h ago", up to a week; then "on" its UTC date. */
-export function computedAgo(at: string): string {
-  return relativeTime(Date.parse(at) / 1000, Date.now() / 1000) ?? `on ${at.slice(0, 10)}`;
-}

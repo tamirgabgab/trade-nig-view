@@ -717,7 +717,7 @@ class Ranking:
             member = members.get(symbol)
             frame = None
             if symbol in missing:
-                left.setdefault("bars that are not its own (QB4)", []).append(symbol)
+                left.setdefault("missing from the research universe (QB4)", []).append(symbol)
             else:
                 frame = self._frame(info)
                 if frame is None:

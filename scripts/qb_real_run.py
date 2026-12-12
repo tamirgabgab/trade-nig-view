@@ -34,8 +34,8 @@ def call(method: str, path: str) -> Any:  # noqa: ANN401 - the app's JSON
         return json.loads(response.read() or b"null")
 
 
-def wait(job: dict[str, Any], lines: list[str], name: str) -> bool:
-    """Polls the job until it ends; True when it is done."""
+def wait(job: dict[str, Any], lines: list[str], name: str, result: str) -> bool:
+    """Polls the job until it ends; True when it is done, else its problem is written down."""
     started = time.monotonic()
     while job["state"] == "running":
         if time.monotonic() - started > TIMEOUT_SECONDS:
@@ -45,7 +45,13 @@ def wait(job: dict[str, Any], lines: list[str], name: str) -> bool:
         time.sleep(POLL_SECONDS)
         job = call("GET", f"/planner/jobs/{job['id']}")
     lines.append(f"{name}: {job['state']} in {time.monotonic() - started:.0f} s")
-    return job["state"] == "done"
+    if job["state"] == "done":
+        return True
+    try:
+        call("GET", f"{result}/{job['id']}")
+    except urllib.error.HTTPError as error:
+        lines.append(f"  {error.code}: {error.read().decode(errors='replace')}")
+    return False
 
 
 def num(value: float | None, digits: int = 2) -> str:
@@ -69,7 +75,7 @@ def universe(lines: list[str]) -> None:
 def relations(lines: list[str]) -> None:
     lines.append("== Relations")
     job = call("POST", "/relations/run")
-    if not wait(job, lines, "Relations"):
+    if not wait(job, lines, "Relations", "/relations/jobs"):
         return
     r = call("GET", f"/relations/jobs/{job['id']}")
     states: dict[str, int] = {}
@@ -98,7 +104,7 @@ def relations(lines: list[str]) -> None:
 def ranking(lines: list[str]) -> None:
     lines.append("== Ranking")
     job = call("POST", "/ranking/run")
-    if not wait(job, lines, "Ranking"):
+    if not wait(job, lines, "Ranking", "/ranking/jobs"):
         return
     r = call("GET", f"/ranking/jobs/{job['id']}")
     lines += [
@@ -136,6 +142,9 @@ def main() -> int:
         universe(lines)
         relations(lines)
         ranking(lines)
+    except urllib.error.HTTPError as error:  # the app answered, with a problem
+        print(f"ChartLab answered {error.code}: {error.read().decode(errors='replace')}")
+        return 1
     except urllib.error.URLError as error:
         print(f"ChartLab is not answering at {BASE} ({error}): start it first.", file=sys.stderr)
         return 1

@@ -183,10 +183,10 @@ test('the ETF lab: SPY against its sector ETFs net of costs, and every setting (
   await research.getByRole('tab', { name: 'ETF lab' }).click();
   const table = research.getByRole('table', { name: 'SPY against the portfolios of its members' });
   await expect(table).toBeVisible({ timeout: 30_000 });
-  // Paper only and survivorship, always; 1/N is the benchmark and each other method says, in
-  // words, whether it beats it.
+  // Paper only, always; no survivorship on the sector ETFs (they do not drop out, QB9's review);
+  // 1/N is the benchmark and each other method says, in words, whether it beats it.
   await expect(research.getByText('Paper only:')).toBeVisible();
-  await expect(research.getByText('Survivorship:')).toBeVisible();
+  await expect(research.getByText('Survivorship:')).toHaveCount(0);
   await expect(table.getByRole('row', { name: /^1\/N/ })).toContainText('The benchmark');
   await expect(table.getByRole('row', { name: /^Long-only, capped/ })).toContainText(
     /(Does not beat|Beats) 1\/N/,

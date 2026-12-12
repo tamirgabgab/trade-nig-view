@@ -85,6 +85,14 @@ LAMBDAS = (1.0, 3.0, 10.0, math.inf)
 STRUCTURE = "etf-lab"
 
 
+class GridUnavailableError(ChartLabError):
+    """Every setting's job cannot walk this set (no data, or a singular window): a problem the
+    screen shows, not a 500."""
+
+    status = 422
+    code = "etf_lab_unavailable"
+
+
 class UnknownLabError(ChartLabError):
     status = 404
     code = "unknown_etf_set"
@@ -487,7 +495,7 @@ def run_grid(
     for w in sorted(WINDOWS, reverse=True):  # the longest first: it sets the start
         found = _data(lab, daily, p, w, answer)
         if found is None:
-            raise ChartLabError(answer.note or "No data")
+            raise GridUnavailableError(answer.note or "No data")
         datas[w] = found
     data = datas[max(WINDOWS)]
     tick(0.05)
@@ -518,8 +526,10 @@ def run_grid(
             for k, future in enumerate(as_completed(futures)):
                 done[futures[future]] = future.result()
                 tick(0.05 + 0.9 * (k + 1) / len(futures))
-        except BaseException:
+        except BaseException as error:
             pool.shutdown(wait=False, cancel_futures=True)
+            if isinstance(error, np.linalg.LinAlgError):
+                raise GridUnavailableError(NO_MOVE_IN_A_WINDOW) from error
             raise
     oos = data.bench[start:]
     etf_mean = float(oos.mean()) * data.per_year

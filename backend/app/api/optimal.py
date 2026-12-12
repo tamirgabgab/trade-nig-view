@@ -141,10 +141,11 @@ class Prepared:
     span: int
 
 
-#: The note when a symbol did not move over one of the walk's windows (its covariance is
-#: singular there): a long suspension or stale prices (QB9's review).
+#: The note when a walk window's covariance is singular: a symbol that did not move over it (a
+#: long suspension, stale prices) or two that move as one (QB9's review).
 NO_MOVE_IN_A_WINDOW = (
-    "A symbol did not move over one of the walk's windows (a suspension or stale prices)"
+    "A window of the walk has a singular covariance: a symbol did not move over it (a suspension"
+    " or stale prices), or two symbols move as one"
 )
 
 

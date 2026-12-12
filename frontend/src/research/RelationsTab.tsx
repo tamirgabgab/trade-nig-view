@@ -14,9 +14,10 @@ import {
 import { Button } from '../components/Button.tsx';
 import { useResearchUniverse } from '../api/researchUniverse.ts';
 import { datesIn } from '../components/calendar.ts';
-import { computedAgo } from '../components/dateSettings.ts';
+import { computedAgo } from '../components/formatClock.ts';
 import { FactorExposureCard } from '../components/FactorExposureCard.tsx';
 import { format } from '../components/formatNumber.ts';
+import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import { LearnLink } from '../components/LearnLink.tsx';
 import { VirtualTable } from '../components/VirtualTable.tsx';
 import { PlannerProgress } from '../planner/PlannerProgress.tsx';
@@ -44,6 +45,7 @@ const ratio = (x: number | null | undefined) => format(x, 'ratio');
  */
 export function RelationsTab() {
   const lab = useRelations();
+  const zone = useDisplayTimeZone();
   const universe = useResearchUniverse().data;
   const client = useQueryClient();
   const [progress, setProgress] = useState<JobProgress | null>(null);
@@ -105,7 +107,7 @@ export function RelationsTab() {
           {r === null
             ? 'Not computed yet: it also runs by itself after each close.'
             : datesIn(
-                `Computed ${computedAgo(r.computed_at)} on the bars to ${r.as_of}; it runs again by itself after each close.`,
+                `Computed ${computedAgo(r.computed_at, zone)} on the bars to ${r.as_of}; it runs again by itself after each close.`,
               )}
         </span>
       </div>
@@ -256,7 +258,7 @@ export function RelationsTab() {
           <h3 className={styles.subhead}>Correlation breaks</h3>
           <VirtualTable
             label="Correlation breaks"
-            className={`${styles.matrixFrame ?? ''} ${styles.virtual ?? ''}`}
+            className={`${styles.matrixFrame ?? ''} ${styles.virtual ?? ''} ${styles.picking ?? ''}`}
             tableClassName={styles.table}
             count={rows.length}
             head={
