@@ -24,7 +24,7 @@ same path with the math of each step.
 4. **Ask the history:** the Trade plan's [Setup history](learn:guide-indicators-and-analysis#setup-history) tab,
    with the Plan tab's **Same time of day** for an intraday trade.
 5. **Ask the odds:** the [Odds](learn:guide-indicators-and-analysis#odds) tab, with its "why" card.
-6. **Size and check:** the [Size & check](learn:guide-indicators-and-analysis#size-and-check) tab, PASS or BLOCK.
+6. **Check:** the [Check](learn:guide-indicators-and-analysis#check) tab, PASS or BLOCK.
 7. **Alert and record:** **Alert my plan** in the Plan tab ([alerts](learn:guide-chart#alerts)), then **Record
    decision**, scored later in the [Journal](learn:guide-indicators-and-analysis#journal).
 
@@ -53,8 +53,8 @@ Eleven steps, in order. A click on a step opens it; a second click, or another s
 5. **Setup history and session clock:** the History tab, then the plan on the history's paths with **Same time of
    day** ([History](learn:guide-indicators-and-analysis#setup-history)).
 6. **Calibrated odds and range:** the Odds tab ([Odds](learn:guide-indicators-and-analysis#odds)).
-7. **Size and evidence:** Size & check's account, size, limits and evidence ladder
-   ([Size & check](learn:guide-indicators-and-analysis#size-and-check)).
+7. **Size and evidence:** the Check tab's account, size, limits and evidence ladder
+   ([Check](learn:guide-indicators-and-analysis#check)).
 8. **Pre-trade check:** PASS or BLOCK with every reason, **Add to today's entries**, today's entries and **Check
    a list**.
 9. **Why card:** the odds' card and the size's card.
@@ -104,20 +104,20 @@ On the **Trigger** step, once the scan has a row of the symbol with a closed 5m 
 
 ## Recording from the desk
 
-The **Record in the journal** step is Size & check's **Record decision**, with two conditions of the desk:
+The **Record in the journal** step is the Check tab's **Record decision**, with two conditions of the desk:
 
 - no decision without a History Run of this drawing;
 - no **Record as entered** while the check is a BLOCK; **Record as skipped** stays.
 
 The reason is written under the buttons. Both conditions are settings; with both off the desk records as the
-Size & check tab does, and a decision recorded from either place is the same record. The Size & check tab itself
+Check tab does, and a decision recorded from either place is the same record. The Check tab itself
 asks for neither.
 
 ## Bar Replay
 
 In a Bar Replay the desk is read only: the steps show what was known at the cursor, **Record decision** and **Add
 to today's entries** are disabled with the reason, and the scan's steps say the scan is of today. A seconds chart
-records nothing either, as in Size & check.
+records nothing either, as in Check.
 
 ## Settings
 

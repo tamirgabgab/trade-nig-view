@@ -31,6 +31,10 @@ outcome are frozen and never rewritten, so a label cannot be a field of the deci
 - **Paper trades:** read only, their strategy is their setup tag: the account's Journal tab has a **Setup** column
   with the row's strategy. Nothing is stored for them; LP4 groups them by strategy.
 
+- **The Trade plan's Size & check tab is renamed Check** (the user's request, 2026-12-12): the two-word name broke
+  over two lines and stood taller than the other tabs. Only the label changes (with the guide's heading, its
+  anchor `#check`, the learn pages, the skills' words and the E2E); the tab's id stays `size`.
+
 ## Consequences
 - LP4 can compute R by tag on the decisions and by strategy on the paper trades without touching the journal.
 - The journal deletes no decision, so no link is left behind; deleting a tag deletes its links.

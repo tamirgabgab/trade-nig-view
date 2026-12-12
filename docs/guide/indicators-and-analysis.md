@@ -433,7 +433,7 @@ What it does not tell you:
 
 ![The Trade plan's History tab after a Run](img/setup-history.png)
 
-The Trade plan tab has five tabs, **Plan** (above), **History**, **Size & check**, **Odds** and **Journal** (below). History asks whether a setup that fired in the
+The Trade plan tab has five tabs, **Plan** (above), **History**, **Check**, **Odds** and **Journal** (below). History asks whether a setup that fired in the
 past paid when traded to this drawing's target, stop and holding time, after costs, and whether it paid more than
 any bar at random. Nothing runs until **Run**.
 
@@ -469,11 +469,11 @@ What it does not tell you:
 - A strategy runs with its parameters' defaults; a short's borrow is not charged.
 - More in [Setup history](learn:setup-history).
 
-### Size and check
+### Check
 
-![The Trade plan's Size & check tab: the pre-trade check above the limits](img/size-check.png)
+![The Trade plan's Check tab: the pre-trade check above the limits](img/size-check.png)
 
-The third tab of the Trade plan, **Size & check**, sizes the drawing under your limits and checks it before an
+The third tab of the Trade plan, **Check**, sizes the drawing under your limits and checks it before an
 entry. Paper only: ChartLab sends no order anywhere.
 
 - **Account:** **Settings** (the account of [Day trading](learn:guide-settings#day-trading)) or one of your paper
@@ -569,7 +569,7 @@ recommendation.
 
 ![The Trade plan's Journal tab: your calibration beside DT11's](img/journal.png)
 
-The fifth tab of the Trade plan, **Journal**, keeps the decisions recorded in **Size & check**, of every symbol,
+The fifth tab of the Trade plan, **Journal**, keeps the decisions recorded in **Check**, of every symbol,
 and scores how sure you were against how often you were right. Paper only.
 
 - **How sure against how often right:** two reliability diagrams, yours on every decision closed at the target or

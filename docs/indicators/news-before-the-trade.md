@@ -73,7 +73,7 @@ flat-by. With the report's session opening at $O$ and closing at $C$:
 - **after the close:** inside when $t_0 \le C < t_1$ (an exit at the close sells before it);
 - **time unknown:** inside when the trade touches the report's date at all, the careful reading.
 
-The Plan tab shows the result, and **Size & check** lists it as a warning: it never turns PASS into BLOCK. With no
+The Plan tab shows the result, and **Check** lists it as a warning: it never turns PASS into BLOCK. With no
 date, or a date before the trade (the report after it is not known), it says **unknown**, never a silent pass. An
 ETF, a coin, a future or an index has no earnings.
 

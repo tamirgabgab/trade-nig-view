@@ -1,7 +1,7 @@
 # The decision journal: how sure against how often right
 
 The Trade plan's **Journal** tab (DT13, ADR 0133) keeps your own decisions and scores your confidence. A decision is
-recorded in **Size & check** with **Record as entered** or **Record as skipped**, and with your probability, a whole
+recorded in **Check** with **Record as entered** or **Record as skipped**, and with your probability, a whole
 percent from 1 to 99, that the drawing's target comes before its stop within its holding time. Both kinds are
 scored: a skipped decision is played as if it had been taken, so the journal measures the judgement, not only the
 trades.

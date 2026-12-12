@@ -81,7 +81,7 @@ the refusal says why. The drawing is an ordinary one: move it as you like.
 
 ## Recording from the desk
 
-The desk records through the same Record decision as Size & check, so a decision it allows is the same record.
+The desk records through the same Record decision as Check, so a decision it allows is the same record.
 It asks for two more things, each a setting (Settings › Day trading › Desk):
 
 - a History Run of this drawing before any decision;

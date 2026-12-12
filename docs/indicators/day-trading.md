@@ -14,8 +14,8 @@ screen. Every step is paper only: ChartLab sends no order anywhere and is not in
 | 4. Exits | Where are the stop and the target, on the tick, and are they wide enough for the spread? | [Trade plan: exit rules](learn:trade-plan#exit-rules) | [Trade plan](learn:guide-indicators-and-analysis#trade-plan) |
 | 5. History and the clock | Did this setup pay after costs, and what do paths from this time of day do by flat-by? | [Setup history](learn:setup-history), [Same time of day](learn:trade-plan#same-time-of-day-and-flat-by) | [Setup history](learn:guide-indicators-and-analysis#setup-history) |
 | 6. Odds | One calibrated probability, and does it beat the base rate? A range with a stated coverage | [Odds](learn:odds) | [Odds](learn:guide-indicators-and-analysis#odds) |
-| 7. Size | How many units does the smallest limit allow, and how strong is the evidence? | [Sizing and the check](learn:trade-sizing) | [Size and check](learn:guide-indicators-and-analysis#size-and-check) |
-| 8. Check | PASS or BLOCK, each reason with its fix | [Sizing and the check](learn:trade-sizing#the-pre-trade-check) | [Size and check](learn:guide-indicators-and-analysis#size-and-check) |
+| 7. Size | How many units does the smallest limit allow, and how strong is the evidence? | [Sizing and the check](learn:trade-sizing) | [Check](learn:guide-indicators-and-analysis#check) |
+| 8. Check | PASS or BLOCK, each reason with its fix | [Sizing and the check](learn:trade-sizing#the-pre-trade-check) | [Check](learn:guide-indicators-and-analysis#check) |
 | 9. Why | Which term moved the probability, which limit decided, and what would change it? | [Why](learn:odds-why) | [Odds](learn:guide-indicators-and-analysis#odds) |
 | 10. Alerts | The stop, the target and flat-by as alerts in one go | [Alerts of the plan and the clock](learn:plan-alerts) | [Alerts](learn:guide-chart#alerts) |
 | 11. Journal | How sure were you, and how often were you right? | [The decision journal](learn:decision-journal) | [Journal](learn:guide-indicators-and-analysis#journal) |

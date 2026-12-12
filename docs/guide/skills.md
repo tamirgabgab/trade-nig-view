@@ -45,7 +45,7 @@ interval, so type `--interval` and `--h` as the chart shows them. `--json` print
   ([History](learn:guide-indicators-and-analysis#setup-history)). A Run counts a trial on the symbol.
 - **/chartlab-session:** the plan on the paths from the same time of day, to flat-by.
 - **/chartlab-size:** the size, the limit that decided and the evidence ladder
-  ([Size & check](learn:guide-indicators-and-analysis#size-and-check)). Nothing is added to today's entries.
+  ([Check](learn:guide-indicators-and-analysis#check)). Nothing is added to today's entries.
 - **/chartlab-check:** PASS or BLOCK with every reason and its fix.
 - **/chartlab-orb:** the opening-range breakout scan with Settings › Day trading's scan and entry window
   ([Scan](learn:guide-chart#scan)).

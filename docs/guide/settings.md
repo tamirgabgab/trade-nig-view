@@ -251,7 +251,7 @@ what it costs are set on the tab itself.
 - **Stop at least × the spread** (3): a stop closer to the entry than this many spreads at that time of day is
   refused.
 
-**Sizing** (the Trade plan's [Size & check](learn:guide-indicators-and-analysis#size-and-check)); a limit in % and
+**Sizing** (the Trade plan's [Check](learn:guide-indicators-and-analysis#check)); a limit in % and
 in $ takes the stricter, and 0 turns a limit off:
 
 - **Account** ($10,000 at first) and **Cash** (0: all of it): what the tab sizes on with Settings as its account.
@@ -335,7 +335,7 @@ in $ takes the stricter, and 0 turns a limit off:
 - **Decisions a bin needs** (5) and **Decisions a Brier score needs** (20): under these, **Not enough yet** and no
   number. They change only how the journal is scored, never a recorded decision.
 
-**Journal tags** (the tags of [Record decision](guide-indicators-and-analysis#size-and-check) and of the
+**Journal tags** (the tags of [Record decision](guide-indicators-and-analysis#check) and of the
 [Journal tab](guide-indicators-and-analysis#journal)): three groups, **Setup**, **Mistake** and **Emotion**, each
 starting with four examples. Each tag's name is its own field (**Rename** it there; it is saved when you leave the
 field, and the decisions holding it keep it), the number beside it is the decisions holding it, and **×** deletes it
@@ -348,7 +348,7 @@ once, beside the journal, not with the other settings.
   tab's Run is of this drawing.
 - **No "entered" on a BLOCK** (on): while the pre-trade check blocks, the desk records the decision only as
   skipped.
-- Both are the desk's own: the Size & check tab asks for neither, and a decision recorded from either place is the
+- Both are the desk's own: the Check tab asks for neither, and a decision recorded from either place is the
   same record.
 - **Desk steps shown:** a checkbox for each of the eleven steps (all on). A hidden step is not listed on the desk
   and is not counted as skipped.
