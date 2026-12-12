@@ -156,6 +156,5 @@ def import_templates(body: TemplateImport, store: Store) -> TemplateList:
     """Put these templates in, merged by name (one of the same name is replaced, the others
     stay): Settings' import and an Undo. Only the shape is checked, so a template saved on an
     older registry comes back as it was, with its problems."""
-    for template in body.templates:
-        store.put(template.name, store.revision(template.name), _stored(template))
+    store.put_all({t.name: _stored(t) for t in body.templates})
     return _list(store)

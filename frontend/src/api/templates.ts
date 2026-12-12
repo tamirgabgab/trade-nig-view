@@ -66,6 +66,24 @@ export function parseTemplate(raw: unknown): Template | null {
   };
 }
 
+/** A name the backend takes (`DocumentName`): 1 to 60 characters, no "/" or control
+ *  characters, not only dots. */
+const nameOk = (name: string) => {
+  const t = name.trim();
+  return t !== '' && t.length <= 60 && !/[/\p{Cc}]/u.test(t) && !/^\.+$/.test(t);
+};
+
+/** A settings file's templates (LP6): the ones with a valid name and at least one readable item,
+ *  and how many others were left out; null for a file without templates (any from before). */
+export function fileTemplates(file: unknown): { templates: Template[]; dropped: number } | null {
+  const raw = isRecord(file) ? file['templates'] : undefined;
+  if (!Array.isArray(raw)) return null;
+  const templates = (raw as unknown[])
+    .flatMap((t) => parseTemplate(t) ?? [])
+    .filter((t) => nameOk(t.name) && t.items.length > 0);
+  return { templates, dropped: raw.length - templates.length };
+}
+
 function parseList(body: unknown): Template[] {
   if (!isRecord(body) || !Array.isArray(body['templates'])) {
     throw new Error('Unexpected templates response');

@@ -80,7 +80,7 @@ export class FakeChartEngine {
   }
 
   setPaneStretches(stretches: Readonly<Record<string, number>>): void {
-    this.stretches = stretches;
+    this.stretches = { ...this.stretches, ...stretches };
   }
 
   setVisibleRange(range: LogicalRange): void {

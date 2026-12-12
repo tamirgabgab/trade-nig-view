@@ -75,6 +75,19 @@ def test_rename_checks_existence_revision_and_the_new_name(tmp_path: Path) -> No
     assert repo.rename("C", "C", 2)[0] == 3  # the same name: only the revision moves
 
 
+def test_put_all_overwrites_by_name_in_one_step(tmp_path: Path) -> None:
+    repo = store(tmp_path)
+    repo.put("A", 0, {"a": 1})
+    repo.put_all({"A": {"a": 2}, "B": {"b": 1}})
+    assert [(n, r, d) for n, r, _, d in sorted(repo.list())] == [
+        ("A", 2, {"a": 2, "schema_version": 1}),
+        ("B", 1, {"b": 1, "schema_version": 1}),
+    ]
+    with pytest.raises(TypeError):  # one bad document: none of them is written
+        repo.put_all({"C": {"c": 1}, "D": {"x": object()}})
+    assert repo.get("C") is None
+
+
 def test_list_is_newest_first_then_by_name(tmp_path: Path) -> None:
     repo = store(tmp_path)
     stamps = {"c": "2026-06-01T00:00:00Z", "a": "2026-06-01T00:00:00Z", "b": "2026-06-02T00:00:00Z"}

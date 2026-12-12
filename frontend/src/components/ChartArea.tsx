@@ -587,8 +587,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     registerViewCapture(slot, capture);
     // A template applied (LP6) sizes the panes of its indicators, now or when they are created.
     registerStretcher(slot, (stretches) => {
-      const engine = engineRef.current;
-      engine?.setPaneStretches({ ...engine.paneStretches(), ...stretches });
+      engineRef.current?.setPaneStretches(stretches);
     });
     return () => {
       registerViewCapture(slot, null);

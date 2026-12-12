@@ -12,6 +12,7 @@ import {
 import { useMyDefaults } from '../store/myDefaultsStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { useWorkspaceStore } from '../store/workspaceStore.ts';
 import {
   applyTemplate,
   deleteTemplateWithUndo,
@@ -62,7 +63,11 @@ beforeEach(() => {
 describe('templateItems', () => {
   it('keeps every param, the version, styles, visibility and pane heights of the chart', () => {
     const chart = [
-      { ...instance('ema-1', 'ema', { length: 50 }), styles: { ma: RED }, visible: false },
+      {
+        ...instance('ema-1', 'ema', { length: 50 }),
+        styles: { ma: RED, gone: RED }, // a style of an output the indicator no longer has
+        visible: false,
+      },
       instance('gone-2', 'gone'),
     ];
     expect(templateItems(chart, specs, { 'ema-1': 2.5 })).toEqual([
@@ -183,6 +188,18 @@ describe('applyTemplate', () => {
     useMyDefaults.setState({ indicators: {} });
   });
 
+  it('Undo on another chart of the grid changes nothing there and says so', () => {
+    useIndicatorStore.setState({ instances: [instance('sma-1', 'sma')], seq: 1 });
+    useWorkspaceStore.setState({ active: 0 });
+    applyTemplate(template([item('ema', 50)]), 'replace', specs);
+    const undo = toast()?.action;
+    useWorkspaceStore.setState({ active: 1 });
+    undo?.run();
+    expect(ids()).toEqual(['ema:50']);
+    expect(toast()?.message).toMatch(/Select the chart the template went on/);
+    useWorkspaceStore.setState({ active: 0 });
+  });
+
   it('Add with nothing new says so, with no Undo', () => {
     useIndicatorStore.setState({ instances: [instance('ema-1', 'ema', { length: 50 })], seq: 1 });
     applyTemplate(template([item('ema', 50)]), 'add', specs);
@@ -238,6 +255,25 @@ describe('save, rename and delete', () => {
       },
     });
     expect(toast()?.message).toBe('Saved template “New one” (1 indicator).');
+  });
+
+  it('Save as template with no indicators says so and sends nothing', async () => {
+    await saveAsTemplate(client, 'New one', specs);
+    expect(sent).toEqual([]);
+    expect(toast()?.message).toBe('Nothing to save: add indicators to the chart first.');
+  });
+
+  it('a 409 says another window changed it, and reads the templates again', async () => {
+    stubApi({
+      '/api/templates/New%20one': () => jsonResponse({ detail: 'changed elsewhere' }, 409),
+    });
+    const reread = vi.spyOn(client, 'invalidateQueries');
+    useIndicatorStore.setState({ instances: [instance('ema-1', 'ema')], seq: 1 });
+    await saveAsTemplate(client, 'New one', specs);
+    expect(toast()?.message).toBe(
+      'Could not change the template: it was changed in another window; showing that version',
+    );
+    expect(reread).toHaveBeenCalledWith({ queryKey: TEMPLATES_KEY });
   });
 
   it('saving over a template asks first, and Undo puts the old one back', async () => {

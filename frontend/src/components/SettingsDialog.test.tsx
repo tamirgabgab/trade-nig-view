@@ -426,7 +426,11 @@ describe('SettingsDialog (DEF0)', () => {
       app: 'ChartLab settings',
       schema_version: 3,
       settings: appDefaults(),
-      templates: [{ name: SAVED_TEMPLATE.name, items: SAVED_TEMPLATE.items }],
+      templates: [
+        { name: SAVED_TEMPLATE.name, items: SAVED_TEMPLATE.items },
+        { name: 'Broken', items: [{ id: 'ema' }] }, // no readable item: left out, not sent
+        { name: 'a/b', items: SAVED_TEMPLATE.items }, // a name the backend refuses
+      ],
     };
     const input = screen.getByLabelText('Import settings from a file');
     await userEvent.upload(
@@ -434,9 +438,11 @@ describe('SettingsDialog (DEF0)', () => {
       new File([JSON.stringify(file)], 's.json', { type: 'application/json' }),
     );
     await waitFor(() => {
-      expect(useUiStore.getState().toast?.message).toBe('Settings and 1 template imported.');
+      expect(useUiStore.getState().toast?.message).toBe(
+        'Settings and 1 template imported. 2 unreadable left out.',
+      );
     });
-    expect(sent).toEqual({ templates: file.templates });
+    expect(sent).toEqual({ templates: file.templates.slice(0, 1) });
   });
 
   it('imports a file, and says why one is refused', async () => {

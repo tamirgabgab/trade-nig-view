@@ -1142,9 +1142,10 @@ export class ChartEngine {
     return out;
   }
 
-  /** Size the panes of these indicators (now, and when their pane is created later). */
+  /** Size the panes of these indicators (now, and when their pane is created later); the
+   *  heights already set for other panes stay (a template applied while a layout's view waits). */
   setPaneStretches(stretches: Readonly<Record<string, number>>): void {
-    this.stretches = new Map(Object.entries(stretches));
+    for (const [group, factor] of Object.entries(stretches)) this.stretches.set(group, factor);
     for (const entry of this.lines.values()) {
       const factor = this.stretches.get(entry.group);
       if (entry.ownPane && factor !== undefined) entry.series.getPane().setStretchFactor(factor);

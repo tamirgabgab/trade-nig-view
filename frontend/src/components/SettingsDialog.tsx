@@ -4,9 +4,9 @@ import { useState } from 'react';
 import type { AppSettings } from '../api/settings.ts';
 import {
   fetchTemplates,
+  fileTemplates,
   importTemplates,
   namedDoc,
-  parseTemplate,
   TEMPLATES_KEY,
   type NamedTemplate,
 } from '../api/templates.ts';
@@ -17,6 +17,8 @@ import {
   setDocument,
 } from '../store/settingsSync.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { errorText } from '../api/client.ts';
+import { format } from './formatNumber.ts';
 import { askFirst } from './askFirst.ts';
 import { AboutSettings } from './AboutSettings.tsx';
 import { AgentsSettings } from './AgentsSettings.tsx';
@@ -602,22 +604,24 @@ export function SettingsDialog() {
                   const file = JSON.parse(text) as unknown;
                   await importSettings(file);
                   // LP6: a file's templates merged by name; a file from before has none.
-                  const raw =
-                    typeof file === 'object' && file !== null && 'templates' in file
-                      ? file.templates
-                      : null;
-                  if (!Array.isArray(raw)) return 0;
-                  const templates = raw.flatMap((t: unknown) => parseTemplate(t) ?? []);
-                  client.setQueryData(TEMPLATES_KEY, await importTemplates(templates));
-                  return templates.length;
+                  const found = fileTemplates(file);
+                  if (found === null) return 'Settings imported.';
+                  const { templates, dropped } = found;
+                  const left =
+                    dropped > 0 ? ` ${format(dropped, 'count')} unreadable left out.` : '';
+                  try {
+                    if (templates.length > 0) {
+                      client.setQueryData(TEMPLATES_KEY, await importTemplates(templates));
+                    }
+                  } catch (error) {
+                    return `Settings imported; the templates were not: ${errorText(error)}`;
+                  }
+                  const n = templates.length;
+                  return `Settings and ${format(n, 'count')} template${n === 1 ? '' : 's'} imported.${left}`;
                 })
                 .then(
-                  (n) => {
-                    showToast(
-                      n === 0
-                        ? 'Settings imported.'
-                        : `Settings and ${String(n)} template${n === 1 ? '' : 's'} imported.`,
-                    );
+                  (message) => {
+                    showToast(message);
                   },
                   (error: unknown) => {
                     setImportError(

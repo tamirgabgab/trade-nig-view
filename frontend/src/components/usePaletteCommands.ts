@@ -358,15 +358,16 @@ export function usePaletteCommands(): Command[] {
       });
     }
   }
-  commands.push({
-    id: 'template-save',
-    group: 'Templates',
-    label: 'Save indicators as template…',
-    keywords: 'template preset',
-    run: () => {
-      ui().openModal('templateSave');
-    },
-  });
+  if (instances.length > 0)
+    commands.push({
+      id: 'template-save',
+      group: 'Templates',
+      label: 'Save indicators as template…',
+      keywords: 'template preset',
+      run: () => {
+        ui().openModal('templateSave');
+      },
+    });
   // Ctrl+K works on every view (UX5): a command on the chart goes to the chart first.
   const onChart = (c: Command) =>
     ['On the chart', 'Chart', 'Symbols', 'Add indicator', 'Templates'].includes(c.group) ||

@@ -17,6 +17,9 @@ import {
   type IndicatorInstance,
 } from '../store/indicatorStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { useWorkspaceStore } from '../store/workspaceStore.ts';
+import { ApiError } from '../api/client.ts';
+import { format } from './formatNumber.ts';
 import { askFirst, removeAsk } from './askFirst.ts';
 
 /**
@@ -28,7 +31,7 @@ import { askFirst, removeAsk } from './askFirst.ts';
 export type ApplyMode = 'replace' | 'add';
 
 const quoted = (name: string) => `“${name}”`;
-const count = (n: number) => `${String(n)} indicator${n === 1 ? '' : 's'}`;
+const count = (n: number) => `${format(n, 'count')} indicator${n === 1 ? '' : 's'}`;
 
 /** The chart's indicators as a template's items: every param, the registry version, the look and
  *  the pane heights. An indicator the registry no longer lists is left out. */
@@ -45,7 +48,10 @@ export function templateItems(
         id: i.id,
         version: spec.version,
         params: effectiveParams(spec, i.params),
-        styles: i.styles,
+        // Only the outputs the indicator has now (a layout may carry a renamed one's style).
+        styles: Object.fromEntries(
+          Object.entries(i.styles).filter(([o]) => spec.outputs.some((out) => out.name === o)),
+        ),
         visible: i.visible,
         paneStretch: stretches[i.uid] ?? null,
       },
@@ -140,9 +146,11 @@ export function applyTemplate(
   const before = useIndicatorStore.getState();
   const plan = planApply(before.instances, template.items, specs, mode, before.seq);
   const notes = [
-    ...(plan.skipped > 0 ? [`${String(plan.skipped)} already on the chart, skipped.`] : []),
+    ...(plan.skipped > 0
+      ? [`${format(plan.skipped, 'count')} already on the chart, skipped.`]
+      : []),
     ...(plan.left.length > 0
-      ? [`No room for ${plan.left.join(', ')} (${String(MAX_INSTANCES)} at most).`]
+      ? [`No room for ${plan.left.join(', ')} (${format(MAX_INSTANCES, 'count')} at most).`]
       : []),
   ];
   if (plan.added.length === 0) {
@@ -150,6 +158,7 @@ export function applyTemplate(
     return;
   }
   if (mode === 'replace') ui.forgetIndicator();
+  const slot = useWorkspaceStore.getState().active;
   useIndicatorStore.setState({ instances: plan.instances, seq: plan.seq });
   setActiveStretches(plan.stretches);
   const label = mode === 'replace' ? 'Replace' : 'Add';
@@ -158,7 +167,14 @@ export function applyTemplate(
       ' ',
     ),
     () => {
-      useIndicatorStore.setState({ instances: before.instances });
+      // The indicator store holds the active chart's: undo only on the chart it was applied to.
+      if (useWorkspaceStore.getState().active === slot) {
+        useIndicatorStore.setState({ instances: before.instances });
+      } else {
+        useUiStore
+          .getState()
+          .showToast('Select the chart the template went on, then press Ctrl+Z.');
+      }
     },
   );
 }
@@ -166,17 +182,26 @@ export function applyTemplate(
 const cached = (client: QueryClient) => client.getQueryData<Template[]>(TEMPLATES_KEY) ?? [];
 const refresh = (client: QueryClient) => client.invalidateQueries({ queryKey: TEMPLATES_KEY });
 
-function failed(error: unknown): void {
-  useUiStore
-    .getState()
-    .showToast(
-      `Could not change the template: ${error instanceof Error ? error.message : String(error)}`,
-    );
+/** Says why, and reads the templates again (a 409: another window changed them). */
+function failed(client: QueryClient, error: unknown): void {
+  const reason =
+    error instanceof ApiError && error.status === 409
+      ? 'it was changed in another window; showing that version'
+      : error instanceof Error
+        ? error.message
+        : String(error);
+  useUiStore.getState().showToast(`Could not change the template: ${reason}`);
+  void refresh(client);
 }
 
 /** Put templates back as they were (an Undo), whatever the registry says now. */
 function putBack(client: QueryClient, templates: Template[]): void {
-  importTemplates(templates).then((list) => client.setQueryData(TEMPLATES_KEY, list), failed);
+  importTemplates(templates).then(
+    (list) => client.setQueryData(TEMPLATES_KEY, list),
+    (error: unknown) => {
+      failed(client, error);
+    },
+  );
 }
 
 /** Save the active chart's indicators as `name`; one of that name is replaced only after asking,
@@ -187,12 +212,16 @@ export async function saveAsTemplate(
   specs: readonly IndicatorInfo[],
 ): Promise<void> {
   const items = templateItems(useIndicatorStore.getState().instances, specs, activeStretches());
+  if (items.length === 0) {
+    useUiStore.getState().showToast('Nothing to save: add indicators to the chart first.');
+    return;
+  }
   const old = cached(client).find((t) => t.name === name);
   const save = async () => {
     try {
       await saveTemplate(name, old?.revision ?? 0, items);
     } catch (error) {
-      failed(error);
+      failed(client, error);
       return;
     }
     await refresh(client);
@@ -223,10 +252,20 @@ export async function renameTemplateWithUndo(
   template: Template,
   to: string,
 ): Promise<void> {
-  const renamed = await renameTemplate(template.name, to, template.revision);
+  const renamed = await renameTemplate(template.name, to, template.revision).catch(
+    (error: unknown) => {
+      void refresh(client); // NameDialog shows the error; the list shows what is saved
+      throw error;
+    },
+  );
   await refresh(client);
   useUiStore.getState().showToast(`Renamed ${quoted(template.name)} to ${quoted(to)}.`, () => {
-    renameTemplate(to, template.name, renamed.revision).then(() => refresh(client), failed);
+    renameTemplate(to, template.name, renamed.revision).then(
+      () => refresh(client),
+      (error: unknown) => {
+        failed(client, error);
+      },
+    );
   });
 }
 
@@ -235,12 +274,17 @@ export async function renameTemplateWithUndo(
 export function deleteTemplateWithUndo(client: QueryClient, template: Template): void {
   askFirst(
     removeAsk(`template ${quoted(template.name)}`, () => {
-      deleteTemplate(template.name, template.revision).then(async () => {
-        await refresh(client);
-        useUiStore.getState().showToast(`Deleted template ${quoted(template.name)}.`, () => {
-          putBack(client, [template]);
-        });
-      }, failed);
+      deleteTemplate(template.name, template.revision).then(
+        async () => {
+          await refresh(client);
+          useUiStore.getState().showToast(`Deleted template ${quoted(template.name)}.`, () => {
+            putBack(client, [template]);
+          });
+        },
+        (error: unknown) => {
+          failed(client, error);
+        },
+      );
     }),
   );
 }

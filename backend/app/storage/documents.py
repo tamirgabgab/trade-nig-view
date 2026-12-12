@@ -125,6 +125,19 @@ class DocumentStore:
                 )
             self._conn.execute(f"DELETE FROM {self._table} WHERE name = ?", (name,))  # noqa: S608 - table is an identifier
 
+    def put_all(self, documents: dict[str, Document]) -> None:
+        """Store each document over whatever is stored under its name, in one transaction (an
+        import merged by name: all of it or none, whatever a save meanwhile did)."""
+        with self._lock, self._conn:
+            for name, document in documents.items():
+                self._conn.execute(
+                    f"INSERT INTO {self._table} (name, revision, document) VALUES (?, 1, ?) "  # noqa: S608 - table is an identifier
+                    "ON CONFLICT(name) DO UPDATE SET revision = revision + 1, "
+                    "document = excluded.document, "
+                    "updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')",
+                    (name, json.dumps(document)),
+                )
+
     def rename(self, name: str, new_name: str, revision: int) -> tuple[int, Document, str]:
         """Give ``name`` another name in one step, bumping its revision: ``(revision, document,
         updated_at)`` as ``get``; ``not_found`` when missing, ``RevisionConflictError`` when stale
