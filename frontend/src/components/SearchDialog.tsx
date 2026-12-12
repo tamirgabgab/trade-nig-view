@@ -41,7 +41,7 @@ interface SearchDialogProps<T> {
   /** Shown between the field and the list (e.g. "the chart is full"). */
   notice?: ReactNode;
   /** Buttons under the list, given the highlighted item (symbol search: new or edit synthetic). */
-  footer?: (active: T | undefined) => ReactNode;
+  footer?: ((active: T | undefined) => ReactNode) | undefined;
   attrs?: OverlayAttrs;
   /** Its section of the user guide, for the header's `?`. */
   guide?: string;

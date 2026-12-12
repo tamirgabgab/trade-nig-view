@@ -22,6 +22,7 @@ import { DrawingToolbar } from './components/DrawingToolbar.tsx';
 import { EquitySweepPanel } from './components/EquitySweepPanel.tsx';
 import { IndicatorsDialog } from './components/IndicatorsDialog.tsx';
 import { LayoutDialogs } from './components/LayoutDialogs.tsx';
+import { TemplateDialogs } from './components/TemplateDialogs.tsx';
 import { LazyBoundary } from './components/LazyBoundary.tsx';
 import { LearnIndexDialog } from './components/LearnIndexDialog.tsx';
 import { PendingAsk } from './components/PendingAsk.tsx';
@@ -234,6 +235,7 @@ export function App() {
       <CommandPalette />
       <SettingsDialog />
       <LayoutDialogs />
+      <TemplateDialogs />
       <LearnIndexDialog />
       <AlertDialog />
       {/* Last: a question asked from inside a dialog (Settings' Reset, Clear the bars cache)

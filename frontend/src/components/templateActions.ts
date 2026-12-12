@@ -1,0 +1,245 @@
+import type { QueryClient } from '@tanstack/react-query';
+
+import { effectiveParams, instanceLabel, type IndicatorInfo } from '../api/indicators.ts';
+import {
+  deleteTemplate,
+  importTemplates,
+  renameTemplate,
+  saveTemplate,
+  TEMPLATES_KEY,
+  type Template,
+  type TemplateItem,
+} from '../api/templates.ts';
+import { activeStretches, setActiveStretches } from '../store/layoutSync.ts';
+import {
+  MAX_INSTANCES,
+  useIndicatorStore,
+  type IndicatorInstance,
+} from '../store/indicatorStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
+import { askFirst, removeAsk } from './askFirst.ts';
+
+/**
+ * Indicator templates (LP6, ADR 0155): save the chart's indicators under a name, apply one to the
+ * active chart (Replace or Add, one undo step), rename and delete them with Undo. Plain functions
+ * over the stores, shared by the Indicators dialog and the palette.
+ */
+
+export type ApplyMode = 'replace' | 'add';
+
+const quoted = (name: string) => `“${name}”`;
+const count = (n: number) => `${String(n)} indicator${n === 1 ? '' : 's'}`;
+
+/** The chart's indicators as a template's items: every param, the registry version, the look and
+ *  the pane heights. An indicator the registry no longer lists is left out. */
+export function templateItems(
+  instances: readonly IndicatorInstance[],
+  specs: readonly IndicatorInfo[],
+  stretches: Readonly<Record<string, number>>,
+): TemplateItem[] {
+  return instances.flatMap((i) => {
+    const spec = specs.find((s) => s.id === i.id);
+    if (spec === undefined) return [];
+    return [
+      {
+        id: i.id,
+        version: spec.version,
+        params: effectiveParams(spec, i.params),
+        styles: i.styles,
+        visible: i.visible,
+        paneStretch: stretches[i.uid] ?? null,
+      },
+    ];
+  });
+}
+
+/** Each item's label as the legend shows it ("EMA 50"); the bare id when the registry lacks it. */
+export const itemLabels = (items: readonly TemplateItem[], specs: readonly IndicatorInfo[]) =>
+  items.map((i) => {
+    const spec = specs.find((s) => s.id === i.id);
+    return spec === undefined ? i.id : instanceLabel(spec, effectiveParams(spec, i.params));
+  });
+
+export interface ApplyPlan {
+  instances: IndicatorInstance[];
+  seq: number;
+  /** Labels of the indicators put on the chart. */
+  added: string[];
+  /** Add: indicators already on the chart (same id and effective params), not added again. */
+  skipped: number;
+  /** Add: labels of the indicators past the limit. */
+  left: string[];
+  /** Pane heights of the new indicators, by uid. */
+  stretches: Record<string, number>;
+}
+
+const sameParams = (spec: IndicatorInfo, a: IndicatorInstance, params: TemplateItem['params']) =>
+  JSON.stringify(effectiveParams(spec, a.params)) === JSON.stringify(effectiveParams(spec, params));
+
+/** What applying `items` makes of the chart (every item known to `specs`); new uids past `seq`. */
+export function planApply(
+  instances: readonly IndicatorInstance[],
+  items: readonly TemplateItem[],
+  specs: readonly IndicatorInfo[],
+  mode: ApplyMode,
+  seq: number,
+): ApplyPlan {
+  const plan: ApplyPlan = {
+    instances: mode === 'replace' ? [] : [...instances],
+    seq,
+    added: [],
+    skipped: 0,
+    left: [],
+    stretches: {},
+  };
+  for (const item of items) {
+    const spec = specs.find((s) => s.id === item.id);
+    if (spec === undefined) continue;
+    const label = instanceLabel(spec, effectiveParams(spec, item.params));
+    if (
+      mode === 'add' &&
+      instances.some((i) => i.id === item.id && sameParams(spec, i, item.params))
+    ) {
+      plan.skipped += 1;
+    } else if (plan.instances.length >= MAX_INSTANCES) {
+      plan.left.push(label);
+    } else {
+      plan.seq += 1;
+      const uid = `${item.id}-${String(plan.seq)}`;
+      plan.instances.push({
+        uid,
+        id: item.id,
+        params: item.params,
+        styles: item.styles,
+        visible: item.visible,
+      });
+      if (item.paneStretch !== null) plan.stretches[uid] = item.paneStretch;
+      plan.added.push(label);
+    }
+  }
+  return plan;
+}
+
+/** Apply `template` to the active chart, in one step with an Undo; a template that is not
+ *  exactly what the registry takes today changes nothing and says why (answers 4 and 9). */
+export function applyTemplate(
+  template: Template,
+  mode: ApplyMode,
+  specs: readonly IndicatorInfo[],
+): void {
+  const ui = useUiStore.getState();
+  const unknown = template.items
+    .filter((i) => !specs.some((s) => s.id === i.id))
+    .map((i) => `${i.id}: not in the indicator list`);
+  const problems = [...template.problems, ...(template.problems.length ? [] : unknown)];
+  if (problems.length > 0) {
+    ui.showToast(`Can't apply ${quoted(template.name)}: ${problems.join('; ')}.`);
+    return;
+  }
+  const before = useIndicatorStore.getState();
+  const plan = planApply(before.instances, template.items, specs, mode, before.seq);
+  const notes = [
+    ...(plan.skipped > 0 ? [`${String(plan.skipped)} already on the chart, skipped.`] : []),
+    ...(plan.left.length > 0
+      ? [`No room for ${plan.left.join(', ')} (${String(MAX_INSTANCES)} at most).`]
+      : []),
+  ];
+  if (plan.added.length === 0) {
+    ui.showToast([`Nothing to add from ${quoted(template.name)}:`, ...notes].join(' '));
+    return;
+  }
+  if (mode === 'replace') ui.forgetIndicator();
+  useIndicatorStore.setState({ instances: plan.instances, seq: plan.seq });
+  setActiveStretches(plan.stretches);
+  const label = mode === 'replace' ? 'Replace' : 'Add';
+  ui.showToast(
+    [`Applied ${quoted(template.name)} (${label}): ${count(plan.added.length)}.`, ...notes].join(
+      ' ',
+    ),
+    () => {
+      useIndicatorStore.setState({ instances: before.instances });
+    },
+  );
+}
+
+const cached = (client: QueryClient) => client.getQueryData<Template[]>(TEMPLATES_KEY) ?? [];
+const refresh = (client: QueryClient) => client.invalidateQueries({ queryKey: TEMPLATES_KEY });
+
+function failed(error: unknown): void {
+  useUiStore
+    .getState()
+    .showToast(
+      `Could not save the template: ${error instanceof Error ? error.message : String(error)}`,
+    );
+}
+
+/** Put templates back as they were (an Undo), whatever the registry says now. */
+function putBack(client: QueryClient, templates: Template[]): void {
+  importTemplates(templates).then((list) => client.setQueryData(TEMPLATES_KEY, list), failed);
+}
+
+/** Save the active chart's indicators as `name`; one of that name is replaced only after asking,
+ *  with an Undo that puts it back. */
+export async function saveAsTemplate(
+  client: QueryClient,
+  name: string,
+  specs: readonly IndicatorInfo[],
+): Promise<void> {
+  const items = templateItems(useIndicatorStore.getState().instances, specs, activeStretches());
+  const old = cached(client).find((t) => t.name === name);
+  const save = async () => {
+    try {
+      await saveTemplate(name, old?.revision ?? 0, items);
+    } catch (error) {
+      failed(error);
+      return;
+    }
+    await refresh(client);
+    const ui = useUiStore.getState();
+    if (old === undefined) {
+      ui.showToast(`Saved template ${quoted(name)} (${count(items.length)}).`);
+    } else {
+      ui.showToast(`Replaced template ${quoted(name)} (${count(items.length)}).`, () => {
+        putBack(client, [old]);
+      });
+    }
+  };
+  if (old === undefined) {
+    await save();
+    return;
+  }
+  useUiStore.getState().setAsk({
+    title: `Replace template ${quoted(name)}?`,
+    message: `It holds ${count(old.items.length)}; the chart's ${count(items.length)} take their place. Undo in the next message puts it back.`,
+    confirmLabel: 'Replace template',
+    run: () => void save(),
+  });
+}
+
+/** Rename `template`, with an Undo that renames it back. */
+export async function renameTemplateWithUndo(
+  client: QueryClient,
+  template: Template,
+  to: string,
+): Promise<void> {
+  const renamed = await renameTemplate(template.name, to, template.revision);
+  await refresh(client);
+  useUiStore.getState().showToast(`Renamed ${quoted(template.name)} to ${quoted(to)}.`, () => {
+    renameTemplate(to, template.name, renamed.revision).then(() => refresh(client), failed);
+  });
+}
+
+/** Delete `template` (asks first under Settings › General › Confirm: Always), with an Undo that
+ *  puts it back as it was. */
+export function deleteTemplateWithUndo(client: QueryClient, template: Template): void {
+  askFirst(
+    removeAsk(`template ${quoted(template.name)}`, () => {
+      deleteTemplate(template.name, template.revision).then(async () => {
+        await refresh(client);
+        useUiStore.getState().showToast(`Deleted template ${quoted(template.name)}.`, () => {
+          putBack(client, [template]);
+        });
+      }, failed);
+    }),
+  );
+}

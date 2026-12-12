@@ -1,3 +1,6 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -25,6 +28,22 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
 });
+
+const SAVED_TEMPLATE = {
+  name: 'Swing setup',
+  revision: 1,
+  problems: [],
+  items: [
+    {
+      id: 'ema',
+      version: 1,
+      params: { length: 50, source: 'close', offset: 0 },
+      styles: { ma: { color: '#ff0000', line_width: 3, line_style: 'dashed', visible: true } },
+      visible: true,
+      pane_stretch: null,
+    },
+  ],
+};
 
 describe('SettingsDialog (DEF0)', () => {
   it('lists the sections down the side, ↓ moves between them', async () => {
@@ -324,13 +343,100 @@ describe('SettingsDialog (DEF0)', () => {
     useThemeStore.getState().setTheme('midnight');
     renderWithQuery(<SettingsDialog />);
     fireEvent.click(screen.getByRole('button', { name: 'Export…' }));
-    expect(saved).not.toBeNull();
+    await waitFor(() => {
+      expect(saved).not.toBeNull();
+    });
     const file = JSON.parse(await (saved as unknown as Blob).text()) as {
       app: string;
       settings: { appearance: { theme: string } };
+      templates?: unknown;
     };
     expect(file.app).toBe('ChartLab settings');
     expect(file.settings.appearance.theme).toBe('midnight');
+    // No backend to read the templates from: the settings alone, and a word about it.
+    expect(file.templates).toBeUndefined();
+    expect(useUiStore.getState().toast?.message).toMatch(/templates could not be read/);
+  });
+
+  it('exports the templates beside the settings (LP6)', async () => {
+    let saved: Blob | null = null;
+    // Only the two blob functions: fetch's stub builds a URL.
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+      saved = blob as Blob;
+      return 'blob:x';
+    });
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    stubApi({ '/api/templates': { body: { templates: [SAVED_TEMPLATE] } } });
+    renderWithQuery(<SettingsDialog />);
+    fireEvent.click(screen.getByRole('button', { name: 'Export…' }));
+    await waitFor(() => {
+      expect(saved).not.toBeNull();
+    });
+    const file = JSON.parse(await (saved as unknown as Blob).text()) as { templates: unknown };
+    expect(file.templates).toEqual([{ name: SAVED_TEMPLATE.name, items: SAVED_TEMPLATE.items }]);
+  });
+
+  it('imports a file exported before LP6 as it is, leaving the templates alone', async () => {
+    const before = readFileSync(
+      join(import.meta.dirname, '../../../backend/tests/fixtures/lp6_export_before.json'),
+      'utf8',
+    );
+    const paths: string[] = [];
+    stubApi({
+      '/api/settings': (url, init) => {
+        paths.push(url.pathname);
+        const body =
+          init?.method === 'PUT'
+            ? (JSON.parse(init.body as string) as { settings: unknown })
+            : { settings: appDefaults() };
+        return jsonResponse({ revision: 1, settings: body.settings });
+      },
+      '/api/templates/import': (url) => {
+        paths.push(url.pathname);
+        return jsonResponse({ templates: [] });
+      },
+    });
+    renderWithQuery(<SettingsDialog />);
+    const input = screen.getByLabelText('Import settings from a file');
+    await userEvent.upload(input, new File([before], 'old.json', { type: 'application/json' }));
+    await waitFor(() => {
+      expect(useUiStore.getState().toast?.message).toBe('Settings imported.');
+    });
+    expect(useMyDefaults.getState().indicators['rsi']?.params).toEqual({ length: 9 });
+    expect(paths).not.toContain('/api/templates/import');
+  });
+
+  it('imports the templates of a file merged by name (LP6)', async () => {
+    let sent: unknown = null;
+    stubApi({
+      '/api/settings': (_url, init) => {
+        const body =
+          init?.method === 'PUT'
+            ? (JSON.parse(init.body as string) as { settings: unknown })
+            : { settings: appDefaults() };
+        return jsonResponse({ revision: 1, settings: body.settings });
+      },
+      '/api/templates/import': (_url, init) => {
+        sent = JSON.parse(init?.body as string);
+        return jsonResponse({ templates: [SAVED_TEMPLATE] });
+      },
+    });
+    renderWithQuery(<SettingsDialog />);
+    const file = {
+      app: 'ChartLab settings',
+      schema_version: 3,
+      settings: appDefaults(),
+      templates: [{ name: SAVED_TEMPLATE.name, items: SAVED_TEMPLATE.items }],
+    };
+    const input = screen.getByLabelText('Import settings from a file');
+    await userEvent.upload(
+      input,
+      new File([JSON.stringify(file)], 's.json', { type: 'application/json' }),
+    );
+    await waitFor(() => {
+      expect(useUiStore.getState().toast?.message).toBe('Settings and 1 template imported.');
+    });
+    expect(sent).toEqual({ templates: file.templates });
   });
 
   it('imports a file, and says why one is refused', async () => {

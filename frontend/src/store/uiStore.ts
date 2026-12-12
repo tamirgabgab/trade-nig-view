@@ -91,7 +91,9 @@ export type Modal =
   | 'removeEverything'
   | 'synthetic'
   | 'syntheticDelete'
-  | 'alert';
+  | 'alert'
+  | 'templateSave'
+  | 'templateRename';
 
 /** Transient UI state: which overlay is open. Only the side panel's tab and whether it is docked
  *  open survive a reload (UX8). */

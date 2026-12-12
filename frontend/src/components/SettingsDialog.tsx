@@ -1,6 +1,15 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import type { AppSettings } from '../api/settings.ts';
+import {
+  fetchTemplates,
+  importTemplates,
+  namedDoc,
+  parseTemplate,
+  TEMPLATES_KEY,
+  type NamedTemplate,
+} from '../api/templates.ts';
 import {
   appDefaults,
   currentDocument,
@@ -370,8 +379,14 @@ const RESETTABLE = [
   'privacy',
 ] as const;
 
-function download(settings: AppSettings) {
-  const file = { app: 'ChartLab settings', schema_version: 3, settings };
+/** The settings file, and (LP6) the templates beside them when there are any to read. */
+function download(settings: AppSettings, templates: readonly NamedTemplate[] | null) {
+  const file = {
+    app: 'ChartLab settings',
+    schema_version: 3,
+    settings,
+    ...(templates === null ? {} : { templates: namedDoc(templates) }),
+  };
   downloadBlob(
     new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }),
     'chartlab-settings.json',
@@ -390,6 +405,7 @@ export function SettingsDialog() {
   const [section, setSection] = useState<Section>('general');
   const [query, setQuery] = useState('');
   const [importError, setImportError] = useState<string | null>(null);
+  const client = useQueryClient();
   const { shown, attrs, key } = usePresence(open ? true : null);
   if (shown === null) return null;
 
@@ -552,7 +568,18 @@ export function SettingsDialog() {
         </Button>
         <Button
           onClick={() => {
-            download(currentDocument());
+            const settings = currentDocument();
+            void fetchTemplates().then(
+              (templates) => {
+                download(settings, templates);
+              },
+              () => {
+                download(settings, null);
+                showToast(
+                  'Exported the settings; the templates could not be read (is the backend running?).',
+                );
+              },
+            );
           }}
         >
           Export…
@@ -571,10 +598,26 @@ export function SettingsDialog() {
               setImportError(null);
               file
                 .text()
-                .then((text) => importSettings(JSON.parse(text) as unknown))
+                .then(async (text) => {
+                  const file = JSON.parse(text) as unknown;
+                  await importSettings(file);
+                  // LP6: a file's templates merged by name; a file from before has none.
+                  const raw =
+                    typeof file === 'object' && file !== null && 'templates' in file
+                      ? file.templates
+                      : null;
+                  if (!Array.isArray(raw)) return 0;
+                  const templates = raw.flatMap((t: unknown) => parseTemplate(t) ?? []);
+                  client.setQueryData(TEMPLATES_KEY, await importTemplates(templates));
+                  return templates.length;
+                })
                 .then(
-                  () => {
-                    showToast('Settings imported.');
+                  (n) => {
+                    showToast(
+                      n === 0
+                        ? 'Settings imported.'
+                        : `Settings and ${String(n)} template${n === 1 ? '' : 's'} imported.`,
+                    );
                   },
                   (error: unknown) => {
                     setImportError(

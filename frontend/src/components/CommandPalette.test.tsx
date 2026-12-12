@@ -71,6 +71,39 @@ describe('CommandPalette', () => {
     expect(screen.getByText('Removed EMA 9')).toBeInTheDocument();
   });
 
+  it('applies a template with Replace or Add (LP6)', async () => {
+    const ema = { length: 50, source: 'close', offset: 0 };
+    const template = {
+      name: 'Swing setup',
+      revision: 1,
+      problems: [],
+      items: [
+        { id: 'ema', version: 1, params: ema, styles: {}, visible: true, pane_stretch: null },
+      ],
+    };
+    stubApi({
+      '/api/health': { body: HEALTH_OK },
+      '/api/symbols': { body: SYMBOLS },
+      '/api/quotes': { body: QUOTES },
+      '/api/bars': { body: barsBody('AAPL', '1D', AAPL_BARS) },
+      '/api/indicators': { body: INDICATORS },
+      '/api/templates': { body: { templates: [template] } },
+    });
+    useIndicatorStore.setState({
+      instances: [{ uid: 'sma-1', id: 'sma', params: {}, styles: {}, visible: true }],
+      seq: 1,
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<App />);
+    await screen.findByText('Apple Inc. · 1D · NASDAQ');
+
+    await runFromPalette(user, 'apply template swing setup (add)');
+    expect(useIndicatorStore.getState().instances.map((i) => i.id)).toEqual(['sma', 'ema']);
+    await runFromPalette(user, 'apply template swing setup (replace)');
+    expect(useIndicatorStore.getState().instances.map((i) => i.id)).toEqual(['ema']);
+    expect(useIndicatorStore.getState().instances[0]?.params).toEqual(ema);
+  });
+
   it('goes to the sectors and planner views', async () => {
     const user = userEvent.setup();
     renderWithQuery(<App />);

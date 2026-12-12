@@ -12,6 +12,8 @@ import { isLightTheme, useThemeStore } from '../store/themeStore.ts';
 import { PAGE_PREFIX, useUiStore } from '../store/uiStore.ts';
 import type { Command } from './commands.ts';
 import { addIndicator, removeIndicator } from './indicatorActions.ts';
+import { applyTemplate } from './templateActions.ts';
+import { useTemplates } from '../api/templates.ts';
 import { INTERVALS, MINUTE_INTERVALS, SECOND_INTERVALS } from './intervals.ts';
 import { NARROW_QUERY, useMediaQuery } from './useMediaQuery.ts';
 import { useLearnIndex } from '../api/lab.ts';
@@ -41,6 +43,7 @@ export function usePaletteCommands(): Command[] {
   const narrow = useMediaQuery(NARROW_QUERY);
   const symbols = useSymbols().data ?? [];
   const specs = useIndicatorList().data ?? [];
+  const templates = useTemplates().data ?? [];
 
   const commands: Command[] = [];
   for (const instance of instances) {
@@ -340,9 +343,33 @@ export function usePaletteCommands(): Command[] {
       },
     });
   }
+  // Templates (LP6): each one Replace or Add on the active chart.
+  for (const template of templates) {
+    for (const mode of ['replace', 'add'] as const) {
+      commands.push({
+        id: `template-${mode}-${template.name}`,
+        group: 'Templates',
+        label: `Apply template: ${template.name} (${mode === 'replace' ? 'Replace' : 'Add'})`,
+        hint: template.problems.length > 0 ? "can't apply" : undefined,
+        keywords: template.items.map((i) => i.id).join(' '),
+        run: () => {
+          applyTemplate(template, mode, specs);
+        },
+      });
+    }
+  }
+  commands.push({
+    id: 'template-save',
+    group: 'Templates',
+    label: 'Save indicators as template…',
+    keywords: 'template preset',
+    run: () => {
+      ui().openModal('templateSave');
+    },
+  });
   // Ctrl+K works on every view (UX5): a command on the chart goes to the chart first.
   const onChart = (c: Command) =>
-    ['On the chart', 'Chart', 'Symbols', 'Add indicator'].includes(c.group) ||
+    ['On the chart', 'Chart', 'Symbols', 'Add indicator', 'Templates'].includes(c.group) ||
     c.id.startsWith('sidebar-');
   // Before anything is typed (UX5): the views, the learn index and the chart's actions.
   return commands.map((c) => ({

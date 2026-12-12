@@ -40,6 +40,27 @@ export function registerViewCapture(slot: number, capture: ViewCapture | null): 
   else captures.set(slot, capture);
 }
 
+const stretchers = new Map<number, (stretches: Record<string, number>) => void>();
+
+/** Each shown chart registers how to size its indicators' panes (null on unmount). */
+export function registerStretcher(
+  slot: number,
+  stretch: ((stretches: Record<string, number>) => void) | null,
+): void {
+  if (stretch === null) stretchers.delete(slot);
+  else stretchers.set(slot, stretch);
+}
+
+/** The active chart's pane heights, by indicator uid (a template saves them, LP6). */
+export const activeStretches = () => view(useWorkspaceStore.getState().active).stretches;
+
+/** Size these panes of the active chart, now or when they are created (a template applied). */
+export function setActiveStretches(stretches: Record<string, number>): void {
+  if (Object.keys(stretches).length > 0) {
+    stretchers.get(useWorkspaceStore.getState().active)?.(stretches);
+  }
+}
+
 /** A chart's view to save: one just opened (or hidden) keeps its own until its bars are in. */
 function view(slot: number): View {
   const pending = useLayoutStore.getState().pending[slot];

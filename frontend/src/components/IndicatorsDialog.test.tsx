@@ -96,6 +96,7 @@ describe('IndicatorsDialog', () => {
       'All6',
       'Favourites0',
       'Recently used0',
+      'Templates0',
       'Moving averages4',
       'Oscillators1',
       'Structure1',
@@ -240,6 +241,99 @@ describe('IndicatorsDialog', () => {
     await user.click(within(preview).getByRole('button', { name: 'Learn' }));
     expect(useUiStore.getState().learnFor).toBe('page:rsi');
     expect(screen.queryByRole('dialog', { name: 'Indicators' })).not.toBeInTheDocument();
+  });
+});
+
+describe('the Templates group (LP6)', () => {
+  const item = (id: string, length: number, version = 1) => ({
+    id,
+    version,
+    params: { length, source: 'close', offset: 0 },
+    styles: {},
+    visible: true,
+    pane_stretch: null,
+  });
+  const SWING = {
+    name: 'Swing setup',
+    revision: 1,
+    problems: [],
+    items: [item('ema', 50), item('sma', 20)],
+  };
+  const OLD = {
+    name: 'Old one',
+    revision: 1,
+    problems: ['EMA: saved with version 0, now version 1'],
+    items: [item('ema', 50, 0)],
+  };
+
+  beforeEach(() => {
+    stubApi({
+      '/api/indicators': () => jsonResponse([...INDICATORS, RSI, ORB]),
+      '/api/templates': () => jsonResponse({ templates: [OLD, SWING] }),
+    });
+  });
+
+  it('lists the templates with their indicators and applies one with Replace or Add', async () => {
+    const user = userEvent.setup();
+    useIndicatorStore.setState({
+      instances: [{ uid: 'wma-1', id: 'wma', params: {}, styles: {}, visible: true }],
+      seq: 1,
+    });
+    renderWithQuery(<IndicatorsDialog />);
+    await user.click(await screen.findByRole('button', { name: /Templates\s*2/ }));
+    expect(await screen.findByText('EMA 50, SMA 20')).toBeInTheDocument();
+    expect(screen.getByText(/Can't apply: EMA: saved with version 0/)).toBeInTheDocument();
+
+    // The blocked one is highlighted first: no Replace or Add.
+    expect(screen.getByRole('button', { name: 'Replace' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled();
+    await user.click(screen.getByText('Swing setup'));
+    // A click picks it: Add (Enter's action), and the dialog closes.
+    expect(useIndicatorStore.getState().instances.map((i) => i.id)).toEqual(['wma', 'ema', 'sma']);
+    expect(useUiStore.getState().modal).toBeNull();
+  });
+
+  it('Replace puts the template in place of the chart, from the highlighted row', async () => {
+    const user = userEvent.setup();
+    useIndicatorStore.setState({
+      instances: [{ uid: 'wma-1', id: 'wma', params: {}, styles: {}, visible: true }],
+      seq: 1,
+    });
+    renderWithQuery(<IndicatorsDialog />);
+    await user.click(await screen.findByRole('button', { name: /Templates\s*2/ }));
+    await screen.findByText('EMA 50, SMA 20');
+    await user.type(screen.getByRole('combobox'), 'swing');
+    await user.click(screen.getByRole('button', { name: 'Replace' }));
+    expect(useIndicatorStore.getState().instances.map((i) => i.id)).toEqual(['ema', 'sma']);
+    expect(useUiStore.getState().toast?.message).toBe(
+      'Applied “Swing setup” (Replace): 2 indicators.',
+    );
+  });
+
+  it('Save as template needs indicators on the chart, and opens the name dialog', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<IndicatorsDialog />);
+    await user.click(await screen.findByRole('button', { name: /Templates\s*2/ }));
+    const save = await screen.findByRole('button', { name: 'Save as template…' });
+    expect(save).toBeDisabled();
+    act(() => {
+      useIndicatorStore.setState({
+        instances: [{ uid: 'wma-1', id: 'wma', params: {}, styles: {}, visible: true }],
+        seq: 1,
+      });
+    });
+    await user.click(save);
+    expect(useUiStore.getState().modal).toBe('templateSave');
+  });
+
+  it('Rename and Delete act on the highlighted template', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<IndicatorsDialog />);
+    await user.click(await screen.findByRole('button', { name: /Templates\s*2/ }));
+    await screen.findByText('EMA 50, SMA 20');
+    await user.click(screen.getByRole('button', { name: 'Rename…' }));
+    expect(useUiStore.getState().modal).toBe('templateRename');
+    expect(useUiStore.getState().symbolSeed).toBe('Old one');
   });
 });
 

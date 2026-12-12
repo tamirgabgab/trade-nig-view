@@ -53,7 +53,7 @@ import { clearPending, useLayoutStore } from '../store/layoutStore.ts';
 import { useNewsStore } from '../store/newsStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { usePracticeStore } from '../store/practiceStore.ts';
-import { registerViewCapture, scheduleSave } from '../store/layoutSync.ts';
+import { registerStretcher, registerViewCapture, scheduleSave } from '../store/layoutSync.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { useStructureStore } from '../store/structureStore.ts';
@@ -585,8 +585,14 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
       };
     };
     registerViewCapture(slot, capture);
+    // A template applied (LP6) sizes the panes of its indicators, now or when they are created.
+    registerStretcher(slot, (stretches) => {
+      const engine = engineRef.current;
+      engine?.setPaneStretches({ ...engine.paneStretches(), ...stretches });
+    });
     return () => {
       registerViewCapture(slot, null);
+      registerStretcher(slot, null);
       // Hidden by the grid (G9): this view comes back with it, and is saved meanwhile. Not when
       // another layout took this place (its own view is pending) or left it empty.
       const data = latest.current.data;

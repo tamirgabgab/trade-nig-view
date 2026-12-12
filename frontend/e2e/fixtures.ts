@@ -92,7 +92,7 @@ export function present<T>(value: T | undefined, what: string): T {
  * nothing in localStorage, so no test opens on another test's chart.
  */
 export async function freshStart(page: Page): Promise<void> {
-  for (const kind of ['layouts', 'watchlists'] as const) {
+  for (const kind of ['layouts', 'watchlists', 'templates'] as const) {
     const response = await page.request.get(`/api/${kind}`);
     const docs = ((await response.json()) as Record<string, { name: string; revision: number }[]>)[
       kind

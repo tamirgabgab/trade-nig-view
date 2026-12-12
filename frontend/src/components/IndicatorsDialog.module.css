@@ -255,3 +255,29 @@ li.option {
     gap: var(--space-1);
   }
 }
+
+/* The Templates group's buttons (LP6): Save as template on the left, the highlighted
+   template's actions on the right. */
+.templateActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.problems,
+.templateItems {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-4);
+  font-size: var(--text-small);
+}
+
+.problems {
+  color: var(--color-danger-text, var(--color-text));
+}
