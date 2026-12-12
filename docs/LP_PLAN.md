@@ -1,0 +1,214 @@
+# Phase LP — More for the interface: calendar, the journal's lessons, chart and screener (plan)
+
+- Status: **planned** (2026-12-12). No round is built yet.
+- Asked for by the user on 2026-12-12: research what could be added to the interface to improve it, then build the
+  ten ideas the user picked out of fifteen proposals (1, 2, 3, 5, 6, 7, 8, 9, 11 and 13), split into rounds, as
+  "Phase LP". The proposals left out (4 seasonality, 10 volume profile, 12 watchlist columns and colours, 14 notes per
+  symbol, 15 "What's new") stay outside the phase, unless the user adds them.
+- The research behind the proposals: an inventory of what ChartLab already has (command palette, shortcuts, up to four
+  synced charts, layouts, alerts, object tree, compare, heatmaps, the strategy screener, replay, undo, PNG snapshots),
+  and what trading platforms and trading journals added lately (TradingView's release notes and blog; the journals
+  Tradervue, TradeZella, Edgewonk, TraderSync: tags for setups, mistakes and emotions, and reports that rank them by R).
+- Order: see "Rounds at a glance". It is a proposal until the user answers the questions at the end.
+
+## The ten picks, mapped to rounds
+| # | The proposal | Round |
+|---|---|---|
+| 1 | A real calendar (earnings, dividends and splits, exchange holidays and half days, Bank of Israel dates), also marked on the chart's time axis | LP1, LP2 |
+| 2 | The journal's lessons: tags for setups, mistakes and emotions, the R each tag cost, P&L by weekday and hour, a month calendar of results | LP3, LP4 |
+| 3 | Your trades on the chart: entries and exits from the decision journal and the paper accounts as markers; a click opens the row | LP2 |
+| 5 | Alerts on drawings: a price crossing a trend line, a ray, a horizontal line or a channel | LP5 |
+| 6 | Named templates: a set of indicators with their parameters (and a chart's look), applied in one click or from the palette | LP6 |
+| 7 | A ratio or spread chart (AAPL/SPY, XLK/XLU) as a symbol like any other | LP7 |
+| 8 | An indexed scale (to 100) and a Baseline chart type | LP7 |
+| 9 | An indicator from another interval (a daily EMA on an hourly chart), on closed bars only | LP8 |
+| 11 | A free screener: filters over fields that are already computed, saved screens | LP9 |
+| 13 | CSV export of a backtest's trades, the chart's bars, the journal and the screener's results | LP10 |
+
+## What ChartLab already has (built on, not rebuilt)
+- **Exchange calendar:** `app/data/trading_calendar.py` (the NYSE's holidays and early closes from `exchange_calendars`,
+  the only importer), used by `close_times` and the backtester.
+- **Corporate actions:** `AlpacaProvider.corporate_actions` (dividends, splits) and their section in Data quality and
+  the chart's badge (`CorporateActionsBadge`).
+- **Earnings:** the user's earnings date per symbol (`app/data/earnings.py`, `POST /api/earnings/check`, DT8's form).
+- **Bank of Israel:** the macro series (`app/macro`, `www.boi.org.il` and `edge.boi.gov.il` are allowed hosts).
+- **The decision journal:** `app/api/journal.py`: each decision with its outcome (fill, exit, R), notes, void, the
+  calibration diagram and the broke/kept/skipped groups with Wilson intervals (DT13).
+- **The paper accounts' journal:** `app/agent/journal.py` (`JournalRow`: kind, bar time, symbol, strategy).
+- **Alerts:** `app/data/alerts.py` (price, indicator, time, opening bell, % move, ORB, Alert my plan), one background
+  thread, toasts, browser notifications, sound.
+- **Drawings** are stored on the backend (`app/api/drawings.py`, `app/models/drawings.py`), so an alert can read a
+  line's anchors.
+- **Synthetic symbols** (Phase K: scenario, dwelling, shuffle) behind `DataProvider`: a new kind is a symbol for the
+  chart, the indicators, Compare and the backtester with no change of theirs.
+- **Chart engine:** chart types candles, hollow, bars, line, area, Heikin Ashi; scale modes normal, log, percent;
+  series markers (`ChartEngine.setMarkers`).
+- **Rules engine:** `app.analysis.conditions` (the rule editor, indicator alerts, the strategy screener `B5`).
+- **Background jobs:** `app/api/jobs.py` (progress, time left, stop).
+- **CSV:** the Planner's `CsvButton` (the only export today besides PNG and the settings' JSON).
+
+## Rules for every round
+- One round per session; the start and end of a round as in `CLAUDE.md §9` (plan in Hebrew, failing tests first, the
+  cleanup pipeline, the changed area's tests, HANDOFF, fetch and merge `origin/main`, push to `main`, CI green with
+  Windows, the demo to HANDOFF's "דמו שממתין לסוף").
+- **Numbers on screen** only through `format(value, kind)` / `app.display.fmt` (ADR 0105, 0120). **Exports keep full
+  precision** (the rule's exception for exports).
+- **No lookahead:** a marker, a calendar event, an alert or an indicator from another interval uses only what was known
+  at its bar (an event's date is known in advance; a dividend's amount from its declaration; a higher interval's value
+  only after its bar closed). Property tests with `check_no_lookahead` where a series is computed.
+- **No number of an existing feature changes** (indicators, backtests, odds, the journal's DT13 statistics); an LP
+  round adds, it does not re-derive. A finding that proves an old number wrong goes to the user, with an ADR.
+- **Statistics honest as everywhere else:** every rate with its Wilson interval and its count; a table across many
+  tags or hours flags only what survives the family (QB3's BH in `app.backtest.evaluation`), and says "too few" below the
+  minimum, never a rate from three trades.
+- **Paper only.** No order, no account, no broker endpoint; Alpaca's market-data hosts only (`test_alpaca_safety.py`).
+- **No new dependency** unless the user approves it (each round says if it might need one).
+- **The user guide follows the UI:** every new control gets its line in `docs/guide/<chapter>.md` and its entry in
+  `controls.json`; screenshots retaken (`scripts/guide-shots`).
+- **Performance** (as Phase QB): a screen answers within 200 ms from cache; anything longer is a background job with
+  progress and Stop; nothing new runs on the chart's render path per bar.
+- `schema.ts` and `openapi.json` only through `./scripts/gen-api.sh`; an ADR per round whose design is new (the next
+  free number at the time: a parallel session may take numbers).
+
+## Rounds at a glance
+| Round | Theme | Size | Needs |
+|---|---|---|---|
+| LP1 | The calendar: one event store and the Calendar tab | M | — |
+| LP2 | Markers on the chart: the calendar's events and your trades | M | LP1 |
+| LP3 | Tags on decisions and paper trades | M | — |
+| LP4 | The journal's lessons: R by tag, weekday × hour, a month calendar | M | LP3 |
+| LP5 | Alerts on drawings | M | — |
+| LP6 | Named templates | S–M | — |
+| LP7 | Two symbols as one: ratio and spread symbols, an indexed scale, Baseline | M | — |
+| LP8 | An indicator from another interval | M–L | — |
+| LP9 | The free screener | L | (LP8 optional) |
+| LP10 | CSV export everywhere it helps | S | (LP9 for its results) |
+| LP11 | The close: a review of the phase, the guide, the learn pages, the demo | S | all |
+
+## Rounds
+
+### LP1 — The calendar: one event store and the Calendar tab
+- **Backend:** `GET /api/calendar?start&end&symbols` returns dated events of a few kinds, each with its source and
+  when it became known:
+  - `holiday` and `early_close`: from `trading_calendar` (no network);
+  - `earnings`: the user's dates (`app/data/earnings.py`), and later QB7's (question 2);
+  - `dividend` and `split`: Alpaca's corporate actions for the symbols of the watchlists, cached in `bars.db` like the
+    bars, refreshed at most once a day; ex-date, pay date, amount or ratio;
+  - `boi`: the Bank of Israel's interest-rate decisions (question 3 for the source).
+- **Frontend:** the disabled Calendar rail button becomes a tab: a month grid and an agenda list, filters by kind and by
+  watchlist, today marked; a click on an event opens its symbol on the chart at that date; the command palette gets
+  "Open calendar".
+- **Tests:** the store's merge and filters, the cache (no second request the same day), recorded Alpaca responses
+  only; the E2E opens the tab on the fixtures.
+- **Risks:** Alpaca's corporate actions for many symbols (paging, rate limit: the existing token bucket); an event
+  without a known date is left out, never guessed.
+
+### LP2 — Markers on the chart: the calendar's events and your trades
+- **Events:** E (earnings), D (dividend, on its ex-date), S (split), and holiday or half-day ticks on the time axis,
+  as series markers through `ChartEngine` (no DOM over the canvas); a hover shows the event; Settings › Chart gets a
+  toggle per kind.
+- **Your trades:** the decision journal's fills and exits (an arrow at the fill price, a square at the exit, coloured by
+  the outcome), and the paper accounts' entries and exits for the chart's symbol (question 4: which accounts by
+  default); a click opens the row in the Journal or in Agents › Accounts.
+- **Rules:** a marker sits on the bar it belongs to on the chart's interval (an intraday fill on a daily chart: the
+  day's bar); markers never move a bar or an indicator; the Object tree lists the marker groups so they can be hidden.
+- **Tests:** placement on each interval and time zone (only `ChartEngine` shifts to the display zone), the click
+  routes, a property test that a marker never lands on a bar before its time.
+
+### LP3 — Tags on decisions and paper trades
+- **Model:** three tag groups, **setup**, **mistake** and **emotion** (question 5), each a list the user edits in
+  Settings › Journal; a decision (and, read only, a paper trade by its strategy) holds any number of tags.
+- **Where:** Record decision gets a tag picker; a decision already saved can get or lose tags (the decision's numbers
+  stay frozen, as DT13's rule; a tag is a label, not a field of the decision); the Journal list filters by tag.
+- **Storage:** `app.db` (a tags table and a link table), included in the daily backup; renaming a tag keeps its links.
+- **Tests:** CRUD, a rename and a delete (with Undo, as elsewhere), the filter, the backup round trip.
+
+### LP4 — The journal's lessons
+- **By tag:** for each tag, the decisions, the hit rate with its Wilson interval, the mean R and the **total R** ("what
+  this mistake cost"), against the decisions without it; below the minimum count "too few"; across all tags BH at
+  Settings › Quant's q, so a tag is called "worse" only when it survives the family.
+- **When:** a weekday × hour-of-entry heatmap of mean R (the exchange's clock), and a month calendar of each day's R
+  (DT13's outcomes; a void decision is out).
+- **What it is not:** no advice and no score; the same honesty notes as DT13 (few decisions, a hindsight-free outcome).
+- **Tests:** a hand-computed table, the family flag against `app.backtest.evaluation`, the minimum, the void rule.
+
+### LP5 — Alerts on drawings
+- **Kinds:** a horizontal line, a ray, a trend line (extended or not), and a channel's two edges (question 6).
+- **Rule:** the line's price at time `t` from its two anchors (a straight line in time on a linear scale, or in log
+  price on a log chart: the drawing's own scale), compared with the price as the price alerts already do (live price or
+  the newest 1m close), or at a bar's close (the alert's choice); `once`, `every` and `rearm` as today.
+- **Lifecycle:** the alert follows the drawing: moving the line moves the level; deleting the drawing asks whether to
+  delete its alert; a line whose end lies in the past (not extended) stops the alert at its end.
+- **UI:** "Add alert" in the drawing's floating toolbar and context menu; the alert's row names the drawing.
+- **Tests:** the line's value (linear and log, across weekends and sessions), the crossing on recorded prices, the
+  follow and delete paths; no network.
+
+### LP6 — Named templates
+- **Indicator template:** a named set of indicators with their parameters, styles and panes, saved on the backend;
+  applied to the active chart (replace or add), from the Indicators dialog and the command palette ("Apply template:
+  Swing setup").
+- **Chart template** (question 7): the template can also carry the chart's type, scale and background.
+- **Rules:** a template names indicators by id and version; one whose indicator is missing or older is applied with a
+  note per missing item, never silently; templates are in Settings' JSON export and in the backup.
+- **Tests:** save, apply (replace and add), rename, delete with Undo, a missing indicator, the export round trip.
+
+### LP7 — Two symbols as one: ratio, spread, an indexed scale and Baseline
+- **Ratio and spread symbols:** a new synthetic kind, `pair`: `A / B`, `A − B` or `A − k·B` (question 8), on the bars
+  both symbols have (an inner join on time: a bar missing in one is missing in the pair, never filled), adjusted as the
+  chart's setting; open, high, low and close from the two closes only (a pair has no true intrabar range: the bars are
+  drawn as a line by default and say so); a name like `AAPL/SPY`; the "synthetic" mark as Phase K's.
+- **Indexed scale:** a fourth scale mode, "Indexed to 100" (Lightweight Charts' `IndexedTo100`), most useful with
+  Compare; the base is the first visible bar.
+- **Baseline chart type:** above or below a level (the first visible close by default), Lightweight Charts' Baseline
+  series, through `ChartEngine` only.
+- **Tests:** the join and the formulas against hand values, no lookahead, the menus, the E2E of a pair on the chart.
+
+### LP8 — An indicator from another interval
+- **What:** an indicator's settings get "Interval: chart's / 1h / 4h / 1D / 1W"; a higher interval only (question 9).
+- **Rule:** computed on the higher interval's bars, then each chart bar shows the value of the **last higher bar that had
+  closed by the chart bar's close** (`close_times`), so a daily EMA on a 1h chart changes once a day, after the
+  session's close; a step line; the legend says "EMA 20 (1D)". The one Python implementation is unchanged: only the
+  mapping is new, in one function.
+- **Where it counts** (question 9): the chart first; strategies, alerts and the screener read it in the same way if the
+  user wants them in this round.
+- **Tests:** the mapping against a scalar golden loop on every bar, `check_no_lookahead` on random bars, the
+  half-day sessions, the time zones; the existing indicators' numbers unchanged (their golden tests untouched).
+
+### LP9 — The free screener
+- **Fields:** what is already computed on the last closed daily bar: last price and its age, day's change %, volume and
+  its ratio to its 20-day mean, distance from the 52-week high and low, the volatility's percentile, the regime, the
+  sector, and any indicator output of the registry with its parameters (and LP8's other intervals, if built).
+- **Filters:** rows of `field  op  value` (and `crosses` from the rule editor), all of them AND, sorted by any
+  column; saved screens by name; run on a watchlist, the trading universe or the research universe (question 10).
+- **Performance:** a background job with progress and Stop; results from cache within 200 ms; the research universe on
+  daily bars only.
+- **Results:** a table (a click opens the chart; "Add to watchlist"), the count left out and why (no data, too young).
+- **Tests:** the filter engine against hand rows, saved screens, the job's stop, the E2E on the fixtures.
+
+### LP10 — CSV export everywhere it helps
+- One shared button (the Planner's `CsvButton`, moved to `components/`): the backtest's trades and equity curve, the
+  chart's bars with the visible indicators, the decision journal (with LP3's tags), the paper accounts' trades, the
+  alerts' log and the screener's results.
+- **Rules:** full precision and ISO dates in UTC with the exchange's zone in a column; English headers; the file names
+  say what and when (`AAPL_1D_bars_2026-12-12.csv`).
+- **Tests:** each table's columns and a round trip of numbers at full precision.
+
+### LP11 — The close
+- A combined `code-review` at `high` over the whole phase, the user guide's chapters and `controls.json` checked, the
+  learn pages of the new statistics (LP4's table, LP8's mapping), the screenshots retaken, the demo of every round.
+
+## Questions for the user (asked before the first round)
+1. **When:** LP after Phase QB, in parallel with it (another session), or LP first?
+2. **Earnings dates:** the user's own only until QB7 brings EDGAR's, or also Yahoo's earnings calendar (unofficial,
+   from the allowed Yahoo host, marked as such)?
+3. **Bank of Israel dates:** the interest-rate decisions only (from the Bank's published schedule), or also the CPI
+   release dates (the CBS site is not an allowed host: typed in once a year)?
+4. **Trades on the chart:** the decision journal only by default, or also every paper account?
+5. **Tags:** three fixed groups (setup, mistake, emotion) with lists the user edits, or free tags?
+6. **Alerts on drawings:** which drawings (horizontal line, ray, trend line, channel, also a rectangle as a zone), and
+   on a live price or at a bar's close by default?
+7. **Templates:** indicators only, or also the chart's type, scale and background?
+8. **Pair symbols:** `A / B` and `A − B` only, or also `A − k·B` with a hedge ratio (QB1's β)?
+9. **Another interval:** higher intervals only, and only on the chart, or also in strategies, alerts and the screener?
+10. **The screener's universe:** watchlists and the trading universe, or also the research universe (500+ symbols,
+    daily)?

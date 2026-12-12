@@ -885,6 +885,24 @@ the interface must not get slower. The deferred ideas are listed in the plan.
 - [ ] QB8 — Ranking across symbols for the paper agent, limited by the covariance, shown only first (high)
 - [ ] QB9 — The close: learn pages, the guide, a review, one combined demo
 
+### Phase LP — More for the interface: calendar, the journal's lessons, chart and screener (planned 2026-12-12)
+Asked for by the user on 2026-12-12 ([LP_PLAN.md](LP_PLAN.md)): ten of fifteen proposals that improve the interface,
+picked by the user, split into rounds; built on what exists (the exchange calendar, corporate actions, the decision
+journal, alerts, drawings on the backend, synthetic symbols, the rules engine). The questions before LP1 are at the
+end of the plan.
+- [ ] LP1 — The calendar: one event store (holidays, half days, earnings, dividends, splits, Bank of Israel dates) and
+  the Calendar tab
+- [ ] LP2 — Markers on the chart: the calendar's events and your trades (the decision journal, the paper accounts)
+- [ ] LP3 — Tags on decisions and paper trades (setup, mistake, emotion)
+- [ ] LP4 — The journal's lessons: R by tag with the family's test, weekday × hour, a month calendar
+- [ ] LP5 — Alerts on drawings (horizontal line, ray, trend line, channel)
+- [ ] LP6 — Named templates of indicators (and the chart's look)
+- [ ] LP7 — Ratio and spread symbols, an indexed scale (to 100), the Baseline chart type
+- [ ] LP8 — An indicator from another interval, on the higher interval's closed bars only
+- [ ] LP9 — The free screener: filters over computed fields, saved screens, a background job
+- [ ] LP10 — CSV export of the backtest's trades, the chart's bars, the journal, the screener's results
+- [ ] LP11 — The close: a review of the phase, the guide, the learn pages, the demo
+
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their
 plans' parameters, and the Israeli tax under section 102 (the work-income part at the marginal rate, the rest a 25 %
