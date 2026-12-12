@@ -1,0 +1,296 @@
+# Phase NT — Notifications, watchers and research that proposes them (plan)
+
+- Status: **planned (2026-12-12).** No round started. The questions before NT1 are at the end.
+- Asked for by the user on 2026-12-12, in their words (translated): an alert after a given event, for example
+  "the 20/50/200 moving averages line up rising", sent to **Telegram** (WhatsApp is not needed for now); the rule
+  either **mine** (including mathematical strategies and expressions I describe) or **proposed by an agent** that does
+  the research and the computations; another "bot" that **watches** for the state and updates a table every few
+  seconds or minutes; after a set time, a **follow-up alert** that checks in hindsight how much I would have made or
+  lost had I followed the alert; and **first research** on specific stocks, ETFs, or a mathematical expression of
+  indicators at a given time.
+- Order: see "Rounds at a glance". Where it sits beside Phase QB (QB8, QB9) and Phase LP (LP4 to LP11, a parallel
+  session) is question 1.
+
+## The asks, mapped to rounds
+| # | The ask | Round |
+|---|---|---|
+| 1 | An alert sent to Telegram | NT1 |
+| 2 | An alert on a whole rule (several conditions, e.g. SMA 20 > SMA 50 > SMA 200 and all three rising) over a symbol, a watchlist or the trading universe | NT2 |
+| 3 | The user's own mathematical rules: expressions over indicators, prices and time, and the user's strategies | NT3 |
+| 4 | A follow-up alert after a set time: what following the alert would have made or lost, net of costs, against a benchmark; each rule's record | NT4 |
+| 5 | First research: what happened after a condition, an expression or a time window on a stock, a list, ETFs or the research universe | NT5 |
+| 6 | A live table of every watcher and symbol, updated every few seconds (prices) or at each bar's close (indicators) | NT6 |
+| 7 | An agent that searches for conditions, tests them honestly and proposes them as alerts | NT7 |
+| 8 | The close: the guide, the learn pages, a review, one combined demo | NT8 |
+
+## What ChartLab already has (built on, not rebuilt)
+- **Alerts:** `app/data/alerts.py` (G8, DT7, QB5; ADR 0082, 0127, 0149): price, one indicator condition, time of day,
+  opening bell, % move, ORB, correlation break (on a watchlist), Alert my plan. One background thread; prices checked
+  every 15 s by default and from the live stream (A3) for US stocks; indicator conditions on closed bars of 1m and
+  longer; a missed firing while the app was closed fires once at the start, marked late. Delivered as the page's list,
+  toasts, sounds and browser notifications (`frontend/src/store/notify.ts`, DEF3).
+- **Rules engine:** `app.analysis.conditions` (operands: indicator outputs, prices, constants, `ago`; `lt`, `gt`,
+  crosses, `eq`, `in`; the AND of conditions), used by the rule editor, the strategies, the indicator alerts and the
+  screener (B5).
+- **The user's strategies:** Python files in `strategies/` (`SPEC` + `signals(bars, params, ind)`, ADR 0036), and
+  Claude turning a strategy in words into rules (C1, ADR 0039; `app/assistant`, the key only in `.env`).
+- **Studies after an event:** DT1's setup history (`app/analysis/setup_history.py`: every past firing played through
+  exits and costs, the hit rate against the net break-even with a widened Wilson interval, the random bar), G1's event
+  study by regime (`app/analysis/events.py`), the news study, DT2's session clock.
+- **Honesty tools:** the trial registry (`app/api/trials.py`), PSR/DSR, purged walk-forward, QB3's family-wise tests
+  (Benjamini-Hochberg, Hansen SPA, Romano-Wolf StepM), DT11's calibrated odds, AG5's forward record, DT13's decision
+  journal with its calibration.
+- **Data:** the trading universe (100 symbols, live prices, intraday bars), QB4's research universe (the S&P 500 since
+  2016 and about 25 ETFs, daily bars only), Alpaca's live stream as server-sent events (`GET /api/live`, A3).
+- **Running with the app closed:** `install-agents.ps1` keeps a hidden backend running on weekdays in market hours
+  (AG2).
+- **Background jobs:** `app/api/jobs.py` (progress, time left, stop); QB's worker processes for heavy runs.
+
+## Rules for every round
+- **Paper only (CLAUDE.md §10).** Nothing in Phase NT places, routes or prepares an order; no broker, account or order
+  endpoint. A message tells the user that a condition was met; the decision and any trade are the user's own.
+- **Honest wording.** A message and a screen say "condition met", "candidate", "matched", never "buy" or "sell now".
+  Every result is shown gross and net of costs, with its count, its interval and the family it was chosen from; "too
+  few" below the minimum, never a rate from three firings. Not financial advice.
+- **No lookahead.** A watcher fires on closed bars (or on a price already traded); a follow-up's entry is the first
+  price after the firing (question 7), never the firing bar's own close seen in hindsight; research and the agent use
+  only bars at or before each decision, and the agent's holdout is never seen by its search. Property tests with
+  `check_no_lookahead` wherever a series is computed.
+- **Telegram is the only new host** (`api.telegram.org`), outbound only, called only from one module
+  (`app/notify/telegram.py`), like `providers/yahoo.py` for yfinance. A safety test fails if the code or the scripts
+  name another Telegram host or a Bot API method outside `getMe`, `sendMessage` and `getUpdates` (the setup script
+  only). The bot token and the chat id live only in `.env` (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`): never
+  committed, logged, recorded in fixtures, sent to the frontend or put in an error (the token is part of the Bot API's
+  URL, so every error and log line is redacted, with a test).
+- **Tests never hit the network** (the socket blocker): Telegram's answers are recorded fakes.
+- **Indicators stay DUTs (CLAUDE.md §6).** A new indicator gets the full harness; an expression (NT3) is checked
+  against a scalar golden loop on every bar. No existing id, param, default, numeric result or golden model changes.
+- **Multiple testing.** Every search over conditions, parameters, symbols or horizons records its trials in the
+  registry, and reports its false-discovery-controlled result (QB3).
+- **Performance.** A screen answers from cache within 200 ms; a watcher's check reads a short tail of bars (the warm-up
+  plus a few), not the whole history; heavy runs (research, the agent) are jobs in a worker process with progress
+  and Stop; a timing test per round for its core computation.
+- **Settings go to DEF's frame.** Every default a round adds (check-in times, quiet hours, caps, horizons) is a field
+  of a new "Notifications" section of `AppSettings` (and of "Quant" for research), with its guide line.
+- Numbers on screen and in messages through `format(value, kind)` / `app.display.fmt` (ADR 0105). The UI and the
+  messages are English (CLAUDE.md §1), unless the user decides otherwise for Telegram (question 3).
+- **No new dependency** unless the user approves it: Telegram's Bot API is plain HTTPS through the installed `httpx2`.
+- The user guide follows the UI (ADR 0087); an ADR per round (the next free number at the time: a parallel session
+  may take numbers); `schema.ts` only through `gen-api`.
+- One round per session; the start and end of a round as in `CLAUDE.md §9`.
+
+## Rounds at a glance
+**Model**: Opus 5.5 for shared code (the alerts engine, the rules engine), statistics whose correctness is hard to
+see on the screen, parsers and anything about secrets; Sonnet 5.5 for work that follows a pattern the project
+already has (a settings section, a table screen, the docs).
+
+| Round | Theme | Size | Model | Needs |
+|---|---|---|---|---|
+| NT1 | Telegram: the channel, the outbox, settings and the setup script | M | Sonnet 5.5, high | — |
+| NT2 | Watchers: an alert on a whole rule over a symbol, a watchlist or the trading universe | L | Opus 5.5, high | NT1 (optional) |
+| NT3 | Mathematical rules: a safe expression language, and the user's strategies as watchers | L | Opus 5.5, high | NT2 |
+| NT4 | The follow-up: a shadow trade per firing, check-ins to Telegram, each watcher's record | L | Opus 5.5, high | NT2 |
+| NT5 | First research: an event study of any condition, expression or time window | L | Opus 5.5, high | NT3 |
+| NT6 | The live board: every watcher and symbol, its state and its distance to firing | M | Sonnet 5.5, high | NT2 |
+| NT7 | The research agent: it searches, tests honestly and proposes watchers | XL (may split NT7a/NT7b) | Opus 5.5, high | NT4, NT5 |
+| NT8 | The close: the guide, the learn pages, a review of the phase, one combined demo | S | Sonnet 5.5, medium | all |
+
+## Rounds
+
+### NT1 — Telegram
+- **Setup:** `scripts/telegram-setup.ps1` (and `.sh`), like `alpaca-keys.ps1`: it opens `.env` in Notepad for the
+  token from Telegram's BotFather, then asks the user to send any message to the new bot and reads the chat id once
+  with `getUpdates`, and writes it; run again, it checks both with `getMe` and sends a test message.
+- **The channel:** `app/notify/telegram.py`, the only caller of the Bot API: `sendMessage` as plain text (no markup to
+  escape wrongly), a token bucket under Telegram's limits (one message a second to one chat), backoff with jitter on
+  errors, Telegram's `retry_after` on a 429, and a circuit breaker.
+- **The outbox:** each message is first stored in `app.db` with a key of its firing (no duplicates after a restart),
+  sent in order, retried until a stated age (Settings, 6 hours by default), then marked stale and kept in the log, so
+  a message is never lost silently and never sent twice.
+- **Settings › Notifications:** Telegram on or off, its state (configured, last sent, last error, the outbox's size),
+  **Send a test message**, quiet hours (messages wait, or are dropped, the user's choice), a daily cap with one
+  summary message when it is reached, and per alert kind which channels ring (the app, sound, the browser, Telegram).
+- **Every existing alert kind** can ring Telegram (price, indicator, time, bell, % move, ORB, correlation break, Alert
+  my plan); each alert's form gets a Telegram switch.
+- **The message:** the alert's name, the symbol, what was met in words with its values, the price and its time and
+  age, and a footer "condition met, not a recommendation; paper only". No account sizes or money amounts unless the
+  user turns that on (Telegram's servers see the text).
+- **Tests:** the outbox's order, retries, duplicates and staleness; the rate limit; the redaction of the token in
+  every error and log line; the safety test of hosts and methods; recorded `getMe` / `sendMessage` / `getUpdates`
+  answers, including a 429 and a revoked token.
+- Limit stated in the guide: messages go out only while the backend runs (the app open, or `install-agents`'s hidden
+  backend); a firing found at the start is sent marked late.
+
+### NT2 — Watchers
+- **A watcher** is a rule watched over a scope:
+  - **the rule:** the AND of conditions of the rule editor, with any number of indicators (today an indicator alert
+    takes one condition and two indicators), on one interval of 1m or longer (an interval from LP8, if built);
+  - **the scope:** one symbol, a watchlist, or the trading universe (the research universe has daily bars only:
+    question 5);
+  - **the firing:** on the closed bar where the rule **becomes** true (its edge), once per symbol until the rule is
+    false again for a set number of bars (no ringing on every bar of a long state); `every` and a cooldown as options;
+  - **the plan** (for NT4's follow-up): long or short, a horizon in bars or days, an optional stop and target (in
+    ATR or %), the benchmark;
+  - **the hours:** regular session only by default; extended hours and coins as options;
+  - **the channels:** as NT1.
+- **The engine:** a watcher is a new kind in `app/data/alerts.py` (one thread, one document in `app.db`), checked when
+  each bar of its interval closes for each symbol of its scope, on the tail of bars it needs (each indicator's
+  warm-up plus a few bars), not the whole history. A new or resumed watcher takes its state without firing (history
+  never fires). The firing names the rule's values at the bar ("SMA 20 231.40 > SMA 50 228.10 > SMA 200 214.90; all
+  three up over 5 bars").
+- **The user's example as a ready template:** "Moving averages lined up" (20 > 50 > 200, each rising over N bars; the
+  type, lengths and N as params), and three more common ones (a golden cross, a new 52-week high on high RVOL, the
+  Keltner squeeze releasing), each with its DT1 history a click away.
+- **Limits:** a cap on watchers × symbols (Settings), a timing test (e.g. 100 symbols × 10 watchers on 1m bars,
+  checked within a stated bound on CI's ubuntu runner), and the latency stated: a 1m bar is known a few seconds after
+  it closes (the provider's delay, written in the guide).
+- **Screen:** the Alerts panel gets "New watcher": the rule editor's conditions, the scope, the plan and the channels;
+  each firing in the log with its values.
+- **Tests:** the edge and the re-arm on hand bars, a watchlist that fires per symbol, a restart that fires a missed
+  bar once (late), no firing from history, the cap, the timing test.
+
+### NT3 — Mathematical rules
+- **Expressions:** a small, safe language for the user's mathematics, used wherever an operand is (the rule editor,
+  watchers, the screener, research):
+  - the operands: price fields, volume, any registered indicator's output with its params
+    (`ema(close, 20)`, `rsi(14)`, `bb(20, 2).upper`), constants, and time (`hour`, `minute`, `weekday`, `month`,
+    days to the next calendar event from LP1);
+  - the operations: `+ - * / **`, comparisons, `and`, `or`, `not`, and functions over series: `lag(x, k)`,
+    `change(x, k)`, `pct(x, k)`, `mean(x, n)`, `std(x, n)` (population, as `TRADINGVIEW_RESEARCH.md §5`),
+    `zscore(x, n)`, `highest(x, n)`, `lowest(x, n)`, `slope(x, n)`, `abs`, `min`, `max`, `log`, `sqrt`,
+    `rising(x, n)`, `falling(x, n)`, `cross_above(a, b)`, `cross_below(a, b)`;
+  - the user's example in one line: `sma(20) > sma(50) and sma(50) > sma(200) and rising(sma(20), 5) and
+    rising(sma(50), 5) and rising(sma(200), 5)`.
+- **Safety:** parsed by our own grammar into a tree of whitelisted nodes and compiled to numpy; never `eval` or
+  `exec`; limits on length, depth and the longest window; errors with the place of the mistake.
+- **Correctness:** each function against a scalar golden loop on every bar (`rtol=1e-9`, `atol=1e-12`), NaN during
+  warm-up, `check_no_lookahead` on random expressions (hypothesis), and the value at bar t reads only bars ≤ t.
+- **The user's strategies:** a Python file in `strategies/` (ADR 0036) can be a watcher: it fires on its entry signal
+  on closed bars. A strategy the user describes to Claude in the chat is either written as such a file or, when it
+  should serve the chart and the backtester too, built as a built-in indicator with the full harness (Phase 3's way).
+- **Saved expressions** by name, reusable in the chart as an "Expression" indicator (one line in a pane or on the
+  price), so the user sees what a watcher watches.
+- **Tests:** the parser (valid, invalid, limits), every function against its golden loop, the compiled tree against a
+  direct numpy evaluation, a Python strategy as a watcher on recorded bars.
+
+### NT4 — The follow-up ("was the alert right?")
+- **A shadow trade per firing**, created when a watcher (or any alert with a plan) fires; paper only, nothing sent to
+  any account:
+  - **entry:** the first price after the firing (the next bar's open, or the next trade for a price alert; question
+    7), never the firing bar's close seen in hindsight;
+  - **exit:** the first of the plan's stop, target, horizon, or the watcher's exit condition, played on the bars that
+    came after, by the backtester's fill rules (a gap through the stop fills at the open);
+  - **costs:** Settings' commission and the measured spread where Alpaca has it, else a stated assumption;
+  - **size:** one unit and the return in % and in R (a money amount only if the user turns it on).
+- **Check-ins to Telegram** at set delays after the firing (Settings; e.g. 1 hour, 1 day, 1 week, and the exit):
+  "AAPL, Moving averages lined up, fired 14/12 10:31: entry 231.20; now 236.10, +2.12 % gross, +2.02 % net; SPY
+  +0.40 % over the same time; best +3.01 %, worst −0.82 %; stop not hit". At the exit, the final line.
+- **Each watcher's record:** the firings, the net return and R with a bootstrap interval, the hit rate with its
+  Wilson interval, against the same symbols' buy-and-hold over the same windows and against random entry times
+  (DT1's random bar), against what NT5's research expected; "too few" below the minimum (Settings, 20 by default).
+  A record that falls outside the research's interval is flagged ("the edge may have decayed").
+- **"I took it":** a button on a firing opens a decision in DT13's journal, so the user's real choices and the
+  shadow trades sit side by side.
+- **Screen:** a Follow-ups tab in the Alerts panel: open shadow trades, closed ones, each watcher's record.
+- **Tests:** the entry after the firing (no lookahead, a property test), every exit by hand on recorded bars (a gap
+  through the stop, a target and a stop in the same bar resolved as the backtester does), the costs, the check-in
+  schedule across weekends and holidays, the record's intervals against hand values.
+
+### NT5 — First research (an event study of anything)
+- **The question:** "what happened after X?", where X is a condition of the rule editor, an expression (NT3), a time
+  window (a time of day, a weekday, a month, days around a calendar event from LP1), or several of them together.
+- **The set:** one symbol, a list, a watchlist, a group of ETFs, or QB4's research universe (daily bars only), with
+  the survivorship note and the share of past members missing.
+- **The answer:**
+  - every occurrence, with the forward return at several horizons (Settings; e.g. 1, 5, 10 and 21 bars), its best
+    and worst along the way (MFE, MAE), net of costs;
+  - the mean, median, quantiles and hit rate (Wilson) per horizon, **against the unconditional baseline** (every bar
+    of the same symbols) and against random times;
+  - the honest statistics: occurrences whose windows overlap are not independent (non-overlapping events, or
+    Newey-West), occurrences on the same date across symbols are clustered by date; the difference tested by a block
+    bootstrap; the result by year (stability) and by regime (G1); QB3's FDR over the family (symbols × horizons ×
+    variants) and the trials recorded;
+  - a chart of the average path after the event with its band, and the table of occurrences (a click opens the chart
+    at that bar).
+- **Built on** DT1's setup history, G1's event study and DT2's session clock; a job in a worker process; results
+  cached with their inputs' hash.
+- **"Watch this":** one click turns a studied condition into a watcher (NT2) with a follow-up plan (NT4) whose
+  expected range is the study's.
+- **Tests:** hand events with known forward returns, the baseline, the overlap rule, clustering by date against a
+  hand computation, `check_no_lookahead`, the FDR count, a timing test on the research universe.
+
+### NT6 — The live board
+- **A table** of every active watcher × symbol: the state (met, not met, fired, cooling down, no data), each
+  condition's value and its distance to the threshold (in % and in ATR), the last check and the next one, the last
+  price and its age, the feed's state (live, polled, delayed), Telegram's state.
+- **Updates:** prices from the live stream every few seconds (the existing server-sent events, A3); indicator columns
+  at each bar's close; a server-sent event per change, no polling of the whole table.
+- **Use:** sort by "closest to firing", filter by watcher, a click opens the chart with the watcher's indicators,
+  pause or mute a row.
+- **Screen:** a Watch board view (or a tab of Alerts, question 9); long tables virtualised; within the 200 ms budget
+  from cache.
+- **Tests:** the distances on hand values, the event stream's order and reconnect, the E2E of the board on the
+  fixtures.
+
+### NT7 — The research agent
+- **What it does:** it searches a bounded space of conditions, tests each candidate as honestly as the project knows
+  how, and proposes the few that survive as watchers, each with the evidence for it and against it. It runs as a job
+  (nightly or on demand), never on the screen's path.
+- **The space** (bounded, so the family is countable): templates over the registry's indicators (an output against a
+  level, against another output, a cross, a z-score of an expression, `rising`/`falling`), their parameters on a
+  coarse grid, time filters, at most three conditions per candidate, on the user's chosen set and horizons;
+  optionally seeded from a goal in the user's words by Claude (as C3, `app/assistant/ideas.py`: never sent a symbol,
+  a date, a bar or anything out of sample) and from QB8's ranking features if built.
+- **The test** of each candidate, on NT5's engine:
+  - a discovery period for the search and a **holdout the search never sees** (the last part of the history,
+    Settings), then purged walk-forward;
+  - net of costs, and again at double costs;
+  - its stability across years, symbols and regimes;
+  - the family: every candidate tried is a trial in the registry; the holdout's p-values through Benjamini-Hochberg,
+    and Hansen's SPA and Romano-Wolf's StepM against "no rule" (QB3); the Deflated Sharpe Ratio with the true N.
+- **The proposal card:** the rule in words and as an expression, the in-sample and holdout numbers side by side,
+  what NT4's follow-up would have shown over the holdout, the count of candidates it was chosen from, and "why this may
+  be luck"; **Approve** makes it a watcher with a follow-up plan; **Dismiss** keeps it in the log.
+- **After approval:** the watcher's live record (NT4) is compared with the holdout's interval; a rule whose record
+  falls out of it is flagged for review, never silently kept.
+- **Split if needed:** NT7a, the search and the validation engine with its tests; NT7b, the proposals screen,
+  Claude's goal-to-space step and the approval flow.
+- **Tests:** a planted rule found and a pure-noise space finding nothing past the FDR (a simulation with a stated
+  rate), the holdout untouched by the search (a test that fails if the search reads it), the trial count, the double
+  costs, a timing test with a stated budget.
+
+### NT8 — The close
+- Learn pages: watchers and their edges, the expression language, the follow-up's arithmetic, the event study's
+  statistics, the agent's search and why most found rules are luck; the guide's chapter "Notifications and
+  watchers"; a review of the phase; one combined demo.
+
+## Deferred (not in this phase unless the user asks)
+| Idea | Why deferred |
+|---|---|
+| WhatsApp | The user's decision (2026-12-12): Telegram is enough for now. WhatsApp's official API needs a Business account, a dedicated number and approved templates |
+| Email, SMS, Discord, other channels | Telegram covers the need |
+| Commands from Telegram (`/status`, `/pause`) | Inbound messages need their own security review (who may command the backend); outbound only first |
+| Seconds bars (1s, 5s) for watchers | A rule on moving averages changes only at a bar's close; prices are already checked every few seconds |
+| Acting on an alert automatically | Never: paper only (CLAUDE.md §10) |
+
+## Questions before NT1
+1. **When:** after QB8 and QB9, before them, or beside them? And beside LP4 to LP11 (the parallel session; LP5's
+   alerts on drawings, LP8's other intervals and LP9's screener touch the same alerts and rules engine)?
+2. **Telegram:** one private chat with your bot, or also a group? The setup script (Notepad for the token, then one
+   message to the bot for the chat id): fine?
+3. **Messages' language:** English like the app (CLAUDE.md §1), or Hebrew in Telegram only (an exception to the
+   rule)? Money amounts in messages: off by default?
+4. **Running with the app closed:** widen `install-agents`'s hours (weekdays 15:00 to 00:00 Israel time) for the
+   watchers, including pre-market and after hours?
+5. **The watchers' scope:** the trading universe only (live data, intraday bars), or also the research universe's
+   daily bars (a nightly check of about 500 stocks)?
+6. **The firing:** once when the rule becomes true and again only after it was false for N bars (N = 3 by default)?
+7. **The follow-up's defaults:** entry at the next bar's open (or the next trade); the check-in delays (1 hour, 1 day,
+   1 week and the exit?); the default horizon, stop and target; the benchmark (SPY, or the sector ETF)?
+8. **Your mathematics:** the expression syntax above, readable enough? Strategies you describe: as Python files in
+   `strategies/`, as built-in indicators with the full harness, or both?
+9. **Where on screen:** the watchers and follow-ups inside Alerts, or a view of their own ("Watch")? The research
+   (NT5) in Research, and the agent's proposals beside it?
+10. **The agent:** nightly or on demand only? The size of its search (a budget of candidates)? Claude for turning a
+    goal in words into a search space (it costs tokens and needs the key in `.env`)?
+11. **Quiet hours and the daily cap:** their defaults?

@@ -905,6 +905,20 @@ end of the plan.
 - [ ] LP10 — CSV export of the backtest's trades, the chart's bars, the journal, the screener's results
 - [ ] LP11 — The close: a review of the phase, the guide, the learn pages, the demo
 
+### Phase NT — Notifications, watchers and research that proposes them (planned 2026-12-12)
+Asked for by the user on 2026-12-12 ([NT_PLAN.md](NT_PLAN.md)): alerts on whole rules and the user's own mathematics,
+sent to Telegram (WhatsApp deferred), a live board, a follow-up that checks in hindsight what following an alert would
+have made or lost, first research on any condition, and an agent that searches, tests honestly and proposes watchers.
+Paper only. The questions before NT1 are at the end of the plan.
+- [ ] NT1 — Telegram: the channel, the outbox, Settings › Notifications and the setup script (Sonnet 5.5, high)
+- [ ] NT2 — Watchers: an alert on a whole rule over a symbol, a watchlist or the trading universe (Opus 5.5, high)
+- [ ] NT3 — Mathematical rules: a safe expression language, and the user's strategies as watchers (Opus 5.5, high)
+- [ ] NT4 — The follow-up: a shadow trade per firing, check-ins to Telegram, each watcher's record (Opus 5.5, high)
+- [ ] NT5 — First research: an event study of any condition, expression or time window (Opus 5.5, high)
+- [ ] NT6 — The live board: every watcher and symbol, its state and its distance to firing (Sonnet 5.5, high)
+- [ ] NT7 — The research agent: it searches, tests honestly and proposes watchers; may split NT7a/NT7b (Opus 5.5, high)
+- [ ] NT8 — The close: the guide, the learn pages, a review, one combined demo (Sonnet 5.5, medium)
+
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their
 plans' parameters, and the Israeli tax under section 102 (the work-income part at the marginal rate, the rest a 25 %
