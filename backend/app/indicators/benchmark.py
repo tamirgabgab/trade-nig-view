@@ -24,7 +24,8 @@ from app.indicators.residual_mr import MARKET, benchmark_of
 from app.models.bars import BarFrame, FloatArray
 from app.models.symbols import SymbolInfo
 
-#: The trading universe's symbols, the benchmark's choices (read once: the file is in git).
+#: The trading universe's symbols, the benchmark's choices: the committed file's, read once, as the
+#: registry is built at import (a custom ``UNIVERSE_FILE``'s other symbols are not offered).
 _UNIVERSE = Universe.load(Settings.model_fields["universe_file"].default).symbols
 
 
@@ -43,10 +44,12 @@ def benchmark_param() -> ParamSpec:
 
 
 def auto_benchmark(info: SymbolInfo) -> str | None:
-    """A US stock's sector ETF, SPY for any other symbol in dollars but a crypto, else None."""
-    if (etf := benchmark_of(info)) is not None:
-        return etf
-    return MARKET if info.currency == "USD" and info.type != "crypto" else None
+    """A US stock's sector ETF, SPY for any other symbol in dollars but a crypto, else None;
+    never the symbol itself (SPY has none: against itself every value would be 1)."""
+    etf = benchmark_of(info)
+    if etf is None and info.currency == "USD" and info.type != "crypto":
+        etf = MARKET
+    return None if etf == info.symbol else etf
 
 
 def for_symbol(params: dict[str, ParamValue], info: SymbolInfo) -> dict[str, ParamValue]:

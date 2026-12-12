@@ -9,7 +9,8 @@ of risk than the CAPM predicts) is a cross-section result, not a rule on one cha
 ## What it measures
 The least-squares slope of the symbol's daily log returns on the benchmark's, over the last $w$ bars, with an
 intercept. The benchmark is a setting: **Auto** takes a US stock's sector ETF (the [residual](learn:residual-mean-reversion)
-s-score's), SPY for any other symbol in dollars, and nothing for a symbol in shekels or a crypto until you choose one.
+s-score's), SPY for any other symbol in dollars, and nothing for a symbol in shekels, a crypto or SPY itself until you
+choose one.
 
 ## Formula
 

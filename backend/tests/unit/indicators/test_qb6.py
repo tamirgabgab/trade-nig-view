@@ -182,6 +182,7 @@ def _info(symbol: str, kind: str, currency: str, sector: str | None = None) -> S
         (_info("AAPL", "stock", "USD", "Information Technology"), "XLK"),
         (_info("JPM", "stock", "USD", "Financials"), "XLF"),
         (_info("QQQ", "etf", "USD"), "SPY"),
+        (_info("SPY", "etf", "USD"), None),  # never against itself
         (_info("^GSPC", "index", "USD"), "SPY"),
         (_info("BTC-USD", "crypto", "USD"), None),
         (_info("TEVA.TA", "stock", "ILS", "Health Care"), None),
