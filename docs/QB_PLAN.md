@@ -430,6 +430,33 @@ The user's answers to the questions asked at the start of QB5 (ADR 0149):
 - **The map's 50 nodes:** a chosen group (a watchlist, a sector, a cluster, or the trading universe's stocks), its own
   tree on the denoised matrix; a group above the setting keeps the nodes with the most edges in the group's tree.
 
+## Answers (2026-12-12, before QB6)
+The user's answers to the questions asked at the start of QB6 (ADR 0150):
+- **Anchored VWAP:** an indicator (`avwap`) with an anchor param of a new generic type, a time, plus a tool in the
+  drawing toolbar: a click on a bar adds the indicator anchored there; the settings panel shows the anchor as a date
+  (and time) and can pick it again on the chart. One generic frontend change (`ParamType` "time"), in the ADR.
+- **The benchmark picker:** an `enum` param of "auto" and every symbol of the trading universe (with its name as the
+  label); no frontend change.
+- **"auto":** a US stock's sector ETF (`benchmark_of`); SPY for every other symbol in dollars (an ETF, an index); a
+  symbol in shekels or a crypto has no value (NaN) until a benchmark is chosen.
+- **Shape:** three indicators, each in its own pane: rolling beta, rolling correlation, relative strength. RS is the
+  plain ratio $P/B$ (not rebased, so it does not depend on where the loaded history starts); a `show` param switches
+  it to its slope (the change of the least-squares line through $\ln(P/B)$ over 63 bars, as in Sectors).
+- **The squeeze:** inside the Keltner indicator, against the channel on the screen: TradingView's Keltner defaults
+  (EMA 20, ATR 10, ×2), a "Mark squeeze" switch (on by default) and the Bollinger Bands' length and multiplier (20,
+  2); the squeeze's bars are shaded in the chart's background, as the regime is.
+- **RVOL:** by bar only: a bar's volume over the mean volume of the same time of day in the previous $N$ sessions
+  ($N = 20$, the day itself left out), a level at 1. On daily and longer bars each bar is its own slot, so it is the
+  volume over the mean of the previous $N$ bars.
+- **12-1 momentum and the 52-week high on other intervals:** their lengths are params in bars (252 and 21; 252),
+  computed on the chart's bars; the learn pages say the evidence is on daily bars.
+- **Beta and correlation:** log returns (as QB1 and Sectors), a window of 60 bars by default.
+- **The 52-week high:** both, by a param: the closes' high (default, George & Hwang) or the bars' highs.
+- **Category:** a new one, "Versus a benchmark", for beta, correlation and RS; ADX and the momentum features join
+  Oscillators, Supertrend and Keltner Bands & channels, RVOL and anchored VWAP Volume.
+- **Supertrend:** a two-coloured line only (TradingView's defaults: ATR 10 by RMA, factor 3, hl2): green below the
+  price in an up trend, red above it in a down trend; no flip markers.
+
 ## Questions still open (asked before QB1)
 1. **When:** after DEF11 and DT16, or now beside them?
 2. **Dependencies:** `statsmodels`, `skfolio` and `arch` as dev-only test oracles (like TA-Lib)? Or numpy-only oracles?
