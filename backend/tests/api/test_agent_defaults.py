@@ -26,8 +26,9 @@ from tests.api.test_recommendations import ALWAYS, LIMIT, _board, _drawn, _model
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 #: Set by the wall clock (an id holds a uuid), not by the defaults.
 WALL = {"cursor", "created_at", "updated_at", "made_at", "id"}
-#: Fields DEF7 added, checked at their default instead (the board's count of tickets).
-NEW = {"count": 5}
+#: Fields added since, checked at their default instead (DEF7: the board's count of tickets;
+#: QB5: a ticket's correlation with its sector, none on a past board or with no run).
+NEW: dict[str, Any] = {"count": 5, "relation": None}
 
 
 def _close(got: Any, want: Any, at: str = "") -> None:
