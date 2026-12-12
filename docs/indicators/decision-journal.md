@@ -76,6 +76,44 @@ how many hit the target, the stop, neither, did not fill or are still open, the 
 target and the stop with its Wilson interval, and the mean R. A small group says little; a rule broken that paid
 off once is not evidence that breaking it pays.
 
+## The lessons
+
+The **Lessons** section (LP4, ADR 0153) reads the outcomes the journal already stored; it computes none again and
+changes no number above. It counts the decisions that were **entered** and closed with an R (the target, the stop
+or neither), not void; open, void and skipped decisions are left out (the skipped ones are summed apart, as if
+taken), and so is a fill past a level, which has no R.
+
+**By tag.** For each tag $T$, its decisions against the decisions without it: the count, the share of the target
+first among the target and the stop with its Wilson interval (as above), the mean R $\bar x_T$ and the total R
+$\sum_T x_i$, what the tag made or cost.
+
+**The family test.** A tag looks worse on a few decisions by chance alone, and with a dozen tags one of them will.
+For each tag the difference $\Delta = \bar x_T - \bar x_{\bar T}$ is tested by permutation: the R values are
+shuffled among the decisions $B$ times (Settings, Calculations: draws and seed, so the same journal gives the same
+p), and
+
+$$
+p = \frac{1 + \#\{b : |\Delta^*_b| \ge |\Delta|\}}{B + 1}
+$$
+
+(two-sided; one set of shuffles serves every tag, so adding a tag moves no other tag's p). The p of every tag of the
+three groups then goes through Benjamini-Hochberg at Settings, Quant's q: with $m$ p-values in ascending order,
+$q_{(i)} = \min_{j \ge i} \min(1, m\,p_{(j)}/j)$. Only a tag with $q \le q^*$ is called **worse** or **better**;
+one that looks worse alone and does not survive the family gets no word. A tag, or the decisions without it, under
+**Decisions a tag needs** (Settings, Day trading, Journal; 5 by default) says **too few**, shows no number and is not
+tested.
+
+**When.** The mean R by weekday and hour of the decision, and each day's total R, the day its outcome closed: both in
+the exchange's clock (New York for American stocks, Tel Aviv's for its own), never the display's, so a result
+closing after midnight UTC on an American evening stays on its American day. A cell under the minimum says too few.
+
+**Paper trades** are a separate table: each paper account's closed entries and exits of a strategy on a symbol, a
+strategy being its setup. They have no stop, so no R: the return $s\,(P_{exit}/P_{entry} - 1)$ of a trade of side
+$s$, a win when the exit is on the right side of the entry, ranked with their own family test. A trade two accounts
+running the same model made alike counts once.
+
+These say what happened, not what to do: no advice and no score.
+
 ## Limits
 
 - **The fill is a cautious guess.** Inside one bar the order of the high and the low is unknown: a bar that touches
