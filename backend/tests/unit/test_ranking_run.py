@@ -133,7 +133,7 @@ def _test_row(ic: float | None, p: float | None, days: int) -> FeatureTest:
 
 
 def test_a_feature_with_no_p_names_why_it_was_not_tested() -> None:
-    """QB9's review (QB-6): an IC with days but no p (one day, or no spread) was put down to too
+    """QB9's review (QB-2): an IC with days but no p (one day, or no spread) was put down to too
     few stocks a day; it now says which."""
     assert feature_why(_test_row(None, None, 0), 1.0, 30) == (
         "alone: not tested, under 30 stocks a day"
