@@ -50,7 +50,8 @@ symbol. Rule (CLAUDE.md §6): one Python implementation, no per-indicator fronte
 - **The benchmark param** (`app/indicators/benchmark.py`): an enum of `"auto"` plus every trading-universe symbol,
   labelled "display · name" (the user's answer). `auto` resolves in `for_symbol` (ADR 0142): `benchmark_of` (a US
   stock's sector ETF), else SPY for any other USD symbol that is not crypto, else nothing (shekel symbols and
-  crypto stay `auto`, all NaN). `peers` asks the API, the learn lab, the odds and the backtester's signals to load
+  crypto stay `auto`, all NaN; so does SPY itself, never measured against itself). `peers` asks the API, the
+  learn lab, the odds and the backtester's signals to load
   the benchmark's bars (the existing `load_peers`); `aligned` matches them on exact bar times (`beta.align`). No
   benchmark bars, or a bar with none on its time, give NaN: never a guess.
   - `beta_vs`: OLS slope of the symbol's log returns on the benchmark's over 60 (the user's answer), centred sums,
@@ -78,5 +79,12 @@ symbol. Rule (CLAUDE.md §6): one Python implementation, no per-indicator fronte
   removed from the registry.
 - Supertrend with ATR length 1 shows 0 on bar 0, as Pine does (its nz).
 - An AVWAP anchor between two bars lands on the next one (a weekly chart, or an intraday anchor on a coarser
-  interval); an extended-hours anchor after midnight UTC on daily bars starts at the next day.
-- RVOL needs N sessions of the interval's history: its lookback asks for (N + 1) × 1000 bars.
+  interval); on daily bars the anchor's day is its UTC day, so an anchor on a US evening bar after 00:00 UTC (later
+  than the midnight bar itself) starts at the next day's bar, and the date field shows that day.
+- RVOL needs N sessions of the interval's history: its lookback asks for (N + 1) × 1440 bars (a day of minute bars
+  round the clock), so its first values match a whole-history computation on every market.
+- 00:00 UTC on intraday bars means a day (from the date field or a daily pick), so the chart's pick stores an
+  intraday bar opening exactly at 00:00 UTC (a US evening bar in winter, a 24-hour market's midnight bar) a second
+  earlier, which the "at or after" rule resolves to that bar (on 1s bars, the bar a second before).
+- The Benchmark's choices are the committed universe file's (the registry is built at import); a custom
+  `UNIVERSE_FILE`'s other symbols are not offered.
