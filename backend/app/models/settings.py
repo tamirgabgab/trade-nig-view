@@ -936,6 +936,8 @@ class JournalSettings(BaseModel):
     min_bin: int = Field(default=5, ge=1, le=1000)
     #: Closed decisions (target or stop) a Brier score needs.
     min_brier: int = Field(default=20, ge=1, le=10_000)
+    #: Decisions a tag (or a weekday-hour cell) needs in the lessons (LP4, ADR 0153).
+    min_tag: int = Field(default=5, ge=1, le=1000)
 
 
 #: The desk's steps, in the pack's order (DT14, ADR 0135).
