@@ -111,6 +111,7 @@ def test_a_symbol_flat_over_a_walk_window_is_a_note_not_a_500(
 ) -> None:
     """QB9's review: a symbol that did not move over an earlier window makes its covariance
     singular there; the screens say so instead of failing."""
+
     def singular(*_: object, **__: object) -> None:
         raise np.linalg.LinAlgError("Singular matrix")
 
