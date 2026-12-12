@@ -12,6 +12,9 @@
   calibration of the user's confidence against DT11's and a constant; the rules' table.
 * ``POST /api/journal/{id}/note`` and ``/void``: a line added later; a mistake marked out of the
   scores. Nothing is ever changed or deleted (``app.storage.decisions``).
+* ``/api/journal/tags`` and ``PUT /api/journal/{id}/tags`` (LP3, ADR 0151): the setup, mistake and
+  emotion tags, and a decision's. A tag is a label kept beside the journal
+  (``app.storage.journal_tags``), never part of the frozen decision: no number changes.
 """
 
 from __future__ import annotations
@@ -26,7 +29,7 @@ from typing import Annotated, Literal, cast
 
 import numpy as np
 from fastapi import APIRouter, Depends, Query, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from app.analysis import decisions as dc
 from app.analysis import position_size as ps
@@ -46,6 +49,7 @@ from app.models.settings import HHMM, JournalSettings
 from app.models.symbols import SymbolInfo
 from app.storage.decisions import Decisions, Row
 from app.storage.documents import DocumentStore
+from app.storage.journal_tags import Group, JournalTags, Tag, TagNameTakenError
 
 router = APIRouter(tags=["journal"])
 
@@ -62,8 +66,32 @@ class InvalidDecisionError(ChartLabError):
     code = "invalid_decision"
 
 
+class TagNotFoundError(ChartLabError):
+    status = HTTPStatus.NOT_FOUND
+    code = "tag_not_found"
+
+
+class TagTakenError(ChartLabError):
+    status = HTTPStatus.CONFLICT
+    code = "tag_name_taken"
+
+
 def get_decisions(request: Request) -> Decisions:
     return cast("Decisions", request.app.state.decisions)
+
+
+def get_journal_tags(request: Request) -> JournalTags:
+    return cast("JournalTags", request.app.state.journal_tags)
+
+
+TagIds = Annotated[list[int], Field(max_length=30)]
+
+
+def _check_tags(tags: JournalTags, ids: list[int]) -> list[int]:
+    known = {t.id for t in tags.tags()}
+    if unknown := sorted(set(ids) - known):
+        raise TagNotFoundError(f"No tag {unknown[0]}")
+    return sorted(set(ids))
 
 
 # --- recording ----------------------------------------------------------------------------------
@@ -97,6 +125,9 @@ class DecisionIn(BaseModel):
         default=None, max_length=120, description="No Odds: why (not run, a new bar since)"
     )
     setup: SetupSpec | None = Field(default=None, description="The History form's setup")
+    tags: TagIds = Field(
+        default_factory=list[int], description="Its tags (LP3): kept beside it, not frozen in it"
+    )
 
 
 class DecisionSize(BaseModel):
@@ -210,6 +241,7 @@ def _origin_seconds(origin: str | int) -> int:
 def post_decision(
     body: DecisionIn,
     decisions: Annotated[Decisions, Depends(get_decisions)],
+    tags: Annotated[JournalTags, Depends(get_journal_tags)],
     service: Annotated[BarService, Depends(get_bar_service)],
     live: Annotated[LiveMinutes | None, Depends(get_live_feed)],
     desk: Annotated[Desk, Depends(get_desk)],
@@ -219,6 +251,7 @@ def post_decision(
 ) -> DecisionRecord:
     """Record a decision with every input frozen (module docstring)."""
     now = int(now_.timestamp())
+    picked = _check_tags(tags, body.tags)
     if body.odds is not None and _origin_seconds(body.odds.origin_time) > now:
         raise InvalidDecisionError("The Odds Run is of a bar after now")
     got = service.get_bars(body.size.symbol, body.interval, adjusted=body.adjusted, limit=5000)
@@ -289,7 +322,9 @@ def post_decision(
         history=body.size.edge,
         broke=broke,
     )
-    decisions.append(uuid.uuid4().hex[:12], "decision", now, frozen.model_dump(mode="json"))
+    decision_id = uuid.uuid4().hex[:12]
+    decisions.append(decision_id, "decision", now, frozen.model_dump(mode="json"))
+    tags.set_for(decision_id, picked)
     return frozen
 
 
@@ -352,6 +387,7 @@ class JournalEntry(BaseModel):
     outcome: DecisionOutcome | None = Field(description="Null: still open")
     notes: list[DecisionNote]
     void: DecisionNote | None
+    tags: list[int] = Field(description="Its tags' ids (LP3)")
 
 
 class JournalBin(BaseModel):
@@ -462,6 +498,7 @@ def _diagram(d: dc.Diagram) -> JournalDiagram:
 @router.get("/journal", response_model=JournalResponse)
 def get_journal(
     decisions: Annotated[Decisions, Depends(get_decisions)],
+    tags: Annotated[JournalTags, Depends(get_journal_tags)],
     service: Annotated[BarService, Depends(get_bar_service)],
     now_: Annotated[datetime, Depends(clock)],
     settings: Annotated[JournalQuery, Query()],
@@ -469,6 +506,7 @@ def get_journal(
     """Every decision with its outcome (joined once closed), the calibration and the rules."""
     now = now_.timestamp()
     rows = decisions.rows()
+    tagged = tags.by_decision()
     frames: dict[tuple[str, str], tuple[BarFrame, SymbolInfo] | None] = {}
     entries: list[JournalEntry] = []
     by: dict[str, list[Row]] = {}
@@ -497,6 +535,7 @@ def get_journal(
                     DecisionNote(time=r.wall, text=r.body["text"]) for r in mine if r.kind == "note"
                 ],
                 void=None if void is None else DecisionNote(time=void.wall, text=void.body["text"]),
+                tags=tagged.get(row.decision, []),
             )
         )
     z = NormalDist().inv_cdf(1 - (1 - settings.confidence) / 2)
@@ -526,3 +565,94 @@ def get_journal(
         kept=_group([e for e in entered if not e.decision.broke], z),
         skipped=_group([e for e in live if not e.decision.entered], z),
     )
+
+
+# --- tags (LP3) ----------------------------------------------------------------------------------
+
+TagName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
+
+
+class TagOut(BaseModel):
+    id: int
+    group: Group
+    name: str
+    uses: int = Field(description="Decisions holding it")
+
+
+class TagIn(BaseModel):
+    group: Group
+    name: TagName
+    decisions: list[DecisionId] = Field(
+        default_factory=list[str], max_length=10_000, description="Its decisions (an Undo)"
+    )
+
+
+class TagRename(BaseModel):
+    name: TagName
+
+
+class DeletedTag(BaseModel):
+    tag: TagOut
+    decisions: list[str] = Field(description="The decisions that held it: an Undo sends them back")
+
+
+class DecisionTagsIn(BaseModel):
+    tags: TagIds
+
+
+def _out(tag: Tag) -> TagOut:
+    return TagOut(id=tag.id, group=tag.group, name=tag.name, uses=tag.uses)
+
+
+def _tag(tags: JournalTags, tag_id: int) -> Tag:
+    if (tag := tags.get(tag_id)) is None:
+        raise TagNotFoundError(f"No tag {tag_id}")
+    return tag
+
+
+@router.get("/journal/tags", response_model=list[TagOut])
+def get_tags(tags: Annotated[JournalTags, Depends(get_journal_tags)]) -> list[TagOut]:
+    """Every tag, setup then mistake then emotion, each with the decisions holding it."""
+    return [_out(t) for t in tags.tags()]
+
+
+@router.post("/journal/tags", response_model=TagOut)
+def post_tag(body: TagIn, tags: Annotated[JournalTags, Depends(get_journal_tags)]) -> TagOut:
+    """A new tag of a group (with ``decisions``: a deleted one put back)."""
+    try:
+        return _out(tags.create(body.group, body.name, body.decisions))
+    except TagNameTakenError as exc:
+        raise TagTakenError(f"{body.group.capitalize()} already has a tag {body.name!r}") from exc
+
+
+@router.patch("/journal/tags/{tag_id}", response_model=TagOut)
+def patch_tag(
+    tag_id: int, body: TagRename, tags: Annotated[JournalTags, Depends(get_journal_tags)]
+) -> TagOut:
+    """Rename a tag; the decisions holding it keep it."""
+    old = _tag(tags, tag_id)
+    try:
+        tags.rename(tag_id, body.name)
+    except TagNameTakenError as exc:
+        raise TagTakenError(f"{old.group.capitalize()} already has a tag {body.name!r}") from exc
+    return _out(_tag(tags, tag_id))
+
+
+@router.delete("/journal/tags/{tag_id}", response_model=DeletedTag)
+def delete_tag(tag_id: int, tags: Annotated[JournalTags, Depends(get_journal_tags)]) -> DeletedTag:
+    """Delete a tag and its links; the answer is what an Undo sends back."""
+    old = _tag(tags, tag_id)
+    held = tags.delete(tag_id) or []
+    return DeletedTag(tag=_out(old), decisions=held)
+
+
+@router.put("/journal/{decision_id}/tags", status_code=HTTPStatus.NO_CONTENT)
+def put_decision_tags(
+    decision_id: DecisionId,
+    body: DecisionTagsIn,
+    decisions: Annotated[Decisions, Depends(get_decisions)],
+    tags: Annotated[JournalTags, Depends(get_journal_tags)],
+) -> None:
+    """A decision's tags are now these (a void one too); what it recorded does not change."""
+    _known(decisions, decision_id)
+    tags.set_for(decision_id, _check_tags(tags, body.tags))

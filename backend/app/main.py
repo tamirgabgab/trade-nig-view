@@ -155,6 +155,7 @@ from app.storage.backup import BackupService
 from app.storage.decisions import Decisions
 from app.storage.documents import DocumentStore
 from app.storage.drawings import DrawingsRepository
+from app.storage.journal_tags import JournalTags
 from app.storage.synthetic import SyntheticSymbols
 
 API_PREFIX = "/api"
@@ -433,6 +434,7 @@ def close_stores(app: FastAPI) -> None:
         "agents",
         "agent_journal",
         "decisions",
+        "journal_tags",
         "meter",
         "agent_notes",
         "agent_boards",
@@ -572,6 +574,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.agents = DocumentStore(app_db, "agents", agents.AgentNotFoundError)
     app.state.agent_journal = Journal(app_db)  # after "agents": its triggers name it
     app.state.decisions = Decisions(app_db)  # DT13: the user's decision journal
+    app.state.journal_tags = JournalTags(app_db)  # LP3: its tags, beside it
     app.state.meter = Ledger(app_db, live_settings.get)  # DEF7: what Claude cost, the budget
     app.state.leaderboard_jobs = leaderboard.Jobs()
     app.state.planner_jobs = jobs.Jobs()
