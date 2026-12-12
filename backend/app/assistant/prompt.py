@@ -12,6 +12,7 @@ from functools import cache
 from app.backtest import python_loader
 from app.backtest.profiles import PROFILES
 from app.data.universe import Universe
+from app.indicators.benchmark import benchmark_param
 from app.indicators.catalog import CATALOG
 from app.indicators.registry import ParamSpec
 
@@ -90,9 +91,14 @@ files, no network, no subprocesses, no eval or exec. Its contract:
 {contract}"""
 
 
+BENCHMARKS = benchmark_param()
+
+
 def _param(p: ParamSpec) -> str:
     default = str(p.default).lower() if isinstance(p.default, bool) else p.default
     text = f"{p.name}={default}"
+    if p.options == BENCHMARKS.options:  # the universe: no symbol names (reviews send none)
+        return f"{text} (auto | a symbol of the universe)"
     if p.options:
         return f"{text} ({' | '.join(p.options)})"
     if p.min is not None and p.max is not None:
