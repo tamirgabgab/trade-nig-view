@@ -57,15 +57,28 @@ SWITCHED_OFF = {
     # Not switched off but empty: 600 hourly bars span less than the one-month minimum lookback.
     ("espp_price", "price"),
     ("espp_price", "effective"),
+    # QB6: no anchor placed yet (the default), and the RS slope while the ratio is shown.
+    ("avwap", "vwap"),
+    ("rel_strength", "slope"),
 }
 #: Warm-up depends on the data (first bar of the second period), declared 0: only "no earlier".
 #: (and the forecast: its first fit with 60 training rows falls on a refit origin)
-DATA_DEPENDENT_WARMUP = {"prev_hlc", "opening_range", "forecast", "residual_mr"}
+DATA_DEPENDENT_WARMUP = {
+    "prev_hlc",
+    "opening_range",
+    "forecast",
+    "residual_mr",
+    "rvol",
+    "supertrend",
+}
 #: Empty again at each session's start by design (the range's own bars: not known yet); the
 #: s-score exists only where the residual mean-reverts.
-SESSION_GAPS = {"opening_range", "residual_mr"}
+SESSION_GAPS = {"opening_range", "residual_mr", "supertrend"}
 #: Reads other symbols' bars (QB1): run with planted benchmarks.
-PEERS = {"residual_mr"}
+PEERS = {"residual_mr", "beta_vs", "corr_vs", "rel_strength"}
+#: One bar of each hour of the day every 24 bars: 600 bars hold 25 of each, so RVOL over 30 of
+#: them has no value yet (empty, not wrong).
+SHORT_HISTORY = {"rvol"}
 
 
 @pytest.mark.parametrize("spec", SPECS, ids=lambda s: s.id)
@@ -125,6 +138,8 @@ def test_warmup_matches_the_nan_prefix(spec: IndicatorSpec, length: int) -> None
             continue
         if (spec.id, o.name) in SWITCHED_OFF:
             assert valid.size == 0, o.name
+            continue
+        if valid.size == 0 and spec.id in SHORT_HISTORY:
             continue
         start = int(valid[0])
         assert spec.id in SESSION_GAPS or not np.isnan(values[start:]).any(), o.name
