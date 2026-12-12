@@ -18,7 +18,9 @@ milliseconds) and the arrays (the matrix, the breaks' last year) in ``relations.
 memory would pass Settings > Storage's limit is refused.
 
 **By itself** (the user's answer, 2026-12-12): a thread looks every ``EVERY_S`` seconds and starts
-the job when the market has a session closed after the stored one, or Settings > Quant changed.
+the job when the market has a session closed after the stored one (once most stocks' bars have
+it), or Settings > Quant changed; an attempt that failed or was cancelled waits for a new session
+or new settings (Recompute still runs it).
 """
 
 from __future__ import annotations
@@ -48,9 +50,10 @@ from app.data.bar_service import BarService
 from app.data.research import ResearchUniverse
 from app.data.trading_calendar import calendar_for, nyse_hours
 from app.data.universe import Universe
+from app.display import fmt
 from app.errors import ChartLabError
 from app.indicators.residual_mr import MARKET, SECTOR_ETFS, benchmark_of
-from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval
+from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray
 from app.models.settings import AppSettings
 from app.models.symbols import Sector, SymbolInfo
 from app.storage.documents import SCHEMA_VERSION, DocumentStore
@@ -168,9 +171,8 @@ def matrix_stage(panel: Panel, p: Params) -> Matrix:
     thin = have < MIN_COVERED * p.window
     for i in np.flatnonzero(thin):
         if not any(i in v for v in left.values()):
-            left.setdefault(f"bars on under {MIN_COVERED:.0%} of the window's days", []).append(
-                int(i)
-            )
+            reason = f"bars on under {fmt(MIN_COVERED, 'fraction')} of the window's days"
+            left.setdefault(reason, []).append(int(i))
     z = relations.standardise(r)
     flat = (np.abs(z).sum(axis=0) == 0) & ~thin
     for i in np.flatnonzero(flat):
@@ -350,6 +352,7 @@ class Relations:
         self._settings, self._memory = settings, memory
         self._lock = threading.Lock()
         self._cached: Stored | None = None
+        self._tried: tuple[str, date] | None = None
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         if thread:
@@ -376,6 +379,8 @@ class Relations:
             if not path.exists():
                 return None
             with np.load(path, allow_pickle=False) as a:
+                if str(a["computed_at"]) != summary.computed_at.isoformat():
+                    return None  # a run between saving its arrays and its summary
                 self._cached = Stored(
                     summary,
                     a["symbols"].tolist(),
@@ -409,8 +414,9 @@ class Relations:
         need = BYTES_A_CELL * panel.close.size + 8 * len(panel.symbols) ** 2
         if need > self._memory():
             raise RelationsRunError(
-                f"{len(panel.symbols)} stocks over {len(panel.days)} days need about "
-                f"{need / 1e9:.2g} GB, {self._memory() / 1e9:g} GB at most (Settings > Storage)"
+                f"{fmt(len(panel.symbols), 'count')} stocks over {fmt(len(panel.days), 'count')} "
+                f"days need about {fmt(need / 1e9, 'number')} GB, "
+                f"{fmt(self._memory() / 1e9, 'number')} GB at most (Settings > Storage)"
             )
         scanned = [i for i, e in enumerate(panel.etf) if e is not None]
         context = multiprocessing.get_context("spawn")
@@ -437,24 +443,41 @@ class Relations:
         tick(1.0)
         return summary
 
-    def due(self) -> bool:
-        """A session closed after the stored one, or the settings moved (and no job running)."""
+    def due(self) -> tuple[str, date] | None:
+        """The attempt to start by itself (the settings' key and the newest closed session), or
+        None: no job running, a session closed after the stored one or the settings moved, the
+        stocks' bars have caught up with that session, and this attempt has not already failed
+        or been cancelled."""
         if self.running() is not None:
-            return False
+            return None
         market = self._universe.resolve(MARKET)
-        if market is None:
-            return False
-        frame = self._frame(market, 5)
-        if frame is None:
-            return False
-        last = _closed_days(frame.time // SECONDS_PER_DAY)
+        frame = None if market is None else self._frame(market, 5)
+        last = (
+            np.zeros(0, np.int64) if frame is None else _closed_days(frame.time // SECONDS_PER_DAY)
+        )
         if len(last) == 0:
-            return False
-        summary = self.summary()
-        if summary is None:
-            return True
+            return None
         newest = date.fromordinal(int(last[-1]) + EPOCH)
-        return newest > summary.as_of or self.stale(summary)
+        attempt = (Params.of(self._settings()).key(), newest)
+        summary = self.summary()
+        if attempt == self._tried or (
+            summary is not None and newest <= summary.as_of and not self.stale(summary)
+        ):
+            return None
+        if (summary is None or newest > summary.as_of) and not self._caught_up(newest):
+            return None
+        return attempt
+
+    def _caught_up(self, newest: date) -> bool:
+        """Most stocks have a bar on ``newest`` (reading through the queue asks it for the
+        rest), so a run after the close does not see yesterday's bars."""
+        infos = self._stocks(set(self._research.on(newest))).values()
+        day = newest.toordinal() - EPOCH
+        fresh = [
+            f is not None and int(f.time[-1]) // SECONDS_PER_DAY >= day
+            for f in (self._frame(info, 1) for info in infos)
+        ]
+        return sum(fresh) >= MIN_COVERED * len(fresh)
 
     def stop(self) -> None:
         self._stop.set()
@@ -465,7 +488,9 @@ class Relations:
         self._stop.wait(60)  # not at the start: the app opens first
         while not self._stop.is_set():
             try:
-                if self.due():
+                attempt = self.due()
+                if attempt is not None:
+                    self._tried = attempt  # a failed or cancelled attempt waits for a new one
                     self.start()
             except Exception:  # the thread outlives anything (a locked app.db)
                 logger.exception("Starting the relationships run failed")
@@ -475,8 +500,8 @@ class Relations:
 
     def _frame(self, info: SymbolInfo, tail: int) -> BarFrame | None:
         try:
-            if self._queue.live:
-                cached = self._service.cached(info, Interval.D1, tail)
+            if self._queue.live:  # through the queue: it refreshes a stale symbol
+                cached = self._queue.daily(info, tail)
                 return None if cached is None or len(cached.frame) == 0 else cached.frame
             frame = self._service.daily(info).frame
             return frame.take(slice(-tail, None)) if len(frame) else None
@@ -494,7 +519,8 @@ class Relations:
         days = _closed_days(spy.time // SECONDS_PER_DAY)[-p.rows :]
         if len(days) < p.window + 1:
             raise RelationsRunError(
-                f"{MARKET} has {len(days)} closed sessions, the window needs {p.window + 1}"
+                f"{MARKET} has {fmt(len(days), 'count')} closed sessions, "
+                f"the window needs {fmt(p.window + 1, 'count')}"
             )
         end = date.fromordinal(int(days[-1]) + EPOCH)
         missing = self._queue.research_missing()
@@ -634,6 +660,7 @@ class Relations:
         with part.open("wb") as handle:
             np.savez(
                 handle,
+                computed_at=np.array(summary.computed_at.isoformat()),
                 symbols=np.array([panel.symbols[int(i)] for i in m.kept], dtype=str),
                 matrix=m.matrix,
                 labels=m.labels,

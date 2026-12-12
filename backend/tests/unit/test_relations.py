@@ -156,6 +156,11 @@ def test_the_sentence_follows_its_rules(
     assert want in text
 
 
+def test_no_fit_says_why() -> None:
+    assert "Too few days" in factors.sentence(None, None, ["market"], "x", rows=59)
+    assert "did not move" in factors.sentence(None, None, ["market"], "x", rows=500)
+
+
 def test_the_core_is_fast() -> None:
     """500 stocks over 504 days: the matrix, its denoising, the clusters and the tree; and the
     breaks' walk of 500 stocks over 2,520 days. Bounds generous for CI's runner (measured about

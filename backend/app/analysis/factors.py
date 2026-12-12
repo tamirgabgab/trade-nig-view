@@ -145,10 +145,16 @@ def sentence(
     factors: list[Factor],
     subject: str,
     per_year: float = BARS_A_YEAR,
+    rows: int = 0,
 ) -> str:
-    """The module's plain-words reading, in the order its docstring lists."""
+    """The module's plain-words reading, in the order its docstring lists (``rows``: the returns
+    the regression had, to tell too few of them from a regressor with no spread)."""
     if fit is None or parts is None:
-        return f"Too few days to say where {subject}'s return comes from (at least {MIN_DAYS})."
+        return (
+            f"A factor did not move over these days: no regression of {subject}'s return."
+            if rows >= MIN_DAYS
+            else f"Too few days to say where {subject}'s return comes from (at least {MIN_DAYS})."
+        )
     total = fit.mean * per_year
     if total <= 0:
         return (

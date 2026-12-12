@@ -5,10 +5,13 @@ the stale flag, the factor exposure's missing ETFs, and the break alert on a wat
 from __future__ import annotations
 
 import time
-from typing import Any
+from typing import Any, cast
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
+
+from app.api.relations_run import Relations
 
 
 def ran(client: TestClient) -> dict[str, Any]:
@@ -108,3 +111,14 @@ def test_a_break_alert_on_a_watchlist(e2e_client: TestClient, watchlist: str, st
 
 def test_an_unknown_accounts_factors_are_404(e2e_client: TestClient) -> None:
     assert e2e_client.get("/api/accounts/nope/factors").status_code == 404
+
+
+def test_the_thread_starts_once_per_session_and_settings(e2e_client: TestClient) -> None:
+    lab = cast("Relations", cast("FastAPI", e2e_client.app).state.relations)
+    attempt = lab.due()
+    assert attempt is not None  # never computed, and the stocks' bars have the newest session
+    lab._tried = attempt  # pyright: ignore[reportPrivateUsage]  # the thread's attempt failed
+    assert lab.due() is None  # waits for a new session or new settings
+    lab._tried = None  # pyright: ignore[reportPrivateUsage]
+    ran(e2e_client)
+    assert lab.due() is None  # computed on the newest session with these settings

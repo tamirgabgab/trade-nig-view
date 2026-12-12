@@ -65,7 +65,7 @@ describe('AlertForm (DT7 kinds)', () => {
     await user.selectOptions(screen.getByLabelText('Watch'), 'break');
     expect(await screen.findByRole('option', { name: 'Default' })).toBeInTheDocument();
     expect(screen.queryByLabelText(/Only on/)).toBeNull();
-    await user.selectOptions(screen.getByLabelText('Trigger'), 'every');
+    expect(screen.getByLabelText('Trigger')).toHaveValue('every'); // each stock rings once
     await user.click(screen.getByRole('button', { name: 'Create alert' }));
     expect(sent).toEqual([
       {

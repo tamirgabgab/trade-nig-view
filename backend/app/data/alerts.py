@@ -214,10 +214,12 @@ class BreakRule(BaseModel):
 
 @dataclass(frozen=True, slots=True)
 class BreakCheck:
-    """A watchlist's breaks in the stored run: its time and each broken stock in words."""
+    """A watchlist's breaks in the stored run: its time, each broken stock in words and the
+    stocks back inside their range."""
 
     stamp: int
     broken: dict[str, str]
+    inside: frozenset[str] = frozenset()
 
 
 Rule = PriceRule | IndicatorRule | TimeRule | BellRule | MoveRule | OrbRule | BreakRule
@@ -755,10 +757,19 @@ class AlertService:
         return self._clock_step(alert, rule, now)
 
     def _break_step(self, alert: Alert, rule: BreakRule, now: float) -> tuple[Alert, list[Fired]]:
-        found = self._breaks(rule.watchlist)
+        try:
+            found = self._breaks(rule.watchlist)
+        except ChartLabError as e:  # its watchlist was deleted or renamed
+            return (
+                alert if alert.note == str(e) else alert.model_copy(update={"note": str(e)})
+            ), []
         if found is None or found.stamp == alert.checked:
             return alert, []
-        new = alert.model_copy(update={"checked": found.stamp, "broken": sorted(found.broken)})
+        # A stock stays remembered until a run finds it back inside (not merely short of BH).
+        remembered = (set(alert.broken) - found.inside) | set(found.broken)
+        new = alert.model_copy(
+            update={"checked": found.stamp, "broken": sorted(remembered), "note": None}
+        )
         fresh = [] if alert.checked is None else sorted(set(found.broken) - set(alert.broken))
         if not fresh:  # the first run it sees arms it; history never fires
             return new, []

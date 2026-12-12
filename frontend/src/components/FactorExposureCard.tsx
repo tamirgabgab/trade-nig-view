@@ -1,7 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 
 import { errorText } from '../api/client.ts';
-import { useAccountFactors, useEquityFactors, type FactorExposure } from '../api/relations.ts';
+import type { FactorExposure } from '../api/relations.ts';
 import { datesIn } from './calendar.ts';
 import { format } from './formatNumber.ts';
 import { LearnLink } from './LearnLink.tsx';
@@ -9,6 +9,10 @@ import styles from './FactorExposureCard.module.css';
 
 /** |t| at or above this reads as significant (``app.analysis.factors.SIGNIFICANT``). */
 const SIGNIFICANT = 2;
+
+/** The returns' period from their count a year (a weekly backtest's equity: about 52). */
+const periods = (perYear: number | null) =>
+  perYear === null || perYear >= 200 ? 'daily' : perYear >= 40 ? 'weekly' : 'monthly';
 
 /**
  * Factor exposure (QB5, ADR 0149): a series' daily returns regressed on SPY and on each long-only
@@ -65,7 +69,7 @@ export function FactorExposureCard({
                 </tbody>
               </table>
               <p className={styles.note}>
-                {`${format(f.days, 'count')} daily returns`}
+                {`${format(f.days, 'count')} ${periods(f.per_year)} returns`}
                 {f.start !== null && f.end !== null && datesIn(`, ${f.start} to ${f.end}`)}
                 {`; R² ${format(f.r2, 'stat')}; Newey-West lag ${format(f.lags, 'count')}; the mean return ${format(f.mean, 'fraction', { signed: true })} a year. Bold: |t| ≥ 2.`}
               </p>
@@ -78,20 +82,4 @@ export function FactorExposureCard({
       )}
     </section>
   );
-}
-
-/** A backtest's equity (its last value each day): the strategy's factor exposure. */
-export function EquityFactors({
-  days,
-  equity,
-}: {
-  days: readonly number[];
-  equity: readonly number[];
-}) {
-  return <FactorExposureCard query={useEquityFactors(days, equity)} />;
-}
-
-/** A paper account's factor exposure (its equity in dollars). */
-export function AccountFactors({ account }: { account: string }) {
-  return <FactorExposureCard query={useAccountFactors(account)} />;
 }

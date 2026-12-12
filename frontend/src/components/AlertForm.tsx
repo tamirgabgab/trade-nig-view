@@ -250,7 +250,9 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
         ? 'Enter a move between 0 and 100%.'
         : clock === 'bell' && !(Number.isInteger(Number(after)) && Number(after) >= 0)
           ? 'Enter whole minutes after the open.'
-          : null;
+          : breaks && list === ''
+            ? 'Save a watchlist first: a break alert watches one (Watchlists panel).'
+            : null;
     if (problem !== null) {
       setError(problem);
       return;
@@ -314,7 +316,9 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
             onChange={(event) => {
               const next = lines.find((l) => l.key === event.target.value);
               setSource(event.target.value);
-              if (event.target.value !== PRICE && trigger === 'rearm') setTrigger('once'); // price only
+              if (event.target.value === BREAK)
+                setTrigger('every'); // each stock rings once
+              else if (event.target.value !== PRICE && trigger === 'rearm') setTrigger('once'); // price only
               if (next !== undefined) setValue(rounded(next.last, decimals));
               setError(null);
             }}

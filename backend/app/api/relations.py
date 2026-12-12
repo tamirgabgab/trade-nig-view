@@ -205,7 +205,8 @@ def watchlist_breaks(lab: Relations, watchlists: DocumentStore, name: str) -> Br
         for r, state in zip(rows, found, strict=True)
         if state == "break"
     }
-    return BreakCheck(int(stored.computed_at.timestamp()), broken)
+    inside = frozenset(r.symbol for r, state in zip(rows, found, strict=True) if state == "inside")
+    return BreakCheck(int(stored.computed_at.timestamp()), broken, inside)
 
 
 @router.get("/relations", response_model=RelationsOut)
@@ -303,10 +304,10 @@ def get_series(
     stored = lab.stored()
     if stored is None:
         raise NoRelationsError("Not computed yet: press Recompute")
-    if symbol not in stored.scanned:
+    etf = next((r.etf for r in stored.summary.breaks if r.symbol == symbol), None)
+    if etf is None or symbol not in stored.scanned:
         raise UnknownGroupError(f"{symbol} was not scanned (no sector ETF, or no bars)")
     k = stored.scanned.index(symbol)
-    etf = next(r.etf for r in stored.summary.breaks if r.symbol == symbol)
     days = stored.days_tail
     return RelationsSeries(
         symbol=symbol,
@@ -380,7 +381,7 @@ def exposure(
     text = (
         f"No daily bars of {', '.join(missing)} here yet: they are downloading."
         if missing
-        else factors.sentence(fit, parts, names, subject, per_year)
+        else factors.sentence(fit, parts, names, subject, per_year, len(y))
     )
     return FactorExposure(
         subject=subject,

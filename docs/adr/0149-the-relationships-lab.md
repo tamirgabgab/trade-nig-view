@@ -32,7 +32,10 @@ a screen must answer within 200 ms.
   between stages. BH runs over the whole scan. The result is a JSON summary in `app.db` (`relations` document store,
   with `computed_at`, a hash of the inputs and the settings' key) and an `npz` of the arrays under the data folder,
   read once a run. A background thread starts the run after a session closes or when Settings › Quant changes
-  (checked every 15 minutes); a click while it runs joins it.
+  (checked every 15 minutes), once 95% of the stocks have a bar on the newest session (read through the backfill
+  queue, which refreshes a stale symbol); an attempt that failed or was cancelled waits for a new session or new
+  settings, so a Cancel holds. A click while it runs joins it. The arrays file carries its run's `computed_at`, so a
+  read between saving the arrays and the summary never pairs them wrongly.
 - **The API**: `GET /relations` (summary, stale flag, job, groups), `POST /relations/run`, `GET /relations/jobs/{id}`,
   `GET /relations/map?group=` (watchlist, sector, cluster or the trading universe), `GET /relations/series?symbol=`,
   `GET /relations/factors?symbol=`, `POST /factors` (a backtest's days and equity) and `GET /accounts/{id}/factors`

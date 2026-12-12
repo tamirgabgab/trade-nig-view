@@ -351,6 +351,7 @@ def _own_page(request: Request, origin: str) -> bool:
 def close_stores(app: FastAPI) -> None:
     """Close the connections to ``app.db`` an app opened (a throw-away app, before its data
     directory is deleted)."""
+    app.state.relations.stop()  # first: its thread starts planner jobs
     app.state.leaderboard_jobs.stop_all()  # its thread writes to the stores
     app.state.planner_jobs.stop_all()  # its thread reads the bar cache
     app.state.backfill.stop()  # and this one to both databases; it closes its own store
@@ -360,7 +361,6 @@ def close_stores(app: FastAPI) -> None:
     app.state.records.stop()  # and this one to its store, which it closes
     app.state.filters.stop()  # and this one to its store and the trials
     app.state.backups.stop()  # and this one reads both databases
-    app.state.relations.stop()  # and this one starts jobs (stopped above)
     for feed in (app.state.live_feed, app.state.halt_feed, app.state.news_poll):
         if feed is not None:
             feed.stop()

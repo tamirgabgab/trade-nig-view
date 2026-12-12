@@ -1,6 +1,6 @@
 """The correlation break alert (QB5, ADR 0149) on a fake run: the first run arms it, a stock
-newly broken fires once with its own symbol, a stock still broken stays silent, and one back
-inside fires again on its next break."""
+newly broken fires once with its own symbol, a stock still broken (or short of BH) stays silent,
+and one back inside fires again on its next break."""
 
 from __future__ import annotations
 
@@ -25,9 +25,10 @@ class Runs:
 
     def __init__(self) -> None:
         self.found: BreakCheck | None = None
+        self.gone = False  # W deleted after the alert was made
 
     def __call__(self, name: str) -> BreakCheck | None:
-        if name != "W":
+        if name != "W" or self.gone:
             raise ChartLabError(f"No watchlist {name!r}")
         return self.found
 
@@ -56,8 +57,8 @@ def test_a_break_fires_once_per_stock_and_again_after_it_heals(tmp_path: Path) -
     alert = alerts.create(rule())
     assert alert.symbol == "*"
 
-    def run(stamp: int, *broken: str) -> list[str]:
-        runs.found = BreakCheck(stamp, dict.fromkeys(broken, "(why)"))
+    def run(stamp: int, *broken: str, inside: frozenset[str] = frozenset()) -> list[str]:
+        runs.found = BreakCheck(stamp, dict.fromkeys(broken, "(why)"), inside)
         clock.now += HOUR
         check(alerts)
         return [f.symbol for f in reversed(alerts.snapshot().log)]
@@ -65,11 +66,24 @@ def test_a_break_fires_once_per_stock_and_again_after_it_heals(tmp_path: Path) -
     assert run(1, "AAA") == []  # the first run arms it: history never fires
     assert run(1, "AAA", "BBB") == []  # the same run: not read again
     assert run(2, "AAA", "BBB") == ["BBB"]  # newly broken
-    assert run(3, "BBB") == ["BBB"]  # still broken: silent
-    assert run(4, "AAA", "BBB") == ["BBB", "AAA"]  # AAA healed at 3, broke again at 4
+    assert run(3, "BBB") == ["BBB"]  # AAA short of BH (outside, or no range): still remembered
+    assert run(4, "AAA", "BBB") == ["BBB"]  # so its return to a break stays silent
+    assert run(5, "BBB", inside=frozenset({"AAA"})) == ["BBB"]  # AAA back inside
+    assert run(6, "AAA", "BBB") == ["BBB", "AAA"]  # and broke again
     log = alerts.snapshot().log
     assert log[0].title == "Break in W: AAA (why)"
     assert alerts.snapshot().alerts[0].active  # every
+
+
+def test_a_deleted_watchlist_leaves_a_note(tmp_path: Path) -> None:
+    store = DocumentStore(tmp_path / "app.db", "alerts", AlertNotFoundError)
+    clock, runs = Clock(ny(20, 18)), Runs()
+    alerts = made(store, clock, runs)
+    alerts.create(rule())
+    runs.gone = True
+    clock.now += HOUR
+    check(alerts)
+    assert alerts.snapshot().alerts[0].note == "No watchlist 'W'"
 
 
 def test_an_unknown_watchlist_is_refused(tmp_path: Path) -> None:
