@@ -69,6 +69,7 @@ from app.api import (
     quotes,
     recommendations,
     regime,
+    relations,
     research,
     research_universe,
     reviews,
@@ -101,6 +102,7 @@ from app.api import (
     settings as settings_api,
 )
 from app.api.deps import LARGEST
+from app.api.relations_run import Relations
 from app.assistant.meter import Ledger
 from app.backtest.family_returns import FamilyReturns
 from app.backtest.python_loader import PythonStrategies
@@ -358,6 +360,7 @@ def close_stores(app: FastAPI) -> None:
     app.state.records.stop()  # and this one to its store, which it closes
     app.state.filters.stop()  # and this one to its store and the trials
     app.state.backups.stop()  # and this one reads both databases
+    app.state.relations.stop()  # and this one starts jobs (stopped above)
     for feed in (app.state.live_feed, app.state.halt_feed, app.state.news_poll):
         if feed is not None:
             feed.stop()
@@ -372,6 +375,7 @@ def close_stores(app: FastAPI) -> None:
         "ideas",
         "trials",
         "etf_lab",
+        "relations_store",
         "day_entries",
         "earnings",
         "news_seen",
@@ -579,6 +583,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         agents=lambda: live_settings.get().agents,
         thread=settings.agent_thread,
     )
+    app.state.relations_store = DocumentStore(app_db, "relations", ChartLabError)  # QB5
+    app.state.relations = Relations(
+        app.state.relations_store,
+        settings.chartlab_data_dir / "relations",
+        app.state.bar_service,
+        app.state.backfill,
+        app.state.research_universe,
+        universe,
+        app.state.planner_jobs,
+        live_settings.get,
+        live_settings.memory,
+        thread=settings.relations_thread,
+    )
     app.state.backups = BackupService(
         settings.chartlab_data_dir,
         settings.backup_dir,
@@ -640,6 +657,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         backtest.router,
         research.router,
         research_universe.router,
+        relations.router,
         quality.router,
         sectors.router,
         optimal.router,

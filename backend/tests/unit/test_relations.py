@@ -130,7 +130,7 @@ def test_an_exact_fit_has_the_planted_betas() -> None:
     assert fit is not None
     np.testing.assert_allclose(fit.coef, [0.001, 1.5, -0.5], atol=1e-4)  # noise 1e-6 on 0.01
     assert fit.r2 > 0.999
-    parts = factors.contributions(fit, f)
+    parts = factors.contributions(fit, y, f)
     assert parts.sum() == pytest.approx(fit.mean * 252, rel=1e-9)
 
 

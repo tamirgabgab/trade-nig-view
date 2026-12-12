@@ -88,6 +88,7 @@ class IsolatedSettings(Settings):
     )
     agent_thread: bool = False  # a test steps the live accounts by hand (AG2)
     backup_thread: bool = False  # a test backs up by hand (M0)
+    relations_thread: bool = False  # a test starts the relationships run (QB5)
 
 
 @pytest.fixture

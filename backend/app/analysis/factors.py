@@ -32,7 +32,8 @@ with no small-sample scaling (statsmodels' default multiplies :math:`V` by :math
 
 **Where the return comes from.** With an intercept the mean return splits exactly,
 :math:`\bar y = \hat\alpha + \sum_k \hat\beta_k \bar f_k`; each part a year is
-:math:`252\,\hat\beta_k \bar f_k` (``contributions``). The sentence (``sentence``), in this order:
+:math:`a\,\hat\beta_k \bar f_k` (``contributions``), :math:`a` the periods a year (252 for
+daily returns; a weekly backtest's returns are weekly). The sentence (``sentence``), in this order:
 
 1. under ``MIN_DAYS`` days: too few to say;
 2. a mean return at or below 0: it made no money on average, nothing to explain;
@@ -77,7 +78,7 @@ NAMES: dict[Factor, str] = {
 MIN_DAYS = 60
 #: |t| from this, significant (about 5 % two-sided).
 SIGNIFICANT = 2.0
-BARS_A_YEAR = 252
+BARS_A_YEAR = 252.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,18 +130,26 @@ def regress(y: FloatArray, f: FloatArray, lags: int | None = None) -> Fit | None
     return Fit(coef, tstat, r2, lags, t, float(y.mean()))
 
 
-def contributions(fit: Fit, f: FloatArray) -> FloatArray:
+def contributions(
+    fit: Fit, y: FloatArray, f: FloatArray, per_year: float = BARS_A_YEAR
+) -> FloatArray:
     """Each part of the mean return a year: :math:`[\\alpha, \\beta_1 \\bar f_1, \\ldots]` times
-    252, on the regression's rows (``f`` as given to ``regress``, its rows with NaN dropped)."""
-    means = np.nanmean(f[np.isfinite(f).all(axis=1)], axis=0)
-    return BARS_A_YEAR * np.concatenate([[fit.coef[0]], fit.coef[1:] * means])
+    ``per_year``, on the regression's rows (``y`` and ``f`` as given to ``regress``)."""
+    ok = np.isfinite(y) & np.isfinite(f).all(axis=1)
+    return per_year * np.concatenate([[fit.coef[0]], fit.coef[1:] * f[ok].mean(axis=0)])
 
 
-def sentence(fit: Fit | None, parts: FloatArray | None, factors: list[Factor], subject: str) -> str:
+def sentence(
+    fit: Fit | None,
+    parts: FloatArray | None,
+    factors: list[Factor],
+    subject: str,
+    per_year: float = BARS_A_YEAR,
+) -> str:
     """The module's plain-words reading, in the order its docstring lists."""
     if fit is None or parts is None:
         return f"Too few days to say where {subject}'s return comes from (at least {MIN_DAYS})."
-    total = fit.mean * BARS_A_YEAR
+    total = fit.mean * per_year
     if total <= 0:
         return (
             f"{subject.capitalize()} made no money on average over these days: nothing to explain."
