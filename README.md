@@ -434,6 +434,11 @@ user's machine.
   costs with a range, Ledoit-Wolf's limit on correlated candidates, DT4's size and DT5's check. Shown only: no
   ticket or paper account changes; each night's board is kept for a forward record. A job in a worker process,
   nightly and on Recompute, read from its stored result.
+- **Quant, reviewed** (QB9, ADR 0157): the Phase QB review register (`docs/QB_REVIEW.md`), its 18 learn pages in
+  one template (what it answers, the formula, defaults, a worked example, how to read it, the evidence with its
+  sources, its decay, the limits) with an index page and a page on the research universe, and the guide's "Quant:
+  where to start" with how to read each verdict; `scripts/qb_real_run.py` runs Relations and Ranking on the real
+  research universe.
 - A Markets view, the overview at a glance: index tiles (SPX, NDX, DJI, VIX, TA35, TA125, a US index with its ETF
   live under it), the sector map, the movers (up, down and unusual volume, the US and Tel Aviv each on its own),
   breadth, the day's news and the Bank of Israel's rate, yearly inflation and dollar rate with the value before

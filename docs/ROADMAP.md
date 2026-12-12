@@ -864,7 +864,7 @@ for predicting entries and exits and sizing positions; everything that fits Char
 - [x] DT17 — The open items of DT16's review (2026-12-11): the desk's Odds step, the odds' test against the constant (D12) and each source's (D7), a gap's MFE (DT-22), the scan's expiry, wording, the History tab's and the skills' small gaps (ADR 0144)
 - [x] DT17 follow-up — The combined review of DT16 and DT17 (2026-12-11): eight findings fixed; the realized month per bar, a closed trade no duplicate (ADR 0146)
 
-### Phase QB — The quant bot: relationships between stocks, fundamentals, portfolio risk (planned 2026-12-10)
+### Phase QB — The quant bot: relationships between stocks, fundamentals, portfolio risk (done 2026-12-12; QB7 deferred)
 Asked for by the user on 2026-12-10 ([QB_PLAN.md](QB_PLAN.md), the research in
 [QUANT_RESEARCH.md](QUANT_RESEARCH.md)): methods and repos for a bot that finds relationships between stocks and uses
 fundamentals, ordered critical first, the riskiest last, filtered to the rounds that add real value to the agent;
@@ -886,7 +886,8 @@ the interface must not get slower. The deferred ideas are listed in the plan.
   deferred (2026-12-12, the user's decision; the reason and when it comes back are in QB_PLAN.md)
 - [x] QB8 — Ranking across symbols for the paper agent, limited by the covariance, shown only first (high)
   (ADR 0155)
-- [ ] QB9 — The close: learn pages, the guide, a review, one combined demo
+- [x] QB9 — The close: learn pages, the guide, a review, one combined demo (ADR 0157; the review register is
+  [QB_REVIEW.md](QB_REVIEW.md), its 27 findings that change a number wait for the user in QB10)
 
 ### Phase LP — More for the interface: calendar, the journal's lessons, chart and screener (in progress, 2026-12-12)
 Asked for by the user on 2026-12-12 ([LP_PLAN.md](LP_PLAN.md)): ten of fifteen proposals that improve the interface,
