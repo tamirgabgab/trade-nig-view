@@ -133,13 +133,18 @@
 - **Tests:** a hand-computed table, the family flag against `app.backtest.evaluation`, the minimum, the void rule.
 
 ### LP5 — Alerts on drawings
-- **Kinds:** a horizontal line, a ray, a trend line (extended or not), and a channel's two edges (question 6).
-- **Rule:** the line's price at time `t` from its two anchors (a straight line in time on a linear scale, or in log
-  price on a log chart: the drawing's own scale), compared with the price as the price alerts already do (live price or
-  the newest 1m close), or at a bar's close (the alert's choice); `once`, `every` and `rearm` as today.
-- **Lifecycle:** the alert follows the drawing: moving the line moves the level; deleting the drawing asks whether to
-  delete its alert; a line whose end lies in the past (not extended) stops the alert at its end.
-- **UI:** "Add alert" in the drawing's floating toolbar and context menu; the alert's row names the drawing.
+- **Kinds:** a horizontal line, a horizontal ray, a ray, a trend line, an extended line, each edge of a parallel
+  channel (one edge an alert), and a rectangle as a zone (entering, exiting or either) (question 6, answered before
+  LP5).
+- **Rule:** the line's price at a bar from its anchors, straight in the chart's bar index (as `ChartEngine` draws it:
+  `drawings/anchors.ts`, on the alert's interval and extended hours) and in price, or in log price when the alert was
+  made on a log chart (the scale is stored with the alert); compared with the price as the price alerts already do
+  (live price or the newest 1m close), or at a bar's close (the alert's choice); `once`, `every` and `rearm` as today.
+- **Lifecycle:** the alert follows the drawing: moving the line moves the level (and arms the alert afresh); deleting the
+  drawing asks whether to delete its alert; a trend line, a channel or a rectangle whose end lies in the past stops the
+  alert at its end (Expired).
+- **UI:** "Add alert" in the drawing's floating toolbar and in the chart's right-click menu (right-clicking a drawing
+  selects it); the alert's row names the drawing.
 - **Tests:** the line's value (linear and log, across weekends and sessions), the crossing on recorded prices, the
   follow and delete paths; no network.
 
@@ -230,8 +235,22 @@ LP1 and LP2 are built in one session (the user's decision).
 | 7 | The skipped decisions | One summary row for every skipped decision together (as DT13's skipped group), not split by tag |
 | 8 | The heatmap's hour of entry | The decision's time (when it was recorded, the server's clock), in the exchange's clock: always a real hour, also on daily bars; a resting order filled later falls in the hour it was placed |
 
+## Answers (2026-12-12, before LP5)
+| # | Question | Answer |
+|---|---|---|
+| 1 | Which drawings | `horizontal_line`, `horizontal_ray`, `trend_line`, `ray`, `extended_line`, the two edges of `parallel_channel`, and `rectangle` as a zone |
+| 2 | Live price or a bar's close | As the price alerts (the live price, or the newest 1m close) by default; "At bar close" in the form, on the interval of the chart the alert is made on, on closed bars only |
+| 3 | A log chart | The line in the scale it was drawn on: straight in price, or in log price when the alert is made on a log chart, so it rings where the line shows; the scale is stored with the alert at creation (the drawings' model is unchanged) |
+| 4 | Time between the anchors | `ChartEngine` draws a line straight in bar index (`drawings/anchors.ts`: a night or a weekend is one bar step), so the alert does the same, on the bars of the interval (and extended hours) of the chart it is made on, stored with the alert; past the last bar, the next bar's index, as the chart extends |
+| 5 | Deleting a drawing with an alert | A question with three answers: delete both, delete the drawing only (the alert is paused, with the reason), or cancel; Undo of the drawing's removal puts the alert back too |
+| 6 | A line whose end is past | The alert is watched only within the line's span: after a trend line's end (and a channel's edges, drawn as segments) it is Expired with a note, before its first anchor it waits; `ray`, `extended_line`, `horizontal_line` and `horizontal_ray` go on forward |
+| 7 | A channel | One edge an alert: the form picks the upper or the lower edge, with the same Direction and Trigger as a line; both edges are two alerts |
+| 8 | A rectangle | A zone between its two prices: Entering, Exiting, or Entering or exiting, watched only between its two times, Expired after them |
+| 9 | Confirm: Never | The three-answer question is asked under every Confirm setting when the drawing has an alert (a choice, not a confirmation); a drawing without one is removed as today |
+| 10 | Remove all drawings | The same three answers, naming the alerts; Undo puts everything back |
+| 11 | The right-click menu | Right-clicking a drawing selects it (the left click's hit test), and the chart's menu starts with "Add alert on <drawing>" for a supported drawing; no other new items |
+
 ## Questions still open (each asked before its round)
-6. **Alerts on drawings:** which drawings (horizontal line, ray, trend line, channel, also a rectangle as a zone), and
-   on a live price or at a bar's close by default?
+6. ~~**Alerts on drawings:** which drawings, and on a live price or at a bar's close by default?~~ Answered before LP5.
 7. **Templates:** indicators only, or also the chart's type, scale and background?
 8. **Pair symbols:** `A / B` and `A − B` only, or also `A − k·B` with a hedge ratio (QB1's β)?
