@@ -1,4 +1,4 @@
-r"""Rolling correlation with a benchmark (QB6, ADR 0150): how closely the symbol's moves follow it.
+r"""Rolling correlation with a benchmark (QB6, ADR 0152): how closely the symbol's moves follow it.
 
 Over the last :math:`w` log returns (``length``, 60) of the symbol, :math:`y`, and of the
 benchmark on the same bars, :math:`m` (Pearson, population sums):

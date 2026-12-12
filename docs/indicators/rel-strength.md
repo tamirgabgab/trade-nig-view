@@ -37,4 +37,4 @@ $$
 - **Survivorship** when comparing many stocks: today's winners are the ones still listed.
 
 ## Sources
-- ChartLab: `app/indicators/rel_strength.py`, `app/analysis/sectors.py`, ADR 0150.
+- ChartLab: `app/indicators/rel_strength.py`, `app/analysis/sectors.py`, ADR 0152.

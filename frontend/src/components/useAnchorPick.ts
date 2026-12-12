@@ -11,7 +11,7 @@ import { addIndicator } from './indicatorActions.ts';
 /**
  * A bar's anchor: its time in UTC seconds, a daily bar's day at 00:00 UTC. An intraday bar that
  * opens exactly at 00:00 UTC is stored a second earlier: 00:00 UTC on intraday bars means a whole
- * day (that day's session, ADR 0150), and "the first bar at or after" a second before is this bar.
+ * day (that day's session, ADR 0152), and "the first bar at or after" a second before is this bar.
  * shortcut: on 1s bars the bar at 23:59:59 is taken instead, a second early.
  */
 export function anchorOf(time: Bar['time']): number {

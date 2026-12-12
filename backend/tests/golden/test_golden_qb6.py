@@ -1,4 +1,4 @@
-"""Golden models vs QB6's indicators (ADR 0150): every bar of every golden data set (daily, and the
+"""Golden models vs QB6's indicators (ADR 0152): every bar of every golden data set (daily, and the
 hourly fixtures for the session-aware ones), ``rtol=1e-9, atol=1e-12``."""
 
 from __future__ import annotations

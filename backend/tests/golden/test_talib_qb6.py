@@ -1,4 +1,4 @@
-"""TA-Lib vs QB6's indicators (ADR 0150), the second reference, on the converged region.
+"""TA-Lib vs QB6's indicators (ADR 0152), the second reference, on the converged region.
 
 TA-Lib seeds Wilder's sums (``PLUS_DI``, ``MINUS_DI``, ``ADX``) and its ATR one bar later than
 Pine's RMA (its first true range is on bar 1): the values agree once the seeds have faded, after

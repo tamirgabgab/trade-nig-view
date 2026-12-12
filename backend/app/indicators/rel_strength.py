@@ -1,4 +1,4 @@
-r"""Relative strength against a benchmark (QB6, ADR 0150): the symbol's price over the benchmark's,
+r"""Relative strength against a benchmark (QB6, ADR 0152): the symbol's price over the benchmark's,
 or that ratio's slope.
 
 .. math:: RS_t = \frac{P_t}{B_t}

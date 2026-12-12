@@ -1,4 +1,4 @@
-r"""Anchored VWAP (QB6, ADR 0150): the volume-weighted average price from a chosen bar on.
+r"""Anchored VWAP (QB6, ADR 0152): the volume-weighted average price from a chosen bar on.
 
 .. math:: \mathrm{AVWAP}_t = \frac{\sum_{i=a}^{t} p_i V_i}{\sum_{i=a}^{t} V_i}, \qquad t \ge a
 

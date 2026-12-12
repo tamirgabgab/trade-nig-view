@@ -1,4 +1,4 @@
-# ADR 0150 — QB6's indicators: trend, range and volume, the anchored VWAP, and three against a benchmark
+# ADR 0152 — QB6's indicators: trend, range and volume, the anchored VWAP, and three against a benchmark
 
 - Status: Accepted (2026-12-12). Round QB6 of `docs/QB_PLAN.md`; the user's answers are in "Answers (2026-12-12,
   before QB6)". Builds on the indicator registry (R3, ADR 0004), peers (`IndicatorSpec.peers`/`with_peers`, QB1,

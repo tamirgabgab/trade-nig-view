@@ -1,4 +1,4 @@
-r"""Rolling beta against a benchmark (QB6, ADR 0150): how much the symbol moves for each 1 % of the
+r"""Rolling beta against a benchmark (QB6, ADR 0152): how much the symbol moves for each 1 % of the
 benchmark's move.
 
 Over the last :math:`w` log returns (``length``, 60) of the symbol, :math:`y_t = \ln(P_t/P_{t-1})`,

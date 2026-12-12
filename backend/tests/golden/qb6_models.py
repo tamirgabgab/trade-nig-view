@@ -1,4 +1,4 @@
-r"""Golden models of QB6's indicators (ADR 0150): independent scalar loops, written from the
+r"""Golden models of QB6's indicators (ADR 0152): independent scalar loops, written from the
 formulas in each module's docstring (TradingView's Pine where it has the indicator), sharing no
 code with ``app.indicators``. ``NaN`` = Pine ``na``.
 """

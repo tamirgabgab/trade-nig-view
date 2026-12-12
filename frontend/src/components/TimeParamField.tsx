@@ -1,7 +1,7 @@
 import { DateField } from './DateField.tsx';
 import { dayToTime, timeToDay } from './timeParam.ts';
 
-/** An indicator's time param (the Anchored VWAP's anchor, ADR 0150) as a day; a bar's exact time
+/** An indicator's time param (the Anchored VWAP's anchor, ADR 0152) as a day; a bar's exact time
  *  is picked on the chart. Emptying it unsets the param (0: nothing drawn). */
 export function TimeParamField({
   label,

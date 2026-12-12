@@ -49,4 +49,4 @@ The same as Pine's `ta.supertrend` (ATR by RMA, the same ratchet and flips), dra
 - **Gaps.** A stop at the line is not a fill at the line: a gap jumps past it.
 
 ## Sources
-- ChartLab: `app/indicators/supertrend.py`, ADR 0150, `docs/QB_PLAN.md` (QB6).
+- ChartLab: `app/indicators/supertrend.py`, ADR 0152, `docs/QB_PLAN.md` (QB6).

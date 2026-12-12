@@ -55,4 +55,4 @@ the seeds have faded (a few hundred bars).
 
 ## Sources
 - J. W. Wilder, *New Concepts in Technical Trading Systems*, 1978.
-- ChartLab: `app/indicators/adx.py`, ADR 0150, `docs/QB_PLAN.md` (QB6).
+- ChartLab: `app/indicators/adx.py`, ADR 0152, `docs/QB_PLAN.md` (QB6).

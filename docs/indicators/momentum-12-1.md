@@ -33,7 +33,7 @@ $$
 - **Warm-up:** $n$ bars.
 
 ## Where ChartLab uses it
-A feature for DT11's odds stack and for QB8's ranking across symbols (ADR 0150). QB8 tests it first, net of costs and
+A feature for DT11's odds stack and for QB8's ranking across symbols (ADR 0152). QB8 tests it first, net of costs and
 under the false discovery rate, before using it.
 
 ## Pitfalls
@@ -45,4 +45,4 @@ under the false discovery rate, before using it.
 - N. Jegadeesh and S. Titman, *Returns to buying winners and selling losers*, Journal of Finance 48(1), 1993.
 - M. Carhart, *On persistence in mutual fund performance*, Journal of Finance 52(1), 1997.
 - K. Daniel and T. Moskowitz, *Momentum crashes*, Journal of Financial Economics 122(2), 2016.
-- ChartLab: `app/indicators/momentum.py`, ADR 0150.
+- ChartLab: `app/indicators/momentum.py`, ADR 0152.

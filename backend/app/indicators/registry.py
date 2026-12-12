@@ -24,7 +24,7 @@ PeerFrames = Mapping[str, BarFrame]
 CountFn = Callable[[Params], int]
 
 #: ``time``: an instant as UTC epoch seconds (an int; 0 = not set), e.g. an anchor placed by a
-#: click on a bar (``avwap``, ADR 0150); the settings panel shows it as a date and time.
+#: click on a bar (``avwap``, ADR 0152); the settings panel shows it as a date and time.
 ParamType = Literal["int", "float", "bool", "enum", "source", "time"]
 PlotStyle = Literal["line", "histogram", "area", "markers", "background"]
 Category = Literal[

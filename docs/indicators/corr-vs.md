@@ -32,4 +32,4 @@ $$
 - **Short windows** swing widely by chance: with 60 bars a value of 0.3 can be noise.
 
 ## Sources
-- ChartLab: `app/indicators/corr_vs.py`, `app/analysis/sectors.py`, ADR 0150.
+- ChartLab: `app/indicators/corr_vs.py`, `app/analysis/sectors.py`, ADR 0152.

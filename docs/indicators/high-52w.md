@@ -30,7 +30,7 @@ $$
 - **The lengths are in bars of the chart**; the evidence is on daily closes. Warm-up: $n - 1$ bars.
 
 ## Where ChartLab uses it
-A feature for DT11's odds stack and for QB8's ranking (ADR 0150), tested there before it is used.
+A feature for DT11's odds stack and for QB8's ranking (ADR 0152), tested there before it is used.
 
 ## Pitfalls
 - **Survivorship.** Stocks that collapsed and were delisted are missing from today's universe.
@@ -38,4 +38,4 @@ A feature for DT11's odds stack and for QB8's ranking (ADR 0150), tested there b
 
 ## Sources
 - T. George and C.-Y. Hwang, *The 52-week high and momentum investing*, Journal of Finance 59(5), 2004.
-- ChartLab: `app/indicators/high_52w.py`, ADR 0150.
+- ChartLab: `app/indicators/high_52w.py`, ADR 0152.

@@ -1,4 +1,4 @@
-"""Property tests for QB6's indicators (ADR 0150): bounds, invariants and no lookahead."""
+"""Property tests for QB6's indicators (ADR 0152): bounds, invariants and no lookahead."""
 
 from __future__ import annotations
 

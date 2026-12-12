@@ -1,4 +1,4 @@
-"""QB6's indicators (ADR 0150) on hand-computed vectors, and their params and benchmark rules."""
+"""QB6's indicators (ADR 0152) on hand-computed vectors, and their params and benchmark rules."""
 
 from __future__ import annotations
 

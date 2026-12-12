@@ -38,4 +38,4 @@ $$
 
 ## Sources
 - B. Shannon, *Maximum Trading Gains with Anchored VWAP*, 2023.
-- ChartLab: `app/indicators/avwap.py`, ADR 0150.
+- ChartLab: `app/indicators/avwap.py`, ADR 0152.

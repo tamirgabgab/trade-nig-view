@@ -52,4 +52,4 @@ has no squeeze; it is ChartLab's, against the channel on the screen.
 ## Sources
 - C. Keltner, *How to Make Money in Commodities*, 1960; L. Bradford Raschke's ATR version.
 - J. Carter, *Mastering the Trade*, 2005 (the squeeze).
-- ChartLab: `app/indicators/keltner.py`, ADR 0150, `docs/QB_PLAN.md` (QB6).
+- ChartLab: `app/indicators/keltner.py`, ADR 0152, `docs/QB_PLAN.md` (QB6).

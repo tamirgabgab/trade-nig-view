@@ -32,11 +32,11 @@ $$
 - **A gap** means the benchmark has no bar there, or its bars are not loaded. Nothing is filled.
 
 ## Where ChartLab uses it
-A feature for DT11's odds stack and for QB8's ranking (ADR 0150).
+A feature for DT11's odds stack and for QB8's ranking (ADR 0152).
 
 ## Pitfalls
 - **The window.** 60 bars react fast but are noisy; a year (252) is steadier.
 - **Different hours.** A Tel Aviv share against SPY on daily bars compares closes hours apart.
 
 ## Sources
-- ChartLab: `app/indicators/beta_vs.py`, `app/indicators/benchmark.py`, ADR 0150.
+- ChartLab: `app/indicators/beta_vs.py`, `app/indicators/benchmark.py`, ADR 0152.

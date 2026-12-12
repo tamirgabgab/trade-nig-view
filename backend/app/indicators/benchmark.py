@@ -1,4 +1,4 @@
-r"""What the indicators against a benchmark share (QB6, ADR 0150): the benchmark param, "auto", the
+r"""What the indicators against a benchmark share (QB6, ADR 0152): the benchmark param, "auto", the
 benchmark's bars on the chart's, and the rolling beta.
 
 The benchmark is a symbol of the trading universe (``config/universe.toml``), read through

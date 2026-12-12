@@ -34,7 +34,7 @@ $$
 
 ## Differences vs TradingView
 TradingView's "Relative Volume at Time" compares the volume accumulated since the open; ChartLab's compares each bar
-on its own (the user's choice, ADR 0150).
+on its own (the user's choice, ADR 0152).
 
 ## Pitfalls
 - **Thin history.** Minute bars reach back only as far as the data source keeps them; with fewer than $N$ sessions
@@ -42,4 +42,4 @@ on its own (the user's choice, ADR 0150).
 - **Events.** An index rebalance or an expiry day lifts every symbol's RVOL at once.
 
 ## Sources
-- ChartLab: `app/indicators/rvol.py`, ADR 0150, `docs/QB_PLAN.md` (QB6).
+- ChartLab: `app/indicators/rvol.py`, ADR 0152, `docs/QB_PLAN.md` (QB6).
