@@ -24,7 +24,7 @@ function need(body: unknown, key: string): object {
 }
 
 /** The journal scored by Settings › Day trading › Journal, its intervals at DT1's confidence. */
-export function useJournal() {
+export function useJournal(enabled = true) {
   const knobs = useSettingsStore((s) => s.journal);
   const confidence = useSettingsStore((s) => s.setupHistory.confidence);
   const query = new URLSearchParams({
@@ -36,6 +36,7 @@ export function useJournal() {
   return useQuery({
     queryKey: [...KEY, query.toString()],
     queryFn: () => apiGet(`/journal?${query.toString()}`, (b) => need(b, 'entries') as Journal),
+    enabled,
   });
 }
 

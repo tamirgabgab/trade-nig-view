@@ -2626,6 +2626,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/fills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Account Fills
+         * @description Every account's entries and exits of ``symbol`` from its journal (no run: cheap).
+         */
+        get: operations["account_fills_api_accounts_fills_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts/{agent_id}": {
         parameters: {
             query?: never;
@@ -2890,6 +2910,28 @@ export interface paths {
          *     minutes since its resumption came, in the order they began.
          */
         get: operations["get_halts_api_halts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Calendar
+         * @description Every event from ``start`` to ``end`` (inclusive): the market's days off and the Bank of
+         *     Israel's decisions, and the symbols' dividends, splits and earnings. The NYSE's days off are
+         *     left out when ``symbols`` names none it trades (a TASE stock's or a coin's chart).
+         */
+        get: operations["get_calendar_api_calendar_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5498,6 +5540,80 @@ export interface components {
              */
             min_trades: number;
         };
+        /** CalendarEventOut */
+        CalendarEventOut: {
+            /**
+             * Date
+             * @description The exchange's day, 'YYYY-MM-DD' (a dividend's: its ex date)
+             */
+            date: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "holiday" | "early_close" | "earnings" | "dividend" | "split" | "boi_rate";
+            /**
+             * Symbol
+             * @description Null: the market's (a holiday, a BoI decision)
+             */
+            symbol: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "nyse" | "user" | "yahoo" | "alpaca" | "boi";
+            /**
+             * Amount
+             * @description A dividend's, per share of its day
+             */
+            amount?: number | null;
+            /**
+             * Pay Date
+             * @description A dividend's, where Alpaca gives it
+             */
+            pay_date?: string | null;
+            /**
+             * Ratio
+             * @description A split's new / old shares
+             */
+            ratio?: number | null;
+            /**
+             * Time
+             * @description 'HH:MM' local: an early close's, a BoI decision's publication
+             */
+            time?: string | null;
+            /**
+             * When
+             * @description An earnings report's time of day
+             */
+            when?: ("before_open" | "after_close" | "unknown") | null;
+            /**
+             * Estimated
+             * @description Yahoo calls the date an estimate
+             * @default false
+             */
+            estimated: boolean;
+            /**
+             * Unofficial
+             * @description Yahoo's: unofficial, may move
+             */
+            unofficial: boolean;
+        };
+        /** CalendarResponse */
+        CalendarResponse: {
+            /**
+             * Events
+             * @description Oldest first
+             */
+            events: components["schemas"]["CalendarEventOut"][];
+            /**
+             * Pending
+             * @description Symbols whose dividends, splits or earnings were not read today: asked now
+             */
+            pending: string[];
+        };
         /** Calibration */
         Calibration: {
             /**
@@ -5566,6 +5682,43 @@ export interface components {
             metrics: components["schemas"]["Metrics"] | null;
             /** Error */
             error: string | null;
+        };
+        /**
+         * ChartMarks
+         * @description What the chart marks on its bars (LP2, ADR 0150): the calendar's events of the symbol and
+         *     your trades in it (the paper accounts' off unless asked).
+         */
+        ChartMarks: {
+            /**
+             * Earnings
+             * @default true
+             */
+            earnings: boolean;
+            /**
+             * Dividends
+             * @default true
+             */
+            dividends: boolean;
+            /**
+             * Splits
+             * @default true
+             */
+            splits: boolean;
+            /**
+             * Half Days
+             * @default true
+             */
+            half_days: boolean;
+            /**
+             * Journal
+             * @default true
+             */
+            journal: boolean;
+            /**
+             * Paper
+             * @default false
+             */
+            paper: boolean;
         };
         /**
          * ChartPrefs
@@ -5643,6 +5796,7 @@ export interface components {
             split?: components["schemas"]["GridSplit"];
             small_chart?: components["schemas"]["SmallChart"] | null;
             default_chart?: components["schemas"]["DefaultChart"] | null;
+            marks?: components["schemas"]["ChartMarks"];
         };
         /**
          * CheckSettings
@@ -14126,6 +14280,53 @@ export interface components {
             late: number[];
             /** @description Its limits now (AG4); null: none */
             risk: components["schemas"]["RiskOut"] | null;
+        };
+        /**
+         * PaperFill
+         * @description An entry or an exit of a paper account (LP2's markers on the chart).
+         */
+        PaperFill: {
+            /** Account */
+            account: string;
+            /**
+             * Name
+             * @description The account's
+             */
+            name: string;
+            /**
+             * Seq
+             * @description Its row in the account's journal
+             */
+            seq: number;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "entry" | "exit";
+            /**
+             * Time
+             * @description Its bar's time (UTC epoch s; a daily bar's: its day's midnight)
+             */
+            time: number;
+            /**
+             * Interval
+             * @description Its bars' interval
+             */
+            interval: string | null;
+            /** Price */
+            price: number;
+            /**
+             * Side
+             * @description 1 long, -1 short
+             */
+            side: number;
+            /** Strategy */
+            strategy: string | null;
+            /**
+             * Win
+             * @description An exit's, against its entry's price; null otherwise
+             */
+            win: boolean | null;
         };
         /** ParamInfo */
         ParamInfo: {
@@ -27536,6 +27737,37 @@ export interface operations {
             };
         };
     };
+    account_fills_api_accounts_fills_get: {
+        parameters: {
+            query: {
+                symbol: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperFill"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_account_api_accounts__agent_id__get: {
         parameters: {
             query?: never;
@@ -28050,6 +28282,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HaltsOut"];
+                };
+            };
+        };
+    };
+    get_calendar_api_calendar_get: {
+        parameters: {
+            query: {
+                start: string;
+                end: string;
+                /** @description Comma-separated; omitted: every watchlist's */
+                symbols?: string | null;
+                /** @description Omitted: every kind */
+                kinds?: ("holiday" | "early_close" | "earnings" | "dividend" | "split" | "boi_rate")[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

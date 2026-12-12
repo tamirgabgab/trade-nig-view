@@ -21,6 +21,7 @@ import {
   type IPriceLine,
   type ISeriesApi,
   type ISeriesMarkersPluginApi,
+  type SeriesMarker,
   type LineWidth,
   type Logical,
   type LogicalRange as LwcLogicalRange,
@@ -76,6 +77,7 @@ import { ReplayLayer } from './replayLayer.ts';
 import { readChartTheme, withAlpha, type ChartTheme } from './theme.ts';
 import { newsSources, signalSources, type NewsMark, type SignalMark } from './signalMarkers.ts';
 import { TradeLayer, tradeSources, type TradeBox } from './tradeLayer.ts';
+import type { EventMark } from './eventMarks.ts';
 import { barSeconds } from './visibleRange.ts';
 import { DISPLAY_TIME_ZONE } from './timeZone.ts';
 import { dayStarts, SessionBreakLayer } from './sessionBreaks.ts';
@@ -425,13 +427,15 @@ export class ChartEngine {
   private indicatorMarkers: readonly MarkerSource[] = [];
   private signalMarks: readonly SignalMark[] = [];
   private newsMarks: readonly NewsMark[] = [];
+  private eventMarks: readonly EventMark[] = [];
+  private readonly markerClickListeners = new Set<(id: string) => void>();
   private timeZone = DISPLAY_TIME_ZONE;
   /** Compare: other symbols' bars, drawn as lines (on the % scale) in this order. */
   private compareBars: readonly CompareBars[] = [];
   private readonly compareSeries = new Map<string, ISeriesApi<'Line'>>();
   private decimals = 2;
   private readonly lines = new Map<string, LineEntry>();
-  private markerData: (Omit<MarkerPoint, 'time'> & { time: Time })[] = [];
+  private markerData: SeriesMarker<Time>[] = [];
   private markers: ISeriesMarkersPluginApi<Time> | null = null;
   private readonly container: HTMLElement;
   private readonly paneListeners = new Set<PaneLayoutListener>();
@@ -839,8 +843,34 @@ export class ChartEngine {
     const signals = signalSources(this.signalMarks, this.times.length, this.theme);
     const trades = tradeSources(this.tradeBoxes, this.times.length, this.theme);
     const news = newsSources(this.newsMarks, this.times.length, this.theme.textMuted);
-    this.markerData = withTime(toMarkers([...lines, ...signals, ...trades, ...news], this.times));
+    const points = toMarkers([...lines, ...signals, ...trades, ...news], this.times);
+    // The calendar's events and your trades (LP2) join the same list, in time order.
+    const events = this.eventMarks.flatMap(({ index, tone, ...mark }): MarkerPoint[] => {
+      const time = this.times[index];
+      return time === undefined ? [] : [{ ...mark, time, color: this.theme[tone] }];
+    });
+    if (events.length > 0) {
+      const order = new Map(this.times.map((t, i) => [t, i]));
+      points.push(...events);
+      points.sort((a, b) => (order.get(a.time) ?? 0) - (order.get(b.time) ?? 0));
+    }
+    // A fill's marker (atPriceMiddle) always carries its price: the library's union holds.
+    this.markerData = withTime(points) as SeriesMarker<Time>[];
     this.renderMarkers();
+  }
+
+  /** The calendar's events and your trades as markers (LP2), by bar index; [] removes them. A
+   *  click on one reports its `id` to `onMarkerClick` (and places no drawing). */
+  setEventMarks(marks: readonly EventMark[]): void {
+    this.eventMarks = marks;
+    this.setMarkers(this.indicatorMarkers);
+  }
+
+  onMarkerClick(listener: (id: string) => void): () => void {
+    this.markerClickListeners.add(listener);
+    return () => {
+      this.markerClickListeners.delete(listener);
+    };
   }
 
   /** Mark where a strategy enters and leaves (P4 B0), by bar index; [] removes the marks. */
@@ -1379,6 +1409,7 @@ export class ChartEngine {
     this.chart.unsubscribeClick(this.handleClick);
     this.pointerListeners.clear();
     this.clickListeners.clear();
+    this.markerClickListeners.clear();
     this.chart.timeScale().unsubscribeVisibleLogicalRangeChange(this.handleRangeChange);
     this.chart.remove();
   }
@@ -1483,6 +1514,11 @@ export class ChartEngine {
   };
 
   private readonly handleClick = (param: MouseEventParams): void => {
+    const id = param.hoveredInfo?.objectId;
+    if (typeof id === 'string' && this.eventMarks.some((m) => m.id === id)) {
+      for (const listener of this.markerClickListeners) listener(id);
+      return;
+    }
     const at = this.pointerAt(param);
     if (at !== null) for (const listener of this.clickListeners) listener(at);
   };

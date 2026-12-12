@@ -62,7 +62,27 @@ export interface ChartDefaults {
   /** Under either size a chart of a grid is small; null: never. */
   smallChart: { width: number; height: number } | null;
   defaultChart: DefaultChart | null;
+  /** What the chart marks on its bars (LP2): the calendar's events and your trades. */
+  marks: ChartMarks;
 }
+
+export interface ChartMarks {
+  earnings: boolean;
+  dividends: boolean;
+  splits: boolean;
+  halfDays: boolean;
+  journal: boolean;
+  paper: boolean;
+}
+
+export const CHART_MARKS: ChartMarks = {
+  earnings: true,
+  dividends: true,
+  splits: true,
+  halfDays: true,
+  journal: true,
+  paper: false,
+};
 
 /** Under either size a chart of a grid is small (UX11). */
 export const SMALL_CHART = { width: 600, height: 420 };
@@ -80,6 +100,7 @@ export const CHART_DEFAULTS: ChartDefaults = {
   split: { columns: 500, rows: 500 },
   smallChart: SMALL_CHART,
   defaultChart: null,
+  marks: CHART_MARKS,
 };
 
 const whole = (v: unknown, [lo, hi]: readonly [number, number], fallback: number): number =>
@@ -126,6 +147,20 @@ export function sanitizeChartDefaults(value: unknown): ChartDefaults {
             }
           : d.smallChart,
     defaultChart: sanitizeDefaultChart(r['defaultChart']),
+    marks: sanitizeMarks(r['marks']),
+  };
+}
+
+function sanitizeMarks(value: unknown): ChartMarks {
+  const r = isRecord(value) ? value : {};
+  const flag = (key: keyof ChartMarks) => (typeof r[key] === 'boolean' ? r[key] : CHART_MARKS[key]);
+  return {
+    earnings: flag('earnings'),
+    dividends: flag('dividends'),
+    splits: flag('splits'),
+    halfDays: flag('halfDays'),
+    journal: flag('journal'),
+    paper: flag('paper'),
   };
 }
 
@@ -146,6 +181,14 @@ export function chartDefaultsDoc(c: ChartDefaults): Omit<ChartDoc, keyof LookDoc
     adjusted: c.adjusted,
     split: c.split,
     small_chart: c.smallChart,
+    marks: {
+      earnings: c.marks.earnings,
+      dividends: c.marks.dividends,
+      splits: c.marks.splits,
+      half_days: c.marks.halfDays,
+      journal: c.marks.journal,
+      paper: c.marks.paper,
+    },
     default_chart:
       dc === null
         ? null
@@ -185,6 +228,7 @@ export function chartDefaultsOf(doc: ChartDoc): ChartDefaults {
     adjusted: doc.adjusted,
     split: doc.split,
     smallChart: doc.small_chart,
+    marks: doc.marks === undefined ? undefined : { ...doc.marks, halfDays: doc.marks.half_days },
     defaultChart:
       dc === null || dc === undefined
         ? null

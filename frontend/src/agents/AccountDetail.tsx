@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { useAccountActions, useAccountView, type Account, type Control } from '../api/accounts.ts';
 import { useReconciliationLabel } from '../api/agents.ts';
@@ -14,6 +14,7 @@ import { direction, format, inColor } from '../components/formatNumber.ts';
 import { tabPanel } from '../components/tabPanel.ts';
 import { Tabs } from '../components/Tabs.tsx';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
+import { useRowFocus } from '../components/useRowFocus.ts';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
 import { EvaluationTab } from './EvaluationTab.tsx';
@@ -63,6 +64,17 @@ export function AccountDetail({
   const actions = useAccountActions();
   const view = useAccountView(account.id);
   const [tab, setTab] = useState<Tab>('positions');
+  // A paper account's marker on the chart (LP2): the Journal tab, on its row.
+  const box = useRef<HTMLTableSectionElement>(null);
+  const focus = useRowFocus(
+    (go) => (go.place === 'account' && go.id === account.id ? go.row : null),
+    {
+      box,
+      onTake: () => {
+        setTab('journal');
+      },
+    },
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<'retire' | 'reset' | null>(null);
@@ -367,9 +379,13 @@ export function AccountDetail({
                 <th scope="col">Written</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody ref={box}>
               {[...(v?.journal ?? [])].reverse().map((row) => (
-                <tr key={row.seq}>
+                <tr
+                  key={row.seq}
+                  aria-current={row.seq === focus || undefined}
+                  data-focused={row.seq === focus || undefined}
+                >
                   <th scope="row">{row.seq}</th>
                   <td>{row.bar_time != null ? when(row.bar_time) : ''}</td>
                   <td>

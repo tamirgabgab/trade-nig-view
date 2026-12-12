@@ -262,6 +262,15 @@ export function usePaletteCommands(): Command[] {
       },
     },
     {
+      id: 'go-calendar',
+      group: 'View',
+      label: 'Open calendar',
+      keywords: 'earnings dividends splits holidays half days early close bank of israel rate',
+      run: () => {
+        ui().setView('calendar');
+      },
+    },
+    {
       id: 'go-markets',
       group: 'View',
       label: 'Go to markets',

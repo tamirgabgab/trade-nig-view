@@ -1,0 +1,163 @@
+/* The calendar (LP1, ADR 0150): a month grid or an agenda over the whole window. */
+.page {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.step,
+.today {
+  min-width: var(--size-control);
+  height: var(--size-control);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.month {
+  min-width: 8ch;
+  color: var(--color-text-strong);
+  font-weight: 600;
+  text-align: center;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-small);
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  border-left: 3px solid var(--kind, var(--color-border));
+  padding-left: var(--space-1);
+}
+
+/* Each kind's colour: the filters, the grid's events and the agenda's say the same. */
+[data-kind='earnings'] {
+  --kind: var(--color-accent);
+}
+[data-kind='dividend'] {
+  --kind: var(--color-success);
+}
+[data-kind='split'] {
+  --kind: var(--color-warning);
+}
+[data-kind='early_close'],
+[data-kind='holiday'] {
+  --kind: var(--color-text-muted);
+}
+[data-kind='boi_rate'] {
+  --kind: var(--color-series-2);
+}
+
+.grid {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.grid th {
+  padding: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+  font-weight: 500;
+  text-align: left;
+}
+
+.grid td {
+  height: 96px;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  vertical-align: top;
+}
+
+.grid td[data-other] {
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+}
+
+.grid td[data-today] {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+.day {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-family: var(--font-numbers);
+  font-size: var(--text-small);
+}
+
+[data-today] > .day {
+  color: var(--color-accent-text);
+  font-weight: 600;
+}
+
+.event {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin: 0 0 2px;
+  padding: 2px var(--space-1);
+  border: 0;
+  border-left: 3px solid var(--kind);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: var(--text-caption);
+  text-align: left;
+  cursor: pointer;
+}
+
+.event:hover {
+  background: var(--color-hover);
+}
+
+.text,
+.source {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.source {
+  color: var(--color-text-muted);
+}
+
+.agenda {
+  max-width: 720px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agenda > li {
+  margin: 0 0 var(--space-3);
+}
+
+.agenda .event {
+  font-size: var(--text-small);
+}
+
+.agendaDay {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+[data-today] > .agendaDay {
+  color: var(--color-accent-text);
+}

@@ -1,5 +1,5 @@
 import { NotebookPen } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { errorText } from '../api/client.ts';
 import {
@@ -21,6 +21,7 @@ import { BROKE, calibrationOf, OUTCOMES } from './journalView.ts';
 import { LearnLink } from './LearnLink.tsx';
 import { ReliabilityChart } from './ReliabilityChart.tsx';
 import { Skeleton } from './Skeleton.tsx';
+import { useRowFocus } from './useRowFocus.ts';
 import { LEVELS } from './sizingView.ts';
 
 const NOT_YET = 'Not enough yet';
@@ -37,6 +38,8 @@ export function JournalPanel() {
   const journal = useJournal();
   const symbol = useChartStore((s) => s.symbol);
   const [mine, setMine] = useState(false);
+  const box = useRef<HTMLUListElement>(null);
+  const focus = useRowFocus((go) => (go.place === 'journal' ? go.id : null), { box });
 
   if (journal.isError) {
     return (
@@ -102,9 +105,9 @@ export function JournalPanel() {
           />
           Only {symbol}
         </label>
-        <ul className={styles.reasons} aria-label="Recorded decisions">
+        <ul ref={box} className={styles.reasons} aria-label="Recorded decisions">
           {shown.map((e) => (
-            <Decision key={e.id} e={e} />
+            <Decision key={e.id} e={e} focused={focus === e.id} />
           ))}
         </ul>
       </section>
@@ -239,7 +242,7 @@ function Rules({ j }: { j: { broke: JournalGroup; kept: JournalGroup; skipped: J
   );
 }
 
-function Decision({ e }: { e: JournalEntry }) {
+function Decision({ e, focused }: { e: JournalEntry; focused: boolean }) {
   const d = e.decision;
   const o = e.outcome;
   const actions = useJournalActions();
@@ -248,7 +251,11 @@ function Decision({ e }: { e: JournalEntry }) {
   const act = line === 'void' ? actions.void : actions.note;
   const price = (x: number | null) => format(x, 'price', { decimals: d.decimals });
   return (
-    <li aria-label={`${d.symbol} ${d.side}`}>
+    <li
+      aria-label={`${d.symbol} ${d.side}`}
+      aria-current={focused || undefined}
+      data-focused={focused || undefined}
+    >
       <p className={styles.summary}>
         <EventTime time={d.time} /> {d.symbol} {d.interval} {d.side}{' '}
         <Badge>{d.entered ? 'Entered' : 'Skipped'}</Badge> at your {pct(d.confidence / 100)}

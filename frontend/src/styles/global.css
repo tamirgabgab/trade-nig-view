@@ -204,3 +204,9 @@ input:is([type='number'], [inputmode='decimal'], [inputmode='numeric']) {
 :root[data-density='comfortable'] tbody {
   line-height: calc(1.4em + 2 * var(--density-pad));
 }
+
+/* The row a chart's marker opened (LP2): the journal's decision, a paper account's journal row. */
+[data-focused] {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}

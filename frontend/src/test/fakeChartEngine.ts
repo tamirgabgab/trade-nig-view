@@ -1,4 +1,5 @@
 import type { EquityMarks } from '../chart/equityLayer.ts';
+import type { EventMark } from '../chart/eventMarks.ts';
 import type { ForecastView } from '../chart/forecastLayer.ts';
 import type { GapZone } from '../chart/gapLayer.ts';
 import type { NewsMark, SignalMark } from '../chart/signalMarkers.ts';
@@ -226,6 +227,21 @@ export class FakeChartEngine {
 
   setNews(marks: readonly NewsMark[]): void {
     this.news = marks;
+  }
+
+  eventMarks: readonly EventMark[] = [];
+
+  setEventMarks(marks: readonly EventMark[]): void {
+    this.eventMarks = marks;
+  }
+
+  readonly markerClicks = new Set<(id: string) => void>();
+
+  onMarkerClick(listener: (id: string) => void): () => void {
+    this.markerClicks.add(listener);
+    return () => {
+      this.markerClicks.delete(listener);
+    };
   }
 
   forecast: ForecastView | null = null;

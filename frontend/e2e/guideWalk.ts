@@ -354,6 +354,15 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
   await walkStrategy(page, collect);
   await walkSynthetic(page, collect);
 
+  // The calendar (LP1): the rail's page, a month and its agenda.
+  await page.getByRole('button', { name: 'Open calendar' }).click();
+  const calendar = page.getByRole('region', { name: 'Calendar', exact: true });
+  await calendar.waitFor();
+  await collect('Calendar');
+  await calendar.getByRole('radio', { name: 'Agenda' }).click();
+  await collect('Calendar: agenda');
+  await calendar.getByRole('radio', { name: 'Month' }).click();
+
   // The other views, tab by tab, then the Planner's runs.
   const views = page.getByRole('navigation', { name: 'Views' });
   for (const view of ['Markets', 'Sectors', 'Agents', 'Planner']) {

@@ -264,10 +264,14 @@ export interface MarkerSource {
 
 export interface MarkerPoint {
   time: ChartTime;
-  position: 'belowBar' | 'aboveBar';
+  /** `atPriceMiddle` with `price`: at a price (a fill's, LP2). */
+  position: 'belowBar' | 'aboveBar' | 'atPriceMiddle';
   shape: 'arrowUp' | 'arrowDown' | 'circle' | 'square';
   color: string;
   text?: string;
+  /** Reported by a click on it (`ChartEngine.onMarkerClick`, LP2). */
+  id?: string;
+  price?: number;
 }
 
 /**

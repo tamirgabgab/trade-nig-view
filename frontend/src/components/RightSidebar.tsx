@@ -304,13 +304,16 @@ export function RightSidebar({ className }: RightSidebarProps) {
             }}
           />
         </div>
-        {/* Last, on its own: what a later phase brings. */}
-        <div className={styles.railGroup} role="group" aria-label="Later">
+        {/* Last, on its own: a page of its own (LP1), not a side panel. */}
+        <div className={styles.railGroup} role="group" aria-label="Pages">
           <IconButton
-            label="Calendar"
+            label="Open calendar"
+            tooltip="Open the calendar: earnings, dividends, splits, holidays, BoI decisions"
             icon={<CalendarRange size={20} />}
-            comingIn="a later phase"
             tooltipSide="left"
+            onClick={() => {
+              useUiStore.getState().setView('calendar');
+            }}
           />
         </div>
       </div>

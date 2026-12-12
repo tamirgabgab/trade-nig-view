@@ -35,7 +35,7 @@ afterEach(() => {
 const watchlist = () => screen.queryByRole('region', { name: 'Watchlist' });
 
 describe('RightSidebar', () => {
-  it('groups the rail: Market, Analysis, Strategy, Data, Learn, then what comes later', () => {
+  it('groups the rail: Market, Analysis, Strategy, Data, Learn, then the pages', () => {
     stubWindow(false);
     renderWithQuery(<RightSidebar />);
     const rail = screen.getByRole('toolbar', { name: 'Sidebar widgets' });
@@ -46,7 +46,7 @@ describe('RightSidebar', () => {
       'Strategy',
       'Data',
       'Learn',
-      'Later',
+      'Pages',
     ]);
     const names = (group: HTMLElement) =>
       within(group)
@@ -61,7 +61,8 @@ describe('RightSidebar', () => {
       'Show desk',
     ]);
     expect(names(groups[3] as HTMLElement)).toEqual(['Show data quality', 'Show gaps']);
-    expect(names(groups[5] as HTMLElement)).toEqual(['Calendar']);
+    // The calendar (LP1): a page of its own, opened from the rail.
+    expect(names(groups[5] as HTMLElement)).toEqual(['Open calendar']);
     // The tooltip names the group; the button's name stays the action.
     const stats = screen.getByRole('button', { name: 'Show statistics' });
     expect(within(stats).getByTestId('tooltip')).toHaveTextContent('Analysis · Show statistics');

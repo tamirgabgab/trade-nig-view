@@ -9,11 +9,11 @@ import {
   type GeneralSettings as General,
   type Notify,
   type Sounds,
+  START_VIEWS,
   type StartView,
 } from '../store/generalSettings.ts';
 import { playSound, type SoundEvent } from '../store/notify.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
-import { VIEW_ORDER } from '../store/uiStore.ts';
 import { Button } from './Button.tsx';
 import { format } from './formatNumber.ts';
 import panel from './IndicatorSettingsPanel.module.css';
@@ -90,7 +90,7 @@ export function GeneralSettings() {
         id="general-view"
         label="Start-up view"
         value={general.startView}
-        all={[...VIEW_ORDER, 'last']}
+        all={START_VIEWS}
         names={VIEW_NAMES}
         onChange={(startView) => {
           set({ startView });

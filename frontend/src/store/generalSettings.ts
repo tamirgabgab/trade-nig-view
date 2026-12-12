@@ -10,7 +10,12 @@ import { VIEW_ORDER, type View } from './uiStore.ts';
  * their shape, defaults (today's behaviour) and sanitizer.
  */
 
-export type StartView = View | 'last';
+/** Where the app opens: a view of the switch (not the calendar, the rail's page), or the last. */
+export type StartView = Exclude<View, 'calendar'> | 'last';
+export const START_VIEWS: readonly StartView[] = [
+  ...VIEW_ORDER.filter((v): v is Exclude<View, 'calendar'> => v !== 'calendar'),
+  'last',
+];
 type TabbedView = keyof typeof PAGE_TABS;
 type StartTab<V extends TabbedView> = PageTab<V> | 'last';
 
@@ -102,7 +107,7 @@ export function sanitizeGeneral(raw: unknown): GeneralSettings {
   const symbol = r['startSymbol'];
   const toast = r['toastSeconds'];
   return {
-    startView: oneOf<StartView>([...VIEW_ORDER, 'last'], r['startView'], D.startView),
+    startView: oneOf<StartView>(START_VIEWS, r['startView'], D.startView),
     startTabs: {
       research: tabOf('research', tabs['research']),
       planner: tabOf('planner', tabs['planner']),

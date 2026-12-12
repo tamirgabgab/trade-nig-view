@@ -32,10 +32,18 @@ export interface Ask {
 export const PAGE_PREFIX = 'page:';
 
 /** What the right side panel shows. */
-export type View = 'chart' | 'markets' | 'planner' | 'research' | 'agents';
+export type View = 'chart' | 'markets' | 'planner' | 'research' | 'agents' | 'calendar';
 
-/** The views in the switch's order: Alt+Shift+1–5 go to them (UX5). */
-export const VIEW_ORDER: readonly View[] = ['chart', 'markets', 'research', 'planner', 'agents'];
+/** The views in the switch's order, then the calendar (the rail's, LP1): Alt+Shift+1–6 go to
+ *  them (UX5). */
+export const VIEW_ORDER: readonly View[] = [
+  'chart',
+  'markets',
+  'research',
+  'planner',
+  'agents',
+  'calendar',
+];
 
 export const SIDEBAR_TABS = [
   'watchlist',
@@ -158,7 +166,18 @@ export interface UiState {
   /** The sector Sectors › Returns opens and scrolls to (UX6), consumed once shown. */
   sectorFocus: string | null;
   openSector: (sector: string) => void;
+  /** The row a chart's marker opens (LP2): read by the place it names, which shows it. */
+  rowGo: RowGo | null;
+  openRow: (go: RowTarget) => void;
 }
+
+/** A marker's row (LP2): a decision of the journal (Trade plan › Journal), a paper account's
+ *  journal row (Agents › Accounts), or the calendar's month ('YYYY-MM'). */
+export type RowTarget =
+  | { place: 'journal'; id: string }
+  | { place: 'account'; id: string; row: number }
+  | { place: 'calendar'; id: string };
+export type RowGo = RowTarget & { seq: number };
 
 /** Agents' next place: Recommendations on a model, or Accounts with its start panel on one. */
 export interface AgentsGo {
@@ -310,6 +329,21 @@ export const useUiStore = create<UiState>()(
       },
       openPage: (view, tab) => {
         set((s) => ({ pageTabs: { ...s.pageTabs, [view]: tab }, view, learnFor: null }));
+      },
+      rowGo: null,
+      openRow: (go) => {
+        set((s) => {
+          const rowGo: RowGo = { ...go, seq: s.goSeq + 1 };
+          if (go.place === 'journal') {
+            return { goSeq: rowGo.seq, rowGo, view: 'chart' };
+          }
+          const [view, tabs] =
+            go.place === 'account'
+              ? (['agents', { ...s.pageTabs, agents: 'accounts' }] as const)
+              : (['calendar', s.pageTabs] as const);
+          return { goSeq: rowGo.seq, rowGo, view, pageTabs: tabs, learnFor: null };
+        });
+        if (go.place === 'journal') useUiStore.getState().openSidebar('tradeplan');
       },
       sectorFocus: null,
       openSector: (sector) => {

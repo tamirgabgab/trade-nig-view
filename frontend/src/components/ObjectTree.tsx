@@ -9,6 +9,7 @@ import { useUiStore } from '../store/uiStore.ts';
 import { askFirst, removeAsk } from './askFirst.ts';
 import { removeIndicator } from './indicatorActions.ts';
 import styles from './ObjectTree.module.css';
+import type { MarkGroup } from './useChartMarks.ts';
 
 function Action({
   label,
@@ -34,6 +35,13 @@ function Action({
 
 const ICON = 15;
 
+/** LP2's marker groups (which kinds and trades are on is Settings › Chart's). */
+const MARK_GROUPS: [MarkGroup, string][] = [
+  ['events', 'Calendar events (E, D, S, H)'],
+  ['journal', 'Journal trades'],
+  ['paper', 'Paper account trades'],
+];
+
 /**
  * Every object on the chart (R6): its indicators and the symbol's drawings, each with show/hide,
  * settings or lock, and remove. A click on a drawing selects it on the chart; a double click
@@ -51,6 +59,8 @@ export function ObjectTree() {
   const openSettings = useUiStore((s) => s.openSettings);
   const openDrawingSettings = useUiStore((s) => s.openDrawingSettings);
   const showToast = useUiStore((s) => s.showToast);
+  const hiddenMarks = useChartDataStore((s) => s.hiddenMarks);
+  const toggleMarks = useChartDataStore((s) => s.toggleMarks);
 
   return (
     <div className={styles.tree}>
@@ -167,6 +177,29 @@ export function ObjectTree() {
             })}
           </ul>
         )}
+      </section>
+      <section aria-labelledby="tree-markers">
+        <h3 id="tree-markers" className={styles.heading}>
+          Markers
+        </h3>
+        <ul className={styles.list}>
+          {MARK_GROUPS.map(([group, label]) => {
+            const shown = !hiddenMarks.has(group);
+            return (
+              <li key={group} className={styles.row} data-hidden={!shown || undefined}>
+                <span className={styles.name}>{label}</span>
+                <Action
+                  label={`${shown ? 'Hide' : 'Show'} ${label}`}
+                  onClick={() => {
+                    toggleMarks(group);
+                  }}
+                >
+                  {shown ? <Eye size={ICON} /> : <EyeOff size={ICON} />}
+                </Action>
+              </li>
+            );
+          })}
+        </ul>
       </section>
     </div>
   );

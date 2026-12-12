@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+import { useUiStore } from '../store/uiStore.ts';
+
 import { JournalPanel } from './JournalPanel.tsx';
 import { OddsPanel } from './OddsPanel.tsx';
 import { SetupHistoryPanel } from './SetupHistoryPanel.tsx';
@@ -27,6 +29,13 @@ export function TradePlanTabs() {
   // The journal joins outcomes from the bars: only once it has been opened.
   const [read, setRead] = useState(false);
   if (tab === 'journal' && !read) setRead(true);
+  // A journal marker's click on the chart (LP2): the Journal tab, on its decision.
+  const go = useUiStore((s) => s.rowGo);
+  const [took, setTook] = useState(0);
+  if (go?.place === 'journal' && go.seq !== took) {
+    setTook(go.seq);
+    setTab('journal');
+  }
   return (
     <>
       <Tabs

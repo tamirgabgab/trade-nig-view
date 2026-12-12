@@ -1,0 +1,93 @@
+import type { CalendarEvent, EventKind } from '../api/calendar.ts';
+import { formatDay } from '../components/calendar.ts';
+import { format } from '../components/formatNumber.ts';
+
+/** The calendar's words for each kind (filters, the legend). */
+export const KIND_NAMES: Record<EventKind, string> = {
+  earnings: 'Earnings',
+  dividend: 'Dividends',
+  split: 'Splits',
+  early_close: 'Half days',
+  holiday: 'Holidays',
+  boi_rate: 'BoI decisions',
+};
+
+const WHEN: Record<string, string> = {
+  before_open: ', before the open',
+  after_close: ', after the close',
+};
+
+/** A split's shares: "4-for-1", or a reverse one's "1-for-10". */
+export function splitText(ratio: number): string {
+  const n = ratio >= 1 ? ratio : 1 / ratio;
+  const text = format(n, Number.isInteger(Math.round(n * 1e6) / 1e6) ? 'count' : 'ratio');
+  return ratio >= 1 ? `${text}-for-1` : `1-for-${text}`;
+}
+
+/** One line of an event, its numbers through `format` and its dates as Settings › Dates say. */
+export function eventText(e: CalendarEvent): string {
+  const who = e.symbol ?? '';
+  switch (e.kind) {
+    case 'holiday':
+      return e.title === 'Market closed' ? 'Market closed' : `Market closed: ${e.title}`;
+    case 'early_close':
+      return `Early close at ${e.time ?? '—'}`;
+    case 'earnings':
+      return `${who} earnings${WHEN[e.when ?? ''] ?? ''}`;
+    case 'dividend': {
+      const amount = format(e.amount, 'money', { currency: '$' });
+      const pays = e.pay_date == null ? '' : `, pays ${formatDay(e.pay_date)}`;
+      return `${who} dividend ${amount}${pays}`;
+    }
+    case 'split':
+      return `${who} ${e.title.toLowerCase()} ${e.ratio == null ? '' : splitText(e.ratio)}`.trim();
+    case 'boi_rate':
+      return `Bank of Israel rate decision, ${e.time ?? '16:00'}`;
+  }
+}
+
+/** Where an event comes from, as each event says it. */
+export function sourceText(e: CalendarEvent): string {
+  switch (e.source) {
+    case 'nyse':
+      return 'NYSE calendar';
+    case 'user':
+      return 'Your date';
+    case 'yahoo':
+      return `Yahoo, unofficial, may move${e.estimated ? ', estimated' : ''}`;
+    case 'alpaca':
+      return 'Alpaca';
+    case 'boi':
+      return 'Bank of Israel';
+  }
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const iso = (d: Date) =>
+  `${String(d.getUTCFullYear())}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+
+/** 'YYYY-MM' moved by `by` months. */
+export function shiftMonth(month: string, by: number): string {
+  const [y = 1970, m = 1] = month.split('-').map(Number);
+  return iso(new Date(Date.UTC(y, m - 1 + by, 1))).slice(0, 7);
+}
+
+/** The weeks (Monday first) that show `month` ('YYYY-MM'): whole weeks, days of the months
+ *  around it included, each 'YYYY-MM-DD'. */
+export function monthWeeks(month: string): string[][] {
+  const [y = 1970, m = 1] = month.split('-').map(Number);
+  const first = new Date(Date.UTC(y, m - 1, 1));
+  const start = new Date(first);
+  start.setUTCDate(1 - ((first.getUTCDay() + 6) % 7));
+  const weeks: string[][] = [];
+  const day = new Date(start);
+  do {
+    const week: string[] = [];
+    for (let i = 0; i < 7; i += 1) {
+      week.push(iso(day));
+      day.setUTCDate(day.getUTCDate() + 1);
+    }
+    weeks.push(week);
+  } while (iso(day).slice(0, 7) === month);
+  return weeks;
+}
