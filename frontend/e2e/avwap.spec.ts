@@ -8,6 +8,12 @@ const tool = (page: Page) =>
     .getByRole('toolbar', { name: 'Drawing tools' })
     .getByRole('button', { name: 'Anchored VWAP (click a bar to anchor it)' });
 
+/** AAPL's saved drawings (other specs may leave some on the shared backend). */
+async function drawingCount(page: Page): Promise<number> {
+  const response = await page.request.get('/api/drawings/AAPL');
+  return response.ok() ? ((await response.json()) as { drawings: unknown[] }).drawings.length : 0;
+}
+
 async function clickBar(page: Page, x: number): Promise<void> {
   const box = await page.getByTestId('chart-canvas').boundingBox();
   if (box === null) throw new Error('no chart');
@@ -30,6 +36,7 @@ test('the Anchored VWAP tool anchors at a bar, Pick on chart moves it, Esc cance
   await expect(indicators(page).getByRole('listitem')).toHaveCount(0);
 
   // A click on a bar adds one anchored there: its legend names the day and shows a value.
+  const before = await drawingCount(page);
   await tool(page).click();
   await clickBar(page, 0.5);
   const row = indicators(page).getByRole('listitem');
@@ -39,10 +46,7 @@ test('the Anchored VWAP tool anchors at a bar, Pick on chart moves it, Esc cance
   await expect(tool(page)).toHaveAttribute('aria-pressed', 'false');
   const first = (await row.textContent()) ?? '';
   // No drawing was started by the click.
-  const drawings = await page.request.get('/api/drawings/AAPL');
-  expect(
-    drawings.ok() ? ((await drawings.json()) as { drawings: unknown[] }).drawings : [],
-  ).toEqual([]);
+  expect(await drawingCount(page)).toBe(before);
 
   // Its settings: the anchor as a day, and Pick on chart moves the same one.
   await row.getByRole('button', { name: /^Edit settings: AVWAP/ }).click();
