@@ -23757,23 +23757,17 @@
           "used": {
             "type": "boolean",
             "title": "Used",
-            "description": "In the composite: passed at the board's horizon"
+            "description": "Ranks the board: the composite passed at the board's horizon"
           },
           "sign": {
             "type": "integer",
             "title": "Sign",
-            "description": "+1: higher ranks higher; -1: lower ranks higher"
+            "description": "Set before the data: +1 higher ranks higher, -1 lower"
           },
           "why": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Why"
+            "type": "string",
+            "title": "Why",
+            "description": "Its own test at the board's horizon (information)"
           }
         },
         "type": "object",
@@ -23831,7 +23825,7 @@
               }
             ],
             "title": "P",
-            "description": "Two-sided"
+            "description": "Two-sided for a feature alone; one-sided (the pre-registered direction) for the composite"
           },
           "q": {
             "anyOf": [
@@ -23843,7 +23837,7 @@
               }
             ],
             "title": "Q",
-            "description": "Its BH (or BY) q-value over every (feature, horizon)"
+            "description": "Its BH (or BY) q-value: over every (feature, horizon), or over the composite's horizons"
           },
           "passed": {
             "type": "boolean",
@@ -39478,7 +39472,21 @@
               "$ref": "#/components/schemas/FeatureTest"
             },
             "type": "array",
-            "title": "Tests"
+            "title": "Tests",
+            "description": "Each feature alone (information)"
+          },
+          "composite": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureTest"
+            },
+            "type": "array",
+            "title": "Composite",
+            "description": "The pre-registered composite: the gate"
+          },
+          "gate": {
+            "type": "boolean",
+            "title": "Gate",
+            "description": "The composite passed at the board's horizon: it ranks"
           },
           "features": {
             "items": {
@@ -39553,6 +39561,8 @@
           "survivorship",
           "left_out",
           "tests",
+          "composite",
+          "gate",
           "features",
           "candidates",
           "board",

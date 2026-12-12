@@ -1,7 +1,8 @@
 # Cross-sectional ranking: rank-IC, the composite and the board
 
 The Agents view's **Ranking** tab asks which stock features have ranked the stocks' next returns, tests each one
-honestly over the research universe, and uses only those that pass to rank today's trading universe. The top
+honestly over the research universe, and ranks today's trading universe by their composite only when that one
+pre-registered composite passes its own test. The top
 candidates then get DT11's calibrated odds, a size and a check against your limits. Nothing here is an order.
 
 ## What it answers
@@ -26,20 +27,34 @@ $$IC_t = \operatorname{corr}\left(R(f_{t,\cdot}),\, R(y^{(h)}_{t,\cdot})\right).
 
 **Newey-West.** The mean $\overline{IC}$ over the $T'$ days, its HAC variance with
 $L = \max(h-1, \lfloor 4(T'/100)^{2/9}\rfloor)$ lags (the overlapping $h$-day returns correlate neighbouring ICs),
-$t = \overline{IC}/\sqrt{S/T'}$ and the two-sided $p = \operatorname{erfc}(|t|/\sqrt2)$.
+$t = \overline{IC}/\sqrt{S/T'}$, the two-sided $p = \operatorname{erfc}(|t|/\sqrt2)$ for a feature alone, and the
+one-sided $p_1 = \tfrac12\operatorname{erfc}(t/\sqrt2)$ for the composite, whose direction is set before the data.
 
-**The false discovery rate.** Benjamini-Hochberg (or Benjamini-Yekutieli) over every feature and horizon (16 by
-default) at the family's $q$ (0.10). A feature is used when it passes at the board's horizon, with the sign of its IC.
+**The composite, the gate.** Each feature's ranks each day as a z-score, signed in the direction set before the
+data, averaged (a stock missing a feature counts 0 for it):
+
+$$z_{t,i} = \tfrac14\left(-z^{s}_{t,i} + z^{mom}_{t,i} + z^{52w}_{t,i} - z^{\beta}_{t,i}\right).$$
+
+The signs come from the literature, not from this data: the s-score reverts (QB1), 12-1 momentum persists
+(Jegadeesh-Titman), the 52-week high's nearness leads (George-Hwang), low beta beats high beta for its risk
+(Frazzini-Pedersen). Fixing them makes the composite one hypothesis a horizon, tested one-sided, with
+Benjamini-Hochberg (or Benjamini-Yekutieli) over its own horizons (4 by default) at the family's $q$ (0.10). It ranks
+the board only when it passes at the board's horizon. Testing one combined, pre-registered score instead of
+picking the features that pass keeps the family small (4, not 16) and spends no test on choosing a sign; weak
+features that each fail alone can pass together.
+
+**Each feature alone** is tested two-sided, with Benjamini-Hochberg over all sixteen (feature, horizon) pairs, as
+information: it does not gate the board.
 
 **Quantiles.** Each day the stocks fall in $q$ groups by the feature's rank, $g = \lfloor q(R-1)/n_t\rfloor$; each
 group's mean $y^{(h)}$, less the round trip's cost (twice the cost a side), averaged over the days.
 
-**The trial.** A tranche of the top group (by the IC's sign) is opened each day at the next close and held $h$ days;
+**The trial.** A tranche of the top group (in the set direction) is opened each day at the next close and held $h$ days;
 the book is the mean of the open tranches, less $c/h$ a day for the tranche replaced. Its annual Sharpe
-$\sqrt{252}\,\bar r/s_r$ is recorded in the trials registry, so the Deflated Sharpe knows how many were tried.
+$\sqrt{252}\,\bar r/s_r$ is recorded in the trials registry under the test's settings (cost, quantiles, minimum
+stocks, research year, the s-score's window and band), so the Deflated Sharpe knows how many were tried.
 
-**The composite.** Each used feature's ranks on the last day as a z-score, signed by its IC, averaged; a stock
-missing a feature counts 0 for it.
+**The board's ranking** is the composite on the last day over that day's members and the trading stocks.
 
 **The odds.** Each of the top **Candidates with odds** (20) gets a long plan at the last close $C$, the stop
 $C e^{-k_s\sigma\sqrt h}$ and the target $C e^{k_t\sigma\sqrt h}$ ($\sigma$ DT1's daily volatility, $k_s = 1$,
@@ -73,7 +88,9 @@ Each gets DT4's size and DT5's check on Settings › Day trading's account and t
 
 Four stocks on one day: the feature's ranks $(1, 2, 3, 4)$ and the forward returns' ranks $(2, 1, 4, 3)$. Spearman is
 $1 - 6\sum d^2/(n(n^2-1)) = 1 - 6\cdot4/60 = 0.6$. Over 2,300 days with a mean IC of 0.03 and a NW standard error of
-0.008, $t = 3.75$ and $p = 0.0002$: among 16 tests its BH q is at most $16 \times 0.0002 = 0.003$, so it passes.
+0.008, $t = 3.75$: as the composite, its one-sided $p_1 = 0.0001$, and among its 4 horizons its BH q is at most
+$4 \times 0.0001 = 0.0004$, so it passes. A feature alone with $t = 2.2$ ($p = 0.028$ two-sided) can fail among 16
+($q \le 16 \times 0.028 = 0.45$) while the composite it belongs to passes.
 
 ## How to read it
 

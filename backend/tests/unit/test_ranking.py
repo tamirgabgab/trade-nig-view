@@ -140,3 +140,10 @@ def test_pure_noise_features_pass_bh_at_about_q() -> None:
                 p.append(rk.newey_west(rk.daily_ic(f, y, 30).ic, h).p)
         hits += bool((fdr(np.array(p)) <= q).any())
     assert hits / families <= q + 3 * math.sqrt(q * (1 - q) / families)
+
+
+def test_one_sided_by_hand() -> None:
+    assert rk.one_sided(0.0) == pytest.approx(0.5)
+    assert rk.one_sided(1.959963984540054) == pytest.approx(0.025, rel=1e-9)
+    assert rk.one_sided(-1.959963984540054) == pytest.approx(0.975, rel=1e-9)
+    assert math.isnan(rk.one_sided(math.nan))

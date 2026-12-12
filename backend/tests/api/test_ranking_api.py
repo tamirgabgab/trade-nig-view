@@ -14,7 +14,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.agent import ranking_board as rb
-from app.api import ranking_run
+from app.api import ranking_run, trials
 from app.api.ranking_run import BOARD_PREFIX, Ranking
 from app.storage.documents import SCHEMA_VERSION, DocumentStore
 
@@ -43,6 +43,10 @@ def test_the_board_before_and_after_a_run(e2e_client: TestClient) -> None:
     # Four stocks: under the 30 a day the IC needs, nothing is tested, nothing is used.
     assert all(t["days"] == 0 and not t["passed"] for t in result["tests"])
     assert all(not f["used"] and "not tested" in f["why"] for f in result["features"])
+    assert [f["sign"] for f in result["features"]] == [-1, 1, 1, -1]  # set before the data
+    assert [t["h"] for t in result["composite"]] == [1, 5, 10, 21]  # the gate's own family
+    assert all(not t["passed"] for t in result["composite"])
+    assert result["gate"] is False
     assert result["board"] == []
     assert result["board_note"].startswith("No candidate")
     assert "survivorship" in result["survivorship"]
@@ -75,11 +79,14 @@ def test_the_board_when_features_pass(
     app = cast(FastAPI, e2e_client.app)
     ranking = cast(Ranking, app.state.ranking)
     base = ranking._settings  # pyright: ignore[reportPrivateUsage]
-    quant = base().quant.model_copy(update={"ic_min_stocks": 3, "ranking_candidates": 2})
+    quant = base().quant.model_copy(
+        update={"ic_min_stocks": 3, "ranking_candidates": 2, "ranking_quantiles": 2}
+    )
     monkeypatch.setattr(ranking, "_settings", lambda: base().model_copy(update={"quant": quant}))
     monkeypatch.setattr(ranking_run, "fdr", lambda p, _m: np.zeros_like(p))  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
     result = ran(e2e_client)
     assert all(f["used"] for f in result["features"])
+    assert result["gate"] is True
     assert result["candidates"] == 4
     assert 1 <= len(result["board"]) <= 2
     for row in result["board"]:
@@ -90,6 +97,13 @@ def test_the_board_when_features_pass(
         if row["e_r"] is not None:
             assert row["e_r_low"] <= row["e_r"] <= row["e_r_high"]
     assert len(result["board"]) + len(result["skipped"]) == 4
+    # Each (composite or feature, horizon) is a trial under the test's settings: one more cost,
+    # one more set of trials (not the same four overwritten).
+    store = cast(DocumentStore, app.state.trials)
+    assert trials.counted(store, "qb8:composite", "research universe").count == 4
+    quant = quant.model_copy(update={"ranking_cost_bps": 2.0})
+    ran(e2e_client)
+    assert trials.counted(store, "qb8:composite", "research universe").count == 8
     stored = cast(DocumentStore, app.state.ranking_store)
     found = stored.get(f"{BOARD_PREFIX}{result['as_of']}")
     assert found is not None

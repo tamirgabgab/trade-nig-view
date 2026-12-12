@@ -34,8 +34,10 @@ NaN when :math:`n_t` is under ``min_n`` or either side has no spread (``daily_ic
           t = \frac{\overline{IC}}{\sqrt{S / T'}}, \qquad p = \operatorname{erfc}(|t| / \sqrt2)
 
 with :math:`L = \max(h - 1, \lfloor 4 (T'/100)^{2/9} \rfloor)`: the overlapping :math:`h`-day
-returns make neighbouring ICs correlated for :math:`h - 1` days. :math:`p` is two-sided (no sign is
-assumed; the composite reads the sign of the IC), from the normal (``newey_west``).
+returns make neighbouring ICs correlated for :math:`h - 1` days. :math:`p` is two-sided for a
+feature alone, from the normal (``newey_west``); the pre-registered composite, whose direction is
+set before the data, reads the one-sided :math:`p_1 = \tfrac12 \operatorname{erfc}(t / \sqrt2)`
+(``one_sided``).
 
 **Quantiles.** Each day the :math:`n_t` stocks with both values fall in :math:`q` groups by the
 feature's rank, :math:`g = \lfloor q (R^f - 1) / n_t \rfloor` (group 0 the lowest); each group's
@@ -162,6 +164,11 @@ def newey_west(series: FloatArray, h: int) -> Inference:
         return Inference(float(x.mean()), math.nan, math.nan, t_, lags)
     t = float(x.mean()) / math.sqrt(s / t_)
     return Inference(float(x.mean()), t, math.erfc(abs(t) / math.sqrt(2)), t_, lags)
+
+
+def one_sided(t: float) -> float:
+    """:math:`P(Z > t)`: the p-value of a positive mean (NaN stays NaN)."""
+    return 0.5 * math.erfc(t / math.sqrt(2))
 
 
 @dataclass(frozen=True, slots=True)

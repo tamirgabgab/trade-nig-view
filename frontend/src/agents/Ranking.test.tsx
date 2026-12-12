@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import type { BoardRow, RankingSummary } from '../api/ranking.ts';
-import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
+import { jsonResponse, renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
 import { Ranking } from './Ranking.tsx';
 
 const test = (feature: string, h: number, passed: boolean) => ({
@@ -95,20 +95,22 @@ const summary = (passing: boolean): RankingSummary => ({
   survivorship: 'Point in time: an S&P 500 member counts only on its days in the index',
   left_out: [],
   tests: [test('momentum', 10, passing), test('beta', 10, false)],
+  composite: [test('composite', 5, false), test('composite', 10, passing)],
+  gate: passing,
   features: [
     {
       id: 'momentum',
       name: '12-1 momentum (QB6)',
       used: passing,
       sign: 1,
-      why: passing ? null : 'q 0.80 above 0.10 at 10 days: not used',
+      why: passing ? 'alone: passes at 10 days' : 'alone: q 0.80 at 10 days',
     },
     {
       id: 'beta',
       name: 'Beta vs SPY, 60 days',
-      used: false,
+      used: passing,
       sign: -1,
-      why: 'q 0.80 above 0.10 at 10 days: not used',
+      why: 'alone: q 0.80 at 10 days',
     },
   ],
   candidates: passing ? 120 : 0,
@@ -116,13 +118,16 @@ const summary = (passing: boolean): RankingSummary => ({
   skipped: passing ? [{ symbol: 'NVDA', e_r: 0.1, why: 'correlated with MSFT (0.81)' }] : [],
   board_note: passing
     ? 'Recheck with a fresh price inside the entry window before taking it'
-    : 'No candidate: no feature passed the test, or no trading stock has a composite',
+    : 'No candidate: the composite did not pass the test, or no trading stock has one',
   regime: [{ id: 'curve', name: 'Curve: TLT/IEF trend', kept: 0, scored: 2 }],
   forward: [{ as_of: '2026-11-20', h: 10, stocks: 9, board: 0.012, universe: 0.008 }],
 });
 
 function stub(result: RankingSummary | null, stale = false) {
-  stubApi({ '/api/ranking': () => jsonResponse({ result, stale, job: null }) });
+  stubApi({
+    '/api/ranking': () => jsonResponse({ result, stale, job: null }),
+    '/api/symbols': { body: [...SYMBOLS, { ...SYMBOLS[1], symbol: 'MSFT', decimals: 3 }] },
+  });
 }
 
 describe('Ranking (QB8)', () => {
@@ -143,10 +148,14 @@ describe('Ranking (QB8)', () => {
     const tests = screen.getByRole('table', { name: 'Feature tests' });
     expect(within(tests).getByText('Passes')).toBeInTheDocument();
     expect(within(tests).getByText('Fails')).toBeInTheDocument();
+    const gate = screen.getByRole('table', { name: 'Composite tests' });
+    expect(within(gate).getAllByText('Composite')).toHaveLength(2);
+    expect(within(gate).getByText('Passes')).toBeInTheDocument();
     const board = screen.getByRole('table', { name: 'Ranking board' });
     expect(within(board).getByText('PASS')).toBeInTheDocument();
     expect(within(board).getByText('BLOCK')).toBeInTheDocument();
-    expect(within(board).getAllByText('95.12')).toHaveLength(2); // the price's tick
+    expect(await within(board).findByText('95.123')).toBeInTheDocument(); // MSFT's tick
+    expect(within(board).getByText('95.12')).toBeInTheDocument(); // JPM: not listed, 2
     expect(within(board).getAllByText('+0.12 [+0.05, +0.20]')).toHaveLength(2);
     expect(screen.getByText(/NVDA \(correlated with MSFT \(0\.81\)\)/)).toBeInTheDocument();
     expect(screen.queryByText(/\bbuy\b/i)).toBeNull();
@@ -157,11 +166,14 @@ describe('Ranking (QB8)', () => {
     expect(within(record).getByText('1.20%')).toBeInTheDocument();
   });
 
-  it('says when no feature passes', async () => {
+  it('says when the composite does not pass', async () => {
     stub(summary(false));
     renderWithQuery(<Ranking />);
-    expect(await screen.findByText(/No feature passed the test/)).toBeInTheDocument();
+    expect(await screen.findByText(/The composite did not pass the test/)).toBeInTheDocument();
     expect(screen.queryByRole('table', { name: 'Ranking board' })).toBeNull();
-    expect(screen.getByText(/12-1 momentum \(QB6\): q 0\.80 above/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/12-1 momentum \(QB6\): higher ranks higher \(set in advance\); alone: q/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/BH over its own 2 horizons/)).toBeInTheDocument();
   });
 });

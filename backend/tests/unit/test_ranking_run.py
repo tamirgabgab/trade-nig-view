@@ -87,7 +87,7 @@ def test_a_full_panels_tests_within_the_bound() -> None:
     close = np.exp(np.cumsum(rng.normal(0, 0.02, size=(2520, 500)), axis=0))
     f = rng.normal(size=close.shape)
     started = time.perf_counter()
-    out = run_tests(f, close, [1, 5, 10, 21], 0.002, 5, 30)
+    out = run_tests(f, close, [1, 5, 10, 21], 0.002, 5, 30, 1.0)
     assert time.perf_counter() - started < 30
     assert [x.h for x in out] == [1, 5, 10, 21]
     assert all(x.inference.days > 2000 for x in out)

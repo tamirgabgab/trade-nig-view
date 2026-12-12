@@ -9722,16 +9722,19 @@ export interface components {
             name: string;
             /**
              * Used
-             * @description In the composite: passed at the board's horizon
+             * @description Ranks the board: the composite passed at the board's horizon
              */
             used: boolean;
             /**
              * Sign
-             * @description +1: higher ranks higher; -1: lower ranks higher
+             * @description Set before the data: +1 higher ranks higher, -1 lower
              */
             sign: number;
-            /** Why */
-            why: string | null;
+            /**
+             * Why
+             * @description Its own test at the board's horizon (information)
+             */
+            why: string;
         };
         /** FeatureTest */
         FeatureTest: {
@@ -9754,12 +9757,12 @@ export interface components {
             t: number | null;
             /**
              * P
-             * @description Two-sided
+             * @description Two-sided for a feature alone; one-sided (the pre-registered direction) for the composite
              */
             p: number | null;
             /**
              * Q
-             * @description Its BH (or BY) q-value over every (feature, horizon)
+             * @description Its BH (or BY) q-value: over every (feature, horizon), or over the composite's horizons
              */
             q: number | null;
             /** Passed */
@@ -16684,8 +16687,21 @@ export interface components {
             survivorship: string;
             /** Left Out */
             left_out: components["schemas"]["app__api__ranking_run__LeftOut"][];
-            /** Tests */
+            /**
+             * Tests
+             * @description Each feature alone (information)
+             */
             tests: components["schemas"]["FeatureTest"][];
+            /**
+             * Composite
+             * @description The pre-registered composite: the gate
+             */
+            composite: components["schemas"]["FeatureTest"][];
+            /**
+             * Gate
+             * @description The composite passed at the board's horizon: it ranks
+             */
+            gate: boolean;
             /** Features */
             features: components["schemas"]["FeatureOut"][];
             /**

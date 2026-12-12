@@ -280,6 +280,12 @@ export function QuantSettings() {
               <input
                 type="checkbox"
                 checked={q.ranking_horizons.includes(h)}
+                // The board's horizon stays tested, and at most six are.
+                disabled={
+                  h === q.ranking_horizon ||
+                  (!q.ranking_horizons.includes(h) && q.ranking_horizons.length >= 6)
+                }
+                title={h === q.ranking_horizon ? 'The board horizon is always tested' : undefined}
                 onChange={(event) => {
                   const next = event.target.checked
                     ? HORIZONS.filter((x) => x === h || q.ranking_horizons.includes(x))
@@ -317,9 +323,13 @@ export function QuantSettings() {
               step={f.step}
               onCommit={(v) => {
                 const next = { ...q, [f.key]: whole(f.key, v) };
-                if (next.ranking_pool >= next.ranking_candidates) {
-                  set({ quant: next });
+                // The candidates hold the board: moving one past the other moves it along.
+                if (f.key === 'ranking_candidates') {
+                  next.ranking_pool = Math.max(next.ranking_pool, next.ranking_candidates);
+                } else if (f.key === 'ranking_pool') {
+                  next.ranking_candidates = Math.min(next.ranking_candidates, next.ranking_pool);
                 }
+                set({ quant: next });
               }}
             />
           ))}
@@ -327,12 +337,13 @@ export function QuantSettings() {
         <p className={styles.hint}>
           Agents › Ranking: each feature&apos;s daily rank-IC with the return over each horizon
           (entered the next close), on days with at least that many stocks, Newey-West t and BH at
-          the family&apos;s q; its quantiles net of the cost a side, twice. The features that pass
-          at the board&apos;s horizon rank the trading universe; the top candidates get DT11&apos;s
-          calibrated odds of a plan long at the last close, its stop and target that many σ√h away,
-          with the curve, credit, dollar and concentration trends over the regime days as sources
-          that must pass out of sample; the board keeps the best expected R whose correlation stays
-          under the most, at most its size.{' '}
+          the family&apos;s q; its quantiles net of the cost a side, twice. The four features in
+          directions set in advance make one composite, tested one-sided at each horizon with its
+          own BH; when it passes at the board&apos;s horizon it ranks the trading universe; the top
+          candidates get DT11&apos;s calibrated odds of a plan long at the last close, its stop and
+          target that many σ√h away, with the curve, credit, dollar and concentration trends over
+          the regime days as sources that must pass out of sample; the board keeps the best expected
+          R whose correlation stays under the most, at most its size.{' '}
           <LearnLink target="cross-sectional-ranking">How it works</LearnLink>
         </p>
       </fieldset>

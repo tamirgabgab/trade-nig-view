@@ -209,7 +209,9 @@ test('QB8: the ranking runs as a job and says why its board is empty', async ({ 
   await expect(tests.getByRole('row')).toHaveCount(17); // four features at four horizons
   // Four stocks: under the 30 a day the IC needs, nothing is tested and the board stays empty.
   await expect(tests.getByText('Not tested')).toHaveCount(16);
-  await expect(view.getByText(/No feature passed the test/)).toBeVisible();
+  const gate = view.getByRole('table', { name: 'Composite tests' });
+  await expect(gate.getByText('Not tested')).toHaveCount(4); // the composite at four horizons
+  await expect(view.getByText(/The composite did not pass the test/)).toBeVisible();
   await expect(view.getByRole('table', { name: 'Ranking board' })).toHaveCount(0);
   await expectAccessible(page, 'Ranking');
 });

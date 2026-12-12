@@ -3,7 +3,14 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 
 import { errorText } from '../api/client.ts';
 import { isStopped, type JobProgress } from '../api/jobs.ts';
-import { runRanking, useRanking, type BoardRow, type RankingSummary } from '../api/ranking.ts';
+import { useSymbols } from '../api/market.ts';
+import {
+  runRanking,
+  useRanking,
+  type BoardRow,
+  type FeatureTest,
+  type RankingSummary,
+} from '../api/ranking.ts';
 import { Badge } from '../components/Badge.tsx';
 import { Button } from '../components/Button.tsx';
 import { datesIn } from '../components/calendar.ts';
@@ -17,7 +24,6 @@ import styles from '../research/Research.module.css';
 const count = (n: number | null | undefined) => format(n, 'count');
 const stat = (x: number | null | undefined) => format(x, 'stat');
 const share = (x: number | null | undefined) => format(x, 'fraction');
-const price = (x: number | null | undefined) => format(x, 'price', { decimals: 2 });
 const rr = (x: number | null | undefined) => format(x, 'ratio', { signed: true });
 const STATUS = { kept: 'Kept', zero: 'Weight 0', left_out: 'Left out' } as const;
 
@@ -134,7 +140,7 @@ function Result({
   open: string | null;
   onOpen: (symbol: string | null) => void;
 }) {
-  const used = r.features.filter((f) => f.used);
+  const method = r.fdr_method.toUpperCase();
   return (
     <>
       <dl className={styles.facts} aria-label="The run">
@@ -153,7 +159,7 @@ function Result({
         <dt>Test</dt>
         <dd data-digits>
           {datesIn(
-            `From ${r.first_day}, horizons ${r.horizons.map((h) => count(h)).join(', ')} days; days with at least ${count(r.min_stocks)} stocks; BH q ≤ ${stat(r.fdr_q)}; cost ${format(r.cost_bps, 'bps')} a side`,
+            `From ${r.first_day}, horizons ${r.horizons.map((h) => count(h)).join(', ')} days; days with at least ${count(r.min_stocks)} stocks; ${method} q ≤ ${stat(r.fdr_q)}; cost ${format(r.cost_bps, 'bps')} a side`,
           )}
         </dd>
         {r.left_out.length > 0 && (
@@ -167,45 +173,21 @@ function Result({
         {r.survivorship}. <LearnLink target="cross-sectional-ranking">How it is computed</LearnLink>
       </p>
 
-      <h3 className={styles.subhead}>The features</h3>
-      <table className={styles.table} aria-label="Feature tests">
-        <thead>
-          <tr>
-            <th scope="col">Feature</th>
-            <th scope="col">Days ahead</th>
-            <th scope="col">Rank-IC</th>
-            <th scope="col">NW t</th>
-            <th scope="col">q</th>
-            <th scope="col">Days</th>
-            <th scope="col">Stocks a day</th>
-            <th scope="col">Top − bottom, net</th>
-            <th scope="col">Sharpe</th>
-            <th scope="col">Verdict</th>
-          </tr>
-        </thead>
-        <tbody>
-          {r.tests.map((t) => (
-            <tr key={`${t.feature}-${String(t.h)}`}>
-              <th scope="row">{r.features.find((f) => f.id === t.feature)?.name ?? t.feature}</th>
-              <td>{count(t.h)}</td>
-              <td data-digits>{stat(t.ic)}</td>
-              <td>{format(t.t, 'ratio')}</td>
-              <td data-digits>{stat(t.q)}</td>
-              <td>{count(t.days)}</td>
-              <td>{count(t.stocks)}</td>
-              <td>{share(spread(t.net, t.ic))}</td>
-              <td>{format(t.sharpe, 'ratio')}</td>
-              <td>{t.days === 0 ? 'Not tested' : t.passed ? 'Passes' : 'Fails'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <h3 className={styles.subhead}>The gate: the composite, its direction set in advance</h3>
+      <Tests label="Composite tests" tests={r.composite} name={() => 'Composite'} />
+      <p className={styles.note}>
+        {`One-sided p: the four features' signed z-scores averaged, each sign set before the data; ${method} over its own ${count(r.composite.length)} horizons.`}
+      </p>
+      <h3 className={styles.subhead}>Each feature alone (information)</h3>
+      <Tests
+        label="Feature tests"
+        tests={r.tests}
+        name={(id) => r.features.find((f) => f.id === id)?.name ?? id}
+      />
       <ul className={styles.note} aria-label="Features used">
         {r.features.map((f) => (
           <li key={f.id}>
-            {f.used
-              ? `${f.name}: used, ${f.sign > 0 ? 'higher' : 'lower'} ranks higher`
-              : `${f.name}: ${f.why ?? 'not used'}`}
+            {`${f.name}: ${f.sign > 0 ? 'higher' : 'lower'} ranks higher (set in advance); ${f.why}`}
           </li>
         ))}
       </ul>
@@ -224,9 +206,9 @@ function Result({
       <h3 className={styles.subhead}>
         {`The board: ${count(r.horizon)} days, of ${count(r.candidates)} candidates ranked`}
       </h3>
-      {used.length === 0 && (
+      {!r.gate && (
         <p className={styles.warning} role="note">
-          No feature passed the test, so nothing ranks the stocks: the board stays empty.
+          The composite did not pass the test, so nothing ranks the stocks: the board stays empty.
         </p>
       )}
       {r.board_note !== null && <p className={styles.note}>{r.board_note}.</p>}
@@ -268,6 +250,53 @@ function Result({
   );
 }
 
+function Tests({
+  label,
+  tests,
+  name,
+}: {
+  label: string;
+  tests: FeatureTest[];
+  name: (id: string) => string;
+}) {
+  return (
+    <table className={styles.table} aria-label={label}>
+      <thead>
+        <tr>
+          <th scope="col">Test</th>
+          <th scope="col">Days ahead</th>
+          <th scope="col">Rank-IC</th>
+          <th scope="col">NW t</th>
+          <th scope="col">p</th>
+          <th scope="col">q</th>
+          <th scope="col">Days</th>
+          <th scope="col">Stocks a day</th>
+          <th scope="col">Top − bottom, net</th>
+          <th scope="col">Sharpe</th>
+          <th scope="col">Verdict</th>
+        </tr>
+      </thead>
+      <tbody>
+        {tests.map((t) => (
+          <tr key={`${t.feature}-${String(t.h)}`}>
+            <th scope="row">{name(t.feature)}</th>
+            <td>{count(t.h)}</td>
+            <td data-digits>{stat(t.ic)}</td>
+            <td>{format(t.t, 'ratio')}</td>
+            <td data-digits>{stat(t.p)}</td>
+            <td data-digits>{stat(t.q)}</td>
+            <td>{count(t.days)}</td>
+            <td>{count(t.stocks)}</td>
+            <td>{share(spread(t.net, t.ic))}</td>
+            <td>{format(t.sharpe, 'ratio')}</td>
+            <td>{t.days === 0 ? 'Not tested' : t.passed ? 'Passes' : 'Fails'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 function Board({
   rows,
   open,
@@ -277,6 +306,9 @@ function Board({
   open: string | null;
   onOpen: (symbol: string | null) => void;
 }) {
+  const symbols = useSymbols().data;
+  const price = (x: number, symbol: string) =>
+    format(x, 'price', { decimals: symbols?.find((s) => s.symbol === symbol)?.decimals ?? 2 });
   return (
     <table className={styles.table} aria-label="Ranking board">
       <thead>
@@ -301,9 +333,9 @@ function Board({
                 {b.symbol}
               </th>
               <td>{count(b.rank)}</td>
-              <td>{price(b.entry)}</td>
-              <td>{price(b.stop)}</td>
-              <td>{price(b.target)}</td>
+              <td>{price(b.entry, b.symbol)}</td>
+              <td>{price(b.stop, b.symbol)}</td>
+              <td>{price(b.target, b.symbol)}</td>
               <td>{`${share(b.p)} [${share(b.p_low)}, ${share(b.p_high)}]`}</td>
               <td>{`${rr(b.e_r)} [${rr(b.e_r_low)}, ${rr(b.e_r_high)}]`}</td>
               <td>{format(b.units, 'quantity')}</td>

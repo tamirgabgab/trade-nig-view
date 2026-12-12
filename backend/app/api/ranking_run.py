@@ -20,9 +20,12 @@ nearness (QB6, their defaults), and the beta against SPY over ``BETA_DAYS`` (``b
 **The run** (Performance rules 1 to 5, QB_PLAN): the panel is read in the job's thread, then one
 spawned worker process runs, in stages a Cancel can stop between, the features in chunks of
 ``CHUNK`` stocks, each feature's tests over the horizons (``ranking``), and the board's candidates
-(``app.agent.ranking_board``). Benjamini-Hochberg runs over every (feature, horizon); each one's
-tranche Sharpe is a trial (``app.api.trials``). The board then gets DT4's size and DT5's check on
-Settings > Day trading's account and today's entries, and QB2a's limit on correlated candidates.
+(``app.agent.ranking_board``). The gate is one pre-registered composite (the four features in
+directions set before the data), tested one-sided with Benjamini-Hochberg over its horizons; each
+feature alone is tested two-sided, BH over every (feature, horizon), as information. Each one's
+tranche Sharpe is a trial (``app.api.trials``) under the test's settings. The board then gets
+DT4's size and DT5's check on Settings > Day trading's account and today's entries, and QB2a's
+limit on correlated candidates.
 The result is stored with ``computed_at``, a hash of the panel and the settings' key (``app.db``,
 read in a few milliseconds), each night's board beside it for the forward record. A run whose
 memory would pass Settings > Storage's limit is refused.
@@ -82,13 +85,18 @@ logger = logging.getLogger(__name__)
 JOB_KIND = "ranking"
 DOCUMENT = "latest"
 BOARD_PREFIX = "board-"
-#: The features: (id, name).
-FEATURES: tuple[tuple[str, str], ...] = (
-    ("s_score", "s-score vs SPY and sector (QB1)"),
-    ("momentum", "12-1 momentum (QB6)"),
-    ("high_52w", "52-week high nearness (QB6)"),
-    ("beta", "Beta vs SPY, 60 days"),
+#: The features: (id, name, the direction set before the data: +1, higher ranks higher). The
+#: s-score reverts (QB1), momentum persists (Jegadeesh-Titman), near the 52-week high leads
+#: (George-Hwang), low beta beats high beta for its risk (Frazzini-Pedersen). The user's
+#: answer (2026-12-12): these fixed signs make the composite one pre-registered hypothesis.
+FEATURES: tuple[tuple[str, str, float], ...] = (
+    ("s_score", "s-score vs SPY and sector (QB1)", -1.0),
+    ("momentum", "12-1 momentum (QB6)", 1.0),
+    ("high_52w", "52-week high nearness (QB6)", 1.0),
+    ("beta", "Beta vs SPY, 60 days", -1.0),
 )
+SIGNS = tuple(sign for _, _, sign in FEATURES)
+COMPOSITE = "composite"
 YEAR, SKIP, BETA_DAYS = 252, 21, 60
 #: Sessions before research_from's January 1 that the features warm up on.
 WARM = YEAR + SKIP + 10
@@ -97,9 +105,9 @@ CHUNK = 100
 EVERY_S = 900.0
 #: A stock with bars on the newest session counts as caught up when this share of them has it.
 CAUGHT_UP = 0.95
-#: Bytes a cell of the panel may take over the run (the closes, four features, a horizon's
-#: forward returns and ranks): a bound for the memory check.
-BYTES_A_CELL = 96
+#: Bytes a cell of the panel may take over the run (the closes, four features and their copies
+#: inside the index, the composite, a horizon's forward returns and ranks): the memory check's.
+BYTES_A_CELL = 128
 #: DT5's reasons that only a fresh price inside the window can settle (the board is made at night).
 LATER: frozenset[str] = frozenset({"closed", "window", "no_price", "price_age"})
 RECHECK = "Recheck with a fresh price inside the entry window before taking it"
@@ -150,6 +158,13 @@ class Params:
         }
         text = json.dumps(part, sort_keys=True)
         return hashlib.sha1(text.encode()).hexdigest()[:12]  # noqa: S324 - a key
+
+    def test_key(self) -> str:
+        """What a test's result depends on besides the bars: one trial per distinct value."""
+        q = self.settings.quant
+        part = [q.ranking_cost_bps, q.ranking_quantiles, q.ic_min_stocks, q.research_from,
+                q.window, q.min_half_life, q.max_half_life]  # fmt: skip
+        return hashlib.sha1(json.dumps(part).encode()).hexdigest()[:8]  # noqa: S324 - a key
 
     @property
     def cost(self) -> float:
@@ -231,9 +246,16 @@ class Tested:
 
 
 def tests_stage(
-    f: FloatArray, close: FloatArray, horizons: Sequence[int], cost: float, q: int, min_n: int
+    f: FloatArray,
+    close: FloatArray,
+    horizons: Sequence[int],
+    cost: float,
+    q: int,
+    min_n: int,
+    sign: float,
 ) -> list[Tested]:
-    """One feature's tests at each horizon (``ranking``'s docstring)."""
+    """One feature's tests at each horizon (``ranking``'s docstring); the trial's tranches hold
+    the top group in the direction ``sign`` set before the data."""
     out: list[Tested] = []
     costs = np.full(close.shape[1], cost)
     for h in horizons:
@@ -241,7 +263,6 @@ def tests_stage(
         ic = rk.daily_ic(f, y, min_n)
         inference = rk.newey_west(ic.ic, h)
         counted = ic.n[np.isfinite(ic.ic)]
-        sign = -1.0 if inference.mean < 0 else 1.0
         book = rk.tranches(rk.top(f, sign, q, min_n), close, costs, h)
         out.append(
             Tested(
@@ -263,8 +284,14 @@ class FeatureTest(BaseModel):
     h: int = Field(description="The horizon, trading days")
     ic: float | None = Field(description="The mean daily rank-IC")
     t: float | None = Field(description="Its Newey-West t")
-    p: float | None = Field(description="Two-sided")
-    q: float | None = Field(description="Its BH (or BY) q-value over every (feature, horizon)")
+    p: float | None = Field(
+        description="Two-sided for a feature alone; one-sided (the pre-registered direction) "
+        "for the composite"
+    )
+    q: float | None = Field(
+        description="Its BH (or BY) q-value: over every (feature, horizon), or over the "
+        "composite's horizons"
+    )
     passed: bool
     days: int = Field(description="Days with an IC (at least ic_min_stocks stocks)")
     lags: int
@@ -279,9 +306,9 @@ class FeatureTest(BaseModel):
 class FeatureOut(BaseModel):
     id: str
     name: str
-    used: bool = Field(description="In the composite: passed at the board's horizon")
-    sign: int = Field(description="+1: higher ranks higher; -1: lower ranks higher")
-    why: str | None
+    used: bool = Field(description="Ranks the board: the composite passed at the board's horizon")
+    sign: int = Field(description="Set before the data: +1 higher ranks higher, -1 lower")
+    why: str = Field(description="Its own test at the board's horizon (information)")
 
 
 class SourceRow(BaseModel):
@@ -364,7 +391,9 @@ class RankingSummary(BaseModel):
     missing: int = Field(description="Of them, left out: bars not their own, or none yet")
     survivorship: str
     left_out: list[LeftOut]
-    tests: list[FeatureTest]
+    tests: list[FeatureTest] = Field(description="Each feature alone (information)")
+    composite: list[FeatureTest] = Field(description="The pre-registered composite: the gate")
+    gate: bool = Field(description="The composite passed at the board's horizon: it ranks")
     features: list[FeatureOut]
     candidates: int = Field(description="Trading stocks with a composite on `as_of`")
     board: list[BoardRow]
@@ -449,21 +478,26 @@ class Ranking:
                         band,
                     )
                     feats[:, cols] = wait_for(job, tick, 0.2 + 0.2 * k / n)
+                masked = [np.where(panel.member, feats[:, :, j], np.nan) for j in range(len(SIGNS))]
+                # The gate: the composite of the four in their set directions (higher: better).
+                comp = wait_for(pool.submit(rk.composite, masked, SIGNS), tick, 0.4)
                 tested: list[list[Tested]] = []
-                for j in range(len(FEATURES)):
+                for j, (f, sign) in enumerate(zip([*masked, comp], [*SIGNS, 1.0], strict=True)):
                     job = pool.submit(
                         tests_stage,
-                        np.where(panel.member, feats[:, :, j], np.nan),
+                        f,
                         panel.close,
                         q.ranking_horizons,
                         p.cost,
                         q.ranking_quantiles,
                         q.ic_min_stocks,
+                        sign,
                     )
-                    tested.append(wait_for(job, tick, 0.4 + 0.3 * j / len(FEATURES)))
+                    tested.append(wait_for(job, tick, 0.4 + 0.3 * j / (len(SIGNS) + 1)))
                 tick(0.7)
-                tests, features = self._verdicts(tested, p)
-                score = self._score(feats[-1], panel, features)
+                tests, gate_tests, features = self._verdicts(tested, p)
+                gate = any(x.passed and x.h == q.ranking_horizon for x in gate_tests)
+                score = self._score(feats[-1], panel, gate)
                 pool_ = self._pool(score, panel, q.ranking_pool)
                 odds: list[rb.Odds] = []
                 for c, i in enumerate(pool_):
@@ -483,72 +517,79 @@ class Ranking:
             except BaseException:
                 pool.shutdown(wait=False, cancel_futures=True)
                 raise
-        summary = self._summary(panel, p, tests, features, score, pool_, odds)
+        summary = self._summary(panel, p, (tests, gate_tests, gate), features, score, pool_, odds)
         self._save(summary)
         tick(1.0)
         return summary
 
     def _verdicts(
         self, tested: list[list[Tested]], p: Params
-    ) -> tuple[list[FeatureTest], list[FeatureOut]]:
-        """BH over every (feature, horizon); each one's Sharpe recorded as a trial; a feature
-        is used when it passes at the board's horizon, with the sign of its IC there."""
+    ) -> tuple[list[FeatureTest], list[FeatureTest], list[FeatureOut]]:
+        """``tested``: each feature's tests, then the composite's. BH over the features' 16
+        two-sided p (information) and, apart, over the composite's one-sided p (the gate); each
+        (feature or composite, horizon)'s Sharpe is a trial under the tests' settings."""
         q = p.settings.quant
-        flat = [(j, x) for j, row in enumerate(tested) for x in row]
-        pvals = np.array([x.inference.p for _, x in flat])
-        qv = np.full(len(flat), np.nan)
+        ids = [fid for fid, _, _ in FEATURES]
+        alone = [(ids[j], x, x.inference.p) for j, row in enumerate(tested[:-1]) for x in row]
+        gate = [(COMPOSITE, x, rk.one_sided(x.inference.t)) for x in tested[-1]]
+        tests, gate_tests = self._family(alone, q), self._family(gate, q)
+        config = p.test_key()
+        for fid, row in zip([*ids, COMPOSITE], tested, strict=True):
+            sharpes = {f"h{x.h} {config}": x.sharpe for x in row if math.isfinite(x.sharpe)}
+            if sharpes:
+                trials.record(self._trials, f"qb8:{fid}", "research universe", sharpes)
+        passed = any(x.passed and x.h == q.ranking_horizon for x in gate_tests)
+        features: list[FeatureOut] = []
+        for fid, name, sign in FEATURES:
+            at = next(x for x in tests if x.feature == fid and x.h == q.ranking_horizon)
+            days = fmt(at.h, "count")
+            if at.ic is None or at.p is None:
+                why = f"alone: not tested, under {fmt(q.ic_min_stocks, 'count')} stocks a day"
+            elif (at.ic > 0) != (sign > 0):
+                why = f"alone: its IC at {days} days runs against the direction set"
+            elif at.passed:
+                why = f"alone: passes at {days} days"
+            else:
+                why = f"alone: q {fmt(at.q or 1.0, 'number')} at {days} days"
+            features.append(FeatureOut(id=fid, name=name, used=passed, sign=int(sign), why=why))
+        return tests, gate_tests, features
+
+    @staticmethod
+    def _family(rows: list[tuple[str, Tested, float]], q: Quant) -> list[FeatureTest]:
+        """One family's tests with its BH (or BY) q-values over the finite p."""
+        pvals = np.array([pv for _, _, pv in rows])
+        qv = np.full(len(rows), np.nan)
         ok = np.isfinite(pvals)
         if ok.any():
             qv[ok] = fdr(pvals[ok], q.fdr_method)
-        tests: list[FeatureTest] = []
-        for (j, x), qq in zip(flat, qv.tolist(), strict=True):
-            i = x.inference
-            tests.append(
-                FeatureTest(
-                    feature=FEATURES[j][0],
-                    h=x.h,
-                    ic=finite(i.mean),
-                    t=finite(i.t),
-                    p=finite(i.p),
-                    q=finite(qq),
-                    passed=math.isfinite(qq) and qq <= q.fdr_q,
-                    days=i.days,
-                    lags=i.lags,
-                    stocks=x.median_n,
-                    gross=[finite(v) for v in x.quantiles.gross],
-                    net=[finite(v) for v in x.quantiles.net],
-                    sharpe=finite(x.sharpe),
-                )
+        return [
+            FeatureTest(
+                feature=fid,
+                h=x.h,
+                ic=finite(x.inference.mean),
+                t=finite(x.inference.t),
+                p=finite(pv),
+                q=finite(qq),
+                passed=math.isfinite(qq) and qq <= q.fdr_q,
+                days=x.inference.days,
+                lags=x.inference.lags,
+                stocks=x.median_n,
+                gross=[finite(v) for v in x.quantiles.gross],
+                net=[finite(v) for v in x.quantiles.net],
+                sharpe=finite(x.sharpe),
             )
-        for j, (fid, _) in enumerate(FEATURES):
-            sharpes = {f"h{x.h}": x.sharpe for x in tested[j] if math.isfinite(x.sharpe)}
-            if sharpes:
-                trials.record(self._trials, f"qb8:{fid}", "research universe", sharpes)
-        features: list[FeatureOut] = []
-        for fid, name in FEATURES:
-            at = next(x for x in tests if x.feature == fid and x.h == q.ranking_horizon)
-            sign = -1 if (at.ic or 0.0) < 0 else 1
-            if at.passed:
-                why = None
-            elif at.ic is None or at.p is None:
-                why = f"not tested: under {fmt(q.ic_min_stocks, 'count')} stocks a day"
-            else:
-                why = (
-                    f"q {fmt(at.q or 1.0, 'number')} above {fmt(q.fdr_q, 'number')} at "
-                    f"{at.h} days: not used"
-                )
-            features.append(FeatureOut(id=fid, name=name, used=at.passed, sign=sign, why=why))
-        return tests, features
+            for (fid, x, pv), qq in zip(rows, qv.tolist(), strict=True)
+        ]
 
     @staticmethod
-    def _score(last: FloatArray, panel: Panel, features: list[FeatureOut]) -> FloatArray:
-        """The composite on the last day over the members then and the trading stocks."""
-        used = [j for j, f in enumerate(features) if f.used]
-        if not used:
+    def _score(last: FloatArray, panel: Panel, gate: bool) -> FloatArray:
+        """The composite on the last day over the members then and the trading stocks (NaN:
+        the gate failed)."""
+        if not gate:
             return np.full(len(panel.symbols), np.nan)
         seen = panel.member[-1] | (panel.trading > 0)
-        rows = [np.where(seen, last[:, j], np.nan)[None, :] for j in used]
-        return rk.composite(rows, [float(features[j].sign) for j in used])[0]
+        rows = [np.where(seen, last[:, j], np.nan)[None, :] for j in range(len(SIGNS))]
+        return rk.composite(rows, SIGNS)[0]
 
     @staticmethod
     def _pool(score: FloatArray, panel: Panel, size: int) -> list[int]:
@@ -816,7 +857,7 @@ class Ranking:
             )
         note = RECHECK if rechecked else None
         if not pool_:
-            note = "No candidate: no feature passed the test, or no trading stock has a composite"
+            note = "No candidate: the composite did not pass the test, or no trading stock has one"
         elif not rows:
             note = "No candidate has calibrated odds yet"
         return rows, skipped, note
@@ -829,7 +870,7 @@ class Ranking:
         self,
         panel: Panel,
         p: Params,
-        tests: list[FeatureTest],
+        verdict: tuple[list[FeatureTest], list[FeatureTest], bool],
         features: list[FeatureOut],
         score: FloatArray,
         pool_: list[int],
@@ -866,7 +907,9 @@ class Ranking:
             missing=panel.missing,
             survivorship=SURVIVORSHIP,
             left_out=left,
-            tests=tests,
+            tests=verdict[0],
+            composite=verdict[1],
+            gate=verdict[2],
             features=features,
             candidates=int(np.isfinite(score[panel.trading > 0]).sum()),
             board=board,

@@ -493,6 +493,13 @@ The user's answers to the questions asked at the start of QB8 (ADR 0154):
   $1.5\sigma\sqrt h$ above it ($\sigma$ DT1's daily volatility at the close; both multiples settings). The user first
   chose $\pm 1\sigma\sqrt h$; 1.5 because DT4 and DT5 refuse a reward:risk under Settings > Day trading's 1.5.
 - **DT4 and DT5:** on Settings > Day trading's account and today's entries (read only).
+- **The gate, changed after the code review (2026-12-12):** with BH over 16 pairs, likely no feature passes on real
+  data. Asked how to handle it, the user chose one pre-registered composite (recommended) over changing only the
+  settings (fewer horizons, a larger q) or an unvetted "to study" tier: each feature gets a direction set before the
+  data from the literature (a low s-score, high momentum, near the 52-week high, a low beta rank higher); their
+  equal-weight signed z-scores are tested one-sided at each horizon, BH over the composite's own horizons, and the
+  composite (all four) ranks the board when it passes at the board's horizon. Each feature alone is still tested
+  (two-sided, BH over 16) as information. This replaces "the features that pass, signed by their IC" above.
 
 ## Questions still open (asked before QB1)
 1. **When:** after DEF11 and DT16, or now beside them?

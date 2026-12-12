@@ -281,17 +281,21 @@ study, not an order.
   past members are left out (bars not their own, or none yet: load them in Sectors ›
   [Universe](learn:guide-research#universe)). A member counts only on its days in the index (point in time); a
   trading-universe stock outside the index counts on every day, which flatters the past (survivorship).
-- **The features:** the s-score against SPY and the sector's ETF, the 12-1 momentum, the 52-week high's nearness and
-  the 60-day beta against SPY, each at each horizon: the mean daily **Rank-IC** (Spearman over the day's stocks, on
-  days with at least **IC needs at least** of them), its **NW t** (Newey-West), its **q** (Benjamini-Hochberg over
-  every feature and horizon), the **Days** and **Stocks a day**, the top quantile's mean return over the bottom's net
-  of the cost twice, and the top tranches' **Sharpe** (each recorded as a trial). **Passes** at the board's horizon:
-  the feature ranks the stocks, by the sign of its IC; **Fails** or **Not tested**: it is not used, and the line says
-  why.
+- **The gate:** the four features (the s-score against SPY and the sector's ETF, the 12-1 momentum, the 52-week
+  high's nearness and the 60-day beta against SPY), each in a direction set before the data (a low s-score, a high
+  momentum, near the 52-week high and a low beta rank higher), make one composite. **Composite tests** gives its mean
+  daily **Rank-IC** at each horizon (Spearman over the day's stocks, on days with at least **IC needs at least** of
+  them), its **NW t** (Newey-West), its one-sided **p** and its **q** (Benjamini-Hochberg, or Benjamini-Yekutieli,
+  over the composite's own horizons), the **Days** and **Stocks a day**, the top quantile's mean return over the
+  bottom's net of the cost twice, and the top tranches' **Sharpe** (a trial). **Passes** at the board's horizon: the
+  composite ranks the stocks; **Fails** or **Not tested**: the board stays empty and says so.
+- **Each feature alone:** the same columns for each feature at each horizon (two-sided p, q over all sixteen), as
+  information: a feature alone does not gate the board, and its line says how it did and whether its IC runs
+  against its set direction.
 - **The regime as sources:** the curve (TLT/IEF), credit (HYG/LQD), dollar (UUP) and concentration (RSP/SPY) trends
   join each candidate's DT11 stack only when they beat the constant out of sample after the false discovery rate;
   elsewhere their weight is 0. The line counts the candidates that kept each.
-- **The board:** the composite of the features that pass ranks the trading universe's stocks; the top ones get DT11's
+- **The board:** the composite ranks the trading universe's stocks; the top ones get DT11's
   calibrated **P(target first)** of a long plan at the last close, the stop and target **Stop** and **Target** σ√h
   away, with its 95% range, and the **E[R] net** of costs with the same range. The board keeps the best E[R] whose
   correlation with every candidate above it stays under **Most correlation** (Ledoit-Wolf), at most **Board size**;

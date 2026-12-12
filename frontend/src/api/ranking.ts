@@ -12,6 +12,7 @@ import { runJob, type JobWatch } from './jobs.ts';
 type RankingOut = Schemas['RankingOut'];
 export type RankingSummary = Schemas['RankingSummary'];
 export type BoardRow = Schemas['BoardRow'];
+export type FeatureTest = Schemas['FeatureTest'];
 
 const parseOut = (b: unknown) => checked(b, 'stale', 'ranking') as RankingOut;
 const parseSummary = (b: unknown) => checked(b, 'tests', 'ranking run') as RankingSummary;
