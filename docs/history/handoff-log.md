@@ -5525,3 +5525,213 @@
    npm run e2e -- --trace off e2e/my-tools-defaults.spec.ts e2e/drawings.spec.ts e2e/indicators.spec.ts e2e/chart-defaults.spec.ts e2e/digits.spec.ts e2e/guide-coverage.spec.ts
    ```
    צפוי: הכול passed.
+
+## הדמו של Phase QB לפי סבבים (‏QB1 עד QB6 ו-QB8; צעדים 690 עד 856; הועבר כמו שהוא מ-HANDOFF ב-QB9, 2026-12-12)
+
+**מסלול Phase QB (‏QB1, ‏ADR 0142)**
+690. ‏[QB1] להפעיל:
+   ```powershell
+   cd $HOME\chartlab
+   .\scripts\dev.ps1 -Open
+   ```
+   ב-Sectors, טאב **Residuals** (האחרון). מופיעה אזהרת Survivorship, ואין מתג Total/Price return.
+691. ‏[QB1] בטבלה יש שורה לכל מניה אמריקאית שיש לה ETF של הסקטור (למשל NVDA מול XLK, ‏JPM מול XLF). העמודות: ‏ETF, ‏β market, ‏β sector, ‏R², ‏Residual vol/yr, ‏Half-life, ‏κ/yr ו-s-score. כל המספרים עם 2 ספרות אחרי הנקודה לכל היותר (R² עם 3). מניה שה-half-life שלה מחוץ ל-2 עד 30 ימים מקבלת "—" ב-s-score.
+692. ‏[QB1] מניה עם |s| מעל 1.25 מסומנת בכתב מודגש בעמודת ה-s-score.
+693. ‏[QB1] לחיצה על שם מניה (למשל JPM): מעל הטבלה מופיעים שני גרפים, ה-s-score לאורך זמן עם קו ב-0, והתשואה המצטברת של ה-residual. לחיצה נוספת מסתירה אותם.
+694. ‏[QB1] ‏Settings › **Quant**: ‏Regression window = 90 ו-Enter. הטבלה ב-Residuals מתעדכנת. ‏Shortest half-life = 40 כשה-Longest הוא 30: הערך לא נשמר. ‏**Reset section** מחזיר ל-60, ‏2, ‏30 ו-1.25. החיפוש מוצא את "Regression window".
+695. ‏[QB1] בגרף, על NVDA ‏1D: להוסיף את האינדיקטור **Residual Mean Reversion (s-score)**. ב-pane משלו יש קו s עם רמות ב-±1.25 ו-±0.5. ‏Sector ETF = "By the stock's sector" (‏XLK). על SPY או על מניה של ת"א הקו ריק.
+696. ‏[QB1] בהגדרות האינדיקטור: ‏Half-life from = 40, ‏Half-life to = 10: הודעת שגיאה במקום pane ריק.
+697. ‏[QB1] ‏Learn › המעבדה: ‏residual_mr על JPM מציג קו (לא ריק). דף הלימוד **Residual mean reversion** נפתח מהקישור בטאב.
+698. ‏[QB1] ‏Trade plan על JPM ‏1D, טאב **Odds**: ברשימת המקורות יש שורה שישית, **Residual s-score (QB1)**. על SPY הוא "left out" עם "a US stock with a sector ETF only". בכרטיס ה-why של DT12 יש גם את המקור הזה.
+699. ‏[QB1] ‏Strategy › Leaderboard, פרופיל Position: יש 7 משפחות, ביניהן **Residual mean reversion**. ‏Research על JPM עם המשפחה הזו: אין luck check, וכתוב "No luck check for the s-score: the copies shuffle one symbol's days."
+700. ‏[QB1] לשמור את הגרסה "both" של Residual mean reversion ולהוסיף אותה לחשבון נייר: נדחית עם "for backtests only". הגרסה "long" נשמרת ונוספת.
+701. ‏[QB1] הבדיקות של QB1 על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/analysis/test_beta.py tests/golden/test_golden_beta.py tests/property/test_residual_mr_properties.py tests/api/test_residuals.py tests/api/test_leaderboard.py
+   cd ..\frontend; npx vitest run src/research src/store/quantSettings.test.ts
+   npm run e2e -- --trace off e2e/sectors.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+
+**מסלול Phase QB (‏QB2a, ‏ADR 0143)**
+702. ‏[QB2a] להפעיל:
+   ```powershell
+   cd $HOME\chartlab
+   .\scripts\dev.ps1 -Open
+   ```
+   ב-Sectors, טאב **Portfolio** (האחרון). אין מתג Total/Price return. למעלה אזהרת **In sample** קבועה, ואין אזהרת Survivorship.
+703. ‏[QB2a] הגרף: עקומת ה-frontier (תשואה לשנה מול תנודתיות לשנה) ושש נקודות עם שמות: ‏1/N, ‏Minimum variance, ‏Mean-variance, ‏Tangency, ‏Equal risk (ERC), ‏Hierarchical (HRP). ‏Minimum variance יושבת בקצה השמאלי של העקומה.
+704. ‏[QB2a] הטבלה **Portfolios against 1/N**: לכל תיק תשואה, תנודתיות ו-Sharpe ב-In sample וב-Walked forward, ועמודת **Against 1/N** עם "Beats 1/N" או "Does not beat 1/N" במילים. השורה שמעל הטבלה מונה מי ניצח ואת השאר. כל המספרים עם 2 ספרות אחרי הנקודה לכל היותר.
+705. ‏[QB2a] לחיצה על שם תיק (למשל Equal risk (ERC)): מתחת לטבלה, המשקל של כל סימול והחלק שלו ב-VaR וב-ES (נורמלי ו-FHS). סכום החלקים בעמודה שווה ל-VaR של התיק בטבלה העליונה.
+706. ‏[QB2a] ‏**VaR level** = 99%: ה-VaR וה-ES גדלים. ‏**Add the other markets' indexes**: ‏TA35 נכנס, ומופיעה ההערה "Weekly returns". התאריך בהערה שמתחת לטבלאות הוא יום אמיתי מהשבוע האחרון (לא 1977).
+707. ‏[QB2a] ‏**Set** = Information Technology: מופיעה אזהרת Survivorship, ולחיצה על "see the sectors by their ETFs" עוברת ל-Rotation.
+708. ‏[QB2a] ‏Settings › **Quant** › **Portfolio**: ‏Covariance = EWMA, ‏Expected return = Sample, ‏Covariance window = 100.5 ו-Enter (נשמר כ-101). הטאב Portfolio מתעדכן, וההערה שמתחת לטבלאות אומרת "EWMA covariance" ו-"the sample's". ‏**Reset section** מחזיר ל-Ledoit-Wolf, ‏Bayes-Stein, ‏252, ‏0.94 ו-3. החיפוש מוצא את "Risk aversion λ".
+709. ‏[QB2a] ‏Agents › Accounts › **Start a portfolio** (וגם New paper agent עם שני מודלים): תחת Weights יש שתי אפשרויות חדשות, **Equal risk (ERC): each adds the same risk** ו-**Hierarchical (HRP): by clusters of correlation**. ברירת המחדל נשארת Equal. תיק שנפתח עם ERC מציג בפרטי החשבון "(equal risk contribution)".
+710. ‏[QB2a] ‏Settings › General › **Sectors opens on** מציע גם Portfolio. דף הלימוד **Portfolio optimization** נפתח מהקישור בטאב ומ-Settings › Quant.
+711. ‏[QB2a] הבדיקות של QB2a על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/analysis/test_optimal.py tests/golden/test_golden_optimal.py tests/property/test_optimal_properties.py tests/api/test_portfolio_lab.py tests/unit/test_portfolio_weights_pin.py tests/api/test_agent_limits.py
+   cd ..\frontend; npx vitest run src/research src/store/quantSettings.test.ts src/components/QuantSettings.test.tsx
+   npm run e2e -- --trace off e2e/sectors.spec.ts e2e/guide-coverage.spec.ts e2e/digits.spec.ts
+   ```
+   צפוי: הכול passed.
+
+**מסלול Phase QB (‏QB2b, ‏ADR 0145)**
+724. ‏[QB2b] להפעיל:
+   ```powershell
+   cd $HOME\chartlab
+   .\scripts\dev.ps1 -Open
+   ```
+   ב-Sectors יש טאב חדש אחרון, **ETF lab**. אין בו מתג Total/Price return. למעלה שתי אזהרות קבועות: **Paper only** (כולל העמלה של ה-backtester, ‏0.05% מכל עסקה) ו-**Survivorship**.
+725. ‏[QB2b] ‏**Set** = SPY against the sector ETFs (ברירת המחדל). השורה שמעל הטבלה אומרת במילים אילו שיטות מנצחות את ה-Sharpe של 1/N נטו מעלויות, כמה לא, ואילו מנצחות את SPY.
+726. ‏[QB2b] הטבלה: שורת SPY עצמו ("The benchmark"), ואחריה 1/N, ‏Minimum variance, ‏Mean-variance, ‏Long-only, capped, ‏L1 limit, ‏L2 (ridge), ‏Turnover cost, ‏Least MAD, ‏Style replica. בכל שורה Return/yr, ‏Vol/yr, ‏Sharpe, ‏Deflated, ‏Tracking error, ‏Active share, ‏Turnover/yr, ‏Costs/yr, ‏Holdings, ו-**Against 1/N** ו-**Against SPY** במילים. ‏Least MAD: "Walked forward only in Every setting". ‏Style replica: ‏Active share ‏0.00%. כל המספרים עם 2 ספרות לכל היותר (חוץ מ-R² שהוא סטטיסטיקה, 3).
+727. ‏[QB2b] ‏**Style analysis and implied returns**: לכל ETF של סקטור משקל style (הסכום 100%), תשואה מרומזת וממוצע החלון. ההערה מתחת אומרת כמה מ-SPY הם מסבירים (R²).
+728. ‏[QB2b] ‏**Run every setting**: פס התקדמות עם Cancel. ‏Cancel באמצע עוצר בלי שגיאה. ריצה עד הסוף: טבלת **Every setting's walk** עם 67 שורות (שיטה, חלון 126/252/504, ‏λ ‏1/3/10/∞; ל-Mean-variance אין ∞, כי זה Minimum variance), ‏Deflated לכל אחת, ושורה "Run … trials so far". אחרי הריצה, ‏Deflated מופיע גם בטבלה העליונה. ריצה שנייה עם אותן הגדרות לא מגדילה את מספר ה-trials. אחרי שינוי של Most in one symbol ב-Settings › Quant מופיעה ההערה **Other settings**, וריצה חוזרת מוסיפה trials רק ל-Long-only, capped, ל-Turnover cost ול-Least MAD.
+729. ‏[QB2b] ‏**Set** = XLK against Information Technology (וגם QQQ against its members, ו-TA35 against Tel Aviv): המניות של הקבוצה, "Not run yet for this set.", ו-R² נמוך יותר.
+730. ‏[QB2b] טאב **Portfolio**: מתחת לטבלה הקיימת כותרת **Under constraints, net of costs** עם 1/N, ‏Long-only, capped, ‏L1 limit, ‏L2 (ridge), ‏Turnover cost ו-Least MAD ("In the ETF lab"). עמודות Holdings, ‏Turnover/yr, ‏Costs/yr ו-Against 1/N במילים, וטבלת משקלות לכל שיטה. המספרים של ששת התיקים של QB2a לא השתנו.
+731. ‏[QB2b] ‏Settings › **Quant** › **Constraints**: ‏Most in one symbol (‏0.25), ‏Gross limit (L1) (‏1.6), ‏L2 penalty η (‏1), ‏Turnover cost τ (‏0.5). ‏Most in one symbol = 0.4: בטאב Portfolio אף משקל של Long-only, capped לא עולה על 40%. ‏0 נדחה (חייב להיות מעל 0). ‏Reset section מחזיר את ארבעתם.
+732. ‏[QB2b] ‏Agents › Accounts › **Start a portfolio** (וגם New paper agent עם שני מודלים): תחת Weights אפשרות חדשה **Capped minimum variance: long-only, 25% at most each**. ברירת המחדל נשארת Equal. חשבון שנפתח איתה מציג בפרטים "(capped minimum variance)". חשבונות קיימים לא זזו.
+733. ‏[QB2b] ‏Settings › General › **Sectors opens on** מציע גם ETF lab. דף הלימוד **Constrained portfolios and the ETF lab** נפתח מהקישורים בטאבים ומ-Settings › Quant.
+734. ‏[QB2b] הבדיקות של QB2b על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/test_constrained.py tests/golden/test_golden_constrained.py tests/golden/test_golden_etf_lab.py tests/property/test_constrained_properties.py tests/api/test_etf_lab_api.py tests/api/test_portfolio_lab.py tests/unit/analysis/test_optimal.py tests/property/test_optimal_properties.py tests/unit/test_portfolio_weights_pin.py; cd ..
+   cd frontend; npx vitest run src/research src/store/quantSettings.test.ts src/components/QuantSettings.test.tsx src/agents
+   npm run e2e -- --trace off e2e/sectors.spec.ts e2e/guide-coverage.spec.ts e2e/digits.spec.ts
+   ```
+   צפוי: הכול passed.
+
+**מסלול Phase QB (‏QB3, ‏ADR 0147)**
+740. ‏[QB3] להפעיל:
+   ```powershell
+   cd $HOME\chartlab
+   .\scripts\dev.ps1 -Open
+   ```
+   ‏Settings › **Quant**: סעיף חדש אחרון **Family of strategies** עם **FDR method** (‏Benjamini-Hochberg), ‏**False discovery rate q** (‏0.10), ‏**SPA and StepM level α** (‏0.05) ו-**Mean block** (‏21 days), ומתחת קישור **How it works** לדף **Tests on a family: FDR, SPA and StepM**. ‏Mean block = 10.6 נשמר כ-11. ‏Reset section מחזיר את ארבעתם.
+741. ‏[QB3] ‏Strategy › **Evaluate** על AAPL עם SMA cross, ‏**Sweep** של length: מתחת להערה של PBO ו-Deflated Sharpe שתי שורות חדשות: "The best point against buy-and-hold: **Survives the family** / **Does not survive the family** (q …, p …)" ופסקה "Tests on the family against buy-and-hold: k of n distinct candidates survive it …", עם SPA (‏consistent, ‏lower, ‏White's Reality Check), מספר ה-draws וה-block. ‏p ו-q עם 3 ספרות, כל השאר עם 2 לכל היותר. ה-tooltip של כל תא אומר גם הוא את ה-verdict. אין בשום מקום "buy" או "proven" (רק "a candidate to study").
+742. ‏[QB3] ה-sweep חוזר תוך שניות גם עם 400 נקודות (החישוב הוא מכפלת מטריצות אחת). המספרים הקיימים (‏Sharpe, ‏PBO, ‏Deflated Sharpe, ה-best) לא השתנו.
+743. ‏[QB3] ‏**Luck & skill**: שורה חדשה בסוף: "Against buy-and-hold on the same bars, its excess redrawn in blocks of N: Survives the family / Does not survive the family (q …, p …)". שינוי של Seed ב-Settings › Calculations משנה את ה-p, ואותו seed נותן אותה תוצאה.
+744. ‏[QB3] ‏Strategy › **Leaderboard**, פרופיל Position, ‏**Run** עד הסוף: בטבלה עמודה חדשה **Survives** ‏(k/n סימולים, או — לפני שנבדק). בפירוט של שורה עמודה **Family** לכל סימול במילים, שנשברת לשורות ברוחב הטאב. מתחת לטבלה **Tests on each symbol's family** (נפתח בלחיצה) עם פסקה לכל סימול.
+745. ‏[QB3] אחרי ריצה שהסתיימה, לשנות ב-Settings › Quant את α ל-0.01: מופיעה ההערה "Its tests on a family used other settings than Settings › Quant's now: Run tests the same rows again from their kept returns, walking nothing." ‏**Run** מסתיים מהר (אין walk), ומספר השורדים לא עולה. ריצה שנעצרה באמצע עדיין מציעה **Resume** אחרי שינוי כזה.
+746. ‏[QB3] ‏**Save as vN** על שורה ואחר כך Agents › Recommendations על המודל: בכרטיס (ticket) תחת Evidence שורה **Its family**: "Survives the family against buy-and-hold" או "Does not survive the family against buy-and-hold". זה סימון בלבד: אף החלטה של חשבון נייר לא משתנה.
+747. ‏[QB3] ‏Sectors › **ETF lab**, ‏**Run every setting** עד הסוף: בטבלת **Every setting's walk** שתי עמודות חדשות **Family vs 1/N** ו-**Family vs SPY** במילים (בשורת 1/N: "The benchmark" ו-verdict מול SPY). מתחת לטבלה שתי פסקאות: מול SPY ומול 1/N.
+748. ‏[QB3] אחרי שינוי של **False discovery rate q** ב-Settings › Quant, ה-ETF lab מראה **Other settings: … (its tests on the family)**. ריצה חוזרת מעדכנת את העמודות.
+749. ‏[QB3] טאב **Odds** בכלי Trade plan, ‏**Run**: בטבלת ה-Brier שתי עמודות חדשות, **p** ו-**Among the sources**: "Beats the constant (q …)" או "Not shown better (q …)" לכל מקור שנבדק, "Not tested" למקור בלי p. המספרים הקיימים (‏Brier, ‏Skill) לא השתנו.
+750. ‏[QB3] דף הלימוד **Tests on a family: FDR, SPA and StepM** נפתח מהקישורים ב-Evaluate, ב-Leaderboard, ב-ETF lab וב-Settings › Quant: הנוסחאות, דוגמה מחושבת של BH ושש p-values, והמגבלות.
+751. ‏[QB3] הבדיקות של QB3 על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/test_family.py tests/unit/test_family_returns.py tests/golden/test_golden_family.py tests/property/test_family_properties.py tests/api/test_evaluate.py tests/api/test_etf_lab_api.py tests/api/test_odds.py tests/api/test_leaderboard.py tests/api/test_calc_defaults.py; cd ..
+   cd frontend; npx vitest run src/components src/research src/store src/agents
+   npm run e2e -- --trace off e2e/strategy.spec.ts e2e/sectors.spec.ts e2e/digits.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+
+**מסלול Phase QB (‏QB4, ‏ADR 0148)**
+752. ‏[QB4] להפעיל אחרי עדכון:
+   ```powershell
+   cd $HOME\chartlab
+   .\scripts\update.ps1
+   cd backend; uv run python ..\scripts\check_universe.py; cd ..
+   ```
+   צפוי: 25 ה-ETF החדשים (‏SMH, ‏IGV, ‏XBI, ‏IHI, ‏KRE, ‏KBE, ‏IAI, ‏XOP, ‏OIH, ‏ITB, ‏XRT, ‏XME, ‏JETS, ‏MTUM, ‏QUAL, ‏VLUE, ‏USMV, ‏RSP, ‏TLT, ‏IEF, ‏SHY, ‏HYG, ‏LQD, ‏GLD, ‏UUP) בלי FAIL, ועם 1h של Alpaca. סימול שנכשל: לומר לי, והוא יוצא מ-`universe.toml`.
+753. ‏[QB4] רענון ההרכב (צריך מפתחות Alpaca ב-`.env` בשביל שינויי השם):
+   ```powershell
+   cd $HOME\chartlab
+   .\scripts\research-universe.ps1
+   git diff --stat backend/config/research
+   ```
+   צפוי: "503 members today, 242 past members, as of …", שורות "OLD -> NEW" של שינויי שם מ-Alpaca (למשל FB -> META), ו-"N renames written". אם `renames.csv` השתנה: לשלוח לי את ה-diff (או לעשות commit ו-push), כדי שהחברה שהחליפה שם תהיה סימול אחד.
+754. ‏[QB4] ‏Sectors › טאב **Universe** חדש בסוף. לפני Load: "Nothing loads before Load: 745 members …", העובדות: ‏Members ‏745: 503 today, 242 past; ‏Loaded 0; ‏ETFs ‏x of 40 loaded; ‏Membership as of 18 Aug 2026. הטבלה "Today's members by sector" עם 11 סקטורים ושורת **Past members, or no sector** ‏(242). אזהרת Survivorship אומרת "known once the load ends". שום דבר לא יורד לפני הלחיצה (Data quality שקט).
+755. ‏[QB4] ‏**Load**: הכפתור מתחלף בשורה "Loading in the background: n of 745 loaded, m still queued", שמתעדכנת כל 5 שניות. עמודת Loaded בטבלה מתמלאת בסבב על הסקטורים (סקטור אחרי סקטור, לא אחד שלם קודם), ורק אחר כך החברים מהעבר. הגרף וה-watchlists לא מאטים.
+756. ‏[QB4] בסוף הטעינה (כשעה ויותר): "Loaded: … the backfill queue keeps their bars current"; ‏**Loaded … (k from Alpaca)** לחברים מהעבר ש-Yahoo כבר לא מחזיק; טבלת **Missing members** עם סיבה לכל אחד ("no provider has its bars", או "its bars cover x% of its sessions in the index … another company's"); האזהרה נותנת "y% of the 242 past members are missing". ‏Failing מופיע רק אם ספק נכשל (ניסיון חוזר עד שעה).
+757. ‏[QB4] סגירה ופתיחה של האפליקציה באותו יום: ה-Load נשמר, ושום חבר לא יורד שוב (בתור אין מאות jobs של research לפני החדשות וה-intraday). למחרת כל חבר נקרא פעם אחת.
+758. ‏[QB4] ‏Settings › Quant › **Research universe** › **Daily bars from** = 2020: ב-Universe מספר החברים קטן (מי שיצא מהמדד לפני 2020 לא נספר ולא יורד), והחסרים נבדקים שוב. חזרה ל-2016: שום דבר לא יורד שוב (ה-cache כבר מתחיל ב-2016), רק החסרים נבדקים שוב. הורדה מלאה מחדש קורית רק אם ה-Load הראשון היה בשנה מאוחרת יותר.
+759. ‏[QB4] ה-trading universe: ב-watchlist ובחיפוש הסימולים קבוצה חדשה **Industry, factor and cross-asset ETFs** עם 25 ה-ETF, אבל חברי ה-S&P 500 שאינם ב-universe הרגיל לא מופיעים בחיפוש, ב-ORB scan או ב-screener. ‏Sectors › Returns עדיין מראה ETF אחד לכל סקטור.
+760. ‏[QB4] אם הוספת מפתחות Alpaca רק אחרי Load: החברים מהעבר שסומנו חסרים נבדקים שוב בהפעלה הבאה (חלקם יבואו מ-Alpaca).
+761. ‏[QB4] המדריך: ‏Help › Sectors › **Universe**, ו-Settings › **Quant** › שורת **Research universe**. ה-NOTICE כולל את הקרדיט ל-fja05680/sp500 ‏(MIT) ול-Wikipedia ‏(CC BY-SA).
+762. ‏[QB4] הבדיקות של QB4 על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/data/test_research.py tests/unit/data/test_research_backfill.py tests/api/test_research_universe.py tests/unit/data/test_providers.py tests/unit/data/test_alpaca.py tests/unit/data/test_universe.py tests/unit/data/test_backfill.py tests/unit/data/test_bar_service.py; cd ..
+   cd frontend; npx vitest run src/research src/store src/components/QuantSettings.test.tsx
+   npm run e2e -- --trace off e2e/sectors.spec.ts e2e/digits.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+
+**מסלול Phase QB (‏QB5, ‏ADR 0149)**
+763. ‏[QB5] אחרי עדכון: Sectors › טאב **Relations** חדש (לפני Universe). לפני ריצה: "Not computed yet" וכפתור **Recompute**. כדי שיהיו מניות רבות במטריצה צריך Load של QB4 (צעד 755); בלעדיו המטריצה היא רק מניות ה-trading universe.
+   ```powershell
+   cd $HOME\chartlab
+   .\scripts\update.ps1
+   .\scripts\dev.ps1 -Open
+   ```
+764. ‏[QB5] ‏**Recompute**: שורת התקדמות עם **Cancel**. ‏Cancel עוצר את הריצה (לא נשמר כלום, התוצאה הקודמת נשארת). ‏Recompute שוב: ריצה מלאה של כ-500 מניות לוקחת פחות מכמה דקות, והאפליקציה לא מאטה (התהליך נפרד).
+765. ‏[QB5] אחרי הריצה: השורה "Computed … on the bars of …", והעובדות: ‏Stocks (כמה מתוך חברי ה-S&P 500 באותו יום), ‏Matrix (‏Returns, ‏504 ימים, ו-signals מעל λ+, שזה מספר ה-clusters), ‏Breaks, ‏Inside their range (קרוב ל-95%), ו-**Left out** עם הסיבה לכל קבוצה.
+766. ‏[QB5] ‏**Group** = The trading universe's stocks: עץ MST, נקודה לכל מניה בצבע הסקטור שלה, קווים עבים יותר לקורלציה גבוהה. בחירת **Watchlist**, סקטור ו-**Cluster**: עץ משלהם. קבוצה מעל 50 מניות שומרת את המחוברות ביותר. קליק על נקודה מציג את המניה למטה.
+767. ‏[QB5] טבלת **Clusters**: לכל cluster המניות, הקורלציה הממוצעת והסקטורים העיקריים. קליק על "Cluster N" מציג את העץ שלו. צפוי ש-clusters גדולים יתאימו בערך לסקטורים (בנקים יחד, שבבים יחד), עם חריגים מעניינים.
+768. ‏[QB5] טבלת **Correlation breaks** (גלילה חלקה גם עם 500 שורות): ‏Break קודם, אחר כך Below its range, ‏Inside ו-No range yet. לכל מניה ‏rho מול ה-ETF של הסקטור, הגבול התחתון, ‏p ו-q. קליק על שורה: גרף הקורלציה המתגלגלת מול הגבול בשנה האחרונה, וכרטיס **factor exposure** של המניה.
+769. ‏[QB5] כרטיס factor exposure: שורות Alpha, ‏Market (‏SPY), ‏Momentum (‏MTUM - SPY), ‏Quality, ‏Value, ‏Low volatility, ‏Size (‏IWM - SPY), עם beta, ‏t של Newey-West (מודגש כש-|t| ≥ 2) והתרומה לשנה; משפט במילים ("…'s return is mostly market: …"); ההערה שאלה tilts של ETF ארוכים, לא הפקטורים האקדמיים. אם חסר ETF: "No daily bars of … here yet".
+770. ‏[QB5] ‏Settings › Quant › **Relationships**: ‏Matrix of = Residuals, או שינוי Break window. בטאב מופיעה הערה שההגדרות השתנו מאז הריצה; ה-thread מריץ מחדש לבד תוך כרבע שעה (או Recompute). אם עשית Cancel לריצה של ה-thread, הוא לא מתחיל אותה שוב עד סשן חדש או הגדרות חדשות.
+771. ‏[QB5] ריצה לבד: לפני Load של QB4, להשאיר את האפליקציה פתוחה אחרי סגירת השוק (23:00 שעון ישראל): כש-95% ממניות ה-trading universe קיבלו את הנר של היום (התור מרענן אותן), הריצה מתחילה לבד, ו-"on the bars of" מראה את היום. אחרי Load: חברי ה-S&P 500 נטענים פעם אחת בכל הפעלה, ולכן הריצה על יום מסוים מתחילה בהפעלה הבאה (למשל ב-15:00 למחרת עם הרקע של `install-agents.ps1`), כשהחברים נטענו עם הנר שלו. לא ריצה על נרות של אתמול.
+772. ‏[QB5] התראה: בגרף, **Create alert** › Watch = **Correlation break in a watchlist** › Watchlist. ה-Trigger מתחיל ב-Every. ‏Create. ב-Your alerts שורה "Correlation break in <name>"; קליק עליה פותח את Sectors › Relations. אחרי הריצה הבאה: צלצול לכל מניה שנשברה מחדש (BH על מניות ה-watchlist), עם השם והמספרים. מחיקת ה-watchlist: הערה על ההתראה.
+773. ‏[QB5] ‏Agents › לוח ההמלצות: בכרטיס של מניה שורה **Correlation with its sector** (‏Break / Below its range / Inside, ‏rho מול הגבול וה-ETF). ‏Strategies › backtest › טאב Calendar: כרטיס factor exposure של האסטרטגיה (תשואות שבועיות בבדיקה על נרות שבועיים). ‏Agents › חשבון נייר שרץ: כרטיס **Factor exposure** מתחת ל-Risk.
+774. ‏[QB5] המדריך ודפי הלימוד: ‏Help › Sectors › **Relations**, ‏Settings › Quant › **Relationships**, ודפי Learn ‏**Relationships** ו-**Factor exposure**. הבדיקות של QB5 על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/test_relations.py tests/golden/test_golden_relations.py tests/property/test_relations_properties.py tests/api/test_relations_api.py tests/unit/data/test_alerts_break.py tests/unit/data/test_alerts.py; cd ..
+   cd frontend; npx vitest run src/research src/components/AlertForm.test.tsx src/agents
+   npm run e2e -- --trace off e2e/sectors.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+
+**מסלול Phase QB (‏QB6, ‏ADR 0152)**
+
+808. ‏[QB6] אחרי עדכון, בגרף יומי של AAPL: ‏**Indicators** › בדיאלוג משפחה חדשה **Versus a benchmark** (‏Rolling Beta, ‏Rolling Correlation, ‏Relative Strength), ו-ADX, ‏12-1 Momentum ו-52-Week High Nearness ב-Oscillators, ‏Keltner Channels ו-Supertrend ב-Bands & channels, ‏RVOL ו-Anchored VWAP ב-Volume.
+   ```powershell
+   cd $HOME\chartlab
+   .\scripts\update.ps1
+   .\scripts\dev.ps1 -Open
+   ```
+809. ‏[QB6] ‏**ADX and DMI**: ‏pane עם שלושה קווים (‏ADX כתום, ‏+DI ירוק, ‏-DI אדום) וקווי רמה ב-20 וב-25; הערכים בין 0 ל-100.
+810. ‏[QB6] ‏**Supertrend**: קו אחד מתחת לנרות (ירוק) במגמת עלייה ומעליהם (אדום) בירידה, בלי חיצים; הקו מתחלף כשסגירה חוצה אותו. בהגדרות: ‏ATR length ‏10, ‏Factor ‏3, ‏Source ‏hl2.
+811. ‏[QB6] ‏**Keltner Channels**: שלושה קווים כחולים סביב המחיר, ורקע כתום חלש בנרות שבהם ה-Bollinger Bands כולם בתוך הערוץ (‏squeeze). כיבוי **Mark squeeze** בהגדרות מעלים את הרקע ומכבה את שדות ה-BB.
+812. ‏[QB6] ‏**12-1 Momentum** (שבר, ‏0.25 = ‏25.00%, עם קו ב-0) ו-**52-Week High Nearness** (מתחת ל-1, ‏1 ביום שיא); בהגדרות שלו, ‏**High of** = ‏Highs מחליף לגבוהים. שני דפי ה-Learn מציגים את המחקר (‏Jegadeesh-Titman, ‏George-Hwang) ואת המגבלות.
+813. ‏[QB6] ‏**RVOL** בגרף 5m של AAPL: היסטוגרמה עם קו ב-1; בר של פתיחה נמדד מול הפתיחות של 20 הימים הקודמים, לא מול הבר שלפניו. בגרף יומי: מול 20 הימים הקודמים. בהגדרות **Time of day in** ‏= By exchange.
+814. ‏[QB6] ‏**Anchored VWAP**: בסרגל הציור משמאל אייקון עוגן חדש, **Anchored VWAP (click a bar to anchor it)**, אחרי ה-Eraser. לחיצה: הכפתור לחוץ והודעה "Click a bar to anchor the VWAP there (Esc cancels)"; לחיצה על נר מוסיפה Anchored VWAP (ורוד) שמתחיל בנר הזה, והמקרא מראה את התאריך ("AVWAP 04/03/2024"). שוב לחיצה על הכלי ואז Esc: לא נוסף כלום, והציור חוזר לעבוד.
+815. ‏[QB6] ‏**Edit settings** של ה-AVWAP: שדה **Anchor** עם תאריך (הקלדה או לוח שנה) וכפתור **Pick on chart**, שסוגר את הפאנל; לחיצה על נר אחר מזיזה את אותו AVWAP (לא מוסיפה חדש). בגרף 5m הבחירה מדויקת לנר. ריקון שדה ה-Anchor מעלים את הקו.
+816. ‏[QB6] ‏**Rolling Beta**, ‏**Rolling Correlation** ו-**Relative Strength** על AAPL עם Benchmark ‏= Auto: מול XLK (הסקטור). ‏Beta סביב 1 עם קווים ב-0 וב-1, ‏Correlation בין -1 ל-1. ב-SPY עם Auto: שום קו (לא מול עצמו). ב-TEVA.TA או BTC-USD עם Auto: שום קו (אין בנצ'מרק בשקלים או לקריפטו), לא ניחוש. בחירת Benchmark ‏= QQQ מהרשימה מחליפה.
+817. ‏[QB6] ‏Relative Strength ‏**Show** ‏= Slope: השיפוע על 63 נרות כשבר; ב-Ratio, יחס קטן (מניה של 5$ מול SPY) מוצג בציר עם 2 ספרות (‏0.01), אבל ה-Data window מראה את הערך המלא.
+818. ‏[QB6] המדריך ודפי הלימוד: ‏Help › Chart › The drawing toolbar (שורת Anchored VWAP), ‏Help › Indicators and analysis › Indicator settings (שדה תאריך ו-Benchmark) ו-Versus a benchmark, ועשרה דפי Learn חדשים. הבדיקות של QB6 על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/indicators tests/golden/test_golden_qb6.py tests/golden/test_talib_qb6.py tests/property/test_qb6_properties.py tests/api/test_indicators.py; cd ..
+   cd frontend; npx vitest run src/components/useAnchorPick.test.tsx src/api/indicators.test.ts
+   npm run e2e -- --trace off e2e/avwap.spec.ts e2e/indicators.spec.ts e2e/guide-coverage.spec.ts e2e/digits.spec.ts
+   ```
+   צפוי: הכול passed.
+
+**מסלול Phase QB (‏QB8, ‏ADR 0155)**
+
+844. ‏[QB8] אחרי עדכון, ‏Agents › טאב חדש **Ranking** (אחרי Recommendations): הפס **Shown only** ("candidates to study on paper, not orders"), כפתור **Recompute**, והשורה "Not computed yet" או "Computed X ago on the bars to <date>". אין בשום מקום את המילה buy.
+845. ‏[QB8] ‏**Recompute**: פס התקדמות עם זמן שנותר וכפתור **Cancel**. לחיצה על Cancel עוצרת; לחיצה נוספת על Recompute מסיימת (בפעם הראשונה, על כל ה-research universe, כמה דקות). המסך עונה מיד גם כשסוגרים ופותחים אותו (מה-cache).
+846. ‏[QB8] העובדות: **Stocks** (כמה מניות עם נרות וכמה חברי S&P 500 ביום האחרון), ‏**Past members** (כמה חברים בעבר נשארו בחוץ ולמה), ‏**Test** (מאיזה יום, האופקים, מינימום המניות ביום, ‏BH q, והעלות לצד), ושורת ה-survivorship.
+847. ‏[QB8] ‏**The gate: the composite** (טבלת Composite tests): שורה לכל אופק עם Rank-IC, ‏NW t, ‏p חד-צדדי, ‏q, ימים, מניות ביום, ‏Top − bottom נטו, ‏Sharpe ו-Verdict. אם הוא לא עובר באופק של הלוח: האזהרה "The composite did not pass the test, so nothing ranks the stocks: the board stays empty", והלוח ריק. זו תוצאה כנה.
+848. ‏[QB8] ‏**Each feature alone (information)**: ‏16 שורות (ארבעה features בארבעה אופקים, p דו-צדדי, ‏BH על כל ה-16). מתחת, שורה לכל feature: "higher/lower ranks higher (set in advance); alone: ..." (עובר לבד, ה-q שלו, או שה-IC שלו הפוך לכיוון שנקבע).
+849. ‏[QB8] ‏**The regime as sources**: ‏Curve, ‏Credit, ‏Dollar ו-Concentration, וכמה מועמדים השאירו כל אחד (במקום אחר משקלו 0, וה-Details אומר למה).
+850. ‏[QB8] אם ה-composite עובר: הלוח, ובכל שורה Rank, ‏Entry/Stop/Target (בדיוק של ה-tick של הסימול), ‏P(target first) עם טווח, ‏E[R] נטו עם טווח, ‏Size של DT4, ו-**PASS** או **BLOCK** של DT5. ‏**Details** פותח את העדויות, הסיבות והתיקונים של DT5, ואת המצב של כל מקור. מתחת: "Not on the board: ..." עם הסיבה (correlated with X (ρ), the board is full, או too few recent days).
+851. ‏[QB8] ‏**The forward record**: אחרי שהאופק של לוח שנשמר נסגר (10 ימי מסחר), שורה עם התשואה הממוצעת של המועמדים נטו מול הממוצע של מניות ה-trading. לפני כן: "No stored board has reached its horizon yet."
+852. ‏[QB8] ‏Settings › Quant › **Ranking**: תיבות האופקים (של אופק הלוח מושבתת), ‏**Board horizon**, ‏**IC needs at least**, ‏**Quantiles**, ‏**Cost a side**, ‏**Candidates with odds**, ‏**Board size**, ‏**Most correlation**, ‏**Regime trend**, ‏**Stop** ו-**Target**. ‏Board size מעל Candidates with odds מזיז גם אותו. אחרי שינוי, בטאב Ranking: "Settings › Quant or Day trading changed since this run: Recompute to use them."
+853. ‏[QB8] ריצה לבד: כשהאפליקציה פתוחה אחרי הסגירה (וכשלרוב המניות יש את הנר של היום), הריצה מתחילה לבד, וה-"Computed X ago" מתעדכן.
+854. ‏[QB8] ‏Paper בלבד: אחרי ריצה, ה-tickets בטאב Recommendations וחשבונות הנייר ב-Accounts לא השתנו.
+855. ‏[QB8] המדריך: ‏Help › Agents › **Ranking** (השער, כל feature לבד, הלוח והרקורד), ‏Settings › **Quant** (שורת Ranking), ודף ה-Learn ‏"Cross-sectional ranking".
+856. ‏[QB8] הבדיקות של QB8 על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/test_ranking.py tests/unit/test_ranking_run.py tests/golden/test_golden_ranking.py tests/property/test_ranking.py tests/api/test_ranking_api.py tests/api/test_settings.py; cd ..
+   cd frontend; npx vitest run src/agents src/components/QuantSettings.test.tsx src/store/quantSettings.test.ts
+   npm run e2e -- --trace off e2e/agents.spec.ts e2e/digits.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
