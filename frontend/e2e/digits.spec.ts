@@ -79,6 +79,14 @@ test('Markets and Sectors show at most 2 decimals', async ({ page }) => {
     timeout: 30_000,
   });
   await expect.poll(() => overlong(page)).toEqual([]);
+  // The other QB tabs (QB9's review): p, q and R² are statistics (3), the rest at most 2.
+  for (const tab of ['Residuals', 'Portfolio', 'Relations', 'Universe']) {
+    const button = sectors.getByRole('tab', { name: tab });
+    await button.click();
+    await expect(button).toHaveAttribute('aria-selected', 'true');
+    await page.waitForTimeout(1_000);
+    await expect.poll(() => overlong(page), { message: tab, timeout: 30_000 }).toEqual([]);
+  }
 });
 
 test('the Planner and the Agents show at most 2 decimals', async ({ page }) => {

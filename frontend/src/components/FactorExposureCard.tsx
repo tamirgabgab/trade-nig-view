@@ -71,7 +71,9 @@ export function FactorExposureCard({
               <p className={styles.note}>
                 {`${format(f.days, 'count')} ${periods(f.per_year)} returns`}
                 {f.start !== null && f.end !== null && datesIn(`, ${f.start} to ${f.end}`)}
-                {`; R² ${format(f.r2, 'stat')}; Newey-West lag ${format(f.lags, 'count')}; the mean return ${format(f.mean, 'fraction', { signed: true })} a year. Bold: |t| ≥ 2.`}
+                {'; R² '}
+                <span data-digits>{format(f.r2, 'stat')}</span>
+                {`; Newey-West lag ${format(f.lags, 'count')}; the mean return ${format(f.mean, 'fraction', { signed: true })} a year. Bold: |t| ≥ 2.`}
               </p>
             </>
           )}

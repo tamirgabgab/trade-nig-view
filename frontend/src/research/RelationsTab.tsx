@@ -142,7 +142,7 @@ export function RelationsTab() {
               {`${r.source === 'returns' ? 'Returns' : 'Residuals (QB1)'} over ${count(r.window)} days, denoised: ${count(r.signals)} eigenvalues above λ+ = ${ratio(r.edge)}`}
             </dd>
             <dt>Breaks</dt>
-            <dd>
+            <dd data-digits>
               {`${count(broken)} of ${count(rows.length)}: below a one-sided ${format(r.coverage, 'fraction')} range over ${count(r.break_window)} days, ${r.fdr_method.toUpperCase()} q ≤ ${format(r.fdr_q, 'stat')}`}
             </dd>
             <dt>Coverage</dt>
@@ -293,8 +293,8 @@ export function RelationsTab() {
                   <td>{x.etf}</td>
                   <td>{ratio(x.rho)}</td>
                   <td>{ratio(x.lower)}</td>
-                  <td>{format(x.p, 'stat')}</td>
-                  <td>{format(x.q, 'stat')}</td>
+                  <td data-digits>{format(x.p, 'stat')}</td>
+                  <td data-digits>{format(x.q, 'stat')}</td>
                   <td>{STATE[x.state]}</td>
                 </tr>
               );
