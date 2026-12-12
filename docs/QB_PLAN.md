@@ -464,6 +464,36 @@ The user's answers to the questions asked at the start of QB6 (ADR 0152):
 - **Supertrend:** a two-coloured line only (TradingView's defaults: ATR 10 by RMA, factor 3, hl2): green below the
   price in an up trend, red above it in a down trend; no flip markers.
 
+## Answers (2026-12-12, before QB8)
+The user's answers to the questions asked at the start of QB8 (ADR 0154):
+- **Size:** one round, not split into QB8a and QB8b.
+- **Candidates:** the board's candidates are the trading universe's US stocks only (live prices, the measured
+  spread); the research universe (all of the S&P 500, point in time) is where the features are tested.
+- **Horizons:** 1, 5, 10 and 21 trading days, a setting; the board is built on 10 days (a setting), and its
+  composite reads only the features that pass the FDR at that horizon. With none, the board is empty and says so.
+- **Features:** QB1's s-score, QB6's 12-1 momentum and 52-week high, and the rolling beta against SPY (the
+  low-beta anomaly): 4 features × 4 horizons = 16 hypotheses in one family.
+- **Rank-IC:** each day's Spearman correlation (average ranks for ties) between a feature and the forward return,
+  averaged over the days, with a Newey-West t-statistic (at least $h - 1$ lags, for the overlap); a day with
+  under 30 stocks that have both values does not count (a setting). The p-value is two-sided.
+- **The composite:** equal weights on cross-sectional z-scores of each surviving feature's ranks, each signed by its
+  IC; no fitted weights.
+- **Correlated candidates:** a pairwise limit on QB2a's Ledoit-Wolf correlation: in the board's order, a candidate is
+  taken only if its correlation with each one already taken is under 0.7; at most 10 candidates (both settings).
+- **Costs:** 10 bps a side for a symbol without a measured spread (a setting).
+- **Regime:** all four (TLT/IEF, HYG/LQD, UUP, RSP/SPY) as candidate sources in QB8's own stack of DT11's sources,
+  each the 63-day change of the log ratio (a setting); a source stays only if it beats the constant out of sample
+  after the sources' FDR, else its weight is 0 and the screen says so. DT11's own `/api/odds` does not change.
+- **When:** by itself once a day after the day's daily bars are cached (as QB5), or when Settings > Quant changes;
+  and by a click (Recompute): a job in a worker process with progress and Cancel.
+- **Screen:** a new Ranking tab in Agents.
+- **The agent (question 7):** shown only, like AG6's meta-label: no ticket and no paper account changes. Each night's
+  board is kept, and its forward record says whether the ranking beats the alternative.
+- **The candidate's plan for DT11:** long, entry at the last close, stop $1\sigma\sqrt h$ below it and target
+  $1.5\sigma\sqrt h$ above it ($\sigma$ DT1's daily volatility at the close; both multiples settings). The user first
+  chose $\pm 1\sigma\sqrt h$; 1.5 because DT4 and DT5 refuse a reward:risk under Settings > Day trading's 1.5.
+- **DT4 and DT5:** on Settings > Day trading's account and today's entries (read only).
+
 ## Questions still open (asked before QB1)
 1. **When:** after DEF11 and DT16, or now beside them?
 2. **Dependencies:** `statsmodels`, `skfolio` and `arch` as dev-only test oracles (like TA-Lib)? Or numpy-only oracles?
@@ -476,7 +506,8 @@ The user's answers to the questions asked at the start of QB6 (ADR 0152):
    a provider has them?
 6. **The correlated-loss haircut (DT5):** keep Pearson on returns, or read QB2's shrunk correlation? (Answered
    before QB2a: Pearson.)
-7. **The agent:** QB8's ranking shown only until the forward record supports it, or used at once?
+7. **The agent:** QB8's ranking shown only until the forward record supports it, or used at once? (Answered
+   before QB8: shown only.)
 8. **Short legs:** QB1's short side in backtests only, or also in paper accounts (borrow modelled)? (Answered:
    backtests only.)
 9. **The ETFs and the Nasdaq-100 (QB4):** which of the ~25 ETFs also join the trading universe (the chart and the
