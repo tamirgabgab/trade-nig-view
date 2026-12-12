@@ -218,6 +218,18 @@ LP1 and LP2 are built in one session (the user's decision).
 | 3 | Bank of Israel dates | The interest-rate decisions only, from a committed file (`backend/config/boi_rate_decisions.toml`) with the dates of the Bank's published schedule (source URL and the date read in its header); no CPI release dates. A test checks it parses, is sorted, has no duplicates; refreshed once a year |
 | 4 | Trades on the chart | The decision journal's fills and exits on by default; the paper accounts' entries and exits for the chart's symbol off by default, behind one toggle in Settings › Chart |
 
+## Answers (2026-12-12, before LP4)
+| # | Question | Answer |
+|---|---|---|
+| 1 | Which decisions count | Only decisions that were entered and have an R: filled and closed at the target, the stop or neither. Void and open ones are out (and a fill past a level, which has no R). Skipped decisions are not mixed into the sums |
+| 2 | The test behind "worse" and "better" | A two-sided permutation test of the tag's mean R against the decisions without it, with a fixed seed (the same journal gives the same p; Settings › Calculations' draws and seed, as QB3). The p of every tag of the three groups goes through Benjamini-Hochberg at Settings › Quant's q, by `fdr` in `app.backtest.evaluation` (QB3). A tag is flagged only when it survives the family; otherwise no word |
+| 3 | The minimum | A new setting, Settings › Day trading › Journal › "Decisions a tag needs" (default 5, 1 to 1000), in `JournalSettings`. Under it: "too few", no number, no test, out of the family |
+| 4 | Where | A new Lessons section in the Trade plan's Journal tab, above the decisions list. A click on a tag's row or on a day of the calendar filters the decisions list (LP3's Tag filter reused) |
+| 5 | Paper trades | The same table by strategy (their LP3 tag), as a separate table, from the accounts' journals (`api/accounts.py`'s fills, without gone rows, as `paper_fills`) |
+| 6 | The paper trades' measure (no stop, so no R) | The return of each entry-exit pair of a strategy on a symbol, side·(exit/entry − 1); a hit is an exit on the right side (LP2's win) with its Wilson interval; the mean and the total return. Their own BH family, apart from the tags' |
+| 7 | The skipped decisions | One summary row for every skipped decision together (as DT13's skipped group), not split by tag |
+| 8 | The heatmap's hour of entry | The decision's time (when it was recorded, the server's clock), in the exchange's clock: always a real hour, also on daily bars; a resting order filled later falls in the hour it was placed |
+
 ## Questions still open (each asked before its round)
 6. **Alerts on drawings:** which drawings (horizontal line, ray, trend line, channel, also a rectangle as a zone), and
    on a live price or at a bar's close by default?
