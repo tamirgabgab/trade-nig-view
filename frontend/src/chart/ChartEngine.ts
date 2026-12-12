@@ -5,6 +5,7 @@
 import {
   AreaSeries,
   BarSeries,
+  BaselineSeries,
   CandlestickSeries,
   ColorType,
   createChart,
@@ -126,6 +127,8 @@ const SCALE_MODES: Record<ScaleMode, PriceScaleMode> = {
   normal: PriceScaleMode.Normal,
   log: PriceScaleMode.Logarithmic,
   percent: PriceScaleMode.Percentage,
+  // The first visible bar is 100 (LP7): Compare's lines start together there.
+  indexed: PriceScaleMode.IndexedTo100,
 };
 
 /** lightweight-charts brands timestamps; our display-zone seconds are exactly that number. */
@@ -432,6 +435,8 @@ export class ChartEngine {
   private timeZone = DISPLAY_TIME_ZONE;
   /** Compare: other symbols' bars, drawn as lines (on the % scale) in this order. */
   private compareBars: readonly CompareBars[] = [];
+  /** The Baseline chart's level now (null: not set for these bars). */
+  private baseValue: number | null = null;
   private readonly compareSeries = new Map<string, ISeriesApi<'Line'>>();
   private decimals = 2;
   private readonly lines = new Map<string, LineEntry>();
@@ -1433,6 +1438,19 @@ export class ChartEngine {
           color: line,
           lineWidth: 2,
         });
+      case 'baseline':
+        // Above or below the first visible bar's value (`renderBaseline` moves the level).
+        return this.chart.addSeries(BaselineSeries, {
+          ...options,
+          ...marker,
+          lineWidth: 2,
+          topLineColor: up,
+          topFillColor1: withAlpha(up, AREA_TOP_ALPHA),
+          topFillColor2: withAlpha(up, AREA_BOTTOM_ALPHA),
+          bottomLineColor: down,
+          bottomFillColor1: withAlpha(down, AREA_BOTTOM_ALPHA),
+          bottomFillColor2: withAlpha(down, AREA_TOP_ALPHA),
+        });
       case 'area':
         return this.chart.addSeries(AreaSeries, {
           ...options,
@@ -1460,6 +1478,20 @@ export class ChartEngine {
   private renderMain(): void {
     this.main.applyOptions({ priceFormat: { type: 'price', ...priceFormat(this.decimals) } });
     this.main.setData(this.mainPoints(0));
+    this.baseValue = null;
+    this.renderBaseline();
+  }
+
+  /** Baseline's level: the line's value at the first visible bar (set only when it changes). */
+  private renderBaseline(): void {
+    if (this.chartType !== 'baseline' || this.bars.length === 0) return;
+    const range = this.chart.timeScale().getVisibleLogicalRange();
+    const first = range === null ? 0 : Math.ceil(range.from);
+    const bar = this.bars[Math.min(Math.max(first, 0), this.bars.length - 1)];
+    const price = bar?.[this.field];
+    if (price === undefined || price === this.baseValue) return;
+    this.baseValue = price;
+    this.main.applyOptions({ baseValue: { type: 'price', price } });
   }
 
   /** The main series' points of the bars from index `from` on. */
@@ -1470,6 +1502,7 @@ export class ChartEngine {
     switch (this.chartType) {
       case 'line':
       case 'area':
+      case 'baseline':
         return withTime(toLine(bars, times, this.field));
       case 'hollow':
         return withTime(this.faded(toHollowCandles(bars, times, up, down), from));
@@ -1548,6 +1581,7 @@ export class ChartEngine {
   }
 
   private readonly handleRangeChange = (range: LwcLogicalRange | null): void => {
+    this.renderBaseline();
     const value = range === null ? null : { from: range.from, to: range.to };
     for (const listener of this.rangeListeners) listener(value);
   };

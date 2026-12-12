@@ -128,6 +128,25 @@ describe('chart defaults (DEF4)', () => {
     expect(useSettingsStore.getState().chart).toEqual(chart);
   });
 
+  it('keep Baseline and the indexed scale in the default chart (LP7)', () => {
+    const chart = {
+      ...CHART_DEFAULTS,
+      defaultChart: { ...DC, chartType: 'baseline' as const, scaleMode: 'indexed' as const },
+    };
+    useSettingsStore.getState().set({ chart });
+    const doc = currentDocument();
+    expect(doc.chart.default_chart).toMatchObject({
+      chart_type: 'baseline',
+      scale_mode: 'indexed',
+    });
+    useSettingsStore.setState(useSettingsStore.getInitialState());
+    setDocument(doc);
+    expect(useSettingsStore.getState().chart.defaultChart).toMatchObject({
+      chartType: 'baseline',
+      scaleMode: 'indexed',
+    });
+  });
+
   it('drop quietly what the registry no longer has', () => {
     const registry = [spec('rsi', ['rsi'], [LENGTH])];
     expect(checkedAgainst({ ...DC, indicators: [rsi('rsi-1')] }, registry).indicators).toEqual([

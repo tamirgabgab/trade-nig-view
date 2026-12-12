@@ -37,6 +37,8 @@ export interface SymbolInfo {
   industry: string | null;
   /** One line on what the symbol is. */
   about: string | null;
+  /** A pair symbol's two market symbols (LP7); null or absent for any other symbol. */
+  legs?: string[] | null;
 }
 
 /** "Semiconductors · Information Technology: GPUs and AI accelerators…", or null. */
@@ -123,6 +125,7 @@ export function parseSymbols(body: unknown): SymbolInfo[] {
       sector: typeof field('sector') === 'string' ? str(field('sector'), 'sector') : null,
       industry: typeof field('industry') === 'string' ? str(field('industry'), 'industry') : null,
       about: typeof field('about') === 'string' ? str(field('about'), 'about') : null,
+      legs: Array.isArray(field('legs')) ? (field('legs') as string[]) : null,
     };
   });
 }

@@ -15,6 +15,7 @@ import {
   type Currency,
   type DwellingDefinition,
   type DwellingSeries,
+  type PairDefinition,
   type ParametricDefinition,
   type ReturnShape,
   type ScenarioDefinition,
@@ -30,6 +31,8 @@ import { daysBetween } from './dateText.ts';
 import panel from './IndicatorSettingsPanel.module.css';
 import { LearnPage } from './LearnPage.tsx';
 import { LearnNavigation } from './learnNavigation.ts';
+import { chartPair, openPairSymbol } from './openPairSymbol.ts';
+import { PairFields } from './PairFields.tsx';
 import { ParametricFields } from './ParametricFields.tsx';
 import { ShuffleFields } from './ShuffleFields.tsx';
 import {
@@ -54,6 +57,7 @@ const KINDS = [
   { id: 'dwelling', label: 'Dwelling prices (CBS)' },
   { id: 'parametric', label: 'Statistics (parametric)' },
   { id: 'shuffle', label: 'Shuffled copy of a symbol' },
+  { id: 'pair', label: 'Pair of two symbols (ratio or spread)' },
 ] as const;
 
 type Common = Pick<SyntheticDefinition, 'name' | 'fullName' | 'seed'>;
@@ -117,7 +121,8 @@ function common(def: SyntheticDefinition): Common {
 }
 
 function startOf(def: SyntheticDefinition): Start {
-  return { ...common(def), firstPrice: def.kind === 'shuffle' ? 100 : def.firstPrice };
+  const firstPrice = def.kind === 'shuffle' || def.kind === 'pair' ? 100 : def.firstPrice;
+  return { ...common(def), firstPrice };
 }
 
 interface FormProps {
@@ -161,11 +166,17 @@ export function SyntheticForm({ stored, deleteFirst, onClose }: FormProps) {
   const [shuffleDraft, setShuffleDraft] = useState<ShuffleDefinition>(() =>
     stored?.definition.kind === 'shuffle' ? stored.definition : blankShuffle(common(scenarioDraft)),
   );
+  const [pairDraft, setPairDraft] = useState<PairDefinition>(() =>
+    stored?.definition.kind === 'pair'
+      ? stored.definition
+      : { kind: 'pair', name: '', fullName: '', seed: 0, a: '', b: '', op: 'ratio' },
+  );
   const drafts = {
     scenario: scenarioDraft,
     dwelling: dwellingDraft,
     parametric: parametricDraft,
     shuffle: shuffleDraft,
+    pair: pairDraft,
   };
   const def: SyntheticDefinition = drafts[kind];
   const datedDef = def.kind === 'scenario' || def.kind === 'parametric' ? def : null;
@@ -267,6 +278,17 @@ export function SyntheticForm({ stored, deleteFirst, onClose }: FormProps) {
       return;
     }
     setBusy(true);
+    if (def.kind === 'pair') {
+      try {
+        const saved = await openPairSymbol(client, def.a, def.b, def.op);
+        chartPair(saved.symbol);
+        onClose();
+      } catch (e: unknown) {
+        setError(e instanceof Error ? e.message : String(e));
+        setBusy(false);
+      }
+      return;
+    }
     try {
       const saved = await saveSynthetic(def, editing ? stored.revision : 0);
       // The symbol list first: the chart drops a symbol it does not list.
@@ -413,45 +435,58 @@ export function SyntheticForm({ stored, deleteFirst, onClose }: FormProps) {
             ))}
           </select>
         </div>
-        <div className={styles.field}>
-          <label htmlFor="synthetic-name">Name</label>
-          <span className={styles.ticker}>
-            <span className={styles.prefix} aria-hidden="true">
-              {SYNTHETIC_PREFIX}
-            </span>
-            <input
-              id="synthetic-name"
-              ref={nameRef}
-              className={panel.control}
-              value={def.name}
-              readOnly={editing}
-              maxLength={12}
-              spellCheck={false}
-              autoComplete="off"
-              aria-describedby="synthetic-name-hint"
-              onChange={(event) => {
-                setCommon({ name: event.target.value.toUpperCase() });
-              }}
-            />
-          </span>
-        </div>
-        <p id="synthetic-name-hint" className={styles.hint}>
-          {editing
-            ? 'The name and the kind stay: save a copy to change them.'
-            : 'A–Z, 0–9, ".", "-", "_"; 12 at most, starting with a letter.'}
-        </p>
-        <div className={styles.field}>
-          <label htmlFor="synthetic-full-name">Full name</label>
-          <input
-            id="synthetic-full-name"
-            className={panel.control}
-            value={def.fullName}
-            maxLength={60}
-            onChange={(event) => {
-              setCommon({ fullName: event.target.value });
+        {kind === 'pair' ? (
+          <PairFields
+            def={pairDraft}
+            readOnly={editing}
+            onChange={(change) => {
+              setPairDraft((d) => ({ ...d, ...change }));
+              setError(null);
             }}
           />
-        </div>
+        ) : (
+          <>
+            <div className={styles.field}>
+              <label htmlFor="synthetic-name">Name</label>
+              <span className={styles.ticker}>
+                <span className={styles.prefix} aria-hidden="true">
+                  {SYNTHETIC_PREFIX}
+                </span>
+                <input
+                  id="synthetic-name"
+                  ref={nameRef}
+                  className={panel.control}
+                  value={def.name}
+                  readOnly={editing}
+                  maxLength={12}
+                  spellCheck={false}
+                  autoComplete="off"
+                  aria-describedby="synthetic-name-hint"
+                  onChange={(event) => {
+                    setCommon({ name: event.target.value.toUpperCase() });
+                  }}
+                />
+              </span>
+            </div>
+            <p id="synthetic-name-hint" className={styles.hint}>
+              {editing
+                ? 'The name and the kind stay: save a copy to change them.'
+                : 'A–Z, 0–9, ".", "-", "_"; 12 at most, starting with a letter.'}
+            </p>
+            <div className={styles.field}>
+              <label htmlFor="synthetic-full-name">Full name</label>
+              <input
+                id="synthetic-full-name"
+                className={panel.control}
+                value={def.fullName}
+                maxLength={60}
+                onChange={(event) => {
+                  setCommon({ fullName: event.target.value });
+                }}
+              />
+            </div>
+          </>
+        )}
         {kind === 'scenario' && (
           <>
             <div className={styles.field}>
@@ -596,7 +631,7 @@ export function SyntheticForm({ stored, deleteFirst, onClose }: FormProps) {
             )}
           </>
         ) : null}
-        {def.kind !== 'shuffle' && (
+        {def.kind !== 'shuffle' && def.kind !== 'pair' && (
           <div className={styles.field}>
             <label htmlFor="synthetic-first-price">First price</label>
             <NumberInput
@@ -633,7 +668,7 @@ export function SyntheticForm({ stored, deleteFirst, onClose }: FormProps) {
         {kind === 'shuffle' && (
           <ShuffleFields def={shuffleDraft} onChange={setShuffle} onSource={chooseSource} />
         )}
-        <p className={styles.hint}>
+        <p className={styles.hint} hidden={kind === 'pair'}>
           {kind === 'dwelling'
             ? dwellingDraft.causal
               ? 'Each value holds from its assumed publication, so no bar knows a later one; a ' +
@@ -680,22 +715,32 @@ export function SyntheticForm({ stored, deleteFirst, onClose }: FormProps) {
                 >
                   Delete…
                 </Button>
-                <Button
-                  onClick={() => {
-                    setCopying(true);
-                    setCommon({ name: '' });
-                    nameRef.current?.focus();
-                  }}
-                >
-                  Save as copy…
-                </Button>
+                {kind !== 'pair' && (
+                  <Button
+                    onClick={() => {
+                      setCopying(true);
+                      setCommon({ name: '' });
+                      nameRef.current?.focus();
+                    }}
+                  >
+                    Save as copy…
+                  </Button>
+                )}
               </>
             )}
             <span className={styles.spacer} />
             <Button onClick={onClose}>Cancel</Button>
-            <Button variant="primary" type="submit" disabled={busy}>
-              {editing ? 'Save' : copying ? 'Save copy' : 'Create symbol'}
-            </Button>
+            {!(editing && kind === 'pair') && (
+              <Button variant="primary" type="submit" disabled={busy}>
+                {kind === 'pair'
+                  ? 'Open pair'
+                  : editing
+                    ? 'Save'
+                    : copying
+                      ? 'Save copy'
+                      : 'Create symbol'}
+              </Button>
+            )}
           </div>
         </div>
       </form>

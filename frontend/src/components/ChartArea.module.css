@@ -239,3 +239,10 @@
   color: var(--color-text-muted);
   font-size: var(--text-small);
 }
+
+/* A pair's note beside its badge (LP7): why it is a line; hovering it says more. */
+.pairNote {
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+  pointer-events: auto;
+}

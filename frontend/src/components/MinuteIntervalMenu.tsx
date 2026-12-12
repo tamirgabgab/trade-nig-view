@@ -1,5 +1,5 @@
 import { useSymbols } from '../api/market.ts';
-import { isSynthetic } from '../api/synthetic.ts';
+import { hasMinuteBars } from '../api/synthetic.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { ActionMenu } from './ActionMenu.tsx';
@@ -19,7 +19,7 @@ export function MinuteIntervalMenu() {
   const locked = useReplayStore((s) => s.mode !== 'off');
   const symbol = useChartStore((s) => s.symbol);
   const info = useSymbols().data?.find((s) => s.symbol === symbol);
-  const synthetic = isSynthetic(info);
+  const synthetic = info !== undefined && !hasMinuteBars(info);
   const { open, setOpen, menu, wrapperRef, menuId, close } = useMenuButton();
   const options = [
     ...(info?.hasSeconds === true

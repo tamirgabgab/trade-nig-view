@@ -59,6 +59,12 @@ describe('CommandPalette', () => {
     await runFromPalette(user, 'log');
     expect(useChartStore.getState().scaleMode).toBe('log');
 
+    await runFromPalette(user, 'indexed to 100');
+    expect(useChartStore.getState().scaleMode).toBe('indexed');
+
+    await runFromPalette(user, 'chart type baseline');
+    expect(useChartStore.getState().chartType).toBe('baseline');
+
     await runFromPalette(user, 'light');
     expect(useThemeStore.getState().theme).toBe('light');
 

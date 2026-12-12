@@ -22,7 +22,7 @@ import {
   useRequestSpreadProfile,
   useSpread,
 } from '../api/spread.ts';
-import { isSynthetic, PLACEHOLDER_PREFIX } from '../api/synthetic.ts';
+import { hasMinuteBars, isPair, isSynthetic, PLACEHOLDER_PREFIX } from '../api/synthetic.ts';
 import { SIGNAL_KINDS } from '../api/strategies.ts';
 import { drawsLine, transformFor } from '../chart/chartTypes.ts';
 import { useGaps } from '../api/analysis.ts';
@@ -451,6 +451,18 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     (s) => s.status?.state === 'live' && s.status.streamed.includes(shownSymbol),
   );
   const info = symbols?.find((s) => s.symbol === shownSymbol);
+  // A spread at or below zero (LP7) has no log, % or indexed scale: it is drawn on a normal one.
+  const scaleLock = useMemo(
+    () =>
+      info !== undefined && isPair(info) && bars.some((b) => b.open <= 0 || b.close <= 0)
+        ? `${info.display} has values at or below zero: the log, % and indexed scales need ` +
+          'prices above zero'
+        : null,
+    [info, bars],
+  );
+  useEffect(() => {
+    if (active) useUiStore.getState().setScaleLock(scaleLock);
+  }, [active, scaleLock]);
   const unit = volumeUnit(info, shownInterval);
   const coin = info?.type === 'crypto';
   // A small chart of a grid has a one-line legend and no watermark (UX11); one chart alone keeps
@@ -526,13 +538,17 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     });
   }, [symbols, symbol, setChart]);
 
-  // A synthetic symbol has no minute bars: on one, a minute interval moves to 1h. A symbol without
+  // A synthetic symbol (not a pair) has no minute bars: a minute interval moves to 1h. A symbol without
   // bars to the second moves from a second interval to 1m.
   useEffect(() => {
-    if (isSynthetic(selected) && MINUTE_INTERVALS.some((m) => m.interval === interval)) {
+    if (
+      selected !== undefined &&
+      !hasMinuteBars(selected) &&
+      MINUTE_INTERVALS.some((m) => m.interval === interval)
+    ) {
       setChart({ interval: '1h' });
     } else if (selected !== undefined && !selected.hasSeconds && isSecondInterval(interval)) {
-      setChart({ interval: isSynthetic(selected) ? '1h' : '1m' });
+      setChart({ interval: hasMinuteBars(selected) ? '1m' : '1h' });
     }
   }, [selected, interval, setChart]);
 
@@ -932,7 +948,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
       isSecondInterval(shownInterval)
         ? compareSymbols.filter((c) => symbols?.find((x) => x.symbol === c)?.hasSeconds === true)
         : MINUTE_INTERVALS.some((m) => m.interval === shownInterval)
-          ? compareSymbols.filter((c) => !isSynthetic(symbols?.find((x) => x.symbol === c)))
+          ? compareSymbols.filter((c) => hasMinuteBars(symbols?.find((x) => x.symbol === c)))
           : compareSymbols,
     [compareSymbols, symbols, shownInterval],
   );
@@ -1258,6 +1274,14 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
           (isSynthetic(info) ? (
             <>
               <SyntheticBadge />
+              {isPair(info) && !small && (
+                <span
+                  className={styles.pairNote}
+                  title="A pair has no true range inside a bar (the legs' highs need not come at the same moment): its high and low span only the open and the close, so it is drawn as a line"
+                >
+                  Pair: drawn as a line
+                </span>
+              )}
               {!small && (
                 <IconButton
                   className={styles.legendAction}
@@ -1423,7 +1447,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
         timeZone={timeZone}
         chartType={chartType}
         lineSource={lineSource}
-        scaleMode={scaleMode}
+        scaleMode={scaleLock === null ? scaleMode : 'normal'}
         autoScale={autoScale}
         focus={focus}
         lines={lines}

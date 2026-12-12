@@ -164,6 +164,15 @@ export function usePaletteCommands(): Command[] {
       },
     ],
     [
+      'indexed',
+      chart.scaleMode === 'indexed',
+      'indexed to 100 scale',
+      '100',
+      () => {
+        act().toggleScaleMode('indexed');
+      },
+    ],
+    [
       'auto',
       chart.autoScale,
       'auto-fit price scale',

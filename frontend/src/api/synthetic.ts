@@ -124,8 +124,65 @@ export interface ShuffleDefinition extends Common {
   blockDays: number;
 }
 
+/** A pair's formula: `a / b` or `a - b` (LP7). */
+export type PairOp = 'ratio' | 'spread';
+
+/** Two market symbols as one series (LP7, ADR 0157): its name is derived from them (`AAPL_SPY`
+ *  for a ratio, `AAPL-SPY` for a spread; `/` cannot be in a URL path) and it has no seed. */
+export interface PairDefinition extends Common {
+  kind: 'pair';
+  a: string;
+  b: string;
+  op: PairOp;
+}
+
 export type SyntheticDefinition =
-  ScenarioDefinition | DwellingDefinition | ParametricDefinition | ShuffleDefinition;
+  | ScenarioDefinition
+  | DwellingDefinition
+  | ParametricDefinition
+  | ShuffleDefinition
+  | PairDefinition;
+
+/** A pair's name after `SYN:` (the backend's `PairDefinition.name`). */
+export function pairName(a: string, b: string, op: PairOp): string {
+  return `${a}${op === 'ratio' ? '_' : '-'}${b}`;
+}
+
+/** Whether a symbol has minute bars: a market symbol, or a pair (its legs', LP7); the other
+ *  synthetic symbols have 1h bars at the finest. */
+export function hasMinuteBars(info: Pick<SymbolInfo, 'type' | 'legs'> | undefined): boolean {
+  return !isSynthetic(info) || isPair(info);
+}
+
+/** Whether a symbol is a pair of two market symbols (LP7). */
+export function isPair(info: Pick<SymbolInfo, 'legs'> | undefined): boolean {
+  return (info?.legs ?? null) !== null;
+}
+
+/** What a symbol-search query names as a pair: `AAPL/SPY` (ratio) or `AAPL-SPY` (spread), each
+ *  side a market symbol (its ticker or display name). An exact symbol wins first (`BRK-B`,
+ *  `BTC-USD`); a `-` that could split two ways takes the first split whose sides both exist. */
+export function parsePair(
+  query: string,
+  symbols: readonly SymbolInfo[],
+): { a: SymbolInfo; b: SymbolInfo; op: PairOp } | null {
+  const q = query.trim().toUpperCase();
+  const market = symbols.filter((s) => !isSynthetic(s));
+  const find = (text: string) =>
+    market.find((s) => s.symbol.toUpperCase() === text || s.display.toUpperCase() === text);
+  if (q === '' || find(q) !== undefined) return null;
+  for (const [sep, op] of [
+    ['/', 'ratio'],
+    ['-', 'spread'],
+  ] as const) {
+    for (let i = q.indexOf(sep); i > 0; i = q.indexOf(sep, i + 1)) {
+      const a = find(q.slice(0, i));
+      const b = find(q.slice(i + 1));
+      if (a !== undefined && b !== undefined && a.symbol !== b.symbol) return { a, b, op };
+    }
+  }
+  return null;
+}
 
 /** A path's sequence (the shuffle preview), in %. */
 export interface Sequence {
@@ -214,6 +271,14 @@ function isDwellingSeries(value: unknown): value is DwellingSeries {
 }
 
 function parseDefinition(body: Record<string, unknown>): SyntheticDefinition {
+  if (body['kind'] === 'pair') {
+    const def = fieldsOf<Schemas['PairDefinition']>(body);
+    const a = str(def('a'), 'a');
+    const b = str(def('b'), 'b');
+    const op: PairOp = def('op') === 'spread' ? 'spread' : 'ratio';
+    const fullName = str(def('full_name'), 'full_name');
+    return { kind: 'pair', a, b, op, name: pairName(a, b, op), fullName, seed: 0 };
+  }
   const common = {
     name: str(body['name'], 'name'),
     fullName: str(body['full_name'], 'full_name'),
@@ -341,7 +406,8 @@ function toWire(
   | Schemas['ScenarioDefinition']
   | Schemas['DwellingDefinition']
   | Schemas['ParametricDefinition']
-  | Schemas['ShuffleDefinition'] {
+  | Schemas['ShuffleDefinition']
+  | Schemas['PairDefinition'] {
   const common = { name: def.name, full_name: def.fullName, seed: def.seed };
   switch (def.kind) {
     case 'scenario':
@@ -386,6 +452,18 @@ function toWire(
         currency: 'USD',
         has_volume: true,
         decimals: 2,
+      };
+    case 'pair':
+      // The rest is set by the server from the legs when it is saved.
+      return {
+        kind: 'pair',
+        a: def.a,
+        b: def.b,
+        op: def.op,
+        full_name: '',
+        currency: 'USD',
+        decimals: 4,
+        timezone: 'America/New_York',
       };
     default: {
       const never: never = def;
@@ -515,6 +593,11 @@ export function saveSynthetic(
 ): Promise<SyntheticSymbol> {
   const body = { revision, definition: toWire(definition) };
   return apiPut(path(SYNTHETIC_PREFIX + definition.name), body, parseSynthetic);
+}
+
+/** The pair of `a` and `b`: the saved one, or saved now (the symbol search's `AAPL/SPY`). */
+export function openPair(a: string, b: string, op: PairOp): Promise<SyntheticSymbol> {
+  return apiPost('/synthetic/pairs', { a, b, op }, parseSynthetic);
 }
 
 export function deleteSynthetic(symbol: string, revision: number): Promise<void> {

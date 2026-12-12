@@ -129,6 +129,10 @@ export interface UiState {
   /** Indicator whose legend row is hovered or focused: its lines stand out, the others dim. */
   legendFocus: string | null;
   setLegendFocus: (uid: string | null) => void;
+  /** Why the log, % and indexed scales are off on the active chart (a spread at or below zero,
+   *  LP7), or null. */
+  scaleLock: string | null;
+  setScaleLock: (why: string | null) => void;
   /** Indicator just added: drawn thicker for EMPHASIS_MS (ChartArea clears it). */
   emphasis: string | null;
   setEmphasis: (uid: string | null) => void;
@@ -252,6 +256,10 @@ export const useUiStore = create<UiState>()(
             ? { drawingSettingsFor: null }
             : { drawingSettingsFor: id, settingsFor: null, learnFor: null },
         );
+      },
+      scaleLock: null,
+      setScaleLock: (why) => {
+        set({ scaleLock: why });
       },
       legendFocus: null,
       setLegendFocus: (uid) => {

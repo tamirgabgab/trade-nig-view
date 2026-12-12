@@ -6,6 +6,7 @@ export const CHART_TYPES = [
   { id: 'line', label: 'Line' },
   { id: 'area', label: 'Area' },
   { id: 'heikin_ashi', label: 'Heikin Ashi' },
+  { id: 'baseline', label: 'Baseline' },
 ] as const;
 
 export type ChartType = (typeof CHART_TYPES)[number]['id'];
@@ -36,7 +37,7 @@ export function isLineSource(value: unknown): value is LineSource {
 
 /** Whether the chart type draws one field of the bar (its line source). */
 export function drawsLine(type: ChartType): boolean {
-  return type === 'line' || type === 'area';
+  return type === 'line' || type === 'area' || type === 'baseline';
 }
 
 /** `/api/bars?transform=` for a chart type: only Heikin Ashi rebuilds the bars themselves. */
@@ -46,9 +47,21 @@ export function transformFor(type: ChartType): BarTransform {
   return type === 'heikin_ashi' ? 'heikin_ashi' : 'none';
 }
 
-/** Price-scale mode of the right axis (the bottom-bar `%` and `log` toggles). */
-export type ScaleMode = 'normal' | 'percent' | 'log';
+/** Price-scale modes of the right axis (the bottom bar's `%`, `100` and `log` toggles). */
+export const SCALE_MODES = [
+  { id: 'normal', label: 'Normal' },
+  { id: 'percent', label: 'Percent' },
+  { id: 'indexed', label: 'Indexed to 100' },
+  { id: 'log', label: 'Logarithmic' },
+] as const;
+
+export type ScaleMode = (typeof SCALE_MODES)[number]['id'];
 
 export function isScaleMode(value: unknown): value is ScaleMode {
-  return value === 'normal' || value === 'percent' || value === 'log';
+  return typeof value === 'string' && SCALE_MODES.some((m) => m.id === value);
+}
+
+/** Whether a scale mode needs prices above zero (a spread at or below zero cannot use it). */
+export function needsPositive(mode: ScaleMode): boolean {
+  return mode !== 'normal';
 }

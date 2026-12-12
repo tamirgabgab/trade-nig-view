@@ -182,8 +182,11 @@ export const useChartStore = create<ChartState>()(
         set((s) =>
           s.compare.includes(symbol) || s.compare.length >= MAX_COMPARE || symbol === s.symbol
             ? s
-            : // The lines start together on the % scale, as in TradingView.
-              { compare: [...s.compare, symbol], scaleMode: 'percent' },
+            : // The lines start together on the % scale, as in TradingView (or at 100, LP7).
+              {
+                compare: [...s.compare, symbol],
+                scaleMode: s.scaleMode === 'indexed' ? 'indexed' : 'percent',
+              },
         );
       },
       removeCompare: (symbol) => {

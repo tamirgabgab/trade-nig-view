@@ -1,4 +1,5 @@
 import {
+  Baseline,
   ChartArea,
   ChartCandlestick,
   ChartLine,
@@ -26,13 +27,14 @@ const ICONS: Record<ChartType, LucideIcon> = {
   line: ChartLine,
   area: ChartArea,
   heikin_ashi: ChartCandlestick,
+  baseline: Baseline,
 };
 
 const ICON_SIZE = 18;
 
 /**
  * Top-toolbar chart-type picker: a menu button with one radio item per chart type, then the bar
- * field a Line or Area chart and its compared symbols draw.
+ * field a Line, Area or Baseline chart and its compared symbols draw.
  */
 export function ChartTypeMenu() {
   const chartType = useChartStore((s) => s.chartType);

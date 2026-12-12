@@ -1,5 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
 
+import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { renderWithQuery } from '../test/render.tsx';
@@ -56,5 +57,21 @@ describe('ChartContextMenu', () => {
     expect(layoutItems().map((i) => i.label)).toEqual(
       expect.arrayContaining(['Save as default chart', 'Reset default chart']),
     );
+  });
+
+  it('toggles the indexed scale (LP7)', () => {
+    useChartStore.setState({ scaleMode: 'percent' });
+    renderWithQuery(
+      <ChartContextMenu
+        at={{ x: 10, y: 10, price: null }}
+        decimals={2}
+        forecastBar={null}
+        attrs={{ 'data-closing': undefined, inert: false }}
+        onClose={() => undefined}
+        onResetView={() => undefined}
+      />,
+    );
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Indexed to 100 scale' }));
+    expect(useChartStore.getState().scaleMode).toBe('indexed');
   });
 });

@@ -2,6 +2,7 @@ import { extendedHoursOn, isSecondInterval } from '../api/bars.ts';
 import { useSymbols } from '../api/market.ts';
 import { RANGE_LABEL, RANGES } from '../chart/visibleRange.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { TRADINGVIEW_URL } from './attribution.ts';
 import styles from './BottomBar.module.css';
@@ -20,6 +21,7 @@ export function BottomBar({ className }: BottomBarProps) {
   const selectRange = useChartStore((s) => s.selectRange);
   const scaleMode = useChartStore((s) => s.scaleMode);
   const toggleScaleMode = useChartStore((s) => s.toggleScaleMode);
+  const scaleLock = useUiStore((s) => s.scaleLock);
   const autoScale = useChartStore((s) => s.autoScale);
   const setAutoScale = useChartStore((s) => s.setAutoScale);
   const adjusted = useChartStore((s) => s.adjusted);
@@ -66,8 +68,9 @@ export function BottomBar({ className }: BottomBarProps) {
         type="button"
         className={styles.range}
         aria-pressed={scaleMode === 'percent'}
+        disabled={scaleLock !== null}
         aria-label="Percent scale"
-        title="Percent scale"
+        title={scaleLock ?? 'Percent scale'}
         onClick={() => {
           toggleScaleMode('percent');
         }}
@@ -77,9 +80,23 @@ export function BottomBar({ className }: BottomBarProps) {
       <button
         type="button"
         className={styles.range}
+        aria-pressed={scaleMode === 'indexed'}
+        disabled={scaleLock !== null}
+        aria-label="Indexed to 100 scale"
+        title={scaleLock ?? 'Indexed to 100: the first visible bar is 100'}
+        onClick={() => {
+          toggleScaleMode('indexed');
+        }}
+      >
+        100
+      </button>
+      <button
+        type="button"
+        className={styles.range}
         aria-pressed={scaleMode === 'log'}
+        disabled={scaleLock !== null}
         aria-label="Logarithmic scale"
-        title="Logarithmic scale"
+        title={scaleLock ?? 'Logarithmic scale'}
         onClick={() => {
           toggleScaleMode('log');
         }}

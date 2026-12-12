@@ -198,12 +198,13 @@ vi.mock('lightweight-charts', () => ({
   createTextWatermark: lwc.createTextWatermark,
   AreaSeries: { kind: 'Area' },
   BarSeries: { kind: 'Bar' },
+  BaselineSeries: { kind: 'Baseline' },
   CandlestickSeries: { kind: 'Candlestick' },
   HistogramSeries: { kind: 'Histogram' },
   LineSeries: { kind: 'Line' },
   LineStyle: { Dashed: 2 },
   LineType: { Simple: 0, WithSteps: 1 },
-  PriceScaleMode: { Normal: 0, Logarithmic: 1, Percentage: 2 },
+  PriceScaleMode: { Normal: 0, Logarithmic: 1, Percentage: 2, IndexedTo100: 3 },
   ColorType: { Solid: 'solid' },
   CrosshairMode: { Normal: 0, Magnet: 1, Hidden: 2, MagnetOHLC: 3 },
 }));
@@ -678,6 +679,31 @@ describe('ChartEngine', () => {
     expect(lwc.state.priceScaleOptions.get('right')).toEqual({ mode: 1, autoScale: false });
     chart.setScale({ mode: 'percent', autoScale: true });
     expect(lwc.state.priceScaleOptions.get('right')).toEqual({ mode: 2, autoScale: true });
+    chart.setScale({ mode: 'indexed', autoScale: true });
+    expect(lwc.state.priceScaleOptions.get('right')).toEqual({ mode: 3, autoScale: true });
+  });
+
+  it("draws Baseline around the first visible bar's line value, moved as the view scrolls", () => {
+    const { engine: chart } = engine();
+    chart.setBars(BARS, { decimals: 2, hasVolume: true, resetView: true });
+    lwc.state.visible = { from: 10.4, to: 60 };
+    chart.setChartType('baseline');
+    const baseline = lwc.state.series.at(-1);
+    expect(baseline?.kind).toBe('Baseline');
+    expect(baseline?.setData).toHaveBeenCalledWith(
+      expect.arrayContaining([{ time: BARS[0]?.time, value: 101 }]),
+    );
+    const level = () =>
+      (baseline?.applyOptions.mock.calls as [{ baseValue?: { price: number } }][])
+        .map(([o]) => o.baseValue?.price)
+        .filter((p) => p !== undefined);
+    expect(level()).toEqual([BARS[11]?.close]); // the first bar wholly in view
+    lwc.state.visible = { from: 20, to: 70 };
+    lwc.state.rangeHandler?.({ from: 20, to: 70 });
+    lwc.state.rangeHandler?.({ from: 20, to: 71 }); // the same first bar: not set again
+    expect(level()).toEqual([BARS[11]?.close, BARS[20]?.close]);
+    chart.setLineSource('high');
+    expect(level().at(-1)).toBe(BARS[20]?.high);
   });
 
   it('reports auto-fit changed on the price axis itself, once per change', () => {

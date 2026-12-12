@@ -8,6 +8,7 @@ import {
   AAPL_BARS,
   barsBody,
   HEALTH_OK,
+  jsonResponse,
   QUOTES,
   renderWithQuery,
   stubApi,
@@ -168,5 +169,58 @@ describe('SymbolSearchDialog', () => {
     expect(within(again).queryByRole('button', { name: /^Edit/ })).toBeNull();
     await user.click(within(again).getByRole('button', { name: 'New synthetic symbol…' }));
     expect(useUiStore.getState()).toMatchObject({ modal: 'synthetic', symbolSeed: '' });
+  });
+
+  it('opens AAPL/TSLA as a pair: saved once, charted as a line (LP7)', async () => {
+    const posts: unknown[] = [];
+    const pair = {
+      symbol: 'SYN:AAPL_TSLA',
+      display: 'AAPL/TSLA',
+      name: 'Apple Inc. / Tesla, Inc.',
+      type: 'synthetic',
+      group: 'Synthetic',
+      exchange: 'Pair',
+      has_volume: false,
+      decimals: 4,
+      legs: ['AAPL', 'TSLA'],
+    };
+    stubApi({
+      '/api/health': { body: HEALTH_OK },
+      '/api/symbols': () => jsonResponse(posts.length === 0 ? SYMBOLS : [...SYMBOLS, pair]),
+      '/api/quotes': { body: QUOTES },
+      '/api/bars': { body: barsBody('AAPL', '1D', AAPL_BARS) },
+      '/api/synthetic/pairs': (_url, init) => {
+        posts.push(JSON.parse(init?.body as string));
+        return jsonResponse({
+          symbol: 'SYN:AAPL_TSLA',
+          revision: 1,
+          last_date: null,
+          definition: { kind: 'pair', a: 'AAPL', b: 'TSLA', op: 'ratio', full_name: pair.name },
+        });
+      },
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<App />);
+    await user.click(screen.getByRole('button', { name: /Symbol search/ }));
+    const input = await screen.findByRole('combobox', { name: 'Symbol' });
+    await user.type(input, 'aapl/tsla');
+    await waitFor(() => {
+      expect(options()[0]).toContain('AAPL/TSLA');
+    });
+    expect(options()[0]).toContain('(a new pair)');
+    await user.keyboard('{Enter}');
+    await waitFor(() => {
+      expect(useChartStore.getState().symbol).toBe('SYN:AAPL_TSLA');
+    });
+    expect(posts).toEqual([{ a: 'AAPL', b: 'TSLA', op: 'ratio' }]);
+    expect(useChartStore.getState().chartType).toBe('line');
+
+    // Typed again: the saved pair is listed as it is, not as a new one.
+    await user.click(screen.getByRole('button', { name: /Symbol search/ }));
+    await user.type(await screen.findByRole('combobox', { name: 'Symbol' }), 'AAPL/TSLA');
+    await waitFor(() => {
+      expect(options()[0]).toContain('AAPL/TSLA');
+    });
+    expect(options().join(' ')).not.toContain('(a new pair)');
   });
 });

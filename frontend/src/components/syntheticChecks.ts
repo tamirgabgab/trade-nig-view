@@ -145,6 +145,10 @@ export function shuffleProblem(def: ShuffleDefinition, now: string): string | nu
 
 /** What is wrong with a definition before it is sent, or null. */
 export function definitionProblem(def: SyntheticDefinition, now: string): string | null {
+  if (def.kind === 'pair') {
+    if (def.a === '' || def.b === '') return 'Pick both symbols.';
+    return def.a === def.b ? 'A pair needs two different symbols.' : null;
+  }
   if (!NAME_PATTERN.test(def.name)) {
     return 'Name: 1 to 12 of A–Z, 0–9, ".", "-", "_", starting with a letter.';
   }

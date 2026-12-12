@@ -42,6 +42,7 @@ export function ChartContextMenu({
   const setOrigin = useForecastOriginStore((s) => s.setOrigin);
   const scaleMode = useChartStore((s) => s.scaleMode);
   const toggleScaleMode = useChartStore((s) => s.toggleScaleMode);
+  const scaleLock = useUiStore((s) => s.scaleLock);
   const indicatorCount = useIndicatorStore((s) => s.instances.length);
   const openModal = useUiStore((s) => s.openModal);
   const requestSnapshot = useUiStore((s) => s.requestSnapshot);
@@ -127,6 +128,7 @@ export function ChartContextMenu({
     },
     {
       label: 'Logarithmic scale',
+      disabled: scaleLock !== null,
       checked: scaleMode === 'log',
       divider: true,
       onSelect: () => {
@@ -135,9 +137,18 @@ export function ChartContextMenu({
     },
     {
       label: 'Percent scale',
+      disabled: scaleLock !== null,
       checked: scaleMode === 'percent',
       onSelect: () => {
         toggleScaleMode('percent');
+      },
+    },
+    {
+      label: 'Indexed to 100 scale',
+      disabled: scaleLock !== null,
+      checked: scaleMode === 'indexed',
+      onSelect: () => {
+        toggleScaleMode('indexed');
       },
     },
     ...defaultChartItems(),

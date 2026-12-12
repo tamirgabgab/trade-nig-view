@@ -1,6 +1,6 @@
 import { INTERVALS } from '../api/bars.ts';
 import { instanceLabel, useIndicatorList } from '../api/indicators.ts';
-import { CHART_TYPES, LINE_SOURCES, type ScaleMode } from '../chart/chartTypes.ts';
+import { CHART_TYPES, LINE_SOURCES, SCALE_MODES } from '../chart/chartTypes.ts';
 import { readChartTheme } from '../chart/theme.ts';
 import {
   BARS_AT_OPEN,
@@ -24,7 +24,6 @@ import { NumberField } from './NumberField.tsx';
 import { SettingChoice } from './SettingChoice.tsx';
 import styles from './SettingsDialog.module.css';
 
-const SCALES: readonly ScaleMode[] = ['normal', 'percent', 'log'];
 const names = <T extends string>(list: readonly { id: T; label: string }[]) =>
   Object.fromEntries(list.map((t) => [t.id, t.label])) as Record<T, string>;
 
@@ -369,8 +368,8 @@ function DefaultChartEntry({
             id="default-chart-scale"
             label="Scale"
             value={dc.scaleMode}
-            all={SCALES}
-            names={{ normal: 'Normal', percent: 'Percent', log: 'Logarithmic' }}
+            all={SCALE_MODES.map((m) => m.id)}
+            names={names(SCALE_MODES)}
             onChange={(scaleMode) => {
               onChange({ ...dc, scaleMode });
             }}

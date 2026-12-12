@@ -1,8 +1,9 @@
 import { Search } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 
-import { symbolLine, useSymbols } from '../api/market.ts';
-import { isSynthetic } from '../api/synthetic.ts';
+import { symbolLine, useSymbols, type SymbolInfo } from '../api/market.ts';
+import { isPair, isSynthetic, pairName, parsePair, SYNTHETIC_PREFIX } from '../api/synthetic.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { SearchDialog } from './SearchDialog.tsx';
@@ -12,6 +13,31 @@ import styles from './SymbolSearchDialog.module.css';
 import { usePresence } from './usePresence.ts';
 import { useWatchlistEditor } from './useWatchlistEditor.ts';
 import { addSymbol } from './watchlistEdit.ts';
+import { chartPair, openPairSymbol } from './openPairSymbol.ts';
+
+/** A pair the query names that is not saved yet (LP7): picking it saves and opens it. */
+const NEW_PAIR = 'new-pair:';
+
+function newPair(query: string, symbols: readonly SymbolInfo[]): SymbolInfo | null {
+  const pair = parsePair(query, symbols);
+  if (pair === null) return null;
+  const symbol = SYNTHETIC_PREFIX + pairName(pair.a.symbol, pair.b.symbol, pair.op);
+  if (symbols.some((s) => s.symbol === symbol)) return null; // saved: listed as it is
+  const sign = pair.op === 'ratio' ? '/' : '−';
+  return {
+    ...pair.a,
+    symbol: NEW_PAIR + JSON.stringify([pair.a.symbol, pair.b.symbol, pair.op]),
+    display: `${pair.a.display}${pair.op === 'ratio' ? '/' : '-'}${pair.b.display}`,
+    name: `${pair.a.name} ${sign} ${pair.b.name} (a new pair)`,
+    type: 'synthetic',
+    group: 'Pair',
+    exchange: 'Pair',
+    sector: null,
+    industry: null,
+    about: null,
+    legs: [pair.a.symbol, pair.b.symbol],
+  };
+}
 
 /** Modal symbol search: type to filter, arrows to move, Enter to pick, Esc to close. */
 export function SymbolSearchDialog() {
@@ -27,9 +53,16 @@ export function SymbolSearchDialog() {
   const setSymbol = useChartStore((s) => s.setSymbol);
   const current = useChartStore((s) => s.symbol);
   const symbols = useSymbols().data;
+  const client = useQueryClient();
   const search = useCallback(
-    (query: string) =>
-      searchSymbols(symbols ?? [], query).map((g) => ({ label: g.group, items: g.symbols })),
+    (query: string) => {
+      const groups = searchSymbols(symbols ?? [], query).map((g) => ({
+        label: g.group,
+        items: g.symbols,
+      }));
+      const pair = newPair(query, symbols ?? []);
+      return pair === null ? groups : [{ label: 'Pair', items: [pair] }, ...groups];
+    },
     [symbols],
   );
   // Stable while open: a new object every render would reopen the dialog forever.
@@ -57,7 +90,7 @@ export function SymbolSearchDialog() {
       guide={adding ? 'guide-chart#the-watchlist' : 'guide-chart#symbol-and-compare'}
       inputLabel="Symbol"
       listLabel="Matching symbols"
-      placeholder="e.g. NVDA or nvidia"
+      placeholder="e.g. NVDA, nvidia or AAPL/SPY"
       initialQuery={shown.seed}
       normalize={(query) => query.toUpperCase()}
       attrs={attrs}
@@ -89,13 +122,29 @@ export function SymbolSearchDialog() {
         </>
       )}
       onPick={(info) => {
-        if (comparing) {
+        const pick = (symbol: string) => {
+          if (comparing) addCompare(symbol);
+          else if (adding) editor.edit((s) => addSymbol(s, symbol));
+          else chartPair(symbol);
+        };
+        if (info.symbol.startsWith(NEW_PAIR)) {
+          const [a = '', b = '', op] = JSON.parse(info.symbol.slice(NEW_PAIR.length)) as string[];
+          openPairSymbol(client, a, b, op === 'spread' ? 'spread' : 'ratio')
+            .then((saved) => {
+              pick(saved.symbol);
+            })
+            .catch((e: unknown) => {
+              useUiStore.getState().showToast(e instanceof Error ? e.message : String(e));
+            });
+        } else if (comparing) {
           addCompare(info.symbol);
         } else if (adding) {
           editor.edit((s) => addSymbol(s, info.symbol));
           useUiStore
             .getState()
             .showToast(`Added ${info.display} to ${editor.active?.name ?? 'the watchlist'}`);
+        } else if (isPair(info)) {
+          chartPair(info.symbol);
         } else {
           setSymbol(info.symbol);
         }

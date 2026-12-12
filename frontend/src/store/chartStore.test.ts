@@ -104,6 +104,12 @@ describe('useChartStore', () => {
     expect(useChartStore.getState().scaleMode).toBe('normal');
   });
 
+  it('keeps the indexed scale when a symbol is compared (LP7)', () => {
+    useChartStore.setState({ symbol: 'AAPL', compare: [], scaleMode: 'indexed' });
+    useChartStore.getState().addCompare('SPY');
+    expect(useChartStore.getState()).toMatchObject({ compare: ['SPY'], scaleMode: 'indexed' });
+  });
+
   it('switches a range to its interval and numbers every request', () => {
     const { selectRange } = useChartStore.getState();
     selectRange('5Y');

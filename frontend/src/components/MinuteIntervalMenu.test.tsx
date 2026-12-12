@@ -7,7 +7,7 @@ import { renderWithQuery as render, stubApi, SYMBOLS } from '../test/render.tsx'
 import { MinuteIntervalMenu } from './MinuteIntervalMenu.tsx';
 
 beforeEach(() => {
-  stubApi({ '/api/symbols': { body: [...SYMBOLS, SYNTHETIC, WITH_SECONDS] } });
+  stubApi({ '/api/symbols': { body: [...SYMBOLS, SYNTHETIC, WITH_SECONDS, PAIR] } });
   useChartStore.setState(useChartStore.getInitialState());
   useReplayStore.setState(useReplayStore.getInitialState());
 });
@@ -21,6 +21,14 @@ const SYNTHETIC = {
   exchange: 'Synthetic',
   has_volume: true,
   decimals: 2,
+};
+
+const PAIR = {
+  ...SYNTHETIC,
+  symbol: 'SYN:AAPL_TSLA',
+  display: 'AAPL/TSLA',
+  exchange: 'Pair',
+  legs: ['AAPL', 'TSLA'],
 };
 
 const WITH_SECONDS = {
@@ -99,6 +107,18 @@ describe('MinuteIntervalMenu', () => {
     const button = screen.getByRole('button', { name: 'Minute intervals' });
     await vi.waitFor(() => {
       expect(button).toBeDisabled();
+    });
+  });
+
+  it('is on for a pair: its legs have minute bars (LP7)', async () => {
+    useChartStore.setState({ symbol: 'SYN:WALK' });
+    render(<MinuteIntervalMenu />);
+    await vi.waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Minute intervals' })).toBeDisabled();
+    });
+    useChartStore.setState({ symbol: 'SYN:AAPL_TSLA' });
+    await vi.waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Minute intervals' })).toBeEnabled();
     });
   });
 });

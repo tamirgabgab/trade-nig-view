@@ -615,3 +615,54 @@ describe('SyntheticSymbolDialog', () => {
     expect(within(dialog).getByLabelText('Full name')).toHaveValue('Kept');
   });
 });
+
+describe('SyntheticSymbolDialog: a pair (LP7)', () => {
+  const PAIR = {
+    symbol: 'SYN:AAPL-TSLA',
+    revision: 1,
+    last_date: null,
+    definition: { kind: 'pair', a: 'AAPL', b: 'TSLA', op: 'spread', full_name: 'Apple − Tesla' },
+  };
+
+  it('opens a new pair from its two symbols and the formula', async () => {
+    const posts: unknown[] = [];
+    stubApi({
+      '/api/symbols': { body: SYMBOLS },
+      '/api/synthetic/pairs': (_url, init) => {
+        posts.push(JSON.parse(init?.body as string));
+        return jsonResponse(PAIR);
+      },
+    });
+    useUiStore.getState().openModal('synthetic', '');
+    const user = userEvent.setup();
+    renderWithQuery(<SyntheticSymbolDialog />);
+    await user.selectOptions(screen.getByLabelText('Kind'), 'pair');
+    expect(screen.queryByLabelText('Name')).toBeNull(); // derived from the legs
+    await user.click(screen.getByRole('button', { name: 'Open pair' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Pick both symbols.');
+    await screen.findAllByRole('option', { name: /AAPL · Apple/ });
+    await user.selectOptions(screen.getByLabelText('Symbol A'), 'AAPL');
+    await user.selectOptions(screen.getByLabelText('Symbol B'), 'TSLA');
+    await user.selectOptions(screen.getByLabelText('Formula'), 'spread');
+    await user.click(screen.getByRole('button', { name: 'Open pair' }));
+    await vi.waitFor(() => {
+      expect(useChartStore.getState().symbol).toBe('SYN:AAPL-TSLA');
+    });
+    expect(posts).toEqual([{ a: 'AAPL', b: 'TSLA', op: 'spread' }]);
+  });
+
+  it('shows a saved pair read only, with Delete and no Save', async () => {
+    stubApi({
+      '/api/symbols': { body: SYMBOLS },
+      '/api/synthetic/SYN%3AAAPL-TSLA': { body: PAIR },
+      '/api/synthetic/SYN%3AAAPL-TSLA/references': { body: REFERENCES },
+    });
+    useUiStore.getState().openModal('synthetic', 'SYN:AAPL-TSLA');
+    renderWithQuery(<SyntheticSymbolDialog />);
+    expect(await screen.findByLabelText('Symbol A')).toBeDisabled();
+    expect(screen.getByLabelText('Formula')).toHaveValue('spread');
+    expect(screen.getByRole('button', { name: 'Delete…' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Save as copy…' })).toBeNull();
+  });
+});

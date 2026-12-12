@@ -26,6 +26,7 @@ describe('ChartTypeMenu', () => {
       'Line',
       'Area',
       'Heikin Ashi',
+      'Baseline',
       'Source: Open',
       'Source: High',
       'Source: Low',
@@ -52,7 +53,7 @@ describe('ChartTypeMenu', () => {
     ).toHaveLength(4);
     expect(
       within(screen.getByRole('group', { name: 'Type' })).getAllByRole('menuitemradio'),
-    ).toHaveLength(6);
+    ).toHaveLength(7);
     await user.click(screen.getByRole('menuitemradio', { name: 'Source: High' }));
     expect(useChartStore.getState()).toMatchObject({ chartType: 'line', lineSource: 'high' });
 
@@ -109,5 +110,17 @@ describe('ChartTypeMenu', () => {
     await user.click(screen.getByRole('button', { name: /Chart type/ }));
     await user.click(screen.getByText('outside'));
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('picks Baseline, which draws the line source (LP7)', async () => {
+    const user = userEvent.setup();
+    render(<ChartTypeMenu />);
+    await user.click(screen.getByRole('button', { name: /Chart type/ }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'Baseline' }));
+    await user.click(screen.getByRole('button', { name: 'Chart type: Baseline' }));
+    expect(screen.getByRole('menuitemradio', { name: 'Source: Close' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
   });
 });

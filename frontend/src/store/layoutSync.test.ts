@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { jsonResponse, stubApi } from '../test/render.tsx';
 import { useChartStore } from './chartStore.ts';
 import { useHistoryStore } from './historyStore.ts';
@@ -190,5 +193,65 @@ describe('layout sync', () => {
     backend({});
     expect(await saveAs('Swing', { replace: false })).toBe(true);
     expect(useLayoutStore.getState()).toMatchObject({ name: 'Swing', revision: 1 });
+  });
+});
+
+describe('layouts across LP7 (Baseline, Indexed to 100)', () => {
+  /** A layout saved before LP7 (the backend's snapshot of it) served as the open layout. */
+  function serve(stored: Record<string, unknown>) {
+    puts = [];
+    stubApi({
+      '/api/layouts/Unnamed': (_url, init) => {
+        if (init?.method !== 'PUT') return jsonResponse({ ...stored, name: 'Unnamed' });
+        const body = JSON.parse(init.body as string) as Record<string, unknown>;
+        puts.push({ name: 'Unnamed', body });
+        return jsonResponse({ ...body, name: 'Unnamed', revision: 2, schema_version: 2 });
+      },
+    });
+  }
+
+  it('reads a layout saved before LP7 as before, and saves it back unchanged', async () => {
+    const before = JSON.parse(
+      readFileSync(
+        join(import.meta.dirname, '../../../backend/tests/fixtures/lp7_layout_before.json'),
+        'utf8',
+      ),
+    ) as { charts: Record<string, unknown>[] };
+    serve({ ...before, revision: 1 });
+    const stop = startLayoutSync();
+    await waitFor(() => {
+      expect(useChartStore.getState().symbol).toBe('AAPL');
+    });
+    expect(currentLayout().charts.map((c) => [c.chartType, c.scaleMode])).toEqual([
+      ['area', 'percent'],
+      ['line', 'log'],
+      ['heikin_ashi', 'normal'],
+      ['hollow', 'normal'],
+    ]);
+    await saveNow();
+    stop();
+    const saved = puts[0]?.body['charts'] as Record<string, unknown>[];
+    expect(saved.map((c) => [c['chart_type'], c['scale_mode'], c['line_source']])).toEqual(
+      before.charts.map((c) => [c['chart_type'], c['scale_mode'], c['line_source']]),
+    );
+  });
+
+  it('round trips Baseline and the indexed scale, and an unknown value reads as the default', async () => {
+    const chart = { symbol: 'NVDA', interval: '1D', chart_type: 'baseline', scale_mode: 'indexed' };
+    serve({
+      revision: 1,
+      grid: '1x2',
+      active: 0,
+      charts: [chart, { ...chart, symbol: 'SPY', chart_type: 'kagi', scale_mode: 'ln' }],
+    });
+    const stop = startLayoutSync();
+    await waitFor(() => {
+      expect(useChartStore.getState().symbol).toBe('NVDA');
+    });
+    stop();
+    expect(currentLayout().charts.map((c) => [c.chartType, c.scaleMode])).toEqual([
+      ['baseline', 'indexed'],
+      ['candles', 'normal'],
+    ]);
   });
 });

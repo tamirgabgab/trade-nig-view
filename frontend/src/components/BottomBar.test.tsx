@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { useChartStore } from '../store/chartStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import { renderWithQuery as render, stubApi, SYMBOLS } from '../test/render.tsx';
 import { BottomBar } from './BottomBar.tsx';
 
@@ -86,5 +87,36 @@ describe('BottomBar credit', () => {
       'href',
       'https://www.tradingview.com/',
     );
+  });
+});
+
+describe('BottomBar scale (LP7)', () => {
+  it('toggles Indexed to 100, exclusive with % and log', async () => {
+    const user = userEvent.setup();
+    render(<BottomBar />);
+    const indexed = screen.getByRole('button', { name: 'Indexed to 100 scale' });
+    await user.click(screen.getByRole('button', { name: 'Percent scale' }));
+    await user.click(indexed);
+    expect(useChartStore.getState().scaleMode).toBe('indexed');
+    expect(indexed).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Percent scale' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    await user.click(indexed);
+    expect(useChartStore.getState().scaleMode).toBe('normal');
+  });
+});
+
+describe('BottomBar scale lock (LP7)', () => {
+  it('turns the log, % and indexed scales off with the reason on a spread at or below zero', () => {
+    useUiStore.setState({ scaleLock: 'AAPL-SPY has values at or below zero' });
+    render(<BottomBar />);
+    for (const name of ['Percent scale', 'Indexed to 100 scale', 'Logarithmic scale']) {
+      const button = screen.getByRole('button', { name });
+      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute('title', 'AAPL-SPY has values at or below zero');
+    }
+    useUiStore.setState({ scaleLock: null });
   });
 });
