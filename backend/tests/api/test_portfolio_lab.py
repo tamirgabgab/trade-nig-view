@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from app.analysis import covariance, frontier
+from app.analysis import covariance, etf_lab, frontier, optimal
 from app.analysis.optimal import NAMES
 from app.api.sectors import TAIL
 from tests.api.test_residuals import series
@@ -104,3 +104,21 @@ def test_the_screen_s_request_is_inside_its_budget(e2e_client: TestClient) -> No
     start = time.perf_counter()
     get(e2e_client, group="Information Technology")
     assert time.perf_counter() - start < 0.2
+
+
+def test_a_symbol_flat_over_a_walk_window_is_a_note_not_a_500(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """QB9's review: a symbol that did not move over an earlier window makes its covariance
+    singular there; the screens say so instead of failing."""
+    def singular(*_: object, **__: object) -> None:
+        raise np.linalg.LinAlgError("Singular matrix")
+
+    monkeypatch.setattr(optimal, "walk_forward", singular)
+    body = get(e2e_client)
+    assert body["points"] == []
+    assert body["note"].startswith("A symbol did not move over one of the walk's windows")
+    monkeypatch.setattr(etf_lab, "walk", singular)
+    lab = e2e_client.get("/api/sectors/etf-lab")
+    assert lab.status_code == 200, lab.text
+    assert lab.json()["note"].startswith("A symbol did not move")

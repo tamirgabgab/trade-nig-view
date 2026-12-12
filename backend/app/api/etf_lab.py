@@ -35,7 +35,7 @@ from app.api import trials as tr
 from app.api.deps import get_backfill, get_bar_service, get_etf_lab, get_trials, get_universe
 from app.api.family import FamilyParams, FamilyTests, family
 from app.api.jobs import JobOut, Jobs, Tick, get_planner_jobs, job_out, no_tick
-from app.api.optimal import PortfolioRecord, finite, prepare, record_of
+from app.api.optimal import NO_MOVE_IN_A_WINDOW, PortfolioRecord, finite, prepare, record_of
 from app.api.sectors import MARKET, Daily, Named, groups
 from app.backtest.engine import Settings
 from app.backtest.evaluation import deflated_sharpe, moments
@@ -381,18 +381,22 @@ def get_lab(
     count = tr.counted(trials, STRUCTURE, lab.etf.symbol)
     answer.trials = count.count
     walking: list[etf_lab.Method] = [m for m in etf_lab.AGAINST if m != "mad"]
-    walked = etf_lab.walk(
-        data.r,
-        walking,
-        data.span,
-        data.hold,
-        data.span,
-        data.per_year,
-        data.x,
-        limits,
-        cost,
-        data.bench,
-    )
+    try:
+        walked = etf_lab.walk(
+            data.r,
+            walking,
+            data.span,
+            data.hold,
+            data.span,
+            data.per_year,
+            data.x,
+            limits,
+            cost,
+            data.bench,
+        )
+    except np.linalg.LinAlgError:
+        answer.note = NO_MOVE_IN_A_WINDOW
+        return answer
     oos = data.bench[data.span :]
     etf_mean, etf_vol = (
         float(oos.mean()) * data.per_year,
