@@ -150,6 +150,7 @@ describe('AlertDialog', () => {
       'Opening bell',
       "% move from yesterday's close",
       'ORB trigger',
+      'Correlation break in a watchlist', // QB5: on the relationships lab's run
     ]);
     expect(screen.getByText(/Indicator alerts need a chart of 1m or longer/)).toBeVisible();
   });

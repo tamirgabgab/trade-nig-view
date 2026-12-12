@@ -5,6 +5,7 @@ the stale flag, the factor exposure's missing ETFs, and the break alert on a wat
 from __future__ import annotations
 
 import time
+from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
@@ -12,6 +13,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.api.relations_run import Relations
+from app.data.backfill import BackfillQueue
+from app.models.symbols import SymbolInfo
 
 
 def ran(client: TestClient) -> dict[str, Any]:
@@ -122,3 +125,39 @@ def test_the_thread_starts_once_per_session_and_settings(e2e_client: TestClient)
     lab._tried = None  # pyright: ignore[reportPrivateUsage]
     ran(e2e_client)
     assert lab.due() is None  # computed on the newest session with these settings
+
+
+class LiveQueue:
+    """A live backfill queue over the fixtures' frames: some stale (a bar short), some absent."""
+
+    live = True
+
+    def __init__(self, lab: Relations, stale: set[str], absent: set[str]) -> None:
+        self._service = lab._service  # pyright: ignore[reportPrivateUsage]
+        self._stale, self._absent = stale, absent
+
+    def daily(self, info: SymbolInfo, tail: int | None = None) -> SimpleNamespace | None:
+        if info.symbol in self._absent:
+            return None
+        frame = self._service.daily(info).frame
+        frame = frame.take(slice(0, -1)) if info.symbol in self._stale else frame
+        return SimpleNamespace(frame=frame.take(slice(-(tail or len(frame)), None)))
+
+    def research_missing(self) -> dict[str, str]:
+        return {}
+
+
+@pytest.mark.parametrize(
+    ("stale", "absent", "starts"),
+    [
+        (set[str](), set[str](), True),
+        ({"AAPL"}, set[str](), False),  # 3 of 4 stocks have the newest session: under 95%
+        (set[str](), {"AAPL", "JPM"}, True),  # stocks with no bars (before Load) do not count
+    ],
+)
+def test_the_thread_waits_for_the_newest_bars(
+    e2e_client: TestClient, stale: set[str], absent: set[str], starts: bool
+) -> None:
+    lab = cast("Relations", cast("FastAPI", e2e_client.app).state.relations)
+    lab._queue = cast("BackfillQueue", LiveQueue(lab, stale, absent))  # pyright: ignore[reportPrivateUsage]
+    assert (lab.due() is not None) is starts

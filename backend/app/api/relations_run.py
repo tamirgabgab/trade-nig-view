@@ -4,9 +4,10 @@ a worker process, the result stored for the screen and the alerts.
 **The panel.** The days are the market's (SPY's daily bars) up to the last session closed by
 now, the last ``Params.rows`` of them. The stocks are the members of the S&P 500 on that day
 (``ResearchUniverse.on``: point in time) and the trading universe's US stocks; the sector ETFs
-and SPY beside them. Each symbol's newest daily bars are read from the cache alone, one symbol at
-a time (nothing downloads: the backfill queue does that; offline, the fixtures); a member whose
-bars are not its own (``research_missing``) is left out.
+and SPY beside them. Each symbol's newest daily bars are read from the cache, one symbol at a time
+(nothing downloads here: the backfill queue does that; offline, the fixtures); a member whose
+bars are not its own (``research_missing``) is left out. Live, the reads go through the backfill
+queue, which asks for a stale trading symbol (a research member is loaded once per app run).
 
 **The run** (Performance rules 1 to 5, QB_PLAN): the panel is read in the job's thread, then the
 math runs in one worker process (spawned, the same on Windows and Linux), in stages a Cancel
@@ -469,15 +470,17 @@ class Relations:
         return attempt
 
     def _caught_up(self, newest: date) -> bool:
-        """Most stocks have a bar on ``newest`` (reading through the queue asks it for the
-        rest), so a run after the close does not see yesterday's bars."""
-        infos = self._stocks(set(self._research.on(newest))).values()
+        """95% of the stocks with bars (those ``_panel`` keeps) have one on ``newest``, so a run
+        after the close does not see yesterday's bars. Reading through the queue asks it for a
+        stale trading symbol; a research member is read once per app run (after Load), so after
+        the close the run waits for the next run's load. Before Load, the trading stocks alone."""
+        missing = self._queue.research_missing()
+        stocks = self._stocks(set(self._research.on(newest)))
+        frames = [self._frame(info, 1) for s, info in stocks.items() if s not in missing]
+        have = [f for f in frames if f is not None]
         day = newest.toordinal() - EPOCH
-        fresh = [
-            f is not None and int(f.time[-1]) // SECONDS_PER_DAY >= day
-            for f in (self._frame(info, 1) for info in infos)
-        ]
-        return sum(fresh) >= MIN_COVERED * len(fresh)
+        fresh = sum(int(f.time[-1]) // SECONDS_PER_DAY >= day for f in have)
+        return len(have) > 0 and fresh >= MIN_COVERED * len(have)
 
     def stop(self) -> None:
         self._stop.set()

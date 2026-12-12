@@ -673,7 +673,7 @@
 
 .treeNode text {
   fill: var(--color-text);
-  font-size: 11px;
+  font-size: var(--text-caption);
 }
 
 .virtual {
