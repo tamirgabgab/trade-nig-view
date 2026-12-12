@@ -123,11 +123,15 @@ class Line:
     log: bool
 
     def price(self, x: npt.ArrayLike) -> FloatArray:
-        """The line's price at bar indices ``x``; NaN outside its span."""
+        """The line's price at bar indices ``x``; NaN outside its span, and +inf where a log line
+        is too steep for a float (no price reaches it)."""
         x = np.asarray(x, dtype=np.float64)
         y = self.y0 + self.slope * (x - self.x0)
-        p = np.exp(y) if self.log else y
-        return np.where((x < self.start) | (x > self.end), np.nan, p)
+        y = np.where((x < self.start) | (x > self.end), np.nan, y)
+        if not self.log:
+            return y
+        with np.errstate(over="ignore"):
+            return np.exp(y)
 
     def status(self, x: float) -> Status:
         return _status(x, self.start, self.end)

@@ -43,4 +43,9 @@ def line_price(
     yb = math.log(b[1]) if log else b[1]
     slope = 0.0 if b[0] == a[0] else (yb - ya) / (b[0] - a[0])
     y = ya + slope * (x - a[0])
-    return math.exp(y) if log else y
+    if not log:
+        return y
+    try:
+        return math.exp(y)
+    except OverflowError:  # IEEE's +inf, as numpy gives
+        return math.inf

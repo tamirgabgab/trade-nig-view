@@ -102,6 +102,15 @@ def test_a_log_chart_line_is_straight_in_log_price() -> None:
     assert price(linear, 1) == pytest.approx(110.5, rel=RTOL)
 
 
+def test_a_log_line_too_steep_for_a_float_is_infinite_without_a_warning() -> None:
+    times = np.array([1.7e9, 1.7e9 + 60])
+    ray = dl.shape("ray", [(int(times[0]), 0.25), (int(times[0]) + 1, 5.0)], times, log=True)
+    assert price(ray, 4.0) == math.inf  # pytest makes a RuntimeWarning fail
+    end = dl.shape("trend_line", [(int(times[0]), 0.25), (int(times[0]) + 1, 5.0)], times, log=True)
+    assert math.isnan(price(end, 4.0))  # past its end: no exp at all
+    assert gold.line_price((0, 0.25), (1 / 60, 5.0), 4, log=True, start=0, end=math.inf) == math.inf
+
+
 def test_the_channels_two_edges() -> None:
     points = [(day(16), 100.0), (day(18), 110.0), (day(17), 95.0)]  # C 10 under A-B
     upper = shape("parallel_channel", points, edge="upper")
