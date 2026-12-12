@@ -439,7 +439,8 @@ covariance, optimum and constraints of Sectors › [Portfolio](learn:guide-resea
 ![Settings › Quant](img/settings-quant.png)
 
 - **Residual s-score:** **Regression window** (days, 60 at first, 20 to 500), **Shortest half-life** and **Longest
-  half-life** (days, 2 and 30: the band where the s-score is shown) and **Candidate beyond |s|** (1.25: the rows
+  half-life** (days, 2 and 30: the band where the s-score is shown; on an intraday plan the Odds tab's residual source
+  reads them as bars of the plan's interval) and **Candidate beyond |s|** (1.25: the rows
   marked in bold). A change that would put the shortest half-life above the longest is not kept. More in [Residual mean
   reversion](learn:residual-mean-reversion).
 - **Portfolio:** **Covariance** (**Ledoit-Wolf** at first, **Sample**, **EWMA** or **Yang-Zhang × shrunk
@@ -448,7 +449,7 @@ covariance, optimum and constraints of Sectors › [Portfolio](learn:guide-resea
   and HRP weights do not read these. More in [Portfolio optimization](learn:portfolio-optimization).
 - **Constraints** (QB2b): **Most in one symbol** (of the book, 0.25; above 0 to 1, raised to 1/N), **Gross limit
   (L1)** (× the book, 1.6; 1 to 5: 1 is long-only, 1.6 a 130/30 book), **L2 penalty η** (in average variances, 1;
-  0 to 100: 0 is minimum variance, a large η 1/N) and **Turnover cost τ** (in average variances, 0.5; 0 to 100).
+  0 to 100: 0 is the mean-variance optimum at the risk aversion, a large η 1/N) and **Turnover cost τ** (in average variances, 0.5; 0 to 100).
   The paper accounts' **Capped minimum variance** weighting keeps its own cap of 25%. More in [Constrained
   portfolios](learn:constrained-portfolios).
 - **Family of strategies** (QB3): **FDR method** (**Benjamini-Hochberg** at first, or the stricter

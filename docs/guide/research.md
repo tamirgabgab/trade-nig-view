@@ -149,7 +149,7 @@ one's risk sits (QB2a).
   **Tangency** (the highest Sharpe ratio; undefined when the minimum variance's mean is not above zero), **Equal risk
   (ERC)** and **Hierarchical (HRP)**.
 - **The table Portfolios against 1/N:** each one's return, volatility and Sharpe ratio a year **In sample**, then
-  **Walked forward, gross of costs** (estimated on the window before each month and held that month) with
+  **Walked forward, gross of costs** (estimated on the window before each month and rebalanced to those weights every day of that month) with
   **Against 1/N**: **Beats 1/N** or **Does not beat 1/N** on the Sharpe ratio; the line above the table names the
   methods that did and counts those that did not. Then the **VaR** and **ES** a day (a week), **Normal** and
   **Filtered historical**.
@@ -180,8 +180,8 @@ An ETF against the best portfolio of its own members, walked forward net of cost
 - **Set:** **SPY against the sector ETFs** (the default, or the first set the universe has), each sector's ETF against its stocks, QQQ against its
   members in the universe, and TA35 against the Tel Aviv shares; a set shows when its ETF and two members are in the
   universe.
-- **Paper only** and **Survivorship** always: the members are today's, so their past looks better than it was, and
-  they are only a part of the ETF.
+- **Paper only** always, and **Survivorship** on every set but the sector ETFs against SPY: the members are today's,
+  so their past looks better than it was, and they are only a part of the ETF.
 - **The line above the table** names the methods that beat 1/N's Sharpe ratio net of costs, counts those that do
   not, and says which beat the ETF.
 - **The table of methods:** the ETF over the same days, then **1/N**, **Minimum variance**, **Mean-variance**,
@@ -226,7 +226,8 @@ moving with its sector, and a stock's factor exposure. Everything is read from o
 - **Correlation breaks:** every stock's correlation with its sector ETF over the break window (63 days), the lower
   bound of its own range (one-sided, 95%, from its last 756 days), its p and q (the family's FDR over every stock:
   Benjamini-Hochberg, or Benjamini-Yekutieli when Settings › Quant says so), and its state: **Break** (below the range
-  and past the FDR), **Below its range** (not past it), **Inside** or **No range yet** (under 126 days of its own). Breaks first; a click on a row shows the stock.
+  and past the FDR), **Below its range** (not past it), **Inside** or **No range yet** (under 126 days of its own, or no correlation today: a bar missing in
+  the break window or on the run's last day). Breaks first; a click on a row shows the stock.
 - **The stock:** its rolling correlation with its ETF against its range's lower bound over the last year, and its
   **factor exposure** over Settings › Quant's factor window (as in a backtest, below).
 - A break says a stock moves apart from its sector, not which way it goes next: candidates to study, not trades. An
@@ -245,8 +246,9 @@ refreshes it on your machine, with Alpaca's renamed tickers when its keys are in
 - **Load:** nothing downloads before it. It queues every member's daily bars in [the
   backfill](learn:guide-data#the-backfill), behind the chart's and the trading universe's: today's members first, one
   sector at a time in turn, so a partial load is balanced, then the past members. A member no provider serves comes
-  from Alpaca's adjusted daily bars when its keys are set. Once loaded, the backfill reads them again once a day, also
-  after a restart. While it loads, a line in the button's place counts the members loaded and still queued.
+  from Alpaca's adjusted daily bars when its keys are set. Once loaded, the backfill reads a member again once per app run
+  (after a restart), not each day while the app stays open: Recompute after a close then sees SPY's new day before
+  the members'. While it loads, a line in the button's place counts the members loaded and still queued.
 - **The facts:** the members (today's and past), the ones loaded, the ones from Alpaca, the missing, the ones failing
   (a provider error: tried again later, an hour apart at most), the ETFs loaded and the date the membership file is as
   of.
@@ -263,8 +265,10 @@ refreshes it on your machine, with Alpaca's renamed tickers when its keys are in
 
 The members are the leading stocks of 2026. A stock that led its sector in 2026 mostly rose to get there, so any
 view of the members over past years looks better than the sector was; the sector ETFs held whatever their index
-held at the time. The warning shows on Map, Breadth, Residuals and ETF lab always, on Correlation, Rotation and Portfolio when a group is chosen,
-and on Markets from 1W on. Its button, **see the sectors by their ETFs**, leads to Rotation on the ETFs, which do
+held at the time. The warning shows on Map, Breadth and Residuals always, on ETF lab for every set but the sector ETFs, on
+Correlation, Rotation and Portfolio when a group is chosen, and on Markets from 1W on. Relations and Agents › Ranking
+use the research universe (point in time, its past members included) and state their own limit: the share of past
+members with no bars of their own, which Universe counts. Its button, **see the sectors by their ETFs**, leads to Rotation on the ETFs, which do
 not have this bias. More in [Market breadth](learn:market-breadth#limits).
 
 ## What Sectors does not tell you
