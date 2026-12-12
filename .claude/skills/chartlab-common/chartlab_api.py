@@ -548,7 +548,11 @@ def screen_parts(settings: dict[str, Any], request: str, interval: str = "1D") -
         },
         "alert": {"rearm_pct": dt["alerts"]["rearm_pct"]},
         "journal": {"flat_by": flat_by},
-        "journal-list": {**dt["journal"], "confidence": knobs["confidence"]},
+        # DT13's knobs only: the skill prints no lessons, so LP4's min_tag is left to its default.
+        "journal-list": {
+            **{k: v for k, v in dt["journal"].items() if k != "min_tag"},
+            "confidence": knobs["confidence"],
+        },
         "news": {"limit": dt["news"]["bars_listed"]},
         "orb": {"scan": dict(dt["scan"]), "check": dt["check"]},
         "risk": {} if levels == VAR_LEVELS else {"level": levels},

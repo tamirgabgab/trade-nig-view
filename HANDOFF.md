@@ -1162,7 +1162,7 @@
     4. הטקסט אמר BH גם כשנבחר BY.
     5. הלוח לא עבר לחודש של תוצאה חדשה.
   - ‏simplify לא רץ: אחרי ponytail לא נשארה כפילות.
-- **בדיקות:** ‏ה-suite המלא של ה-backend (התוצאה בסוף ה-session); כל ה-vitest ‏(2187); ‏lint, ‏prettier ו-tsc; ‏E2E של lessons, ‏DT13 ב-drawings ו-guide-coverage; ‏`test_guide`.
+- **בדיקות:** ‏ה-suite המלא של ה-backend ‏(10030 passed, בלי שתי הבדיקות הידועות). הוא תפס שתי בדיקות שלא ידעו על `min_tag`: ה-snapshot של DEF10 (נוסף לרשימת החדשים) והסקיל `chartlab-journal` (שולח רק את הכפתורים של DT13, כי הוא לא מציג את הלקחים); כל ה-vitest ‏(2187); ‏lint, ‏prettier ו-tsc; ‏E2E של lessons, ‏DT13 ב-drawings ו-guide-coverage; ‏`test_guide`.
 - **ביצועים:** כ-9ms ל-300 החלטות עם 1000 draws, וכ-1.2s ל-2000 החלטות עם 10000 draws (הבחירה הגדולה ב-Settings › Calculations). כתוב ב-ADR.
 - **הבא:** ‏LP5 (התראות על ציורים; שאלה 6 תישאל לפני).
 
