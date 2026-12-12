@@ -120,6 +120,17 @@ class TicketFilter(BaseModel):
     epv: float | None = Field(default=None, description="Events per parameter at its refit")
 
 
+class TicketBreak(BaseModel):
+    """The relationships lab's line (QB5, ADR 0149): the stock's correlation with its sector ETF
+    against its own range, from the stored run; shown only, the ticket does not change."""
+
+    state: Literal["break", "outside", "inside", "no_range"]
+    etf: str
+    rho: float | None
+    lower: float | None
+    as_of: date = Field(description="The run's last closed session")
+
+
 class Ticket(BaseModel):
     symbol: str
     name: str
@@ -146,6 +157,9 @@ class Ticket(BaseModel):
     evidence: SymbolEvidence | None
     filter: TicketFilter | None = Field(
         default=None, description="The meta-label filter's line (AG6); null: none for a close"
+    )
+    relation: TicketBreak | None = Field(
+        default=None, description="The correlation break line (QB5); null: not in the last run"
     )
 
 

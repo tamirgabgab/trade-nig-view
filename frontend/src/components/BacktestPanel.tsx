@@ -20,6 +20,7 @@ import { useBoxHeight } from './useBoxHeight.ts';
 import { LuckResults } from './LuckResults.tsx';
 import { MetricsTable } from './MetricsTable.tsx';
 import { MonthlyReturns } from './MonthlyReturns.tsx';
+import { EquityFactors } from './EquityFactors.tsx';
 import { PracticeResults } from './PracticeResults.tsx';
 import { ResizeHandle } from './ResizeHandle.tsx';
 import { ScreenerResults } from './ScreenerResults.tsx';
@@ -248,6 +249,7 @@ export function BacktestPanel({ className }: { className?: string | undefined })
                   capital={run.query.settings.capital}
                 />
               )}
+              <EquityFactors days={data.days} equity={data.equity} />
             </>
           ))}
       </div>

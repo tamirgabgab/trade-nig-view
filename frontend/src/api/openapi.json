@@ -5155,6 +5155,271 @@
         }
       }
     },
+    "/api/relations": {
+      "get": {
+        "tags": [
+          "relations"
+        ],
+        "summary": "Get Lab",
+        "description": "The stored run (or none), whether the settings moved since, and a run in progress.",
+        "operationId": "get_lab_api_relations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelationsOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/relations/run": {
+      "post": {
+        "tags": [
+          "relations"
+        ],
+        "summary": "Run",
+        "description": "Compute now (a job in a worker process: ``/planner/jobs`` has its progress and Cancel).",
+        "operationId": "run_api_relations_run_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/relations/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "relations"
+        ],
+        "summary": "Run Result",
+        "description": "A run's result, or its error.",
+        "operationId": "run_result_api_relations_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelationsSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/relations/map": {
+      "get": {
+        "tags": [
+          "relations"
+        ],
+        "summary": "Get Map",
+        "description": "The group's tree on the stored denoised matrix (module docstring).",
+        "operationId": "get_map_api_relations_map_get",
+        "parameters": [
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120,
+              "default": "trading",
+              "title": "Group"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelationsMap"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/relations/series": {
+      "get": {
+        "tags": [
+          "relations"
+        ],
+        "summary": "Get Series",
+        "description": "A scanned stock's rolling correlation with its ETF and its range's lower bound over the\nlast year.",
+        "operationId": "get_series_api_relations_series_get",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "title": "Symbol"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelationsSeries"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/relations/factors": {
+      "get": {
+        "tags": [
+          "relations"
+        ],
+        "summary": "Stock Factors",
+        "description": "A stock's daily returns over Settings > Quant's ``factor_window`` days.",
+        "operationId": "stock_factors_api_relations_factors_get",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "title": "Symbol"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactorExposure"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/factors": {
+      "post": {
+        "tags": [
+          "relations"
+        ],
+        "summary": "Equity Factors",
+        "description": "A strategy's equity (a backtest's ``days`` and ``equity``), its last value each day.",
+        "operationId": "equity_factors_api_factors_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EquityIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactorExposure"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/data-quality": {
       "get": {
         "tags": [
@@ -7742,6 +8007,51 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PaperAccountView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/{agent_id}/factors": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Account Factors",
+        "description": "The account's factor exposure (QB5, ``app.api.relations.exposure``): its equity in\ndollars (before the shekel's rate, which is not a factor), its last value each New York day.",
+        "operationId": "account_factors_api_accounts__agent_id__factors_get",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Agent Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactorExposure"
                 }
               }
             }
@@ -11485,6 +11795,9 @@
               },
               {
                 "$ref": "#/components/schemas/OrbRule"
+              },
+              {
+                "$ref": "#/components/schemas/BreakRule"
               }
             ],
             "title": "Rule",
@@ -11492,6 +11805,7 @@
               "propertyName": "kind",
               "mapping": {
                 "bell": "#/components/schemas/BellRule",
+                "break": "#/components/schemas/BreakRule",
                 "indicator": "#/components/schemas/IndicatorRule",
                 "move": "#/components/schemas/MoveRule",
                 "orb": "#/components/schemas/OrbRule",
@@ -11621,6 +11935,14 @@
             ],
             "title": "Note",
             "description": "Why it is silent today, if it is"
+          },
+          "broken": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Broken",
+            "description": "Break: the stocks broken in the last run it saw"
           }
         },
         "additionalProperties": false,
@@ -11683,6 +12005,9 @@
               },
               {
                 "$ref": "#/components/schemas/OrbRule"
+              },
+              {
+                "$ref": "#/components/schemas/BreakRule"
               }
             ],
             "title": "Rule",
@@ -11690,6 +12015,7 @@
               "propertyName": "kind",
               "mapping": {
                 "bell": "#/components/schemas/BellRule",
+                "break": "#/components/schemas/BreakRule",
                 "indicator": "#/components/schemas/IndicatorRule",
                 "move": "#/components/schemas/MoveRule",
                 "orb": "#/components/schemas/OrbRule",
@@ -14206,6 +14532,156 @@
         ],
         "title": "BreakEvenResponse"
       },
+      "BreakRow": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "sector": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sector"
+          },
+          "etf": {
+            "type": "string",
+            "title": "Etf"
+          },
+          "cluster": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cluster"
+          },
+          "rho": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rho",
+            "description": "Its correlation with the ETF over the break window"
+          },
+          "lower": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lower",
+            "description": "The range's lower bound (one-sided)"
+          },
+          "p": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P",
+            "description": "Its conformal p-value"
+          },
+          "q": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q",
+            "description": "Its BH (or BY) q-value over every stock scanned"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "break",
+              "outside",
+              "inside",
+              "no_range"
+            ],
+            "title": "State"
+          },
+          "calibration": {
+            "type": "integer",
+            "title": "Calibration",
+            "description": "The calibration days behind the range"
+          },
+          "covered": {
+            "type": "integer",
+            "title": "Covered",
+            "description": "Days of its last year inside their own range"
+          },
+          "measured": {
+            "type": "integer",
+            "title": "Measured",
+            "description": "Days of its last year with a range"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "name",
+          "sector",
+          "etf",
+          "cluster",
+          "rho",
+          "lower",
+          "p",
+          "q",
+          "state",
+          "calibration",
+          "covered",
+          "measured"
+        ],
+        "title": "BreakRow"
+      },
+      "BreakRule": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "break",
+            "title": "Kind"
+          },
+          "watchlist": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Watchlist"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "watchlist"
+        ],
+        "title": "BreakRule"
+      },
       "BreakevenOut": {
         "properties": {
           "appreciation": {
@@ -15318,6 +15794,55 @@
           "can_undo"
         ],
         "title": "ClearOut"
+      },
+      "ClusterOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "description": "0 the largest"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols"
+          },
+          "sectors": {
+            "items": {
+              "$ref": "#/components/schemas/SectorShare"
+            },
+            "type": "array",
+            "title": "Sectors",
+            "description": "Its members by sector, the most first"
+          },
+          "mean_rho": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Rho",
+            "description": "The mean denoised correlation between members"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "size",
+          "symbols",
+          "sectors",
+          "mean_rho"
+        ],
+        "title": "ClusterOut"
       },
       "Coefficient": {
         "properties": {
@@ -19626,6 +20151,37 @@
         "title": "EquityDepositOut",
         "description": "Money the Equity tab's plans hand to the Market plan (ES5): a lot's net on its sale day,\na lot still held sold on the last bar before the plan's end, or an ESPP refund."
       },
+      "EquityIn": {
+        "properties": {
+          "subject": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Subject",
+            "default": "this strategy"
+          },
+          "days": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Days",
+            "description": "Each value's day (days since 1970-01-01), ascending"
+          },
+          "equity": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Equity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "equity"
+        ],
+        "title": "EquityIn"
+      },
       "EquityLotOut": {
         "properties": {
           "kind": {
@@ -22009,6 +22565,179 @@
         ],
         "title": "Explanation"
       },
+      "FactorExposure": {
+        "properties": {
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days",
+            "description": "Returns in the regression"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "lags": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lags",
+            "description": "Newey-West's lag"
+          },
+          "r2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "R2"
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean",
+            "description": "The mean return a year, a fraction"
+          },
+          "per_year": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Year",
+            "description": "Its periods a year (252: daily)"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/FactorRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "sentence": {
+            "type": "string",
+            "title": "Sentence"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": "Long-only factor ETFs less SPY measure tilts, not the academic long-short factors (Fama-French); no risk-free rate is taken off, so alpha holds the cash rate."
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing",
+            "description": "Factor ETFs with no daily bars here yet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject",
+          "days",
+          "start",
+          "end",
+          "lags",
+          "r2",
+          "mean",
+          "per_year",
+          "rows",
+          "sentence",
+          "missing"
+        ],
+        "title": "FactorExposure"
+      },
+      "FactorRow": {
+        "properties": {
+          "factor": {
+            "type": "string",
+            "title": "Factor",
+            "description": "alpha, market, momentum, quality, value, low_volatility, size"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "series": {
+            "type": "string",
+            "title": "Series",
+            "description": "What it regresses on, e.g. MTUM - SPY"
+          },
+          "coef": {
+            "type": "number",
+            "title": "Coef",
+            "description": "Alpha a period, or the beta"
+          },
+          "t": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "T",
+            "description": "Newey-West t-statistic"
+          },
+          "contribution": {
+            "type": "number",
+            "title": "Contribution",
+            "description": "Its part of the mean return a year, a fraction"
+          }
+        },
+        "type": "object",
+        "required": [
+          "factor",
+          "label",
+          "series",
+          "coef",
+          "t",
+          "contribution"
+        ],
+        "title": "FactorRow"
+      },
       "FamilyOut": {
         "properties": {
           "id": {
@@ -23842,6 +24571,31 @@
         "type": "object",
         "title": "GridSplit",
         "description": "The chart grid's default split, in ‰ of the grid (a line dragged keeps its place)."
+      },
+      "GroupOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "watchlist:<name>, sector:<sector>, cluster:<id> or trading"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size",
+            "description": "Its stocks in the matrix"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "size"
+        ],
+        "title": "GroupOut"
       },
       "HTTPValidationError": {
         "properties": {
@@ -29504,6 +30258,60 @@
           "difference"
         ],
         "title": "MapCell"
+      },
+      "MapEdge": {
+        "properties": {
+          "a": {
+            "type": "integer",
+            "title": "A",
+            "description": "Indices into `nodes`"
+          },
+          "b": {
+            "type": "integer",
+            "title": "B"
+          },
+          "rho": {
+            "type": "number",
+            "title": "Rho"
+          }
+        },
+        "type": "object",
+        "required": [
+          "a",
+          "b",
+          "rho"
+        ],
+        "title": "MapEdge"
+      },
+      "MapNode": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "sector": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sector"
+          },
+          "cluster": {
+            "type": "integer",
+            "title": "Cluster"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "sector",
+          "cluster"
+        ],
+        "title": "MapNode"
       },
       "MapOut": {
         "properties": {
@@ -37068,6 +37876,57 @@
             "minimum": 2016.0,
             "title": "Research From",
             "default": 2016
+          },
+          "relations_source": {
+            "type": "string",
+            "enum": [
+              "returns",
+              "residuals"
+            ],
+            "title": "Relations Source",
+            "default": "returns"
+          },
+          "relations_window": {
+            "type": "integer",
+            "maximum": 1260.0,
+            "minimum": 126.0,
+            "title": "Relations Window",
+            "default": 504
+          },
+          "break_window": {
+            "type": "integer",
+            "maximum": 252.0,
+            "minimum": 21.0,
+            "title": "Break Window",
+            "default": 63
+          },
+          "break_coverage": {
+            "type": "number",
+            "maximum": 0.995,
+            "minimum": 0.8,
+            "title": "Break Coverage",
+            "default": 0.95
+          },
+          "break_history": {
+            "type": "integer",
+            "maximum": 2520.0,
+            "minimum": 252.0,
+            "title": "Break History",
+            "default": 756
+          },
+          "map_nodes": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 10.0,
+            "title": "Map Nodes",
+            "default": 50
+          },
+          "factor_window": {
+            "type": "integer",
+            "maximum": 2520.0,
+            "minimum": 126.0,
+            "title": "Factor Window",
+            "default": 504
           }
         },
         "additionalProperties": false,
@@ -38091,6 +38950,332 @@
           "width"
         ],
         "title": "RegimeSpectrum"
+      },
+      "RelationsLeftOut": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason",
+          "count",
+          "symbols"
+        ],
+        "title": "RelationsLeftOut"
+      },
+      "RelationsMap": {
+        "properties": {
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size",
+            "description": "The group's stocks in the matrix"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/MapNode"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/MapEdge"
+            },
+            "type": "array",
+            "title": "Edges"
+          }
+        },
+        "type": "object",
+        "required": [
+          "group",
+          "label",
+          "size",
+          "nodes",
+          "edges"
+        ],
+        "title": "RelationsMap"
+      },
+      "RelationsOut": {
+        "properties": {
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RelationsSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: never computed"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale",
+            "description": "Settings > Quant changed since it was computed"
+          },
+          "job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The run in progress, if one is"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupOut"
+            },
+            "type": "array",
+            "title": "Groups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "result",
+          "stale",
+          "job",
+          "groups"
+        ],
+        "title": "RelationsOut"
+      },
+      "RelationsSeries": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "etf": {
+            "type": "string",
+            "title": "Etf"
+          },
+          "time": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Time"
+          },
+          "rho": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Rho"
+          },
+          "lower": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Lower"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "etf",
+          "time",
+          "rho",
+          "lower"
+        ],
+        "title": "RelationsSeries"
+      },
+      "RelationsSummary": {
+        "properties": {
+          "computed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Computed At"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of",
+            "description": "The last closed session the run saw"
+          },
+          "inputs": {
+            "type": "string",
+            "title": "Inputs",
+            "description": "A hash of the panel (the bars and the symbols)"
+          },
+          "settings": {
+            "type": "string",
+            "title": "Settings",
+            "description": "The key of Settings > Quant's part it read"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "returns",
+              "residuals"
+            ],
+            "title": "Source"
+          },
+          "window": {
+            "type": "integer",
+            "title": "Window"
+          },
+          "break_window": {
+            "type": "integer",
+            "title": "Break Window"
+          },
+          "coverage": {
+            "type": "number",
+            "title": "Coverage"
+          },
+          "fdr_q": {
+            "type": "number",
+            "title": "Fdr Q"
+          },
+          "fdr_method": {
+            "type": "string",
+            "enum": [
+              "bh",
+              "by"
+            ],
+            "title": "Fdr Method"
+          },
+          "stocks": {
+            "type": "integer",
+            "title": "Stocks",
+            "description": "Stocks in the matrix"
+          },
+          "members": {
+            "type": "integer",
+            "title": "Members",
+            "description": "Members of the S&P 500 on `as_of` (point in time)"
+          },
+          "left_out": {
+            "items": {
+              "$ref": "#/components/schemas/RelationsLeftOut"
+            },
+            "type": "array",
+            "title": "Left Out"
+          },
+          "signals": {
+            "type": "integer",
+            "title": "Signals",
+            "description": "Eigenvalues above lambda+: the clusters' count"
+          },
+          "edge": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edge",
+            "description": "Marchenko-Pastur's lambda+"
+          },
+          "sigma2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sigma2"
+          },
+          "eigenvalues": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Eigenvalues",
+            "description": "The largest (at most 20), descending"
+          },
+          "clusters": {
+            "items": {
+              "$ref": "#/components/schemas/ClusterOut"
+            },
+            "type": "array",
+            "title": "Clusters"
+          },
+          "breaks": {
+            "items": {
+              "$ref": "#/components/schemas/BreakRow"
+            },
+            "type": "array",
+            "title": "Breaks"
+          },
+          "covered": {
+            "type": "integer",
+            "title": "Covered",
+            "description": "Days inside their range over every stock's last year"
+          },
+          "measured": {
+            "type": "integer",
+            "title": "Measured"
+          }
+        },
+        "type": "object",
+        "required": [
+          "computed_at",
+          "as_of",
+          "inputs",
+          "settings",
+          "source",
+          "window",
+          "break_window",
+          "coverage",
+          "fdr_q",
+          "fdr_method",
+          "stocks",
+          "members",
+          "left_out",
+          "signals",
+          "edge",
+          "sigma2",
+          "eigenvalues",
+          "clusters",
+          "breaks",
+          "covered",
+          "measured"
+        ],
+        "title": "RelationsSummary"
       },
       "RentIn": {
         "properties": {
@@ -42411,6 +43596,24 @@
         ],
         "title": "SectorReturns"
       },
+      "SectorShare": {
+        "properties": {
+          "sector": {
+            "type": "string",
+            "title": "Sector"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sector",
+          "count"
+        ],
+        "title": "SectorShare"
+      },
       "SequenceOut": {
         "properties": {
           "total_return_pct": {
@@ -45677,6 +46880,7 @@
               "residuals",
               "portfolio",
               "etfs",
+              "relations",
               "universe",
               "last"
             ],
@@ -48934,6 +50138,17 @@
               }
             ],
             "description": "The meta-label filter's line (AG6); null: none for a close"
+          },
+          "relation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TicketBreak"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The correlation break line (QB5); null: not in the last run"
           }
         },
         "type": "object",
@@ -48961,6 +50176,62 @@
           "evidence"
         ],
         "title": "Ticket"
+      },
+      "TicketBreak": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "break",
+              "outside",
+              "inside",
+              "no_range"
+            ],
+            "title": "State"
+          },
+          "etf": {
+            "type": "string",
+            "title": "Etf"
+          },
+          "rho": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rho"
+          },
+          "lower": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lower"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of",
+            "description": "The run's last closed session"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "etf",
+          "rho",
+          "lower",
+          "as_of"
+        ],
+        "title": "TicketBreak",
+        "description": "The relationships lab's line (QB5, ADR 0149): the stock's correlation with its sector ETF\nagainst its own range, from the stored run; shown only, the ticket does not change."
       },
       "TicketExits": {
         "properties": {

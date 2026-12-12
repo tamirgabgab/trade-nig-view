@@ -643,3 +643,60 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+/* QB5: the relationships lab. */
+.treeMap {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  height: auto;
+}
+
+.treeEdge {
+  stroke: var(--color-text-muted);
+  stroke-opacity: 0.6;
+}
+
+.treeNode {
+  cursor: pointer;
+}
+
+.treeNode circle {
+  stroke: var(--color-bg);
+  stroke-width: 1.5;
+}
+
+.treeNode[data-selected] circle {
+  stroke: var(--color-text-strong);
+  stroke-width: 2.5;
+}
+
+.treeNode text {
+  fill: var(--color-text);
+  font-size: var(--text-caption);
+}
+
+.virtual {
+  max-width: 1200px;
+}
+
+.virtual thead th {
+  position: sticky;
+  top: 0;
+  background: var(--color-bg);
+}
+
+.virtual tbody tr {
+  height: 28px;
+  cursor: pointer;
+}
+
+.virtual tbody tr[data-selected] th,
+.virtual tbody tr[data-selected] td {
+  background: var(--color-surface-raised);
+}
+
+.virtual tbody tr[data-state='break'] td:last-child {
+  color: var(--color-warning);
+  font-weight: 600;
+}

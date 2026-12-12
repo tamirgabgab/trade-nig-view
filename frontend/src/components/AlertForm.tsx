@@ -4,6 +4,7 @@ import { useAlertActions, type AlertBody } from '../api/alerts.ts';
 import { isSecondInterval } from '../api/bars.ts';
 import { errorText } from '../api/client.ts';
 import { useSymbols } from '../api/market.ts';
+import { useWatchlists } from '../api/watchlists.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
@@ -34,6 +35,8 @@ const OPS: { id: Op; label: string }[] = [
 ];
 const PRICE = 'price';
 const VALUE = 'value';
+/** QB5: a watchlist's stocks breaking their correlation with their sector ETF. */
+const BREAK = 'break';
 /** The clock's and the plan's kinds (DT7): Watch's options after the indicators. */
 const CLOCK = [
   { id: 'time', label: 'Time of day' },
@@ -118,12 +121,16 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
     scan.side === 'short' ? 'short' : 'long',
   );
   const [date, setDate] = useState('');
+  const watchlists = useWatchlists().data ?? [];
+  const [watchlist, setWatchlist] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const firstRef = useRef<HTMLSelectElement>(null);
   const line = lines.find((l) => l.key === source);
   const clock = CLOCK.find((c) => c.id === source)?.id;
   const number = line === undefined ? level : value;
+  const breaks = source === BREAK;
+  const list = watchlist || (watchlists[0]?.name ?? '');
 
   const onClose = () => {
     closeModal('alert');
@@ -175,6 +182,15 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
 
   const body = (): AlertBody => {
     if (clock !== undefined) return clockBody(clock);
+    if (breaks) {
+      return {
+        symbol: '*',
+        title: `Correlation break in ${list}`,
+        trigger,
+        active: true,
+        rule: { kind: 'break', watchlist: list },
+      };
+    }
     if (line === undefined) {
       const label = DIRECTIONS.find((d) => d.id === direction)?.label ?? '';
       return {
@@ -226,6 +242,7 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
   const submit = async () => {
     const needsNumber =
       clock === undefined &&
+      !breaks &&
       (line === undefined || (target !== PRICE && !lines.some((l) => l.key === target)));
     const problem = needsNumber
       ? invalid(number)
@@ -233,7 +250,9 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
         ? 'Enter a move between 0 and 100%.'
         : clock === 'bell' && !(Number.isInteger(Number(after)) && Number(after) >= 0)
           ? 'Enter whole minutes after the open.'
-          : null;
+          : breaks && list === ''
+            ? 'Save a watchlist first: a break alert watches one (Watchlists panel).'
+            : null;
     if (problem !== null) {
       setError(problem);
       return;
@@ -297,7 +316,9 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
             onChange={(event) => {
               const next = lines.find((l) => l.key === event.target.value);
               setSource(event.target.value);
-              if (event.target.value !== PRICE && trigger === 'rearm') setTrigger('once'); // price only
+              if (event.target.value === BREAK)
+                setTrigger('every'); // each stock rings once
+              else if (event.target.value !== PRICE && trigger === 'rearm') setTrigger('once'); // price only
               if (next !== undefined) setValue(rounded(next.last, decimals));
               setError(null);
             }}
@@ -313,9 +334,28 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
                 {c.label}
               </option>
             ))}
+            <option value={BREAK}>Correlation break in a watchlist</option>
           </select>
         </div>
-        {clock === 'time' ? (
+        {breaks ? (
+          <div className={styles.field}>
+            <label htmlFor="alert-watchlist">Watchlist</label>
+            <select
+              id="alert-watchlist"
+              className={panel.control}
+              value={list}
+              onChange={(event) => {
+                setWatchlist(event.target.value);
+              }}
+            >
+              {watchlists.map((w) => (
+                <option key={w.name} value={w.name}>
+                  {w.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : clock === 'time' ? (
           <>
             <div className={styles.field}>
               <label htmlFor="alert-at">At (exchange clock)</label>
@@ -459,12 +499,14 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
               }}
             >
               <option value="once">Only once</option>
-              <option value="every">{clock === undefined ? 'Every time' : 'Every day'}</option>
+              <option value="every">
+                {breaks ? 'Every break' : clock === undefined ? 'Every time' : 'Every day'}
+              </option>
               {source === PRICE && <option value="rearm">Re-arm when the price is back</option>}
             </select>
           </div>
         )}
-        {clock !== 'orb' && (
+        {clock !== 'orb' && !breaks && (
           <div className={styles.field}>
             <label htmlFor="alert-date">Only on (exchange date, optional)</label>
             <input
@@ -479,17 +521,19 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
           </div>
         )}
         <p className={styles.hint}>
-          {clock === 'time'
-            ? 'Rings on trading days at this time on the exchange’s clock (UTC for a coin). Without Before the close, a time after an early close rings at the close.'
-            : clock === 'bell'
-              ? 'Rings at the NYSE session’s open, plus these minutes. US stocks and ETFs.'
-              : clock === 'move'
-                ? 'Rings once a day when the price is this far from the last daily close before today.'
-                : clock === 'orb'
-                  ? `Once, on today’s session (the next one once it has closed): rings when a 5m bar closes beyond the first ${format(scan.minutes, 'count')} minutes’ range inside the entry window (to ${windowEnd}). Matched a rule, not advice.`
-                  : line === undefined
-                    ? `Checked on every price while ChartLab runs${trigger === 'every' ? ', at most once a minute' : trigger === 'rearm' ? `, again once the price is back ${format(knobs.rearm_pct, 'percent')} across the level` : ''}.${seconds && views.length > 0 ? ' Indicator alerts need a chart of 1m or longer.' : ''}`
-                    : `Checked when each ${interval} bar closes, while ChartLab runs; closed bars are checked when it starts again.`}
+          {breaks
+            ? 'Rings when a stock of the watchlist newly breaks its correlation with its sector ETF in the relationships lab’s run (Sectors › Relations, after each close): below its own range, past BH over the watchlist’s stocks. Each stock rings once until a run finds it back inside.'
+            : clock === 'time'
+              ? 'Rings on trading days at this time on the exchange’s clock (UTC for a coin). Without Before the close, a time after an early close rings at the close.'
+              : clock === 'bell'
+                ? 'Rings at the NYSE session’s open, plus these minutes. US stocks and ETFs.'
+                : clock === 'move'
+                  ? 'Rings once a day when the price is this far from the last daily close before today.'
+                  : clock === 'orb'
+                    ? `Once, on today’s session (the next one once it has closed): rings when a 5m bar closes beyond the first ${format(scan.minutes, 'count')} minutes’ range inside the entry window (to ${windowEnd}). Matched a rule, not advice.`
+                    : line === undefined
+                      ? `Checked on every price while ChartLab runs${trigger === 'every' ? ', at most once a minute' : trigger === 'rearm' ? `, again once the price is back ${format(knobs.rearm_pct, 'percent')} across the level` : ''}.${seconds && views.length > 0 ? ' Indicator alerts need a chart of 1m or longer.' : ''}`
+                      : `Checked when each ${interval} bar closes, while ChartLab runs; closed bars are checked when it starts again.`}
         </p>
         {error !== null && (
           <p id="alert-error" className={styles.error} role="alert">

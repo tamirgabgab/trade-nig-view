@@ -1,9 +1,62 @@
 [
-  {"day": "2026-08-10", "kind": "dividend", "source": "alpaca", "symbol": "AAPL", "title": "Dividend", "amount": 0.26, "pay_date": "2026-08-13"},
-  {"day": "2026-11-10", "kind": "dividend", "source": "alpaca", "symbol": "AAPL", "title": "Dividend", "amount": 0.26, "pay_date": "2026-11-13"},
-  {"day": "2026-07-30", "kind": "earnings", "source": "yahoo", "symbol": "AAPL", "title": "Earnings", "when": "after_close"},
-  {"day": "2026-10-29", "kind": "earnings", "source": "yahoo", "symbol": "AAPL", "title": "Earnings", "when": "after_close"},
-  {"day": "2027-01-28", "kind": "earnings", "source": "yahoo", "symbol": "AAPL", "title": "Earnings", "when": "after_close", "estimated": true},
-  {"day": "2026-06-09", "kind": "split", "source": "alpaca", "symbol": "NVDA", "title": "Split", "ratio": 10.0},
-  {"day": "2026-11-19", "kind": "dividend", "source": "alpaca", "symbol": "MSFT", "title": "Dividend", "amount": 0.91, "pay_date": "2026-12-10"}
+  {
+    "day": "2026-08-10",
+    "kind": "dividend",
+    "source": "alpaca",
+    "symbol": "AAPL",
+    "title": "Dividend",
+    "amount": 0.26,
+    "pay_date": "2026-08-13"
+  },
+  {
+    "day": "2026-11-10",
+    "kind": "dividend",
+    "source": "alpaca",
+    "symbol": "AAPL",
+    "title": "Dividend",
+    "amount": 0.26,
+    "pay_date": "2026-11-13"
+  },
+  {
+    "day": "2026-07-30",
+    "kind": "earnings",
+    "source": "yahoo",
+    "symbol": "AAPL",
+    "title": "Earnings",
+    "when": "after_close"
+  },
+  {
+    "day": "2026-10-29",
+    "kind": "earnings",
+    "source": "yahoo",
+    "symbol": "AAPL",
+    "title": "Earnings",
+    "when": "after_close"
+  },
+  {
+    "day": "2027-01-28",
+    "kind": "earnings",
+    "source": "yahoo",
+    "symbol": "AAPL",
+    "title": "Earnings",
+    "when": "after_close",
+    "estimated": true
+  },
+  {
+    "day": "2026-06-09",
+    "kind": "split",
+    "source": "alpaca",
+    "symbol": "NVDA",
+    "title": "Split",
+    "ratio": 10.0
+  },
+  {
+    "day": "2026-11-19",
+    "kind": "dividend",
+    "source": "alpaca",
+    "symbol": "MSFT",
+    "title": "Dividend",
+    "amount": 0.91,
+    "pay_date": "2026-12-10"
+  }
 ]

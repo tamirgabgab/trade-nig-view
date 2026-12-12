@@ -75,17 +75,27 @@ from app.api.agents import (
     start_agent,
     started_of,
 )
-from app.api.deps import get_agent_service, get_agent_settings, get_macro_service
+from app.api.deps import (
+    get_agent_service,
+    get_agent_settings,
+    get_backfill,
+    get_macro_service,
+    get_universe,
+)
 from app.api.leaderboard import DEFAULTS, NO_EDGE, saved_models
 from app.api.recommendations import ModelChoice, choices, models_of
+from app.api.relations import FactorExposure, exposure, last_per_day
+from app.api.sectors import Daily
 from app.api.strategies import StrategyNotFoundError, model_of
 from app.backtest.families import Side, side_of
 from app.backtest.portfolio import Limits
 from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.runs import TooFewBarsError
 from app.backtest.strategy import RulesStrategy
+from app.data.backfill import BackfillQueue
 from app.data.sessions import local_wall_seconds
 from app.data.trading_calendar import nyse_session_at
+from app.data.universe import Universe
 from app.errors import ChartLabError
 from app.macro.series import MacroSeries
 from app.macro.service import MacroService
@@ -608,6 +618,41 @@ def get_account(
             "risk": out.risk,
         }
     )
+
+
+@router.get("/accounts/{agent_id}/factors", response_model=FactorExposure)
+def account_factors(
+    agent_id: DocumentName,
+    desk: Annotated[Desk, Depends(get_desk)],
+    macro: Annotated[MacroService, Depends(get_macro_service)],
+    now: Annotated[datetime, Depends(clock)],
+    queue: Annotated[BackfillQueue, Depends(get_backfill)],
+    universe: Annotated[Universe, Depends(get_universe)],
+) -> FactorExposure:
+    """The account's factor exposure (QB5, ``app.api.relations.exposure``): its equity in
+    dollars (before the shekel's rate, which is not a factor), its last value each New York day."""
+    summary = _summary(desk, agent_id, _series(macro), now)
+    _, definition, _, rows, frozen, spreads = _account(desk, agent_id)
+    if summary.cursor is None:
+        raise AccountStateError(f"{agent_id} has not run yet")
+    ran = run_agent(
+        definition,
+        frozen,
+        summary.cursor,
+        True,
+        desk.service,
+        desk.files,
+        desk.profiles,
+        pauses(rows),
+        killed_at(rows),
+        spreads,
+    )
+    out = run_response(ran, [], diverged=False)
+    times = np.asarray(out.time, dtype=np.int64)
+    days, values = last_per_day(
+        local_wall_seconds(times, NEW_YORK) // SECONDS_PER_DAY, np.asarray(out.equity, float)
+    )
+    return exposure(days, values, Daily(desk.service, queue, None), universe, "this account")
 
 
 def _wall(row: JournalRow) -> datetime:

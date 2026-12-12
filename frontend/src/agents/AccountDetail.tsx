@@ -20,6 +20,7 @@ import styles from './Agents.module.css';
 import { EvaluationTab } from './EvaluationTab.tsx';
 import { ReconciliationTab } from './ReconciliationTab.tsx';
 import { RiskCard } from './RiskCard.tsx';
+import { AccountFactors } from '../components/AccountFactors.tsx';
 import { barDay, ORDER_KINDS, price, shekels, signedPercent, unitsNumber } from './ticketText.ts';
 import { Button } from '../components/Button.tsx';
 import { Badge } from '../components/Badge.tsx';
@@ -250,6 +251,7 @@ export function AccountDetail({
         </>
       )}
       {v?.risk != null && <RiskCard risk={v.risk} when={when} />}
+      {account.cursor != null && <AccountFactors account={account.id} />}
       <Tabs
         id="account"
         label="Account"

@@ -70,6 +70,7 @@ from app.api import (
     quotes,
     recommendations,
     regime,
+    relations,
     research,
     research_universe,
     reviews,
@@ -102,6 +103,7 @@ from app.api import (
     settings as settings_api,
 )
 from app.api.deps import LARGEST
+from app.api.relations_run import Relations
 from app.assistant.meter import Ledger
 from app.backtest.family_returns import FamilyReturns
 from app.backtest.python_loader import PythonStrategies
@@ -397,6 +399,7 @@ def _own_page(request: Request, origin: str) -> bool:
 def close_stores(app: FastAPI) -> None:
     """Close the connections to ``app.db`` an app opened (a throw-away app, before its data
     directory is deleted)."""
+    app.state.relations.stop()  # first: its thread starts planner jobs
     app.state.leaderboard_jobs.stop_all()  # its thread writes to the stores
     app.state.planner_jobs.stop_all()  # its thread reads the bar cache
     app.state.backfill.stop()  # and this one to both databases; it closes its own store
@@ -421,6 +424,7 @@ def close_stores(app: FastAPI) -> None:
         "ideas",
         "trials",
         "etf_lab",
+        "relations_store",
         "day_entries",
         "earnings",
         "news_seen",
@@ -585,11 +589,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     # AG7 (ADR 0098): Claude's explanations of tickets, and its reviews.
     app.state.explanations = DocumentStore(app_db, "explanations", ChartLabError)
     app.state.reviews = DocumentStore(app_db, "reviews", ChartLabError)
+    app.state.relations_store = DocumentStore(app_db, "relations", ChartLabError)  # QB5
+    app.state.relations = Relations(
+        app.state.relations_store,
+        settings.chartlab_data_dir / "relations",
+        app.state.bar_service,
+        app.state.backfill,
+        app.state.research_universe,
+        universe,
+        app.state.planner_jobs,
+        live_settings.get,
+        live_settings.memory,
+        thread=settings.relations_thread,
+    )
     app.state.alerts = AlertService(
         DocumentStore(app_db, "alerts", AlertNotFoundError),
         app.state.bar_service,
         live_feed,
         settings=lambda: live_settings.get().day_trading.alerts,
+        breaks=lambda name: relations.watchlist_breaks(
+            app.state.relations, app.state.watchlists, name
+        ),
     )
     app.state.python_strategies = PythonStrategies(settings.strategies_dir)
     app.state.agent_notes = DocumentStore(app_db, "agent_notes", ChartLabError)
@@ -692,6 +712,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         backtest.router,
         research.router,
         research_universe.router,
+        relations.router,
         quality.router,
         sectors.router,
         optimal.router,

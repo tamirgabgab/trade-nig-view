@@ -46,6 +46,7 @@ export function AlertsPanel() {
   const openModal = useUiStore((s) => s.openModal);
   const showToast = useUiStore((s) => s.showToast);
   const setSymbol = useChartStore((s) => s.setSymbol);
+  const openPage = useUiStore((s) => s.openPage);
   const [clearing, setClearing] = useState(false);
   const [permission, setPermission] = useState(permissionNow);
   const failed = (e: unknown) => {
@@ -120,9 +121,14 @@ export function AlertsPanel() {
                 <button
                   type="button"
                   className={`${tree.pick} ${styles.text}`}
-                  title={`Show ${a.symbol} on the chart`}
+                  title={
+                    a.kind === 'break'
+                      ? 'Show Sectors › Relations'
+                      : `Show ${a.symbol} on the chart`
+                  }
                   onClick={() => {
-                    setSymbol(a.symbol);
+                    if (a.kind === 'break') openPage('research', 'relations');
+                    else setSymbol(a.symbol);
                   }}
                 >
                   <span>{a.title}</span>

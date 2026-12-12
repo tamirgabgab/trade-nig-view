@@ -59,6 +59,25 @@ describe('AlertForm (DT7 kinds)', () => {
     );
   });
 
+  it('a correlation break watches a watchlist, undated (QB5)', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<AlertForm attrs={undefined} />);
+    await user.selectOptions(screen.getByLabelText('Watch'), 'break');
+    expect(await screen.findByRole('option', { name: 'Default' })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Only on/)).toBeNull();
+    expect(screen.getByLabelText('Trigger')).toHaveValue('every'); // each stock rings once
+    await user.click(screen.getByRole('button', { name: 'Create alert' }));
+    expect(sent).toEqual([
+      {
+        symbol: '*',
+        title: 'Correlation break in Default',
+        trigger: 'every',
+        active: true,
+        rule: { kind: 'break', watchlist: 'Default' },
+      },
+    ]);
+  });
+
   it('a % move, the bell and a re-arming price alert start from the settings', async () => {
     useSettingsStore.setState({ alerts: { ...ALERT_DEFAULTS, rearm_pct: 0.5, move_pct: 2,
       bell_after_min: 10 } }); // prettier-ignore

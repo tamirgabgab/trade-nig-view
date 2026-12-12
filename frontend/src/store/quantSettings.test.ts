@@ -1,6 +1,6 @@
 import { QUANT_DEFAULTS, sanitizeQuant } from './quantSettings.ts';
 
-describe('sanitizeQuant (QB1, QB2a, QB2b, QB3, QB4)', () => {
+describe('sanitizeQuant (QB1, QB2a, QB2b, QB3, QB4, QB5)', () => {
   it('keeps a valid document and fills what is missing', () => {
     const q = {
       window: 90,
@@ -21,8 +21,16 @@ describe('sanitizeQuant (QB1, QB2a, QB2b, QB3, QB4)', () => {
       family_alpha: 0.1,
       family_block_days: 5,
       research_from: 2020,
+      relations_source: 'residuals',
+      relations_window: 252,
+      break_window: 42,
+      break_coverage: 0.9,
+      break_history: 504,
+      map_nodes: 30,
+      factor_window: 252,
     };
     expect(sanitizeQuant(q)).toEqual(q);
+    expect(sanitizeQuant({ map_nodes: 5000, relations_source: 'prices' })).toEqual(QUANT_DEFAULTS);
     expect(sanitizeQuant(undefined)).toEqual(QUANT_DEFAULTS);
     expect(sanitizeQuant({ window: 90 })).toEqual({ ...QUANT_DEFAULTS, window: 90 });
   });

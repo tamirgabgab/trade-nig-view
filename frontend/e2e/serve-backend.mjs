@@ -59,6 +59,7 @@ const child = spawn(
       ANTHROPIC_API_KEY: '', // Claude is off in e2e: its answers are stubbed in the browser
       AGENT_THREAD: '0', // the live accounts (AG2) step on Update now only: no board read meanwhile
       BACKUP_THREAD: '0', // backups (M0) only by Back up now, never the developer's BACKUP_DIR
+      RELATIONS_THREAD: '0', // the relationships run (QB5) only by Recompute: the screens stay as walked
       BACKUP_DIR: '',
     },
   },

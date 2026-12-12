@@ -12,9 +12,9 @@ daily bars already on disk and queues the missing ones for [the backfill](learn:
 - **Sectors:** the button in the top bar's **Views** group (Alt+Shift+3), or "Go to sectors" in the command
   palette. It opens on the **Returns** tab the first time, then on the tab you left.
 - **Sector research:** the tabs **Returns**, **Map**, **Relative strength**, **Correlation**, **Rotation**,
-  **Breadth**, **Residuals**, **Portfolio**, **ETF lab** and **Universe**.
+  **Breadth**, **Residuals**, **Portfolio**, **ETF lab**, **Relations** and **Universe**.
 - **Returns** (the switch above the tabs' content): **Total return** (on adjusted closes, dividends reinvested, the
-  default) or **Price return** (on closes). It applies to every tab except Breadth, Residuals, Portfolio, ETF lab and Universe. Against an index (TA35) both
+  default) or **Price return** (on closes). It applies to every tab except Breadth, Residuals, Portfolio, ETF lab, Relations and Universe. Against an index (TA35) both
   sides are price returns whatever you choose, since an index pays no dividends.
 - Each symbol's values are as of its own last bar, from its newest 1,200 daily bars (Relative strength reads the
   whole history). Tel Aviv can be a day ahead of New York.
@@ -201,6 +201,37 @@ An ETF against the best portfolio of its own members, walked forward net of cost
   Settings › Quant's **Family of strategies**): **Survives the family**, **Does not survive the family** or **Not
   tested**, in words with the q and p, and under the table each family's survivors, discoveries and SPA p-values.
 - Candidates to study, not a recommendation to buy. More in [Constrained portfolios](learn:constrained-portfolios).
+
+## Relations
+
+The research universe's relationships (QB5): which stocks move together, how they cluster, which stock has stopped
+moving with its sector, and a stock's factor exposure. Everything is read from one stored run.
+
+![Sectors › Relations after a run on the test data](img/research-relations.png)
+
+- **Recompute:** runs it again in the background (a worker process), with its progress and **Cancel**. It also runs by
+  itself after each session closes and when Settings › Quant's **Relationships** change; opening the tab while that
+  run goes shows its progress. The line beside the button says when it was computed and on which day's bars; a note
+  says when Settings › Quant changed since.
+- **The facts:** the stocks in the matrix (the members of the S&P 500 on its last day, point in time, plus the trading
+  universe's US stocks, each with at least 95% of the days), the matrix (returns or residuals over the matrix window,
+  and the eigenvalues above Marchenko-Pastur's λ+: the clusters' count), the breaks found, the share of the last
+  year's days inside their own range (near the coverage aimed at: the ranges are honest), and the stocks left out
+  with the reason.
+- **The map:** **Group** picks the trading universe's stocks, a watchlist, a sector or a cluster; the map is the
+  group's minimum spanning tree, each stock a dot in its sector's colour, wider lines for higher correlations. A
+  group larger than Settings › Quant's **Map nodes** (50) keeps its most connected stocks. A click on a dot shows the
+  stock below.
+- **Clusters:** each cluster's stocks, their mean correlation and their main sectors; a cluster's name maps it.
+- **Correlation breaks:** every stock's correlation with its sector ETF over the break window (63 days), the lower
+  bound of its own range (one-sided, 95%, from its last 756 days), its p and q (Benjamini-Hochberg over every stock),
+  and its state: **Break** (below the range and past BH), **Below its range** (not past BH), **Inside** or **No range
+  yet** (under 126 days of its own). Breaks first; a click on a row shows the stock.
+- **The stock:** its rolling correlation with its ETF against its range's lower bound over the last year, and its
+  **factor exposure** over Settings › Quant's factor window (as in a backtest, below).
+- A break says a stock moves apart from its sector, not which way it goes next: candidates to study, not trades. An
+  alert can watch a watchlist for new breaks ([Alerts](learn:guide-chart#alerts)). More in
+  [Relationships](learn:relationships) and [Factor exposure](learn:factor-exposure).
 
 ## Universe
 

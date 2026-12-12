@@ -134,6 +134,9 @@ CONCEPT_PAGES: dict[str, str] = {
     "constrained-portfolios": "Constrained portfolios and the ETF lab",
     # Tests on a family of strategies (QB3, ADR 0147).
     "multiple-testing": "Tests on a family: FDR, SPA and StepM",
+    # The relationships lab (QB5, ADR 0149).
+    "relationships": "Relationships: clusters, the tree and correlation breaks",
+    "factor-exposure": "Factor exposure",
 }
 #: The user guide's chapters (``docs/guide/<slug without "guide-">.md``, Phase PU), in reading
 #: order: slug -> title.

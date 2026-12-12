@@ -244,7 +244,10 @@ the capital bought at the first traded open and sold at the last close, at the s
   the spread, auction, halt and volatility notes.
 - **Trades:** every trade with its entry, exit, reason, bars, profit, return, cumulative return and the best and
   worst move while held (MFE, MAE). **Show trade N on the chart** moves the chart to it.
-- **Calendar:** each month's and year's return, and each session's as a square (up to two years of sessions).
+- **Calendar:** each month's and year's return, and each session's as a square (up to two years of sessions), then
+  the strategy's **Factor exposure**: its equity's daily returns on SPY and on MTUM, QUAL, VLUE, USMV and IWM less
+  SPY, with Newey-West t-statistics, each factor's part of the return a year and a sentence (long-only tilts, not the
+  academic factors; [learn page](learn:factor-exposure)).
 - The tabs of [Evaluate](#evaluate), [the watchlist](#across-the-watchlist) and [practice](#replay-and-practice)
   join these when you run them.
 

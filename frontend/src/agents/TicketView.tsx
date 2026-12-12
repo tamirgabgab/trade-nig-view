@@ -86,6 +86,15 @@ function filterText(f: TicketFilter): string {
   return `${f.take === true ? 'Take' : 'Pass on'} (${why}); shown only`;
 }
 
+/** The relationships lab's line (QB5): the correlation with the sector ETF against its range. */
+function relationText(r: NonNullable<Ticket['relation']>): string {
+  if (r.state === 'no_range') return `No range yet against ${r.etf}`;
+  const where = { break: 'a break', outside: 'below its range, not past BH', inside: 'inside' }[
+    r.state
+  ];
+  return `ρ ${format(r.rho, 'ratio')} with ${r.etf}, its range from ${format(r.lower, 'ratio')}: ${where} (the run of ${formatDay(r.as_of)}); shown only`;
+}
+
 /**
  * One recommendation as an order ticket (AG1b mock "ticket A"): the order in one sentence, then
  * its order, exits and context beside its size, forecast and evidence. Every number is the
@@ -238,6 +247,9 @@ export function TicketView({
               />
               <Row term="Expected value after costs" value={signedPercent(t.expected_value)} />
               {t.filter != null && <Row term="Meta-label filter" value={filterText(t.filter)} />}
+              {t.relation != null && (
+                <Row term="Correlation with its sector" value={relationText(t.relation)} />
+              )}
             </dl>
           </section>
           <section aria-labelledby="ticket-evidence">

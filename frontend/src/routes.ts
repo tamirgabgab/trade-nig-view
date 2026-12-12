@@ -25,6 +25,7 @@ export const PAGE_TABS = {
     ['residuals', 'Residuals'],
     ['portfolio', 'Portfolio'],
     ['etfs', 'ETF lab'],
+    ['relations', 'Relations'],
     ['universe', 'Universe'],
   ],
   planner: [

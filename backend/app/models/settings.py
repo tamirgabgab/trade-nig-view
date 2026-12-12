@@ -170,6 +170,7 @@ PageTabResearch = Literal[
     "residuals",
     "portfolio",
     "etfs",
+    "relations",
     "universe",
     "last",
 ]
@@ -1272,6 +1273,18 @@ class Quant(BaseModel):
     #: QB4 (ADR 0148): the first year of the research universe's daily bars (2016: Alpaca's
     #: first, for the past members Yahoo no longer lists; the membership file starts there).
     research_from: int = Field(default=2016, ge=2016, le=2025)
+    #: QB5 (ADR 0149): the relationships lab (``app.analysis.relations``, ``breaks``, ``factors``).
+    #: The matrix's series (log returns, or QB1's residuals) and its window in days (N/T near 1
+    #: with about 500 stocks); a break's rolling window, its range's coverage (one-sided) and the
+    #: days its calibration looks back over; the most nodes the map shows; a stock's factor
+    #: regression's days.
+    relations_source: Literal["returns", "residuals"] = "returns"
+    relations_window: int = Field(default=504, ge=126, le=1260)
+    break_window: int = Field(default=63, ge=21, le=252)
+    break_coverage: float = Field(default=0.95, ge=0.8, le=0.995)
+    break_history: int = Field(default=756, ge=252, le=2520)
+    map_nodes: int = Field(default=50, ge=10, le=200)
+    factor_window: int = Field(default=504, ge=126, le=2520)
 
     @model_validator(mode="after")
     def _ordered(self) -> Quant:
