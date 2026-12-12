@@ -216,7 +216,7 @@ function Result({
           <li key={g.id}>
             {g.scored === 0
               ? `${g.name}: no candidate`
-              : `${g.name}: kept by ${count(g.kept)} of ${count(g.scored)} candidates (weight 0 elsewhere: it did not beat the constant out of sample)`}
+              : `${g.name}: kept by ${count(g.kept)} of ${count(g.scored)} candidates (weight 0 elsewhere: Details say why)`}
           </li>
         ))}
       </ul>

@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
-import { apiGet, isRecord, type Schemas } from './client.ts';
+import { apiGet, checked, type Schemas } from './client.ts';
 import { runJob, type JobWatch } from './jobs.ts';
 
 /**
@@ -12,12 +12,6 @@ import { runJob, type JobWatch } from './jobs.ts';
 type RankingOut = Schemas['RankingOut'];
 export type RankingSummary = Schemas['RankingSummary'];
 export type BoardRow = Schemas['BoardRow'];
-export type FeatureTest = Schemas['FeatureTest'];
-
-function checked(body: unknown, field: string, what: string): Record<string, unknown> {
-  if (!isRecord(body) || !(field in body)) throw new Error(`Unexpected ${what}`);
-  return body;
-}
 
 const parseOut = (b: unknown) => checked(b, 'stale', 'ranking') as RankingOut;
 const parseSummary = (b: unknown) => checked(b, 'tests', 'ranking run') as RankingSummary;

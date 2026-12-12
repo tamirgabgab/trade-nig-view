@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
-import { apiGet, apiPost, isRecord, type Schemas } from './client.ts';
+import { apiGet, apiPost, checked, type Schemas } from './client.ts';
 import { runJob, type JobWatch } from './jobs.ts';
 
 /**
@@ -18,11 +18,6 @@ export type RelationsSeries = Schemas['RelationsSeries'];
 export type FactorExposure = Schemas['FactorExposure'];
 
 const KEY = ['relations'];
-
-function checked(body: unknown, field: string, what: string): Record<string, unknown> {
-  if (!isRecord(body) || !(field in body)) throw new Error(`Unexpected ${what}`);
-  return body;
-}
 
 const parseLab = (b: unknown) => checked(b, 'groups', 'relationships lab') as RelationsLab;
 const parseSummary = (b: unknown) =>

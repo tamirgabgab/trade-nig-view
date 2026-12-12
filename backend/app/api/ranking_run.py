@@ -218,7 +218,7 @@ def features_stage(
         stock_features(close[:, i], market, sector[:, i], window, band)
         for i in range(close.shape[1])
     ]
-    return np.stack(cols, axis=1) if cols else np.zeros((len(close), 0, len(FEATURES)))
+    return np.stack(cols, axis=1)
 
 
 @dataclass(frozen=True, slots=True)
@@ -756,7 +756,7 @@ class Ranking:
         now = time.time()
         rows: list[BoardRow] = []
         rechecked = False
-        order = sorted(pool_, key=lambda i: -score[i])
+        booked = day_entries(self._entries, now)
         for r in taken:
             k = ranked[r]
             i, o = pool_[k], odds[k]
@@ -772,7 +772,7 @@ class Ranking:
                     True,
                     e.units * abs(e.entry - e.stop),
                 )
-                for e in day_entries(self._entries, now)
+                for e in booked
                 if e.day == today
             ]
             mine = self._frame(info)
@@ -796,7 +796,7 @@ class Ranking:
                 BoardRow(
                     symbol=info.symbol,
                     name=info.name,
-                    rank=order.index(i) + 1,
+                    rank=k + 1,  # pool_ is in the composite's order
                     score=float(score[i]),
                     entry=o.entry,
                     stop=o.stop,
