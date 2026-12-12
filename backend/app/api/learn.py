@@ -137,6 +137,8 @@ CONCEPT_PAGES: dict[str, str] = {
     # The relationships lab (QB5, ADR 0149).
     "relationships": "Relationships: clusters, the tree and correlation breaks",
     "factor-exposure": "Factor exposure",
+    # The ranking across stocks (QB8, ADR 0155).
+    "cross-sectional-ranking": "Cross-sectional ranking: rank-IC, the composite and the board",
 }
 #: The user guide's chapters (``docs/guide/<slug without "guide-">.md``, Phase PU), in reading
 #: order: slug -> title.

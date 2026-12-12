@@ -1,4 +1,4 @@
-# ADR 0155 — Indicator templates: named sets of indicators, applied exactly as saved or not at all (LP6)
+# ADR 0156 — Indicator templates: named sets of indicators, applied exactly as saved or not at all (LP6)
 
 - Status: Accepted (2026-12-12)
 - Round: LP6 (`docs/LP_PLAN.md`); the user's answers are in "Answers (2026-12-12, before LP6)". Builds on ADR 0076

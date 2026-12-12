@@ -4,7 +4,7 @@ import { isParamValue, stylesDoc, stylesOf, type OutputStyle } from '../store/in
 import { apiDelete, apiGet, apiPost, apiPut, isRecord } from './client.ts';
 import type { Params } from './indicators.ts';
 
-/** One indicator of a template (LP6, ADR 0155): every param, as saved, and its look. */
+/** One indicator of a template (LP6, ADR 0156): every param, as saved, and its look. */
 export interface TemplateItem {
   id: string;
   /** The indicator's registry version when saved. */

@@ -884,7 +884,8 @@ the interface must not get slower. The deferred ideas are listed in the plan.
   VWAP; beta, correlation and RS against a benchmark (high) (ADR 0152)
 - [~] QB7 — Point-in-time fundamentals from SEC EDGAR: the store, DT9's report, the ratios (high; DT9 widened):
   deferred (2026-12-12, the user's decision; the reason and when it comes back are in QB_PLAN.md)
-- [ ] QB8 — Ranking across symbols for the paper agent, limited by the covariance, shown only first (high)
+- [x] QB8 — Ranking across symbols for the paper agent, limited by the covariance, shown only first (high)
+  (ADR 0155)
 - [ ] QB9 — The close: learn pages, the guide, a review, one combined demo
 
 ### Phase LP — More for the interface: calendar, the journal's lessons, chart and screener (in progress, 2026-12-12)
@@ -898,7 +899,7 @@ end of the plan.
 - [x] LP3 — Tags on decisions and paper trades (setup, mistake, emotion)
 - [x] LP4 — The journal's lessons: R by tag with the family's test, weekday × hour, a month calendar
 - [x] LP5 — Alerts on drawings (horizontal line and ray, trend line, ray, extended line, channel edges, rectangle)
-- [x] LP6 — Named templates of indicators (indicators only, the user's answer; ADR 0155)
+- [x] LP6 — Named templates of indicators (indicators only, the user's answer; ADR 0156)
 - [ ] LP7 — Ratio and spread symbols, an indexed scale (to 100), the Baseline chart type
 - [ ] LP8 — An indicator from another interval (the chart, strategies, alerts), on the higher interval's closed bars only
 - [ ] LP9 — The free screener: filters over computed fields, saved screens, a background job (watchlists, trading universe)
@@ -918,6 +919,8 @@ Paper only. The questions before NT1 are at the end of the plan.
 - [ ] NT6 — The live board: every watcher and symbol, its state and its distance to firing (Sonnet 5.5, high)
 - [ ] NT7 — The research agent: it searches, tests honestly and proposes watchers; may split NT7a/NT7b (Opus 5.5, high)
 - [ ] NT8 — The close: the guide, the learn pages, a review, one combined demo (Sonnet 5.5, medium)
+- NT9 — Future, not scheduled: an always-on host (a small computer at home or a rented server), so alerts work with
+  the computer off; written down for later at the user's request (2026-12-12)
 
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their

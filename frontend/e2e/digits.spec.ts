@@ -88,7 +88,7 @@ test('the Planner and the Agents show at most 2 decimals', async ({ page }) => {
   await view(page, /^Agents$/);
   const agents = page.getByRole('region', { name: 'Agents' });
   await expect(agents).toBeVisible();
-  for (const tab of ['Recommendations', 'Accounts', 'Paper agents', 'Reviews']) {
+  for (const tab of ['Recommendations', 'Ranking', 'Accounts', 'Paper agents', 'Reviews']) {
     await agents.getByRole('tab', { name: tab }).click();
     await expect.poll(() => overlong(page), { message: tab }).toEqual([]);
   }

@@ -41,6 +41,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
+/** `body` as a record that has `field`, or an "Unexpected <what>" error. */
+export function checked(body: unknown, field: string, what: string): Record<string, unknown> {
+  if (!isRecord(body) || !(field in body)) throw new Error(`Unexpected ${what}`);
+  return body;
+}
+
 function toProblem(status: number, statusText: string, body: unknown): Problem {
   if (isRecord(body) && typeof body['detail'] === 'string') {
     return {

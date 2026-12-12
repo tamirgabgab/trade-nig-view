@@ -12,12 +12,14 @@ import planner from '../planner/Planner.module.css';
 import research from '../research/Research.module.css';
 import { Accounts } from './Accounts.tsx';
 import { PaperAgents } from './PaperAgents.tsx';
+import { Ranking } from './Ranking.tsx';
 import { Recommendations } from './Recommendations.tsx';
 import { Reviews } from './Reviews.tsx';
 
 /** Each tab's section of the user guide, for the `?`. */
 const GUIDE = {
   recommendations: 'guide-agents#recommendations',
+  ranking: 'guide-agents#ranking',
   accounts: 'guide-agents#accounts',
   paper: 'guide-agents#paper-agents',
   reviews: 'guide-agents#reviews',
@@ -25,7 +27,8 @@ const GUIDE = {
 
 /**
  * The Agents view (AG1b, ADR 0089): each profile's recommendations as order tickets, its live
- * account in shekels (AG2, ADR 0090), the paper agents (AG0) and Claude's reviews (AG7). Paper only (CLAUDE.md §10):
+ * account in shekels (AG2, ADR 0090), the ranking across stocks (QB8, ADR 0155), the paper agents
+ * (AG0) and Claude's reviews (AG7). Paper only (CLAUDE.md §10):
  * nothing here sends an order anywhere.
  */
 export function AgentsPage({ className }: { className: string | undefined }) {
@@ -84,6 +87,7 @@ export function AgentsPage({ className }: { className: string | undefined }) {
       />
       <div {...tabPanel('agents', tab)} className={research.panel}>
         {tab === 'recommendations' && <Recommendations />}
+        {tab === 'ranking' && <Ranking />}
         {tab === 'accounts' && <Accounts />}
         {tab === 'paper' && <PaperAgents />}
         {tab === 'reviews' && <Reviews />}

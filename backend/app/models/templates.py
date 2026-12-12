@@ -1,4 +1,4 @@
-"""Indicator templates (LP6, ADR 0155): a named set of indicators, applied to the active chart.
+"""Indicator templates (LP6, ADR 0156): a named set of indicators, applied to the active chart.
 
 Each item keeps the indicator's id, the registry version it was saved with, **every** param (so a
 param added later, or a changed default, is a difference and not a silent value), the styles of

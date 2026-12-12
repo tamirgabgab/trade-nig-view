@@ -6,7 +6,9 @@ import { isRecord, type Schemas } from '../api/client.ts';
  * Portfolio tab's covariance window and estimator, EWMA's decay, the risk aversion and the mean.
  * QB2b (ADR 0145): the constrained portfolios' cap, L1 limit, L2 penalty and turnover cost.
  * QB3 (ADR 0147): the tests on a family, its false discovery rate and method, SPA's and StepM's
- * level and the bootstrap's mean block.
+ * level and the bootstrap's mean block. QB8 (ADR 0155): the ranking's horizons, the board's, the
+ * IC's least stocks a day, the quantiles, the cost a side, the board's size, pool and correlation
+ * limit, the regime's trend days and the plan's stop and target in sigma.
  */
 export type QuantSettings = Required<Schemas['Quant']>;
 type Numeric =
@@ -30,11 +32,23 @@ type Numeric =
   | 'break_coverage'
   | 'break_history'
   | 'map_nodes'
-  | 'factor_window';
+  | 'factor_window'
+  | 'ic_min_stocks'
+  | 'ranking_quantiles'
+  | 'ranking_cost_bps'
+  | 'ranking_candidates'
+  | 'ranking_pool'
+  | 'ranking_max_rho'
+  | 'regime_days'
+  | 'plan_stop_sigma'
+  | 'plan_target_sigma';
 export type Estimator = QuantSettings['cov_estimator'];
 export type Mean = QuantSettings['mean'];
 export type FdrMethod = QuantSettings['fdr_method'];
 export type RelationsSource = QuantSettings['relations_source'];
+export type RankingHorizon = QuantSettings['ranking_horizon'];
+/** The horizons a ranking test may use, trading days (the backend's `RankingHorizon`). */
+export const HORIZONS: readonly RankingHorizon[] = [1, 2, 3, 5, 10, 15, 21, 42, 63];
 export const ESTIMATORS: readonly (readonly [Estimator, string])[] = [
   ['ledoit_wolf', 'Ledoit-Wolf'],
   ['sample', 'Sample'],
@@ -81,6 +95,17 @@ export const QUANT_DEFAULTS: QuantSettings = {
   break_history: 756,
   map_nodes: 50,
   factor_window: 504,
+  ranking_horizons: [1, 5, 10, 21],
+  ranking_horizon: 10,
+  ic_min_stocks: 30,
+  ranking_quantiles: 5,
+  ranking_cost_bps: 10,
+  ranking_candidates: 10,
+  ranking_pool: 20,
+  ranking_max_rho: 0.7,
+  regime_days: 63,
+  plan_stop_sigma: 1,
+  plan_target_sigma: 1.5,
 };
 
 /** Each field's range, as the backend's `Quant` (entry and the cap are above 0). */
@@ -106,6 +131,15 @@ export const QUANT_RANGES: Record<Numeric, readonly [number, number]> = {
   break_history: [252, 2520],
   map_nodes: [10, 200],
   factor_window: [126, 2520],
+  ic_min_stocks: [10, 500],
+  ranking_quantiles: [2, 10],
+  ranking_cost_bps: [0, 100],
+  ranking_candidates: [1, 50],
+  ranking_pool: [1, 100],
+  ranking_max_rho: [0.1, 1],
+  regime_days: [5, 252],
+  plan_stop_sigma: [0, 5],
+  plan_target_sigma: [0, 10],
 };
 
 /** The fields that count days: a typed 100.5 is kept as 101 (the backend takes integers). */
@@ -119,10 +153,20 @@ export const WHOLE: ReadonlySet<Numeric> = new Set([
   'break_history',
   'map_nodes',
   'factor_window',
+  'ic_min_stocks',
+  'ranking_quantiles',
+  'ranking_candidates',
+  'ranking_pool',
+  'regime_days',
 ]);
 
 /** The fields whose least is excluded. */
-export const ABOVE: ReadonlySet<Numeric> = new Set(['entry', 'cap']);
+export const ABOVE: ReadonlySet<Numeric> = new Set([
+  'entry',
+  'cap',
+  'plan_stop_sigma',
+  'plan_target_sigma',
+]);
 
 function ranged(key: Numeric, v: unknown): number {
   const [lo, hi] = QUANT_RANGES[key];
@@ -139,7 +183,16 @@ function oneOf<T extends string>(choices: readonly (readonly [T, string])[], v: 
   return choices.find(([id]) => id === v)?.[0] ?? d;
 }
 
-/** Each field in its range; a reversed band falls back whole. */
+function horizons(v: unknown): RankingHorizon[] {
+  const all = Array.isArray(v) ? v : [];
+  const ok = HORIZONS.filter((h) => all.includes(h));
+  return ok.length === all.length && ok.length >= 1 && ok.length <= 6
+    ? ok
+    : [...QUANT_DEFAULTS.ranking_horizons];
+}
+
+/** Each field in its range; a reversed band, a board horizon outside the horizons or a pool under
+ * the board's size falls back whole. */
 export function sanitizeQuant(raw: unknown): QuantSettings {
   const r = isRecord(raw) ? raw : {};
   const q = {
@@ -168,10 +221,30 @@ export function sanitizeQuant(raw: unknown): QuantSettings {
     break_history: ranged('break_history', r['break_history']),
     map_nodes: ranged('map_nodes', r['map_nodes']),
     factor_window: ranged('factor_window', r['factor_window']),
+    ranking_horizons: horizons(r['ranking_horizons']),
+    ranking_horizon:
+      HORIZONS.find((h) => h === r['ranking_horizon']) ?? QUANT_DEFAULTS.ranking_horizon,
+    ic_min_stocks: ranged('ic_min_stocks', r['ic_min_stocks']),
+    ranking_quantiles: ranged('ranking_quantiles', r['ranking_quantiles']),
+    ranking_cost_bps: ranged('ranking_cost_bps', r['ranking_cost_bps']),
+    ranking_candidates: ranged('ranking_candidates', r['ranking_candidates']),
+    ranking_pool: ranged('ranking_pool', r['ranking_pool']),
+    ranking_max_rho: ranged('ranking_max_rho', r['ranking_max_rho']),
+    regime_days: ranged('regime_days', r['regime_days']),
+    plan_stop_sigma: ranged('plan_stop_sigma', r['plan_stop_sigma']),
+    plan_target_sigma: ranged('plan_target_sigma', r['plan_target_sigma']),
   };
   if (q.min_half_life > q.max_half_life) {
     q.min_half_life = QUANT_DEFAULTS.min_half_life;
     q.max_half_life = QUANT_DEFAULTS.max_half_life;
+  }
+  if (!q.ranking_horizons.includes(q.ranking_horizon)) {
+    q.ranking_horizons = [...QUANT_DEFAULTS.ranking_horizons];
+    q.ranking_horizon = QUANT_DEFAULTS.ranking_horizon;
+  }
+  if (q.ranking_pool < q.ranking_candidates) {
+    q.ranking_pool = QUANT_DEFAULTS.ranking_pool;
+    q.ranking_candidates = QUANT_DEFAULTS.ranking_candidates;
   }
   return q;
 }

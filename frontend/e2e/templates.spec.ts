@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { freshStart, reload } from './fixtures.ts';
 
-// LP6 (ADR 0155): a named template of the chart's indicators, saved from the Indicators dialog
+// LP6 (ADR 0156): a named template of the chart's indicators, saved from the Indicators dialog
 // and applied from the command palette with their params and colours.
 
 const indicators = (page: Page) => page.getByRole('list', { name: 'Indicators on the chart' });

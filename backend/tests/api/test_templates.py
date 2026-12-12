@@ -1,4 +1,4 @@
-"""``/api/templates`` (LP6, ADR 0155): named sets of indicators, saved, renamed, deleted and
+"""``/api/templates`` (LP6, ADR 0156): named sets of indicators, saved, renamed, deleted and
 restored; strict on a save, a stale template read with its problems (never applied)."""
 
 from __future__ import annotations

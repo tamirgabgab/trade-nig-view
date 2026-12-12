@@ -68,6 +68,7 @@ from app.api import (
     privacy_settings,
     quality,
     quotes,
+    ranking,
     recommendations,
     regime,
     relations,
@@ -104,6 +105,7 @@ from app.api import (
     settings as settings_api,
 )
 from app.api.deps import LARGEST
+from app.api.ranking_run import Ranking
 from app.api.relations_run import Relations
 from app.assistant.meter import Ledger
 from app.backtest.family_returns import FamilyReturns
@@ -402,6 +404,7 @@ def close_stores(app: FastAPI) -> None:
     """Close the connections to ``app.db`` an app opened (a throw-away app, before its data
     directory is deleted)."""
     app.state.relations.stop()  # first: its thread starts planner jobs
+    app.state.ranking.stop()  # and this one
     app.state.leaderboard_jobs.stop_all()  # its thread writes to the stores
     app.state.planner_jobs.stop_all()  # its thread reads the bar cache
     app.state.backfill.stop()  # and this one to both databases; it closes its own store
@@ -428,6 +431,7 @@ def close_stores(app: FastAPI) -> None:
         "trials",
         "etf_lab",
         "relations_store",
+        "ranking_store",
         "day_entries",
         "earnings",
         "news_seen",
@@ -608,6 +612,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         live_settings.memory,
         thread=settings.relations_thread,
     )
+    app.state.ranking_store = DocumentStore(app_db, "ranking", ChartLabError)  # QB8
+    app.state.ranking = Ranking(
+        app.state.ranking_store,
+        app.state.bar_service,
+        app.state.backfill,
+        app.state.research_universe,
+        universe,
+        app.state.planner_jobs,
+        app.state.trials,
+        app.state.day_entries,
+        live_settings.get,
+        live_settings.memory,
+        thread=settings.ranking_thread,
+    )
     app.state.alerts = AlertService(
         DocumentStore(app_db, "alerts", AlertNotFoundError),
         app.state.bar_service,
@@ -721,6 +739,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         research.router,
         research_universe.router,
         relations.router,
+        ranking.router,
         quality.router,
         sectors.router,
         optimal.router,

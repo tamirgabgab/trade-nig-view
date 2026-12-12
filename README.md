@@ -375,7 +375,7 @@ user's machine.
   The line is the one the chart draws (in bars of the chart's interval, in log price on a log chart), on the live
   price or at a bar's close; the alert follows the drawing when it moves, expires past a trend line's end, and
   deleting the drawing asks whether to delete its alert too or keep it paused (Undo puts both back).
-- Indicator templates (ADR 0155): save the chart's indicators under a name (every setting, colour and pane height)
+- Indicator templates (ADR 0156): save the chart's indicators under a name (every setting, colour and pane height)
   from the Indicators dialog's Templates group, then Replace or Add them on the active chart from the dialog or the
   command palette, in one undo step. A template whose indicators changed since it was saved is not applied and says
   why; templates are in the daily backup and in Settings' export and import.
@@ -426,6 +426,14 @@ user's machine.
   momentum, the 52-week high, RVOL by time of day, and the Anchored VWAP, placed with the drawing toolbar's tool or
   its settings' Pick on chart; beta, correlation and relative strength against a benchmark (Auto: the stock's sector
   ETF, else SPY) in a new "Versus a benchmark" family. Each has a learn page and the full test harness.
+- **Ranking across stocks** (QB8, ADR 0155): Agents › Ranking tests the s-score, the 12-1 momentum, the 52-week
+  high's nearness and the beta over the research universe, point in time (each feature's daily rank-IC by horizon
+  with Newey-West, its quantiles net of costs, each a trial), and gates the board on one composite whose directions
+  are set in advance (one-sided, Benjamini-Hochberg over its horizons). When it passes, its top trading stocks get
+  DT11's calibrated odds of a plan (with the cross-asset regime as sources that must pass), the expected R net of
+  costs with a range, Ledoit-Wolf's limit on correlated candidates, DT4's size and DT5's check. Shown only: no
+  ticket or paper account changes; each night's board is kept for a forward record. A job in a worker process,
+  nightly and on Recompute, read from its stored result.
 - A Markets view, the overview at a glance: index tiles (SPX, NDX, DJI, VIX, TA35, TA125, a US index with its ETF
   live under it), the sector map, the movers (up, down and unusual volume, the US and Tel Aviv each on its own),
   breadth, the day's news and the Bank of Israel's rate, yearly inflation and dollar rate with the value before

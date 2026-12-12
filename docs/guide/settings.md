@@ -433,7 +433,8 @@ costs is typed; its **Save as my default** writes them here and **Reset to app d
 
 The residual s-score of Sectors › [Residuals](learn:guide-research#residuals) and of the Odds tab's source, the
 covariance, optimum and constraints of Sectors › [Portfolio](learn:guide-research#portfolio) and
-[ETF lab](learn:guide-research#etf-lab), the tests on a family of strategies and the research universe's depth.
+[ETF lab](learn:guide-research#etf-lab), the tests on a family of strategies, Agents ›
+[Ranking](learn:guide-agents#ranking) and the research universe's depth.
 
 ![Settings › Quant](img/settings-quant.png)
 
@@ -461,6 +462,14 @@ covariance, optimum and constraints of Sectors › [Portfolio](learn:guide-resea
   (63 days; 21 to 252), **Range coverage** (0.95; 0.8 to 0.995), **Range history** (756 days; 252 to 2,520) and
   **Factor window** (504 days; 126 to 2,520). A change marks the stored run as old and starts a new one within 15
   minutes. More in [Relationships](learn:relationships).
+- **Ranking** (QB8, Agents › [Ranking](learn:guide-agents#ranking)): the horizons tested (**1 d** to **63 d**, 1, 5, 10
+  and 21 at first; one to six), **Board horizon** (10 days: one of them), **IC needs at least** (30 stocks a day; 10
+  to 500), **Quantiles** (5; 2 to 10), **Cost a side** (10 bps; 0 to 100), **Candidates with odds** (20; 1 to 100),
+  **Board size** (10; 1 to 50, at most the candidates with odds), **Most correlation** (0.7; 0.1 to 1), **Regime trend**
+  (63 days; 5 to 252), **Stop** (1 σ√h; above 0 to 5) and **Target** (1.5 σ√h; above 0 to 10: under 1.5 times the
+  stop, DT5 blocks every candidate on its least reward to risk). The false discovery rate is the family's q above. A
+  change that would leave the board's horizon out of the horizons, or the board above the candidates with odds, is
+  not kept. More in [Cross-sectional ranking](learn:cross-sectional-ranking).
 - **Research universe** (QB4): **Daily bars from** (the year, 2016 at first; 2016 to 2025): the members of the S&P
   500 since then and how far back Sectors › [Universe](learn:guide-research#universe) loads their daily bars. A later
   year loads less and skips the members that left before it; an earlier one downloads the members again from it.

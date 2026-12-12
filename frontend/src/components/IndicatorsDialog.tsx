@@ -31,7 +31,7 @@ const isTemplate = (row: Row): row is Template => 'problems' in row;
  * The indicator picker (ADR 0076), in three columns: the groups (all, favourites, recently used,
  * the registry's categories), the list (type to filter, arrows to move, Enter to add, F in the
  * list for a favourite) and a preview of the highlighted indicator on the chart. The Templates
- * group (LP6, ADR 0155) lists the saved templates: Replace, Add (Enter), Rename, Delete, and
+ * group (LP6, ADR 0156) lists the saved templates: Replace, Add (Enter), Rename, Delete, and
  * Save as template from the chart's indicators.
  */
 export function IndicatorsDialog() {

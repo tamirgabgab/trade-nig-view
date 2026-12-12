@@ -23,7 +23,7 @@ import { format } from './formatNumber.ts';
 import { askFirst, removeAsk } from './askFirst.ts';
 
 /**
- * Indicator templates (LP6, ADR 0155): save the chart's indicators under a name, apply one to the
+ * Indicator templates (LP6, ADR 0156): save the chart's indicators under a name, apply one to the
  * active chart (Replace or Add, one undo step), rename and delete them with Undo. Plain functions
  * over the stores, shared by the Indicators dialog and the palette.
  */

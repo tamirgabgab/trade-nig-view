@@ -738,6 +738,24 @@ test('agents', async ({ page }) => {
   }
 });
 
+test('agents: ranking', async ({ page }) => {
+  test.setTimeout(240_000);
+  await freshStart(page);
+  await page
+    .getByRole('navigation', { name: 'Views' })
+    .getByRole('button', { name: 'Agents' })
+    .click();
+  const view = page.getByRole('region', { name: 'Agents', exact: true });
+  await view.getByRole('tab', { name: 'Ranking' }).click();
+  const recompute = view.getByRole('button', { name: 'Recompute', exact: true });
+  await recompute.click();
+  await expect(recompute).toBeEnabled({ timeout: 180_000 });
+  await view.getByRole('table', { name: 'Feature tests' }).waitFor();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  await page.screenshot(shot('agents-ranking'));
+});
+
 // Last: it loads the 5m bars, which Data quality then lists.
 test('desk', async ({ page }) => {
   await clearDrawings(page);

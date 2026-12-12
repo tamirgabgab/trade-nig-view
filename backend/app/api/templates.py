@@ -1,4 +1,4 @@
-"""``/api/templates`` - named indicator templates (LP6, ADR 0155): saved strictly (each item exactly
+"""``/api/templates`` - named indicator templates (LP6, ADR 0156): saved strictly (each item exactly
 what the registry takes), listed with the problems of a template the registry has moved past,
 renamed, deleted, and imported (Settings' file, an Undo) merged by name."""
 

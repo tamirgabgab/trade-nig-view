@@ -47,4 +47,23 @@ describe('Settings › Quant (QB1, QB2a, QB3, QB4)', () => {
     fireEvent.keyDown(from, { key: 'Enter' });
     expect(useSettingsStore.getState().quant.research_from).toBe(2020);
   });
+
+  it('moves the candidates with the board and keeps the board horizon tested (QB8)', () => {
+    render(<QuantSettings />);
+    const board = screen.getByRole('spinbutton', { name: /^Board size/ });
+    fireEvent.change(board, { target: { value: '30' } });
+    fireEvent.keyDown(board, { key: 'Enter' });
+    expect(useSettingsStore.getState().quant).toMatchObject({
+      ranking_candidates: 30,
+      ranking_pool: 30,
+    });
+    const pool = screen.getByRole('spinbutton', { name: /^Candidates with odds/ });
+    fireEvent.change(pool, { target: { value: '5' } });
+    fireEvent.keyDown(pool, { key: 'Enter' });
+    expect(useSettingsStore.getState().quant).toMatchObject({
+      ranking_candidates: 5,
+      ranking_pool: 5,
+    });
+    expect(screen.getByRole('checkbox', { name: '10 d' })).toBeDisabled();
+  });
 });
