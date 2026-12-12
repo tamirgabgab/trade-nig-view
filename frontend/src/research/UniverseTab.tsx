@@ -3,6 +3,7 @@ import { useLoadResearchUniverse, useResearchUniverse } from '../api/researchUni
 import { Button } from '../components/Button.tsx';
 import { datesIn } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
+import { LearnLink } from '../components/LearnLink.tsx';
 import styles from './Research.module.css';
 
 const count = (n: number) => format(n, 'count');
@@ -89,7 +90,8 @@ export function UniverseTab() {
               : `: ${format(u.past_missing_share, 'fraction')} of the ${count(u.past)} past members are missing.`}{' '}
             The membership comes from Wikipedia&apos;s list of changes (through fja05680/sp500); to
             refresh it, and the renamed tickers from Alpaca, run{' '}
-            <code>scripts\research-universe.ps1</code> on your computer.
+            <code>scripts\research-universe.ps1</code> on your computer.{' '}
+            <LearnLink target="research-universe">How it is built</LearnLink>
           </p>
           <div className={styles.matrixFrame} tabIndex={0} role="region" aria-label="By sector">
             <table className={styles.table}>

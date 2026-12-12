@@ -14,7 +14,7 @@ import {
 import { Badge } from '../components/Badge.tsx';
 import { Button } from '../components/Button.tsx';
 import { datesIn } from '../components/calendar.ts';
-import { relativeTime } from '../components/dateSettings.ts';
+import { computedAgo } from '../components/dateSettings.ts';
 import { format } from '../components/formatNumber.ts';
 import { LearnLink } from '../components/LearnLink.tsx';
 import { VerdictReasons } from '../components/VerdictReasons.tsx';
@@ -27,13 +27,8 @@ const share = (x: number | null | undefined) => format(x, 'fraction');
 const rr = (x: number | null | undefined) => format(x, 'ratio', { signed: true });
 const STATUS = { kept: 'Kept', zero: 'Weight 0', left_out: 'Left out' } as const;
 
-/** "computed 3 h ago" up to a week, then its date. */
-function computed(at: string): string {
-  const seconds = Date.parse(at) / 1000;
-  return relativeTime(seconds, Date.now() / 1000) ?? `on ${at.slice(0, 10)}`;
-}
-
-/** The spread of the top quantile over the bottom one, net, in the sign the IC reads. */
+/** The spread of the top quantile over the bottom one in the sign the IC reads: each quantile pays
+ * the same cost, so it cancels and the spread is gross (QB9's review; its net is QB10's). */
 function spread(net: (number | null)[], ic: number | null): number | null {
   const lo = net[0];
   const hi = net[net.length - 1];
@@ -99,7 +94,7 @@ export function Ranking() {
           {r === null
             ? 'Not computed yet: it also runs by itself after each close.'
             : datesIn(
-                `Computed ${computed(r.computed_at)} on the bars to ${r.as_of}; it runs again by itself after each close.`,
+                `Computed ${computedAgo(r.computed_at)} on the bars to ${r.as_of}; it runs again by itself after each close.`,
               )}
         </span>
       </div>
@@ -230,7 +225,7 @@ function Result({
               <th scope="col">Days</th>
               <th scope="col">Candidates</th>
               <th scope="col">Their return, net</th>
-              <th scope="col">Trading stocks</th>
+              <th scope="col">Trading stocks, gross</th>
             </tr>
           </thead>
           <tbody>
@@ -271,7 +266,7 @@ function Tests({
           <th scope="col">q</th>
           <th scope="col">Days</th>
           <th scope="col">Stocks a day</th>
-          <th scope="col">Top − bottom, net</th>
+          <th scope="col">Spread, IC&apos;s side</th>
           <th scope="col">Sharpe</th>
           <th scope="col">Verdict</th>
         </tr>

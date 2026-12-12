@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { apiGet, apiPost, checked, type Schemas } from './client.ts';
 import { runJob, type JobWatch } from './jobs.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 
 /**
  * The relationships lab (QB5, ADR 0149), `/api/relations`: every read answers from the stored
@@ -28,8 +29,10 @@ const parseFactors = (b: unknown) => checked(b, 'rows', 'factor exposure') as Fa
 
 /** The stored run, its stale flag and the run in progress (asked again while one runs). */
 export function useRelations() {
+  // Settings › Quant in the key: the stored run's stale flag is asked again when they change.
+  const quant = useSettingsStore((s) => s.quant);
   return useQuery({
-    queryKey: KEY,
+    queryKey: [...KEY, quant],
     queryFn: ({ signal }) => apiGet('/relations', parseLab, { signal }),
     placeholderData: keepPreviousData,
   });
@@ -42,8 +45,9 @@ export function runRelations(watch: JobWatch): Promise<RelationsSummary> {
 
 /** A group's tree (the map), from the stored run. */
 export function useRelationsMap(group: string | null, computedAt: string | undefined) {
+  const nodes = useSettingsStore((s) => s.quant.map_nodes);
   return useQuery({
-    queryKey: [...KEY, 'map', group, computedAt],
+    queryKey: [...KEY, 'map', group, computedAt, nodes],
     queryFn: ({ signal }) =>
       apiGet(`/relations/map?group=${encodeURIComponent(group ?? '')}`, parseMap, { signal }),
     enabled: group !== null && computedAt !== undefined,
@@ -65,8 +69,9 @@ export function useRelationsSeries(symbol: string | null, computedAt: string | u
 
 /** A stock's factor exposure over Settings › Quant's factor window. */
 export function useStockFactors(symbol: string | null) {
+  const window = useSettingsStore((s) => s.quant.factor_window);
   return useQuery({
-    queryKey: [...KEY, 'factors', symbol],
+    queryKey: [...KEY, 'factors', symbol, window],
     queryFn: ({ signal }) =>
       apiGet(`/relations/factors?symbol=${encodeURIComponent(symbol ?? '')}`, parseFactors, {
         signal,

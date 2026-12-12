@@ -342,7 +342,7 @@ def _empty(all_labs: list[Lab], lab: Lab, cost: float) -> EtfLabResponse:
         trials=0,
         saved=None,
         saved_matches=False,
-        survivorship=True,
+        survivorship=lab.id != SECTORS,  # the sector ETFs do not drop out
         note=None,
         missing=[],
         failed=[],

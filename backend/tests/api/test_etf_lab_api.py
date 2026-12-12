@@ -29,7 +29,7 @@ def test_the_sets_and_every_method_against_the_etf(e2e_client: TestClient) -> No
     assert body["set"] == "sectors"
     assert body["etf"]["symbol"] == "SPY"
     assert [m["symbol"] for m in body["members"]] == ["XLK", "XLF"]
-    assert body["survivorship"] is True
+    assert body["survivorship"] is False  # the sector ETFs have no survivorship bias
     assert body["cost"] == pytest.approx(0.0005)
     assert [r["method"] for r in body["rows"]] == list(etf_lab.AGAINST)
     rows = {r["method"]: r for r in body["rows"]}
@@ -61,6 +61,7 @@ def test_a_sector_against_its_stocks(e2e_client: TestClient) -> None:
     body = get(e2e_client, set=SECTOR, cap=0.4)
     assert body["etf"]["symbol"] == "XLK"
     assert {m["symbol"] for m in body["members"]} == {"AAPL", "NVDA", "MSFT"}
+    assert body["survivorship"] is True  # today's members of the sector
     capped = next(r for r in body["rows"] if r["method"] == "capped")
     assert max(capped["weights"]) <= 0.4 + 1e-9
 

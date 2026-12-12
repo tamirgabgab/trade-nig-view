@@ -5,8 +5,8 @@ a worker process, the result stored for the screen and the alerts.
 now, the last ``Params.rows`` of them. The stocks are the members of the S&P 500 on that day
 (``ResearchUniverse.on``: point in time) and the trading universe's US stocks; the sector ETFs
 and SPY beside them. Each symbol's newest daily bars are read from the cache, one symbol at a time
-(nothing downloads here: the backfill queue does that; offline, the fixtures); a member whose
-bars are not its own (``research_missing``) is left out. Live, the reads go through the backfill
+(nothing downloads here: the backfill queue does that; offline, the fixtures); a member
+missing from the research universe (``research_missing``: bars not its own, or none) is left out. Live, the reads go through the backfill
 queue, which asks for a stale trading symbol (a research member is loaded once per app run).
 
 **The run** (Performance rules 1 to 5, QB_PLAN): the panel is read in the job's thread, then the
@@ -544,7 +544,7 @@ class Relations:
             if k % 50 == 0:
                 tick(0.3 * k / max(len(infos), 1))
             if symbol in missing:
-                left.setdefault("bars that are not its own (QB4)", []).append(symbol)
+                left.setdefault("missing from the research universe (QB4)", []).append(symbol)
                 continue
             frame = self._frame(info, slack)
             if frame is None:

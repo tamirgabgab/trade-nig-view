@@ -12,7 +12,9 @@ import {
   type BreakRow,
 } from '../api/relations.ts';
 import { Button } from '../components/Button.tsx';
+import { useResearchUniverse } from '../api/researchUniverse.ts';
 import { datesIn } from '../components/calendar.ts';
+import { computedAgo } from '../components/dateSettings.ts';
 import { FactorExposureCard } from '../components/FactorExposureCard.tsx';
 import { format } from '../components/formatNumber.ts';
 import { LearnLink } from '../components/LearnLink.tsx';
@@ -42,6 +44,7 @@ const ratio = (x: number | null | undefined) => format(x, 'ratio');
  */
 export function RelationsTab() {
   const lab = useRelations();
+  const universe = useResearchUniverse().data;
   const client = useQueryClient();
   const [progress, setProgress] = useState<JobProgress | null>(null);
   const [running, setRunning] = useState(false);
@@ -102,7 +105,7 @@ export function RelationsTab() {
           {r === null
             ? 'Not computed yet: it also runs by itself after each close.'
             : datesIn(
-                `Computed ${r.computed_at.slice(0, 10)} on the bars to ${r.as_of}; it runs again by itself after each close.`,
+                `Computed ${computedAgo(r.computed_at)} on the bars to ${r.as_of}; it runs again by itself after each close.`,
               )}
         </span>
       </div>
@@ -131,7 +134,7 @@ export function RelationsTab() {
             <dt>Stocks</dt>
             <dd>
               {datesIn(
-                `${count(r.stocks)}; ${count(r.members)} members of the S&P 500 on ${r.as_of}`,
+                `${count(r.stocks)}; ${count(r.members)} members of the S&P 500 on ${r.as_of}${universe === undefined ? '' : ` (by the membership file as of ${universe.as_of})`}`,
               )}
             </dd>
             <dt>Matrix</dt>
@@ -155,6 +158,13 @@ export function RelationsTab() {
               </>
             )}
           </dl>
+          <p className={styles.note}>
+            Survivorship: the matrix and the breaks hold the members on the run&apos;s last day (and
+            the trading stocks), so a member that left before it is not in them
+            {universe?.past_missing_share == null
+              ? '.'
+              : `; ${format(universe.past_missing_share, 'fraction')} of the ${count(universe.past)} past members are missing.`}
+          </p>
           <p className={styles.note}>
             Candidates to study, not trades: a correlation is no cause, and a break says the stock
             moves apart from its sector, not which way it goes next.{' '}
@@ -294,6 +304,11 @@ export function RelationsTab() {
           {symbol !== null && (
             <>
               <h3 className={styles.subhead}>{symbol}</h3>
+              {series.isError && (
+                <p className={styles.error} role="alert">
+                  {errorText(series.error)}
+                </p>
+              )}
               {s !== undefined && (
                 <LineChart
                   time={s.time}

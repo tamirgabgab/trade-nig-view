@@ -25,7 +25,7 @@ import styles from './Research.module.css';
 
 /** Against 1/N or the ETF, in words: never by colour alone. */
 function against(beats: boolean | null | undefined, what: string): string {
-  if (beats == null) return '—';
+  if (beats == null) return 'Not enough data';
   return beats ? `Beats ${what}` : `Does not beat ${what}`;
 }
 
@@ -44,8 +44,8 @@ function summary(rows: EtfLabRow[], etf: string): string {
   const etfs = rows.filter((r) => r.beats_etf === true).map((r) => NAMES[r.method]);
   const vsEqual =
     equal.length === 0
-      ? `None of the ${String(walked.length)} methods beats 1/N's Sharpe ratio net of costs.`
-      : `${equal.join(', ')} beat 1/N's Sharpe ratio net of costs; ${String(walked.length - equal.length)} of ${String(walked.length)} do not.`;
+      ? `None of the ${format(walked.length, 'count')} methods beats 1/N's Sharpe ratio net of costs.`
+      : `${equal.join(', ')} beat 1/N's Sharpe ratio net of costs; ${format(walked.length - equal.length, 'count')} of ${format(walked.length, 'count')} do not.`;
   const vsEtf =
     etfs.length === 0
       ? ` None beats ${etf}.`
@@ -271,13 +271,13 @@ export function EtfLabTab() {
                     </div>
                     <p className={styles.note}>
                       The long-only mix of the members closest to {etf}&apos;s returns over the last{' '}
-                      {String(data.periods)} {data.grid === 'weekly' ? 'weeks' : 'days'} (Sharpe
-                      1992) explains <span data-digits>{format(data.style.r2, 'stat')}</span> of its
-                      variance (R²; below 0 the members explain less than their average would). The
-                      implied returns are λΣw, the means under which those weights are the optimum,
-                      centred on the window&apos;s. To{' '}
-                      {data.as_of === null ? '—' : datesIn(data.as_of)}, walked from{' '}
-                      {data.start === null ? '—' : datesIn(data.start)}.
+                      {format(data.periods, 'count')} {data.grid === 'weekly' ? 'weeks' : 'days'}{' '}
+                      (Sharpe 1992) explains{' '}
+                      <span data-digits>{format(data.style.r2, 'stat')}</span> of its variance (R²;
+                      below 0 the members explain less than their average would). The implied
+                      returns are λΣw, the means under which those weights are the optimum, centred
+                      on the window&apos;s. To {data.as_of === null ? '—' : datesIn(data.as_of)},
+                      walked from {data.start === null ? '—' : datesIn(data.start)}.
                     </p>
                   </>
                 )}
