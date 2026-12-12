@@ -853,7 +853,7 @@ for predicting entries and exits and sizing positions; everything that fits Char
 - [x] DT6 — Setups: the five daily rules as strategies and the intraday opening-range scan and trigger (ADR 0127)
 - [x] DT7 — Alerts from the plan (stop, target, flat-by), time and % move rules, the opening bell (ADR 0127)
 - [x] DT8 — News before the trade: tags, new since you looked, the move, an earnings date inside the trade (ADR 0128)
-- [~] DT9 — Optional: earnings from SEC filings (a new source): moved to QB7 (2026-12-11, the user's decision)
+- [~] DT9 — Optional: earnings from SEC filings (a new source): moved to QB7 (2026-12-11, the user's decision), deferred with it (2026-12-12)
 - [~] DT10 — Optional: Congress's disclosed trades (a new source): dropped (2026-12-11, the user's decision)
 - [x] DT11 — One calibrated probability from the models and the setup, and conformal ranges for the move (ADR 0130)
 - [x] DT12 — The "why" card (the decision's formula with its numbers) and what would change the decision (ADR 0132)
@@ -882,7 +882,8 @@ the interface must not get slower. The deferred ideas are listed in the plan.
   (ADR 0149)
 - [x] QB6 — Indicators: ADX/DMI, Supertrend, Keltner and the squeeze, 12-1 momentum, 52-week high, RVOL, anchored
   VWAP; beta, correlation and RS against a benchmark (high) (ADR 0152)
-- [ ] QB7 — Point-in-time fundamentals from SEC EDGAR: the store, DT9's report, the ratios (high; DT9 widened)
+- [~] QB7 — Point-in-time fundamentals from SEC EDGAR: the store, DT9's report, the ratios (high; DT9 widened):
+  deferred (2026-12-12, the user's decision; the reason and when it comes back are in QB_PLAN.md)
 - [ ] QB8 — Ranking across symbols for the paper agent, limited by the covariance, shown only first (high)
 - [ ] QB9 — The close: learn pages, the guide, a review, one combined demo
 
