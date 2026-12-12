@@ -9,7 +9,7 @@
   synced charts, layouts, alerts, object tree, compare, heatmaps, the strategy screener, replay, undo, PNG snapshots),
   and what trading platforms and trading journals added lately (TradingView's release notes and blog; the journals
   Tradervue, TradeZella, Edgewonk, TraderSync: tags for setups, mistakes and emotions, and reports that rank them by R).
-- Order: see "Rounds at a glance". It is a proposal until the user answers the questions at the end.
+- Order: see "Rounds at a glance". It runs in parallel with Phase QB (the user's answer, 2026-12-12).
 
 ## The ten picks, mapped to rounds
 | # | The proposal | Round |
@@ -80,7 +80,7 @@
 | LP5 | Alerts on drawings | M | — |
 | LP6 | Named templates | S–M | — |
 | LP7 | Two symbols as one: ratio and spread symbols, an indexed scale, Baseline | M | — |
-| LP8 | An indicator from another interval | M–L | — |
+| LP8 | An indicator from another interval: the chart, strategies and alerts | L | — |
 | LP9 | The free screener | L | (LP8 optional) |
 | LP10 | CSV export everywhere it helps | S | (LP9 for its results) |
 | LP11 | The close: a review of the phase, the guide, the learn pages, the demo | S | all |
@@ -116,7 +116,7 @@
   routes, a property test that a marker never lands on a bar before its time.
 
 ### LP3 — Tags on decisions and paper trades
-- **Model:** three tag groups, **setup**, **mistake** and **emotion** (question 5), each a list the user edits in
+- **Model:** three fixed tag groups (the user's answer, 2026-12-12), **setup**, **mistake** and **emotion**, each a list the user edits in
   Settings › Journal; a decision (and, read only, a paper trade by its strategy) holds any number of tags.
 - **Where:** Record decision gets a tag picker; a decision already saved can get or lose tags (the decision's numbers
   stay frozen, as DT13's rule; a tag is a label, not a field of the decision); the Journal list filters by tag.
@@ -169,19 +169,23 @@
   closed by the chart bar's close** (`close_times`), so a daily EMA on a 1h chart changes once a day, after the
   session's close; a step line; the legend says "EMA 20 (1D)". The one Python implementation is unchanged: only the
   mapping is new, in one function.
-- **Where it counts** (question 9): the chart first; strategies, alerts and the screener read it in the same way if the
-  user wants them in this round.
+- **Where it counts** (the user's answer, 2026-12-12): the chart, **strategies** (the rule editor and the backtester:
+  a condition on `EMA 20 (1D)` reads the same mapped series, so a backtest on 1h bars never sees a daily bar before it
+  closed) and **alerts** (an indicator alert on a higher interval fires after the higher bar closes). The screener of
+  LP9 reads it too. If the round grows past one session it splits into LP8a (the mapping and the chart) and LP8b
+  (strategies and alerts).
 - **Tests:** the mapping against a scalar golden loop on every bar, `check_no_lookahead` on random bars, the
-  half-day sessions, the time zones; the existing indicators' numbers unchanged (their golden tests untouched).
+  half-day sessions, the time zones; a backtest with a higher-interval condition against a hand-walked one; an alert on
+  recorded bars; the existing indicators' and backtests' numbers unchanged (their golden tests untouched).
 
 ### LP9 — The free screener
 - **Fields:** what is already computed on the last closed daily bar: last price and its age, day's change %, volume and
   its ratio to its 20-day mean, distance from the 52-week high and low, the volatility's percentile, the regime, the
   sector, and any indicator output of the registry with its parameters (and LP8's other intervals, if built).
 - **Filters:** rows of `field  op  value` (and `crosses` from the rule editor), all of them AND, sorted by any
-  column; saved screens by name; run on a watchlist, the trading universe or the research universe (question 10).
-- **Performance:** a background job with progress and Stop; results from cache within 200 ms; the research universe on
-  daily bars only.
+  column; saved screens by name; run on a watchlist or the trading universe (the user's answer, 2026-12-12: not the
+  research universe).
+- **Performance:** a background job with progress and Stop; results from cache within 200 ms.
 - **Results:** a table (a click opens the chart; "Add to watchlist"), the count left out and why (no data, too young).
 - **Tests:** the filter engine against hand rows, saved screens, the job's stop, the E2E on the fixtures.
 
@@ -197,18 +201,21 @@
 - A combined `code-review` at `high` over the whole phase, the user guide's chapters and `controls.json` checked, the
   learn pages of the new statistics (LP4's table, LP8's mapping), the screenshots retaken, the demo of every round.
 
-## Questions for the user (asked before the first round)
-1. **When:** LP after Phase QB, in parallel with it (another session), or LP first?
+## The user's answers (2026-12-12, while planning)
+| # | Question | Answer |
+|---|---|---|
+| 1 | When | In parallel with Phase QB, in its own session: merge `origin/main` before every push, take the next free ADR number |
+| 5 | Tags | Three fixed groups (setup, mistake, emotion), each a list edited in Settings › Journal |
+| 9 | Another interval | The chart, strategies and alerts (LP8 is large; it may split into LP8a and LP8b) |
+| 10 | The screener's universe | Watchlists and the trading universe, not the research universe |
+
+## Questions still open (each asked before its round)
 2. **Earnings dates:** the user's own only until QB7 brings EDGAR's, or also Yahoo's earnings calendar (unofficial,
    from the allowed Yahoo host, marked as such)?
 3. **Bank of Israel dates:** the interest-rate decisions only (from the Bank's published schedule), or also the CPI
    release dates (the CBS site is not an allowed host: typed in once a year)?
 4. **Trades on the chart:** the decision journal only by default, or also every paper account?
-5. **Tags:** three fixed groups (setup, mistake, emotion) with lists the user edits, or free tags?
 6. **Alerts on drawings:** which drawings (horizontal line, ray, trend line, channel, also a rectangle as a zone), and
    on a live price or at a bar's close by default?
 7. **Templates:** indicators only, or also the chart's type, scale and background?
 8. **Pair symbols:** `A / B` and `A − B` only, or also `A − k·B` with a hedge ratio (QB1's β)?
-9. **Another interval:** higher intervals only, and only on the chart, or also in strategies, alerts and the screener?
-10. **The screener's universe:** watchlists and the trading universe, or also the research universe (500+ symbols,
-    daily)?
