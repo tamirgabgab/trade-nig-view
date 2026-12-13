@@ -303,8 +303,9 @@ def test_a_failing_member_is_counted_apart_from_those_waiting(world: World) -> N
 
 
 def test_the_members_are_read_again_after_the_next_close(world: World) -> None:
-    """QB-D8: with the app open across a close, the members join the queue again (once), so a
-    run after the close sees their new day beside SPY's."""
+    """QB-D8: with the app open across a close, the index's members join the queue again
+    (once), so a run after the close sees their new day beside SPY's; past members' bars before
+    they left do not change, so they are not read again."""
     queue = world.queue()
     queue.load_research()
     drain(queue)
@@ -316,4 +317,19 @@ def test_the_members_are_read_again_after_the_next_close(world: World) -> None:
     queue._clock = lambda: NOW + 4 * 86_400  # pyright: ignore[reportPrivateUsage]
     drain(queue)
     again = [j for j in world.done if j.kind == "research"]
-    assert {j.symbol for j in again} == {j.symbol for j in first} - {"NONE", "REUSED"}
+    assert {j.symbol for j in first} >= {"NEW", "OLD", "GONE"}
+    assert {j.symbol for j in again} == {"NEW"}  # OLD and GONE left the index
+
+
+def test_a_series_fetched_before_the_close_is_read_again_after_it(world: World) -> None:
+    """QB-D8 (QB10's review): fetched earlier today, a member's bars are not fresh for a close
+    that came after: the tail is asked again."""
+    world.queue()
+    new = world.research.member("NEW")
+    assert new is not None
+    world.service.research_daily(new.info, SINCE)
+    calls = len(world.yahoo.calls)
+    world.service.research_daily(new.info, SINCE)
+    assert len(world.yahoo.calls) == calls  # fetched today: read from the cache
+    world.service.research_daily(new.info, SINCE, after=int(NOW) + 3_600)
+    assert len(world.yahoo.calls) > calls

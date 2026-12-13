@@ -393,8 +393,10 @@ def test_every_family_point_is_a_valid_strategy_of_its_profile() -> None:
     for family in FAMILIES:
         for side in SIDES:
             points = list(family.points(side))
-            # Short only, a forecast's thresholds are its long side's: one point of them.
-            moves = [a for a in family.axes if (side, a.path[0]) != ("short", "long")]
+            # Short only, a forecast's thresholds are its long side's: one point of them; the
+            # residual family's short side mirrors the long's, so its axes still move (QB-D15).
+            drops = {"long": "short", "short": "long"}.get(side)
+            moves = [a for a in family.axes if a.moves(drops)]
             assert len(points) == np.prod([len(a.values) for a in moves])
             assert len(points) <= 100
             assert len({s.model_dump_json() for _, s in points}) == len(points)  # no repeat

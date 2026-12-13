@@ -41,7 +41,7 @@ from app.display import fmt
 from app.errors import ChartLabError
 from app.indicators.catalog import CATALOG
 from app.indicators.forecast_signal import refit_spans
-from app.indicators.registry import load_peers
+from app.indicators.registry import bar_keys, load_peers
 from app.indicators.residual_mr import MARKET, benchmark_of
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval
 from app.models.settings import ProbabilitySettings, Quant, WhySettings
@@ -292,8 +292,9 @@ def features(
 
 
 def closed_days(days: IntArray, s: FloatArray, rows: IntArray, before: bool) -> FloatArray:
-    """Each row's value of the last day up to its own (``before``: before its own) in ``days``
-    (ascending day numbers, ``s`` their values); NaN before the first."""
+    """Each row's value of the last day whose key in ``days`` (ascending: day numbers, or weeks
+    or months) is up to the row's (``before``: before it); ``s`` the days' values, NaN before
+    the first."""
     i = np.searchsorted(days, rows, side="left" if before else "right") - 1
     out = np.full(len(rows), np.nan)
     out[i >= 0] = s[i[i >= 0]]
@@ -329,10 +330,14 @@ def with_residual(d: Drawn, body: OddsRequest, service: BarService) -> Drawn:
     except ChartLabError:  # no daily bars of its own: the source is left out
         return d
     s = spec.run(days, params, peers=peers, interval=Interval.D1)["s"]
-    before = body.interval.is_intraday
+    # Intraday: the day closed before the bar's session; else the last day of its day, week or
+    # month (a weekly bar's time is its first day).
+    intraday = body.interval.is_intraday
+    keys = days.time // SECONDS_PER_DAY if intraday else bar_keys(days.time, body.interval)
 
     def residual(past: BarFrame) -> FloatArray:
-        return closed_days(days.time // SECONDS_PER_DAY, s, bar_days(past, body.interval), before)
+        rows = bar_days(past, body.interval) if intraday else bar_keys(past.time, body.interval)
+        return closed_days(keys, s, rows, before=intraday)
 
     return replace(d, residual=residual)
 

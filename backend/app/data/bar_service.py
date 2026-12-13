@@ -530,8 +530,10 @@ class BarService:
         info: SymbolInfo,
         since: date,
         fallback: Callable[[SymbolInfo, date, date], BarFrame] | None = None,
+        after: int = 0,
     ) -> CachedBars:
-        """A research symbol's daily bars from ``since`` (QB4, ADR 0148), read once a day: the
+        """A research symbol's daily bars from ``since`` (QB4, ADR 0148), read once a day and
+        again when fetched before ``after`` (a close, UTC seconds; QB-D8): the
         provider chain's, else ``fallback``'s (Alpaca's, adjusted for splits and dividends, for a
         past member that Yahoo no longer lists), stored as that source's. A series that starts
         after ``since`` (the first year moved earlier) is downloaded again in full; one from
@@ -543,14 +545,15 @@ class BarService:
             today = self._today()
             whole = coverage is not None and ts_to_date(coverage.start_ts) <= since
             if coverage is not None and whole:
-                fresh = ts_to_date(int(coverage.fetched_at)) >= today
+                fetched = int(coverage.fetched_at)
+                fresh = ts_to_date(fetched) >= today and fetched >= after
                 if fresh or (coverage.source == AlpacaProvider.id and fallback is None):
                     frame = self._cache.read(info.symbol, key)
                     return CachedBars(
                         frame, coverage.source, stale=not fresh, fetched_at=coverage.fetched_at
                     )
         if coverage is not None and whole and coverage.source != AlpacaProvider.id:
-            return self.history(info, Interval.D1)  # the tail, as any daily series
+            return self.history(info, Interval.D1, fresh_after=after or None)  # the tail
         with lock:
             frame: BarFrame | None = None
             source = AlpacaProvider.id

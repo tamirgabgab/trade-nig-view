@@ -365,11 +365,11 @@ def _sharpe(returns: FloatArray, per_year: int) -> float:
 
 def screen_variance(saved: LabGrid | None) -> float | None:
     """The variance of the Every setting run's Sharpes over the screen's span (QB-D19): what the
-    screen's deflated Sharpe reads; None without such a run (or one kept before QB10)."""
-    values = [r.screen_sharpe for r in saved.rows] if saved is not None else []
-    if len(values) < 2 or any(v is None for v in values):  # noqa: PLR2004 - a spread needs two
-        return None
-    return statistics.pvariance([v for v in values if v is not None])
+    screen's deflated Sharpe reads, over the settings that have one there (a ruined or flat book
+    has none); None without two (no run, or one kept before QB10)."""
+    rows = saved.rows if saved is not None else []
+    values = [r.screen_sharpe for r in rows if r.screen_sharpe is not None]
+    return statistics.pvariance(values) if len(values) > 1 else None
 
 
 def _empty(all_labs: list[Lab], lab: Lab, cost: float) -> EtfLabResponse:

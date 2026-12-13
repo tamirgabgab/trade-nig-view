@@ -17,6 +17,8 @@ from app.api.odds import closed_days
 from app.api.sectors import TAIL, cumulative_residual
 from app.backtest.families import FAMILIES, Side, variant
 from app.backtest.strategy import RulesStrategy
+from app.indicators.registry import bar_keys
+from app.models.bars import Interval
 from tests.api.conftest import E2E_DATA
 from tests.api.test_odds import run as odds
 
@@ -293,3 +295,14 @@ def test_closed_days_read_the_day_up_to_or_before_each_row() -> None:
     np.testing.assert_array_equal(
         closed_days(days, s, rows, before=True), [np.nan, np.nan, 1, 2, 2, 3]
     )
+
+
+def test_a_weekly_row_reads_its_weeks_last_closed_day() -> None:
+    """QB10's review: a weekly bar (timed at its first day) reads Friday's s-score, not Monday's."""
+    monday = 19_730  # 2024-01-08
+    day = np.arange(monday, monday + 12)  # two weeks of days (weekends in: the keys are weeks)
+    s = np.arange(12, dtype=np.float64)
+    week = np.array([monday, monday + 7]) * 86_400
+    keys = bar_keys(day * 86_400, Interval.W1)
+    got = closed_days(keys, s, bar_keys(week, Interval.W1), before=False)
+    np.testing.assert_array_equal(got, [6, 11])

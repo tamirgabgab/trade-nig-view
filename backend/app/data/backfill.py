@@ -275,8 +275,9 @@ class BackfillQueue:
         }
         self._research_since = research_since
         self._research_fallback = research_fallback  # Alpaca's adjusted daily bars, when on
-        # Loaded from that first day, after that NYSE close (QB-D8: read again after each close).
-        self._research_done: set[tuple[str, date, int]] = set()
+        # Each member's first day and the NYSE close it was loaded after (QB-D8: a member of the
+        # index is read again after each close; a past member's bars before it left do not change).
+        self._research_done: dict[str, tuple[date, int]] = {}
         self._always = always  # scripts/backfill: intraday whatever the stored "running" says
         self._clock = clock
         self._today = today
@@ -687,7 +688,8 @@ class BackfillQueue:
             member = self._research.member(symbol)
             last = None if member is None else member.stays[-1].last
             left = last is not None and last < since  # out of the index before the first year
-            done = (symbol, since, close) in self._research_done
+            loaded = self._research_done.get(symbol)
+            done = loaded is not None and loaded[0] == since and (loaded[1] == close or bool(last))
             if not left and not done and symbol not in missing:
                 yield Job("research", symbol)
 
@@ -780,7 +782,9 @@ class BackfillQueue:
         reason: str | None
         try:
             with self._background():
-                cached = self._service.research_daily(info, since, self._research_fallback)
+                cached = self._service.research_daily(
+                    info, since, self._research_fallback, after=close
+                )
         except NoDataError as exc:
             reason = exc.detail
         else:
@@ -799,7 +803,7 @@ class BackfillQueue:
                 )
 
             self._mutate(change)
-        self._research_done.add((info.symbol, since, close))
+        self._research_done[info.symbol] = (since, close)
         return None
 
     def _last_close(self) -> int:

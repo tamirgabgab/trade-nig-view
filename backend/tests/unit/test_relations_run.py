@@ -68,3 +68,14 @@ def test_the_regression_window_is_in_the_key() -> None:
     )
     assert Params.of(s).key() != Params.of(other).key()
     assert Params.of(other).regression == s.quant.window + 5
+
+
+def test_a_stock_listed_inside_the_regression_lead_in_is_left_out_of_residuals() -> None:
+    """Every bar of the window but no regression history before it: short of residuals (QB10's
+    review), while its returns are complete."""
+    p = panel()
+    p.close[: 520 - 420, 3] = np.nan  # listed 420 days ago: the window's 400 and 20 more
+    assert 3 in matrix_stage(p, params("returns", 400)).kept
+    out = matrix_stage(p, params("residuals", 400, 60))
+    assert 3 not in out.kept
+    assert [3] in out.left_out.values()

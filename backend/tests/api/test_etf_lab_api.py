@@ -232,3 +232,6 @@ def test_screen_variance_reads_every_rows_screen_sharpe() -> None:
     assert screen_variance(kept) is None  # kept before QB10: ask for a recompute
     rows = [{**row, "screen_sharpe": 0.2}, {**row, "screen_sharpe": 0.6}]
     assert screen_variance(LabGrid.model_validate({**grid, "rows": rows})) == pytest.approx(0.04)
+    ruined = {**row, "screen_sharpe": None}  # flat over the span: no Sharpe, left out
+    with_ruined = LabGrid.model_validate({**grid, "rows": [*rows, ruined]})
+    assert screen_variance(with_ruined) == pytest.approx(0.04)

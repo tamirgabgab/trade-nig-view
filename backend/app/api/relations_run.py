@@ -173,9 +173,11 @@ def matrix_stage(panel: Panel, p: Params) -> Matrix:
         r = series
     have = np.isfinite(r).sum(axis=0)
     # Bars present out of the window's trading days (QB-D7): a missing bar costs one day here,
-    # not the two returns (or the window of residuals) it blanks.
-    bars = np.isfinite(panel.close[-p.window :]).sum(axis=0)
-    thin = bars < MIN_COVERED * p.window
+    # not the two returns (or the window of residuals) it blanks. Residuals also need the
+    # regression's days before the window: a stock listed inside them is short of residuals.
+    span = p.window + (p.regression if p.source == "residuals" else 0)
+    bars = np.isfinite(panel.close[-span:]).sum(axis=0)
+    thin = bars < MIN_COVERED * span
     for i in np.flatnonzero(thin):
         if not any(i in v for v in left.values()):
             reason = f"bars on under {fmt(MIN_COVERED, 'fraction')} of the window's days"

@@ -267,7 +267,8 @@ moving with its sector, and a stock's factor exposure. Everything is read from o
   run goes shows its progress. The line beside the button says when it was computed and on which day's bars; a note
   says when Settings › Quant changed since.
 - **The facts:** the stocks in the matrix (the members of the S&P 500 on its last day, point in time, plus the trading
-  universe's US stocks, each with a bar on at least 95% of the window's trading days), the matrix (returns, or residuals from Settings ›
+  universe's US stocks, each with a bar on at least 95% of the window's trading days, and for residuals of the regression's days
+  before it too), the matrix (returns, or residuals from Settings ›
   Quant's regression window, over the matrix window,
   and the eigenvalues above Marchenko-Pastur's λ+: the clusters' count), the breaks found, the share of the last
   year's days inside their own range (near the coverage aimed at: the ranges are honest), and the stocks left out
@@ -300,8 +301,8 @@ refreshes it on your machine, with Alpaca's renamed tickers when its keys are in
 - **Load:** nothing downloads before it. It queues every member's daily bars in [the
   backfill](learn:guide-data#the-backfill), behind the chart's and the trading universe's: today's members first, one
   sector at a time in turn, so a partial load is balanced, then the past members. A member no provider serves comes
-  from Alpaca's adjusted daily bars when its keys are set. Once loaded, the backfill reads each member again after every
-  NYSE close, also while the app stays open, so a Recompute soon after the close may wait a few minutes for the
+  from Alpaca's adjusted daily bars when its keys are set. Once loaded, the backfill reads each member of the index again
+  after every NYSE close (a past member once: its bars before it left do not change), also while the app stays open, so a Recompute soon after the close may wait a few minutes for the
   members' new day. While it loads, a line in the button's place counts the members loaded and still queued.
 - **The facts:** the members (today's and past), the ones loaded, the ones from Alpaca, the missing, the ones failing
   (a provider error: tried again later, an hour apart at most), the ETFs loaded and the date the membership file is as

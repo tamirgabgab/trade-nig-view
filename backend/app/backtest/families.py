@@ -353,14 +353,14 @@ FAMILIES: tuple[Family, ...] = (
         "Residual mean reversion",
         (
             Axis(
-                "Entry: s-score under",
+                "Entry: s-score under (short: over minus it)",
                 ("long", "entry", 0, 0, "right", "value"),
                 (-1.0, -1.25, -1.5, -2.0),
                 integer=False,
                 mirror=("short", "entry", 0, 0, "right", "value"),
             ),
             Axis(
-                "Exit: s-score over",
+                "Exit: s-score over (short: under minus it)",
                 ("long", "exit", 0, 0, "right", "value"),
                 (-0.75, -0.5, -0.25, 0.0),
                 integer=False,

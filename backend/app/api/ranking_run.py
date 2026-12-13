@@ -159,13 +159,12 @@ class Params:
         text = json.dumps(part, sort_keys=True)
         return hashlib.sha1(text.encode()).hexdigest()[:12]  # noqa: S324 - a key
 
-    def test_key(self, cost: FloatArray) -> str:
-        """What a test's result depends on besides the bars (``cost``: each stock's round trip):
-        one trial per distinct value."""
+    def test_key(self) -> str:
+        """What a test's result depends on besides the data (the measured spreads are data, as the
+        bars): one trial per distinct setting."""
         q = self.settings.quant
         part = [q.ranking_cost_bps, q.ranking_quantiles, q.ic_min_stocks, q.research_from,
-                q.window, q.min_half_life, q.max_half_life,
-                hashlib.sha1(cost.tobytes(), usedforsecurity=False).hexdigest()[:8]]  # fmt: skip
+                q.window, q.min_half_life, q.max_half_life, "measured spreads"]  # fmt: skip
         return hashlib.sha1(json.dumps(part).encode()).hexdigest()[:8]  # noqa: S324 - a key
 
     @property
@@ -511,7 +510,7 @@ class Ranking:
                     )
                     tested.append(wait_for(job, tick, 0.4 + 0.3 * j / (len(SIGNS) + 1)))
                 tick(0.7)
-                tests, gate_tests, features = self._verdicts(tested, p, panel.cost)
+                tests, gate_tests, features = self._verdicts(tested, p)
                 gate = any(x.passed and x.h == q.ranking_horizon for x in gate_tests)
                 score = self._score(feats[-1], panel, gate)
                 pool_ = self._pool(score, panel, q.ranking_pool)
@@ -539,7 +538,7 @@ class Ranking:
         return summary
 
     def _verdicts(
-        self, tested: list[list[Tested]], p: Params, cost: FloatArray
+        self, tested: list[list[Tested]], p: Params
     ) -> tuple[list[FeatureTest], list[FeatureTest], list[FeatureOut]]:
         """``tested``: each feature's tests, then the composite's. BH over the features' 16
         two-sided p (information) and, apart, over the composite's one-sided p (the gate); each
@@ -549,7 +548,7 @@ class Ranking:
         alone = [(ids[j], x, x.inference.p) for j, row in enumerate(tested[:-1]) for x in row]
         gate = [(COMPOSITE, x, rk.one_sided(x.inference.t)) for x in tested[-1]]
         tests, gate_tests = self._family(alone, q), self._family(gate, q)
-        config = p.test_key(cost)
+        config = p.test_key()
         for fid, row in zip([*ids, COMPOSITE], tested, strict=True):
             sharpes = {f"h{x.h} {config}": x.sharpe for x in row if math.isfinite(x.sharpe)}
             if sharpes:
