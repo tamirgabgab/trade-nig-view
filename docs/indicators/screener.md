@@ -14,7 +14,8 @@ your rows.
 ## Formula
 
 Every value is read on each symbol's **last closed daily bar** $t$, from the bars up to it only (a property test
-checks that later bars never change it). With $C, O, H, L, V$ the close, open, high, low and volume:
+checks that later bars never change it), on **dividend-adjusted** prices, as the backtester reads them. With
+$C, O, H, L, V$ the close, open, high, low and volume:
 
 $$
 \text{Change \%} = 100\left(\frac{C_t}{C_{t-1}} - 1\right), \qquad \text{Gap \%} = 100\left(\frac{O_t}{C_{t-1}} - 1\right)
@@ -64,6 +65,7 @@ the first undecided row. A missing value is never read as false.
 | Setting | Default | Why |
 |---|---|---|
 | The bar | the last closed daily bar, never a live price | no lookahead, one day for every row |
+| Prices | dividend-adjusted | as the backtester and the indicators read them |
 | The source | a watchlist or the trading universe | the research universe is not offered (the user's answer) |
 | Volume ratio | the 20 bars before $t$ | today's volume against its usual, not against itself |
 | 52-week high and low | 252 bars, $t$ included | about a year of sessions |
@@ -113,6 +115,8 @@ RSI or volume is no evidence either way. F is left out whatever its rows say, so
 ## Limits
 
 - **Daily bars only:** no intraday fields and no live price; a symbol's day is its own exchange's.
+- **Adjusted prices:** on an ex-dividend day, Change % and Gap % are against the adjusted previous close, so they
+  differ a little from the watchlist's change, which is on raw prices.
 - **Survivorship:** the trading universe is today's list, so a screen run "as of" a past day is not possible here.
 - **The regime and the volatility's percentile need a year of bars** (253 and 274), so a young symbol is left out of
   a row that reads them.

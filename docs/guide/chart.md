@@ -493,8 +493,9 @@ page of dated events: what the market does, and what the watchlists' symbols do.
 ![The screener](img/screener.png)
 
 The rail's **Open screener** (or `Ctrl+K` › **Open screener**, `Alt+Shift+7`, the address `#/screener`) filters a
-watchlist or the trading universe on each symbol's **last closed daily bar**: no live price, and nothing from a bar
-still forming. Values of the past, not advice.
+watchlist or the trading universe on each symbol's **last closed daily bar**, on dividend-adjusted prices: no live
+price, and nothing from a bar still forming (on an ex-dividend day its Change % differs a little from the
+watchlist's, which is on raw prices). Values of the past, not advice.
 
 - **Screen:** **The trading universe** (the app's symbols) or **Watchlist: …** (one of yours). The research universe
   is not offered.
