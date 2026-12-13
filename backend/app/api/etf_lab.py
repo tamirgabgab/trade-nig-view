@@ -20,13 +20,14 @@ from __future__ import annotations
 import hashlib
 import math
 import multiprocessing
+import statistics
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from typing import Annotated, Any, cast
 
 import numpy as np
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 
 from app.analysis import constrained, covariance, etf_lab, optimal
@@ -36,15 +37,16 @@ from app.api.deps import get_backfill, get_bar_service, get_etf_lab, get_trials,
 from app.api.family import FamilyParams, FamilyTests, family
 from app.api.jobs import JobOut, Jobs, Tick, get_planner_jobs, job_out, no_tick
 from app.api.optimal import (
+    LAB_BORROW,
     NO_MOVE_IN_A_WINDOW,
     PortfolioRecord,
     beats,
     finite,
+    lab_cost,
     prepare,
     record_of,
 )
 from app.api.sectors import MARKET, Daily, Named, groups
-from app.backtest.engine import Settings
 from app.backtest.evaluation import deflated_sharpe, moments
 from app.data.backfill import BackfillQueue
 from app.data.bar_service import BarService
@@ -158,7 +160,7 @@ class LabParams(BaseModel):
         """Every setting the Every setting run reads (it walks each window and lambda itself)."""
         text = (
             f"{self.estimator}|{self.ewma_lambda}|{self.mean}|{self.cap}|{self.l1_limit}|"
-            f"{self.l2}|{self.turnover_cost}|{cost}"
+            f"{self.l2}|{self.turnover_cost}|{cost}|borrow {LAB_BORROW}"
         )
         return hashlib.sha1(text.encode()).hexdigest()[:12]  # noqa: S324 - a key
 
@@ -177,7 +179,7 @@ class LabParams(BaseModel):
             "mad": f"{window}|{self.cap}",
             "style": f"{window}",
         }[method]
-        return f"{method}:{reads}|{cost}"
+        return f"{method}:{reads}|{cost}|borrow {LAB_BORROW}"
 
 
 class LabSet(BaseModel):
@@ -191,6 +193,7 @@ class LabRow(PortfolioRecord):
     walked: bool = Field(description="False: MAD, walked only in the Every setting run")
     turnover: float | None = Field(description="Traded a year, sum |w - held|")
     cost: float | None = Field(description="Paid a year, a fraction of the equity")
+    ruined: bool = Field(default=False, description="Its value reached zero: -100%, flat after")
     holdings: float | None = Field(description="The effective number of holdings, on average")
     tracking_error: float | None = Field(description="Against the ETF, a year")
     active_share: float | None = Field(description="Against the ETF's style weights, on average")
@@ -216,6 +219,12 @@ class GridRow(BaseModel):
     deflated: float | None
     beats_equal: bool | None
     beats_etf: bool | None
+    ruined: bool = Field(default=False, description="Its value reached zero: -100%, flat after")
+    screen_sharpe: float | None = Field(
+        default=None,
+        description="Its Sharpe a year over the screen's span (the last SCREEN_WALK days): the "
+        "variance the screen's deflated Sharpe reads (QB-D19); null: kept before QB10",
+    )
 
 
 class LabGrid(BaseModel):
@@ -250,11 +259,18 @@ class EtfLabResponse(BaseModel):
     periods: int = Field(description="Returns in each estimate's window")
     as_of: date | None
     start: date | None = Field(description="The first day walked")
-    cost: float = Field(description="The commission paid on each trade's value, a fraction")
+    cost: float = Field(
+        description="A side's cost on each trade's value, a fraction (Settings > Backtests' "
+        "commission and slippage)"
+    )
+    borrow: float = Field(default=LAB_BORROW, description="The short legs' borrow, a year")
     rows: list[LabRow]
     etf_record: PortfolioRecord | None = Field(description="The ETF over the same days")
     style: LabStyle | None
     trials: int = Field(description="The ETF's trials in the registry so far")
+    deflated_note: str | None = Field(
+        default=None, description="Why the deflated Sharpe is missing (no matching grid run)"
+    )
     saved: LabGrid | None = Field(description="The last Every setting run of this set")
     saved_matches: bool = Field(description="False: the saved run used other settings")
     survivorship: bool = Field(description="Today's members only: the past looks better")
@@ -333,11 +349,27 @@ def _day(ends: IntArray, kind: Grid, row: int) -> date:
     return ts_to_date(day * SECONDS_PER_DAY)
 
 
-def _deflated(returns: FloatArray, trials: tr.Trials, per_year: int) -> float | None:
-    if trials.count < 2 or len(returns) < 3:  # noqa: PLR2004 - a spread needs two
+def _deflated(returns: FloatArray, count: int, variance: float, per_year: int) -> float | None:
+    """The deflated Sharpe of ``returns`` among ``count`` trials whose annual Sharpes have the
+    ``variance``."""
+    if count < 2 or len(returns) < 3:  # noqa: PLR2004 - a spread needs two
         return None
-    value = deflated_sharpe(moments(returns), trials.count, trials.variance / per_year)
+    value = deflated_sharpe(moments(returns), count, variance / per_year)
     return value if math.isfinite(value) else None
+
+
+def _sharpe(returns: FloatArray, per_year: int) -> float:
+    sd = float(returns.std())
+    return float(returns.mean()) / sd * math.sqrt(per_year) if sd > 0 else math.nan
+
+
+def screen_variance(saved: LabGrid | None) -> float | None:
+    """The variance of the Every setting run's Sharpes over the screen's span (QB-D19): what the
+    screen's deflated Sharpe reads; None without such a run (or one kept before QB10)."""
+    values = [r.screen_sharpe for r in saved.rows] if saved is not None else []
+    if len(values) < 2 or any(v is None for v in values):  # noqa: PLR2004 - a spread needs two
+        return None
+    return statistics.pvariance([v for v in values if v is not None])
 
 
 def _empty(all_labs: list[Lab], lab: Lab, cost: float) -> EtfLabResponse:
@@ -373,6 +405,7 @@ def _saved(store: DocumentStore, lab: Lab) -> LabGrid | None:
 
 @router.get("/sectors/etf-lab", response_model=EtfLabResponse)
 def get_lab(
+    request: Request,
     p: Annotated[LabParams, Query()],
     service: Annotated[BarService, Depends(get_bar_service)],
     queue: Annotated[BackfillQueue, Depends(get_backfill)],
@@ -383,7 +416,7 @@ def get_lab(
     """The set's ETF against its members' portfolios under the current settings (module
     docstring), and its last Every setting run."""
     all_labs, lab = _lab(universe, p.set)
-    cost = Settings().cost
+    cost = lab_cost(request)
     answer = _empty(all_labs, lab, cost)
     answer.saved = _saved(store, lab)
     answer.saved_matches = answer.saved is not None and answer.saved.settings == p.settings_key(
@@ -408,6 +441,7 @@ def get_lab(
             limits,
             cost,
             data.bench,
+            LAB_BORROW,
         )
     except np.linalg.LinAlgError:
         answer.note = NO_MOVE_IN_A_WINDOW
@@ -434,6 +468,13 @@ def get_lab(
         mean=(fitted.mu * data.per_year).tolist(),
     )
     equal = walked["equal"].sharpe
+    # The deflated Sharpe's variance: the Every setting run's, over this span (QB-D19).
+    variance = screen_variance(answer.saved) if answer.saved_matches else None
+    if variance is None:
+        answer.deflated_note = (
+            "Run Every setting with these settings for the deflated Sharpe: its variance is "
+            "that run's Sharpes over these days"
+        )
     for m in etf_lab.AGAINST:
         w = etf_lab.weights(m, recent, fitted, limits, p.risk_aversion, None, bench)
         rec = walked.get(m)
@@ -456,10 +497,12 @@ def get_lab(
         if rec is not None:
             row.mean, row.vol, row.sharpe = finite(rec.mean), finite(rec.vol), finite(rec.sharpe)
             row.turnover, row.cost, row.holdings = rec.turnover, rec.cost, rec.holdings
+            row.ruined = rec.ruined
             row.tracking_error, row.active_share = rec.tracking_error, rec.active_share
             row.beats_equal = None if m == "equal" else beats(rec.sharpe, equal)
             row.beats_etf = beats(rec.sharpe, etf_sharpe)
-            row.deflated = _deflated(rec.returns, count, data.per_year)
+            if variance is not None:
+                row.deflated = _deflated(rec.returns, count.count, variance, data.per_year)
         answer.rows.append(row)
     return answer
 
@@ -493,10 +536,10 @@ def run_grid(
     trials: DocumentStore,
     store: DocumentStore,
     tick: Tick,
+    cost: float,
 ) -> LabGrid:
     """Every setting walked from the same day (after the longest window), in a worker process;
-    each a trial; the result kept for the screen."""
-    cost = Settings().cost
+    each a trial; the result kept for the screen. ``cost``: a side's (``lab_cost``)."""
     answer = _empty([lab], lab, cost)
     datas: dict[int, Data] = {}
     for w in sorted(WINDOWS, reverse=True):  # the longest first: it sets the start
@@ -526,6 +569,7 @@ def run_grid(
                 limits,
                 cost,
                 data.bench,
+                LAB_BORROW,
             ): c
             for c in grid
         }
@@ -554,6 +598,7 @@ def run_grid(
         },
     )
     equal = done[grid[0]].sharpe
+    screen = round(SCREEN_WALK * data.per_year / 252)  # the screen's span, in this grid's rows
     walked = np.column_stack([done[c].returns for c in grid])
     vs_etf = family(walked - oos[:, None], p.family, data.per_year, "etf")
     vs_equal = family(
@@ -573,9 +618,11 @@ def run_grid(
             mean=finite(done[c].mean),
             vol=finite(done[c].vol),
             sharpe=finite(done[c].sharpe),
-            deflated=_deflated(done[c].returns, counted, data.per_year),
+            deflated=_deflated(done[c].returns, counted.count, counted.variance, data.per_year),
             beats_equal=None if c.method == "equal" else beats(done[c].sharpe, equal),
             beats_etf=beats(done[c].sharpe, etf_sharpe),
+            ruined=done[c].ruined,
+            screen_sharpe=finite(_sharpe(done[c].returns[-screen:], data.per_year)),
         )
         for c in grid
     ]
@@ -601,6 +648,7 @@ def run_grid(
 
 @router.post("/sectors/etf-lab/grid", response_model=LabGrid)
 def etf_lab_grid(
+    request: Request,
     body: GridParams,
     service: Annotated[BarService, Depends(get_bar_service)],
     queue: Annotated[BackfillQueue, Depends(get_backfill)],
@@ -610,11 +658,13 @@ def etf_lab_grid(
 ) -> LabGrid:
     """Every setting at once (for scripts and tests; the screen starts the job)."""
     lab = _lab(universe, body.set)[1]
-    return run_grid(body, lab, Daily(service, queue, LAB_TAIL), trials, store, no_tick)
+    daily = Daily(service, queue, LAB_TAIL)
+    return run_grid(body, lab, daily, trials, store, no_tick, lab_cost(request))
 
 
 @router.post("/sectors/etf-lab/grid/job", response_model=JobOut)
 def etf_lab_grid_job(
+    request: Request,
     body: GridParams,
     service: Annotated[BarService, Depends(get_bar_service)],
     queue: Annotated[BackfillQueue, Depends(get_backfill)],
@@ -625,9 +675,9 @@ def etf_lab_grid_job(
 ) -> JobOut:
     """Every setting in the background (``/planner/jobs``)."""
     lab = _lab(universe, body.set)[1]
-    daily = Daily(service, queue, LAB_TAIL)
+    daily, cost = Daily(service, queue, LAB_TAIL), lab_cost(request)
     return job_out(
-        jobs.start("etf_lab", lambda tick: run_grid(body, lab, daily, trials, store, tick))
+        jobs.start("etf_lab", lambda tick: run_grid(body, lab, daily, trials, store, tick, cost))
     )
 
 

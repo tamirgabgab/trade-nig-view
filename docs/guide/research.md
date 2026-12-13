@@ -211,8 +211,10 @@ one's risk sits (QB2a).
   (the sum of the weights' sizes at most the limit: 1 is long-only, 1.6 a 130/30 book), **L2 (ridge)**,
   **Turnover cost** and **Least MAD** (the least mean absolute deviation). Each one's return, volatility and Sharpe
   ratio **In sample** and its **Holdings** (1/Σw², the effective number of symbols held), then **Walked forward, net
-  of costs**: re-estimated each month, the weights drifting between, paying the backtester's commission on each
-  trade; its **Turnover/yr**, **Costs/yr** and **Against 1/N** in words. Least MAD walks only in the ETF lab's Every
+  of costs**: re-estimated each month, the weights drifting between, paying Settings › Backtests' commission and
+  slippage on each trade and 1% a year to borrow the short legs; its **Turnover/yr**, **Costs/yr** and **Against
+  1/N** in words (**Not enough data** when a Sharpe ratio is missing). A book whose value reaches zero is marked
+  **Ruined**: −100% that day, flat after. Least MAD walks only in the ETF lab's Every
   setting (**In the ETF lab**). The table under it lists each one's weights.
 - **Warnings:** **In sample** always; **Unstable** when the covariance's condition number is above 10,000; the
   survivorship warning for a group's members.
@@ -238,7 +240,9 @@ An ETF against the best portfolio of its own members, walked forward net of cost
   ETF's style weights held as a book), each on Settings › Quant's settings over the last three years: return, volatility and Sharpe ratio a
   year, the **Deflated** Sharpe over the ETF's trials so far, the **Tracking error** against the ETF, the **Active
   share** against its style weights, **Turnover/yr**, **Costs/yr**, **Holdings**, and **Against 1/N** and **Against**
-  the ETF in words.
+  the ETF in words. Costs, borrow and **Ruined** as in the Portfolio tab. The deflated Sharpe needs a run of
+  **Every setting** with the same settings (its variance is that run's Sharpe ratios over the same days); until
+  then a note under the table says so.
 - **Style analysis and implied returns:** the long-only mix of the members closest to the ETF's returns (Sharpe
   1992), its R² (how much of the ETF they explain; below 0 they explain less than their average would), and the
   returns λΣw under which those weights are the optimum, beside the window's mean.

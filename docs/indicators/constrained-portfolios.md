@@ -53,18 +53,23 @@ enumeration of every active set (or vertex) to $10^{-9}$.
 ### Walked forward net of costs
 
 From the first full window, every 21 days (4 weeks on the weekly grid) each method's weights are estimated on the
-window before; the book trades from the weights it holds $h$ to the new $w$, paying the backtester's commission $c$
-on the value traded (the first purchase is free, as the ETF's is); between estimates each weight drifts with its
-price:
+window before; the book trades from the weights it holds $h$ to the new $w$, paying a side's cost $c$ (Settings ›
+Backtests' commission plus its slippage) on the value traded (the first purchase is free, as the ETF's is); each
+day the short legs pay the borrow $b$ a year; between estimates each weight drifts with its price:
 
 $$
-\text{cost} = c\sum_i\lvert w_i - h_i\rvert, \qquad h_i \leftarrow \frac{h_i(1+r_i)}{1 + h^\top r}, \qquad
-\text{holdings} = \frac{1}{\sum_i w_i^2}
+\text{cost} = c\sum_i\lvert w_i - h_i\rvert, \qquad \text{borrow}_t = \frac{b}{P}\sum_i\max(-h_{i,t}, 0),
+\qquad h_i \leftarrow \frac{h_i(1+r_i)}{1 + h^\top r}, \qquad \text{holdings} = \frac{1}{\sum_i w_i^2}
 $$
+
+A book whose value reaches zero (a short leg that more than doubles a levered book) is **ruined**: that day's
+return is −100% and it stays flat, with no further trades.
 
 | Symbol | Meaning | Units / typical range |
 |---|---|---|
-| $c$ | the backtester's commission | 0.05% of the value traded by default |
+| $c$ | Settings › Backtests' commission plus slippage | 0.05% of the value traded by default |
+| $b$ | the short legs' borrow | 1% a year |
+| $P$ | periods a year | 252 days (52 weeks) |
 | $h$ | the weights held, drifted with the prices | sum to 1 |
 | $r_i$ | symbol $i$'s return over the period | a day (a week) |
 | holdings | the effective number of holdings | 1 (one name) to $N$ (equal) |
@@ -106,7 +111,9 @@ are not read: the style weights stand in for them.
 Each method is walked on windows of 126, 252 and 504 days and, where it reads one, $\lambda$ of 1, 3, 10 and
 $\infty$ (the optimum's $\infty$ is the minimum variance, walked once), all from the same day. Each is a trial of the
 ETF in the registry, keyed by only the settings its method reads, and the **deflated Sharpe** (Bailey and López de
-Prado 2014) discounts each Sharpe ratio by the number and spread of the trials so far. The family of settings is also
+Prado 2014) discounts each Sharpe ratio by the number of the trials so far and the variance of their Sharpe ratios
+over the same days (the last three years). The methods' table reads that variance from the last run of Every setting
+with the same settings, and shows no deflated Sharpe until there is one. The family of settings is also
 tested against 1/N at once: [Tests on a family](learn:multiple-testing).
 
 ## Defaults
@@ -117,7 +124,8 @@ tested against 1/N at once: [Tests on a family](learn:multiple-testing).
 | Gross limit (L1) $\delta$ | 1.6 | 1 to 5 | same |
 | L2 penalty $\eta$ | 1 average variance | 0 to 100 | same |
 | Turnover cost $\tau$ | 0.5 average variance | 0 to 100 | same |
-| Commission | 0.05% of each trade's value | | Settings › Backtests |
+| Commission and slippage | 0.05% and 0 bps of each trade's value | | Settings › Backtests |
+| Borrow on the short legs | 1% a year | fixed | |
 | Re-estimate | every 21 days (4 weeks) | fixed | |
 | Every setting's grid | windows 126, 252, 504 days; $\lambda$ 1, 3, 10, $\infty$ | fixed | |
 | The agents' capped weighting | a fixed cap of 0.25 | not a setting: a saved account never moves | |
@@ -194,7 +202,8 @@ decay. What decays is the estimate:
   1992; Elton, Gruber and Blake 1996, for funds).
 - **A part of the index:** the universe holds a few of each ETF's members; the style analysis's R² says how much.
 - **One history:** each walk is one path; the deflated Sharpe corrects for the number of tries, not for the period.
-- **Costs:** only the commission is charged; no spread, slippage or tax.
+- **Costs:** the commission, the slippage and a flat borrow are charged; no measured spread, hard-to-borrow fee or
+  tax.
 - **Paper only:** candidates to study, not a recommendation to buy.
 
 ## Where it comes from

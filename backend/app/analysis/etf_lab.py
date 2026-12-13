@@ -19,7 +19,11 @@ weights are estimated on the ``window`` returns before; the book trades to them,
 engine's commission :math:`c` on the value traded, :math:`c\sum_i\lvert w_i - h_i\rvert` of the
 equity, from the held weights :math:`h` (the first estimate is bought from cash for free, as the
 ETF is); between estimates the weights drift with the prices,
-:math:`h_i \leftarrow h_i(1 + r_i)/(1 + h^\top r)`. Each method's daily net returns give its
+:math:`h_i \leftarrow h_i(1 + r_i)/(1 + h^\top r)`. A short leg pays the borrow :math:`b` a
+year on its value, :math:`\tfrac{b}{P}\sum_i \max(-v_i, 0)/V` a period of the equity :math:`V`
+(QB-D21). A book whose value reaches zero inside a hold (shorts can lose more than the equity) is
+ruined: that day's return is :math:`-1` and every later one 0, the equity staying at zero
+(QB-D18). Each method's daily net returns give its
 mean, volatility and Sharpe ratio a year, its turnover a year :math:`\sum\lvert w - h\rvert`, and
 the average effective number of holdings :math:`1/\sum w_i^2`. Against an ETF :math:`b`: the
 tracking error :math:`\sqrt{252}\,\mathrm{sd}(r_p - r_b)` and the active share
@@ -161,6 +165,30 @@ class Walked:
     tracking_error: float | None  # against the ETF
     active_share: float | None  # against its style weights
     returns: FloatArray  # the daily net returns
+    ruined: bool = False  # its value reached zero: -100% that day, flat after (QB-D18)
+
+
+def held_returns(
+    ahead: FloatArray, w: FloatArray, trade_cost: float, borrow: float
+) -> tuple[FloatArray, FloatArray, bool]:
+    """One hold's daily net returns of the weights ``w`` bought at its start (paying
+    ``trade_cost``, a fraction of the equity), the weights held at its end, and whether its value
+    reached zero (module docstring). ``borrow``: a period's rate on the short legs' value."""
+    growth = np.cumprod(1 + ahead, axis=0)  # each holding's value, drifting
+    legs = growth * w
+    value = legs.sum(axis=1)
+    before = np.vstack([w, legs[:-1]])  # each leg's value at the period's start
+    start = np.concatenate([[1.0], value[:-1]])
+    with np.errstate(invalid="ignore", divide="ignore"):
+        daily = value / start - 1 - borrow * np.maximum(-before, 0).sum(axis=1) / start
+    daily[0] -= trade_cost
+    equity = np.cumprod(1 + daily)
+    gone = np.flatnonzero(~(equity > 0))
+    if len(gone):
+        daily[gone[0]] = -1.0
+        daily[gone[0] + 1 :] = 0.0
+        return daily, w, True
+    return daily, legs[-1] / value[-1], False
 
 
 def walk(
@@ -174,9 +202,11 @@ def walk(
     limits: Limits,
     cost: float,
     bench: FloatArray | None = None,
+    borrow: float = 0.0,
 ) -> dict[Method, Walked]:
     """Each method walked forward from row ``start`` of the returns ``r`` (module docstring);
-    ``bench``: the ETF's returns on the same rows. ``start >= window``."""
+    ``bench``: the ETF's returns on the same rows; ``cost``: a side, a fraction of the value
+    traded; ``borrow``: the short legs' rate a year. ``start >= window``."""
     n = r.shape[1]
     held: dict[Method, FloatArray | None] = dict.fromkeys(methods)
     out: dict[Method, list[FloatArray]] = {m: [] for m in methods}
@@ -184,6 +214,7 @@ def walk(
     counts: dict[Method, list[float]] = {m: [] for m in methods}
     shares: list[FloatArray] = []
     targets: dict[Method, list[FloatArray]] = {m: [] for m in methods}
+    ruined: set[Method] = set()
     for s in range(start, len(r), hold):
         past = r[s - window : s]
         b = None if bench is None else bench[s - window : s]
@@ -192,6 +223,11 @@ def walk(
         if b is not None:
             shares.append(style_weights(past, b, shares[-1] if shares else None)[0])
         for m in methods:
+            if m in ruined:  # nothing left to hold: the equity stays at zero
+                out[m].append(np.zeros(len(ahead)))
+                counts[m].append(counts[m][-1])
+                targets[m].append(targets[m][-1])
+                continue
             h = held[m]
             w = (
                 shares[-1]  # the style weights, estimated once a date
@@ -204,13 +240,10 @@ def walk(
             traded[m] += trade
             counts[m].append(constrained.effective_count(w))
             targets[m].append(w)
-            growth = np.cumprod(1 + ahead, axis=0)  # each holding's value, drifting
-            value = growth @ w
-            daily = value / np.concatenate([[1.0], value[:-1]]) - 1
-            daily[0] -= cost * trade
-            h = w * growth[-1] / value[-1]
+            daily, held[m], gone = held_returns(ahead, w, cost * trade, borrow / per_year)
             out[m].append(daily)
-            held[m] = h
+            if gone:
+                ruined.add(m)
     years = (len(r) - start) / per_year
     result: dict[Method, Walked] = {}
     for m in methods:
@@ -232,6 +265,7 @@ def walk(
             te,
             share,
             p,
+            m in ruined,
         )
     return result
 
@@ -247,6 +281,7 @@ def walk_one(
     limits: Limits,
     cost: float,
     bench: FloatArray | None = None,
+    borrow: float = 0.0,
 ) -> Walked:
     """One method's ``walk`` (a worker process's unit of the grid)."""
-    return walk(r, [method], window, hold, start, per_year, x, limits, cost, bench)[method]
+    return walk(r, [method], window, hold, start, per_year, x, limits, cost, bench, borrow)[method]

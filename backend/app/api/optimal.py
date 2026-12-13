@@ -13,17 +13,16 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from datetime import date
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated, cast
 
 import numpy as np
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 
 from app.analysis import constrained, covariance, etf_lab, frontier, optimal, portfolio_risk
 from app.analysis.covariance import Estimator, Grid
 from app.api.deps import get_backfill, get_bar_service, get_universe
 from app.api.sectors import TAIL, Daily, GroupName, Named, correlation_set
-from app.backtest.engine import Settings
 from app.data.backfill import BackfillQueue
 from app.data.bar_service import BarService
 from app.data.trading_calendar import calendar_for
@@ -32,7 +31,21 @@ from app.indicators import hv
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, ts_to_date
 from app.models.symbols import SymbolInfo
 
+if TYPE_CHECKING:
+    from app.settings_live import LiveSettings
+
 router = APIRouter(tags=["sectors"])
+
+
+#: The short legs' borrow in the labs, a year (QB-D21, as the leaderboard's shorts).
+LAB_BORROW = 0.01
+
+
+def lab_cost(request: Request) -> float:
+    """A side's cost in the labs (QB-D21): Settings > Backtests' commission and slippage, a
+    fraction of the value traded."""
+    b = cast("LiveSettings", request.app.state.live).get().backtests
+    return b.cost_pct / 100 + b.slippage_bps / 10_000
 
 
 def beats(sharpe: float, other: float) -> bool | None:
@@ -70,10 +83,11 @@ class PortfolioPoint(BaseModel):
 
 
 class ConstrainedWalk(PortfolioRecord):
-    """Walked forward net of the engine's costs, held a month as the weights drift."""
+    """Walked forward net of costs, held a month as the weights drift."""
 
     turnover: float = Field(description="Traded a year, sum |w - held|, a fraction of the book")
     cost: float = Field(description="Paid a year, a fraction of the equity")
+    ruined: bool = Field(default=False, description="Its value reached zero: -100%, flat after")
     beats_equal: bool | None = Field(description="Its Sharpe ratio above 1/N's here; null: 1/N")
 
 
@@ -111,7 +125,11 @@ class PortfolioResponse(BaseModel):
     constrained: list[ConstrainedPoint] = Field(
         description="QB2b: 1/N and the portfolios under constraints, walked net of costs"
     )
-    cost: float = Field(description="The commission paid on each trade's value, a fraction")
+    cost: float = Field(
+        description="A side's cost on each trade's value, a fraction (Settings > Backtests' "
+        "commission and slippage)"
+    )
+    borrow: float = Field(default=LAB_BORROW, description="The short legs' borrow, a year")
     survivorship: bool = Field(description="Today's members only: the past looks better")
     note: str | None = Field(description="Why there are no points")
     missing: list[str]
@@ -194,6 +212,7 @@ def prepare(held: list[tuple[SymbolInfo, BarFrame]], kind: Grid, window: int) ->
 
 @router.get("/sectors/portfolio", response_model=PortfolioResponse)
 def get_portfolio(
+    request: Request,
     service: Annotated[BarService, Depends(get_bar_service)],
     queue: Annotated[BackfillQueue, Depends(get_backfill)],
     universe: Annotated[Universe, Depends(get_universe)],
@@ -233,7 +252,7 @@ def get_portfolio(
         level=level,
         points=[],
         constrained=[],
-        cost=Settings().cost,
+        cost=lab_cost(request),
         survivorship=group is not None,
         note=None,
         missing=daily.missing,
@@ -309,7 +328,9 @@ def _constrained(
     fitted = etf_lab.moments(recent, len(returns) - 1, x)
     walking: list[etf_lab.Method] = [m for m in etf_lab.CONSTRAINED if m != "mad"]
     walked = (
-        etf_lab.walk(returns, walking, span, hold, span, per_year, x, limits, answer.cost)
+        etf_lab.walk(
+            returns, walking, span, hold, span, per_year, x, limits, answer.cost, None, LAB_BORROW
+        )
         if len(returns) > span
         else {}
     )
@@ -336,6 +357,7 @@ def _constrained(
                     sharpe=finite(rec.sharpe),
                     turnover=rec.turnover,
                     cost=rec.cost,
+                    ruined=rec.ruined,
                     beats_equal=None if m == "equal" else beats(rec.sharpe, equal),
                 ),
             )

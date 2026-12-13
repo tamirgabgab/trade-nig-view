@@ -152,9 +152,11 @@ export function EtfLabTab() {
             )}
             <p className={styles.warning} role="note">
               <strong>Paper only:</strong> each method is estimated on the past window, held a month
-              and walked forward net of the backtester&apos;s commission
-              {data.cost > 0 && ` (${format(data.cost, 'fraction')} of each trade's value)`}.
-              Candidates to study, not a recommendation to buy.
+              and walked forward net of Settings › Backtests&apos; commission and slippage
+              {data.cost > 0 && ` (${format(data.cost, 'fraction')} of each trade's value)`}, the
+              short legs paying {format(data.borrow, 'fraction')} a year to borrow; a book whose
+              value reaches zero is Ruined (−100% that day, flat after). Candidates to study, not a
+              recommendation to buy.
             </p>
             {data.survivorship && (
               <p className={styles.warning} role="note">
@@ -206,7 +208,10 @@ export function EtfLabTab() {
                       {data.rows.map((r) =>
                         r.walked ? (
                           <tr key={r.method}>
-                            <th scope="row">{NAMES[r.method]}</th>
+                            <th scope="row">
+                              {NAMES[r.method]}
+                              {r.ruined && ' · Ruined'}
+                            </th>
                             <td>{format(r.mean, 'fraction')}</td>
                             <td>{format(r.vol, 'fraction')}</td>
                             <td>{format(r.sharpe, 'ratio')}</td>
@@ -236,6 +241,9 @@ export function EtfLabTab() {
                     </tbody>
                   </table>
                 </div>
+                {data.deflated_note !== null && (
+                  <p className={styles.note}>{data.deflated_note}.</p>
+                )}
                 {data.style !== null && (
                   <>
                     <h3 className={styles.subhead}>Style analysis and implied returns</h3>
@@ -352,7 +360,10 @@ export function EtfLabTab() {
                         <tbody>
                           {saved.rows.map((r, i) => (
                             <tr key={`${r.method}:${String(r.window)}:${lambda(r)}`}>
-                              <th scope="row">{NAMES[r.method]}</th>
+                              <th scope="row">
+                                {NAMES[r.method]}
+                                {r.ruined && ' · Ruined'}
+                              </th>
                               <td>{r.method === 'equal' ? '—' : format(r.window, 'count')}</td>
                               <td>{lambda(r)}</td>
                               <td>{format(r.mean, 'fraction')}</td>

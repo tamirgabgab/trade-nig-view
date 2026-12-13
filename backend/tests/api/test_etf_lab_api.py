@@ -12,9 +12,11 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app import display
 from app.analysis import etf_lab
-from app.api.etf_lab import LAMBDAS, WINDOWS, LabParams, configs
+from app.api.etf_lab import LAMBDAS, WINDOWS, LabGrid, LabParams, configs, screen_variance
 from app.api.jobs import Jobs
+from app.models.settings import AppSettings
 
 SECTOR = "Information Technology"
 
@@ -179,3 +181,54 @@ def test_a_stopped_grid_job_records_and_keeps_nothing(e2e_client: TestClient, mi
     assert body["trials"] == 0
     assert body["saved"] is None
     assert body["saved_matches"] is False
+
+
+def put_backtests(client: TestClient, **change: float) -> None:
+    document = client.get("/api/settings").json()
+    settings = document["settings"]
+    settings["backtests"] = {**settings["backtests"], **change}
+    response = client.put(
+        "/api/settings", json={"revision": document["revision"], "settings": settings}
+    )
+    assert response.status_code == 200, response.text
+
+
+def test_the_labs_pay_settings_backtests_costs_and_a_borrow(e2e_client: TestClient) -> None:
+    """QB-D21: Settings > Backtests' commission and slippage a side, 1% a year on the shorts;
+    another cost is another settings key (a saved grid no longer matches)."""
+    before = get(e2e_client)
+    assert before["borrow"] == pytest.approx(0.01)
+    put_backtests(e2e_client, cost_pct=0.1, slippage_bps=5)
+    body = get(e2e_client)
+    assert body["cost"] == pytest.approx(0.001 + 0.0005)
+    portfolio = e2e_client.get("/api/sectors/portfolio").json()
+    assert portfolio["cost"] == pytest.approx(0.0015)
+    assert portfolio["borrow"] == pytest.approx(0.01)
+    rows = {r["method"]: r for r in body["rows"]}
+    old = {r["method"]: r for r in before["rows"]}
+    assert rows["min_variance"]["cost"] > old["min_variance"]["cost"]
+    display.use_settings(AppSettings())  # the backend's text: back to the defaults
+
+
+def test_the_screens_deflated_sharpe_waits_for_a_matching_grid(e2e_client: TestClient) -> None:
+    """QB-D19: no grid with these settings, no deflated Sharpe (and a note why); after one, its
+    Sharpes over the screen's span give the variance."""
+    body = get(e2e_client)
+    assert all(r["deflated"] is None for r in body["rows"])
+    assert body["deflated_note"] is not None
+    grid = e2e_client.post("/api/sectors/etf-lab/grid", json={"set": "sectors"}).json()
+    assert all(r["screen_sharpe"] is not None for r in grid["rows"])
+    after = get(e2e_client)
+    assert after["deflated_note"] is None
+    assert any(r["deflated"] is not None for r in after["rows"])
+
+
+def test_screen_variance_reads_every_rows_screen_sharpe() -> None:
+    row = {"method": "equal", "window": 252, "risk_aversion": None, "mean": 0.1, "vol": 0.2,
+           "sharpe": 0.5, "deflated": None, "beats_equal": None, "beats_etf": None}  # fmt: skip
+    grid = {"computed_at": "2026-12-13T00:00:00Z", "as_of": None, "start": None, "trials": 2,
+            "settings": "k", "etf": {"mean": None, "vol": None, "sharpe": None}}  # fmt: skip
+    kept = LabGrid.model_validate({**grid, "rows": [row, row]})
+    assert screen_variance(kept) is None  # kept before QB10: ask for a recompute
+    rows = [{**row, "screen_sharpe": 0.2}, {**row, "screen_sharpe": 0.6}]
+    assert screen_variance(LabGrid.model_validate({**grid, "rows": rows})) == pytest.approx(0.04)

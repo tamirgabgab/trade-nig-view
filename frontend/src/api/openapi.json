@@ -5874,7 +5874,7 @@
           "relations"
         ],
         "summary": "Stock Factors",
-        "description": "A stock's daily returns over Settings > Quant's ``factor_window`` days.",
+        "description": "A stock's daily returns over Settings > Quant's ``factor_window`` days; a stock of the\nresearch universe only (the breaks table's) resolves there (QB-D9).",
         "operationId": "stock_factors_api_relations_factors_get",
         "parameters": [
           {
@@ -17307,6 +17307,12 @@
             "title": "Cost",
             "description": "Paid a year, a fraction of the equity"
           },
+          "ruined": {
+            "type": "boolean",
+            "title": "Ruined",
+            "description": "Its value reached zero: -100%, flat after",
+            "default": false
+          },
           "beats_equal": {
             "anyOf": [
               {
@@ -17330,7 +17336,7 @@
           "beats_equal"
         ],
         "title": "ConstrainedWalk",
-        "description": "Walked forward net of the engine's costs, held a month as the weights drift."
+        "description": "Walked forward net of costs, held a month as the weights drift."
       },
       "CorrelationOut": {
         "properties": {
@@ -22929,7 +22935,13 @@
           "cost": {
             "type": "number",
             "title": "Cost",
-            "description": "The commission paid on each trade's value, a fraction"
+            "description": "A side's cost on each trade's value, a fraction (Settings > Backtests' commission and slippage)"
+          },
+          "borrow": {
+            "type": "number",
+            "title": "Borrow",
+            "description": "The short legs' borrow, a year",
+            "default": 0.01
           },
           "rows": {
             "items": {
@@ -22963,6 +22975,18 @@
             "type": "integer",
             "title": "Trials",
             "description": "The ETF's trials in the registry so far"
+          },
+          "deflated_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deflated Note",
+            "description": "Why the deflated Sharpe is missing (no matching grid run)"
           },
           "saved": {
             "anyOf": [
@@ -24261,7 +24285,7 @@
             },
             "type": "array",
             "title": "Net",
-            "description": "The same, less the round trip's cost"
+            "description": "The same, less each stock's round trip (its measured spread, or Cost a side)"
           },
           "sharpe": {
             "anyOf": [
@@ -25856,6 +25880,24 @@
               }
             ],
             "title": "Beats Etf"
+          },
+          "ruined": {
+            "type": "boolean",
+            "title": "Ruined",
+            "description": "Its value reached zero: -100%, flat after",
+            "default": false
+          },
+          "screen_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Screen Sharpe",
+            "description": "Its Sharpe a year over the screen's span (the last SCREEN_WALK days): the variance the screen's deflated Sharpe reads (QB-D19); null: kept before QB10"
           }
         },
         "type": "object",
@@ -29223,6 +29265,12 @@
             ],
             "title": "Cost",
             "description": "Paid a year, a fraction of the equity"
+          },
+          "ruined": {
+            "type": "boolean",
+            "title": "Ruined",
+            "description": "Its value reached zero: -100%, flat after",
+            "default": false
           },
           "holdings": {
             "anyOf": [
@@ -38106,7 +38154,13 @@
           "cost": {
             "type": "number",
             "title": "Cost",
-            "description": "The commission paid on each trade's value, a fraction"
+            "description": "A side's cost on each trade's value, a fraction (Settings > Backtests' commission and slippage)"
+          },
+          "borrow": {
+            "type": "number",
+            "title": "Borrow",
+            "description": "The short legs' borrow, a year",
+            "default": 0.01
           },
           "survivorship": {
             "type": "boolean",
@@ -42161,7 +42215,7 @@
             },
             "type": "array",
             "title": "Cumulative",
-            "description": "Its move beyond SPY and the ETF since the first day, a fraction (each day's residual from the window ending that day, summed)"
+            "description": "Its move beyond SPY and the ETF since the first day, a fraction (each day's residual from the window ending that day, summed; None: a day without one, a gap the sum carries on after)"
           }
         },
         "type": "object",

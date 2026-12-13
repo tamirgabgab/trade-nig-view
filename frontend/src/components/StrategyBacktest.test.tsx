@@ -233,7 +233,7 @@ describe('StrategyBacktest', () => {
       profile: 'position',
       indicators: [{ id: 'residual_mr' }],
       short: { entry: [[{ left: S, op: 'gt', right: { value: 1.25, ago: 0 } }]], exit: [] },
-    } as Strategy;
+    } as unknown as Strategy; // the short side needs only its rules here
     const view = renderWithQuery(<StrategyBacktest strategy={sScore} />);
     await user.click(screen.getByText('More costs'));
     const borrow = screen.getByRole('spinbutton', { name: 'Short borrow % a year' });

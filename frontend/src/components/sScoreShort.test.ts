@@ -5,7 +5,7 @@ import { shortsOnSScore } from './sScoreShort.ts';
 
 const S = { indicator: 0, output: 's', ago: 0 };
 const level = (value: number) => ({ value, ago: 0 });
-const rules = (over: Partial<RulesStrategy>): RulesStrategy =>
+const rules = (over: Record<string, unknown>): RulesStrategy =>
   ({
     kind: 'rules',
     profile: 'position',
@@ -14,7 +14,7 @@ const rules = (over: Partial<RulesStrategy>): RulesStrategy =>
     short: { entry: [], exit: [] },
     filters: [],
     ...over,
-  }) as RulesStrategy;
+  }) as unknown as RulesStrategy; // the sides need only their rules here
 
 describe('shortsOnSScore (QB-D16)', () => {
   it('is a short entry or a filter on residual_mr', () => {

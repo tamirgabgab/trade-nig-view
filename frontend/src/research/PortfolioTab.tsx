@@ -296,7 +296,10 @@ export function PortfolioTab({ onEtfs }: { onEtfs: () => void }) {
                         <tbody>
                           {data.constrained.map((p) => (
                             <tr key={p.name}>
-                              <th scope="row">{CONSTRAINED_NAMES[p.name]}</th>
+                              <th scope="row">
+                                {CONSTRAINED_NAMES[p.name]}
+                                {p.walked?.ruined && ' · Ruined'}
+                              </th>
                               <td>{format(p.in_sample.mean, 'fraction')}</td>
                               <td>{format(p.in_sample.vol, 'fraction')}</td>
                               <td>{format(p.in_sample.sharpe, 'ratio')}</td>
@@ -345,11 +348,13 @@ export function PortfolioTab({ onEtfs }: { onEtfs: () => void }) {
                       </table>
                     </div>
                     <p className={styles.note}>
-                      Each walk pays the backtester&apos;s commission,{' '}
-                      {format(data.cost, 'fraction')} of every trade&apos;s value, as the weights
-                      are re-estimated each month and drift between; holdings are 1/Σw², the
-                      effective number of symbols held. The limits are Settings › Quant&apos;s;
-                      every setting at once, judged by the deflated Sharpe, is in the ETF lab.{' '}
+                      Each walk pays Settings › Backtests&apos; commission and slippage,{' '}
+                      {format(data.cost, 'fraction')} of every trade&apos;s value, and{' '}
+                      {format(data.borrow, 'fraction')} a year on the short legs (a book whose value
+                      reaches zero is Ruined: −100%, flat after), as the weights are re-estimated
+                      each month and drift between; holdings are 1/Σw², the effective number of
+                      symbols held. The limits are Settings › Quant&apos;s; every setting at once,
+                      judged by the deflated Sharpe, is in the ETF lab.{' '}
                       <LearnLink target="constrained-portfolios">Constrained portfolios</LearnLink>
                     </p>
                   </>

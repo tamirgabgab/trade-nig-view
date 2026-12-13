@@ -2089,7 +2089,8 @@ export interface paths {
         };
         /**
          * Stock Factors
-         * @description A stock's daily returns over Settings > Quant's ``factor_window`` days.
+         * @description A stock's daily returns over Settings > Quant's ``factor_window`` days; a stock of the
+         *     research universe only (the breaks table's) resolves there (QB-D9).
          */
         get: operations["stock_factors_api_relations_factors_get"];
         put?: never;
@@ -6697,7 +6698,7 @@ export interface components {
         };
         /**
          * ConstrainedWalk
-         * @description Walked forward net of the engine's costs, held a month as the weights drift.
+         * @description Walked forward net of costs, held a month as the weights drift.
          */
         ConstrainedWalk: {
             /**
@@ -6725,6 +6726,12 @@ export interface components {
              * @description Paid a year, a fraction of the equity
              */
             cost: number;
+            /**
+             * Ruined
+             * @description Its value reached zero: -100%, flat after
+             * @default false
+             */
+            ruined: boolean;
             /**
              * Beats Equal
              * @description Its Sharpe ratio above 1/N's here; null: 1/N
@@ -9342,9 +9349,15 @@ export interface components {
             start: string | null;
             /**
              * Cost
-             * @description The commission paid on each trade's value, a fraction
+             * @description A side's cost on each trade's value, a fraction (Settings > Backtests' commission and slippage)
              */
             cost: number;
+            /**
+             * Borrow
+             * @description The short legs' borrow, a year
+             * @default 0.01
+             */
+            borrow: number;
             /** Rows */
             rows: components["schemas"]["LabRow"][];
             /** @description The ETF over the same days */
@@ -9355,6 +9368,11 @@ export interface components {
              * @description The ETF's trials in the registry so far
              */
             trials: number;
+            /**
+             * Deflated Note
+             * @description Why the deflated Sharpe is missing (no matching grid run)
+             */
+            deflated_note?: string | null;
             /** @description The last Every setting run of this set */
             saved: components["schemas"]["LabGrid"] | null;
             /**
@@ -9942,7 +9960,7 @@ export interface components {
             gross: (number | null)[];
             /**
              * Net
-             * @description The same, less the round trip's cost
+             * @description The same, less each stock's round trip (its measured spread, or Cost a side)
              */
             net: (number | null)[];
             /**
@@ -10675,6 +10693,17 @@ export interface components {
             beats_equal: boolean | null;
             /** Beats Etf */
             beats_etf: boolean | null;
+            /**
+             * Ruined
+             * @description Its value reached zero: -100%, flat after
+             * @default false
+             */
+            ruined: boolean;
+            /**
+             * Screen Sharpe
+             * @description Its Sharpe a year over the screen's span (the last SCREEN_WALK days): the variance the screen's deflated Sharpe reads (QB-D19); null: kept before QB10
+             */
+            screen_sharpe?: number | null;
         };
         /**
          * GridSplit
@@ -12146,6 +12175,12 @@ export interface components {
              * @description Paid a year, a fraction of the equity
              */
             cost: number | null;
+            /**
+             * Ruined
+             * @description Its value reached zero: -100%, flat after
+             * @default false
+             */
+            ruined: boolean;
             /**
              * Holdings
              * @description The effective number of holdings, on average
@@ -16011,9 +16046,15 @@ export interface components {
             constrained: components["schemas"]["ConstrainedPoint"][];
             /**
              * Cost
-             * @description The commission paid on each trade's value, a fraction
+             * @description A side's cost on each trade's value, a fraction (Settings > Backtests' commission and slippage)
              */
             cost: number;
+            /**
+             * Borrow
+             * @description The short legs' borrow, a year
+             * @default 0.01
+             */
+            borrow: number;
             /**
              * Survivorship
              * @description Today's members only: the past looks better
@@ -17859,7 +17900,7 @@ export interface components {
             s: (number | null)[];
             /**
              * Cumulative
-             * @description Its move beyond SPY and the ETF since the first day, a fraction (each day's residual from the window ending that day, summed)
+             * @description Its move beyond SPY and the ETF since the first day, a fraction (each day's residual from the window ending that day, summed; None: a day without one, a gap the sum carries on after)
              */
             cumulative: (number | null)[];
         };

@@ -15,5 +15,5 @@ export function shortsOnSScore(strategy: Strategy): boolean {
   const groups: Condition[][] = [...entry, ...(strategy.filters ?? [])];
   const ops: Operand[] = groups.flat().flatMap((c) => [c.left, c.right]);
   if (strategy.entry?.short_at) ops.push(strategy.entry.short_at);
-  return ops.some((op) => 'indicator' in op && ids.has(op.indicator));
+  return ops.some((op) => op.indicator != null && ids.has(op.indicator));
 }

@@ -29,6 +29,7 @@ const row = (
   beats_equal: beatsEqual,
   beats_etf: beatsEtf,
   deflated: sharpe === null ? null : 0.42,
+  ruined: method === 'l1', // QB-D19: lost the whole stake
 });
 
 /** QB3: a family's tests, a row a setting (null: not tested). */
@@ -132,6 +133,8 @@ function stub(saved: unknown = null, matches = true) {
         saved_matches: saved !== null && matches,
         survivorship: true,
         note: null,
+        borrow: 0.01,
+        deflated_note: saved === null ? 'Run Every setting for the deflated Sharpe' : null,
         missing: [],
         failed: [],
       });
@@ -173,6 +176,11 @@ describe('the ETF lab', () => {
     expect(within(table).getByRole('row', { name: /L1 limit/ })).toHaveTextContent(
       'Does not beat 1/NDoes not beat SPY',
     );
+    expect(within(table).getByRole('row', { name: /L1 limit · Ruined/ })).toBeInTheDocument();
+    expect(within(table).getByRole('row', { name: /Long-only, capped/ })).not.toHaveTextContent(
+      'Ruined',
+    );
+    expect(screen.getByText('Run Every setting for the deflated Sharpe.')).toBeInTheDocument();
     expect(within(table).getByRole('row', { name: /Least MAD/ })).toHaveTextContent(
       'Walked forward only in Every setting',
     );

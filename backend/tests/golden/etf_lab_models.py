@@ -96,3 +96,30 @@ def style(r: FloatArray, bench: FloatArray) -> tuple[FloatArray, float]:
     w = cm.capped(q_mat, q, 1.0)
     rest = [y[k] - sum(w[i] * x[k][i] for i in range(n)) for k in range(t)]
     return np.array(w), 1 - sum(e * e for e in rest) / sum(v * v for v in y)
+
+
+def held_returns(
+    ahead: FloatArray, w: FloatArray, trade_cost: float, borrow: float
+) -> tuple[list[float], list[float], bool]:
+    """QB10's step (QB-D18, QB-D21), a plain loop: each day every leg moves by its return; the
+    day's return is the book's move less the borrow on the short legs' value at the day's start,
+    less the trade's cost on the first day; once the equity is at zero or below, that day is
+    -100% and every later day 0."""
+    t, n = ahead.shape
+    legs = [float(v) for v in w]
+    equity, ruined = 1.0, False
+    out: list[float] = []
+    for d in range(t):
+        if ruined:
+            out.append(0.0)
+            continue
+        start = sum(legs)
+        short = sum(-v for v in legs if v < 0)
+        legs = [legs[i] * (1 + float(ahead[d, i])) for i in range(n)]
+        day = sum(legs) / start - 1 - borrow * short / start - (trade_cost if d == 0 else 0.0)
+        equity *= 1 + day
+        if not equity > 0:
+            day, ruined = -1.0, True
+        out.append(day)
+    total = sum(legs)
+    return out, [float(v) for v in w] if ruined else [v / total for v in legs], ruined

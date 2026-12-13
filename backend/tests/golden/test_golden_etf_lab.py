@@ -45,3 +45,33 @@ def test_the_style_weights_match_the_enumeration(seed: int, n: int) -> None:
     want_w, want_r2 = g.style(r, bench)
     np.testing.assert_allclose(w, want_w, rtol=RTOL, atol=ATOL)
     np.testing.assert_allclose(r2, want_r2, rtol=RTOL, atol=ATOL)
+
+
+@pytest.mark.parametrize("seed", range(6))
+@pytest.mark.parametrize("gross", [1.0, 6.0])  # 6: shorts deep enough to be ruined sometimes
+def test_a_holds_returns_with_borrow_and_ruin_match_the_loop(seed: int, gross: float) -> None:
+    """QB-D18 and QB-D21: the new step (not the walk's golden model, which stays) against its
+    own loop, ``rtol=1e-9, atol=1e-12``."""
+    rng = np.random.default_rng(seed)
+    ahead = rng.normal(0.0, 0.04 * gross / 2, (21, 4))  # gross 6: 4 of the 6 seeds ruined
+    w = rng.normal(0.0, gross / 2, 4)
+    w += (1 - w.sum()) / 4  # a budget of 1
+    got, held, gone = etf_lab.held_returns(ahead, w, 0.001, 0.01 / 252)
+    want, want_held, want_gone = g.held_returns(ahead, w, 0.001, 0.01 / 252)
+    assert gone == want_gone
+    np.testing.assert_allclose(got, want, rtol=RTOL, atol=ATOL)
+    np.testing.assert_allclose(held, want_held, rtol=RTOL, atol=ATOL)
+
+
+def test_a_ruined_book_ends_at_minus_100_and_stays_flat() -> None:
+    """Long 5, short 4 of a stock up 20% a day: 0.2 left after day 1, below zero on day 2."""
+    ahead = np.array([[0.0, 0.2], [0.0, 0.2], [0.0, 0.2], [0.05, 0.0], [0.05, 0.0]])
+    daily, _, gone = etf_lab.held_returns(ahead, np.array([5.0, -4.0]), 0.0, 0.0)
+    assert gone
+    assert daily[1] == -1.0
+    assert (daily[2:] == 0).all()
+    assert np.prod(1 + daily) == 0.0
+    r = np.vstack([np.full((60, 2), 0.001), np.tile(ahead, (20, 1))])
+    x = optimal.Inputs(["A", "B"], "sample", 0.94, 3.0, "sample", np.full((len(r), 2), 0.01))
+    out = etf_lab.walk(r, ["equal"], 60, 21, 60, 252, x, etf_lab.DEFAULTS, 0.0)["equal"]
+    assert not out.ruined  # 1/N is long only
