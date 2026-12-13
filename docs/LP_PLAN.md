@@ -310,6 +310,27 @@ LP1 and LP2 are built in one session (the user's decision).
 | 8 | One round or two | One round, LP9 |
 | 9 | A stale last bar (raised by the code) | A symbol whose last closed daily bar is older than the newest one among the run's symbols on the same trading calendar (NYSE, Tel Aviv, always open) is left out, with both dates; the Age column shows every bar's age |
 
+## Answers (2026-12-13, before LP10)
+| # | Question | Answer |
+|---|---|---|
+| 1 | Where the file is made | In the browser, from the data already loaded (every table holds the API's values at full precision; the backend rounds none of them). No new endpoint, no API change |
+| 2 | The chart's bars | Every loaded bar (the first 5000 and every older page scrolled in), up to the cursor in a replay |
+| 3 | The chart's indicators | The visible ones only: each output drawn as a line or a histogram (no markers, no backgrounds); an indicator from a longer interval (LP8) with its value on each chart bar, as drawn |
+| 4 | Times | ISO 8601 in UTC (`2026-12-12T14:30:00Z`) with the exchange's zone in a column; a daily, weekly or monthly bar stays its date (`YYYY-MM-DD`) |
+| 5 | Excel | Comma and a byte-order mark, as the Planner's files (which stay byte for byte as they are) |
+| 6 | The file's name | The plan's pattern plus the name where there is one (`AAPL_1D_bars_2026-12-13.csv`, `AAPL_1D_trades_MA-cross_2026-12-13.csv`, `screener_Momentum_2026-12-13.csv`); a character a file name cannot hold becomes `-` |
+| 7 | The tables | The plan's six, and the Leaderboard and the Ranking |
+| 7a | The Leaderboard (follows 7) | The board's rows as shown (the sector's reading too), one per family and side |
+| 7b | The Ranking (follows 7) | Two files: the board and the forward record |
+| 8 | The screener's symbols left out | A separate file (symbol, reason), beside the Left out list |
+| 9 | The journal's columns | The main fields and the tags: time, symbol, interval, side, entry, stop, target, confidence, p, units, entered, the outcome (fill, exit, R), void, the notes, and a column per tag group (setup, mistake, emotion) with the names joined by `; ` |
+| 10 | The paper accounts | Two files: every trade (the open ones too, with an `open` column) and the agent's journal |
+| 11 | The button | As the Planner's: "Download CSV" with the name `Download CSV: <what>`, one pattern in `controls.json` |
+| 12 | One round or two | One round, LP10 |
+| 13 | Heikin Ashi and ADJ (raised by the code) | The bars as drawn, with an `adjusted` and a `transform` column; `heikin-ashi` in the file's name when it is on |
+| 14 | A filter on screen (raised by the code) | The rows as shown: the journal's Only <symbol> and Tag, the Leaderboard's sector and the screener's sort; with no filter, everything |
+| 15 | The screener's headers (raised by the code) | The label and the key, `Change % (change_pct)`, one header row |
+
 ## Questions still open (each asked before its round)
 6. ~~**Alerts on drawings:** which drawings, and on a live price or at a bar's close by default?~~ Answered before LP5.
 7. ~~**Templates:** indicators only, or also the chart's type, scale and background?~~ Answered before LP6.

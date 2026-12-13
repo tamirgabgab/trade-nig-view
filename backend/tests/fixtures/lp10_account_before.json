@@ -1,0 +1,1461 @@
+{
+ "capital": 100000.0,
+ "created": "2026-10-30T21:00:00+00:00",
+ "cursor": 1795208400,
+ "curve": [
+  100577.29313662605,
+  101250.8017960231,
+  101250.8017960231,
+  101571.52020525979,
+  102683.74081371578,
+  102340.05580322251,
+  102214.56472039936,
+  102234.18895150484,
+  101560.02259359884,
+  101868.59899023442,
+  102174.9554389361,
+  102549.80092534525,
+  103133.94733617728,
+  102543.5838066696,
+  102718.43149402781
+ ],
+ "dollar": 6670.942912123162,
+ "dollars": 32071.84092366902,
+ "equity": 102718.43149402781,
+ "held": [
+  103218.87981515464,
+  104420.32253439301,
+  103690.62407772637,
+  104448.08315720496,
+  105477.96486479718,
+  104543.20952166307,
+  104488.27833885115,
+  104259.20009194425,
+  105318.9346239536,
+  105424.58141953647,
+  104935.10099295176,
+  106049.37443275255,
+  106739.03117697047,
+  105963.05770287549,
+  105593.30805065275
+ ],
+ "journal": [
+  {
+   "action": null,
+   "at": null,
+   "bar_time": null,
+   "detail": {
+    "hash": "fedfe41928a007cf215fe74e8b5e8a20d4f1bbd913c8468fa6828b04a15eb5a8"
+   },
+   "in_sample": null,
+   "interval": null,
+   "kind": "start",
+   "known_at": null,
+   "price": null,
+   "provisional": false,
+   "reason": null,
+   "seq": 1,
+   "side": null,
+   "source": null,
+   "strategy": null,
+   "symbol": null,
+   "units": null
+  },
+  {
+   "action": null,
+   "at": null,
+   "bar_time": null,
+   "detail": {
+    "diverged": false,
+    "equity": 32071.84092366902,
+    "gone": [],
+    "late": 0,
+    "seen": {
+     "AAPL 1D": [
+      1793577600,
+      1793653200
+     ],
+     "MSFT 1D": [
+      1793577600,
+      1793653200
+     ],
+     "SPY 1D": [
+      1793577600,
+      1793653200
+     ]
+    }
+   },
+   "in_sample": null,
+   "interval": null,
+   "kind": "run",
+   "known_at": 1793653200,
+   "price": null,
+   "provisional": false,
+   "reason": null,
+   "seq": 2,
+   "side": null,
+   "source": null,
+   "strategy": null,
+   "symbol": null,
+   "units": null
+  },
+  {
+   "action": null,
+   "at": null,
+   "bar_time": null,
+   "detail": {
+    "diverged": false,
+    "equity": 32071.84092366902,
+    "gone": [],
+    "late": 0,
+    "seen": {
+     "AAPL 1D": [
+      1793664000,
+      1793739600
+     ],
+     "MSFT 1D": [
+      1793664000,
+      1793739600
+     ],
+     "SPY 1D": [
+      1793664000,
+      1793739600
+     ]
+    }
+   },
+   "in_sample": null,
+   "interval": null,
+   "kind": "run",
+   "known_at": 1793739600,
+   "price": null,
+   "provisional": false,
+   "reason": null,
+   "seq": 3,
+   "side": null,
+   "source": null,
+   "strategy": null,
+   "symbol": null,
+   "units": null
+  },
+  {
+   "action": null,
+   "at": null,
+   "bar_time": null,
+   "detail": {
+    "diverged": false,
+    "equity": 32071.84092366902,
+    "gone": [],
+    "late": 0,
+    "seen": {
+     "AAPL 1D": [
+      1793750400,
+      1793826000
+     ],
+     "MSFT 1D": [
+      1793750400,
+      1793826000
+     ],
+     "SPY 1D": [
+      1793750400,
+      1793826000
+     ]
+    }
+   },
+   "in_sample": null,
+   "interval": null,
+   "kind": "run",
+   "known_at": 1793826000,
+   "price": null,
+   "provisional": false,
+   "reason": null,
+   "seq": 4,
+   "side": null,
+   "source": null,
+   "strategy": null,
+   "symbol": null,
+   "units": null
+  },
+  {
+   "action": "open",
+   "at": null,
+   "bar_time": 1793836800,
+   "detail": null,
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1793912400,
+   "price": null,
+   "provisional": false,
+   "reason": "",
+   "seq": 5,
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "MSFT",
+   "units": null
+  },
+  {
+   "action": null,
+   "at": null,
+   "bar_time": null,
+   "detail": {
+    "diverged": false,
+    "equity": 32071.84092366902,
+    "gone": [],
+    "late": 0,
+    "seen": {
+     "AAPL 1D": [
+      1793836800,
+      1793912400
+     ],
+     "MSFT 1D": [
+      1793836800,
+      1793912400
+     ],
+     "SPY 1D": [
+      1793836800,
+      1793912400
+     ]
+    }
+   },
+   "in_sample": null,
+   "interval": null,
+   "kind": "run",
+   "known_at": 1793912400,
+   "price": null,
+   "provisional": false,
+   "reason": null,
+   "seq": 6,
+   "side": null,
+   "source": null,
+   "strategy": null,
+   "symbol": null,
+   "units": null
+  },
+  {
+   "action": "trimmed",
+   "at": null,
+   "bar_time": 1793923200,
+   "detail": {
+    "asked": 10690.613641223006,
+    "given": 8017.960230917255
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "block",
+   "known_at": 1793998800,
+   "price": null,
+   "provisional": false,
+   "reason": "max_symbol",
+   "seq": 7,
+   "side": null,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "MSFT",
+   "units": null
+  },
+  {
+   "action": "entry",
+   "at": "open",
+   "bar_time": 1793923200,
+   "detail": null,
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1793998800,
+   "price": 614.4514389999999,
+   "provisional": false,
+   "reason": "",
+   "seq": 8,
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "MSFT",
+   "units": 13.0
+  },
+  {
+   "action": null,
+   "at": null,
+   "bar_time": null,
+   "detail": {
+    "diverged": false,
+    "equity": 32144.107303764024,
+    "gone": [],
+    "late": 0,
+    "seen": {
+     "AAPL 1D": [
+      1793923200,
+      1793998800
+     ],
+     "MSFT 1D": [
+      1793923200,
+      1793998800
+     ],
+     "SPY 1D": [
+      1793923200,
+      1793998800
+     ]
+    }
+   },
+   "in_sample": null,
+   "interval": null,
+   "kind": "run",
+   "known_at": 1793998800,
+   "price": null,
+   "provisional": false,
+   "reason": null,
+   "seq": 9,
+   "side": null,
+   "source": null,
+   "strategy": null,
+   "symbol": null,
+   "units": null
+  },
+  {
+   "action": null,
+   "at": null,
+   "bar_time": null,
+   "detail": {
+    "diverged": false,
+    "equity": 32268.83243000402,
+    "gone": [],
+    "late": 0,
+    "seen": {
+     "AAPL 1D": [
+      1794182400,
+      1794258000
+     ],
+     "MSFT 1D": [
+      1794182400,
+      1794258000
+     ],
+     "SPY 1D": [
+      1794182400,
+      1794258000
+     ]
+    }
+   },
+   "in_sample": null,
+   "interval": null,
+   "kind": "run",
+   "known_at": 1794258000,
+   "price": null,
+   "provisional": false,
+   "reason": null,
+   "seq": 10,
+   "side": null,
+   "source": null,
+   "strategy": null,
+   "symbol": null,
+   "units": null
+  },
+  {
+   "action": null,
+   "at": null,
+   "bar_time": null,
+   "detail": {
+    "diverged": false,
+    "equity": 32331.194993124023,
+    "gone": [],
+    "late": 0,
+    "seen": {
+     "AAPL 1D": [
+      1794268800,
+      1794344400
+     ],
+     "MSFT 1D": [
+      1794268800,
+      1794344400
+     ],
+     "SPY 1D": [
+      1794268800,
+      1794344400
+     ]
+    }
+   },
+   "in_sample": null,
+   "interval": null,
+   "kind": "run",
+   "known_at": 1794344400,
+   "price": null,
+   "provisional": false,
+   "reason": null,
+   "seq": 11,
+   "side": null,
+   "source": null,
+   "strategy": null,
+   "symbol": null,
+   "units": null
+  },
+  {
+   "action": "open",
+   "at": null,
+   "bar_time": 1794355200,
+   "detail": null,
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1794430800,
+   "price": null,
+   "provisional": false,
+   "reason": "",
+   "seq": 12,
+   "side": -1,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "AAPL",
+   "units": null
+  },
+  {
+   "action": null,
+   "at": null,
+   "bar_time": null,
+   "detail": {
+    "diverged": false,
+    "equity": 32225.308557826524,
+    "gone": [],
+    "late": 0,
+    "seen": {
+     "AAPL 1D": [
+      1794355200,
+      1794430800
+     ],
+     "MSFT 1D": [
+      1794355200,
+      1794430800
+     ],
+     "SPY 1D": [
+      1794355200,
+      1794430800
+     ]
+    }
+   },
+   "in_sample": null,
+   "interval": null,
+   "kind": "run",
+   "known_at": 1794430800,
+   "price": null,
+   "provisional": false,
+   "reason": null,
+   "seq": 13,
+   "side": null,
+   "source": null,
+   "strategy": null,
+   "symbol": null,
+   "units": null
+  },
+  {
+   "action": "trimmed",
+   "at": null,
+   "bar_time": 1794441600,
+   "detail": {
+    "asked": 10743.399427438508,
+    "given": 8057.549570578881
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "block",
+   "known_at": 1794517200,
+   "price": null,
+   "provisional": false,
+   "reason": "max_symbol",
+   "seq": 14,
+   "side": null,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "AAPL",
+   "units": null
+  },
+  {
+   "action": "entry",
+   "at": "open",
+   "bar_time": 1794441600,
+   "detail": null,
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1794517200,
+   "price": 23.687631000000003,
+   "provisional": false,
+   "reason": "",
+   "seq": 15,
+   "side": -1,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "AAPL",
+   "units": 339.92013726120877
+  },
+  {
+   "action": "reverse",
+   "at": null,
+   "bar_time": 1794441600,
+   "detail": null,
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1794517200,
+   "price": null,
+   "provisional": false,
+   "reason": "opposite",
+   "seq": 16,
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "AAPL",
+   "units": null
+  },
+  {
+   "action": null,
+   "at": null,
+   "bar_time": null,
+   "detail": {
+    "diverged": false,
+    "equity": 31817.158248519554,
+    "gone": [],
+    "late": 0,
+    "seen": {
+     "AAPL 1D": [
+      1794441600,
+      1794517200
+     ],
+     "MSFT 1D": [
+      1794441600,
+      1794517200
+     ],
+     "SPY 1D": [
+      1794441600,
+      1794517200
+     ]
+    }
+   },
+   "in_sample": null,
+   "interval": null,
+   "kind": "run",
+   "known_at": 1794517200,
+   "price": null,
+   "provisional": false,
+   "reason": null,
+   "seq": 17,
+   "side": null,
+   "source": null,
+   "strategy": null,
+   "symbol": null,
+   "units": null
+  },
+  {
+   "action": "exit",
+   "at": "open",
+   "bar_time": 1794528000,
+   "detail": null,
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1794603600,
+   "price": 24.492448999999997,
+   "provisional": false,
+   "reason": "opposite",
+   "seq": 18,
+   "side": -1,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "AAPL",
+   "units": 339.92013726120877
+  },
+  {
+   "action": "entry",
+   "at": "open",
+   "bar_time": 1794528000,
+   "detail": null,
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1794603600,
+   "price": 24.492448999999997,
+   "provisional": false,
+   "reason": "",
+   "seq": 19,
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "AAPL",
+   "units": 317.30904165625026
+  },
+  {
+   "action": null,
+   "at": null,
+   "bar_time": null,
+   "detail": {
+    "diverged": false,
+    "equity": 31834.396257779015,
+    "gone": [],
+    "late": 0,
+    "seen": {
+     "AAPL 1D": [
+      1794528000,
+      1794603600
+     ],
+     "MSFT 1D": [
+      1794528000,
+      1794603600
+     ],
+     "SPY 1D": [
+      1794528000,
+      1794603600
+     ]
+    }
+   },
+   "in_sample": null,
+   "interval": null,
+   "kind": "run",
+   "known_at": 1794603600,
+   "price": null,
+   "provisional": false,
+   "reason": null,
+   "seq": 20,
+   "side": null,
+   "source": null,
+   "strategy": null,
+   "symbol": null,
+   "units": null
+  },
+  {
+   "action": "open",
+   "at": null,
+   "bar_time": 1794787200,
+   "detail": null,
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1794862800,
+   "price": null,
+   "provisional": false,
+   "reason": "",
+   "seq": 21,
+   "side": -1,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "SPY",
+   "units": null
+  },
+  {
+   "action": "reverse",
+   "at": null,
+   "bar_time": 1794787200,
+   "detail": null,
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1794862800,
+   "price": null,
+   "provisional": false,
+   "reason": "opposite",
+   "seq": 22,
+   "side": -1,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "MSFT",
+   "units": null
+  },
+  {
+   "action": null,
+   "at": null,
+   "bar_time": null,
+   "detail": {
+    "diverged": false,
+    "equity": 31692.409860739244,
+    "gone": [],
+    "late": 0,
+    "seen": {
+     "AAPL 1D": [
+      1794787200,
+      1794862800
+     ],
+     "MSFT 1D": [
+      1794787200,
+      1794862800
+     ],
+     "SPY 1D": [
+      1794787200,
+      1794862800
+     ]
+    }
+   },
+   "in_sample": null,
+   "interval": null,
+   "kind": "run",
+   "known_at": 1794862800,
+   "price": null,
+   "provisional": false,
+   "reason": null,
+   "seq": 23,
+   "side": null,
+   "source": null,
+   "strategy": null,
+   "symbol": null,
+   "units": null
+  },
+  {
+   "action": "trimmed",
+   "at": null,
+   "bar_time": 1794873600,
+   "detail": {
+    "asked": 10567.272255552394,
+    "given": 7925.454191664296
+   },
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "block",
+   "known_at": 1794949200,
+   "price": null,
+   "provisional": false,
+   "reason": "max_symbol",
+   "seq": 24,
+   "side": null,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "SPY",
+   "units": null
+  },
+  {
+   "action": "entry",
+   "at": "open",
+   "bar_time": 1794873600,
+   "detail": null,
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1794949200,
+   "price": 331.80681599999997,
+   "provisional": false,
+   "reason": "",
+   "seq": 25,
+   "side": -1,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "SPY",
+   "units": 23.7231035228249
+  },
+  {
+   "action": "exit",
+   "at": "open",
+   "bar_time": 1794873600,
+   "detail": null,
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1794949200,
+   "price": 607.089285,
+   "provisional": false,
+   "reason": "opposite",
+   "seq": 26,
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "MSFT",
+   "units": 13.0
+  },
+  {
+   "action": "entry",
+   "at": "open",
+   "bar_time": 1794873600,
+   "detail": null,
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1794949200,
+   "price": 607.089285,
+   "provisional": false,
+   "reason": "",
+   "seq": 27,
+   "side": -1,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "MSFT",
+   "units": 13.0
+  },
+  {
+   "action": "reverse",
+   "at": null,
+   "bar_time": 1794873600,
+   "detail": null,
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1794949200,
+   "price": null,
+   "provisional": false,
+   "reason": "opposite",
+   "seq": 28,
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "MSFT",
+   "units": null
+  },
+  {
+   "action": null,
+   "at": null,
+   "bar_time": null,
+   "detail": {
+    "diverged": false,
+    "equity": 31578.510301713322,
+    "gone": [],
+    "late": 0,
+    "seen": {
+     "AAPL 1D": [
+      1794873600,
+      1794949200
+     ],
+     "MSFT 1D": [
+      1794873600,
+      1794949200
+     ],
+     "SPY 1D": [
+      1794873600,
+      1794949200
+     ]
+    }
+   },
+   "in_sample": null,
+   "interval": null,
+   "kind": "run",
+   "known_at": 1794949200,
+   "price": null,
+   "provisional": false,
+   "reason": null,
+   "seq": 29,
+   "side": null,
+   "source": null,
+   "strategy": null,
+   "symbol": null,
+   "units": null
+  },
+  {
+   "action": "reverse",
+   "at": null,
+   "bar_time": 1794960000,
+   "detail": null,
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1795035600,
+   "price": null,
+   "provisional": false,
+   "reason": "opposite",
+   "seq": 30,
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "SPY",
+   "units": null
+  },
+  {
+   "action": "exit",
+   "at": "open",
+   "bar_time": 1794960000,
+   "detail": null,
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1795035600,
+   "price": 612.481242,
+   "provisional": false,
+   "reason": "opposite",
+   "seq": 31,
+   "side": -1,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "MSFT",
+   "units": 13.0
+  },
+  {
+   "action": "entry",
+   "at": "open",
+   "bar_time": 1794960000,
+   "detail": null,
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1795035600,
+   "price": 612.481242,
+   "provisional": false,
+   "reason": "",
+   "seq": 32,
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "MSFT",
+   "units": 12.75
+  },
+  {
+   "action": null,
+   "at": null,
+   "bar_time": null,
+   "detail": {
+    "diverged": false,
+    "equity": 31612.387383623667,
+    "gone": [],
+    "late": 0,
+    "seen": {
+     "AAPL 1D": [
+      1794960000,
+      1795035600
+     ],
+     "MSFT 1D": [
+      1794960000,
+      1795035600
+     ],
+     "SPY 1D": [
+      1794960000,
+      1795035600
+     ]
+    }
+   },
+   "in_sample": null,
+   "interval": null,
+   "kind": "run",
+   "known_at": 1795035600,
+   "price": null,
+   "provisional": false,
+   "reason": null,
+   "seq": 33,
+   "side": null,
+   "source": null,
+   "strategy": null,
+   "symbol": null,
+   "units": null
+  },
+  {
+   "action": "reverse",
+   "at": null,
+   "bar_time": 1795046400,
+   "detail": null,
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1795122000,
+   "price": null,
+   "provisional": false,
+   "reason": "opposite",
+   "seq": 34,
+   "side": -1,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "AAPL",
+   "units": null
+  },
+  {
+   "action": "exit",
+   "at": "open",
+   "bar_time": 1795046400,
+   "detail": null,
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1795122000,
+   "price": 333.253322,
+   "provisional": false,
+   "reason": "opposite",
+   "seq": 35,
+   "side": -1,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "SPY",
+   "units": 23.7231035228249
+  },
+  {
+   "action": "entry",
+   "at": "open",
+   "bar_time": 1795046400,
+   "detail": null,
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1795122000,
+   "price": 333.253322,
+   "provisional": false,
+   "reason": "",
+   "seq": 36,
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "SPY",
+   "units": 23.475987861128807
+  },
+  {
+   "action": "reverse",
+   "at": null,
+   "bar_time": 1795046400,
+   "detail": null,
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1795122000,
+   "price": null,
+   "provisional": false,
+   "reason": "opposite",
+   "seq": 37,
+   "side": -1,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "SPY",
+   "units": null
+  },
+  {
+   "action": null,
+   "at": null,
+   "bar_time": null,
+   "detail": {
+    "diverged": false,
+    "equity": 31230.380400954877,
+    "gone": [],
+    "late": 0,
+    "seen": {
+     "AAPL 1D": [
+      1795046400,
+      1795122000
+     ],
+     "MSFT 1D": [
+      1795046400,
+      1795122000
+     ],
+     "SPY 1D": [
+      1795046400,
+      1795122000
+     ]
+    }
+   },
+   "in_sample": null,
+   "interval": null,
+   "kind": "run",
+   "known_at": 1795122000,
+   "price": null,
+   "provisional": false,
+   "reason": null,
+   "seq": 38,
+   "side": null,
+   "source": null,
+   "strategy": null,
+   "symbol": null,
+   "units": null
+  },
+  {
+   "action": "exit",
+   "at": "open",
+   "bar_time": 1795132800,
+   "detail": null,
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1795208400,
+   "price": 23.487651,
+   "provisional": false,
+   "reason": "opposite",
+   "seq": 39,
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "AAPL",
+   "units": 317.30904165625026
+  },
+  {
+   "action": "entry",
+   "at": "open",
+   "bar_time": 1795132800,
+   "detail": null,
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1795208400,
+   "price": 23.487651,
+   "provisional": false,
+   "reason": "",
+   "seq": 40,
+   "side": -1,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "AAPL",
+   "units": 317.05780726063966
+  },
+  {
+   "action": "exit",
+   "at": "open",
+   "bar_time": 1795132800,
+   "detail": null,
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1795208400,
+   "price": 332.46675,
+   "provisional": false,
+   "reason": "opposite",
+   "seq": 41,
+   "side": 1,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "SPY",
+   "units": 23.475987861128807
+  },
+  {
+   "action": "entry",
+   "at": "open",
+   "bar_time": 1795132800,
+   "detail": null,
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "fill",
+   "known_at": 1795208400,
+   "price": 332.46675,
+   "provisional": false,
+   "reason": "",
+   "seq": 42,
+   "side": -1,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "SPY",
+   "units": 23.475987861128807
+  },
+  {
+   "action": "reverse",
+   "at": null,
+   "bar_time": 1795132800,
+   "detail": null,
+   "in_sample": false,
+   "interval": "1D",
+   "kind": "order",
+   "known_at": 1795208400,
+   "price": null,
+   "provisional": false,
+   "reason": "opposite",
+   "seq": 43,
+   "side": -1,
+   "source": "fixtures",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "MSFT",
+   "units": null
+  },
+  {
+   "action": null,
+   "at": null,
+   "bar_time": null,
+   "detail": {
+    "diverged": false,
+    "equity": 30883.473089004154,
+    "gone": [],
+    "late": 0,
+    "seen": {
+     "AAPL 1D": [
+      1795132800,
+      1795208400
+     ],
+     "MSFT 1D": [
+      1795132800,
+      1795208400
+     ],
+     "SPY 1D": [
+      1795132800,
+      1795208400
+     ]
+    }
+   },
+   "in_sample": null,
+   "interval": null,
+   "kind": "run",
+   "known_at": 1795208400,
+   "price": null,
+   "provisional": false,
+   "reason": null,
+   "seq": 44,
+   "side": null,
+   "source": null,
+   "strategy": null,
+   "symbol": null,
+   "units": null
+  }
+ ],
+ "late": [],
+ "limits": {
+  "daily_loss_pct": null,
+  "kill_drawdown_pct": 20.0,
+  "max_exposure_pct": 100.0,
+  "max_positions": 12,
+  "max_symbol_pct": 25.0
+ },
+ "live_equity": 102718.43149402781,
+ "model": "Position \u2014 v1 \u00b7 long+short",
+ "models": [
+  "Position \u2014 v1 \u00b7 long+short"
+ ],
+ "name": "Position account",
+ "pending": [
+  {
+   "action": "reverse",
+   "decided_at": 1795132800,
+   "filled": null,
+   "limit": null,
+   "order": "market",
+   "price": null,
+   "reason": "opposite",
+   "side": -1,
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "MSFT"
+  }
+ ],
+ "portfolio": false,
+ "positions": [
+  {
+   "entry_price": 23.487651,
+   "entry_time": 1795132800,
+   "mark": null,
+   "price": 23.56,
+   "profit": -76.29449967948413,
+   "side": "short",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "AAPL",
+   "units": 317.05780726063966
+  },
+  {
+   "entry_price": 332.46675,
+   "entry_time": 1795132800,
+   "mark": null,
+   "price": 330.51,
+   "profit": 152.78526213639935,
+   "side": "short",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "SPY",
+   "units": 23.475987861128807
+  },
+  {
+   "entry_price": 612.481242,
+   "entry_time": 1794960000,
+   "mark": null,
+   "price": 586.91,
+   "profit": -1084.3868738729993,
+   "side": "long",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "MSFT",
+   "units": 12.75
+  }
+ ],
+ "profile": "position",
+ "profit": 2718.431494027816,
+ "provisional": false,
+ "rate": 3.326,
+ "rate0": 3.118,
+ "rate0_day": "2026-10-30",
+ "rate_day": "2026-11-20",
+ "retired": null,
+ "risk": {
+  "blocked": {},
+  "drawdown_pct": -4.492418764995043,
+  "exposure_pct": 73.91080562705987,
+  "killed": null,
+  "largest_pct": 25.573890648927843,
+  "largest_symbol": "SPY",
+  "limits": {
+   "daily_loss_pct": null,
+   "kill_drawdown_pct": 20.0,
+   "max_exposure_pct": 100.0,
+   "max_positions": 12,
+   "max_symbol_pct": 25.0
+  },
+  "positions": 3,
+  "stops": 0,
+  "today_pct": -1.1546554982808765,
+  "trimmed": {
+   "max_symbol": 3
+  }
+ },
+ "side": "both",
+ "start": "2026-11-02",
+ "status": "live",
+ "symbols": [
+  "AAPL",
+  "SPY",
+  "MSFT"
+ ],
+ "time": [
+  1793653200,
+  1793739600,
+  1793826000,
+  1793912400,
+  1793998800,
+  1794258000,
+  1794344400,
+  1794430800,
+  1794517200,
+  1794603600,
+  1794862800,
+  1794949200,
+  1795035600,
+  1795122000,
+  1795208400
+ ],
+ "today": 174.84768735821126,
+ "trades": [
+  {
+   "bars": 1,
+   "entry_price": 23.687631000000003,
+   "entry_time": "2026-11-12",
+   "exit_price": 24.492448999999997,
+   "exit_time": "2026-11-13",
+   "interval": "1D",
+   "mae": -0.04527126414625404,
+   "mfe": 0.0074988925654913,
+   "open": false,
+   "pnl": -1122.789380419781,
+   "r_multiple": null,
+   "reason": "opposite",
+   "ret": -0.035033124351240466,
+   "side": "short",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "AAPL"
+  },
+  {
+   "bars": 5,
+   "entry_price": 24.492448999999997,
+   "entry_time": "2026-11-13",
+   "exit_price": 23.487651,
+   "exit_time": "2026-11-20",
+   "interval": "1D",
+   "mae": -0.05644388603197659,
+   "mfe": 0.030113403522857407,
+   "open": false,
+   "pnl": -1299.35930715,
+   "r_multiple": null,
+   "reason": "opposite",
+   "ret": -0.04200429487471833,
+   "side": "long",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "AAPL"
+  },
+  {
+   "bars": 1,
+   "entry_price": 23.487651,
+   "entry_time": "2026-11-20",
+   "exit_price": 23.562355999999998,
+   "exit_time": "2026-11-20",
+   "interval": "1D",
+   "mae": -0.005634833385424587,
+   "mfe": 0.007137835963247241,
+   "open": true,
+   "pnl": -125.10591692897287,
+   "r_multiple": null,
+   "reason": "end",
+   "ret": -0.004220645828040596,
+   "side": "short",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "AAPL"
+  },
+  {
+   "bars": 2,
+   "entry_price": 331.80681599999997,
+   "entry_time": "2026-11-17",
+   "exit_price": 333.253322,
+   "exit_time": "2026-11-19",
+   "interval": "1D",
+   "mae": -0.007061892303020123,
+   "mfe": 0.015270379496965969,
+   "open": false,
+   "pnl": -173.2206085788348,
+   "r_multiple": null,
+   "reason": "opposite",
+   "ret": -0.005438047840954728,
+   "side": "short",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "SPY"
+  },
+  {
+   "bars": 1,
+   "entry_price": 333.253322,
+   "entry_time": "2026-11-19",
+   "exit_price": 332.46675,
+   "exit_time": "2026-11-20",
+   "interval": "1D",
+   "mae": -0.003970919155608654,
+   "mfe": 0.0,
+   "open": false,
+   "pnl": -106.34604342000603,
+   "r_multiple": null,
+   "reason": "opposite",
+   "ret": -0.003359102406787301,
+   "side": "long",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "SPY"
+  },
+  {
+   "bars": 1,
+   "entry_price": 332.46675,
+   "entry_time": "2026-11-20",
+   "exit_price": 330.543051,
+   "exit_time": "2026-11-20",
+   "interval": "1D",
+   "mae": -0.0018445453567912384,
+   "mfe": 0.008081259253745032,
+   "open": true,
+   "pnl": 150.05493965783535,
+   "r_multiple": null,
+   "reason": "end",
+   "ret": 0.004750928267590047,
+   "side": "short",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "SPY"
+  },
+  {
+   "bars": 7,
+   "entry_price": 614.4514389999999,
+   "entry_time": "2026-11-06",
+   "exit_price": 607.089285,
+   "exit_time": "2026-11-17",
+   "interval": "1D",
+   "mae": -0.015267990933942488,
+   "mfe": 0.038650020966099596,
+   "open": false,
+   "pnl": -414.592066823996,
+   "r_multiple": null,
+   "reason": "opposite",
+   "ret": -0.012975678558057577,
+   "side": "long",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "MSFT"
+  },
+  {
+   "bars": 1,
+   "entry_price": 607.089285,
+   "entry_time": "2026-11-17",
+   "exit_price": 612.481242,
+   "exit_time": "2026-11-18",
+   "interval": "1D",
+   "mae": -0.019141690171652348,
+   "mfe": 0.006637055042076789,
+   "open": false,
+   "pnl": -313.3203347040471,
+   "r_multiple": null,
+   "reason": "opposite",
+   "ret": -0.009925049248729379,
+   "side": "short",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "MSFT"
+  },
+  {
+   "bars": 3,
+   "entry_price": 612.481242,
+   "entry_time": "2026-11-18",
+   "exit_price": 586.851309,
+   "exit_time": "2026-11-20",
+   "interval": "1D",
+   "mae": -0.04733408962098462,
+   "mfe": 0.02174557698536006,
+   "open": true,
+   "pnl": -1337.7095630504955,
+   "r_multiple": null,
+   "reason": "end",
+   "ret": -0.042825147085075815,
+   "side": "long",
+   "strategy": "Position \u2014 v1 \u00b7 long+short",
+   "symbol": "MSFT"
+  }
+ ],
+ "trading": -3952.5114180953465,
+ "weighting": "equal"
+}
