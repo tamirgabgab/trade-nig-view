@@ -209,6 +209,10 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
       ui().showToast(`Renamed ${loaded.name} to ${doc.name}.`);
     } catch (e) {
       failed(e);
+      // Taken in another window since the list was read: the server says so (a 409 too).
+      if (e instanceof ApiError && e.message.endsWith('already exists')) {
+        setError(`A screen named “${to}” already exists.`);
+      }
     }
   };
 
