@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import math
 import time
+from pathlib import Path
 from typing import Any, cast
 
 import pytest
@@ -14,8 +15,17 @@ from fastapi.testclient import TestClient
 
 from app import display
 from app.analysis import etf_lab
-from app.api.etf_lab import LAMBDAS, WINDOWS, LabGrid, LabParams, configs, screen_variance
+from app.api.etf_lab import (
+    LAMBDAS,
+    WINDOWS,
+    LabGrid,
+    LabParams,
+    configs,
+    labs,
+    screen_variance,
+)
 from app.api.jobs import Jobs
+from app.data.universe import Universe
 from app.models.settings import AppSettings
 
 SECTOR = "Information Technology"
@@ -25,6 +35,14 @@ def get(client: TestClient, **params: Any) -> dict[str, Any]:
     response = client.get("/api/sectors/etf-lab", params=params)
     assert response.status_code == 200, response.text
     return response.json()
+
+
+def test_no_lab_measures_against_a_price_only_index() -> None:
+    """QB-D17: TA35 (its price only) is no yardstick for shares that earn their dividends."""
+    universe = Universe.load(Path(__file__).parents[2] / "config" / "universe.toml")
+    ids = [lab.id for lab in labs(universe)]
+    assert "Tel Aviv 35" not in ids
+    assert SECTOR in ids
 
 
 def test_the_sets_and_every_method_against_the_etf(e2e_client: TestClient) -> None:

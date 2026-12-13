@@ -191,7 +191,9 @@ one's risk sits (QB2a).
 
 - **Set:** **The sector ETFs and the market** (the default) or one group (its benchmark and members); **Add the other
   markets' indexes** adds TA35 to the default set. A set that mixes Tel Aviv and New York uses weekly returns, and
-  the tab says so.
+  the tab says so; TA35 is then in dollars (each day at the ₪/$ rate published before it, Settings › Market data's
+  source), as the ETFs are. The Tel Aviv 35 group is its shares alone: TA35 is a price index (no dividends) and the
+  shares are on dividend-adjusted closes, so it is left out.
 - **VaR level:** **95%** (the default) or **99%**.
 - **The chart:** the in-sample efficient frontier (the least volatility for each return, a year) and the six
   portfolios on it or under it: **1/N**, **Minimum variance**, **Mean-variance** (Settings › Quant's risk aversion),
@@ -228,9 +230,9 @@ An ETF against the best portfolio of its own members, walked forward net of cost
 
 ![Sectors › ETF lab on SPY against the sector ETFs](img/research-etf-lab.png)
 
-- **Set:** **SPY against the sector ETFs** (the default, or the first set the universe has), each sector's ETF against its stocks, QQQ against its
-  members in the universe, and TA35 against the Tel Aviv shares; a set shows when its ETF and two members are in the
-  universe.
+- **Set:** **SPY against the sector ETFs** (the default, or the first set the universe has), each sector's ETF against its stocks and QQQ against its
+  members in the universe; a set shows when its ETF and two members are in the universe. There is no TA35 set: the
+  index is its price only and the shares earn their dividends, so they would beat it by the dividends alone.
 - **Paper only** always, and **Survivorship** on every set but the sector ETFs against SPY: the members are today's,
   so their past looks better than it was, and they are only a part of the ETF.
 - **The line above the table** names the methods that beat 1/N's Sharpe ratio net of costs, counts those that do

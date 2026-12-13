@@ -19,7 +19,10 @@ Usually the honest answer is "not by much, and often not at all" (see
 
 Close-to-close simple returns of adjusted closes, $r_{t,i} = P_{t,i}/P_{t-1,i} - 1$, on the days every symbol has
 (a day one symbol lacks is left out for all, never filled; a set that mixes Tel Aviv and New York uses weekly
-returns, each symbol's last close of the Monday-to-Sunday week). A portfolio's return is then exactly $w^\top r_t$.
+returns, each symbol's last close of the Monday-to-Sunday week). A set that mixes currencies is in dollars first: a
+shekel price $P_t$ becomes $P_t / X_{t^-}$, $X_{t^-}$ the last shekels-per-dollar rate published before day $t$. A
+group whose benchmark is a price index (TA35) is its members alone: their adjusted closes earn the dividends the
+index does not. A portfolio's return is then exactly $w^\top r_t$.
 Over the last $T$ returns (Settings › Quant's window, 252 by default):
 
 | Estimator | $\hat\Sigma$ |
