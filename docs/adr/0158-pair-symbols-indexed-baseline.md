@@ -35,7 +35,9 @@ not as the chart asks, on any interval they have), and a spread can be zero or n
   `pair_not_positive`), so every feature that takes a log or a return (the backtester, volatility, risk, the Trade
   plan, the odds and the rest) says so instead of drawing NaN. The chart's `/api/bars`, `/api/indicators/compute`
   (a log there is NaN, without a warning) and the alerts pass `positive=False`. The frontend turns the log, % and
-  indexed scales off on such a spread, with the reason as the tooltip.
+  indexed scales off on such a spread, with the reason as the tooltip (the bottom bar, the chart menu and the
+  palette), refuses Compare there with a toast, and computes a drawing alert on the linear scale drawn whatever
+  the stored mode.
 - **The symbol.** `SYN:` plus `A_B` (ratio) or `A-B` (spread), derived, never chosen: `/` cannot be in a URL path
   segment (`/api/drawings/{symbol}`); the display is `A/B` or `A-B` as typed in the search. A symbol stays within the
   20 characters every API field allows (longer legs are refused, with the reason). The stored definition holds what

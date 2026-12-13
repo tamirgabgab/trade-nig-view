@@ -368,7 +368,7 @@ background: see [Settings](learn:guide-settings#chart).
   the same, with the first bar on screen at 100 (with Compare, every line starts there). **log** (**Logarithmic
   scale**): equal distances for equal ratios. Only one at a time; a click on the active one goes back to prices. On
   a spread with a value at or below zero the three are off (the button's tooltip says why): they need prices above
-  zero.
+  zero. Compare is off there too (its lines start together on those scales), and so are the three in the palette.
 - **auto** (**Auto-fit price scale**): the axis follows the bars on screen.
 - **ADJ** (**Adjust history for dividends**): on, past prices are lowered by the dividends paid since, so returns
   include them; off, the prices traded. Splits are always adjusted.
