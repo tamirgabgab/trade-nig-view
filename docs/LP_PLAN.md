@@ -331,6 +331,19 @@ LP1 and LP2 are built in one session (the user's decision).
 | 14 | A filter on screen (raised by the code) | The rows as shown: the journal's Only <symbol> and Tag, the Leaderboard's sector and the screener's sort; with no filter, everything |
 | 15 | The screener's headers (raised by the code) | The label and the key, `Change % (change_pct)`, one header row |
 
+## Answers (2026-12-13, before LP11)
+| # | Question | Answer |
+|---|---|---|
+| 1 | A review finding that changes a number the app shows | **Fixed in LP11 with an ADR** (the user's choice, against the proposal to record it and move it to LP12) |
+| 1a | When (follows 1) | **Fix them all and report at the end** (the user's choice, against showing each one first) |
+| 1b | A fix that moves a value pinned by a `test_*_unchanged` snapshot or a golden model (follows 1) | Recorded and moved to **LP12**, not fixed in LP11: LP11 fixes only numbers no unchanged or golden test pins |
+| 2 | LP8's learn page | A new page, `higher-interval.md` |
+| 3 | LP4's table | The Lessons section of `decision-journal.md` grows a worked example (every number checked by a test) |
+| 4 | More learn pages | Pairs (`synthetic-symbols.md` extended), the screener (`screener.md`) and the events calendar (`events-calendar.md`, LP1: `calendar.md` is C0's indicator page); not templates |
+| 5 | The demo | One path in the order of the screens replaces the rounds' ten paths, which move as they are to `docs/history/handoff-log.md`; one Windows test block at its end |
+| 6 | An entry section in the guide | Yes: "Phase LP: what's new and where" in `getting-started.md`, after "The five views" |
+| 7 | A run on real data | `scripts/lp_real_run.py`, run on the user's machine through the API: one screener run on the trading universe and the watchlists' calendar for 90 days by kind and source; saves `data/lp-real-run.txt` |
+
 ## Questions still open (each asked before its round)
 6. ~~**Alerts on drawings:** which drawings, and on a live price or at a bar's close by default?~~ Answered before LP5.
 7. ~~**Templates:** indicators only, or also the chart's type, scale and background?~~ Answered before LP6.

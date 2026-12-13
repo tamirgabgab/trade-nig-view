@@ -1,7 +1,8 @@
 """NT1 (ADR 0162): Telegram is reached at one host, from one module, with three methods.
 
 The code and the scripts may name no Telegram host but ``api.telegram.org``, and only
-``app/notify/telegram.py`` names it (the tests may, to check the redaction); its Bot API calls use
+``app/notify/telegram.py`` names it (the tests may, to check the redaction, and so may the E2E
+specs, to check the screen that lists it); its Bot API calls use
 only ``getMe``, ``sendMessage`` and ``getUpdates``; ``getUpdates`` (``setup_updates``) runs only in
 the setup; and no other Bot API method (a webhook, a file, a deletion) is named anywhere. The scan
 covers the same roots as the Alpaca safety test.
@@ -21,6 +22,7 @@ from tests.unit.test_alpaca_safety import SCANNED, SUFFIXES
 
 CLIENT = REPO_ROOT / "backend" / "app" / "notify" / "telegram.py"
 TESTS = REPO_ROOT / "backend" / "tests"
+E2E = REPO_ROOT / "frontend" / "e2e"
 HOST = re.compile(r"[a-z0-9.-]*telegram\.(?:org|me)\b|\bt\.me/", re.IGNORECASE)
 #: Bot API methods ChartLab never calls: inbound (webhooks, updates), files, edits and chats.
 OTHER_METHODS = re.compile(
@@ -36,7 +38,7 @@ def violations(text: str, path: Path) -> list[str]:
     for host in HOST.findall(text):
         if host.lower() != telegram.HOST:
             found.append(f"host {host}")
-        elif path != CLIENT and TESTS not in path.parents:
+        elif path != CLIENT and TESTS not in path.parents and E2E not in path.parents:
             found.append(f"{host} outside app/notify/telegram.py")
     if TESTS not in path.parents:
         found += [f"Bot API method {m}" for m in OTHER_METHODS.findall(text)]

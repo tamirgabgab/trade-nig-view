@@ -119,8 +119,8 @@ def _env(token: str | None = TOKEN, chat: str | None = None) -> Settings:
 
 def test_setup_reads_the_private_chat_writes_it_and_sends_a_test(tmp_path: Path) -> None:
     env_file = tmp_path / ".env"
-    env_file.write_text(
-        "OFFLINE=0\r\nTELEGRAM_BOT_TOKEN=x\r\nTELEGRAM_CHAT_ID=\r\nLOG_LEVEL=INFO\r\n"
+    env_file.write_bytes(  # bytes: Windows' text mode would turn each \r\n into \r\r\n
+        b"OFFLINE=0\r\nTELEGRAM_BOT_TOKEN=x\r\nTELEGRAM_CHAT_ID=\r\nLOG_LEVEL=INFO\r\n"
     )
     fake = FakeTelegram("get_me", "updates_empty", "updates_private", "send_ok")
     said: list[str] = []
