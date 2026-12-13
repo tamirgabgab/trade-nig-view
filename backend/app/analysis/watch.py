@@ -39,11 +39,19 @@ import numpy.typing as npt
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.analysis.conditions import Condition, evaluate, operand_series
-from app.analysis.screen import FIELDS, REGIMES, indicator_label, operand
+from app.analysis.expr_eval import Compiled
+from app.analysis.screen import FIELDS, REGIMES, condition, indicator_label, operand
 from app.display import Kind, fmt
 from app.indicators.registry import IndicatorSpec
 from app.models.bars import BarFrame, FloatArray
-from app.models.screens import FilterGroup, GroupOp, ScreenFilters, ScreenOperand, ValueKind
+from app.models.screens import (
+    FilterGroup,
+    FilterRow,
+    GroupOp,
+    ScreenFilters,
+    ScreenOperand,
+    ValueKind,
+)
 
 Int8Array = npt.NDArray[np.int8]
 TRUE, FALSE, UNDECIDED = 1, 0, -1
@@ -116,9 +124,7 @@ def verdicts(
     for group in groups:
         rows: list[Int8Array] = []
         for r in group.rows:
-            c = Condition(
-                left=operand(r.left, fields_at), op=r.op, right=operand(r.right, fields_at)
-            )
+            c = condition(r, fields_at)
             row = evaluate([c], frame, outputs).astype(np.int8)
             row[~_decided(c, frame, outputs)] = UNDECIDED
             rows.append(row)
@@ -181,16 +187,21 @@ def describe(
     *,
     decimals: int | None,
     sectors: Sequence[str],
+    expressions: Mapping[str, Compiled] | None = None,
 ) -> str:
     """The rule's values at bar ``at``: ``SMA 20 231.40 > SMA 50 228.10 AND ...``, groups
-    apart by ``;``; a price (an overlay's value, the price field) in the symbol's tick."""
+    apart by ``;``; a price (an overlay's value, the price field, an expression of prices) in the
+    symbol's tick; an expression by its text, a true/false one ``true``, ``false`` or ``—``."""
     fields_at = len(outputs) - 1
+    exprs = expressions or {}
 
     def kind(o: ScreenOperand) -> Kind:
         if o.field is not None:
             return FIELD_KINDS[FIELDS[o.field].kind]
         if o.indicator is not None:
             return "price" if specs[o.indicator].overlay else "number"
+        if o.expr is not None and o.expr in exprs and exprs[o.expr].price:
+            return "price"
         return "number"
 
     def number(v: float, field: str | None, k: Kind) -> str:
@@ -207,6 +218,12 @@ def describe(
             return "{" + ", ".join(number(v, other.field, kind(other)) for v in o.values) + "}"
         if o.value is not None:
             return number(o.value, other.field, kind(other))
+        if o.expr is not None:
+            value = float(operand_series(operand(o, fields_at), frame, outputs)[at])
+            if o.expr in exprs and exprs[o.expr].kind == "bool":
+                word = "—" if not np.isfinite(value) else ("true" if value else "false")
+                return f"{o.expr} {word}"
+            return f"{o.expr} {number(value, None, kind(o))}"
         if o.field is not None:
             label = FIELDS[o.field].label
         else:
@@ -222,10 +239,10 @@ def describe(
         value = float(operand_series(operand(o, fields_at), frame, outputs)[at])
         return f"{label} {number(value, o.field, kind(o))}"
 
-    groups = [
-        f" {g.op.upper()} ".join(
-            f"{side(r.left, r.right)} {OP_WORDS[r.op]} {side(r.right, r.left)}" for r in g.rows
-        )
-        for g in filters.groups
-    ]
+    def row(r: FilterRow) -> str:
+        if r.op is None or r.right is None:
+            return side(r.left, r.left)
+        return f"{side(r.left, r.right)} {OP_WORDS[r.op]} {side(r.right, r.left)}"
+
+    groups = [f" {g.op.upper()} ".join(row(r) for r in g.rows) for g in filters.groups]
     return "; ".join(groups)

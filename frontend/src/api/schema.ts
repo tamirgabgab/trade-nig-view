@@ -3615,6 +3615,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/expressions/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Expression
+         * @description Check ``text`` for ``interval``'s bars: an error is a 200 with ``ok`` false, its column
+         *     and message (the editor checks as the user types).
+         */
+        post: operations["check_expression_api_expressions_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/expressions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Expressions
+         * @description Every saved expression, by name.
+         */
+        get: operations["list_expressions_api_expressions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/expressions/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Expression
+         * @description Create (``revision`` 0) or replace a saved expression; it must check (on 1m bars, so
+         *     ``hour`` is allowed: a rule on daily bars refuses it there), and may not read itself.
+         */
+        put: operations["put_expression_api_expressions__name__put"];
+        post?: never;
+        /**
+         * Delete Expression
+         * @description Delete a saved expression (the rules that used it keep their written-out text).
+         */
+        delete: operations["delete_expression_api_expressions__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notify": {
         parameters: {
             query?: never;
@@ -9915,6 +9981,77 @@ export interface components {
             text: string;
             usage: components["schemas"]["Usage"];
         };
+        /**
+         * ExpressionCheck
+         * @description The check of a text: either ``ok`` with its meaning, or where and what is wrong.
+         */
+        ExpressionCheck: {
+            /** Ok */
+            ok: boolean;
+            /**
+             * Text
+             * @description Its saved expressions written out: what a rule stores
+             */
+            text?: string | null;
+            /** Kind */
+            kind?: ("number" | "bool") | null;
+            /**
+             * Lookback
+             * @description Bars a value reads, its own included
+             */
+            lookback?: number | null;
+            /**
+             * Price
+             * @description Its values are prices
+             */
+            price?: boolean | null;
+            /**
+             * Column
+             * @description 1-based, where the error is
+             */
+            column?: number | null;
+            /** Message */
+            message?: string | null;
+        };
+        /** ExpressionCheckRequest */
+        ExpressionCheckRequest: {
+            /**
+             * Text
+             * @description As typed (the limit is checked)
+             */
+            text: string;
+            /** @default 1D */
+            interval: components["schemas"]["Interval"];
+        };
+        /** ExpressionDocument */
+        ExpressionDocument: {
+            /** Name */
+            name: string;
+            /** Text */
+            text: string;
+            /** Revision */
+            revision: number;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** ExpressionList */
+        ExpressionList: {
+            /**
+             * Expressions
+             * @description By name
+             */
+            expressions: components["schemas"]["ExpressionDocument"][];
+        };
+        /** ExpressionUpdate */
+        ExpressionUpdate: {
+            /** Text */
+            text: string;
+            /**
+             * Revision
+             * @description Revision the client last read; 0 = create
+             */
+            revision: number;
+        };
         /** FactorExposure */
         FactorExposure: {
             /** Subject */
@@ -10493,15 +10630,16 @@ export interface components {
             /** Taken */
             taken: number;
         };
-        /** FilterRow */
+        /**
+         * FilterRow
+         * @description ``left op right``, or a true/false expression alone (``left`` an ``{expr}``, no ``op``
+         *     nor ``right``).
+         */
         FilterRow: {
             left: components["schemas"]["ScreenOperand"];
-            /**
-             * Op
-             * @enum {string}
-             */
-            op: "lt" | "gt" | "crosses_above" | "crosses_below" | "eq" | "in";
-            right: components["schemas"]["ScreenOperand"];
+            /** Op */
+            op?: ("lt" | "gt" | "crosses_above" | "crosses_below" | "eq" | "in") | null;
+            right?: components["schemas"]["ScreenOperand"] | null;
         };
         /** FilterSide */
         FilterSide: {
@@ -19845,7 +19983,8 @@ export interface components {
         };
         /**
          * ScreenOperand
-         * @description Exactly one of ``{field}``, ``{indicator, output}``, ``{value}`` or ``{values}``.
+         * @description Exactly one of ``{field}``, ``{indicator, output}``, ``{value}``, ``{values}`` or
+         *     ``{expr}``.
          */
         ScreenOperand: {
             /** Field */
@@ -19864,6 +20003,11 @@ export interface components {
              * @description The set of `in` (a regime: -1 reversion, 0 random, 1 trend; a sector: its index in GET /api/screens/fields' sectors)
              */
             values?: number[] | null;
+            /**
+             * Expr
+             * @description An expression (NT3), its saved ones ($name) already written out: POST /api/expressions/check expands them
+             */
+            expr?: string | null;
             /**
              * Ago
              * @description Daily bars back
@@ -32003,6 +32147,147 @@ export interface operations {
             };
             /** @description No alert with this id (problem+json) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_expression_api_expressions_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpressionCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpressionCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_expressions_api_expressions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpressionList"];
+                };
+            };
+        };
+    };
+    put_expression_api_expressions__name__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpressionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpressionDocument"];
+                };
+            };
+            /** @description Saved meanwhile elsewhere (problem+json) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_expression_api_expressions__name__delete: {
+        parameters: {
+            query: {
+                /** @description Revision the client last read */
+                revision: number;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No saved expression with this name (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Saved meanwhile elsewhere (problem+json) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

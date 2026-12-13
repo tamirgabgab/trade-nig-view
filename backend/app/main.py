@@ -46,6 +46,7 @@ from app.api import (
     etf_lab,
     evaluate,
     evaluation,
+    expressions,
     forecast,
     halts,
     health,
@@ -451,6 +452,7 @@ def close_stores(app: FastAPI) -> None:
         "templates",
         "screens",
         "screen_results",
+        "expressions",
         "settings_store",
         "watchlists",
         "scenarios",
@@ -598,6 +600,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.watchlists = DocumentStore(app_db, "watchlists", watchlists.WatchlistNotFoundError)
     app.state.templates = DocumentStore(app_db, "templates", templates.TemplateNotFoundError)
     app.state.screens = DocumentStore(app_db, "screens", screens.ScreenNotFoundError)
+    app.state.expressions = DocumentStore(
+        app_db, "expressions", expressions.ExpressionNotFoundError
+    )
     app.state.screen_results = DocumentStore(app_db, "screen_results", screens.ScreenNotFoundError)
     display.use_settings(live_settings.get())  # the backend's text (DEF1)
     apply_log_level(live_settings.get(), settings)  # Settings' log level over LOG_LEVEL (DEF11)
@@ -822,6 +827,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         halts.router,
         calendar.router,
         alerts.router,
+        expressions.router,
         notify.router,
         news.router,
         practice.router,

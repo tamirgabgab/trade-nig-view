@@ -83,8 +83,10 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 
 from app.analysis import drawing_line, orb_scan, session_clock
 from app.analysis.conditions import Condition, evaluate
+from app.analysis.expr import ExpressionError
+from app.analysis.expr_eval import Context, Values
 from app.analysis.pre_trade import REGULAR_CLOSE, session_window, trading_day
-from app.analysis.screen import FIELDS, Fields
+from app.analysis.screen import FIELDS, Fields, expressions
 from app.analysis.session_clock import parse_time
 from app.analysis.transforms import Transform
 from app.analysis.watch import (
@@ -367,7 +369,7 @@ class WatcherRule(BaseModel):
                 raise ValueError(f"filters.indicators[{i}]: {e.detail}") from None
         for group in self.filters.groups:
             for row in group.rows:
-                for side in (row.left, row.right):
+                for side in row.sides:
                     if side.field is not None and not daily and side.field != "price":
                         label = FIELDS[side.field].label
                         raise ValueError(
@@ -376,18 +378,26 @@ class WatcherRule(BaseModel):
                         )
                     if side.indicator is not None and side.output not in names[side.indicator]:
                         raise ValueError(f"filters: no output {side.output!r}")
+        try:
+            expressions(self.filters, self.interval)
+        except ExpressionError as e:
+            raise ValueError(f"filters: {e.detail}") from None
         return self
 
     def lookback(self) -> int:
-        """The rule's longest look-back on its own bars (warm-up plus ``ago``, a field's bars)."""
+        """The rule's longest look-back on its own bars (warm-up plus ``ago``, a field's bars, an
+        expression's look-back)."""
         agos = [0]
         longest = 0
+        exprs = expressions(self.filters, self.interval)
         for group in self.filters.groups:
             for row in group.rows:
-                for side in (row.left, row.right):
+                for side in row.sides:
                     agos.append(side.ago)
                     if side.field is not None:
                         longest = max(longest, FIELDS[side.field].bars)
+                    if side.expr is not None:
+                        longest = max(longest, exprs[side.expr].lookback - 1)
         for ind in self.filters.indicators:
             if ind.interval is None:
                 spec = get_spec(ind.id)
@@ -1468,7 +1478,7 @@ class AlertService:
                 source(ind.id, ind.interval, p)
                 for ind, p in zip(rule.filters.indicators, params, strict=True)
             ]
-            fields: Mapping[str, FloatArray] = (
+            base: Mapping[str, FloatArray] = (
                 Fields(
                     closed,
                     lambda i, p: source(i, None, p),
@@ -1479,6 +1489,12 @@ class AlertService:
                 )
                 if rule.interval == Interval.D1
                 else {"price": closed.close}
+            )
+            exprs = expressions(rule.filters, rule.interval)
+            fields = Values(
+                base,
+                exprs,
+                Context(closed, lambda i, p: source(i, None, p), calendar_for(info)),
             )
             v = verdicts(rule.filters.groups, closed, [*outputs, fields])
         trigger = cast(WatchTrigger, alert.trigger)  # never once (AlertIn's validator)
@@ -1516,6 +1532,7 @@ class AlertService:
             k,
             decimals=info.decimals,
             sectors=self._sectors,
+            expressions=exprs,
         )
         ends_k = int(close_times(times[k : k + 1], rule.interval, info)[0])
         firing = self._firing(alert, now, float(closed.close[k])).model_copy(

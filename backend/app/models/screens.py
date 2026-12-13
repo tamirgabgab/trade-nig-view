@@ -3,7 +3,8 @@
 A screen is groups of rows ``left op right``; each group joins its rows with its own operator
 (``and``, ``or``, ``xor``: an odd number of them true) and every group must pass. An operand is
 one of the screen's fields (``FIELDS``), an output of one of its indicators, a number or a set of
-numbers (the right side of ``in``), as the rule editor's (``app.analysis.conditions``).
+numbers (the right side of ``in``), as the rule editor's (``app.analysis.conditions``), or an
+expression (NT3, ``app.analysis.expr_eval``). A row may also be one true/false expression alone.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from typing import Annotated, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.analysis.conditions import Op
+from app.analysis.expr import MAX_LENGTH
 from app.models.layouts import (
     INTERVAL_DESCRIPTION,
     DocumentName,
@@ -62,7 +64,8 @@ class ScreenIndicator(BaseModel):
 
 
 class ScreenOperand(BaseModel):
-    """Exactly one of ``{field}``, ``{indicator, output}``, ``{value}`` or ``{values}``."""
+    """Exactly one of ``{field}``, ``{indicator, output}``, ``{value}``, ``{values}`` or
+    ``{expr}``."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -77,6 +80,14 @@ class ScreenOperand(BaseModel):
         description="The set of `in` (a regime: -1 reversion, 0 random, 1 trend; a sector: its "
         "index in GET /api/screens/fields' sectors)",
     )
+    expr: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=MAX_LENGTH,
+        description="An expression (NT3), its saved ones ($name) already written out: POST "
+        "/api/expressions/check expands them",
+        exclude_if=omit_null,
+    )
     ago: int = Field(default=0, ge=0, le=500, description="Daily bars back")
 
     @model_validator(mode="after")
@@ -84,23 +95,53 @@ class ScreenOperand(BaseModel):
         series = self.indicator is not None or self.output is not None
         if series and (self.indicator is None or self.output is None):
             raise ValueError("an indicator operand needs both `indicator` and `output`")
-        kinds = (self.field is not None, series, self.value is not None, self.values is not None)
+        kinds = (
+            self.field is not None,
+            series,
+            self.value is not None,
+            self.values is not None,
+            self.expr is not None,
+        )
         if sum(kinds) != 1:
-            raise ValueError("give exactly one of {field}, {indicator, output}, {value}, {values}")
+            raise ValueError(
+                "give exactly one of {field}, {indicator, output}, {value}, {values}, {expr}"
+            )
         if (self.value is not None or self.values is not None) and self.ago:
             raise ValueError("`ago` needs a field or an indicator output, not a value")
+        if self.expr is not None and self.ago:
+            raise ValueError("`ago` is not for an expression: write lag(x, k) in it")
+        if self.expr is not None and "$" in self.expr:
+            raise ValueError(
+                "expr: a saved expression ($name) is written out when the rule is saved "
+                "(POST /api/expressions/check gives the text)"
+            )
         return self
 
 
 class FilterRow(BaseModel):
+    """``left op right``, or a true/false expression alone (``left`` an ``{expr}``, no ``op``
+    nor ``right``)."""
+
     model_config = ConfigDict(extra="forbid")
 
     left: ScreenOperand
-    op: Op
-    right: ScreenOperand
+    op: Op | None = Field(default=None, exclude_if=omit_null)
+    right: ScreenOperand | None = Field(default=None, exclude_if=omit_null)
+
+    @property
+    def sides(self) -> tuple[ScreenOperand, ...]:
+        return (self.left,) if self.right is None else (self.left, self.right)
 
     @model_validator(mode="after")
     def _values_only_for_in(self) -> Self:
+        if (self.op is None) != (self.right is None):
+            raise ValueError("a row is `left op right`, or a true/false expression alone")
+        if self.right is None:
+            if self.left.expr is None:
+                raise ValueError(
+                    "a row without `op` is one true/false expression alone: give left {expr}"
+                )
+            return self
         if self.left.values is not None:
             raise ValueError("a set of values can only be the right side of `in`")
         if (self.op == "in") != (self.right.values is not None):
@@ -130,7 +171,7 @@ class ScreenFilters(BaseModel):
         n = len(self.indicators)
         for group in self.groups:
             for row in group.rows:
-                for side in (row.left, row.right):
+                for side in row.sides:
                     if side.indicator is not None and side.indicator >= n:
                         raise ValueError(f"indicator {side.indicator} is not in `indicators`")
         return self

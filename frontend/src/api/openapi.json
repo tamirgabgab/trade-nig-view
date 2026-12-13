@@ -10197,6 +10197,180 @@
         }
       }
     },
+    "/api/expressions/check": {
+      "post": {
+        "tags": [
+          "expressions"
+        ],
+        "summary": "Check Expression",
+        "description": "Check ``text`` for ``interval``'s bars: an error is a 200 with ``ok`` false, its column\nand message (the editor checks as the user types).",
+        "operationId": "check_expression_api_expressions_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpressionCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpressionCheck"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/expressions": {
+      "get": {
+        "tags": [
+          "expressions"
+        ],
+        "summary": "List Expressions",
+        "description": "Every saved expression, by name.",
+        "operationId": "list_expressions_api_expressions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpressionList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/expressions/{name}": {
+      "put": {
+        "tags": [
+          "expressions"
+        ],
+        "summary": "Put Expression",
+        "description": "Create (``revision`` 0) or replace a saved expression; it must check (on 1m bars, so\n``hour`` is allowed: a rule on daily bars refuses it there), and may not read itself.",
+        "operationId": "put_expression_api_expressions__name__put",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,31}$",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpressionUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpressionDocument"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Saved meanwhile elsewhere (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "expressions"
+        ],
+        "summary": "Delete Expression",
+        "description": "Delete a saved expression (the rules that used it keep their written-out text).",
+        "operationId": "delete_expression_api_expressions__name__delete",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,31}$",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Revision the client last read",
+              "title": "Revision"
+            },
+            "description": "Revision the client last read"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No saved expression with this name (problem+json)"
+          },
+          "409": {
+            "description": "Saved meanwhile elsewhere (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/notify": {
       "get": {
         "tags": [
@@ -24207,6 +24381,183 @@
         ],
         "title": "Explanation"
       },
+      "ExpressionCheck": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text",
+            "description": "Its saved expressions written out: what a rule stores"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "number",
+                  "bool"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "lookback": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lookback",
+            "description": "Bars a value reads, its own included"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "Its values are prices"
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column",
+            "description": "1-based, where the error is"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "title": "ExpressionCheck",
+        "description": "The check of a text: either ``ok`` with its meaning, or where and what is wrong."
+      },
+      "ExpressionCheckRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 5000,
+            "title": "Text",
+            "description": "As typed (the limit is checked)"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval",
+            "default": "1D"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "ExpressionCheckRequest"
+      },
+      "ExpressionDocument": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "text",
+          "revision",
+          "updated_at"
+        ],
+        "title": "ExpressionDocument"
+      },
+      "ExpressionList": {
+        "properties": {
+          "expressions": {
+            "items": {
+              "$ref": "#/components/schemas/ExpressionDocument"
+            },
+            "type": "array",
+            "title": "Expressions",
+            "description": "By name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "expressions"
+        ],
+        "title": "ExpressionList"
+      },
+      "ExpressionUpdate": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision",
+            "description": "Revision the client last read; 0 = create"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text",
+          "revision"
+        ],
+        "title": "ExpressionUpdate"
+      },
       "FactorExposure": {
         "properties": {
           "subject": {
@@ -25417,29 +25768,42 @@
             "$ref": "#/components/schemas/ScreenOperand"
           },
           "op": {
-            "type": "string",
-            "enum": [
-              "lt",
-              "gt",
-              "crosses_above",
-              "crosses_below",
-              "eq",
-              "in"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "lt",
+                  "gt",
+                  "crosses_above",
+                  "crosses_below",
+                  "eq",
+                  "in"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ],
             "title": "Op"
           },
           "right": {
-            "$ref": "#/components/schemas/ScreenOperand"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScreenOperand"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "left",
-          "op",
-          "right"
+          "left"
         ],
-        "title": "FilterRow"
+        "title": "FilterRow",
+        "description": "``left op right``, or a true/false expression alone (``left`` an ``{expr}``, no ``op``\nnor ``right``)."
       },
       "FilterSide": {
         "properties": {
@@ -46468,6 +46832,20 @@
             "title": "Values",
             "description": "The set of `in` (a regime: -1 reversion, 0 random, 1 trend; a sector: its index in GET /api/screens/fields' sectors)"
           },
+          "expr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expr",
+            "description": "An expression (NT3), its saved ones ($name) already written out: POST /api/expressions/check expands them"
+          },
           "ago": {
             "type": "integer",
             "maximum": 500.0,
@@ -46480,7 +46858,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "ScreenOperand",
-        "description": "Exactly one of ``{field}``, ``{indicator, output}``, ``{value}`` or ``{values}``."
+        "description": "Exactly one of ``{field}``, ``{indicator, output}``, ``{value}``, ``{values}`` or\n``{expr}``."
       },
       "ScreenRename": {
         "properties": {

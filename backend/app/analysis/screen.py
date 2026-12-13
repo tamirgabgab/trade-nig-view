@@ -17,7 +17,9 @@ low and volume):
 * ``sector``: the index of the symbol's sector (``app.api.sectors.placed``), the same on every bar.
 
 **Filters.** A row is a ``Condition`` of ``app.analysis.conditions`` (the fields are one more
-outputs entry), read at the last closed bar :math:`t`. A row is *undecided* when a value it reads
+outputs entry, and so are the expressions, keyed ``=<text>``: ``app.analysis.expr_eval.Values``),
+read at the last closed bar :math:`t`; a row that is one true/false expression is that
+expression :math:`= 1`. A row is *undecided* when a value it reads
 is NaN: at :math:`t`, at :math:`t - 1` for a cross, ``ago`` bars back. Each group joins its rows by
 three-valued (Kleene) logic:
 
@@ -33,18 +35,23 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Any
 
 import numpy as np
 
 from app.analysis.conditions import Condition, Operand, evaluate, operand_series
+from app.analysis.expr import ExpressionError
+from app.analysis.expr_eval import PREFIX, Compiled, compile_expression
 from app.indicators import core
 from app.indicators.registry import IndicatorSpec
-from app.models.bars import BarFrame, FloatArray
+from app.models.bars import BarFrame, FloatArray, Interval
 from app.models.screens import (
     FieldId,
     FilterGroup,
+    FilterRow,
     GroupOp,
+    ScreenFilters,
     ScreenIndicator,
     ScreenOperand,
     ValueKind,
@@ -195,12 +202,55 @@ def indicator_label(spec: IndicatorSpec, ind: ScreenIndicator, params: dict[str,
 
 
 def operand(side: ScreenOperand, fields_at: int) -> Operand:
-    """``side`` as the rule engine's operand; the fields are outputs entry ``fields_at``."""
+    """``side`` as the rule engine's operand; the fields and the expressions are outputs entry
+    ``fields_at``."""
     if side.field is not None:
         return Operand(indicator=fields_at, output=side.field, ago=side.ago)
+    if side.expr is not None:
+        return Operand(indicator=fields_at, output=PREFIX + side.expr)
     if side.indicator is not None:
         return Operand(indicator=side.indicator, output=side.output, ago=side.ago)
     return Operand(value=side.value, values=side.values)
+
+
+TRUE = Operand(value=1.0)
+
+
+def condition(row: FilterRow, fields_at: int) -> Condition:
+    """``row`` as the rule engine's condition (a true/false expression alone: it ``= 1``)."""
+    if row.op is None or row.right is None:
+        return Condition(left=operand(row.left, fields_at), op="eq", right=TRUE)
+    return Condition(
+        left=operand(row.left, fields_at), op=row.op, right=operand(row.right, fields_at)
+    )
+
+
+@lru_cache(maxsize=512)
+def _compiled(text: str, interval: Interval) -> Compiled:
+    """A compiled expression is immutable: a check of many symbols compiles each text once."""
+    return compile_expression(text, interval)
+
+
+def expressions(filters: ScreenFilters, interval: Interval) -> dict[str, Compiled]:
+    """Every expression the rows read, compiled for ``interval``'s bars; a row that is one
+    expression alone must be true/false. An ``ExpressionError`` names the row and the column."""
+    out: dict[str, Compiled] = {}
+    for g, group in enumerate(filters.groups):
+        for k, row in enumerate(group.rows):
+            for side in row.sides:
+                if side.expr is None:
+                    continue
+                where = f"group {g + 1}, row {k + 1}: "
+                try:
+                    compiled = _compiled(side.expr, interval)
+                except ExpressionError as e:
+                    raise ExpressionError(e.column, where + e.message) from None
+                if row.right is None and compiled.kind != "bool":
+                    raise ExpressionError(
+                        1, where + "a number is not true or false: compare it (e.g. > 0)"
+                    )
+                out[side.expr] = compiled
+    return out
 
 
 def _finite(
@@ -260,10 +310,9 @@ def judge(
         values: list[bool | None] = []
         first: ScreenOperand | None = None
         for r in group.rows:
-            condition = Condition(
-                left=operand(r.left, fields_at), op=r.op, right=operand(r.right, fields_at)
+            value, side = _row(
+                condition(r, fields_at), (r.left, r.right or r.left), frame, outputs, at
             )
-            value, side = _row(condition, (r.left, r.right), frame, outputs, at)
             values.append(value)
             first = first or side
         joined.append(_join(group.op, values))

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -22,7 +22,8 @@ from typing import Annotated, Any, cast, get_args
 import numpy as np
 from fastapi import APIRouter, Depends, Query, Request, Response
 
-from app.analysis.screen import FIELDS, REGIMES, Fields, indicator_label, judge
+from app.analysis.expr_eval import PREFIX, Compiled, Context, Values
+from app.analysis.screen import FIELDS, REGIMES, Fields, expressions, indicator_label, judge
 from app.api.deps import get_bar_service, get_universe, get_watchlists
 from app.api.ideas import why
 from app.api.jobs import Cancelled, JobOut, Jobs, Tick, get_planner_jobs, job_out
@@ -134,6 +135,7 @@ class Checked:
 
     specs: list[IndicatorSpec]
     params: list[dict[str, Any]]
+    expressions: dict[str, Compiled]
 
 
 def check(filters: ScreenFilters) -> Checked:
@@ -153,11 +155,11 @@ def check(filters: ScreenFilters) -> Checked:
     names = [{o.name for o in s.outputs} for s in specs]
     for group in filters.groups:
         for row in group.rows:
-            for side in (row.left, row.right):
+            for side in row.sides:
                 if side.indicator is not None and side.output not in names[side.indicator]:
                     spec = specs[side.indicator]
                     raise InvalidScreenError(f"{spec.name} has no output {side.output!r}")
-    return Checked(specs, params)
+    return Checked(specs, params, expressions(filters, DAILY))
 
 
 def columns(filters: ScreenFilters, checked: Checked) -> list[Column]:
@@ -168,15 +170,22 @@ def columns(filters: ScreenFilters, checked: Checked) -> list[Column]:
         key = side.field or (
             f"{side.indicator}:{side.output}" if side.indicator is not None else None
         )
+        if side.expr is not None:
+            key = PREFIX + side.expr
         if key is not None and key not in keys:
             keys.append(key)
 
     for group in filters.groups:
         for row in group.rows:
-            add(row.left)
-            add(row.right)
+            for side in row.sides:
+                add(side)
     out: list[Column] = []
     for key in keys:
+        if key.startswith(PREFIX):
+            c = checked.expressions[key[len(PREFIX) :]]
+            kind = "label" if c.kind == "bool" else "price" if c.price else "ratio"
+            out.append(Column(key=key, label=c.text, kind=kind))
+            continue
         if key in FIELDS:
             f = FIELDS[key]
             out.append(Column(key=key, label=f.label, kind=f.kind))
@@ -229,9 +238,17 @@ class _Screened:
     reason: str | None
 
 
+def _expression_value(v: float, c: Compiled) -> float | str | None:
+    if not np.isfinite(v):
+        return None
+    return ("true" if v else "false") if c.kind == "bool" else v
+
+
 def _value(
-    key: str, at: int, fields: Fields, outputs: list[dict[str, FloatArray]]
+    key: str, at: int, fields: Values, outputs: list[dict[str, FloatArray]], checked: Checked
 ) -> float | str | None:
+    if key.startswith(PREFIX):
+        return _expression_value(float(fields[key][at]), checked.expressions[key[len(PREFIX) :]])
     if key in FIELDS:
         v = float(fields[key][at])
         if not np.isfinite(v):
@@ -244,7 +261,7 @@ def _value(
     return v if np.isfinite(v) else None
 
 
-def _reason(
+def _reason(  # noqa: PLR0911 - one reason a kind of operand
     side: ScreenOperand | None,
     filters: ScreenFilters,
     checked: Checked,
@@ -254,6 +271,11 @@ def _reason(
     """Why a value a row reads is missing on the last bar."""
     if side is None:  # pragma: no cover - an undecided verdict always names its operand
         return "a value is missing on the last bar"
+    if side.expr is not None:
+        need = checked.expressions[side.expr].lookback
+        if bars < need:
+            return _too_young(side.expr, need, bars)
+        return f"{side.expr} has no value on the last bar"
     if side.field is not None:
         f = FIELDS[side.field]
         if side.field in ("volume", "volume_ratio") and not info.has_volume:
@@ -320,16 +342,27 @@ def _screen_one(
             ]
         except (ChartLabError, ValueError) as e:
             return LeftOut(symbol=info.symbol, reason=f"no data: {why(e)}")
-        fields = Fields(
-            frame,
-            lambda i, p: source(i, None, p),
-            close_times(frame.time, DAILY, info).astype(np.float64),
-            clock,
-            sector_of(info.symbol),
-            info.has_volume,
+
+        def own(spec_id: str, params: Mapping[str, object]) -> Mapping[str, FloatArray]:
+            return source(spec_id, None, params)
+
+        fields = Values(
+            Fields(
+                frame,
+                own,
+                close_times(frame.time, DAILY, info).astype(np.float64),
+                clock,
+                sector_of(info.symbol),
+                info.has_volume,
+            ),
+            checked.expressions,
+            Context(frame, own, calendar_for(info)),
         )
-        verdict = judge(filters.groups, frame, [*outputs, fields])
-        values = {c.key: _value(c.key, at, fields, outputs) for c in cols}
+        try:
+            verdict = judge(filters.groups, frame, [*outputs, fields])
+            values = {c.key: _value(c.key, at, fields, outputs, checked) for c in cols}
+        except (ChartLabError, ValueError) as e:
+            return LeftOut(symbol=info.symbol, reason=f"no data: {why(e)}")
     reason = None
     if verdict.passed is None:
         reason = _reason(verdict.missing, filters, checked, info, len(frame))
