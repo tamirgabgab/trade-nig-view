@@ -13,24 +13,29 @@ user decided each one before QB10: fix, keep, or (four, after a context summary)
 ## Decision
 - **Ranking (QB-D1, D2, D5, D25).** Each stock's round trip is the median of its measured spread profile over its
   days (B3), the flat **Cost a side** only for a stock without one; the tests, the quantiles and the candidates pay it,
-  and it is in the run's key. The quantile spread shows **gross** and **net**, its sign the feature's (1 for the
+  and it is in the run's results key (the trials are keyed by the settings only: the spreads are data, as the bars). The quantile spread shows **gross** and **net**, its sign the feature's (1 for the
   composite). A board stores the average round trip of its candidates, and the forward record pays each board's own
   cost (an older board: today's flat cost). The panel's frames end at its last finished day, so a candidate is
   never priced on a forming daily bar.
 - **Relations (QB-D6, D7, D8, D9).** The residual matrix fits on Settings › Quant's regression window (in the run's
-  key, so the stale flag sees it). The 95% rule counts bars present, not finite returns. The research members are
-  read again after each close (keyed by the last NYSE close), not once per run. A research-only stock's factor card
+  key, so the stale flag sees it). The 95% rule counts bars present, not finite returns, over the window and, for
+  residuals, the regression's days before it (a stock listed inside them is short of residuals). The index's
+  research members are read again after each close (keyed by the last NYSE close; a series fetched before that close
+  is not fresh), not once per run; a past member once, its bars before it left being final. A research-only stock's
+  factor card
   resolves through the research universe.
 - **Skills (QB-D4).** `/chartlab-odds` and `/chartlab-why` send Settings › Quant as the Odds tab does.
 - **Residuals and strategies (QB-D12, D15, D16, D24).** The cumulative residual is `exp(Σε) − 1` with a missing day a
   gap the sum carries on after. The residual family's short side mirrors the long's levels at every grid point.
-  A Strategy-tab short on the s-score pays 1% a year to borrow until a cost is typed (as the leaderboard). A NaN
+  The axes say so ("Entry: s-score under (short: over minus it)"). A Strategy-tab short on the s-score pays 1% a year to borrow until a cost is typed (as the leaderboard). A NaN
   Sharpe beats nothing and fails nothing: "Not enough data".
 - **The labs (QB-D18, D19, D21).** Both labs pay Settings › Backtests' commission plus slippage on each trade and a
   fixed 1% a year on the short legs (`LAB_BORROW`, in the trial keys). A book whose value reaches zero is ruined:
   −100% that day, flat after, marked **Ruined**. The screen's deflated Sharpe reads the variance of a matching Every
-  setting run's Sharpe ratios over the screen's own span (the last 756 days, `screen_sharpe` per grid row), and
-  shows a note instead of a number until there is one. `held_returns` has its own golden loop; the walk's is
+  setting run's Sharpe ratios over the screen's own span (the last 756 days, `screen_sharpe` per grid row; a
+  setting flat there, as a ruined one, has none and is left out), and shows a note instead of a number until there
+  is one. The labs' trial keys carry the cost and the borrow: a grid run after QB10 or after a change of Settings ›
+  Backtests is a new set of trials, as its numbers are. `held_returns` has its own golden loop; the walk's is
   unchanged.
 - **Common bars (QB-D11).** `IndicatorSpec.run(..., interval=)`: given a daily or longer interval, an indicator that
   reads peers runs on the periods every symbol has (`registry.on_common_bars`: the date, the ISO week, the month),
@@ -45,7 +50,8 @@ user decided each one before QB10: fix, keep, or (four, after a context summary)
   are unchanged (US symbols on one calendar). The registry versions stay 1: a value changes only where the calendars
   differ, where it was missing before.
 - **DT11's residual source (QB-D13).** Always on daily bars: an intraday plan's bar reads the s-score of the last day
-  closed before its session, so Settings › Quant's window and band are days on every plan.
+  closed before its session, a weekly or monthly bar the last day of its period, so Settings › Quant's window and
+  band are days on every plan.
 - **Kept as they are:** QB-D3 (past members' share over every member since 2016), QB-D10 (members being retried
   counted as missing), QB-D14 (`auto` stays the sector SPDR, an industry ETF is not offered; no industry map),
   QB-D20 (the screen's walks are not trials), QB-D23 (the Marchenko-Pastur bound with a small N).
