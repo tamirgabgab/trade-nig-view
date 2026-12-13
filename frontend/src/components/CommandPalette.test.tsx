@@ -77,6 +77,48 @@ describe('CommandPalette', () => {
     expect(screen.getByText('Removed EMA 9')).toBeInTheDocument();
   });
 
+  it('hides the log, % and indexed scales and refuses Compare on a spread at or below zero (LP7)', async () => {
+    const spread = {
+      ...SYMBOLS[1],
+      symbol: 'SYN:AAPL-TSLA',
+      display: 'AAPL-TSLA',
+      name: 'Apple Inc. − Tesla, Inc.',
+      type: 'synthetic',
+      group: 'Synthetic',
+      exchange: 'Pair',
+      legs: ['AAPL', 'TSLA'],
+    };
+    const bars = AAPL_BARS.map((b, i) => ({ ...b, open: 5 - 5 * i, close: 4 - 5 * i }));
+    stubApi({
+      '/api/health': { body: HEALTH_OK },
+      '/api/symbols': { body: [...SYMBOLS, spread] },
+      '/api/quotes': { body: QUOTES },
+      '/api/bars': { body: barsBody('SYN:AAPL-TSLA', '1D', bars) },
+      '/api/indicators': { body: INDICATORS },
+    });
+    useChartStore.setState({ symbol: 'SYN:AAPL-TSLA', chartType: 'line', scaleMode: 'log' });
+    const user = userEvent.setup();
+    renderWithQuery(<App />);
+    await vi.waitFor(() => {
+      expect(useUiStore.getState().scaleLock).toContain('at or below zero');
+    });
+
+    await user.keyboard('{Control>}k{/Control}');
+    await user.keyboard('scale');
+    const palette = screen.getByRole('dialog', { name: 'Command palette' });
+    const labels = (await within(palette).findAllByRole('option')).map((o) => o.textContent);
+    expect(labels.join(' ')).toContain('auto-fit price scale');
+    expect(labels.join(' ')).not.toMatch(/logarithmic|percent scale|indexed to 100/);
+    await user.keyboard('{Escape}');
+
+    useUiStore.getState().openModal('compare');
+    await user.type(await screen.findByRole('combobox', { name: 'Symbol' }), 'tsla{Enter}');
+    expect(useChartStore.getState().compare).toEqual([]);
+    expect(useUiStore.getState().toast?.message).toMatch(
+      /^No compare: AAPL-TSLA has values at or below zero/,
+    );
+  });
+
   it('applies a template with Replace or Add (LP6)', async () => {
     const ema = { length: 50, source: 'close', offset: 0 };
     const template = {

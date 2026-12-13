@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from app.data.bar_service import BarService, BarsResult
 from app.data.universe import Universe
+from app.errors import SymbolNotFoundError
 from app.models.bars import Interval
 from app.models.synthetic import PairDefinition
 from app.planner.data import AssetRequest, asset_info
@@ -231,3 +232,70 @@ def test_a_pair_is_deleted_like_any_synthetic_symbol(client: TestClient) -> None
     assert gone.status_code == 204
     symbols = [s["symbol"] for s in client.get("/api/symbols").json()]
     assert "SYN:AAPL_SPY" not in symbols
+
+
+def test_a_pairs_quote_reads_its_legs_without_a_download(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The watchlist's quotes read the cache only (E1): a pair's legs come from the reader, and
+    a leg that is gone gives that row an error, not the whole call."""
+    service = cast("BarService", client.app.state.bar_service)  # type: ignore[attr-defined]
+    symbol = _open(client, "AAPL", "SPY").json()["symbol"]
+    cached = {s: service.daily(service.resolve(s)) for s in ("AAPL", "SPY")}
+    read: list[str] = []
+
+    def reader(info: Any) -> Any:
+        read.append(info.symbol)
+        return cached[info.symbol]
+
+    def no_download(*_args: Any, **_kwargs: Any) -> Any:
+        raise AssertionError("a quote downloaded a leg")
+
+    monkeypatch.setattr(service, "history", no_download)
+    quote = service.quote(symbol, reader)
+    assert sorted(read) == ["AAPL", "SPY"]
+    shared = np.intersect1d(cached["AAPL"].frame.time, cached["SPY"].frame.time)[-1]
+    a, b = (cached[s].frame for s in ("AAPL", "SPY"))
+    expected = a.close[a.time == shared][0] / b.close[b.time == shared][0]
+    assert quote.last == pytest.approx(expected, rel=1e-12)
+    assert service.quote(symbol, lambda _info: None).pending
+
+    real = service.resolve
+
+    def gone(name: str) -> Any:
+        if name == "SPY":
+            raise SymbolNotFoundError("Unknown symbol: SPY")
+        return real(name)
+
+    monkeypatch.setattr(service, "resolve", gone)
+    assert service.quote(symbol, reader).error == "Unknown symbol: SPY"
+
+
+def test_scrolling_back_loads_a_page_of_each_leg(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Scrolling a pair's intraday chart back asks each leg for an older page, as its own chart
+    does; a first page does not."""
+    service = cast("BarService", client.app.state.bar_service)  # type: ignore[attr-defined]
+    symbol = _open(client, "AAPL", "BTC-USD").json()["symbol"]
+    pages: list[tuple[str, int, int]] = []
+
+    def load_older(info: Any, _interval: Any, cached: Any, before: int, limit: int) -> Any:
+        pages.append((info.symbol, before, limit))
+        return cached
+
+    monkeypatch.setattr(service, "_load_older", load_older)
+    service.get_bars(symbol, Interval.H1, limit=500, load_older=True)
+    assert pages == []
+    service.get_bars(symbol, Interval.H1, limit=500, before=1_700_000_000, load_older=True)
+    assert pages == [("AAPL", 1_700_000_000, 500), ("BTC-USD", 1_700_000_000, 500)]
+
+
+def test_a_pair_put_under_another_symbol_is_refused(client: TestClient) -> None:
+    """A leg named by its display (SPX for ^GSPC) is stored as the universe's symbol, so a PUT
+    whose path keeps the display is refused instead of saved under another symbol."""
+    body = {"revision": 0, "definition": {"kind": "pair", "a": "SPX", "b": "AAPL", "op": "ratio"}}
+    got = client.put("/api/synthetic/SYN:SPX_AAPL", json=body)
+    assert got.status_code == 422, got.text
+    assert "SYN:^GSPC_AAPL" in got.json()["detail"]
+    assert client.get("/api/synthetic/SYN:SPX_AAPL").status_code == 404

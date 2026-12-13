@@ -333,6 +333,8 @@ def put_synthetic(
             pass
         case PairDefinition():
             definition = _pair(definition.a, definition.b, definition.op, universe)
+            if symbol.strip().upper() != definition.symbol:  # a leg named by its display
+                raise InvalidSyntheticError(f"This pair is {definition.symbol}, not {symbol!r}")
         case ShuffleDefinition():
             if definition.end >= today:
                 raise InvalidSyntheticError(

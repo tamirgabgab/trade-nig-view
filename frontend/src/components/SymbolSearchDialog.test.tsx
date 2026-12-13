@@ -223,4 +223,34 @@ describe('SymbolSearchDialog', () => {
     });
     expect(options().join(' ')).not.toContain('(a new pair)');
   });
+
+  it("lists a saved pair typed by a leg's display, and adds it with a toast (LP7)", async () => {
+    const saved = {
+      symbol: 'SYN:^GSPC_AAPL',
+      display: '^GSPC/AAPL',
+      name: 'S&P 500 / Apple Inc.',
+      type: 'synthetic',
+      group: 'Synthetic',
+      exchange: 'Pair',
+      has_volume: false,
+      decimals: 4,
+      legs: ['^GSPC', 'AAPL'],
+    };
+    stubApi({
+      '/api/health': { body: HEALTH_OK },
+      '/api/symbols': { body: [...SYMBOLS, saved] },
+      '/api/quotes': { body: QUOTES },
+      '/api/bars': { body: barsBody('AAPL', '1D', AAPL_BARS) },
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<App />);
+    await user.click(screen.getByRole('button', { name: /Symbol search/ }));
+    await user.type(await screen.findByRole('combobox', { name: 'Symbol' }), 'spx/aapl');
+    await waitFor(() => {
+      expect(options()[0]).toContain('^GSPC/AAPL');
+    });
+    expect(options().join(' ')).not.toContain('(a new pair)');
+    await user.keyboard('{Enter}');
+    expect(useChartStore.getState().symbol).toBe('SYN:^GSPC_AAPL');
+  });
 });

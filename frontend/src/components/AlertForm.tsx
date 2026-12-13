@@ -116,7 +116,10 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
     [views, seconds],
   );
   const close = data?.bars.at(-1)?.close ?? null;
+  // A locked scale (a spread at or below zero, LP7) is drawn normal whatever the stored mode.
   const scaleMode = useChartStore((s) => s.scaleMode);
+  const scaleLock = useUiStore((s) => s.scaleLock);
+  const log = scaleMode === 'log' && scaleLock === null;
   const alertDrawing = useUiStore((s) => s.alertDrawing);
   const picked = useDrawingStore((s) => s.drawings.find((d) => d.id === alertDrawing));
   const alertable = picked !== undefined && ALERTABLE.has(picked.type);
@@ -160,8 +163,8 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
   const lineNow = useMemo(() => {
     if (drawing === undefined || data === null) return null;
     const times = data.bars.map((b) => barSeconds(b.time));
-    return levelAt(drawing, times, times.length - 1, scaleMode === 'log', channel ? edge : null);
-  }, [drawing, data, scaleMode, channel, edge]);
+    return levelAt(drawing, times, times.length - 1, log, channel ? edge : null);
+  }, [drawing, data, log, channel, edge]);
   const list = watchlist || (watchlists[0]?.name ?? '');
 
   const onClose = () => {
@@ -233,7 +236,7 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
           direction: zone ? zoning : direction,
           interval,
           extended: data?.series?.extended ?? false,
-          log: scaleMode === 'log',
+          log,
           close: atClose,
         },
       };

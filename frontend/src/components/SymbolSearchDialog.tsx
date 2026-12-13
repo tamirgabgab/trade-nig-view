@@ -18,11 +18,14 @@ import { chartPair, openPairSymbol } from './openPairSymbol.ts';
 /** A pair the query names that is not saved yet (LP7): picking it saves and opens it. */
 const NEW_PAIR = 'new-pair:';
 
-function newPair(query: string, symbols: readonly SymbolInfo[]): SymbolInfo | null {
+/** The pair the query names (LP7): the saved one, or a new one that picking saves and opens. */
+function queryPair(query: string, symbols: readonly SymbolInfo[]): SymbolInfo | null {
   const pair = parsePair(query, symbols);
   if (pair === null) return null;
   const symbol = SYNTHETIC_PREFIX + pairName(pair.a.symbol, pair.b.symbol, pair.op);
-  if (symbols.some((s) => s.symbol === symbol)) return null; // saved: listed as it is
+  // Saved: shown even when the query names a leg by its display (SPX/QQQ for ^GSPC/QQQ).
+  const saved = symbols.find((s) => s.symbol === symbol);
+  if (saved !== undefined) return saved;
   const sign = pair.op === 'ratio' ? '/' : '−';
   return {
     ...pair.a,
@@ -56,11 +59,13 @@ export function SymbolSearchDialog() {
   const client = useQueryClient();
   const search = useCallback(
     (query: string) => {
-      const groups = searchSymbols(symbols ?? [], query).map((g) => ({
-        label: g.group,
-        items: g.symbols,
-      }));
-      const pair = newPair(query, symbols ?? []);
+      const pair = queryPair(query, symbols ?? []);
+      const groups = searchSymbols(symbols ?? [], query)
+        .map((g) => ({
+          label: g.group,
+          items: g.symbols.filter((s) => s.symbol !== pair?.symbol),
+        }))
+        .filter((g) => g.items.length > 0);
       return pair === null ? groups : [{ label: 'Pair', items: [pair] }, ...groups];
     },
     [symbols],
@@ -122,10 +127,23 @@ export function SymbolSearchDialog() {
         </>
       )}
       onPick={(info) => {
+        const lock = useUiStore.getState().scaleLock;
         const pick = (symbol: string) => {
-          if (comparing) addCompare(symbol);
-          else if (adding) editor.edit((s) => addSymbol(s, symbol));
-          else chartPair(symbol);
+          if (comparing && lock !== null) {
+            // Compare lines start together on the % or indexed scale, which a lock turns off.
+            useUiStore.getState().showToast(`No compare: ${lock}`);
+          } else if (comparing) {
+            addCompare(symbol);
+          } else if (adding) {
+            editor.edit((s) => addSymbol(s, symbol));
+            useUiStore
+              .getState()
+              .showToast(`Added ${info.display} to ${editor.active?.name ?? 'the watchlist'}`);
+          } else if (isPair(info)) {
+            chartPair(symbol);
+          } else {
+            setSymbol(symbol);
+          }
         };
         if (info.symbol.startsWith(NEW_PAIR)) {
           const [a = '', b = ''] = info.legs ?? [];
@@ -137,17 +155,8 @@ export function SymbolSearchDialog() {
             .catch((e: unknown) => {
               useUiStore.getState().showToast(e instanceof Error ? e.message : String(e));
             });
-        } else if (comparing) {
-          addCompare(info.symbol);
-        } else if (adding) {
-          editor.edit((s) => addSymbol(s, info.symbol));
-          useUiStore
-            .getState()
-            .showToast(`Added ${info.display} to ${editor.active?.name ?? 'the watchlist'}`);
-        } else if (isPair(info)) {
-          chartPair(info.symbol);
         } else {
-          setSymbol(info.symbol);
+          pick(info.symbol);
         }
         close();
       }}

@@ -37,7 +37,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from itertools import repeat
-from typing import Protocol, runtime_checkable
+from typing import Protocol, overload, runtime_checkable
 
 import numpy as np
 
@@ -59,6 +59,7 @@ from app.data.trading_calendar import calendar_for, hours_of, nyse_hours
 from app.data.universe import Universe
 from app.data.validate import validate_bars
 from app.errors import (
+    ChartLabError,
     DataUnavailableError,
     IntervalUnavailableError,
     NoDataError,
@@ -837,11 +838,24 @@ class BarService:
                 b = in_dollars(b, days[1], rate)
         return pair_bars(a, b, definition.op)
 
-    def _pair_history(self, info: SymbolInfo, base: Interval) -> CachedBars:
+    @overload
+    def _pair_history(self, info: SymbolInfo, base: Interval) -> CachedBars: ...
+    @overload
+    def _pair_history(
+        self, info: SymbolInfo, base: Interval, read: DailyReader
+    ) -> CachedBars | None: ...
+    def _pair_history(
+        self, info: SymbolInfo, base: Interval, read: DailyReader | None = None
+    ) -> CachedBars | None:
         """A pair's series of ``base`` from its legs' (``adj_close`` is the pair of their adjusted
-        closes, so the quotes read it as any symbol's); built on every call, never cached."""
+        closes, so the quotes read it as any symbol's); built on every call, never cached.
+        ``read``: the legs' daily bars from it (the quotes', E1), None while a leg has none.
+        shortcut: a shekel leg's rate is still read through ``daily``, which may download it;
+        give ``usd_ils`` the reader if a quote is ever seen waiting on it."""
         definition, a_info, b_info = self._pair_legs(info)
-        a, b = self.history(a_info, base), self.history(b_info, base)
+        a, b = (self.history(leg, base) if read is None else read(leg) for leg in (a_info, b_info))
+        if a is None or b is None:
+            return None
         days = (a.frame.time // SECONDS_PER_DAY, b.frame.time // SECONDS_PER_DAY)
         return CachedBars(
             self._pair_frame(definition, a.frame, b.frame, days),
@@ -863,15 +877,26 @@ class BarService:
         before: int | None,
         transform: Transform,
         positive: bool,
+        load_older: bool,
     ) -> BarsResult:
-        """A pair's bars: its legs' (adjusted or not, cut at ``until``) joined, then resampled
-        (daily and longer: from the daily pair), transformed and windowed as any symbol's."""
+        """A pair's bars: its legs' (adjusted or not, cut at ``until``, older ones downloaded with
+        ``load_older``) joined, then resampled (daily and longer: from the daily pair),
+        transformed and windowed as any symbol's."""
         if interval.is_seconds:
             raise IntervalUnavailableError(f"{info.display} is a pair: 1m bars at the finest")
         definition, a_info, b_info = self._pair_legs(info)
         leg_interval = interval if interval.is_intraday else Interval.D1
+        if load_older and before is not None and interval.is_intraday:
+            for leg in (a_info, b_info):  # a page of each leg, as on its own chart
+                self._load_older(leg, interval, self.history(leg, interval.base), before, limit)
         a, b = (
-            self.get_bars(leg.symbol, leg_interval, adjusted=adjusted, until=until, limit=_ALL_BARS)
+            self.get_bars(
+                leg.symbol,
+                leg_interval,
+                adjusted=adjusted,
+                until=until,
+                limit=_ALL_BARS,
+            )
             for leg in (a_info, b_info)
         )
         days_a, days_b = (
@@ -1229,7 +1254,17 @@ class BarService:
             )
         if is_pair(info):
             return self._pair_bars(
-                info, interval, adjusted, start, end, until, limit, before, transform, positive
+                info,
+                interval,
+                adjusted,
+                start,
+                end,
+                until,
+                limit,
+                before,
+                transform,
+                positive,
+                load_older,
             )
         if interval.is_intraday:
             return self._intraday_bars(
@@ -1537,8 +1572,11 @@ class BarService:
                 error="unknown symbol",
             )
         try:
-            daily = self.daily(info) if read is None or is_synthetic(info) else read(info)
-        except DataUnavailableError as exc:
+            if read is not None and is_pair(info):
+                daily = self._pair_history(info, Interval.D1, read)
+            else:
+                daily = self.daily(info) if read is None or is_synthetic(info) else read(info)
+        except ChartLabError as exc:  # also a pair's leg gone from the universe
             return Quote(symbol=info, error=exc.detail)
         if daily is None:
             return Quote(symbol=info, pending=True)

@@ -35,6 +35,7 @@ export function usePaletteCommands(): Command[] {
   const sync = useWorkspaceStore((s) => s.sync);
   const watchlist = useUiStore((s) => s.watchlist);
   const sidebarTab = useUiStore((s) => s.sidebarTab);
+  const scaleLock = useUiStore((s) => s.scaleLock);
   const learnPages = useLearnIndex().data;
   const act = useChartStore.getState;
   const ui = useUiStore.getState;
@@ -192,6 +193,8 @@ export function usePaletteCommands(): Command[] {
     ],
   ];
   for (const [id, on, what, hint, run] of toggles) {
+    // A locked scale (LP7) is off in the palette as in the bottom bar.
+    if (scaleLock !== null && (id === 'log' || id === 'percent' || id === 'indexed')) continue;
     commands.push({
       id,
       group: 'Chart',
