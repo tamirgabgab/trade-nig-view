@@ -66,8 +66,9 @@ class StrategyIndicator(BaseModel):
     )
     interval: Interval | None = Field(
         default=None,
-        description="Null: the decision interval; else one of the profile's context intervals "
-        "(its value reaches a decision bar once that context bar has closed)",
+        description="Null: the decision interval; else one of the profile's context intervals, "
+        "every interval of 1h, 4h, 1D, 1W and 1M longer than its decision intervals (its value "
+        "reaches a decision bar once that context bar has closed)",
     )
 
 

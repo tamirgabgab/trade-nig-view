@@ -37,7 +37,7 @@ def test_profiles(api: TestClient) -> None:
     assert [p["id"] for p in body] == ["day", "swing", "position", "long_term"]
     position = body[2]
     assert position["decision_intervals"] == ["1D"]
-    assert position["context_intervals"] == ["1W"]
+    assert position["context_intervals"] == ["1W", "1M"]  # every longer interval (LP8)
     assert (position["cap_period"], position["default_max_trades"]) == ("month", 10)
 
 
