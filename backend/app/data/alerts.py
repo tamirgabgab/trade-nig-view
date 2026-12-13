@@ -89,7 +89,7 @@ from app.backtest.market import close_times, last_closed
 from app.backtest.signals import IndicatorSource, rule_outputs
 from app.backtest.strategy import StrategyIndicator, check_operand
 from app.data.bar_service import BarService, BarsResult
-from app.data.day_move import previous_close, unadjusted_daily
+from app.data.day_move import previous_close
 from app.data.live import Live, live_priced
 from app.data.trading_calendar import TIMEZONES, calendar_for, nyse_hours, utc_days
 from app.display import fmt
@@ -552,12 +552,12 @@ class AlertService:
                 self._rule_bars(info.symbol, rule, limit=1, interval=interval)
         elif isinstance(rule, DrawingRule):  # an ended line is refused, or put back expired (Undo)
             ended = self._check_drawing(info, rule, body.trigger, active=body.active)
-        elif isinstance(rule, MoveRule):  # a spread at or below zero: refused now (LP11)
+        elif isinstance(rule, MoveRule):  # from a close at or below zero: refused now (LP11)
             try:
-                unadjusted_daily(self._bars, info.symbol)
+                self._reference(info, trading_day(info, self._clock()))
             except PairNotPositiveError:
                 raise
-            except ChartLabError:  # no bars yet: the checks wait for them, as before
+            except (ChartLabError, ValueError):  # no bars yet: the checks wait, as before
                 pass
         elif isinstance(rule, TimeRule) and cal not in ("nyse", "always"):
             raise AlertRuleError("A time alert needs the NYSE's or a coin's clock")
@@ -893,13 +893,13 @@ class AlertService:
         price = self._price(alert.symbol)
         if price is None:
             return alert, None
-        if alert.checked is None:  # its first price: armed now, whenever it was created (DT16)
-            arming, alert = True, alert.model_copy(update={"checked": int(now)})
         try:
             reference = self._reference(info, day)
         except PairNotPositiveError as e:  # a spread fallen to zero later: said, tried again
             note = f"Not checked: {e}"
             return (alert if alert.note == note else alert.model_copy(update={"note": note})), None
+        if alert.checked is None:  # its first price: armed now, whenever it was created (DT16)
+            arming, alert = True, alert.model_copy(update={"checked": int(now)})
         change = (price / reference - 1) * 100
         hit = {"up": change >= rule.pct, "down": change <= -rule.pct}.get(
             rule.direction, abs(change) >= rule.pct
@@ -916,9 +916,23 @@ class AlertService:
         """Yesterday's close of ``day`` (``day_move.previous_close``), cached a day."""
         key = (info.symbol, day)
         if key not in self._references:
-            found = previous_close(unadjusted_daily(self._bars, info.symbol), day)
+            daily = self._bars.get_bars(
+                info.symbol, Interval.D1, adjusted=False, limit=10, positive=False
+            ).frame  # a spread below zero days before still moves from a positive close (LP11)
+            found = previous_close(daily, day)
             if found is None:
                 raise ValueError(f"No daily close of {info.symbol} before {day}")
+            if found <= 0:
+                on = max(
+                    t
+                    for t, d in zip(daily.time, ts_to_iso_dates(daily.time), strict=True)
+                    if d < day
+                )
+                raise PairNotPositiveError(
+                    f"{info.display}'s close of"
+                    f" {datetime.fromtimestamp(int(on), UTC).strftime('%d/%m/%Y')} is at or below"
+                    " zero: a % move from it means nothing"
+                )
             self._references[key] = found
         return self._references[key]
 

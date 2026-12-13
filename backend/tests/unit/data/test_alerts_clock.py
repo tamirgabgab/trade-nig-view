@@ -191,31 +191,51 @@ def test_a_move_armed_before_any_price_is_still_silent_if_already_made(
 
 @dataclass
 class Spread(Bars):
-    """A spread's daily bars: refused where a positive price is needed, once it falls to zero."""
-
-    below_zero: bool = False
+    """A spread's daily bars, refused as ``BarService`` does where a positive price is needed."""
 
     def get_bars(self, symbol: str, interval: Interval, **kwargs: Any) -> Result:
-        if self.below_zero and interval is Interval.D1 and kwargs.get("positive", True):
+        found = super().get_bars(symbol, interval, **kwargs)
+        if kwargs.get("positive", True) and bool(np.any(found.frame.close <= 0)):
             raise PairNotPositiveError("AAA has a bar at or below zero")
-        return super().get_bars(symbol, interval, **kwargs)
+        return found
 
 
-def test_a_move_on_a_spread_at_or_below_zero_is_refused_then_noted(store: DocumentStore) -> None:
-    # LP11: the move alert of a spread that had fallen to zero was saved and never checked, with
-    # nothing said: a % move from a close at or below zero means nothing.
-    data, clock = Spread(price=100.0, daily=bars(NOV, [90.0, 95.0, 98.0, 100.0])), Clock(ny(20, 10))
+def test_a_move_on_a_spread_is_refused_only_from_a_close_at_or_below_zero(
+    store: DocumentStore,
+) -> None:
+    # LP11: the move alert of a spread at zero was saved and never checked, with nothing said;
+    # its review: a bar below zero days before is no reason, only yesterday's close is.
+    data, clock = Spread(price=3.0, daily=bars(NOV, [-2.0, 1.0, 2.0, 0.0])), Clock(ny(20, 10))
     alerts = service(store, data, clock)
-    data.below_zero = True
-    with pytest.raises(PairNotPositiveError):
+    with pytest.raises(PairNotPositiveError, match="close of 19/11/2026 is at or below zero"):
         alerts.create(alert({"kind": "move", "pct": 3}))
-    data.below_zero = False
-    alerts.create(alert({"kind": "move", "pct": 3}))
-    data.below_zero = True  # it falls to zero later
-    walk(alerts, clock, ny(23, 10))
-    note = alerts.snapshot().alerts[0].note
-    assert note is not None
-    assert note.startswith("Not checked: AAA has a bar at or below zero")
+    data.daily = bars(NOV, [-2.0, 1.0, 2.0, 2.0])
+    alerts.create(alert({"kind": "move", "pct": 10, "direction": "up"}))
+    walk(alerts, clock, ny(20, 11), ny(23, 11))  # armed on the 20th; then 3 from the 19th's 2
+    assert [f.price for f in alerts.snapshot().log] == [3.0]
+
+
+def test_a_move_on_a_spread_fallen_to_zero_is_noted_and_keeps_its_arming(
+    store: DocumentStore,
+) -> None:
+    # LP11 review: the note stamped the first price, so a move made meanwhile rang later.
+    days = [date(2026, 11, d) for d in (17, 18, 19, 20, 23)]
+    data = Spread(price=None, daily=bars(days[:3], [90.0, 95.0, 98.0]))
+    clock = Clock(ny(20, 10))
+    alerts = service(store, data, clock)
+    alerts.create(alert({"kind": "move", "pct": 3, "direction": "down"}))  # no price yet
+    data.daily, data.price = bars(days[:4], [90.0, 95.0, 98.0, -1.0]), 95.0
+    walk(alerts, clock, ny(23, 11))  # from the 20th's close
+    (held,) = alerts.snapshot().alerts
+    assert held.note is not None
+    assert held.note.startswith("Not checked: AAA's close of 20/11/2026 is at or below zero")
+    assert held.checked is None
+    data.daily = bars(days, [90.0, 95.0, 98.0, -1.0, 100.0])  # -5% from the 23rd's: made before
+    walk(alerts, clock, ny(24, 11))
+    assert alerts.snapshot().log == []
+    assert (
+        alerts.snapshot().alerts[0].note == "Already \u22125.00% today: from the next trading day"
+    )
 
 
 # --- re-arm ---------------------------------------------------------------------------------------
