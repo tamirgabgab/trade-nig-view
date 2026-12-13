@@ -82,7 +82,8 @@ def screen(lines: list[str], title: str, filters: dict[str, Any]) -> None:
     job = call("POST", "/screens/run", {"filters": filters, "source": {"universe": "trading"}})
     while job["state"] == "running":
         if time.monotonic() - started > TIMEOUT_SECONDS:
-            lines.append(f"still running after {TIMEOUT_SECONDS} s, stopped waiting")
+            call("DELETE", f"/planner/jobs/{job['id']}")  # not left running in the app
+            lines.append(f"still running after {TIMEOUT_SECONDS} s, stopped")
             return
         print(f"  {title}: {job['done_pct']:.0f}% done", flush=True)
         time.sleep(POLL_SECONDS)
