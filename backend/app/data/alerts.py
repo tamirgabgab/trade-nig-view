@@ -107,6 +107,7 @@ from app.backtest.python_loader import (
     PythonStrategies,
     PythonStrategyError,
     StrategyLookaheadError,
+    prefix_cuts,
     python_signals,
     signals_once,
 )
@@ -1452,7 +1453,7 @@ class AlertService:
                 one = self._watch_one(alert, rule, symbol, states.get(symbol), cutoff, now)
             # the user's file failed: this watcher pauses, the others go on
             except StrategyFaultError as e:
-                return alert.model_copy(update={"active": False, "note": str(e)}), []
+                return alert.model_copy(update={"active": False, "note": f"{e}: paused"}), []
             except (ChartLabError, ValueError) as e:  # no bars for now: the next check tries
                 logger.debug("Watcher %s: %s not checked: %s", alert.id, symbol, e)
                 missing += 1
@@ -1651,20 +1652,24 @@ class AlertService:
         since it last passed. A fault in the file, or a run over ``RUN_BUDGET_S``, is a
         ``StrategyFaultError``."""
         mtime = module.path.stat().st_mtime_ns
+        once = self._checked_files.get(module.path) == mtime
+        n = len(source.frame)
+        # the lookahead check runs it again on each prefix: one run's worth of bars each time
+        runs = 1.0 if once or n == 0 else 1 + sum(prefix_cuts(n)) / n
         began = time.monotonic()
         try:
-            if self._checked_files.get(module.path) == mtime:
+            if once:
                 signals = signals_once(module, strategy.params, source)
             else:
                 signals = python_signals(module, strategy.params, source)
                 self._checked_files[module.path] = mtime
         except (PythonStrategyError, StrategyLookaheadError, InvalidParamsError) as e:
             raise StrategyFaultError(e.detail) from None
-        took = time.monotonic() - began
+        took = (time.monotonic() - began) / runs
         if took > RUN_BUDGET_S:
             raise StrategyFaultError(
                 f"strategies/{module.name}.py took {fmt(took, 'number')} s on one symbol, more "
-                f"than the {fmt(RUN_BUDGET_S, 'number')} s a check allows: paused"
+                f"than the {fmt(RUN_BUDGET_S, 'number')} s a check allows"
             )
         return signals
 
@@ -1735,13 +1740,18 @@ class AlertService:
                     symbol,
                     interval,
                     adjusted=rule.adjusted,
-                    extended=rule.extended and interval == rule.interval,
+                    extended=extended and interval == rule.interval,
                     limit=limit,
                     positive=False,
                 ).frame
 
-            info = self._bars.resolve(symbol)
-            frame = bars(rule.interval, module.lookback or MAX_TAIL)
+            try:
+                info = self._bars.resolve(symbol)
+                extended = rule.extended and self._bars.has_extended_hours(info)  # as _read
+                frame = bars(rule.interval, module.lookback or MAX_TAIL)
+            except ChartLabError:  # no bars to check it on now: the first check does
+                resolve_values(module.name, module.params, rule.strategy.params)
+                return
             source = self._strategy_source(rule, frame, info, bars)
             self._checked_files.pop(module.path, None)  # check it now, whatever ran before
             self._strategy_signals(rule.strategy, module, source)

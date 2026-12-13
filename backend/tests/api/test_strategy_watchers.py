@@ -15,7 +15,7 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from app.backtest.python_loader import signals_once
+from app.backtest.python_loader import prefix_cuts, signals_once
 from app.backtest.signals import IndicatorSource
 from app.data import alerts as alerts_module
 from app.data.alerts import AlertService, WatcherRule
@@ -192,6 +192,48 @@ def test_a_run_over_the_budget_pauses_its_watcher(
     paused = _alert(service, alert_id)
     assert paused.active is False
     assert "a check allows: paused" in paused.note
+
+
+def test_a_symbol_with_no_extended_hours_or_no_bars_does_not_refuse_the_save(
+    e2e_client: TestClient,
+) -> None:
+    # A watchlist's watcher (its first symbol is the sample): offline, AAPL has 5m bars but no
+    # extended hours, MSFT no 5m bars. The save reads AAPL's regular hours, as the checks do, and
+    # leaves MSFT to the first check, as a watcher of rows is saved.
+    for first in ("AAPL", "MSFT"):
+        e2e_client.put(f"/api/watchlists/{first}", json={"revision": 0, "sections": [
+            {"title": "M", "symbols": [first, "SPY"]}]})  # fmt: skip
+        got = e2e_client.post("/api/alerts", json={
+            "symbol": "*", "title": first, "trigger": "rearm",
+            "rule": {"kind": "watcher", "interval": "5m", "extended": True,
+                     "filters": {"groups": []}, "strategy": {"name": "trend"},
+                     "scope": {"watchlist": first}},
+        })  # fmt: skip
+        assert got.status_code == 201, got.text
+
+
+def test_the_save_allows_the_lookahead_checks_extra_runs(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Each run "takes" 0.8 s against a 1 s budget; the check at save runs the file on the whole
+    # history and again on each prefix, which is no reason to refuse it.
+    now = [0.0]
+    real = alerts_module.python_signals
+
+    def slow(module: Any, params: Any, source: IndicatorSource) -> Any:
+        n = len(source.frame)
+        now[0] += 0.8 * (1 + sum(prefix_cuts(n)) / n)
+        return real(module, params, source)
+
+    monkeypatch.setattr(alerts_module, "RUN_BUDGET_S", 1.0)
+    monkeypatch.setattr(alerts_module, "python_signals", slow)
+    monkeypatch.setattr(alerts_module.time, "monotonic", lambda: now[0])
+    assert _strategy(e2e_client, "trend").status_code == 201
+    now[0] = 0.0
+    monkeypatch.setattr(alerts_module, "RUN_BUDGET_S", 0.5)  # now one run is too long
+    refused = _strategy(e2e_client, "trend")
+    assert refused.status_code == 422
+    assert "paused" not in refused.text  # nothing is paused at save
 
 
 def test_the_signal_on_the_tail_equals_the_one_on_all_history(e2e_client: TestClient) -> None:
