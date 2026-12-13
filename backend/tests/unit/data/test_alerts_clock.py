@@ -5,6 +5,7 @@ plan, and a document stored before DT7."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -23,13 +24,14 @@ from app.data.alerts import (
     TooManyAlertsError,
 )
 from app.data.trading_calendar import nyse_hours
-from app.models.bars import BarFrame
+from app.errors import PairNotPositiveError
+from app.models.bars import BarFrame, Interval
 from app.models.settings import ALERT_COOLDOWN_S as COOLDOWN_S
 from app.models.settings import ALERT_POLL_S as POLL_S
 from app.storage.documents import DocumentStore
 
 from .factories import bars
-from .test_alerts import Bars, Clock, check, ny, price_alert, service
+from .test_alerts import Bars, Clock, Result, check, ny, price_alert, service
 
 NOV = [date(2026, 11, d) for d in (16, 17, 18, 19)]  # Monday to Thursday
 
@@ -185,6 +187,35 @@ def test_a_move_armed_before_any_price_is_still_silent_if_already_made(
     data.price = 96.0
     walk(alerts, clock, ny(23, 11))
     assert [f.price for f in alerts.snapshot().log] == [96.0]
+
+
+@dataclass
+class Spread(Bars):
+    """A spread's daily bars: refused where a positive price is needed, once it falls to zero."""
+
+    below_zero: bool = False
+
+    def get_bars(self, symbol: str, interval: Interval, **kwargs: Any) -> Result:
+        if self.below_zero and interval is Interval.D1 and kwargs.get("positive", True):
+            raise PairNotPositiveError("AAA has a bar at or below zero")
+        return super().get_bars(symbol, interval, **kwargs)
+
+
+def test_a_move_on_a_spread_at_or_below_zero_is_refused_then_noted(store: DocumentStore) -> None:
+    # LP11: the move alert of a spread that had fallen to zero was saved and never checked, with
+    # nothing said: a % move from a close at or below zero means nothing.
+    data, clock = Spread(price=100.0, daily=bars(NOV, [90.0, 95.0, 98.0, 100.0])), Clock(ny(20, 10))
+    alerts = service(store, data, clock)
+    data.below_zero = True
+    with pytest.raises(PairNotPositiveError):
+        alerts.create(alert({"kind": "move", "pct": 3}))
+    data.below_zero = False
+    alerts.create(alert({"kind": "move", "pct": 3}))
+    data.below_zero = True  # it falls to zero later
+    walk(alerts, clock, ny(23, 10))
+    note = alerts.snapshot().alerts[0].note
+    assert note is not None
+    assert note.startswith("Not checked: AAA has a bar at or below zero")
 
 
 # --- re-arm ---------------------------------------------------------------------------------------

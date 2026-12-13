@@ -93,7 +93,7 @@ from app.data.day_move import previous_close, unadjusted_daily
 from app.data.live import Live, live_priced
 from app.data.trading_calendar import TIMEZONES, calendar_for, nyse_hours, utc_days
 from app.display import fmt
-from app.errors import ChartLabError
+from app.errors import ChartLabError, PairNotPositiveError
 from app.indicators.catalog import get_spec
 from app.indicators.registry import check_higher, resolve_params
 from app.models.bars import BarFrame, Interval, ts_to_iso_dates
@@ -552,6 +552,13 @@ class AlertService:
                 self._rule_bars(info.symbol, rule, limit=1, interval=interval)
         elif isinstance(rule, DrawingRule):  # an ended line is refused, or put back expired (Undo)
             ended = self._check_drawing(info, rule, body.trigger, active=body.active)
+        elif isinstance(rule, MoveRule):  # a spread at or below zero: refused now (LP11)
+            try:
+                unadjusted_daily(self._bars, info.symbol)
+            except PairNotPositiveError:
+                raise
+            except ChartLabError:  # no bars yet: the checks wait for them, as before
+                pass
         elif isinstance(rule, TimeRule) and cal not in ("nyse", "always"):
             raise AlertRuleError("A time alert needs the NYSE's or a coin's clock")
         elif isinstance(rule, BellRule | OrbRule) and (
@@ -888,7 +895,12 @@ class AlertService:
             return alert, None
         if alert.checked is None:  # its first price: armed now, whenever it was created (DT16)
             arming, alert = True, alert.model_copy(update={"checked": int(now)})
-        change = (price / self._reference(info, day) - 1) * 100
+        try:
+            reference = self._reference(info, day)
+        except PairNotPositiveError as e:  # a spread fallen to zero later: said, tried again
+            note = f"Not checked: {e}"
+            return (alert if alert.note == note else alert.model_copy(update={"note": note})), None
+        change = (price / reference - 1) * 100
         hit = {"up": change >= rule.pct, "down": change <= -rule.pct}.get(
             rule.direction, abs(change) >= rule.pct
         )
