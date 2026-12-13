@@ -353,9 +353,12 @@ describe('SettingsDialog (DEF0)', () => {
     };
     expect(file.app).toBe('ChartLab settings');
     expect(file.settings.appearance.theme).toBe('midnight');
-    // No backend to read the templates from: the settings alone, and a word about it.
+    // No backend to read the templates and the screens from: the settings alone, and a word
+    // about both (LP11: the screens went missing without one).
     expect(file.templates).toBeUndefined();
-    expect(useUiStore.getState().toast?.message).toMatch(/templates could not be read/);
+    expect(useUiStore.getState().toast?.message).toBe(
+      'Exported the settings; the templates and the saved screens could not be read (is the backend running?).',
+    );
   });
 
   it('exports the templates beside the settings (LP6)', async () => {

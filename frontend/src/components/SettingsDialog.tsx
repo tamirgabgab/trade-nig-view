@@ -604,19 +604,28 @@ export function SettingsDialog() {
         <Button
           onClick={() => {
             const settings = currentDocument();
-            // LP9: the saved screens beside the templates (without their results).
-            const screens = fetchScreens().then(namedScreens, () => null);
-            void fetchTemplates().then(
-              async (templates) => {
-                download(settings, templates, await screens);
-              },
-              async () => {
-                download(settings, null, await screens);
+            // LP9: the saved screens beside the templates (without their results); either one
+            // that cannot be read is left out of the file, and said.
+            const read = <T,>(p: Promise<T>) =>
+              p.then(
+                (x) => x,
+                () => null,
+              );
+            void Promise.all([
+              read(fetchTemplates()),
+              read(fetchScreens().then(namedScreens)),
+            ]).then(([templates, screens]) => {
+              download(settings, templates, screens);
+              const missing = [
+                ...(templates === null ? ['the templates'] : []),
+                ...(screens === null ? ['the saved screens'] : []),
+              ];
+              if (missing.length > 0) {
                 showToast(
-                  'Exported the settings; the templates could not be read (is the backend running?).',
+                  `Exported the settings; ${missing.join(' and ')} could not be read (is the backend running?).`,
                 );
-              },
-            );
+              }
+            });
           }}
         >
           Export…
