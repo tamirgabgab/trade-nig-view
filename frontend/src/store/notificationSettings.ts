@@ -3,7 +3,9 @@ import { HHMM } from '../components/exitRulesView.ts';
 
 /**
  * Settings › Notifications (NT1, ADR 0162): Telegram, each kind of alert's channels, the quiet
- * hours, the day's cap, when an unsent message is stale, and the "back up" and "alive" messages.
+ * hours, the day's cap, when an unsent message is stale, and the "back up" and "alive" messages;
+ * NT2 (ADR 0164): the watchers' cap of watcher × symbol pairs, their re-arm bars and the nightly
+ * research check's time.
  * The copies are checked against the backend's model (`notificationSettings.test.ts`); the
  * sanitizer keeps exactly what the backend accepts.
  */
@@ -24,6 +26,7 @@ export const ALERT_KINDS: readonly (readonly [AlertKind, string])[] = [
   ['break', 'Correlation break'],
   ['plan', 'Alert my plan'],
   ['drawing', 'Drawing'],
+  ['watcher', 'Watcher'],
 ];
 export const CHANNELS: readonly (readonly [keyof Channels, string])[] = [
   ['app', 'App'],
@@ -50,16 +53,21 @@ export const NOTIFICATION_DEFAULTS: NotificationSettings = {
   gap_minutes: 30,
   alive: true,
   alive_at: '08:00',
+  watcher_cap: 1000,
+  watcher_rearm_bars: 3,
+  research_at: '06:00',
 };
 
-type Ranged = 'daily_cap' | 'stale_hours' | 'gap_minutes';
-type Clock = 'quiet_from' | 'quiet_to' | 'alive_at';
+type Ranged = 'daily_cap' | 'stale_hours' | 'gap_minutes' | 'watcher_cap' | 'watcher_rearm_bars';
+type Clock = 'quiet_from' | 'quiet_to' | 'alive_at' | 'research_at';
 type Switch = 'telegram' | 'quiet' | 'quiet_drop' | 'gap_message' | 'alive';
 /** Whole numbers, [min, max] as the backend's model says. */
 export const NOTIFICATION_RANGES: Record<Ranged, readonly [number, number]> = {
   daily_cap: [1, 1000],
   stale_hours: [1, 48],
   gap_minutes: [5, 1440],
+  watcher_cap: [10, 10_000],
+  watcher_rearm_bars: [1, 50],
 };
 
 /** The channels a firing of `kind` rings on; an old firing without a kind rings everywhere. */
@@ -104,5 +112,8 @@ export function sanitizeNotifications(raw: unknown): NotificationSettings {
     gap_minutes: ranged('gap_minutes'),
     alive: on('alive'),
     alive_at: clock('alive_at'),
+    watcher_cap: ranged('watcher_cap'),
+    watcher_rearm_bars: ranged('watcher_rearm_bars'),
+    research_at: clock('research_at'),
   };
 }

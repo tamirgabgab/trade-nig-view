@@ -4769,7 +4769,7 @@ export interface components {
              */
             active: boolean;
             /** Rule */
-            rule: components["schemas"]["PriceRule"] | components["schemas"]["IndicatorRule"] | components["schemas"]["TimeRule"] | components["schemas"]["BellRule"] | components["schemas"]["MoveRule"] | components["schemas"]["OrbRule"] | components["schemas"]["BreakRule"] | components["schemas"]["DrawingRule"];
+            rule: components["schemas"]["PriceRule"] | components["schemas"]["IndicatorRule"] | components["schemas"]["TimeRule"] | components["schemas"]["BellRule"] | components["schemas"]["MoveRule"] | components["schemas"]["OrbRule"] | components["schemas"]["BreakRule"] | components["schemas"]["DrawingRule"] | components["schemas"]["WatcherRule"];
             /**
              * Date
              * @description Watched on this exchange date only
@@ -4846,6 +4846,13 @@ export interface components {
              * @description Break: the stocks broken in the last run it saw
              */
             broken?: string[];
+            /**
+             * States
+             * @description Watcher: each symbol's state (left out while empty)
+             */
+            states?: {
+                [key: string]: components["schemas"]["WatchState"];
+            };
         };
         /** AlertIn */
         AlertIn: {
@@ -4868,7 +4875,7 @@ export interface components {
              */
             active: boolean;
             /** Rule */
-            rule: components["schemas"]["PriceRule"] | components["schemas"]["IndicatorRule"] | components["schemas"]["TimeRule"] | components["schemas"]["BellRule"] | components["schemas"]["MoveRule"] | components["schemas"]["OrbRule"] | components["schemas"]["BreakRule"] | components["schemas"]["DrawingRule"];
+            rule: components["schemas"]["PriceRule"] | components["schemas"]["IndicatorRule"] | components["schemas"]["TimeRule"] | components["schemas"]["BellRule"] | components["schemas"]["MoveRule"] | components["schemas"]["OrbRule"] | components["schemas"]["BreakRule"] | components["schemas"]["DrawingRule"] | components["schemas"]["WatcherRule"];
             /**
              * Date
              * @description Watched on this exchange date only
@@ -10605,7 +10612,7 @@ export interface components {
              * Kind
              * @description Its alert's kind (``plan``: Alert my plan's), for its channels
              */
-            kind?: ("price" | "indicator" | "time" | "bell" | "move" | "orb" | "break" | "plan" | "drawing") | null;
+            kind?: ("price" | "indicator" | "time" | "bell" | "move" | "orb" | "break" | "plan" | "drawing" | "watcher") | null;
         };
         /** FlagOut */
         FlagOut: {
@@ -14608,6 +14615,21 @@ export interface components {
              * @default 08:00
              */
             alive_at: string;
+            /**
+             * Watcher Cap
+             * @default 1000
+             */
+            watcher_cap: number;
+            /**
+             * Watcher Rearm Bars
+             * @default 3
+             */
+            watcher_rearm_bars: number;
+            /**
+             * Research At
+             * @default 06:00
+             */
+            research_at: string;
         };
         /**
          * Notify
@@ -24499,6 +24521,90 @@ export interface components {
             buy_and_hold_equity: number[];
             /** @description The last window's point, saved as an idea */
             idea: components["schemas"]["IdeaOut"];
+        };
+        /**
+         * WatchScope
+         * @description A watcher's symbols: a watchlist by name, the trading universe, or (neither) the alert's
+         *     own symbol.
+         */
+        WatchScope: {
+            /** Watchlist */
+            watchlist?: string | null;
+            /** Universe */
+            universe?: "trading" | null;
+        };
+        /**
+         * WatchState
+         * @description One symbol's state in a watcher (stored with the alert).
+         */
+        WatchState: {
+            /**
+             * Checked
+             * @description The last closed bar checked (UTC epoch seconds)
+             */
+            checked: number;
+            /**
+             * Met
+             * @description The last decided verdict
+             * @default false
+             */
+            met: boolean;
+            /**
+             * Armed
+             * @default true
+             */
+            armed: boolean;
+            /**
+             * False Run
+             * @description Decided false bars in a row
+             * @default 0
+             */
+            false_run: number;
+            /**
+             * Cool
+             * @description Bars left in the cooldown
+             * @default 0
+             */
+            cool: number;
+        };
+        /**
+         * WatcherRule
+         * @description A watcher (NT2, ADR 0164): LP9's groups on the closed bars of ``interval`` of each symbol
+         *     of ``scope``, firing on the edge (``app.analysis.watch``).
+         */
+        WatcherRule: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "watcher";
+            filters: components["schemas"]["ScreenFilters"];
+            /** @default 1D */
+            interval: components["schemas"]["Interval"];
+            /**
+             * Adjusted
+             * @default true
+             */
+            adjusted: boolean;
+            /**
+             * Extended
+             * @description Extended hours (1m to 30m)
+             * @default false
+             */
+            extended: boolean;
+            scope?: components["schemas"]["WatchScope"];
+            /**
+             * Rearm Bars
+             * @description rearm: false bars in a row
+             * @default 3
+             */
+            rearm_bars: number;
+            /**
+             * Cooldown
+             * @description No firing on so many bars after one
+             * @default 0
+             */
+            cooldown: number;
         };
         /** WatchlistDocument */
         WatchlistDocument: {
