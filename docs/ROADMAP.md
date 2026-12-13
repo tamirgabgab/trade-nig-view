@@ -888,7 +888,7 @@ the interface must not get slower. The deferred ideas are listed in the plan.
   (ADR 0155)
 - [x] QB9 — The close: learn pages, the guide, a review, one combined demo (ADR 0157; the review register is
   [QB_REVIEW.md](QB_REVIEW.md), its 27 findings that change a number wait for the user in QB10)
-- [x] QB10 — The review's decisions that change a number: 18 fixed, 5 kept, 4 and QB-26 not asked yet (ADR 0159;
+- [x] QB10 — The review's decisions that change a number: 21 fixed, 6 kept, QB-26 not asked yet (ADR 0159;
   each item's outcome in [QB_REVIEW.md](QB_REVIEW.md))
 
 ### Phase LP — More for the interface: calendar, the journal's lessons, chart and screener (in progress, 2026-12-12)

@@ -8,7 +8,7 @@
 
 ## Context
 QB9's review found 27 places where the code and the method disagree in a way that changes a number on screen. The
-user decided each one before QB10: fix, keep, or (four, after a context summary) not asked yet.
+user decided each one before QB10: fix or keep (four, asked after a context summary, decided in QB10c).
 
 ## Decision
 - **Ranking (QB-D1, D2, D5, D25).** Each stock's round trip is the median of its measured spread profile over its
@@ -55,9 +55,22 @@ user decided each one before QB10: fix, keep, or (four, after a context summary)
 - **Kept as they are:** QB-D3 (past members' share over every member since 2016), QB-D10 (members being retried
   counted as missing), QB-D14 (`auto` stays the sector SPDR, an industry ETF is not offered; no industry map),
   QB-D20 (the screen's walks are not trials), QB-D23 (the Marchenko-Pastur bound with a small N).
-- **Not asked yet:** QB-D17 and QB-D22 (TA35 price-only and in shekels in the labs), QB-D26 (the regime sources
-  chosen and judged on the same rows), QB-D27 (the board's entry at the as-of close) and QB-26. Open for a later
-  round.
+- **Asked after QB10 closed (QB10c, 2026-12-13):**
+  - **QB-D17, drop the price-only index.** Portfolio's set of a group whose benchmark is an index (TA35) is its
+    members alone, and the ETF lab lists no lab whose yardstick is one (TA35 against Tel Aviv 35 goes): the shares
+    earn their dividends on adjusted closes and the index does not. The Correlation tab, which shares
+    `correlation_set`, is unchanged.
+  - **QB-D22, in dollars.** With "Add the other markets' indexes", a set that mixes currencies puts each shekel bar
+    in dollars at the app's one rate (DEF5) last published before its day, through LP7's `in_dollars`; the rate's
+    bars are read from the cache only (`cache_only()`, as Settings › Data's rate), and none there reads as the
+    tab's note. TA35 stays its price only beside the ETFs' adjusted closes in that set.
+  - **QB-D26, split the rows.** The regime sources are chosen on the rows of the first walk's out-of-sample half
+    whose labels are known before the later half starts (purged, as the walk's training rows); the stack's skill,
+    "beats the base rate" and the count the board shows beside it are judged on the later half alone. The run's
+    key carries the rule, so an older run reads as changed and runs again. `/api/odds` is unchanged.
+  - **QB-D27, kept.** The plan enters at the as-of close, the IC tests and the forward record at the next close;
+    the board says so beside its table.
+  - QB-26 (a Residuals cache) was not asked and stays open.
 
 ## Consequences
 - Numbers change only where the review found them wrong; a reader comparing with QB9 sees the reason in
@@ -65,3 +78,5 @@ user decided each one before QB10: fix, keep, or (four, after a context summary)
 - A BTC-USD or TA35.TA chart now has beta, correlation and RS slope against SPY on daily and weekly bars (0 → 512 of
   800 BTC bars on the E2E data), and empty bars on the days SPY does not trade.
 - The labs' numbers fall by the costs and the borrow; a levered book can be ruined instead of printing nonsense.
+- Fewer Ranking candidates show **Beats** or **Does not beat** (half the rows judge); the Tel Aviv ETF lab is gone,
+  and Portfolio's Tel Aviv 35 group needs two shares with bars.

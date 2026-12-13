@@ -125,7 +125,10 @@ The user's decisions ("Answers (2026-12-13, before QB10)" in `docs/QB_PLAN.md`),
 | QB-D11 | fixed: benchmark indicators on the periods both symbols have | `b7ec022b` |
 | QB-D13 | fixed: DT11's residual source on closed daily bars; QB-D14 kept, ADR 0142 corrected | `ee1cc456` |
 | QB-D3, D10, D14, D20, D23 | kept as they are (the user's decision) | |
-| QB-D17, D22, D26, D27, QB-26 | not asked yet: open for a later round | |
+| QB-D17, D22 | fixed (QB10c): the price-only index left out of its group's set and lab, a set across currencies in dollars | `fecf8a9b` |
+| QB-D26 | fixed (QB10c): the regime sources chosen on the earlier half of the rows, judged on the later | `d2b881ef` |
+| QB-D27 | kept, and the board says where the plan and the tests enter (QB10c) | `d2b881ef` |
+| QB-26 | not asked yet: open for a later round | |
 
 ## The code review of QB9's own commits
 
