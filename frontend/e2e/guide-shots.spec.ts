@@ -88,7 +88,7 @@ test('the watcher dialog', async ({ page }) => {
     .getByRole('button', { name: 'Show alerts' })
     .click();
   await page.getByRole('tab', { name: 'Watchers' }).click();
-  await page.getByRole('button', { name: 'Create watcher' }).click();
+  await page.getByRole('button', { name: 'Create watcher' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Create watcher' });
   await dialog.getByRole('combobox', { name: 'Watcher template' }).selectOption({ index: 1 });
   await page.mouse.move(0, 0);
