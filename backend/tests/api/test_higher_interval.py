@@ -301,3 +301,26 @@ def test_a_template_keeps_the_interval_and_names_a_blocked_one(client: TestClien
     refused = client.put("/api/templates/VWAP", json={"revision": 0, "items": [item("vwap", "1D")]})
     assert refused.status_code == 422
     assert "cannot be computed on another interval" in refused.json()["detail"]
+
+
+def test_a_window_that_starts_mid_session_does_not_repeat_its_marker(client: TestClient) -> None:
+    # LP11: the window's first bar always counted as its higher bar's first, so a cross from the
+    # day before was drawn again at the chart's left edge (the chart's first loaded hour).
+    body: dict[str, Any] = {
+        "interval": "1h",
+        "id": "ma_cross",
+        "params": {"fast_length": 3, "slow_length": 5},
+        "indicator_interval": "1D",
+    }
+    full = _compute(client, **body)
+    times: list[int] = full["time"]
+    crosses = full["outputs"]["crosses"]
+    zone = _zone(client, "AAPL")
+    k = next(
+        j
+        for j in range(1, len(times) - 2)
+        if crosses[j] is not None and _day(times[j], zone) == _day(times[j + 2], zone)
+    )
+    cut = _compute(client, **body, start=times[k + 2])  # two hours after the marker, same day
+    assert cut["time"][0] == times[k + 2]
+    assert cut["outputs"]["crosses"][0] is None
