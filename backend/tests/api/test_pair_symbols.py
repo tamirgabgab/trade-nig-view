@@ -8,6 +8,7 @@ from typing import Any, cast
 
 import numpy as np
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.data.bar_service import BarService, BarsResult
@@ -18,6 +19,7 @@ from app.models.symbols import SymbolInfo
 from app.models.synthetic import PairDefinition
 from app.planner.data import AssetRequest, asset_info
 from app.planner.market import PlanError
+from app.storage.synthetic import SyntheticSymbols
 
 DAY = 86_400
 
@@ -318,3 +320,10 @@ def test_a_pair_keeps_its_first_legs_calendar(
     assert SymbolInfo.model_validate(info).always_open is always_open
     plain = next(s for s in client.get("/api/symbols").json() if s["symbol"] == "AAPL")
     assert "calendar" not in plain  # every other symbol reads as before
+
+
+def test_a_pair_saved_before_lp11_takes_its_calendar_when_opened_again(client: TestClient) -> None:
+    store = cast("SyntheticSymbols", cast(FastAPI, client.app).state.synthetic)
+    old = PairDefinition(a="AAPL", b="SPY", op="spread", timezone="America/New_York")
+    store.put(old, 0)  # as LP7 saved it: no calendar
+    assert _open(client, "AAPL", "SPY", "spread").json()["definition"]["calendar"] == "nyse"

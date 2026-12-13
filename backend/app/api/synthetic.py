@@ -9,6 +9,7 @@ keep their text (a layout then opens on the default symbol, a scenario reports t
 from __future__ import annotations
 
 import datetime as dt
+from contextlib import suppress
 from dataclasses import asdict
 from http import HTTPStatus
 from typing import Annotated, Any, Literal, cast
@@ -437,6 +438,10 @@ def open_pair(
     if found is not None:
         if not isinstance(found[1], PairDefinition):
             raise RevisionConflictError(f"{definition.symbol} is another synthetic symbol")
+        if found[1].calendar is None:  # saved before LP11: its first leg's calendar now
+            with suppress(RevisionConflictError):  # changed meanwhile: as it is now
+                store.put(definition, found[0])
+            return _out(*_found(store, definition.symbol))
         return _out(*found)
     try:
         return _out(store.put(definition, 0), definition)
