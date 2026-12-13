@@ -1,0 +1,17 @@
+{
+ "_comment": "Telegram Bot API answers for the tests (NT1, ADR 0161), written by hand to the shape the Bot API documents (its 'Making requests' section): this container cannot reach api.telegram.org. Made-up ids; no real token or chat id.",
+ "get_me": {"status": 200, "body": {"ok": true, "result": {"id": 7000000001, "is_bot": true, "first_name": "ChartLab alerts", "username": "chartlab_test_bot", "can_join_groups": true, "can_read_all_group_messages": false, "supports_inline_queries": false}}},
+ "send_ok": {"status": 200, "body": {"ok": true, "result": {"message_id": 42, "from": {"id": 7000000001, "is_bot": true, "first_name": "ChartLab alerts", "username": "chartlab_test_bot"}, "chat": {"id": 111222333, "first_name": "Test", "type": "private"}, "date": 1765630000, "text": "ChartLab alert"}}},
+ "rate_limited": {"status": 429, "body": {"ok": false, "error_code": 429, "description": "Too Many Requests: retry after 7", "parameters": {"retry_after": 7}}},
+ "revoked": {"status": 401, "body": {"ok": false, "error_code": 401, "description": "Unauthorized"}},
+ "malformed_token": {"status": 404, "body": {"ok": false, "error_code": 404, "description": "Not Found"}},
+ "blocked": {"status": 403, "body": {"ok": false, "error_code": 403, "description": "Forbidden: bot was blocked by the user"}},
+ "chat_not_found": {"status": 400, "body": {"ok": false, "error_code": 400, "description": "Bad Request: chat not found"}},
+ "too_long": {"status": 400, "body": {"ok": false, "error_code": 400, "description": "Bad Request: message is too long"}},
+ "server_error": {"status": 502, "body": {"ok": false, "error_code": 502, "description": "Bad Gateway"}},
+ "updates_private": {"status": 200, "body": {"ok": true, "result": [{"update_id": 900000001, "message": {"message_id": 1, "from": {"id": 111222333, "is_bot": false, "first_name": "Test", "language_code": "he"}, "chat": {"id": 111222333, "first_name": "Test", "type": "private"}, "date": 1765630000, "text": "/start", "entities": [{"offset": 0, "length": 6, "type": "bot_command"}]}}]}},
+ "updates_empty": {"status": 200, "body": {"ok": true, "result": []}},
+ "updates_group": {"status": 200, "body": {"ok": true, "result": [{"update_id": 900000002, "message": {"message_id": 2, "from": {"id": 111222333, "is_bot": false, "first_name": "Test"}, "chat": {"id": -1001234567890, "title": "Family", "type": "supergroup"}, "date": 1765630000, "text": "hi"}}]}},
+ "updates_two_people": {"status": 200, "body": {"ok": true, "result": [{"update_id": 900000003, "message": {"message_id": 3, "from": {"id": 111222333, "is_bot": false, "first_name": "Test"}, "chat": {"id": 111222333, "first_name": "Test", "type": "private"}, "date": 1765630000, "text": "hi"}}, {"update_id": 900000004, "message": {"message_id": 1, "from": {"id": 444555666, "is_bot": false, "first_name": "Other"}, "chat": {"id": 444555666, "first_name": "Other", "type": "private"}, "date": 1765630001, "text": "hi"}}]}},
+ "webhook_conflict": {"status": 409, "body": {"ok": false, "error_code": 409, "description": "Conflict: can't use getUpdates method while webhook is active"}}
+}

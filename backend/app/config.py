@@ -44,6 +44,10 @@ class Settings(BaseSettings):
     alpaca_api_secret_key: SecretStr | None = None
     # Claude (the Strategy tab's free text, ADR 0039): only from here, never sent to the frontend.
     anthropic_api_key: SecretStr | None = None
+    # Telegram (NT1, ADR 0161): the bot's token and the user's chat, only from here; never logged,
+    # put in an error or sent to the frontend (``app.notify.telegram``).
+    telegram_bot_token: SecretStr | None = None
+    telegram_chat_id: SecretStr | None = None
     universe_file: Path = REPO_ROOT / "backend" / "config" / "universe.toml"
     #: The research universe's membership files (QB4, ADR 0148): ``app.data.research``.
     research_dir: Path = REPO_ROOT / "backend" / "config" / "research"
@@ -55,6 +59,7 @@ class Settings(BaseSettings):
     # and a second folder for app.db's backups (a synced one, e.g. OneDrive; empty: none).
     backup_thread: bool = True
     backup_dir: Path | None = None
+    notify_thread: bool = True  # NT1: the thread that sends the outbox (tests step it)
     relations_thread: bool = True  # QB5: the relationships lab's daily run (tests start it)
     ranking_thread: bool = True  # QB8: the ranking's nightly run (tests start it)
     learn_dir: Path = REPO_ROOT / "docs" / "indicators"  # learn pages, <learn_slug>.md
@@ -66,6 +71,8 @@ class Settings(BaseSettings):
         "alpaca_api_key_id",
         "alpaca_api_secret_key",
         "anthropic_api_key",
+        "telegram_bot_token",
+        "telegram_chat_id",
         "backup_dir",
         mode="before",
     )

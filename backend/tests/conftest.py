@@ -90,6 +90,7 @@ class IsolatedSettings(Settings):
     backup_thread: bool = False  # a test backs up by hand (M0)
     relations_thread: bool = False  # a test starts the relationships run (QB5)
     ranking_thread: bool = False  # a test starts the ranking run (QB8)
+    notify_thread: bool = False  # a test steps the Telegram sender (NT1)
 
 
 @pytest.fixture

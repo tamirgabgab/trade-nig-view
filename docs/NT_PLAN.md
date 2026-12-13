@@ -1,6 +1,7 @@
 # Phase NT — Notifications, watchers and research that proposes them (plan)
 
-- Status: **planned (2026-12-12).** No round started. The questions before NT1 are at the end.
+- Status: **NT1 in progress (2026-12-13).** The answers before NT1 are at the end; questions 5 to 10 wait for their
+  rounds.
 - Asked for by the user on 2026-12-12, in their words (translated): an alert after a given event, for example
   "the 20/50/200 moving averages line up rising", sent to **Telegram** (WhatsApp is not needed for now); the rule
   either **mine** (including mathematical strategies and expressions I describe) or **proposed by an agent** that does
@@ -8,8 +9,7 @@
   seconds or minutes; after a set time, a **follow-up alert** that checks in hindsight how much I would have made or
   lost had I followed the alert; and **first research** on specific stocks, ETFs, or a mathematical expression of
   indicators at a given time.
-- Order: see "Rounds at a glance". Where it sits beside Phase QB (QB8, QB9) and Phase LP (LP4 to LP11, a parallel
-  session) is question 1.
+- Order: see "Rounds at a glance". NT1 runs now, before QB8 and beside Phase LP (the user's answer to question 1).
 
 ## The asks, mapped to rounds
 | # | The ask | Round |
@@ -314,3 +314,14 @@ already has (a settings section, a table screen, the docs).
 10. **The agent:** nightly or on demand only? The size of its search (a budget of candidates)? Claude for turning a
     goal in words into a search space (it costs tokens and needs the key in `.env`)?
 11. **Quiet hours and the daily cap:** their defaults?
+
+## Answers (2026-12-13, before NT1)
+| # | Question | The user's answer |
+|---|---|---|
+| 1 | When | Now: before QB8, beside Phase LP (the parallel session) |
+| 2 | Telegram | One private chat with the bot. The setup script as planned: Notepad for the token, then one message to the bot, whose chat id `getUpdates` reads once (a private chat only) |
+| 3 | Messages' language; money | English, like the app. Money amounts **on** by default (a Settings switch). No alert kind of NT1 carries an amount: the switch comes with NT4's follow-ups, the first messages with one |
+| 4 | Running with the app closed | 24/7 from the Windows sign-in, restarted within a minute when it falls: one task, `install-agents.ps1`, whose window gains "Always" (Settings › Agents, beside the existing window, the default); a "back up after a gap" message and a daily "alive" message, both on by default |
+| 11 | Quiet hours, the daily cap | Quiet 00:00 to 07:00 (Settings › Dates' time zone): messages wait and go as one summary when they end (quiet time does not count toward the stale age). A daily cap of 50 messages (system messages not counted), one summary message when reached. An unsent message is stale after 6 hours |
+| — | Which kinds ring Telegram by default | All of them (price, indicator, time, bell, % move, ORB, correlation break, Alert my plan, drawing); each alert has its own switch |
+| — | Several firings in one check | One message per check, a line per firing (under Telegram's 4,096 characters, then "and N more") |
