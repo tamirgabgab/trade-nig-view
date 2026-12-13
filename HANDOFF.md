@@ -1163,7 +1163,11 @@
     7. שינוי שם ל-screen שנתפס בחלון אחר אמר "changed meanwhile".
   - ‏**שני ממצאים שלא קיבלו בדיקה:** רמה 0 ב-re-arm תועדה. ‏`lp_real_run` עוצר עכשיו screen שעבר את ה-timeout, ואין לו בדיקה כי הוא רץ רק אצלך.
   - ‏**simplify:** לא רץ. התיקונים קטנים ומקומיים, ואין כפילות ששווה איחוד: שלוש שורות `strftime('%d/%m/%Y')` קיימות כבר בכמה מודולים.
-- **בדיקות:** BACKEND_RESULT_LP11
+- **בדיקות:**
+  - ‏**backend, החבילה המלאה:** 10470 passed, 937 skipped. שני כישלונות, שניהם ידועים מקומית ולא קשורים לסבב: `test_close_times` (מקרה TASE עם `calendar=None`, אותו מסלול כמו לפני השינוי) ו-`test_odds` (בדיקת ה-coverage). ‏ruff, ‏format ו-pyright נקיים.
+  - ‏**vitest:** ‏api, ‏chart, ‏components ו-screener, ‏1424 בדיקות. ‏lint, ‏prettier ו-tsc נקיים.
+  - ‏**E2E:** כל ה-specs של השלב (calendar, ‏chart-marks, ‏lessons, ‏drawing-alerts, ‏templates, ‏pairs, ‏higher-interval, ‏screener, ‏csv, ‏alerts, ‏agents), ‏20 passed, ואחריהם guide-coverage passed.
+  - ‏**הצילומים:** כולם צולמו מחדש. 33 נשארו, כי הממשק השתנה מאז הצילום הקודם: הכפתור של ה-screener בסרגל הימני, הכלי anchor בסרגל הציור, הטאב Ranking ו-Notifications ב-Settings. חמישה הוחזרו, כי רק השעה או נתונים שתלויים בריצה השתנו בהם: bottom-bar, ‏screener, ‏settings-storage, ‏markets-israel-over-time ו-backfill.
 - **CI:** CI_RESULT_LP11
 - **ממצאים מחוץ ל-LP (ל-Phase NT):** שליחה שנכשלת ב-`httpx.ProxyError` לפני שהבקשה יוצאת מסומנת unconfirmed ולא נשלחת שוב. ההודעה "back after a gap" סופרת התראות מתחילת הפער ולא מההפעלה מחדש.
 - **הבא:** ‏Phase LP גמור. אחריו Phase NT ‏(NT2), או מה שתבחר.
