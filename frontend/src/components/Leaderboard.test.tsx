@@ -8,6 +8,7 @@ import { useProfileStore } from '../store/profileStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
+import { captureDownloads } from '../test/downloads.ts';
 import { Leaderboard } from './Leaderboard.tsx';
 import { nextVersion } from './leaderboardText.ts';
 
@@ -231,6 +232,21 @@ describe('Leaderboard', () => {
     });
     expect(asked.at(-1)).toBe('Information Technology');
     expect(bodyRows(table)[0]).toHaveTextContent('0.501/120');
+    // The file holds the rows as read on the sector, named by it (LP10).
+    const files = captureDownloads();
+    await user.click(screen.getByRole('button', { name: 'Download CSV: leaderboard' }));
+    files.restore();
+    expect(files.names()).toEqual([
+      expect.stringMatching(
+        /^leaderboard_long_term_Information-Technology_\d{4}-\d{2}-\d{2}\.csv$/,
+      ),
+    ]);
+    const lines = (await files.text(0)).split('\r\n');
+    expect(lines[0]).toBe(
+      'rank,family,side,name,median_dsr,median_sharpe,beat,scored,trades,worst_drawdown,median_return,median_hold_return,survives,tested,note',
+    );
+    expect(lines.slice(1, -1)).toHaveLength(1);
+    expect(lines[1]).toMatch(/^1,weekly_trend,.*,0\.5,/);
     expect(
       screen.getByText(/Nothing ran again: each model's numbers were chosen on all 2/),
     ).toBeInTheDocument();

@@ -18,6 +18,9 @@ import { useSettingsStore } from '../store/settingsStore.ts';
 import { useProfileStore } from '../store/profileStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
+import { CsvButton } from './CsvButton.tsx';
+import { csvFileName } from './csv.ts';
+import { leaderboard } from './csvTables.ts';
 import { FamilySummary } from './FamilySummary.tsx';
 import { format } from './formatNumber.ts';
 import f from './ForecastPanel.module.css';
@@ -336,6 +339,14 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
           Nothing ran again: each model&apos;s numbers were chosen on all {symbolCount} symbols, a
           row not ranked on all of them stays unranked, and Save stores the model as it ran on all.
         </p>
+      )}
+      {rows.length > 0 && (
+        <CsvButton
+          size="sm"
+          name="leaderboard"
+          table={() => leaderboard(rows)}
+          file={() => csvFileName(['leaderboard', profile, sector])}
+        />
       )}
       {rows.length > 0 && (
         <table
