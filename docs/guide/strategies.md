@@ -38,9 +38,9 @@ whether it holds overnight. The tab opens on **Position**.
 
 | Profile | Decides on | Context (read once closed) | Trade cap (default) | Overnight |
 |---|---|---|---|---|
-| Day | 5m (default) or 15m | 1h, 1D | 10 a day | flat at the close |
-| Swing | 1h | 1D | 10 a week | held |
-| Position | 1D | 1W | 10 a month | held |
+| Day | 5m (default) or 15m | 1h, 4h, 1D, 1W, 1M | 10 a day | flat at the close |
+| Swing | 1h | 4h, 1D, 1W, 1M | 10 a week | held |
+| Position | 1D | 1W, 1M | 10 a month | held |
 | Long-term | 1W (default) or 1M | 1M | 12 a year | held |
 
 - **Day**, **Swing**, **Position**, **Long-term:** choose the profile. Choosing one clears the strategy in the tab
@@ -96,8 +96,12 @@ it and **Done editing** to close the editor.
   - An indicator shows its settings as fields (**Length**, **Source**, **Offset**, and so on; its on/off switches
     are not shown), and every price or indicator has **bars ago** (0 to 500).
   - **Left interval** / **right interval:** on the decision bars, or on one of the profile's context intervals
-    ("1W (closed bars)"). A context value reaches a decision bar only after its bar has ended: a week's value
-    arrives on the next week's first bar.
+    ("1W (closed bars)"): every one of 1h, 4h, 1D, 1W and 1M longer than the decision bars. A context value
+    reaches a decision bar only after its bar has ended: a day's value arrives on the next session's first bar, a
+    week's on the next week's first bar, a 4h block's once it has ended. It is the series the chart draws for
+    an indicator with the same **Interval** ([Indicator settings](learn:guide-indicators-and-analysis#indicator-settings)),
+    bar for bar. An indicator that cannot take another interval (VWAP, the opening range, pivots and the like)
+    has no interval list.
   - A value an indicator has not warmed up yet makes the row false on that bar.
 - **The calendar:** the **Calendar** indicator's outputs (weekday, day of the month, month, hour, minute, trading
   day of the month and trading days left) make rules like "Monday to Wednesday". A weekday or month on the left

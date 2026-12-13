@@ -37,8 +37,8 @@ menu. The command palette's "Add …" commands (`Ctrl+K`) add an indicator at on
 
 ### Indicator templates
 
-A template is a named set of indicators: each one's settings, the colour, width, dash and visibility of each line, and
-the height of its pane. It does not hold the chart's type, scale or background (a [layout](learn:guide-chart#layouts)
+A template is a named set of indicators: each one's settings and its own interval, if any, the colour, width, dash
+and visibility of each line, and the height of its pane. It does not hold the chart's type, scale or background (a [layout](learn:guide-chart#layouts)
 or the default chart does). Templates are kept on the backend, in `app.db`, so the daily backup holds them, and
 Settings' **Export…** writes them into the settings file beside the settings.
 
@@ -104,12 +104,22 @@ a change back.
     **Pick on chart** closes the panel and the next click on a bar anchors it there, to the bar (`Esc` cancels).
   - An input that only matters when another is on is greyed out until it is (RSI's **Smoothing length** while
     **Smoothing** is None).
+  - **Interval:** **Chart's** (the default), or **1h**, **4h**, **1D**, **1W** or **1M**: the indicator is
+    computed on that interval's bars and each bar of the chart shows the value of the last of them closed by
+    then, drawn as steps; the legend adds the interval ("EMA 20 (1D)"). A daily value reaches the hours of the
+    **next** session (it is final only at the close), a weekly one the next week, a monthly one the next month,
+    and a 4h block the hours after it ends. So a replay and the newest, still-open bar never show a longer bar
+    that has not closed. On a chart of the same interval it is drawn as usual; on a longer chart nothing is
+    drawn and the legend says "Needs a chart shorter than 1D" (the setting is kept for a shorter chart). The
+    alerts made from it and a strategy's condition with the same interval read the same values. Indicators
+    anchored to a session or a time (VWAP, Anchored VWAP, the opening range, order flow), those reading data
+    attached to a bar (news, auction volume), the calendar, the ESPP price and pivots have no Interval field.
 - **Style:** for each output, **Visible** (shown or hidden), its **colour** and **line width** (1 to 4 px), and for
   a line its **line style** (solid, dashed or dotted). Markers and background tints have no style.
-- **Reset to defaults:** the inputs and the style back to my default of this indicator, or its own defaults when
-  none is saved.
-- **My default:** **Save as my default** keeps the inputs and the style that differ from the indicator's own
-  defaults; a new one of this indicator opens with them, while the ones already on a chart, in a layout or in
+- **Reset to defaults:** the inputs, the interval and the style back to my default of this indicator, or its own
+  defaults when none is saved.
+- **My default:** **Save as my default** keeps the inputs, the interval and the style that differ from the
+  indicator's own defaults; a new one of this indicator opens with them, while the ones already on a chart, in a layout or in
   the default chart keep theirs. **Reset to app default** forgets my default and puts this one back on the
   indicator's own defaults, with **Undo**. Both are listed in
   [Settings › Indicators & drawings](learn:guide-settings#indicators-drawings).

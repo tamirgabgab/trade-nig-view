@@ -401,7 +401,12 @@ committed file is stale (ADR 0008). This section gives the rules and the map of 
 Contract details other sections rely on: `/bars` returns `{symbol, interval, adjusted, transform, timezone, bars,
 has_more_before, source, stale, warnings, history_start, provider_window_days, regular_hours, provisional_from}`;
 `/indicators/compute` returns column arrays aligned with `time` (`null` = warm-up/NaN) plus `warmup`, `lookback`
-(= `total_lookback`) and `display_shift` (§3.2, §5.1).
+(= `total_lookback`) and `display_shift` (§3.2, §5.1). With `indicator_interval` (LP8, ADR 0160: one of 1h, 4h, 1D,
+1W, 1M, longer than `interval`, on an indicator whose registry entry has `higher_interval`) the indicator runs on
+that interval's bars closed by now and each chart bar gets the last of them closed by then (`align_context`, the
+backtester's context rule): `lookback` 0, `warmup` in bars of that interval, a marker on the first chart bar of
+its longer bar only; anything else is a 422. Layouts, the default chart, templates and my defaults keep an
+indicator's `interval` (left out of the JSON when null).
 
 ## 5. Schemas
 

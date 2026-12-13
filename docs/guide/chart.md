@@ -170,7 +170,8 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
     close every 15 seconds;
   - a drawing alert like a price alert, or at a bar's close like an indicator alert;
   - an indicator alert on closed bars of the chart's interval, once a minute. Bars that closed while the app was
-    off are checked when it starts, and fire once with a count.
+    off are checked when it starts, and fire once with a count. An indicator with its own **Interval** (a daily
+    EMA on a 1h chart) is watched as the chart draws it: its value changes only once its longer bar has closed.
 - **The notification:** the page asks every 5 seconds. A firing shows a message in the app, and a browser
   notification when the tab is hidden and notifications are allowed. Up to 100 alerts: the message says how many to
   delete (or to delete the expired ones).

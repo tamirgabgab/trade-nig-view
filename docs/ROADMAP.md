@@ -904,7 +904,7 @@ end of the plan.
 - [x] LP5 — Alerts on drawings (horizontal line and ray, trend line, ray, extended line, channel edges, rectangle)
 - [x] LP6 — Named templates of indicators (indicators only, the user's answer; ADR 0156)
 - [x] LP7 — Ratio and spread symbols, an indexed scale (to 100), the Baseline chart type (ADR 0158)
-- [ ] LP8 — An indicator from another interval (the chart, strategies, alerts), on the higher interval's closed bars only
+- [x] LP8 — An indicator from another interval (the chart, strategies, alerts), on the higher interval's closed bars only (ADR 0160)
 - [ ] LP9 — The free screener: filters over computed fields, saved screens, a background job (watchlists, trading universe)
 - [ ] LP10 — CSV export of the backtest's trades, the chart's bars, the journal, the screener's results
 - [ ] LP11 — The close: a review of the phase, the guide, the learn pages, the demo
