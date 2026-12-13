@@ -174,6 +174,7 @@ class Column(BaseModel):
 class ScreenHit(BaseModel):
     symbol: str
     time: str = Field(description="Its last closed daily bar, 'YYYY-MM-DD'")
+    decimals: int = Field(description="Its price's digits (a price column shows its tick)")
     values: dict[str, float | str | None] = Field(description="By column key")
 
 

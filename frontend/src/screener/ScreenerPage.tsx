@@ -195,7 +195,7 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
     try {
       const doc = await renameScreen(loaded.name, name.trim(), loaded.revision);
       setLoaded(doc);
-      refresh(saved.map((s) => (s.name === loaded.name ? doc : s)));
+      refresh(await fetchScreens()); // in the server's order, by name
       ui().showToast(`Renamed ${loaded.name} to ${doc.name}.`);
     } catch (e) {
       failed(e);
@@ -293,6 +293,9 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
               }}
             >
               <option value={UNIVERSE}>The trading universe</option>
+              {source.watchlist != null && !watchlists.some((w) => w.name === source.watchlist) && (
+                <option value={source.watchlist}>Watchlist: {source.watchlist} (missing)</option>
+              )}
               {watchlists.map((w) => (
                 <option key={w.name} value={w.name}>
                   Watchlist: {w.name}
@@ -377,12 +380,19 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
         {result !== null && (
           <ScreenResults
             result={result}
-            watchlist={editor.active?.name ?? 'the watchlist'}
+            watchlist={editor.active?.name ?? null}
             onOpen={openOnChart}
             onAdd={(symbols) => {
-              editor.edit((sections) => symbols.reduce(addSymbol, [...sections]));
+              const list = editor.active;
+              if (list === undefined) return;
+              const had = new Set(list.sections.flatMap((x) => x.symbols));
+              const added = symbols.filter((x) => !had.has(x));
+              editor.edit((sections) => added.reduce(addSymbol, [...sections]));
               ui().showToast(
-                `Added ${format(symbols.length, 'count')} symbols to ${editor.active?.name ?? 'the watchlist'}.`,
+                `Added ${format(added.length, 'count')} symbols to ${list.name}` +
+                  (added.length < symbols.length
+                    ? ` (${format(symbols.length - added.length, 'count')} were in it).`
+                    : '.'),
               );
             }}
           />

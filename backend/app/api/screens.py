@@ -17,7 +17,7 @@ from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from http import HTTPStatus
-from typing import Annotated, Any, cast
+from typing import Annotated, Any, cast, get_args
 
 import numpy as np
 from fastapi import APIRouter, Depends, Query, Request, Response
@@ -27,7 +27,7 @@ from app.api.deps import get_bar_service, get_universe, get_watchlists
 from app.api.ideas import why
 from app.api.jobs import Cancelled, JobOut, Jobs, Tick, get_planner_jobs, job_out
 from app.api.sectors import NO_SECTOR, placed
-from app.api.watchlists import list_watchlists
+from app.api.watchlists import TEL_AVIV_GROUP, list_watchlists
 from app.backtest.market import close_times, last_closed
 from app.backtest.signals import IndicatorSource
 from app.data.bar_service import BarService
@@ -58,7 +58,7 @@ from app.models.screens import (
     ScreenSource,
     ScreenUpdate,
 )
-from app.models.symbols import SymbolInfo
+from app.models.symbols import Sector, SymbolInfo
 from app.storage.documents import Document, DocumentStore
 
 router = APIRouter(tags=["screens"])
@@ -69,6 +69,9 @@ DAILY = Interval.D1
 LONGER = (Interval.W1, Interval.M1)
 #: Columns every result shows, before the ones its rows read.
 ALWAYS = ("price", "age_days", "change_pct")
+#: The sector field's names, by its value: a fixed list, so a saved screen's sector stays the same
+#: whatever the universe's order (``placed``'s groups are these sectors and Tel Aviv).
+SECTORS = (*get_args(Sector), TEL_AVIV_GROUP, NO_SECTOR)
 
 _CONFLICT: dict[int | str, dict[str, Any]] = {
     409: {"description": "Saved meanwhile elsewhere, or the new name is taken (problem+json)"}
@@ -219,7 +222,7 @@ class _Screened:
 
 
 def _value(
-    key: str, at: int, fields: Fields, outputs: list[dict[str, FloatArray]], sectors: list[str]
+    key: str, at: int, fields: Fields, outputs: list[dict[str, FloatArray]]
 ) -> float | str | None:
     if key in FIELDS:
         v = float(fields[key][at])
@@ -227,7 +230,7 @@ def _value(
             return None
         if key == "regime":
             return REGIMES[int(np.sign(v)) + 1]
-        return sectors[int(v)] if key == "sector" else v
+        return SECTORS[int(v)] if key == "sector" else v
     i, output = key.split(":", 1)
     v = float(outputs[int(i)][output][at])
     return v if np.isfinite(v) else None
@@ -268,7 +271,6 @@ def _screen_one(
     cols: list[Column],
     service: BarService,
     sector_of: Callable[[str], int],
-    sectors: list[str],
     at_time: datetime,
 ) -> _Screened | LeftOut:
     try:
@@ -310,7 +312,7 @@ def _screen_one(
             info.has_volume,
         )
         verdict = judge(filters.groups, frame, [*outputs, fields])
-        values = {c.key: _value(c.key, at, fields, outputs, sectors) for c in cols}
+        values = {c.key: _value(c.key, at, fields, outputs) for c in cols}
     reason = None
     if verdict.passed is None:
         reason = _reason(verdict.missing, filters, checked, info, len(frame))
@@ -328,11 +330,10 @@ def run(
     """Screen every symbol of the source (module docstring); stopped, the ones reached."""
     checked = check(body.filters)
     cols = columns(body.filters, checked)
-    titles, place = placed(universe)
-    sectors = [*titles, NO_SECTOR]
+    _, place = placed(universe)
 
     def sector_of(symbol: str) -> int:
-        return sectors.index(place.get(symbol, (NO_SECTOR, False))[0])
+        return SECTORS.index(place.get(symbol, (NO_SECTOR, False))[0])
 
     listed = symbols_of(body.source, universe, watchlists)
     # Each instrument once (an alias is the same one).
@@ -346,9 +347,7 @@ def run(
         except Cancelled:
             partial = True
             break
-        done.append(
-            _screen_one(symbol, body.filters, checked, cols, service, sector_of, sectors, at_time)
-        )
+        done.append(_screen_one(symbol, body.filters, checked, cols, service, sector_of, at_time))
     # A last bar behind the newest on its calendar is left out (the user's answer 9).
     screened = [s for s in done if isinstance(s, _Screened)]
     newest: dict[str, str] = {}
@@ -372,7 +371,11 @@ def run(
         elif s.passed is None:
             left.append(LeftOut(symbol=s.info.symbol, reason=s.reason or ""))
         elif s.passed:
-            rows.append(ScreenHit(symbol=s.info.symbol, time=s.day, values=s.values))
+            rows.append(
+                ScreenHit(
+                    symbol=s.info.symbol, time=s.day, decimals=s.info.decimals, values=s.values
+                )
+            )
         else:
             failed += 1
     return ScreenResult(
@@ -402,6 +405,10 @@ def _stored(body: ScreenBody) -> Document:
     }
 
 
+def _body_of(document: Document) -> ScreenBody:
+    return ScreenBody.model_validate({k: document[k] for k in ("filters", "source")})
+
+
 def _result_of(results: DocumentStore, name: str, body: ScreenBody) -> ScreenResult | None:
     got = results.get(name)
     if got is None or got[1].get("hash") != body_hash(body):
@@ -412,7 +419,7 @@ def _result_of(results: DocumentStore, name: str, body: ScreenBody) -> ScreenRes
 def _document(
     name: str, revision: int, updated_at: str, document: Document, results: DocumentStore
 ) -> ScreenDocument:
-    body = ScreenBody.model_validate({k: document[k] for k in ("filters", "source")})
+    body = _body_of(document)
     return ScreenDocument(
         name=name,
         revision=revision,
@@ -435,15 +442,14 @@ def _drop_result(results: DocumentStore, name: str) -> None:
 
 
 @router.get("/screens/fields", response_model=ScreenFields)
-def screen_fields(universe: Annotated[Universe, Depends(get_universe)]) -> ScreenFields:
+def screen_fields() -> ScreenFields:
     """The fields a row can read, with the sector and regime names behind their values."""
-    titles, _ = placed(universe)
     return ScreenFields(
         fields=[
             FieldInfo(id=f.id, label=f.label, kind=f.kind, description=f.description)
             for f in FIELDS.values()
         ],
-        sectors=[*titles, NO_SECTOR],
+        sectors=list(SECTORS),
         regimes=list(REGIMES),
     )
 
@@ -475,11 +481,12 @@ def rename_screen(
     """Give a screen another name (its last result goes with it); a stale ``revision`` or a taken
     name is a 409."""
     revision, document, updated_at = store.rename(name, body.name, body.revision)
-    kept = results.get(name)
-    _drop_result(results, body.name)
-    if kept is not None:
-        results.put_all({body.name: kept[1]})
-        _drop_result(results, name)
+    if body.name != name:
+        kept = results.get(name)
+        _drop_result(results, body.name)
+        if kept is not None:
+            results.put_all({body.name: kept[1]})
+            _drop_result(results, name)
     return _document(body.name, revision, updated_at, document, results)
 
 
@@ -493,17 +500,18 @@ def delete_screen(
     name: DocumentName,
     revision: Annotated[int, Query(ge=0, description="Revision the client last read")],
     store: Store,
-    results: Results,
 ) -> None:
-    """Delete a screen and its last result; a stale ``revision`` is a 409."""
+    """Delete a screen; a stale ``revision`` is a 409. Its last result stays (listed again only
+    with the same filters and source: an Undo puts them back)."""
     store.delete(name, revision)
-    _drop_result(results, name)
 
 
 @router.post("/screens/import", response_model=ScreenList)
 def import_screens(body: ScreenImport, store: Store, results: Results) -> ScreenList:
     """Put these screens in, merged by name: Settings' import and an Undo. A stored result whose
-    filters differ from the imported ones is no longer listed."""
+    filters differ from the imported ones is no longer listed. Checked as a save is (422)."""
+    for screen in body.screens:
+        check(screen.filters)
     store.put_all({s.name: _stored(s) for s in body.screens})
     return _list(store, results)
 
@@ -525,7 +533,10 @@ def run_screen(
 
     def work(tick: Tick) -> ScreenResult:
         result = run(body, service, universe, watchlists, tick)
-        if body.name is not None and not result.partial and store.revision(body.name):
+        # Only the saved screen's own filters and source: an edited draft run under its name is not.
+        saved = None if body.name is None else store.get(body.name)
+        mine = saved is not None and body_hash(_body_of(saved[1])) == body_hash(body)
+        if body.name is not None and mine and not result.partial:
             results.put_all(
                 {body.name: {"hash": body_hash(body), "result": result.model_dump(mode="json")}}
             )

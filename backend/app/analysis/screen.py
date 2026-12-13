@@ -39,7 +39,7 @@ import numpy as np
 from app.analysis.conditions import Condition, Operand, evaluate, operand_series
 from app.indicators import core
 from app.models.bars import BarFrame, FloatArray
-from app.models.screens import FieldId, GroupOp, FilterGroup, ScreenOperand, ValueKind
+from app.models.screens import FieldId, FilterGroup, GroupOp, ScreenOperand, ValueKind
 
 Series = Callable[[str, Mapping[str, object]], Mapping[str, FloatArray]]
 DAY = 86_400.0

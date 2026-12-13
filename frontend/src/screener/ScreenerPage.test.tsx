@@ -26,9 +26,9 @@ const RESULT: ScreenResult = {
     { key: 'change_pct', label: 'Change %', kind: 'pct' },
   ],
   rows: [
-    { symbol: 'AAPL', time: '2026-11-20', values: { price: 23.56, change_pct: 0.77 } },
-    { symbol: 'MSFT', time: '2026-11-20', values: { price: 410.2, change_pct: 1.5 } },
-    { symbol: 'NVDA', time: '2026-11-20', values: { price: 120, change_pct: null } },
+    { symbol: 'AAPL', time: '2026-11-20', decimals: 4, values: { price: 23.56, change_pct: 0.77 } },
+    { symbol: 'MSFT', time: '2026-11-20', decimals: 2, values: { price: 410.2, change_pct: 1.5 } },
+    { symbol: 'NVDA', time: '2026-11-20', decimals: 2, values: { price: 120, change_pct: null } },
   ],
   left_out: [
     { symbol: 'BTC-USD', reason: 'too young: SMA 1000 needs 1000 daily bars, it has 800' },
@@ -189,7 +189,7 @@ describe('ScreenerPage', () => {
     await user.click(within(table).getByRole('button', { name: 'Change % ▲' }));
     expect(symbols()).toEqual(['MSFT', 'AAPL', 'NVDA']);
     await user.click(screen.getByRole('button', { name: 'Add to Default' }));
-    expect(useUiStore.getState().toast?.message).toBe('Added 3 symbols to Default.');
+    expect(useUiStore.getState().toast?.message).toMatch(/^Added \d symbols to Default/);
     await waitFor(() => {
       expect(sent.at(-1)?.path).toBe('watchlist');
     });

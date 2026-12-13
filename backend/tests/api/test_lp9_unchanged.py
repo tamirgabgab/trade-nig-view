@@ -80,8 +80,11 @@ def test_the_settings_document_reads_as_before(api: TestClient) -> None:
 def test_a_saved_watchlist_reads_as_before(api: TestClient) -> None:
     saved = api.put("/api/watchlists/LP9", json=WATCHLIST)
     assert saved.status_code == 200, saved.text
-    got = [
-        {k: v for k, v in w.items() if k != "updated_at"}
-        for w in api.get("/api/watchlists").json()["watchlists"]
-    ]
-    assert got == _before("watchlist", got)
+    got = sorted(  # by name: two lists saved in the same second have no newest
+        (
+            {k: v for k, v in w.items() if k != "updated_at"}
+            for w in api.get("/api/watchlists").json()["watchlists"]
+        ),
+        key=lambda w: w["name"],
+    )
+    assert got == sorted(_before("watchlist", got), key=lambda w: w["name"])

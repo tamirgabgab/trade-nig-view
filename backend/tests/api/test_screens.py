@@ -322,3 +322,39 @@ def test_the_trading_universe(api: TestClient) -> None:
     result = run(api, {"filters": {"groups": []}, "source": {"universe": "trading"}})
     assert result["total"] == len(app.state.universe.symbols)
     assert len(result["rows"]) + len(result["left_out"]) == result["total"]
+
+
+def test_a_saved_screens_result_is_kept_by_what_is_not_its_own(api: TestClient) -> None:
+    """The review's findings: a rename to the same name, a run of an edited draft under the
+    screen's name, a delete undone: none of them loses the stored result."""
+    watchlist(api, ["AAPL", "MSFT"])
+    screen = body([{"rows": [gt("price", 0)]}])
+    api.put("/api/screens/S", json={**screen, "revision": 0})
+    result = run(api, {**screen, "name": "S"})
+    same = api.post("/api/screens/S/rename", json={"name": "S", "revision": 1})
+    assert same.json()["result"] == result
+    run(api, {**body([{"rows": [gt("price", 1)]}]), "name": "S"})  # edited, not saved
+    assert api.get("/api/screens").json()["screens"][0]["result"] == result
+    revision = api.get("/api/screens").json()["screens"][0]["revision"]
+    assert api.delete("/api/screens/S", params={"revision": revision}).status_code == 204
+    back = api.post("/api/screens/import", json={"screens": [{"name": "S", **screen}]})
+    assert back.json()["screens"][0]["result"] == result
+    assert result["rows"][0]["decimals"] == 2
+
+
+def test_an_import_is_checked_as_a_save(api: TestClient) -> None:
+    bad = {"filters": {"indicators": [{"id": "pivots"}], "groups": []}, "source": SOURCE}
+    got = api.post("/api/screens/import", json={"screens": [{"name": "Bad", **bad}]})
+    assert got.status_code == 422
+    assert api.get("/api/screens").json()["screens"] == []
+
+
+def test_the_sectors_are_a_fixed_list(api: TestClient) -> None:
+    sectors = api.get("/api/screens/fields").json()["sectors"]
+    assert sectors[0] == "Information Technology"
+    assert sectors[-2:] == ["Tel Aviv 35", "No sector"]
+    watchlist(api, ["AAPL", "SPY"])
+    tech = {"left": {"field": "sector"}, "op": "in", "right": {"values": [0]}}
+    result = run(api, body([{"rows": [tech]}]))
+    assert [r["symbol"] for r in result["rows"]] == ["AAPL"]
+    assert result["rows"][0]["values"]["sector"] == "Information Technology"

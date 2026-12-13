@@ -363,7 +363,11 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
   await collect('Calendar: agenda');
   await calendar.getByRole('radio', { name: 'Month' }).click();
 
-  // The screener (LP9): the rail's page, its filters, then a run's results.
+  // The screener (LP9): the rail's page (the rail is the chart's), its filters, then a run's results.
+  await page
+    .getByRole('navigation', { name: 'Views' })
+    .getByRole('button', { name: 'Chart' })
+    .click();
   await page.getByRole('button', { name: 'Open screener' }).click();
   const screener = page.getByRole('region', { name: 'Screener', exact: true });
   await screener.waitFor();

@@ -17,10 +17,16 @@ const KINDS: Record<Exclude<ScreenColumn['kind'], 'label'>, FormatKind> = {
   days: 'number',
 };
 
-function cell(column: ScreenColumn, value: number | string | null | undefined): string {
+function cell(column: ScreenColumn, row: ScreenHit): string {
+  const value = row.values[column.key];
   if (typeof value === 'string') return value;
   if (column.kind === 'label') return '—';
-  return format(value, KINDS[column.kind]);
+  // A price shows its symbol's tick.
+  return format(
+    value,
+    KINDS[column.kind],
+    column.kind === 'price' ? { decimals: row.decimals } : {},
+  );
 }
 
 /** Sorted by `key`: numbers by value, names by name, an empty value last either way. */
@@ -51,7 +57,8 @@ export function ScreenResults({
   onAdd,
 }: {
   result: ScreenResult;
-  watchlist: string;
+  /** The watchlist on the chart's side; null: none to add to. */
+  watchlist: string | null;
   onOpen: (symbol: string) => void;
   onAdd: (symbols: string[]) => void;
 }) {
@@ -85,12 +92,12 @@ export function ScreenResults({
           {result.partial ? ' Stopped: only the symbols reached so far.' : ''}
         </p>
         <Button
-          disabled={n === 0}
+          disabled={n === 0 || watchlist === null}
           onClick={() => {
             onAdd(rows.map((r) => r.symbol));
           }}
         >
-          Add to {watchlist}
+          Add to {watchlist ?? 'a watchlist'}
         </Button>
       </div>
       {n > 0 && (
@@ -120,7 +127,7 @@ export function ScreenResults({
                   </th>
                   <td>{datesIn(r.time)}</td>
                   {result.columns.map((c) => (
-                    <td key={c.key}>{cell(c, r.values[c.key])}</td>
+                    <td key={c.key}>{cell(c, r)}</td>
                   ))}
                 </tr>
               ))}

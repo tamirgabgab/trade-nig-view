@@ -849,7 +849,8 @@ export interface paths {
         post?: never;
         /**
          * Delete Screen
-         * @description Delete a screen and its last result; a stale ``revision`` is a 409.
+         * @description Delete a screen; a stale ``revision`` is a 409. Its last result stays (listed again only
+         *     with the same filters and source: an Undo puts them back).
          */
         delete: operations["delete_screen_api_screens__name__delete"];
         options?: never;
@@ -890,7 +891,7 @@ export interface paths {
         /**
          * Import Screens
          * @description Put these screens in, merged by name: Settings' import and an Undo. A stored result whose
-         *     filters differ from the imported ones is no longer listed.
+         *     filters differ from the imported ones is no longer listed. Checked as a save is (422).
          */
         post: operations["import_screens_api_screens_import_post"];
         delete?: never;
@@ -19553,6 +19554,11 @@ export interface components {
              * @description Its last closed daily bar, 'YYYY-MM-DD'
              */
             time: string;
+            /**
+             * Decimals
+             * @description Its price's digits (a price column shows its tick)
+             */
+            decimals: number;
             /**
              * Values
              * @description By column key
