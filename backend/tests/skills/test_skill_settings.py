@@ -43,6 +43,7 @@ CHANGES: dict[str, Any] = {
         "scan": {"minutes": 20, "side": "both"},
     },
     "storage": {"history_bars": 100_000},
+    "quant": {"window": 50, "fdr_q": 0.05, "min_half_life": 3.0},
     "calculations": {"var_levels": [0.95, 0.99]},
     "my_defaults": {
         "setup_history": {
@@ -136,6 +137,7 @@ def odds_request(
         "meta_model": None,
         "settings": dt["probabilities"],
         "what_if": dt["why"],
+        "quant": s["quant"],
         "history_limit": 100_000,
     }
 

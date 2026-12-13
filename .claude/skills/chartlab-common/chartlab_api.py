@@ -485,8 +485,9 @@ def screen_parts(settings: dict[str, Any], request: str, interval: str = "1D") -
     - ``setup-history``: the History form's costs (``setup_form``), Setup history as ``settings``,
       flat-by, Exit rules' percentiles / 100 as ``exit_quantiles``, the history limit
       (``SetupHistoryPanel``, ``withHistory``).
-    - ``odds``: flat-by, Probabilities as ``settings``, What would change it as ``what_if``, the
-      history limit (``OddsPanel``, ``withHistory``).
+    - ``odds``: flat-by, Probabilities as ``settings``, What would change it as ``what_if``,
+      Settings > Quant as ``quant`` (the residual source and the FDR, QB-D4), the history limit
+      (``OddsPanel``, ``withHistory``).
     - ``session``: Same time of day on intraday bars: Session clock's ``k`` and flat-by, Setup
       history's intraday window as ``recent_days`` (``TradePlanPanel``, ``useTradePlan``).
     - ``alerts-plan``: Session clock's ``flat_by`` and ``flat_by_time`` as saved, Alerts' lead as
@@ -530,6 +531,7 @@ def screen_parts(settings: dict[str, Any], request: str, interval: str = "1D") -
             "flat_by": flat_by,
             "settings": dt["probabilities"],
             "what_if": dt["why"],
+            "quant": settings["quant"],
             **limit,
         },
         # The screen offers Same time of day on intraday bars only.
