@@ -46,6 +46,7 @@ Treat every indicator like a DUT (golden model, directed + property tests, score
 | Check every universe symbol on Yahoo and Alpaca (prints and saves `data/universe-check.txt`) | `cd backend; uv run python ..\scripts\check_universe.py` | same with `../scripts/` |
 | Refresh the research universe's S&P 500 membership since 2016 (`backend/config/research`; renamed tickers from Alpaca when its keys are set), then review and commit it | `.\scripts\research-universe.ps1` | `./scripts/research-universe.sh` |
 | One Relations run and one Ranking run on the real research universe, ChartLab running and the universe loaded (prints and saves `data/qb-real-run.txt`, QB9) | `cd backend; uv run python ..\scripts\qb_real_run.py` | same with `../scripts/` |
+| One screener run on the trading universe and the watchlists' calendar for 90 days, ChartLab running (prints and saves `data/lp-real-run.txt`, LP11) | `cd backend; uv run python ..\scripts\lp_real_run.py` | same with `../scripts/` |
 | Refresh the Bank of Israel macro snapshots (`backend/fixtures/macro`) | `cd backend; uv run python ..\scripts\make_macro_fixtures.py` | same with `../scripts/` |
 | Copy the Claude skills (`.claude/skills/chartlab-*`, DT15) to `~/.claude/skills` so they work from any folder (`-Remove` / `--remove` deletes them) | `.\scripts\install-skills.ps1` | `./scripts/install-skills.sh` |
 | Paste the Alpaca market-data keys into `.env` (opens Notepad; run again to check they are set) | `.\scripts\alpaca-keys.ps1` | — |
@@ -79,7 +80,7 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
 - `strategies/` — the user's Python strategies (`SPEC` + `signals(bars, params, ind)`, ADR 0036), in git.
 - `frontend/` — React app (`src/api`, `src/chart`, `src/drawings`, `src/components`, `src/markets`, `src/planner`, `src/research`, `src/store`, `src/styles`, `src/test`), `e2e/`.
 - `docs/` — `ROADMAP.md`, `ARCHITECTURE.md`, `TRADINGVIEW_RESEARCH.md`, `adr/`, `indicators/` (learn pages).
-- `scripts/` — setup, dev, test, lint, update, gen-api in `.ps1` + `.sh`; `backfill`, `guide-shots`, `backup`, `restore`, `install-skills`, `research-universe` and `telegram-setup` in `.ps1` + `.sh`; `make-fixtures.ps1`, `install-shortcut.ps1`, `install-collector.ps1`, `install-agents.ps1`, `agents-background.ps1`, `alpaca-keys.ps1`, `alpaca-probe.ps1`, `record-alpaca.ps1` (Windows only); `alpaca_stream_probe.py`, `alpaca_crypto_probe.py`, `alpaca_auctions_probe.py`, `alpaca_news_probe.py`, `check_universe.py`, `research_universe.py`, `qb_real_run.py` (the user's machine).
+- `scripts/` — setup, dev, test, lint, update, gen-api in `.ps1` + `.sh`; `backfill`, `guide-shots`, `backup`, `restore`, `install-skills`, `research-universe` and `telegram-setup` in `.ps1` + `.sh`; `make-fixtures.ps1`, `install-shortcut.ps1`, `install-collector.ps1`, `install-agents.ps1`, `agents-background.ps1`, `alpaca-keys.ps1`, `alpaca-probe.ps1`, `record-alpaca.ps1` (Windows only); `alpaca_stream_probe.py`, `alpaca_crypto_probe.py`, `alpaca_auctions_probe.py`, `alpaca_news_probe.py`, `check_universe.py`, `research_universe.py`, `qb_real_run.py`, `lp_real_run.py` (the user's machine).
 - `.github/workflows/` — CI (quality gates on ubuntu + windows; e2e on ubuntu, and on windows a subset on every push and every spec nightly and by hand).
 
 ## 5. Conventions
