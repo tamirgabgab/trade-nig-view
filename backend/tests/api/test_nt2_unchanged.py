@@ -1,6 +1,6 @@
-"""NT2 (watchers) only adds: every existing alert kind (through ``GET /api/alerts`` and as the stored
-document), a fired alert's Telegram line, the settings document and the indicator registry read
-exactly as before.
+"""NT2 (watchers) only adds: every existing alert kind (through ``GET /api/alerts`` and as the
+stored document), a fired alert's Telegram line, the settings document and the indicator registry
+read exactly as before.
 
 Each ``fixtures/nt2_<name>_before.json`` was recorded on the code before NT2 (``NT2_RECORD=1``,
 commit ``0108e529``), on a fixed clock and fixed ids.
