@@ -1283,7 +1283,7 @@
     8. הצילומים של המדריך לא צולמו מחדש. צולמו, וגם הכפתורים ב-screener יושרו לשורה אחת.
   - **ממצא שלא תוקן, לפי התשובה שלך:** בטאב Closed trades הכפתור מופיע גם כשיש רק עסקה פתוחה. זה לפי תשובה 10, שלפיה הקובץ כולל גם עסקאות פתוחות.
   - ‏**simplify:** לא רץ. אחרי ponytail והתיקונים נשארו רק כמה שורות כפולות בשתי בדיקות ישנות, ולא שווה לשנות אותן.
-- **בדיקות:** ‏E2E_RESULT
+- **בדיקות:** ‏backend: ‏`test_lp10_unchanged`, ‏`test_alerts_before_lp5` ו-`test_guide` ‏(35), ‏ruff, ‏format ו-pyright נקיים. החבילה המלאה לא רצה, כי ה-API לא השתנה. ‏vitest: ‏components, ‏planner, ‏screener ו-agents ‏(1388). ‏lint, ‏types ו-format נקיים. ‏E2E ‏(40, ‏11.4 דקות): ‏csv, ‏planner, ‏strategy, ‏screener, ‏alerts, ‏agents, ‏lessons, ‏scan ו-guide-coverage.
 - **CI:** CI_RESULT_LP10
 - **הבא:** ‏LP11 (הסגירה של Phase LP).
 ### 2026-12-13 — ‏Phase NT: ‏NT1, טלגרם (‏ADR 0162)
