@@ -15,7 +15,7 @@ import json
 from collections.abc import Callable
 from contextlib import nullcontext
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from http import HTTPStatus
 from typing import Annotated, Any, cast, get_args
 
@@ -265,6 +265,11 @@ def _reason(
     return f"{label} has no value on the last bar (not warmed up, or no data)"
 
 
+def _dmy(day: str) -> str:
+    """An ISO day as the screen shows dates (DD/MM/YYYY, ADR 0079)."""
+    return date.fromisoformat(day).strftime("%d/%m/%Y")
+
+
 def _too_young(label: str, need: int, bars: int) -> str:
     return f"too young: {label} needs {fmt(need, 'count')} daily bars, it has {fmt(bars, 'count')}"
 
@@ -370,7 +375,8 @@ def run(
         if s.day < latest:
             left.append(
                 LeftOut(
-                    symbol=s.info.symbol, reason=f"stale: its last bar is {s.day}, others' {latest}"
+                    symbol=s.info.symbol,
+                    reason=f"stale: its last bar is {_dmy(s.day)}, others' {_dmy(latest)}",
                 )
             )
         elif s.passed is None:

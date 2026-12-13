@@ -194,7 +194,7 @@ def test_left_out_and_why(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> N
     watchlist(api, ["AAPL", "MSFT"], name="LP9b")
     stale = run(api, {"filters": {"groups": []}, "source": {"watchlist": "LP9b"}})
     assert stale["left_out"] == [
-        {"symbol": "AAPL", "reason": "stale: its last bar is 2026-11-19, others' 2026-11-20"}
+        {"symbol": "AAPL", "reason": "stale: its last bar is 19/11/2026, others' 20/11/2026"}
     ]
     assert [r["symbol"] for r in stale["rows"]] == ["MSFT"]
 
