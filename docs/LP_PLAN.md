@@ -171,11 +171,13 @@
 - **Tests:** the join and the formulas against hand values, no lookahead, the menus, the E2E of a pair on the chart.
 
 ### LP8 — An indicator from another interval
-- **What:** an indicator's settings get "Interval: chart's / 1h / 4h / 1D / 1W"; a higher interval only (question 9).
-- **Rule:** computed on the higher interval's bars, then each chart bar shows the value of the **last higher bar that had
-  closed by the chart bar's close** (`close_times`), so a daily EMA on a 1h chart changes once a day, after the
-  session's close; a step line; the legend says "EMA 20 (1D)". The one Python implementation is unchanged: only the
-  mapping is new, in one function.
+- **What:** an indicator's settings get "Interval: chart's / 1h / 4h / 1D / 1W / 1M"; a higher interval only (question 9).
+- **Rule** (amended before LP8, answer 1): computed on the higher interval's bars, then each chart bar shows the value
+  of the last higher bar that had closed by then, by the strategies' existing rule (`app.backtest.signals.align_context`):
+  a daily, weekly or monthly bar from the first chart bar of a **later** day, week or month (so a daily EMA on a 1h
+  chart changes once a day, on the next session's first bar), an intraday one (4h) once its nominal end has passed the
+  chart bar's end. A step line; the legend says "EMA 20 (1D)". The one Python implementation is unchanged, and so is
+  the mapping: the chart and the alerts read the series the backtester already reads.
 - **Where it counts** (the user's answer, 2026-12-12): the chart, **strategies** (the rule editor and the backtester:
   a condition on `EMA 20 (1D)` reads the same mapped series, so a backtest on 1h bars never sees a daily bar before it
   closed) and **alerts** (an indicator alert on a higher interval fires after the higher bar closes). The screener of
@@ -282,7 +284,20 @@ LP1 and LP2 are built in one session (the user's decision).
 | 7 | A pair in the rest of the app | As any Phase K symbol: indicators, Compare, the backtester, alerts and watchlists, no volume, on every interval both legs hold from 1m up (no seconds, no extended hours); an inner join on time. The Planner and the paper accounts refuse a pair with the reason |
 | 8 | A spread at or below zero (raised by the code) | Refused with the reason: the chart (a line), the indicators, Compare and price alerts always work; every feature that needs a positive price (the backtester, volatility, risk, Trade plan and the like) refuses a spread with a bar at or below zero, and the log, % and indexed scales are locked on it with a tooltip. A spread that stays positive works as any symbol |
 
+## Answers (2026-12-13, before LP8)
+| # | Question | Answer |
+|---|---|---|
+| 1 | The mapping rule | The existing rule everywhere (`align_context`, ADR 0036): the chart, the rule editor, the backtester and the alerts read one series, and no existing number changes. A daily, weekly or monthly bar reaches the chart bars of the next day, week or month (one bar later than the plan's first wording, which named `close_times`); an intraday higher bar once its nominal end has passed the chart bar's end. A replay's cut and a live higher bar that has not closed need nothing more: the current day, week or month is never read, and the backend drops a higher bar that has not closed by now |
+| 2 | The intervals | 1h, 4h, 1D, 1W and 1M, each only when longer than the chart's |
+| 3 | Half days | Moot under answer 1: the daily branch goes by period keys and never reads `_session_minutes`; a half day's bar arrives the next session, as any day's |
+| 4 | Which indicators cannot take another interval | A flag of `IndicatorSpec`, listed by `GET /api/indicators`: blocked are `vwap`, `order_flow` and `opening_range` (session-anchored), `avwap` (a time anchor), `news` and `auction_volume` (data attached to the bar), `calendar`, `espp_price` (reads days already) and `pivots` (drawn to the left). Open: every other one, the indicators that read other symbols (`residual_mr`, `beta_vs`, `corr_vs`, `rel_strength`) included, as the backtester already runs them on a context interval |
+| 5 | Strategies | Every interval longer than the decision interval, from the list of answer 2 (a superset of each profile's context: saved strategies read as before, and no number changes) |
+| 6 | A chart at or above the indicator's interval | Equal: drawn on the chart's bars as an indicator without an interval. Longer chart: the indicator keeps its interval, nothing is drawn and the legend says why; back on a shorter chart it is drawn again |
+| 7 | The look | Every line output as steps, in a pane too (RSI 1D); a histogram stays a histogram; markers once, on the first chart bar that receives the higher bar; a background tint covers the whole higher bar |
+| 8 | One round or two | One round, LP8 |
+
 ## Questions still open (each asked before its round)
 6. ~~**Alerts on drawings:** which drawings, and on a live price or at a bar's close by default?~~ Answered before LP5.
 7. ~~**Templates:** indicators only, or also the chart's type, scale and background?~~ Answered before LP6.
 8. ~~**Pair symbols:** `A / B` and `A − B` only, or also `A − k·B` with a hedge ratio (QB1's β)?~~ Answered before LP7.
+9. ~~**Another interval:** the mapping rule, the intervals, the blocked indicators, strategies, the look?~~ Answered before LP8.
