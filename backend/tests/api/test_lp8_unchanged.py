@@ -135,10 +135,10 @@ def _near(expected: Any) -> Any:
 
 
 def _no_interval(indicators: list[dict[str, Any]]) -> None:
-    """LP8's new field: null on an indicator saved before it (then dropped, to compare the rest)."""
+    """LP8's new field: left out (null) on an indicator saved before it; an alert's indicator has
+    had it, null, since B0 (dropped, to compare the rest)."""
     for indicator in indicators:
-        if "interval" in indicator:
-            assert indicator.pop("interval") is None
+        assert indicator.pop("interval", None) is None
 
 
 def test_a_saved_layout_reads_as_before(client: TestClient) -> None:

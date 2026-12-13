@@ -17071,6 +17071,17 @@
             "title": "Extended",
             "description": "On the extended-hours bars (US stocks and ETFs, 1m to 30m), like the chart",
             "default": false
+          },
+          "indicator_interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interval"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "LP8: compute on this longer interval's bars (1h, 4h, 1D, 1W or 1M) and give each bar of `interval` the value of the last of them closed by then (a day, week or month from the next one's first bar); null: on `interval`'s own bars"
           }
         },
         "type": "object",
@@ -17147,12 +17158,12 @@
           "warmup": {
             "type": "integer",
             "title": "Warmup",
-            "description": "Bars without a value at the start of the full history, for the output that starts last (a composite's faster outputs can start earlier)"
+            "description": "Bars without a value at the start of the full history, for the output that starts last (a composite's faster outputs can start earlier); with `indicator_interval`, bars of that interval"
           },
           "lookback": {
             "type": "integer",
             "title": "Lookback",
-            "description": "Extra history bars the indicator asks for before `start` (fewer are loaded when the history is shorter; 1000000000 = the whole history, e.g. OBV)"
+            "description": "Extra history bars the indicator asks for before `start` (fewer are loaded when the history is shorter; 1000000000 = the whole history, e.g. OBV); with `indicator_interval`, 0: its whole history of that interval is read"
           },
           "display_shift": {
             "type": "integer",
@@ -27698,6 +27709,17 @@
             },
             "type": "object",
             "title": "Styles"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interval"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The indicator's own interval (1h, 4h, 1D, 1W or 1M), shown on the chart's bars when longer than the chart's; null: the chart's"
           }
         },
         "additionalProperties": false,
@@ -27812,6 +27834,12 @@
             "title": "Intraday Only",
             "description": "Values only on intraday bars (sessions): empty on daily+",
             "default": false
+          },
+          "higher_interval": {
+            "type": "boolean",
+            "title": "Higher Interval",
+            "description": "Can be computed on a longer interval and shown on the chart's bars (LP8)",
+            "default": true
           }
         },
         "type": "object",
@@ -29871,6 +29899,17 @@
               }
             ],
             "title": "Pane Stretch"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interval"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The indicator's own interval (1h, 4h, 1D, 1W or 1M), shown on the chart's bars when longer than the chart's; null: the chart's"
           }
         },
         "additionalProperties": false,
@@ -49812,7 +49851,7 @@
                 "type": "null"
               }
             ],
-            "description": "Null: the decision interval; else one of the profile's context intervals (its value reaches a decision bar once that context bar has closed)"
+            "description": "Null: the decision interval; else one of the profile's context intervals, every interval of 1h, 4h, 1D, 1W and 1M longer than its decision intervals (its value reaches a decision bar once that context bar has closed)"
           }
         },
         "additionalProperties": false,
@@ -52507,6 +52546,17 @@
               }
             ],
             "title": "Pane Stretch"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interval"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The indicator's own interval (1h, 4h, 1D, 1W or 1M), shown on the chart's bars when longer than the chart's; null: the chart's"
           }
         },
         "additionalProperties": false,

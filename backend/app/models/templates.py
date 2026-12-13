@@ -11,7 +11,14 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.models.layouts import MAX_INDICATORS, DocumentName, LayoutStyle
+from app.models.layouts import (
+    INTERVAL_DESCRIPTION,
+    MAX_INDICATORS,
+    DocumentName,
+    HigherInterval,
+    LayoutStyle,
+    omit_null,
+)
 
 SCHEMA_VERSION = 1
 
@@ -32,6 +39,9 @@ class TemplateItem(BaseModel):
     )
     visible: bool = True
     pane_stretch: float | None = Field(default=None, gt=0, le=100)
+    interval: HigherInterval | None = Field(
+        default=None, description=INTERVAL_DESCRIPTION, exclude_if=omit_null
+    )
 
 
 class TemplateBody(BaseModel):

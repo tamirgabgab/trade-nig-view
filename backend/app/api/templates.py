@@ -69,6 +69,8 @@ def item_problems(item: TemplateItem) -> list[str]:
             resolve_values(spec.id, [p], {p.name: item.params[p.name]})
         except InvalidParamsError as exc:
             out.append(f"{name}: {exc}")
+    if item.interval is not None and not spec.higher_interval:
+        out.append(f"{name}: cannot be computed on another interval")
     plots = {o.name: o.plot for o in spec.outputs}
     for output, style in item.styles.items():
         if output not in plots:

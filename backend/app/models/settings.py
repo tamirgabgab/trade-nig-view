@@ -55,14 +55,17 @@ from app.models.calc import (
 )
 from app.models.drawings import DrawingStyle, DrawingType, HexColor, IconName
 from app.models.layouts import (
+    INTERVAL_DESCRIPTION,
     MAX_INDICATORS,
     SWEEP_METRIC,
     ChartType,
+    HigherInterval,
     LayoutIndicator,
     LayoutStyle,
     LineSource,
     ScaleMode,
     SweepMetric,
+    omit_null,
 )
 from app.models.planner import (
     BACKGROUND_FROM_WORLDS,
@@ -568,6 +571,9 @@ class IndicatorDefaults(BaseModel):
         default_factory=dict[str, bool | int | float | str]
     )
     styles: dict[str, LayoutStyle] = Field(default_factory=dict[str, LayoutStyle])
+    interval: HigherInterval | None = Field(
+        default=None, description=INTERVAL_DESCRIPTION, exclude_if=omit_null
+    )
 
 
 class DrawingDefaults(DrawingStyle):

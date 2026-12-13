@@ -6620,6 +6620,8 @@ export interface components {
              * @default false
              */
             extended: boolean;
+            /** @description LP8: compute on this longer interval's bars (1h, 4h, 1D, 1W or 1M) and give each bar of `interval` the value of the last of them closed by then (a day, week or month from the next one's first bar); null: on `interval`'s own bars */
+            indicator_interval?: components["schemas"]["Interval"] | null;
         };
         /** ComputeResponse */
         ComputeResponse: {
@@ -6648,12 +6650,12 @@ export interface components {
             };
             /**
              * Warmup
-             * @description Bars without a value at the start of the full history, for the output that starts last (a composite's faster outputs can start earlier)
+             * @description Bars without a value at the start of the full history, for the output that starts last (a composite's faster outputs can start earlier); with `indicator_interval`, bars of that interval
              */
             warmup: number;
             /**
              * Lookback
-             * @description Extra history bars the indicator asks for before `start` (fewer are loaded when the history is shorter; 1000000000 = the whole history, e.g. OBV)
+             * @description Extra history bars the indicator asks for before `start` (fewer are loaded when the history is shorter; 1000000000 = the whole history, e.g. OBV); with `indicator_interval`, 0: its whole history of that interval is read
              */
             lookback: number;
             /**
@@ -11569,6 +11571,8 @@ export interface components {
             styles?: {
                 [key: string]: components["schemas"]["LayoutStyle"];
             };
+            /** @description The indicator's own interval (1h, 4h, 1D, 1W or 1M), shown on the chart's bars when longer than the chart's; null: the chart's */
+            interval?: components["schemas"]["Interval"] | null;
         };
         /** IndicatorInfo */
         IndicatorInfo: {
@@ -11627,6 +11631,12 @@ export interface components {
              * @default false
              */
             intraday_only: boolean;
+            /**
+             * Higher Interval
+             * @description Can be computed on a longer interval and shown on the chart's bars (LP8)
+             * @default true
+             */
+            higher_interval: boolean;
         };
         /** IndicatorRule */
         IndicatorRule: {
@@ -12437,6 +12447,8 @@ export interface components {
             visible: boolean;
             /** Pane Stretch */
             pane_stretch?: number | null;
+            /** @description The indicator's own interval (1h, 4h, 1D, 1W or 1M), shown on the chart's bars when longer than the chart's; null: the chart's */
+            interval?: components["schemas"]["Interval"] | null;
         };
         /** LayoutList */
         LayoutList: {
@@ -21303,7 +21315,7 @@ export interface components {
             params?: {
                 [key: string]: number | boolean | string;
             };
-            /** @description Null: the decision interval; else one of the profile's context intervals (its value reaches a decision bar once that context bar has closed) */
+            /** @description Null: the decision interval; else one of the profile's context intervals, every interval of 1h, 4h, 1D, 1W and 1M longer than its decision intervals (its value reaches a decision bar once that context bar has closed) */
             interval?: components["schemas"]["Interval"] | null;
         };
         /** StrategyLesson */
@@ -22443,6 +22455,8 @@ export interface components {
             visible: boolean;
             /** Pane Stretch */
             pane_stretch?: number | null;
+            /** @description The indicator's own interval (1h, 4h, 1D, 1W or 1M), shown on the chart's bars when longer than the chart's; null: the chart's */
+            interval?: components["schemas"]["Interval"] | null;
         };
         /** TemplateList */
         TemplateList: {

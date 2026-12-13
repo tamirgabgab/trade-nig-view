@@ -25,7 +25,7 @@ from pydantic import (
 )
 
 from app.models import equity as eq
-from app.models.bars import Interval
+from app.models.bars import HIGHER_INTERVALS, Interval
 from app.models.drawings import HexColor
 from app.planner.equity_rules import CAPITAL_RATE, HOLDING_MONTHS, TOP_RATE
 
@@ -83,6 +83,25 @@ class LayoutStyle(BaseModel):
     visible: bool = True
 
 
+def _higher(interval: Interval) -> Interval:
+    if interval not in HIGHER_INTERVALS:
+        raise ValueError(f"{interval} is not one of {', '.join(HIGHER_INTERVALS)}")
+    return interval
+
+
+def omit_null(value: object) -> bool:
+    """Left out when null, so a document saved before LP8 reads byte for byte as it did."""
+    return value is None
+
+
+#: An indicator's own interval, longer than the chart's (LP8, ADR 0160); None: the chart's.
+HigherInterval = Annotated[Interval, AfterValidator(_higher)]
+INTERVAL_DESCRIPTION = (
+    "The indicator's own interval (1h, 4h, 1D, 1W or 1M), shown on the chart's bars when longer"
+    " than the chart's; null: the chart's"
+)
+
+
 class LayoutIndicator(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -97,6 +116,9 @@ class LayoutIndicator(BaseModel):
     )
     visible: bool = True
     pane_stretch: float | None = Field(default=None, gt=0, le=100)
+    interval: HigherInterval | None = Field(
+        default=None, description=INTERVAL_DESCRIPTION, exclude_if=omit_null
+    )
 
 
 #: Symbols a chart compares with at most.

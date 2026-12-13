@@ -83,6 +83,8 @@ def check_indicator_defaults(
         except UnknownIndicatorError as exc:
             raise InvalidParamsError(f"Unknown indicator: {indicator_id}") from exc
         resolve_params(spec, mine.params)
+        if mine.interval is not None and not spec.higher_interval:
+            raise InvalidParamsError(f"{spec.name} cannot be computed on another interval")
         plots = {o.name: o.plot for o in spec.outputs}
         for name, style in mine.styles.items():
             if name not in plots:
