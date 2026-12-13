@@ -222,3 +222,38 @@ describe('indicator values', () => {
     ).toThrow(/output ma/);
   });
 });
+
+describe('a text param (the Expression indicators, NT3)', () => {
+  const raw = INDICATORS[0] as Record<string, unknown> & { params: Record<string, unknown>[] };
+  const [expr] = parseIndicatorList([
+    {
+      ...raw,
+      id: 'expr',
+      short_name: 'Expr',
+      params: [
+        {
+          name: 'expression',
+          type: 'text',
+          default: 'close',
+          label: 'Expression',
+          min: null,
+          max: null,
+          step: null,
+          options: [],
+          option_labels: [],
+          requires: null,
+        },
+      ],
+    },
+  ]);
+
+  it('is parsed, and the legend shows the first characters of a long text', () => {
+    if (expr === undefined) throw new Error('not parsed');
+    expect(expr.params[0]?.type).toBe('text');
+    expect(instanceLabel(expr, { expression: 'close' })).toBe('Expr');
+    expect(instanceLabel(expr, { expression: 'rsi(14)' })).toBe('Expr rsi(14)');
+    expect(instanceLabel(expr, { expression: 'sma(20) > sma(50) and rising(sma(20), 5)' })).toBe(
+      'Expr sma(20) > sma(50) and r…',
+    );
+  });
+});

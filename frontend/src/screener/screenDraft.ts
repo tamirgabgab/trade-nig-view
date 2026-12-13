@@ -1,7 +1,9 @@
+import type { Interval } from '../api/bars.ts';
+import { writtenOut } from '../api/expressions.ts';
 import type { HigherInterval } from '../api/indicators.ts';
 import type { ScreenFields, ScreenFilters } from '../api/screens.ts';
 import type { FieldOption } from '../components/OperandPicker.tsx';
-import type { Ref, Row } from '../components/ruleDraft.ts';
+import { IS_TRUE, type Ref, type Row } from '../components/ruleDraft.ts';
 
 /**
  * The screener's draft (LP9): groups of rows whose operands name their indicator directly (as the
@@ -15,7 +17,8 @@ export interface Group {
 }
 
 type Filters = ScreenFilters;
-type Operand = NonNullable<Filters['groups']>[number]['rows'][number]['left'];
+type FilterRow = NonNullable<Filters['groups']>[number]['rows'][number];
+type Operand = FilterRow['left'];
 type Indicator = NonNullable<Filters['indicators']>[number];
 
 /** A new row: the day's change above 0%. */
@@ -51,6 +54,8 @@ export function toFilters(groups: readonly Group[]): Filters {
         return { values: ref.values, ago: 0 };
       case 'price': // the screener offers fields in place of prices
         return { field: 'price', ago };
+      case 'expr':
+        return { expr: ref.text, ago: 0 };
       case 'indicator': {
         const key = JSON.stringify([ref.id, ref.params, ref.interval]);
         let index = keys.indexOf(key);
@@ -72,7 +77,11 @@ export function toFilters(groups: readonly Group[]): Filters {
       .filter((g) => g.rows.length > 0)
       .map((g) => ({
         op: g.op,
-        rows: g.rows.map((r) => ({ left: operand(r.left), op: r.op, right: operand(r.right) })),
+        rows: g.rows.map((r): FilterRow =>
+          r.op === IS_TRUE // one true/false expression: no operator, no right side
+            ? { left: operand(r.left) }
+            : { left: operand(r.left), op: r.op, right: operand(r.right) },
+        ),
       })),
   };
 }
@@ -85,6 +94,7 @@ export function fromFilters(filters: Filters): Group[] {
     if (o.values !== null && o.values !== undefined) return { kind: 'values', values: o.values };
     if (o.value !== null && o.value !== undefined) return { kind: 'value', value: o.value };
     if (o.field !== null && o.field !== undefined) return { kind: 'field', field: o.field, ...ago };
+    if (o.expr !== null && o.expr !== undefined) return { kind: 'expr', text: o.expr };
     const ind = indicators[o.indicator ?? -1];
     return {
       kind: 'indicator',
@@ -97,6 +107,28 @@ export function fromFilters(filters: Filters): Group[] {
   };
   return (filters.groups ?? []).map((g) => ({
     op: g.op,
-    rows: g.rows.map((r) => ({ left: ref(r.left), op: r.op, right: ref(r.right) })),
+    rows: g.rows.map((r) =>
+      r.op == null || r.right == null
+        ? { left: ref(r.left), op: IS_TRUE, right: { kind: 'value', value: 1 } }
+        : { left: ref(r.left), op: r.op, right: ref(r.right) },
+    ),
   }));
+}
+
+/** The draft with every expression's `$name`s written out (a rule stores the full text, so a
+ * later edit of a saved expression changes no rule); an error names the text that is wrong. */
+export async function withSavedWrittenOut(
+  groups: readonly Group[],
+  interval: Interval,
+): Promise<Group[]> {
+  const side = async (ref: Ref): Promise<Ref> =>
+    ref.kind === 'expr' ? { kind: 'expr', text: await writtenOut(ref.text, interval) } : ref;
+  return Promise.all(
+    groups.map(async (g) => ({
+      ...g,
+      rows: await Promise.all(
+        g.rows.map(async (r) => ({ ...r, left: await side(r.left), right: await side(r.right) })),
+      ),
+    })),
+  );
 }

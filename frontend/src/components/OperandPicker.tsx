@@ -1,11 +1,14 @@
-import { isInterval } from '../api/bars.ts';
+import { isInterval, type Interval } from '../api/bars.ts';
 import type { IndicatorInfo } from '../api/indicators.ts';
+import { ExpressionField } from './ExpressionField.tsx';
 import { NumberField } from './NumberField.tsx';
 import type { Price, Ref } from './ruleDraft.ts';
 import styles from './StrategyPanel.module.css';
 import { TimeParamField } from './TimeParamField.tsx';
 
 const PRICES: Price[] = ['open', 'high', 'low', 'close'];
+/** The expression indicators (NT3) are offered as an expression, not as an indicator. */
+const OWN = new Set(['expr', 'expr_price']);
 
 /** A screener field (LP9) a row can read: by name, and its values' names (regime, sector). */
 export interface FieldOption {
@@ -23,7 +26,9 @@ const keyOf = (ref: Ref) =>
       ? `field:${ref.field}`
       : ref.kind === 'indicator'
         ? `ind:${ref.id}:${ref.output}`
-        : 'value';
+        : ref.kind === 'expr'
+          ? 'expr'
+          : 'value';
 
 /**
  * One side of a rule: a price (the screener: one of its `fields`), an indicator output (with its
@@ -38,6 +43,8 @@ export function OperandPicker({
   label,
   fields,
   own = 'decision bars',
+  expressions,
+  want = 'any',
 }: {
   value: Ref;
   onChange: (ref: Ref) => void;
@@ -50,6 +57,10 @@ export function OperandPicker({
   fields?: readonly FieldOption[] | undefined;
   /** The indicator's own bars, as its interval menu names them. */
   own?: string | undefined;
+  /** The bars an expression is read on (NT3): the screener's and the watchers' only. */
+  expressions?: Interval | undefined;
+  /** The row is this expression alone: it wants true or false. */
+  want?: 'bool' | 'any';
 }) {
   const series = value.kind === 'price' || value.kind === 'indicator' || value.kind === 'field';
   const ago = series ? value.ago : undefined;
@@ -59,6 +70,7 @@ export function OperandPicker({
     if (kind === 'price') onChange({ kind: 'price', price: a as Price, ...back });
     else if (kind === 'field') onChange({ kind: 'field', field: a, ...back });
     else if (kind === 'value') onChange({ kind: 'value', value: 0 });
+    else if (kind === 'expr') onChange({ kind: 'expr', text: '' });
     else if (value.kind === 'indicator' && value.id === a) onChange({ ...value, output: b });
     else {
       const spec = indicators.find((i) => i.id === a);
@@ -99,14 +111,21 @@ export function OperandPicker({
             <option value="value">a number</option>
           </optgroup>
         )}
+        {expressions !== undefined && (
+          <optgroup label="Expression">
+            <option value="expr">an expression</option>
+          </optgroup>
+        )}
         <optgroup label="Indicator">
-          {indicators.flatMap((i) =>
-            i.outputs.map((o) => (
-              <option key={`${i.id}:${o.name}`} value={`ind:${i.id}:${o.name}`}>
-                {i.shortName} · {o.label}
-              </option>
-            )),
-          )}
+          {indicators
+            .filter((i) => !OWN.has(i.id))
+            .flatMap((i) =>
+              i.outputs.map((o) => (
+                <option key={`${i.id}:${o.name}`} value={`ind:${i.id}:${o.name}`}>
+                  {i.shortName} · {o.label}
+                </option>
+              )),
+            )}
         </optgroup>
       </select>
       {series && (
@@ -119,6 +138,17 @@ export function OperandPicker({
           step={1}
           onCommit={(v) => {
             onChange({ ...value, ago: Math.round(v) });
+          }}
+        />
+      )}
+      {value.kind === 'expr' && expressions !== undefined && (
+        <ExpressionField
+          value={value.text}
+          interval={expressions}
+          label={`${label} expression`}
+          want={want}
+          onChange={(text) => {
+            onChange({ kind: 'expr', text });
           }}
         />
       )}

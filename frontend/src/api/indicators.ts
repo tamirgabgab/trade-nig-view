@@ -67,7 +67,17 @@ export interface IndicatorInfo {
   higherInterval: boolean;
 }
 
-const PARAM_TYPES: readonly ParamType[] = ['int', 'float', 'bool', 'enum', 'source', 'time'];
+const PARAM_TYPES: readonly ParamType[] = [
+  'int',
+  'float',
+  'bool',
+  'enum',
+  'source',
+  'time',
+  'text',
+];
+/** A text param (an expression, NT3) in the legend: its first characters. */
+const LEGEND_TEXT = 24;
 const PLOTS: readonly OutputInfo['plot'][] = ['line', 'histogram', 'area', 'markers', 'background'];
 
 function str(value: unknown, field: string): string {
@@ -231,6 +241,8 @@ function shownValue(param: ParamInfo, value: ParamValue): string | null {
   if (value === 'none') return null;
   if (param.type === 'bool') return value === true ? param.label : null;
   if (param.type === 'time') return typeof value === 'number' ? anchorDay(value) : null;
+  if (param.type === 'text' && typeof value === 'string')
+    return value.length > LEGEND_TEXT ? `${value.slice(0, LEGEND_TEXT - 1)}…` : value;
   if (param.type === 'enum' && typeof value === 'string') {
     // The short form: "HMA (Hull)" -> "HMA".
     return optionLabel(param, value).split(' ')[0] ?? value;

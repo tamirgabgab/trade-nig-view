@@ -1550,6 +1550,7 @@
     "Create watcher › Close": "guide-chart#watchers",
     "Create watcher › Watcher name": "guide-chart#watchers",
     "Create watcher › Watcher template": "guide-chart#watchers",
+    "Create watcher › Watcher rule kind": "guide-chart#watchers",
     "Create watcher › Watcher symbols": "guide-chart#watchers",
     "Create watcher › Watcher interval": "guide-chart#watchers",
     "Create watcher › Group 1 › Group 1 operator": "guide-chart#watchers",
@@ -1790,6 +1791,21 @@
     "New synthetic symbol › Open pair": "guide-planner#pair-symbols",
     "Settings › Agents › The paper service › Background from (Background always off)": "guide-settings#agents",
     "Settings › Agents › The paper service › Background hours (Background always off)": "guide-settings#agents",
-    "Create watcher › Extended hours (1m to 30m bars)": "guide-chart#watchers"
+    "Create watcher › Extended hours (1m to 30m bars)": "guide-chart#watchers",
+    "Create watcher › Group 1 › Row 1.1 › Row 1.1: left expression (an expression row)": "guide-chart#expressions",
+    "Create watcher › Group 1 › Row 1.1 › Edit Row 1.1: left expression (an expression row)": "guide-chart#expressions",
+    "Screener › Group 1 › Row 1.1 › Row 1.1: left expression (an expression row)": "guide-chart#expressions",
+    "Expression › Expression text": "guide-chart#expressions",
+    "Expression › Suggestions › <name> (while a word is typed)": "guide-chart#expressions",
+    "Expression › Saved expressions › Insert $<name> / Delete": "guide-chart#expressions",
+    "Expression › Expression name": "guide-chart#expressions",
+    "Expression › Save expression": "guide-chart#expressions",
+    "Expression › Use expression": "guide-chart#expressions",
+    "Expression › Cancel / Close / Open its guide section": "guide-chart#expressions",
+    "Indicator settings › Inputs › Expression (the Expression indicators)": "guide-chart#expressions",
+    "Indicator settings › Inputs › Edit Expression (the Expression indicators)": "guide-chart#expressions",
+    "Create watcher › Watcher strategy (A Python strategy)": "guide-chart#watchers",
+    "Create watcher › Watcher strategy side (A Python strategy)": "guide-chart#watchers",
+    "Create watcher › <a strategy file's parameters> (A Python strategy)": "guide-chart#watchers"
   }
 }

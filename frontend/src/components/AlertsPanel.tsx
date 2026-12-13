@@ -51,7 +51,11 @@ function watching(a: Alert): string | null {
         : rule.scope?.universe === 'research'
           ? 'the research universe, nightly'
           : a.symbol;
-  return `${who} · ${rule.interval} bars`;
+  const file =
+    rule.strategy == null
+      ? ''
+      : ` · strategies/${rule.strategy.name}.py, ${rule.strategy.side} entry`;
+  return `${who} · ${rule.interval} bars${file}`;
 }
 
 const permissionNow = (): Permission =>

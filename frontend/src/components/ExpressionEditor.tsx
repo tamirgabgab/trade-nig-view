@@ -1,0 +1,240 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
+
+import type { Interval } from '../api/bars.ts';
+import { errorText } from '../api/client.ts';
+import {
+  checkLine,
+  deleteExpression,
+  EXPRESSIONS_KEY,
+  MAX_EXPRESSION,
+  saveExpression,
+  useExpressionCheck,
+  useExpressions,
+} from '../api/expressions.ts';
+import { useIndicatorList } from '../api/indicators.ts';
+import { Button } from './Button.tsx';
+import styles from './ExpressionField.module.css';
+import { useDebounced } from './lab/useDebounced.ts';
+import panel from './IndicatorSettingsPanel.module.css';
+import { ModalShell } from './ModalShell.tsx';
+
+/** The word being typed before the caret (a name, or a saved one's `$name`). */
+const WORD = /[$A-Za-z_][A-Za-z0-9_]*$/;
+const SHOWN = 10;
+/** The expression indicators read an expression: not one inside another (the backend refuses). */
+const OWN = new Set(['expr', 'expr_price']);
+
+/**
+ * The full editor of an expression (NT3): a wide text with completion of the language's names
+ * (from the backend), the indicators and the saved expressions; the live check; and the saved
+ * expressions themselves (insert one as `$name`, save this text under a name, delete one). It is
+ * not a form: Enter here never submits the dialog it was opened from.
+ */
+export function ExpressionEditor({
+  text,
+  interval,
+  want,
+  onApply,
+  onClose,
+}: {
+  text: string;
+  interval: Interval;
+  want: 'bool' | 'any';
+  onApply: (text: string) => void;
+  onClose: () => void;
+}) {
+  const client = useQueryClient();
+  const area = useRef<HTMLTextAreaElement>(null);
+  const [draft, setDraft] = useState(text);
+  const [caret, setCaret] = useState(text.length);
+  const [name, setName] = useState('');
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const listed = useExpressions().data;
+  const indicators = (useIndicatorList().data ?? []).filter((i) => !OWN.has(i.id));
+  const settled = useDebounced(draft, 300);
+  const line = checkLine(useExpressionCheck(settled, interval).data, want);
+
+  const word = WORD.exec(draft.slice(0, caret))?.[0] ?? '';
+  const words = [
+    ...(listed?.expressions ?? []).map((e) => `$${e.name}`),
+    ...(listed?.functions ?? []).map((f) => `${f}(`),
+    ...indicators.map((i) => `${i.id}(`),
+    ...(listed?.names ?? []),
+  ];
+  const suggestions =
+    word === '' ? [] : words.filter((w) => w.startsWith(word) && w !== word).slice(0, SHOWN);
+
+  const insert = (piece: string, replace = word.length) => {
+    const start = caret - replace;
+    const next = `${draft.slice(0, start)}${piece}${draft.slice(caret)}`.slice(0, MAX_EXPRESSION);
+    const at = Math.min(start + piece.length, next.length);
+    setDraft(next);
+    setCaret(at);
+    requestAnimationFrame(() => {
+      area.current?.focus();
+      area.current?.setSelectionRange(at, at);
+    });
+  };
+  const refresh = () => client.invalidateQueries({ queryKey: EXPRESSIONS_KEY });
+  const save = async () => {
+    const key = name.trim();
+    const old = listed?.expressions.find((e) => e.name === key);
+    try {
+      await saveExpression(key, draft, old?.revision ?? 0);
+      setName('');
+      setError(null);
+    } catch (e) {
+      setError(errorText(e));
+    }
+    await refresh();
+  };
+  const remove = async (n: string, revision: number) => {
+    try {
+      await deleteExpression(n, revision);
+      setError(null);
+    } catch (e) {
+      setError(errorText(e));
+    }
+    setDeleting(null);
+    await refresh();
+  };
+
+  return (
+    <ModalShell
+      title="Expression"
+      onClose={onClose}
+      initialFocus={area}
+      guide="guide-chart#expressions"
+      className={styles.dialog}
+    >
+      <div className={styles.body}>
+        <label>
+          Expression
+          <textarea
+            ref={area}
+            className={styles.text}
+            aria-label="Expression text"
+            value={draft}
+            maxLength={MAX_EXPRESSION}
+            spellCheck={false}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              setCaret(e.target.selectionStart);
+            }}
+            onSelect={(e) => {
+              setCaret(e.currentTarget.selectionStart);
+            }}
+            onKeyDown={(e) => {
+              const first = suggestions[0];
+              if (e.key === 'Tab' && !e.shiftKey && first !== undefined) {
+                e.preventDefault(); // Tab takes the first suggestion
+                insert(first);
+              }
+            }}
+          />
+        </label>
+        {suggestions.length > 0 && (
+          <ul className={styles.suggestions} aria-label="Suggestions">
+            {suggestions.map((s) => (
+              <li key={s}>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    insert(s);
+                  }}
+                >
+                  {s}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {line !== null && draft.trim() !== '' && (
+          <p className={line.wrong ? styles.wrong : styles.check} aria-live="polite">
+            {line.text}
+          </p>
+        )}
+        <p className={styles.check}>
+          Prices, volume, any indicator (sma(20), bb(20, 2).upper), numbers, hour, minute, weekday,
+          month, days_to(&quot;holiday&quot;); + − * / **, comparisons, and, or, not; lag, change,
+          pct, mean, std, zscore, highest, lowest, slope, abs, min, max, log, sqrt, rising, falling,
+          cross_above, cross_below. Up to 500 characters; a saved one is $name, written out when the
+          rule is saved.
+        </p>
+        <h3 className={styles.heading}>Saved expressions</h3>
+        {(listed?.expressions.length ?? 0) === 0 ? (
+          <p className={styles.check}>None yet: save this one under a name below.</p>
+        ) : (
+          <div className={styles.saved} role="list" aria-label="Saved expressions">
+            {listed?.expressions.map((e) => (
+              <div key={e.name} role="listitem" className={styles.item}>
+                <span>${e.name}</span>
+                <code title={e.text}>{e.text}</code>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    insert(`$${e.name}`, 0);
+                  }}
+                >
+                  Insert ${e.name}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  onClick={() => {
+                    if (deleting === e.name) void remove(e.name, e.revision);
+                    else setDeleting(e.name);
+                  }}
+                >
+                  {deleting === e.name ? `Delete $${e.name} now` : 'Delete'}
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className={styles.saveAs}>
+          <label>
+            Save as
+            <input
+              className={panel.control}
+              aria-label="Expression name"
+              value={name}
+              maxLength={32}
+              placeholder="trend"
+              onChange={(e) => {
+                setName(e.target.value);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault(); // not the dialog underneath's submit
+                  if (name.trim() !== '') void save();
+                }
+              }}
+            />
+          </label>
+          <Button disabled={name.trim() === '' || draft.trim() === ''} onClick={() => void save()}>
+            Save expression
+          </Button>
+        </div>
+        {error !== null && (
+          <p className={styles.wrong} role="alert">
+            {error}
+          </p>
+        )}
+        <div className={styles.actions}>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button
+            variant="primary"
+            onClick={() => {
+              onApply(draft);
+            }}
+          >
+            Use expression
+          </Button>
+        </div>
+      </div>
+    </ModalShell>
+  );
+}

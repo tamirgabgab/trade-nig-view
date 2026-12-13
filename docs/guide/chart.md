@@ -212,6 +212,12 @@ tells you when a symbol starts to meet it. A matched rule, not advice; paper onl
   - **Fire:** **When it turns true, re-arming** (again once the rule was false **Re-arm after (bars)** bars in a row,
     3 at first from Settings) or **Every time it turns true**; **Cooldown (bars)**: no firing for so many bars after
     one. **Send to Telegram** starts from the **Watcher** row of Settings › Notifications' channels.
+  - **Rule:** **Conditions and expressions** (the groups below, rows with [expressions](#expressions) too) or **A
+    Python strategy**: **Strategy file** (a file of `strategies/` that loads), **Fires on** (**Its long entry**, **Its
+    short entry** or **Either entry**; both on one bar make two lines of one message, `long entry rule met`) and the
+    file's parameters. A file is checked against later bars when the watcher is saved and again when the file
+    changes; it reads `SPEC["lookback"]` bars (5,000 without it). A file that fails, or runs longer than 5 s on one
+    symbol, pauses its watcher with the error as its note; the other alerts go on.
   - **Create watcher** saves it; **Cancel** and **Close** drop it.
 - **Watch this screen** (the screener's header) opens Create watcher on the screen's groups and source.
 - **How it fires:** on each bar that closes, never on history. A new or resumed watcher takes the bars so far without
@@ -238,6 +244,40 @@ tells you when a symbol starts to meet it. A matched rule, not advice; paper onl
   is seen within about two minutes of its close. From Yahoo alone, add Yahoo's own delay (its minute bars come a
   minute or more late) and its pace (about two symbols a second, so 100 symbols' minute bars take near a minute to
   refresh).
+
+### Expressions
+
+An expression (NT3, ADR 0166) is your own mathematics over prices, volume, indicators and time, written as one
+line: `sma(20) > sma(50) and sma(50) > sma(200) and rising(sma(20), 5) and rising(sma(50), 5) and rising(sma(200),
+5)`. It is used in the rows of the [screener](#the-screener) and of [watchers](#watchers), and on the chart as an
+indicator. ChartLab reads it with its own small grammar into a closed list of operations; nothing you type is run as
+code.
+
+- **What it reads:** `open`, `high`, `low`, `close`, `volume`, `hl2`, `hlc3`, `ohlc4`, `hlcc4`; any indicator by its
+  id with its parameters in order or by name (`sma(20)` is `sma(close, 20)`, `ma(20, ma_type="ema")`), an output after
+  a dot (`bb(20, 2).upper`; an indicator with several outputs needs one); numbers; and time: `hour` and `minute`
+  (intraday bars only), `weekday` (1 = Monday) and `month` on any bars, `days_to("holiday")` and
+  `days_to("early_close")` (calendar days to the next one on the symbol's exchange).
+- **Operations:** `+ - * / **`, `<`, `<=`, `>`, `>=`, `==`, `!=`, `and`, `or`, `not`, and the functions `lag(x, k)`,
+  `change(x, k)`, `pct(x, k)`, `mean(x, n)`, `std(x, n)` (population), `zscore(x, n)`, `highest(x, n)`, `lowest(x,
+  n)`, `slope(x, n)`, `abs`, `min`, `max`, `log`, `sqrt`, `rising(x, n)` (x above its value n bars ago), `falling(x,
+  n)`, `cross_above(a, b)` and `cross_below(a, b)`. A value at a bar reads only that bar and the ones before; it is
+  empty (undecided) while what it reads warms up.
+- **Limits:** 500 characters, 20 levels of nesting, 200 parts, and a window of 250 bars along any one path (the
+  windows inside one another add up). A mistake is shown under the field with its column and what is allowed there.
+- **In a row:** pick **an expression** in a row's left menu. With **is true** the row is the expression alone
+  (true, false, or undecided as any row); with an operator it is a number compared like any other side
+  (`mean(rsi(14), 50) > 60`). The field is checked as you type; the pen button opens the full editor.
+- **The full editor (Expression):** a wide field whose **Suggestions** complete the word you type (Tab takes the
+  first): the functions, the names, the indicators and your saved expressions. **Saved expressions:** **Insert
+  $name**, **Delete** (pressed twice); **Save as** and **Save expression** keep this text under a name.
+  **Use expression** puts it in the field; **Cancel** and Esc leave the field as it was.
+- **Saved expressions:** write `$trend` in another expression. A screen or a watcher stores the text written out
+  when it is saved, so a later change to `trend` changes none of them; one that names itself, directly or through
+  others, is refused.
+- **On the chart:** **Expression** (its own pane) and **Expression (on price)** draw one line of an expression; true
+  and false are drawn as 1 and 0. Its **Expression** input is checked as you type and set when you leave it (a saved
+  name is written out). See [Expression](learn:expression).
 
 ### Bar replay
 

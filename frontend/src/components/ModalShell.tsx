@@ -70,6 +70,7 @@ export function ModalShell({
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
           event.preventDefault();
+          event.stopPropagation(); // a dialog over a dialog (NT3's editor): only the top closes
           onClose();
         } else if (event.key === 'Tab') {
           const stops = [...(dialogRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])];

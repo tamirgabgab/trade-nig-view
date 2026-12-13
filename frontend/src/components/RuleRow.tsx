@@ -4,10 +4,11 @@ import type { IndicatorInfo } from '../api/indicators.ts';
 import { CalendarValues } from './CalendarValues.tsx';
 import { IconButton } from './IconButton.tsx';
 import { OperandPicker, type FieldOption } from './OperandPicker.tsx';
-import { namesOf, type Op, type Ref, type Row } from './ruleDraft.ts';
+import type { Interval } from '../api/bars.ts';
+import { IS_TRUE, namesOf, type Ref, type Row, type RowOp } from './ruleDraft.ts';
 import styles from './StrategyPanel.module.css';
 
-const OPS: { op: Op; label: string }[] = [
+const OPS: { op: RowOp; label: string }[] = [
   { op: 'gt', label: '>' },
   { op: 'lt', label: '<' },
   { op: 'crosses_above', label: 'crosses above' },
@@ -37,6 +38,7 @@ export function RuleRow({
   onRemove,
   fields,
   own,
+  expressions,
 }: {
   row: Row;
   label: string;
@@ -48,18 +50,24 @@ export function RuleRow({
   fields?: readonly FieldOption[];
   /** The indicator's own bars, as its interval menu names them. */
   own?: string | undefined;
+  /** The bars an expression is read on (NT3): the screener's and the watchers' rows only. */
+  expressions?: Interval | undefined;
 }) {
+  const alone = row.op === IS_TRUE;
   const named = choices(row.left, fields);
   const names = named?.names ?? null;
   const first = named?.first ?? 1;
   const setLeft = (left: Ref) => {
     // A weekday or a month is compared with a name: start from "= Monday" / "= January".
     const next = choices(left, fields);
-    onChange(
-      next ? { left, op: 'eq', right: { kind: 'value', value: next.first } } : { ...row, left },
-    );
+    if (next) onChange({ left, op: 'eq', right: { kind: 'value', value: next.first } });
+    // A new expression starts as a true/false row; anything else is compared again.
+    else if (left.kind === 'expr' && row.left.kind !== 'expr')
+      onChange({ ...row, left, op: IS_TRUE });
+    else if (left.kind !== 'expr' && alone) onChange({ ...row, left, op: 'gt' });
+    else onChange({ ...row, left });
   };
-  const setOp = (op: Op) => {
+  const setOp = (op: RowOp) => {
     if (op === 'in')
       onChange({ ...row, op, right: { kind: 'values', values: valuesOf(row.right, first) } });
     else if (row.op === 'in')
@@ -83,22 +91,25 @@ export function RuleRow({
         label={`${label}: left`}
         fields={fields}
         own={own}
+        expressions={expressions}
+        want={alone ? 'bool' : 'any'}
       />
       <select
         className={styles.cell}
         aria-label={`${label}: operator`}
         value={row.op}
         onChange={(event) => {
-          setOp(event.target.value as Op);
+          setOp(event.target.value as RowOp);
         }}
       >
+        {row.left.kind === 'expr' && <option value={IS_TRUE}>is true</option>}
         {OPS.map((o) => (
           <option key={o.op} value={o.op}>
             {o.label}
           </option>
         ))}
       </select>
-      {names !== null && (row.op === 'eq' || row.op === 'in') ? (
+      {alone ? null : names !== null && (row.op === 'eq' || row.op === 'in') ? (
         <CalendarValues
           names={names}
           first={first}
@@ -142,6 +153,7 @@ export function RuleRow({
           label={`${label}: right`}
           fields={fields}
           own={own}
+          expressions={expressions}
         />
       )}
       <IconButton label={`Remove ${label}`} icon={<X size={14} />} onClick={onRemove} />

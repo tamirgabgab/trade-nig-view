@@ -129,3 +129,113 @@ describe('Create watcher (NT2)', () => {
     expect(posted[0]).toMatchObject({ rule: { interval: '1D', scope: { universe: 'research' } } });
   });
 });
+
+describe('Expressions and strategies in a watcher (NT3)', () => {
+  const checks: string[] = [];
+  beforeEach(() => {
+    checks.length = 0;
+    stubApi({
+      '/api/symbols': { body: [] },
+      '/api/indicators': { body: INDICATORS },
+      '/api/screens/fields': { body: FIELDS },
+      '/api/expressions/check': (_url, init) => {
+        const { text } = JSON.parse(init?.body as string) as { text: string };
+        checks.push(text);
+        const full = text.replace('$trend', 'sma(20) > sma(50)');
+        return jsonResponse({ ok: true, text: full, kind: 'bool', lookback: 50, price: false });
+      },
+      '/api/strategies': {
+        body: {
+          saved: [],
+          examples: [],
+          python: [
+            {
+              module: 'trend',
+              description: 'Above its SMA',
+              error: null,
+              builtin: false,
+              params: [
+                { name: 'length', type: 'int', default: 20, label: 'Length', min: 2, max: 50 },
+              ],
+            },
+            { module: 'broken', description: '', error: 'line 1', builtin: false, params: [] },
+          ],
+        },
+      },
+      '/api/alerts': (_url, init) => {
+        posted.push(JSON.parse(init?.body as string));
+        return jsonResponse({ ...PRICE_ALERT, note: null }, 201);
+      },
+    });
+  });
+
+  it('makes a row one true/false expression, its saved name written out when it is created', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<WatcherDialog />);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Row 1.1: left' }), 'expr');
+    expect(screen.getByRole('combobox', { name: 'Row 1.1: operator' })).toHaveValue('is_true');
+    await user.type(screen.getByRole('textbox', { name: 'Row 1.1: left expression' }), '$trend');
+    expect(await screen.findByText('True or false, from 50 bars')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Create watcher' }));
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]).toMatchObject({
+      rule: {
+        filters: {
+          indicators: [],
+          groups: [{ op: 'and', rows: [{ left: { expr: 'sma(20) > sma(50)' } }] }],
+        },
+      },
+    });
+    expect(checks).toContain('$trend');
+  });
+
+  it('compares a numeric expression as a side of a row', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<WatcherDialog />);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Row 1.1: left' }), 'expr');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Row 1.1: operator' }), 'gt');
+    await user.type(screen.getByRole('textbox', { name: 'Row 1.1: left expression' }), 'rsi(14)');
+    await user.click(screen.getByRole('button', { name: 'Create watcher' }));
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]).toMatchObject({
+      rule: {
+        filters: {
+          groups: [{ rows: [{ left: { expr: 'rsi(14)' }, op: 'gt', right: { value: 0 } }] }],
+        },
+      },
+    });
+  });
+
+  it('watches a Python strategy’s entries, offering only files that load', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<WatcherDialog />);
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Watcher rule kind' }),
+      'strategy',
+    );
+    const file = screen.getByRole('combobox', { name: 'Watcher strategy' });
+    expect(await screen.findByRole('option', { name: 'trend.py' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'broken.py' })).toBeNull();
+    await user.selectOptions(file, 'trend');
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Watcher strategy side' }),
+      'both',
+    );
+    expect(screen.queryByRole('combobox', { name: 'Watcher template' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Create watcher' }));
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]).toMatchObject({
+      title: 'trend',
+      rule: {
+        filters: { indicators: [], groups: [] },
+        strategy: { name: 'trend', side: 'both', params: {} },
+      },
+    });
+  });
+});

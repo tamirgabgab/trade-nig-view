@@ -1,0 +1,97 @@
+/* An expression's field and its full editor (NT3). */
+
+.field {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.input {
+  min-width: 16ch;
+  max-width: 100%;
+  font-family: var(--font-mono);
+}
+
+.check {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.wrong {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--color-error-text);
+  overflow-wrap: anywhere;
+}
+
+.dialog {
+  width: min(720px, calc(100vw - 2 * var(--space-4)));
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.text {
+  width: 100%;
+  min-height: 6em;
+  resize: vertical;
+  font-family: var(--font-mono);
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.suggestions button {
+  font-family: var(--font-mono);
+}
+
+.saved {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+}
+
+.saved code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.saveAs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.heading {
+  margin: var(--space-2) 0 0;
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.item {
+  display: contents;
+}

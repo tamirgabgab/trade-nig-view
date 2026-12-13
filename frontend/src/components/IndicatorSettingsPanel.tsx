@@ -19,6 +19,7 @@ import {
   useIndicatorStore,
   type OutputStyle,
 } from '../store/indicatorStore.ts';
+import { useChartStore } from '../store/chartStore.ts';
 import { useMyDefaults } from '../store/myDefaultsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { GuideButton } from './GuideButton.tsx';
@@ -26,6 +27,7 @@ import styles from './IndicatorSettingsPanel.module.css';
 import { parseParamInput } from './paramInput.ts';
 import { restoreFocus, usePresence, type OverlayAttrs } from './usePresence.ts';
 import { valueOutputs, type IndicatorView, type OutputView } from './useChartIndicators.ts';
+import { ExpressionParam } from './ExpressionParam.tsx';
 import { DASH_LABELS, differences, isSet, mineFor, registryDash } from './myIndicatorDefaults.ts';
 import { NumberInput } from './NumberInput.tsx';
 import { Button } from './Button.tsx';
@@ -82,6 +84,7 @@ function SettingsForm({
   attrs: OverlayAttrs;
 }) {
   const uid = view.instance.uid;
+  const chartInterval = useChartStore((s) => s.interval);
   const close = useUiStore((s) => s.openSettings);
   const setParams = useIndicatorStore((s) => s.setParams);
   const setStyle = useIndicatorStore((s) => s.setStyle);
@@ -305,6 +308,19 @@ function SettingsForm({
                     Pick on chart
                   </Button>
                 </div>
+              );
+            }
+            if (param.type === 'text') {
+              return (
+                <ExpressionParam
+                  key={param.name}
+                  label={param.label}
+                  value={String(view.params[param.name] ?? param.default)}
+                  interval={chartInterval}
+                  onCommit={(text) => {
+                    commit({ [param.name]: text });
+                  }}
+                />
               );
             }
             if (param.type === 'bool') {

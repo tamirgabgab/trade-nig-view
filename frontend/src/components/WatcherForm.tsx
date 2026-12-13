@@ -19,6 +19,7 @@ import {
   fromFilters,
   newGroup,
   toFilters,
+  withSavedWrittenOut,
   type Group,
 } from '../screener/screenDraft.ts';
 import { useChartStore } from '../store/chartStore.ts';
@@ -29,6 +30,7 @@ import confirm from './ConfirmDialog.module.css';
 import panel from './IndicatorSettingsPanel.module.css';
 import { ModalShell } from './ModalShell.tsx';
 import { NumberField } from './NumberField.tsx';
+import { StrategyWatchFields, type WatchedStrategy } from './StrategyWatchFields.tsx';
 import form from './SyntheticSymbolDialog.module.css';
 import type { OverlayAttrs } from './usePresence.ts';
 import { WATCHER_TEMPLATES } from './watcherTemplates.ts';
@@ -84,6 +86,9 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
   const [groups, setGroups] = useState<Group[]>(
     seed === null ? [newGroup()] : fromFilters(seed.filters),
   );
+  // Rows of conditions, or a Python file's entry (NT3).
+  const [kind, setKind] = useState<'rows' | 'strategy'>('rows');
+  const [strategy, setStrategy] = useState<WatchedStrategy>({ name: '', side: 'long', params: {} });
   const [trigger, setTrigger] = useState<Trigger>('rearm');
   const [rearmBars, setRearmBars] = useState(notifications.watcher_rearm_bars);
   const [cooldown, setCooldown] = useState(0);
@@ -112,8 +117,19 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
   const submit = async () => {
     const name =
       title.trim() ||
-      WATCHER_TEMPLATES.find((t) => t.id === template)?.label.split(' (')[0] ||
+      (kind === 'strategy'
+        ? strategy.name
+        : WATCHER_TEMPLATES.find((t) => t.id === template)?.label.split(' (')[0]) ||
       'Watcher';
+    setBusy(true);
+    let written: Group[];
+    try {
+      written = kind === 'strategy' ? [] : await withSavedWrittenOut(groups, interval); // full text
+    } catch (e) {
+      setError(errorText(e));
+      setBusy(false);
+      return;
+    }
     const body: AlertBody = {
       symbol,
       title: name,
@@ -121,7 +137,8 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
       active: true,
       rule: {
         kind: 'watcher',
-        filters: toFilters(groups),
+        filters: toFilters(written),
+        ...(kind === 'strategy' && { strategy }),
         interval,
         adjusted: true,
         extended: extended && withExtended,
@@ -131,7 +148,6 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
       },
       ...(telegram !== null && { telegram }),
     };
-    setBusy(true);
     try {
       const made = await create(body);
       onClose();
@@ -173,28 +189,45 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
             />
           </label>
           <label>
-            Template
+            Rule
             <select
-              aria-label="Watcher template"
+              aria-label="Watcher rule kind"
               className={panel.control}
-              value={template}
+              value={kind}
               onChange={(e) => {
-                const picked = WATCHER_TEMPLATES.find((t) => t.id === e.target.value);
-                setTemplate(e.target.value);
-                if (picked === undefined) return;
-                setGroups(picked.groups());
-                setInterval('1D');
+                setKind(e.target.value === 'strategy' ? 'strategy' : 'rows');
                 setError(null);
               }}
             >
-              <option value="">Your own rule</option>
-              {WATCHER_TEMPLATES.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.label}
-                </option>
-              ))}
+              <option value="rows">Conditions and expressions</option>
+              <option value="strategy">A Python strategy</option>
             </select>
           </label>
+          {kind === 'rows' && (
+            <label>
+              Template
+              <select
+                aria-label="Watcher template"
+                className={panel.control}
+                value={template}
+                onChange={(e) => {
+                  const picked = WATCHER_TEMPLATES.find((t) => t.id === e.target.value);
+                  setTemplate(e.target.value);
+                  if (picked === undefined) return;
+                  setGroups(picked.groups());
+                  setInterval('1D');
+                  setError(null);
+                }}
+              >
+                <option value="">Your own rule</option>
+                {WATCHER_TEMPLATES.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
         <div className={styles.row}>
           <label>
@@ -256,17 +289,22 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
             </label>
           )}
         </div>
-        <RuleGroups
-          groups={groups}
-          onChange={(next) => {
-            setGroups(next);
-            setError(null);
-          }}
-          indicators={indicators}
-          intervals={longer}
-          fields={options}
-          own={`${interval} bars`}
-        />
+        {kind === 'strategy' ? (
+          <StrategyWatchFields value={strategy} onChange={setStrategy} />
+        ) : (
+          <RuleGroups
+            groups={groups}
+            onChange={(next) => {
+              setGroups(next);
+              setError(null);
+            }}
+            indicators={indicators}
+            intervals={longer}
+            fields={options}
+            own={`${interval} bars`}
+            interval={interval}
+          />
+        )}
         <div className={styles.row}>
           <label>
             Fire

@@ -28,7 +28,14 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useJobStore } from '../store/jobStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { RuleGroups } from './RuleGroups.tsx';
-import { fieldOptions, fromFilters, newGroup, toFilters, type Group } from './screenDraft.ts';
+import {
+  fieldOptions,
+  fromFilters,
+  newGroup,
+  toFilters,
+  withSavedWrittenOut,
+  type Group,
+} from './screenDraft.ts';
 import { ScreenResults } from './ScreenResults.tsx';
 import styles from './Screener.module.css';
 
@@ -79,7 +86,9 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
   const running = pct !== null;
 
   const options = fieldOptions(fields);
-  const body = () => ({ filters: toFilters(groups), source });
+  // The expressions' `$name`s written out: a screen stores the full text (NT3).
+  const filters = async () => toFilters(await withSavedWrittenOut(groups, '1D'));
+  const body = async () => ({ filters: await filters(), source });
   const refresh = (list: SavedScreen[]) => {
     client.setQueryData(SCREENS_KEY, list);
   };
@@ -122,16 +131,19 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
     };
     track(null, null);
     const target = loaded !== null && loaded.name === name ? name : null;
-    runScreen(
-      { ...body(), name: target },
-      {
-        signal: controller.signal,
-        onProgress: (p) => {
-          setPct(p.donePct);
-          track(p.donePct, p.leftSeconds);
-        },
-      },
-    )
+    body()
+      .then((b) =>
+        runScreen(
+          { ...b, name: target },
+          {
+            signal: controller.signal,
+            onProgress: (p) => {
+              setPct(p.donePct);
+              track(p.donePct, p.leftSeconds);
+            },
+          },
+        ),
+      )
       .then(
         (r) => {
           setResult(r);
@@ -158,7 +170,7 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
     }
     const before = saved.find((s) => s.name === trimmed);
     try {
-      const doc = await saveScreen(trimmed, before?.revision ?? 0, body());
+      const doc = await saveScreen(trimmed, before?.revision ?? 0, await body());
       setLoaded(doc);
       setName(doc.name);
       refresh(await fetchScreens());
@@ -255,14 +267,21 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
       <Button
         title="A watcher of these groups on the same symbols: told when a symbol starts to pass"
         onClick={() => {
-          ui().openWatcher({
-            title: name.trim() || 'Screen',
-            filters: toFilters(groups),
-            scope:
-              source.universe === 'trading'
-                ? { universe: 'trading' }
-                : { watchlist: source.watchlist ?? null },
-          });
+          filters().then(
+            (f) => {
+              ui().openWatcher({
+                title: name.trim() || 'Screen',
+                filters: f,
+                scope:
+                  source.universe === 'trading'
+                    ? { universe: 'trading' }
+                    : { watchlist: source.watchlist ?? null },
+              });
+            },
+            (e: unknown) => {
+              setError(errorText(e));
+            },
+          );
         }}
       >
         Watch this screen
@@ -320,6 +339,7 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
           intervals={LONGER}
           fields={options}
           own="daily bars"
+          interval="1D"
         />
         {error !== null && (
           <p className={planner.error} role="alert">

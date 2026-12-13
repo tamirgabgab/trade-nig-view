@@ -25,11 +25,17 @@ export type Ref =
   | { kind: 'value'; value: number }
   | { kind: 'values'; values: number[] }
   /** One of the screener's fields (LP9); never a strategy's. */
-  | { kind: 'field'; field: string; ago?: number };
+  | { kind: 'field'; field: string; ago?: number }
+  /** An expression (NT3): the screener's and the watchers' only, never a strategy's. */
+  | { kind: 'expr'; text: string };
+
+/** A row that is one true/false expression alone (NT3): no operator, its right side unused. */
+export const IS_TRUE = 'is_true';
+export type RowOp = Op | typeof IS_TRUE;
 
 export interface Row {
   left: Ref;
-  op: Op;
+  op: RowOp;
   right: Ref;
 }
 
@@ -124,7 +130,8 @@ export function toStrategy(
       case 'values':
         return { values: ref.values, ago: 0 };
       case 'field':
-        throw new Error('A screener field is not a strategy operand');
+      case 'expr':
+        throw new Error(`A ${ref.kind} is not a strategy operand`);
       case 'indicator': {
         const key = JSON.stringify([ref.id, ref.params, ref.interval]);
         let index = keys.indexOf(key);
@@ -139,7 +146,12 @@ export function toStrategy(
   const groups = (rows: Row[][]): Condition[][] =>
     rows
       .filter((g) => g.length > 0)
-      .map((g) => g.map((r) => ({ left: operand(r.left), op: r.op, right: operand(r.right) })));
+      .map((g) =>
+        g.map((r) => {
+          if (r.op === IS_TRUE) throw new Error('A true/false row is not a strategy rule');
+          return { left: operand(r.left), op: r.op, right: operand(r.right) };
+        }),
+      );
   const side = (d: SideDraft): NonNullable<RulesStrategy['long']> => ({
     entry: groups(d.entry),
     exit: groups(d.exit),
