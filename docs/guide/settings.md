@@ -595,8 +595,11 @@ message; the script finds the chat and sends a test). This section never shows t
 - **ChartLab's own messages:** **Say when ChartLab is back after a gap** (on) and **Gap of (minutes)** (30): after
   the backend was off or the computer slept this long, one message says for how long and how many alerts are
   active. **A daily "alive" message** (on) at **Alive message at** (08:00).
+- **Watchers** (NT2): **Watcher × symbol pairs** (1,000, 10 to 10,000): a save over it is refused; **Re-arm after
+  (bars)** (3, 1 to 50): a new watcher's re-arm; **Research check at** (06:00, this zone): when the research
+  universe's watchers run after each NYSE session ([Watchers](learn:guide-chart#watchers)).
 - **Channels:** for each kind of alert (**Price**, **Indicator**, **Time of day**, **Opening bell**, **% move**,
-  **ORB trigger**, **Correlation break**, **Alert my plan**, **Drawing**) **App** (the message in the app),
+  **ORB trigger**, **Correlation break**, **Alert my plan**, **Drawing**, **Watcher**) **App** (the message in the app),
   **Sound**, **Browser** and **Telegram**, all on at first. App, Sound and Browser also need [General](#general)'s
   own switches. A new alert's **Send to Telegram** starts from its kind's.
 
