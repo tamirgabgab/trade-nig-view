@@ -1037,7 +1037,7 @@ class AlertService:
         """The bars that place a drawing's line (the chart's interval and hours), from a week
         before its first anchor, so the window never slides past an anchor (its index would
         move); read again at most every ``LINE_BARS_S`` (a live alert is checked up to once a
-        second)."""
+        second), and held no longer."""
         first = min(p.time for p in drawing.points)
         start = datetime.fromtimestamp(first, UTC).date() - LINE_LEAD
         key, now = (info.symbol, rule.interval, rule.extended, start), self._clock()
@@ -1052,7 +1052,10 @@ class AlertService:
                 limit=LINE_BARS_MAX,
                 positive=False,
             ).frame
-            held = self._line_bars[key] = (now, frame)
+            held = (now, frame)
+            # Only bars read within LINE_BARS_S stay: a moved anchor's or a gone drawing's go.
+            fresh = {k: v for k, v in self._line_bars.items() if 0 <= now - v[0] < LINE_BARS_S}
+            self._line_bars = {**fresh, key: held}
         return held[1]
 
     def _shape(

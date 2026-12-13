@@ -323,3 +323,17 @@ def test_follow_survives_an_alert_deleted_meanwhile(store: DocumentStore) -> Non
     board.items = [line]
     alerts.follow("AAA")  # no error: the alert went between the two reads
     assert alerts.snapshot().alerts == []
+
+
+def test_the_line_bars_of_a_moved_first_anchor_are_let_go(store: DocumentStore) -> None:
+    # LP11: each first anchor's bars stayed held for good; a backend running for days grew.
+    data, clock = Bars(price=100.0), Clock(ny(WED, 11))
+    board = Board(drawing("horizontal_line", (at(MON), 103.0)))
+    alerts = service(store, data, clock, board)
+    alerts.create(rule())
+    for day in (MON - 3, MON - 2, MON - 1):
+        board.items = [drawing("horizontal_line", (at(day), 103.0))]  # its first anchor dragged
+        clock.now += 60
+        alerts.follow("AAA")
+    held = alerts._line_bars  # pyright: ignore[reportPrivateUsage]
+    assert len(held) == 1
