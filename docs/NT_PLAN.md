@@ -1,6 +1,6 @@
 # Phase NT — Notifications, watchers and research that proposes them (plan)
 
-- Status: **NT1 done (2026-12-13, ADR 0162); NT2 done (2026-12-13, ADR 0165).** The answers before NT1, NT2 and NT3 are at the end; questions 7 and 10 wait for their
+- Status: **NT1 done (2026-12-13, ADR 0162); NT2 done (2026-12-13, ADR 0165); NT3 done (2026-12-13, ADR 0166).** The answers before NT1, NT2 and NT3 are at the end; questions 7 and 10 wait for their
   rounds.
 - Asked for by the user on 2026-12-12, in their words (translated): an alert after a given event, for example
   "the 20/50/200 moving averages line up rising", sent to **Telegram** (WhatsApp is not needed for now); the rule
@@ -352,7 +352,7 @@ already has (a settings section, a table screen, the docs).
 | # | Question | The user's answer |
 |---|---|---|
 | — | Split | One round (NT3 is not split into NT3a and NT3b) |
-| — | Syntax | Shorthands and words: `sma(20)` = `sma(close, 20)`; `and`, `or`, `not` as words; a dot for an output (`bb(20, 2).upper`); parameters by position (the registry's order) or by name (`ma(20, type="ema")`); an indicator with several outputs and no dot is an error listing its outputs |
+| — | Syntax | Shorthands and words: `sma(20)` = `sma(close, 20)`; `and`, `or`, `not` as words; a dot for an output (`bb(20, 2).upper`); parameters by position (the registry's order) or by name (`ma(20, ma_type="ema")`, the param's own name); an indicator with several outputs and no dot is an error listing its outputs |
 | — | Where an expression is written | Both: a field inside the group editor's row, checked as it is typed by the backend (the column and the message; no second parser in TypeScript), and a button opening a full editor with completion |
 | — | Which editors | The watchers and the screener (LP9's `ScreenOperand`); the strategies' rule editor (`Operand`, the backtests) does not change now |
 | — | `rising(x, n)` | $x_t > x_{t-n}$, as NT2's "Moving averages lined up" template (the user's one line fires on the same bars, a test); `falling` the mirror |
