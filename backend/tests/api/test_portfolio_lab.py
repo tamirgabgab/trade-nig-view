@@ -16,9 +16,14 @@ from fastapi.testclient import TestClient
 from app.analysis import covariance, etf_lab, frontier, optimal
 from app.analysis.optimal import NAMES
 from app.api import etf_lab as etf_lab_api
+from app.api import optimal as optimal_api
 from app.api.jobs import Jobs
-from app.api.optimal import beats
+from app.api.optimal import beats, in_one_currency
 from app.api.sectors import TAIL
+from app.data.pairs import Rate
+from app.errors import DataUnavailableError
+from app.models.bars import BarFrame
+from app.models.symbols import SymbolInfo
 from tests.api.test_residuals import series
 
 
@@ -88,11 +93,57 @@ def test_a_window_shorter_than_the_symbols_need_says_so(e2e_client: TestClient) 
     assert body["note"] == "Too few common weekly returns: 12 in the window for 4 symbols"
 
 
-def test_a_pair_is_a_portfolio(e2e_client: TestClient) -> None:
-    body = get(e2e_client, group="Tel Aviv 35")  # TA35.TA and TEVA.TA, on one calendar
-    assert [s["symbol"] for s in body["symbols"]] == ["TA35.TA", "TEVA.TA"]
-    assert (body["grid"], body["note"]) == ("daily", None)
-    assert len(body["points"]) == len(NAMES)
+def test_a_group_s_price_only_index_is_left_out(e2e_client: TestClient) -> None:
+    """QB-D17: TA35 (its price only) does not stand beside shares that earn their dividends."""
+    body = get(e2e_client, group="Tel Aviv 35")  # TA35.TA and TEVA.TA: TEVA.TA alone
+    assert [s["symbol"] for s in body["symbols"]] == ["TEVA.TA"]
+    assert body["note"] == "A portfolio needs two symbols with daily bars"
+
+
+def test_a_set_across_currencies_is_in_dollars() -> None:
+    """QB-D22: each shekel bar divided by the rate last published before its day."""
+    day = 86_400
+    usd = SymbolInfo(
+        symbol="SPY", display="SPY", name="SPY", type="etf", group="g", exchange="NYSE Arca"
+    )
+    ils = SymbolInfo(
+        symbol="TA35.TA", display="TA35", name="TA35", type="index", group="g", exchange="TASE",
+        currency="ILS", timezone="Asia/Jerusalem",
+    )  # fmt: skip
+    close = np.array([100.0, 110.0, 121.0])
+    frame = BarFrame(np.array([10, 11, 12]) * day, close, close, close, close, close, np.zeros(3))
+    rate = Rate(np.array([9, 10, 11]), np.array([4.0, 5.0, 8.0]))
+    got = in_one_currency([(usd, frame), (ils, frame)], lambda: rate)
+    assert not isinstance(got, str)
+    assert got[0][1] is frame
+    np.testing.assert_allclose(got[1][1].close, [25.0, 22.0, 121.0 / 8.0], rtol=1e-12)
+    assert in_one_currency([(usd, frame)], lambda: rate) == [(usd, frame)]  # one currency
+
+    def none() -> Rate:
+        raise DataUnavailableError("No USD/ILS rate")
+
+    assert in_one_currency([(usd, frame), (ils, frame)], none) == (
+        "No shekels-per-dollar rate here to put the set in dollars"
+    )
+
+
+def test_the_markets_set_reads_the_cached_rate_only(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The rate's bars from the cache only (never a download); none there: the note."""
+    seen: list[object] = []
+
+    def no_rate(service: object, *_: object) -> Rate:
+        seen.append(service)
+        raise DataUnavailableError("No USD/ILS rate")
+
+    service = cast("FastAPI", e2e_client.app).state.bar_service
+    assert len(get(e2e_client, tel_aviv=True, window=252)["points"]) == len(NAMES)
+    monkeypatch.setattr(optimal_api, "usd_ils", no_rate)
+    body = get(e2e_client, tel_aviv=True, window=252)
+    assert body["note"] == "No shekels-per-dollar rate here to put the set in dollars"
+    assert seen
+    assert seen[0] is not service  # the cache-only reader, not the service itself
 
 
 @pytest.mark.parametrize(

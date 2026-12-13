@@ -17,6 +17,11 @@ when it beats the constant out of sample, alone and calibrated, after the false 
 every source of the stack (as DT11's with_fdr, QB3); else its weight is 0 and it says why. Then the
 walk runs again on DT11's sources and the regime sources kept.
 
+**Chosen on one half, judged on the other** (QB-D26). The first walk's out-of-sample rows are split
+in time at the bar :math:`b` where the later half starts: the sources are chosen on the rows whose
+label is known before :math:`b` (purged, as the walk's training rows), and the stack's skill and
+"beats the base rate" are judged on the rows from :math:`b` on only, which the choice never saw.
+
 **The expected R.** Of the plan's past bars, a share :math:`s_n` hits neither side within
 :math:`h` days (its mean R :math:`m_n`, at the horizon's close); DT11's probability :math:`p` is of
 the target first among the others, whose mean R are :math:`w` (target) and :math:`\ell` (stop):
@@ -37,6 +42,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, Literal, cast
 
 import numpy as np
+import numpy.typing as npt
 
 from app.analysis import calibration as cb
 from app.analysis import odds
@@ -50,7 +56,7 @@ from app.api.setup_history import drawn
 from app.backtest.evaluation import fdr
 from app.errors import DataUnavailableError
 from app.indicators.forecast_signal import refit_spans
-from app.models.bars import BarFrame, FloatArray, Interval
+from app.models.bars import BarFrame, FloatArray, IntArray, Interval
 from app.models.settings import ProbabilitySettings, Quant
 from app.models.symbols import SymbolInfo
 
@@ -100,7 +106,7 @@ class Odds:
     e_r_high: float = math.nan
     cost_r: float = math.nan
     neither: float = math.nan
-    labelled: int = 0
+    labelled: int = 0  # the plays the verdict is judged on (QB-D26)
     skill: float = math.nan
     beats_constant: bool | None = None
     why: str | None = None
@@ -194,11 +200,12 @@ def candidate(  # noqa: PLR0915 - one candidate's steps, in their order
         return odds.walk(rows, columns, firsts, method, below, events, min_end=end)
 
     first = walked(columns_all)
-    scored = np.isfinite(first.combined)
+    split = later_half(rows.start, np.isfinite(first.combined))
+    choose = np.isfinite(first.combined) & (rows.known < split)
     pvals: list[float] = []
     skills: list[float] = []
     for k in range(len(columns_all)):
-        both = scored & np.isfinite(first.alone[k])
+        both = choose & np.isfinite(first.alone[k])
         a, c, y = first.alone[k][both], first.constant[both], rows.y[both]
         b, b0 = cb.brier(a, y), cb.brier(c, y)
         skills.append(1 - b / b0 if b0 > 0 else math.nan)
@@ -216,10 +223,11 @@ def candidate(  # noqa: PLR0915 - one candidate's steps, in their order
     )
     sources = _sources(now, kept_regime, why6, skills, q)
     scored = np.isfinite(walk.combined)
-    y = rows.y[scored]
-    b, b0 = cb.brier(walk.combined[scored], y), cb.brier(walk.constant[scored], y)
+    judged = scored & (rows.start >= split)
+    y = rows.y[judged]
+    b, b0 = cb.brier(walk.combined[judged], y), cb.brier(walk.constant[judged], y)
     low = cb.skill_lower_bound(
-        walk.combined[scored], walk.constant[scored], y, h - 1, prob.beats_confidence
+        walk.combined[judged], walk.constant[judged], y, h - 1, prob.beats_confidence
     )
     beats = None
     if math.isfinite(b) and math.isfinite(b0):
@@ -232,7 +240,7 @@ def candidate(  # noqa: PLR0915 - one candidate's steps, in their order
     loss = _mean(labelled.r_gross[labelled.code != sh.TARGET])
     cost_r = cost / (1 - math.exp(-quant.plan_stop_sigma * s0 * root))
     out = Odds(
-        close, stop, target, s0, cost_r=cost_r, neither=s_n, labelled=len(rows.y),
+        close, stop, target, s0, cost_r=cost_r, neither=s_n, labelled=int(judged.sum()),
         skill=1 - b / b0 if b0 > 0 else math.nan, beats_constant=beats, sources=sources,
     )  # fmt: skip
     if not math.isfinite(now.p):
@@ -248,6 +256,12 @@ def candidate(  # noqa: PLR0915 - one candidate's steps, in their order
     return replace(
         out, p=now.p, p_low=lo, p_high=hi, e_r=e_r(now.p), e_r_low=e_r(lo), e_r_high=e_r(hi)
     )
+
+
+def later_half(start: IntArray, scored: npt.NDArray[np.bool_]) -> int:
+    """The bar where the later half of the scored rows starts (QB-D26); past every bar if none."""
+    at = np.flatnonzero(scored)
+    return int(start[at[len(at) // 2]]) if len(at) else np.iinfo(np.int64).max
 
 
 def base_k(k: int) -> int:

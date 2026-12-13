@@ -295,9 +295,12 @@ study, not an order.
   against its set direction.
 - **The regime as sources:** the curve (TLT/IEF), credit (HYG/LQD), dollar (UUP) and concentration (RSP/SPY) trends
   join each candidate's DT11 stack only when they beat the constant out of sample after the false discovery rate;
-  elsewhere their weight is 0. The line counts the candidates that kept each.
+  elsewhere their weight is 0. The line counts the candidates that kept each. They are chosen on the earlier half of
+  the out-of-sample rows, and **Beats** / **Does not beat** is judged on the later half only, so fewer candidates
+  show a verdict than before.
 - **The board:** the composite ranks the trading universe's stocks; the top ones get DT11's
-  calibrated **P(target first)** of a long plan at the last close, the stop and target **Stop** and **Target** σ√h
+  calibrated **P(target first)** of a long plan at the last close (the note under the title says so: the IC tests
+  and the forward record enter at the next close), the stop and target **Stop** and **Target** σ√h
   away, with its 95% range, and the **E[R] net** of costs with the same range. The board keeps the best E[R] whose
   correlation with every candidate above it stays under **Most correlation** (Ledoit-Wolf), at most **Board size**;
   the others are listed with why. **Size** is DT4's on Settings › Day trading's account and today's entries (a

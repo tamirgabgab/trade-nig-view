@@ -155,6 +155,7 @@ class Params:
             "probabilities": d.probabilities.model_dump(mode="json"),
             "sizing": d.sizing.model_dump(mode="json"),
             "check": d.check.model_dump(mode="json"),
+            "regime": "chosen on the earlier half, judged on the later",  # QB-D26: older runs stale
         }
         text = json.dumps(part, sort_keys=True)
         return hashlib.sha1(text.encode()).hexdigest()[:12]  # noqa: S324 - a key
@@ -350,7 +351,9 @@ class BoardRow(BaseModel):
     e_r_high: float | None
     cost_r: float | None
     neither: float | None = Field(description="The past plays' share hitting neither side")
-    labelled: int
+    labelled: int = Field(
+        description="The out-of-sample plays the verdict is judged on (their later half, QB-D26)"
+    )
     beats_constant: bool | None
     why: str | None
     units: float = Field(description="DT4's size (whole shares)")

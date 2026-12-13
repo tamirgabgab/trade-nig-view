@@ -6,6 +6,11 @@ each one's VaR and ES with each holding's part. The math is ``app.analysis.optim
 The set is the Correlation tab's: the sector ETFs with the market (and, on request, the other
 markets' indices), or one group's benchmark with its members. Daily bars from the cache only
 (``app.api.sectors.Daily``); a set across markets is on weekly returns.
+
+A group whose benchmark is an index (TA35: its price only) is its members alone: they earn their
+dividends and the index does not (QB-D17). A set that mixes currencies is in dollars: each bar of a
+shekel series divided by the app's rate (DEF5) last published before its day (QB-D22, as LP7's
+pairs, ``app.data.pairs.in_dollars``).
 """
 
 from __future__ import annotations
@@ -25,13 +30,19 @@ from app.api.deps import get_backfill, get_bar_service, get_universe
 from app.api.sectors import TAIL, Daily, GroupName, Named, correlation_set
 from app.data.backfill import BackfillQueue
 from app.data.bar_service import BarService
+from app.data.pairs import Rate, in_dollars
 from app.data.trading_calendar import calendar_for
 from app.data.universe import Universe
+from app.errors import ChartLabError
 from app.indicators import hv
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, ts_to_date
 from app.models.symbols import SymbolInfo
+from app.planner.data import usd_ils
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from app.macro.service import MacroService
     from app.settings_live import LiveSettings
 
 router = APIRouter(tags=["sectors"])
@@ -173,6 +184,33 @@ NO_MOVE_IN_A_WINDOW = (
 )
 
 
+def in_one_currency(
+    held: list[tuple[SymbolInfo, BarFrame]], rate_of: Callable[[], Rate]
+) -> list[tuple[SymbolInfo, BarFrame]] | str:
+    """``held`` in dollars when it mixes currencies (QB-D22), or why it cannot be (the note).
+    shortcut: the one rate is shekels per dollar (the universe's only other currency); a third
+    currency needs its own rate."""
+    if len({i.currency for i, _ in held}) < 2:  # noqa: PLR2004 - one currency: as it is
+        return held
+    try:
+        rate = rate_of()
+    except ChartLabError:
+        return "No shekels-per-dollar rate here to put the set in dollars"
+    return [
+        (i, f if i.currency == "USD" else in_dollars(f, f.time // SECONDS_PER_DAY, rate))
+        for i, f in held
+    ]
+
+
+def cached_rate(request: Request, service: BarService, universe: Universe) -> Rate:
+    """The app's one shekels-per-dollar rate (DEF5, Settings > Market data's source), its bars
+    from the cache only, never a download (as Settings > Data's rate)."""
+    source = cast("LiveSettings", request.app.state.live).get().market_data.fx_source
+    macro = cast("MacroService", request.app.state.macro_service)
+    fx = usd_ils(service.cache_only(), macro, universe, source)
+    return Rate(fx.days, fx.values)
+
+
 def prepare(held: list[tuple[SymbolInfo, BarFrame]], kind: Grid, window: int) -> Prepared | str:
     """The set's returns on its grid, or why there are none (the note)."""
     n = len(held)
@@ -232,7 +270,10 @@ def get_portfolio(
     """The set's six portfolios (module docstring) as of its last common day."""
     daily = Daily(service, queue, TAIL)
     infos = correlation_set(universe, group, tel_aviv)
+    if group is not None:  # QB-D17: an index's price only beside members earning their dividends
+        infos = [i for i in infos if i.type != "index"]
     held = [(i, f) for i in infos if (f := daily.get(i)) is not None]
+    dollars = in_one_currency(held, lambda: cached_rate(request, service, universe))
     kind: Grid = "weekly" if len({calendar_for(i) for i, _ in held}) > 1 else "daily"
     answer = PortfolioResponse(
         symbols=[Named(symbol=i.symbol, display=i.display) for i, _ in held],
@@ -258,7 +299,7 @@ def get_portfolio(
         missing=daily.missing,
         failed=daily.failed,
     )
-    ready = prepare(held, kind, window)
+    ready = dollars if isinstance(dollars, str) else prepare(dollars, kind, window)
     if isinstance(ready, str):
         answer.note = ready
         return answer

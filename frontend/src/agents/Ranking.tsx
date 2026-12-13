@@ -204,7 +204,15 @@ function Result({
         </p>
       )}
       {r.board_note !== null && <p className={styles.note}>{r.board_note}.</p>}
-      {r.board.length > 0 && <Board rows={r.board} open={open} onOpen={onOpen} />}
+      {r.board.length > 0 && (
+        <>
+          <p className={styles.note}>
+            The plan&apos;s odds enter at the as-of close; the IC tests and the forward record at
+            the next close.
+          </p>
+          <Board rows={r.board} open={open} onOpen={onOpen} />
+        </>
+      )}
       {r.skipped.length > 0 && (
         <p className={styles.note}>
           {`Not on the board: ${r.skipped.map((s) => `${s.symbol} (${s.why})`).join('; ')}.`}
@@ -367,7 +375,7 @@ function Board({
               <tr>
                 <td colSpan={10} className={styles.note}>
                   <p>
-                    {`${b.name}. ${b.beats_constant === true ? 'Beats' : b.beats_constant === false ? 'Does not beat' : 'Not yet shown to beat'} the base rate out of sample, over ${count(b.labelled)} past plays; ${share(b.neither)} hit neither side; costs ${rr(b.cost_r)} R.`}
+                    {`${b.name}. ${b.beats_constant === true ? 'Beats' : b.beats_constant === false ? 'Does not beat' : 'Not yet shown to beat'} the base rate out of sample, over the later ${count(b.labelled)} past plays; ${share(b.neither)} hit neither side; costs ${rr(b.cost_r)} R.`}
                     {b.why !== null && ` ${b.why}.`}
                   </p>
                   <VerdictReasons verdict={b.check} />

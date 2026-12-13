@@ -146,6 +146,11 @@ describe('Ranking (QB8)', () => {
     expect(await screen.findByText(/Computed 3 h ago/)).toBeInTheDocument();
     expect(screen.getByText(/changed since this run/)).toBeInTheDocument();
     expect(screen.getByText(/64 of 640 left out \(10\.00%\)/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /odds enter at the as-of close; the IC tests and the forward record at the next close/,
+      ),
+    ).toBeInTheDocument();
     const tests = screen.getByRole('table', { name: 'Feature tests' });
     expect(within(tests).getByText('Passes')).toBeInTheDocument();
     expect(within(tests).getByText('Fails')).toBeInTheDocument();
@@ -172,6 +177,7 @@ describe('Ranking (QB8)', () => {
     renderWithQuery(<Ranking />);
     expect(await screen.findByText(/The composite did not pass the test/)).toBeInTheDocument();
     expect(screen.queryByRole('table', { name: 'Ranking board' })).toBeNull();
+    expect(screen.queryByText(/odds enter at the as-of close/)).toBeNull();
     expect(
       screen.getByText(/12-1 momentum \(QB6\): higher ranks higher \(set in advance\); alone: q/),
     ).toBeInTheDocument();

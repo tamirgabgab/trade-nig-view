@@ -3,7 +3,8 @@ forward net of costs, with its style analysis and the returns its weights imply;
 ``app.analysis.etf_lab``.
 
 The sets (the user's answer before QB2b): SPY against the sector ETFs, each sector ETF against
-its stocks, QQQ against its members in the universe, and the TA-35 against the Tel Aviv shares;
+its stocks and QQQ against its members in the universe (the TA-35 against the Tel Aviv shares is
+gone: the index is its price only, the shares earn their dividends, QB-D17);
 each against **today's** members only (the survivorship warning), a part of the index (the style
 analysis's :math:`R^2` says how much of it they explain).
 
@@ -128,7 +129,9 @@ def labs(universe: Universe) -> list[Lab]:
     out += [
         Lab(g.name, f"{g.benchmark.display} against {g.name}", g.benchmark, g.members)
         for g in found
-        if g.benchmark is not None and len(g.members) >= 2  # noqa: PLR2004
+        if g.benchmark is not None
+        and g.benchmark.type != "index"  # QB-D17: an index's price only, members with dividends
+        and len(g.members) >= 2  # noqa: PLR2004
     ]
     qqq = universe.resolve("QQQ")
     members = tuple(i for s in NASDAQ_100 if (i := universe.resolve(s)) is not None)

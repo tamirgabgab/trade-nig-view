@@ -14,6 +14,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.agent import ranking_board as rb
+from app.analysis import calibration as cb
 from app.api import ranking_run, trials
 from app.api.ranking_run import BOARD_PREFIX, Ranking
 from app.models.symbols import SymbolInfo
@@ -160,6 +161,43 @@ def test_a_candidate_without_its_sector_etf_still_gets_odds(e2e_client: TestClie
     s = ranking._settings()  # pyright: ignore[reportPrivateUsage]
     odds = rb.candidate(info, frames, 10, s.quant, s.day_trading.probabilities, 0.002)
     assert odds.entry == pytest.approx(float(frames["AAPL"].close[-1]))
+
+
+def test_the_regime_is_judged_on_rows_its_choice_never_saw(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """QB-D26: the sources are chosen on the earlier half of the out-of-sample rows (labels known
+    before the later half starts) and the stack is judged on the later half alone."""
+    seen: dict[str, Any] = {}
+    half, bound = rb.later_half, cb.skill_lower_bound
+
+    def spy_half(start: np.ndarray, scored: np.ndarray) -> int:
+        seen["start"], seen["scored"] = start, scored
+        seen["split"] = half(start, scored)
+        return seen["split"]
+
+    def spy_bound(a: np.ndarray, c: np.ndarray, y: np.ndarray, *rest: Any) -> float:
+        seen["judged"] = len(y)
+        return bound(a, c, y, *rest)
+
+    monkeypatch.setattr(rb, "later_half", spy_half)
+    monkeypatch.setattr(rb.cb, "skill_lower_bound", spy_bound)
+    app = cast(FastAPI, e2e_client.app)
+    ranking = cast(Ranking, app.state.ranking)
+    info = ranking._universe.resolve("AAPL")  # pyright: ignore[reportPrivateUsage]
+    assert info is not None
+    frames = ranking._frames(info, 1 << 30)  # pyright: ignore[reportPrivateUsage]
+    s = ranking._settings()  # pyright: ignore[reportPrivateUsage]
+    out = rb.candidate(info, frames, 10, s.quant, s.day_trading.probabilities, 0.002)
+    # The second walk's rows need not be the first's: the verdict's count, against the first's.
+    assert (seen["scored"] & (seen["start"] >= seen["split"])).any()
+    assert 0 < seen["judged"] == out.labelled < seen["scored"].sum()
+
+
+def test_later_half_starts_at_the_middle_scored_row() -> None:
+    start = np.array([1, 2, 3, 4, 5, 6])
+    assert rb.later_half(start, np.array([0, 1, 1, 1, 1, 0], dtype=bool)) == 4
+    assert rb.later_half(start, np.zeros(6, dtype=bool)) == np.iinfo(np.int64).max
 
 
 def test_the_board_reads_finished_bars_only(e2e_client: TestClient) -> None:
