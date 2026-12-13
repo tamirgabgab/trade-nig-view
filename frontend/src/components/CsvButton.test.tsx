@@ -23,11 +23,13 @@ describe('CsvButton', () => {
     render(
       <CsvButton
         name="deposits"
-        headers={['date', 'amount']}
-        rows={() => [
-          ['2020-01-15', 1000],
-          ['2020-02-15', 1500.5],
-        ]}
+        table={() => ({
+          headers: ['date', 'amount'],
+          rows: [
+            ['2020-01-15', 1000],
+            ['2020-02-15', 1500.5],
+          ],
+        })}
       />,
     );
     await user.click(screen.getByRole('button', { name: 'Download CSV: deposits' }));
@@ -45,6 +47,30 @@ describe('CsvButton', () => {
       },
       { timeout: 2000 },
     );
+    click.mockRestore();
+  });
+
+  it('names the file on the click when a name is given', async () => {
+    const user = userEvent.setup();
+    URL.createObjectURL = () => 'blob:test';
+    URL.revokeObjectURL = vi.fn();
+    const names: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      names.push(this.download);
+    });
+    let n = 0;
+    render(
+      <CsvButton
+        name="bars"
+        table={() => ({ headers: ['x'], rows: [] })}
+        file={() => `AAPL_1D_bars_${String((n += 1))}.csv`}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Download CSV: bars' }));
+    await user.click(screen.getByRole('button', { name: 'Download CSV: bars' }));
+    expect(names).toEqual(['AAPL_1D_bars_1.csv', 'AAPL_1D_bars_2.csv']);
     click.mockRestore();
   });
 });

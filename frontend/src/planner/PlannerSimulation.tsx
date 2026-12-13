@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import type { OptionRisk, SimulationResult } from '../api/planner.ts';
 import styles from './Planner.module.css';
-import { CsvButton } from './CsvButton.tsx';
+import { CsvButton } from '../components/CsvButton.tsx';
 import { PlannerCards, type PlannerCard } from './PlannerCards.tsx';
 import { inline, percent, shekels } from './plannerFormat.ts';
 import { PlannerHistogram } from './PlannerHistogram.tsx';
@@ -135,13 +135,13 @@ export function PlannerSimulation({
         <h2 className={styles.heading}>Distribution</h2>
         <CsvButton
           name="simulation samples"
-          headers={['world', ...SAMPLES]}
-          rows={() =>
-            samples.x_wealth.map((_, world) => [
+          table={() => ({
+            headers: ['world', ...SAMPLES],
+            rows: samples.x_wealth.map((_, world) => [
               world + 1,
               ...SAMPLES.map((field) => samples[field][world] ?? null),
-            ])
-          }
+            ]),
+          })}
         />
       </div>
       <div className={styles.grid}>

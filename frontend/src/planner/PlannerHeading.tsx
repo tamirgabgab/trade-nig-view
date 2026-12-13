@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
-import { CsvButton } from './CsvButton.tsx';
-import type { CsvCell } from './csv.ts';
+import { CsvButton } from '../components/CsvButton.tsx';
+import type { CsvCell } from '../components/csv.ts';
 import styles from './Planner.module.css';
 
 interface PlannerHeadingProps<T> {
@@ -20,9 +20,11 @@ export function PlannerHeading<T>({ children, csv, rows, fields }: PlannerHeadin
       <h2 className={styles.heading}>{children}</h2>
       <CsvButton
         name={csv}
-        headers={fields}
-        // Every field named is a number, a text or null in the API's rows.
-        rows={() => rows.map((row) => fields.map((field) => row[field] as CsvCell))}
+        table={() => ({
+          headers: fields,
+          // Every field named is a number, a text or null in the API's rows.
+          rows: rows.map((row) => fields.map((field) => row[field] as CsvCell)),
+        })}
       />
     </div>
   );
