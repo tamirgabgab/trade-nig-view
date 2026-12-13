@@ -72,6 +72,19 @@ def _before(name: str, got: Any) -> Any:
     return json.loads(path.read_text())
 
 
+def _near(expected: Any) -> Any:
+    """``expected`` with every float compared to 1e-12: a synthetic walk's ``exp`` and ``log`` come
+    from the platform's libm, whose last bit differs between Linux (where it was recorded) and
+    Windows. The market bars are read from fixtures and stay exact."""
+    if isinstance(expected, float):
+        return pytest.approx(expected, rel=1e-12, abs=0)
+    if isinstance(expected, dict):
+        return {k: _near(v) for k, v in expected.items()}  # pyright: ignore[reportUnknownVariableType]
+    if isinstance(expected, list):
+        return [_near(v) for v in expected]  # pyright: ignore[reportUnknownVariableType]
+    return expected
+
+
 def _synthetic(client: TestClient) -> None:
     saved = client.put("/api/synthetic/SYN:LP7WALK", json={"revision": 0, "definition": WALK})
     assert saved.status_code == 200, saved.text
@@ -110,7 +123,7 @@ def test_a_synthetic_symbol_and_its_bars_read_as_before(client: TestClient) -> N
         )
         assert bars.status_code == 200, bars.text
         got[interval] = bars.json()
-    assert got == _before("synthetic", got)
+    assert got == _near(_before("synthetic", got))
 
 
 @pytest.mark.parametrize("adjusted", [True, False])

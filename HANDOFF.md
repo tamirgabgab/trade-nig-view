@@ -1160,6 +1160,7 @@
   - ‏simplify לא רץ: אחרי ponytail והתיקונים לא נשארה כפילות ששווה הסרה.
 - **תיקון ב-E2E:** ב-`smoke.spec.ts` הבורר `Line` תפס גם את `Baseline`. עכשיו הוא מדויק.
 - **בדיקות:** ‏כל חבילת ה-backend אחרי המיזוג עם main: ‏10219 passed, ונכשלו רק שתי הבדיקות המקומיות הידועות שלא קשורות לסבב (`test_close_times` ומקרה הכיסוי של `test_odds`). ‏vitest של chart, ‏store, ‏api ו-components ‏(1556). ‏lint, ‏types ו-format בשני הצדדים. ‏E2E של pairs, ‏synthetic, ‏chart-defaults, ‏multichart, ‏drawing-alerts, ‏smoke ו-guide-coverage.
+- **CI:** ב-Quality gates של Windows נכשל `test_lp7_unchanged`. הערכים של ה-walk הסינתטי שונים שם בביט האחרון (ה-`exp` של libm של Windows), כי ה-snapshot הוקלט על Linux. עכשיו ה-floats של הסימבול הסינתטי מושווים בדיוק של 1e-12, עם הסיבה כתובה, והנרות של הסימולים הרגילים נשארים מדויקים. באותה ריצה ‏`strategy.spec.ts` נכשל פעם אחת ב-E2E של Windows (אחרי reload לא הופיע "My breakout"). זה לא קשור לסבב: עבר בקומיט הקודם ועל ubuntu.
 - **הבא:** ‏LP8 (אינדיקטור מ-interval אחר).
 ### 2026-12-12 — ‏Phase QB: ‏QB9, הסגירה של Phase QB (‏ADR 0157)
 - **לפני הסבב:** נשאלו שבע שאלות, וכל התשובות הן ההמלצה. הן נרשמו ב-`docs/QB_PLAN.md` ("Answers (2026-12-12, before QB9)"):
