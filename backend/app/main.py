@@ -79,6 +79,7 @@ from app.api import (
     scan,
     scenario,
     scenarios,
+    screens,
     sectors,
     setup_history,
     simulate,
@@ -424,6 +425,8 @@ def close_stores(app: FastAPI) -> None:
         "drawings",
         "layouts",
         "templates",
+        "screens",
+        "screen_results",
         "settings_store",
         "watchlists",
         "scenarios",
@@ -569,6 +572,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     )
     app.state.watchlists = DocumentStore(app_db, "watchlists", watchlists.WatchlistNotFoundError)
     app.state.templates = DocumentStore(app_db, "templates", templates.TemplateNotFoundError)
+    app.state.screens = DocumentStore(app_db, "screens", screens.ScreenNotFoundError)
+    app.state.screen_results = DocumentStore(app_db, "screen_results", screens.ScreenNotFoundError)
     display.use_settings(live_settings.get())  # the backend's text (DEF1)
     apply_log_level(live_settings.get(), settings)  # Settings' log level over LOG_LEVEL (DEF11)
     seeds = DocumentStore(app_db, "seeds", ChartLabError)  # what was saved once (E0)
@@ -721,6 +726,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         drawings.router,
         layouts.router,
         templates.router,
+        screens.router,
         watchlists.router,
         analysis.router,
         forecast.router,
