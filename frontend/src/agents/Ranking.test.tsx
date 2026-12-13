@@ -177,6 +177,7 @@ describe('Ranking (QB8)', () => {
     renderWithQuery(<Ranking />);
     expect(await screen.findByText(/The composite did not pass the test/)).toBeInTheDocument();
     expect(screen.queryByRole('table', { name: 'Ranking board' })).toBeNull();
+    expect(screen.queryByText(/odds enter at the as-of close/)).toBeNull();
     expect(
       screen.getByText(/12-1 momentum \(QB6\): higher ranks higher \(set in advance\); alone: q/),
     ).toBeInTheDocument();

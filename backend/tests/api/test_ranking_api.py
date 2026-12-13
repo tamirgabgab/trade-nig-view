@@ -188,9 +188,10 @@ def test_the_regime_is_judged_on_rows_its_choice_never_saw(
     assert info is not None
     frames = ranking._frames(info, 1 << 30)  # pyright: ignore[reportPrivateUsage]
     s = ranking._settings()  # pyright: ignore[reportPrivateUsage]
-    rb.candidate(info, frames, 10, s.quant, s.day_trading.probabilities, 0.002)
-    later = seen["scored"] & (seen["start"] >= seen["split"])
-    assert 0 < seen["judged"] == later.sum() < seen["scored"].sum()
+    out = rb.candidate(info, frames, 10, s.quant, s.day_trading.probabilities, 0.002)
+    # The second walk's rows need not be the first's: the verdict's count, against the first's.
+    assert (seen["scored"] & (seen["start"] >= seen["split"])).any()
+    assert 0 < seen["judged"] == out.labelled < seen["scored"].sum()
 
 
 def test_later_half_starts_at_the_middle_scored_row() -> None:

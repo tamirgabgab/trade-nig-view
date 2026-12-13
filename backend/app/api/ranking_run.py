@@ -351,7 +351,9 @@ class BoardRow(BaseModel):
     e_r_high: float | None
     cost_r: float | None
     neither: float | None = Field(description="The past plays' share hitting neither side")
-    labelled: int
+    labelled: int = Field(
+        description="The out-of-sample plays the verdict is judged on (their later half, QB-D26)"
+    )
     beats_constant: bool | None
     why: str | None
     units: float = Field(description="DT4's size (whole shares)")

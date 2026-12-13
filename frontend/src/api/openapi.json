@@ -15221,7 +15221,8 @@
           },
           "labelled": {
             "type": "integer",
-            "title": "Labelled"
+            "title": "Labelled",
+            "description": "The out-of-sample plays the verdict is judged on (their later half, QB-D26)"
           },
           "beats_constant": {
             "anyOf": [

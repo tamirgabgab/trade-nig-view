@@ -106,7 +106,7 @@ class Odds:
     e_r_high: float = math.nan
     cost_r: float = math.nan
     neither: float = math.nan
-    labelled: int = 0
+    labelled: int = 0  # the plays the verdict is judged on (QB-D26)
     skill: float = math.nan
     beats_constant: bool | None = None
     why: str | None = None
@@ -240,7 +240,7 @@ def candidate(  # noqa: PLR0915 - one candidate's steps, in their order
     loss = _mean(labelled.r_gross[labelled.code != sh.TARGET])
     cost_r = cost / (1 - math.exp(-quant.plan_stop_sigma * s0 * root))
     out = Odds(
-        close, stop, target, s0, cost_r=cost_r, neither=s_n, labelled=len(rows.y),
+        close, stop, target, s0, cost_r=cost_r, neither=s_n, labelled=int(judged.sum()),
         skill=1 - b / b0 if b0 > 0 else math.nan, beats_constant=beats, sources=sources,
     )  # fmt: skip
     if not math.isfinite(now.p):

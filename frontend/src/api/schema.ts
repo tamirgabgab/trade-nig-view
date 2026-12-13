@@ -5805,7 +5805,10 @@ export interface components {
              * @description The past plays' share hitting neither side
              */
             neither: number | null;
-            /** Labelled */
+            /**
+             * Labelled
+             * @description The out-of-sample plays the verdict is judged on (their later half, QB-D26)
+             */
             labelled: number;
             /** Beats Constant */
             beats_constant: boolean | null;
