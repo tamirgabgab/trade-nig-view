@@ -1,0 +1,326 @@
+/**
+ * LP10's CSV files: each table as it is on screen, with English headers (the API's field names),
+ * every number at full precision (never through `format`), times through `csvTime` (a day as it
+ * is, a moment in ISO 8601 UTC) beside the exchange's zone, and a missing value empty.
+ */
+import type { AccountView } from '../api/accounts.ts';
+import type { Firing } from '../api/alerts.ts';
+import type { BacktestResult, BacktestTrade } from '../api/backtest.ts';
+import type { JournalEntry, JournalTag } from '../api/journal.ts';
+import type { LeaderboardRow } from '../api/leaderboard.ts';
+import type { BoardRow, RankingSummary } from '../api/ranking.ts';
+import type { ScreenResult } from '../api/screens.ts';
+import type { ChartData } from '../store/chartDataStore.ts';
+import { csvTime, type CsvCell, type CsvTable } from './csv.ts';
+import { valueOutputs } from './useChartIndicators.ts';
+
+/** A symbol's exchange zone (`SymbolInfo.timezone`); null: not known. */
+export type ZoneOf = (symbol: string) => string | null;
+
+/** The named fields of each row, the names being the headers. */
+function fields<T>(rows: readonly T[], keys: readonly (keyof T & string)[]): CsvTable {
+  return { headers: keys, rows: rows.map((row) => keys.map((key) => row[key] as CsvCell)) };
+}
+
+const TRADE = [
+  'side',
+  'entry_time',
+  'entry_price',
+  'exit_time',
+  'exit_price',
+  'reason',
+  'bars',
+  'pnl',
+  'ret',
+  'r_multiple',
+  'mae',
+  'mfe',
+] as const;
+
+function trade(t: BacktestTrade): CsvCell[] {
+  return TRADE.map((key) => (key.endsWith('_time') ? csvTime(t[key]) : t[key]));
+}
+
+export function backtestTrades(result: BacktestResult, zone: string | null): CsvTable {
+  return {
+    headers: [...TRADE, 'exchange_tz'],
+    rows: result.trades.map((t) => [...trade(t), zone]),
+  };
+}
+
+export function backtestEquity(result: BacktestResult, zone: string | null): CsvTable {
+  return {
+    headers: ['time', 'equity', 'buy_and_hold_equity', 'exchange_tz'],
+    rows: result.time.map((time, i) => [
+      csvTime(time),
+      result.equity[i] ?? null,
+      result.buyAndHoldEquity[i] ?? null,
+      zone,
+    ]),
+  };
+}
+
+/** The chart's loaded bars (cut at a replay's cursor, as published) with every output drawn of
+ *  a visible indicator, on its bar as drawn (LP8's longer interval included). */
+export function chartBars(data: ChartData, zone: string | null): CsvTable {
+  const outputs = data.views
+    .filter((view) => view.instance.visible && view.note === null && view.error === null)
+    .flatMap((view) =>
+      valueOutputs(view)
+        .filter((output) => output.shown)
+        .map((output) => ({ name: `${view.label} · ${output.label}`, values: output.values })),
+    );
+  // Two of the same indicator would share a header: the later ones are numbered.
+  const seen = new Map<string, number>();
+  const names = outputs.map(({ name }) => {
+    const n = (seen.get(name) ?? 0) + 1;
+    seen.set(name, n);
+    return n === 1 ? name : `${name} #${String(n)}`;
+  });
+  const volume = data.hasVolume ? ['volume'] : [];
+  return {
+    headers: [
+      'time',
+      'open',
+      'high',
+      'low',
+      'close',
+      ...volume,
+      ...names,
+      'adjusted',
+      'transform',
+      'exchange_tz',
+    ],
+    rows: data.bars.map((bar, i) => [
+      csvTime(bar.time),
+      bar.open,
+      bar.high,
+      bar.low,
+      bar.close,
+      ...(data.hasVolume ? [bar.volume] : []),
+      ...outputs.map(({ values }) => values[i] ?? null),
+      data.series?.adjusted ?? null,
+      data.series?.transform ?? null,
+      zone,
+    ]),
+  };
+}
+
+/** The decision journal's entries as listed (LP3's tags by group, names joined by "; "). */
+export function journal(
+  entries: readonly JournalEntry[],
+  tags: readonly JournalTag[],
+  zoneOf: ZoneOf,
+): CsvTable {
+  const named = (ids: readonly number[], group: JournalTag['group']) =>
+    tags
+      .filter((tag) => tag.group === group && ids.includes(tag.id))
+      .map((tag) => tag.name)
+      .join('; ');
+  return {
+    headers: [
+      'time',
+      'symbol',
+      'interval',
+      'side',
+      'entry',
+      'stop',
+      'target',
+      'h',
+      'entered',
+      'confidence_pct',
+      'p',
+      'units',
+      'note',
+      'outcome',
+      'fill_time',
+      'fill_price',
+      'exit_time',
+      'exit_price',
+      'r',
+      'void',
+      'notes',
+      'setup_tags',
+      'mistake_tags',
+      'emotion_tags',
+      'exchange_tz',
+    ],
+    rows: entries.map(({ decision: d, outcome: o, notes, void: voided, tags: ids }) => [
+      csvTime(d.time),
+      d.symbol,
+      d.interval,
+      d.side,
+      d.entry,
+      d.stop,
+      d.target,
+      d.h,
+      d.entered,
+      d.confidence,
+      d.odds?.p ?? null,
+      d.units,
+      d.note,
+      o?.code ?? null,
+      csvTime(o?.fill_time ?? null),
+      o?.fill_price ?? null,
+      csvTime(o?.exit_time ?? null),
+      o?.exit_price ?? null,
+      o?.r ?? null,
+      voided?.text ?? null,
+      notes.map((note) => note.text).join('; '),
+      named(ids, 'setup'),
+      named(ids, 'mistake'),
+      named(ids, 'emotion'),
+      zoneOf(d.symbol),
+    ]),
+  };
+}
+
+/** A paper account's trades, the open ones too. */
+export function accountTrades(view: AccountView, zoneOf: ZoneOf): CsvTable {
+  return {
+    headers: ['strategy', 'symbol', 'interval', ...TRADE, 'open', 'exchange_tz'],
+    rows: view.trades.map((t) => [
+      t.strategy,
+      t.symbol,
+      t.interval,
+      ...trade(t),
+      t.open,
+      zoneOf(t.symbol),
+    ]),
+  };
+}
+
+const JOURNAL_ROW = [
+  'seq',
+  'wall',
+  'kind',
+  'known_at',
+  'bar_time',
+  'strategy',
+  'symbol',
+  'interval',
+  'source',
+  'provisional',
+  'in_sample',
+  'action',
+  'side',
+  'reason',
+  'units',
+  'price',
+  'at',
+] as const;
+
+/** A paper account's journal: every row the agent wrote, its detail as JSON. */
+export function accountJournal(view: AccountView, zoneOf: ZoneOf): CsvTable {
+  return {
+    headers: [...JOURNAL_ROW, 'detail', 'exchange_tz'],
+    rows: view.journal.map((row) => [
+      ...JOURNAL_ROW.map((key) =>
+        key === 'known_at' || key === 'bar_time' ? csvTime(row[key] ?? null) : (row[key] ?? null),
+      ),
+      row.detail == null ? null : JSON.stringify(row.detail),
+      row.symbol == null ? null : zoneOf(row.symbol),
+    ]),
+  };
+}
+
+export function alertsLog(log: readonly Firing[], zoneOf: ZoneOf): CsvTable {
+  return {
+    headers: [
+      'time',
+      'symbol',
+      'title',
+      'kind',
+      'price',
+      'bar',
+      'earlier',
+      'due',
+      'late',
+      'exchange_tz',
+    ],
+    rows: log.map((f) => [
+      csvTime(f.time),
+      f.symbol,
+      f.title,
+      f.kind,
+      f.price,
+      csvTime(f.bar),
+      f.earlier,
+      csvTime(f.due),
+      f.late,
+      zoneOf(f.symbol),
+    ]),
+  };
+}
+
+/** The screener's rows in the order shown; a column's header is its label and its key. */
+export function screenRows(
+  result: Pick<ScreenResult, 'columns'>,
+  rows: ScreenResult['rows'],
+): CsvTable {
+  return {
+    headers: ['symbol', 'last_bar', ...result.columns.map((c) => `${c.label} (${c.key})`)],
+    rows: rows.map((row) => [
+      row.symbol,
+      row.time,
+      ...result.columns.map((c) => row.values[c.key] ?? null),
+    ]),
+  };
+}
+
+export function screenLeftOut(result: ScreenResult): CsvTable {
+  return fields(result.left_out, ['symbol', 'reason']);
+}
+
+export function leaderboard(rows: readonly LeaderboardRow[]): CsvTable {
+  return fields(rows, [
+    'rank',
+    'family',
+    'side',
+    'name',
+    'median_dsr',
+    'median_sharpe',
+    'beat',
+    'scored',
+    'trades',
+    'worst_drawdown',
+    'median_return',
+    'median_hold_return',
+    'survives',
+    'tested',
+    'note',
+  ]);
+}
+
+export function rankingBoard(rows: readonly BoardRow[]): CsvTable {
+  const table = fields(rows, [
+    'symbol',
+    'name',
+    'rank',
+    'score',
+    'entry',
+    'stop',
+    'target',
+    'p',
+    'p_low',
+    'p_high',
+    'e_r',
+    'e_r_low',
+    'e_r_high',
+    'cost_r',
+    'neither',
+    'labelled',
+    'beats_constant',
+    'units',
+    'binding',
+    'why',
+  ]);
+  return {
+    headers: [...table.headers, 'check_passed'],
+    rows: table.rows.map((row, i) => [...row, rows[i]?.check.passed ?? null]),
+  };
+}
+
+export function rankingForward(summary: RankingSummary): CsvTable {
+  return fields(summary.forward, ['as_of', 'h', 'stocks', 'board', 'universe']);
+}
