@@ -1302,7 +1302,7 @@ def _zone(info: SymbolInfo) -> ZoneInfo:
 def _session_of(info: SymbolInfo, now: float) -> tuple[str, int, int] | None:
     """(the exchange's date, open, close) of the session on ``now``'s exchange date (before its
     open too); None on a day without one (a weekend, a holiday). The NYSE's, or a coin's UTC day."""
-    _, opens, closes = utc_days() if info.always_open else nyse_hours()
+    _, opens, closes = utc_days() if info.never_closes else nyse_hours()
     today = trading_day(info, now)
     i = int(np.searchsorted(opens, now, side="right"))
     for k in (i, i - 1):
@@ -1319,7 +1319,7 @@ def _due(rule: TimeRule | BellRule, info: SymbolInfo, day: str, opens: int, clos
     zone = _zone(info)
     on = date.fromisoformat(day)
     at = datetime.combine(on, clock_time(*parse_time(rule.at)), zone).timestamp()
-    if info.always_open:
+    if info.never_closes:
         return at
     regular = datetime.combine(on, REGULAR_CLOSE, zone).timestamp()
     if closes >= regular:

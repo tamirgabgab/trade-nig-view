@@ -119,7 +119,13 @@ class SymbolInfo(BaseModel):
     def always_open(self) -> bool:
         """A market that never closes (crypto, E5, ADR 0070): every day is a session, and a day
         runs from midnight to midnight in the symbol's time zone (UTC)."""
-        return self.type == "crypto" or self.calendar == "always"
+        return self.type == "crypto"
+
+    @property
+    def never_closes(self) -> bool:
+        """Its sessions run from midnight to midnight: a coin, or a pair whose first leg is one
+        (LP11). Its sessions and calendar only: a pair's data and live price are its legs'."""
+        return self.always_open or self.calendar == "always"
 
     @property
     def session_start_minutes(self) -> int | None:

@@ -317,7 +317,10 @@ def test_a_pair_keeps_its_first_legs_calendar(
     info = next(s for s in client.get("/api/symbols").json() if s["symbol"] == symbol)
     assert info["calendar"] == calendar
     assert info["exchange"] == "Pair"  # shown as before
-    assert SymbolInfo.model_validate(info).always_open is always_open
+    parsed = SymbolInfo.model_validate(info)
+    assert parsed.never_closes is always_open  # its sessions are its first leg's
+    assert parsed.always_open is False  # no coin's live feed or seconds: its data is its legs'
+    assert info["has_seconds"] is False
     plain = next(s for s in client.get("/api/symbols").json() if s["symbol"] == "AAPL")
     assert "calendar" not in plain  # every other symbol reads as before
 

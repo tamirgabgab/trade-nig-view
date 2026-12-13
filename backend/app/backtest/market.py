@@ -75,7 +75,7 @@ def session_flags(
     def close_minute(hours: str | None) -> int:
         return parse_session_start((hours or US_CASH_HOURS).partition("-")[2])
 
-    regular = MINUTES_PER_DAY if info.always_open else close_minute(info.cash_hours)
+    regular = MINUTES_PER_DAY if info.never_closes else close_minute(info.cash_hours)
     closes = np.where(
         friday & (info.friday_hours is not None), close_minute(info.friday_hours), regular
     )
@@ -176,7 +176,7 @@ def _session_minutes(info: SymbolInfo, days: IntArray) -> tuple[IntArray, IntArr
     futures 18:00, forex 17:00: a little late, never early); a market that never closes runs its
     day from midnight to midnight."""
     n = len(days)
-    if info.always_open:
+    if info.never_closes:
         return np.zeros(n, dtype=np.int64), np.full(n, MINUTES_PER_DAY)
     if info.session_start is not None:
         start = parse_session_start(info.session_start)
@@ -209,7 +209,7 @@ def close_times(times: IntArray, interval: Interval, info: SymbolInfo) -> IntArr
         end = times + interval.seconds
         # A session within the day: its close ends its last bar (never, where no bar crosses
         # midnight: a market that never closes).
-        if info.session_start is not None or info.always_open:
+        if info.session_start is not None or info.never_closes:
             return end
         wall = local_wall_seconds(times, info.timezone)
         days = wall // SECONDS_PER_DAY

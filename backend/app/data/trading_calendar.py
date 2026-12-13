@@ -153,7 +153,7 @@ def utc_days() -> tuple[IntArray, IntArray, IntArray]:
 def hours_of(info: SymbolInfo) -> tuple[IntArray, IntArray, IntArray]:
     """(session day numbers, open, close) of the sessions Alpaca serves ``info`` in: the NYSE's
     regular ones, or (crypto) the UTC days."""
-    return utc_days() if info.always_open else nyse_hours()
+    return utc_days() if info.never_closes else nyse_hours()
 
 
 def nyse_session_at(ts: float) -> tuple[int, int] | None:
