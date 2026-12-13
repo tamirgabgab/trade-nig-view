@@ -159,6 +159,19 @@ def test_an_alpaca_row_without_an_ex_date_is_left_out() -> None:
     assert ce.alpaca_calendar(raw, "AAPL", "AAPL") == []
 
 
+def test_a_split_row_without_both_positive_rates_is_left_out_not_the_symbol() -> None:
+    # LP11: one such row raised, so the symbol's every dividend and split was lost and retried.
+    raw = {
+        "cash_dividends": [{"symbol": "AAPL", "rate": 0.26, "ex_date": "2026-02-09"}],
+        "forward_splits": [
+            {"symbol": "AAPL", "new_rate": 4, "old_rate": 0, "ex_date": "2026-03-02"},
+            {"symbol": "AAPL", "old_rate": 1, "ex_date": "2026-03-03"},
+            {"symbol": "AAPL", "new_rate": "x", "old_rate": 1, "ex_date": "2026-03-04"},
+        ],
+    }
+    assert [e.kind for e in ce.alpaca_calendar(raw, "AAPL", "AAPL")] == ["dividend"]
+
+
 # ------------------------------------------------------------------ Yahoo's earnings dates
 
 
