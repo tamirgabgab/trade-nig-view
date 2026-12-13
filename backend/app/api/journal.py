@@ -458,9 +458,15 @@ def _outcome(
         start = datetime.fromtimestamp(frozen.time, UTC).date() - timedelta(days=1)
         try:
             # Raw prices: a split or a dividend later must not rescale the bars under the levels
-            # (drawn at the newest bar, where adjusted and raw prices are the same).
+            # (drawn at the newest bar, where adjusted and raw prices are the same). A spread
+            # that falls to zero later keeps its outcome: an R needs no positive price (LP11).
             got = service.get_bars(
-                frozen.symbol, frozen.interval, adjusted=False, start=start, limit=10**9
+                frozen.symbol,
+                frozen.interval,
+                adjusted=False,
+                start=start,
+                limit=10**9,
+                positive=False,
             )
             frames[key] = (got.frame, got.symbol)
         except ChartLabError:
