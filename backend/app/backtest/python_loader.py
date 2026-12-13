@@ -42,7 +42,7 @@ from pathlib import Path
 from typing import Any, Literal, cast
 
 import numpy as np
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.analysis.conditions import BoolArray
 from app.errors import ChartLabError
@@ -110,6 +110,9 @@ class _Spec(BaseModel):
 
     description: str = ""
     params: dict[str, _ParamDef] = {}
+    #: Bars a watcher reads (NT3): enough for its signals on the last bar to be what the whole
+    #: history gives; without it, NT2's cap (5,000).
+    lookback: int | None = Field(default=None, ge=1, le=5000)
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,6 +122,7 @@ class PythonModule:
     description: str
     params: tuple[ParamSpec, ...]
     signals: SignalsFn
+    lookback: int | None = None
 
 
 def _where(e: BaseException, path: Path) -> str:
@@ -160,7 +164,7 @@ def _import(name: str, path: Path) -> PythonModule:
         resolve_values(path.name, params, {p.name: p.default for p in params})
     except ChartLabError as e:
         raise PythonStrategyError(f"{path.name}: SPEC default: {e.detail}") from None
-    return PythonModule(name, path, parsed.description, params, fn)
+    return PythonModule(name, path, parsed.description, params, fn, parsed.lookback)
 
 
 class PythonStrategies:
@@ -295,6 +299,16 @@ def _call(
 def prefix_cuts(n: int) -> list[int]:
     """Prefix lengths the lookahead check reruns on: sixths of the bars, and all but the last."""
     return sorted({c for c in [n * k // 6 for k in range(1, 6)] + [n - 1] if 0 < c < n})
+
+
+def signals_once(
+    module: PythonModule, params: Mapping[str, object], source: IndicatorSource
+) -> Signals:
+    """The module's signals on ``source.frame``, without the lookahead check (a watcher ran it
+    when it was saved and runs it again when the file changes)."""
+    return _call(
+        module, resolve_values(f"strategies/{module.name}.py", module.params, params), source
+    )
 
 
 def python_signals(

@@ -125,9 +125,7 @@ SCREEN: dict[str, Any] = {
 def test_a_saved_screen_and_its_result_read_as_before(
     api: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(
-        screens_module, "now", lambda: datetime(2026, 12, 9, 22, 0, tzinfo=UTC)
-    )
+    monkeypatch.setattr(screens_module, "now", lambda: datetime(2026, 12, 9, 22, 0, tzinfo=UTC))
     watchlist(api)
     saved = api.put("/api/screens/NT3", json={"revision": 0, **SCREEN})
     assert saved.status_code == 200, saved.text

@@ -24,7 +24,8 @@ name the source) or by name; ``sma(20)`` is ``sma(close, 20)``. ``.name`` picks 
 needed when there are several). Refused: an indicator reading the whole history (``UNBOUNDED``),
 one confirmed bars later (``display_shift``), one anchored to a time, an intraday-only one on
 daily bars, one reading other symbols' or daily bars (``with_peers``, ``with_daily``: the chart's
-Expression indicator could not read them as a watcher does), and the Expression indicators.
+Expression indicator could not read them as a watcher does), one anchored to the regular open
+(``regular_session``), and the Expression indicators.
 
 **Functions**, with :math:`k \ge 0` and :math:`n \ge 1` whole numbers written in the text:
 
@@ -87,8 +88,10 @@ from app.analysis.expr import (
 )
 from app.data.trading_calendar import NYSE_FROM, nyse_days_off, sessions
 from app.errors import ChartLabError
-from app.indicators import core
-from app.indicators.catalog import CATALOG
+from app.indicators import (
+    catalog,  # read at call time: the Expression indicators are in it
+    core,
+)
 from app.indicators.registry import IndicatorSpec, resolve_params
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, Interval
 
@@ -146,6 +149,9 @@ class Compiled:
     lookback: int
     price: bool
     indicators: tuple[str, ...]
+    #: Bars of history the chart loads before its first shown value: the inner indicators' own
+    #: (``IndicatorSpec.total_lookback``, an EMA's long seed) plus the windows over them.
+    history: int
     _run: Run
 
     def __call__(self, ctx: Context) -> FloatArray:
@@ -278,6 +284,7 @@ class _Compiler:
     def __init__(self, interval: Interval) -> None:
         self.interval = interval
         self.indicators: list[str] = []
+        self.history = 0
 
     def number(self, node: Node, what: str) -> Part:
         p = self.part(node)
@@ -307,7 +314,7 @@ class _Compiler:
                 raise _fail(node, "an Expression indicator cannot be used inside an expression")
             case Call(name=n) if n in FUNCTIONS:
                 return self.function(node)
-            case Call(name=n) if n in CATALOG:
+            case Call(name=n) if n in catalog.CATALOG:
                 return self.indicator(node, None)
             case Call(name=n):
                 raise _fail(
@@ -356,7 +363,7 @@ class _Compiler:
             if n in INTRADAY_TIMES and not self.interval.is_intraday:
                 raise _fail(node, f"{n} has no value on {self.interval} bars (intraday bars only)")
             return Part("number", 1, 0, False, lambda c: c.ind("calendar", {})[n])
-        if n in FUNCTIONS or n in CATALOG:
+        if n in FUNCTIONS or n in catalog.CATALOG:
             raise _fail(node, f"{n} needs parentheses, e.g. {n}(...)")
         raise _fail(node, f"unknown name {n!r}; names: {', '.join(NAMES)}")
 
@@ -447,7 +454,7 @@ class _Compiler:
         return Part(kind, lookback + more, window + more, price, run)
 
     def indicator(self, node: Call, output: str | None) -> Part:
-        spec = CATALOG.get(node.name)
+        spec = catalog.CATALOG.get(node.name)
         if spec is None:
             raise _fail(node, f"{node.name!r} is not an indicator id")
         refusal = _refused(spec, self.interval)
@@ -475,6 +482,7 @@ class _Compiler:
             raise _fail(node, f"{spec.id}'s output {output!r} {why} ({', '.join(names)})")
         out = output
         self.indicators.append(spec.id)
+        self.history = max(self.history, spec.total_lookback(params))
         return Part(
             "number",
             spec.warmup(params) + 1,
@@ -496,7 +504,7 @@ def _reduce(f: Callable[[FloatArray, FloatArray], FloatArray], xs: list[FloatArr
     return out
 
 
-def _refused(spec: IndicatorSpec, interval: Interval) -> str | None:
+def _refused(spec: IndicatorSpec, interval: Interval) -> str | None:  # noqa: PLR0911 - a reason each
     if spec.id in OWN:
         return f"{spec.name} cannot be used inside an expression"
     if spec.id in UNBOUNDED or any(p.type == "time" for p in spec.params):
@@ -507,6 +515,8 @@ def _refused(spec: IndicatorSpec, interval: Interval) -> str | None:
         return f"{spec.name} has values on intraday bars only"
     if spec.with_peers is not None or spec.with_daily is not None:
         return f"{spec.name} reads other bars than the symbol's own: not inside an expression"
+    if spec.regular_session:
+        return f"{spec.name} is anchored to the regular open: not inside an expression"
     return None
 
 
@@ -572,7 +582,13 @@ def compile_expression(text: str, interval: Interval, saved: Saved | None = None
     c = _Compiler(interval)
     p = c.part(tree)
     return Compiled(
-        text_of(tree), p.kind, p.lookback, p.price, tuple(dict.fromkeys(c.indicators)), p.run
+        text_of(tree),
+        p.kind,
+        p.lookback,
+        p.price,
+        tuple(dict.fromkeys(c.indicators)),
+        max(p.lookback, c.history + p.window),
+        p.run,
     )
 
 

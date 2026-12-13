@@ -74,6 +74,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from datetime import time as clock_time
 from http import HTTPStatus
+from pathlib import Path
 from typing import Literal, Self, cast, get_args
 from zoneinfo import ZoneInfo
 
@@ -90,6 +91,7 @@ from app.analysis.screen import FIELDS, Fields, expressions
 from app.analysis.session_clock import parse_time
 from app.analysis.transforms import Transform
 from app.analysis.watch import (
+    MAX_TAIL,
     UNBOUNDED,
     WatchState,
     WatchTrigger,
@@ -99,7 +101,16 @@ from app.analysis.watch import (
     verdicts,
 )
 from app.backtest.market import close_times, last_closed
-from app.backtest.signals import IndicatorSource, rule_outputs
+from app.backtest.python_loader import (
+    MODULE,
+    PythonModule,
+    PythonStrategies,
+    PythonStrategyError,
+    StrategyLookaheadError,
+    python_signals,
+    signals_once,
+)
+from app.backtest.signals import IndicatorSource, Signals, rule_outputs
 from app.backtest.strategy import StrategyIndicator, check_operand
 from app.data.adjust import dividend_adjust
 from app.data.bar_service import EXTENDED_INTERVALS, BarService, BarsResult
@@ -109,10 +120,16 @@ from app.data.trading_calendar import TIMEZONES, calendar_for, nyse_hours, utc_d
 from app.display import fmt
 from app.errors import ChartLabError, PairNotPositiveError
 from app.indicators.catalog import get_spec
-from app.indicators.registry import check_higher, resolve_params
-from app.models.bars import BarFrame, FloatArray, Interval, ts_to_iso_dates
+from app.indicators.registry import (
+    InvalidParamsError,
+    check_higher,
+    longer,
+    resolve_params,
+    resolve_values,
+)
+from app.models.bars import HIGHER_INTERVALS, BarFrame, FloatArray, Interval, ts_to_iso_dates
 from app.models.drawings import Drawing
-from app.models.layouts import DocumentName
+from app.models.layouts import DocumentName, omit_null
 from app.models.screens import ScreenFilters, ScreenIndicator
 from app.models.settings import HHMM, AlertKind, AlertSettings, CheckSettings, Notifications
 from app.models.symbols import SymbolInfo
@@ -136,6 +153,7 @@ MIN_COVERED = 0.95  # the nightly research check waits for this share of the mem
 LINE_LEAD = timedelta(days=7)  # a drawing's bars start this long before its first anchor
 LINE_BARS_MAX = 1_000_000  # from the first anchor on, whatever the interval
 WATCH_BUDGET_S = 5.0  # a check spends at most this on watchers; the rest goes next turn
+RUN_BUDGET_S = WATCH_BUDGET_S  # one strategy file's run on one symbol (NT3): over it, paused
 CATCH_UP_BARS = 500  # a watcher reads this many bars past its tail to catch up after a gap
 
 Side = Literal["above", "below", "inside", "outside"]
@@ -326,6 +344,25 @@ class ResearchFeed:
     daily: Callable[[SymbolInfo, int], BarFrame | None]  # its newest daily bars, cached only
 
 
+class WatchStrategy(BaseModel):
+    """A Python strategy a watcher fires on (NT3): its entry signal on a closed bar."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(pattern=MODULE, description="Its file in strategies/, without .py")
+    params: dict[str, bool | int | float] = Field(
+        default_factory=dict[str, bool | int | float], description="Missing ones: its defaults"
+    )
+    side: Literal["long", "short", "both"] = Field(
+        default="long", description="The entry it fires on: long, short or both"
+    )
+
+
+class StrategyFaultError(Exception):
+    """A strategy watcher's file failed, read the future or ran too long: the watcher pauses with
+    the reason as its note."""
+
+
 class WatcherRule(BaseModel):
     """A watcher (NT2, ADR 0165): LP9's groups on the closed bars of ``interval`` of each symbol
     of ``scope``, firing on the edge (``app.analysis.watch``)."""
@@ -342,14 +379,21 @@ class WatcherRule(BaseModel):
     cooldown: int = Field(
         default=0, ge=0, le=500, description="No firing on so many bars after one"
     )
+    strategy: WatchStrategy | None = Field(
+        default=None,
+        description="A Python strategy's entry instead of rows (NT3; the filters then empty)",
+        exclude_if=omit_null,
+    )
 
     @model_validator(mode="after")
-    def _readable(self) -> Self:
+    def _readable(self) -> Self:  # noqa: PLR0912 - one refusal a branch
         if self.interval.is_seconds:
             raise ValueError(
                 f"interval: {self.interval} bars are the chart's only; pick 1m or longer"
             )
-        if not self.filters.groups:
+        if self.strategy is not None and (self.filters.groups or self.filters.indicators):
+            raise ValueError("filters: a watcher reads its rows or a strategy, not both")
+        if not self.filters.groups and self.strategy is None:
             raise ValueError("filters: a watcher needs at least one row")
         daily = self.interval == Interval.D1
         if self.scope.research and (
@@ -604,12 +648,15 @@ class AlertService:
         sectors: Sequence[str] = ("No sector",),
         research: ResearchFeed | None = None,
         zone: Callable[[], ZoneInfo] = lambda: ZoneInfo("UTC"),
+        strategies: PythonStrategies | None = None,
     ) -> None:
         self._store, self._bars, self._live, self._clock = store, bars, live, clock
         self._settings, self._breaks, self._drawings = settings, breaks, drawings
         self._notify, self._notifications = notify, notifications
         self._scope, self._sector, self._sectors = scope, sector, tuple(sectors)
         self._research, self._zone = research, zone
+        self._strategies = strategies  # the strategy watchers' files (NT3)
+        self._checked_files: dict[Path, int] = {}  # a file's mtime its lookahead check passed at
         self._members: dict[str, SymbolInfo] = {}  # the research members of the nightly check
         self._started = clock()  # a watcher's bar that closed before this is late
         self._turn: dict[tuple[str, Interval, bool, bool, int], BarsResult] = {}
@@ -727,6 +774,9 @@ class AlertService:
             self._breaks(body.rule.watchlist)
         elif isinstance(body.rule, WatcherRule):
             self._check_scope(body.rule.scope)
+            if body.rule.strategy is not None:
+                listed = [] if body.rule.scope.research else self._scope(body.rule.scope)
+                self.check_strategy(body.rule, listed[0] if listed else None)
         now = self._clock()
         return Alert.model_validate(
             {
@@ -767,6 +817,8 @@ class AlertService:
                 limit=1,
                 positive=False,
             )
+            if rule.strategy is not None:
+                self.check_strategy(rule, info.symbol)
         elif isinstance(rule, DrawingRule):  # an ended line is refused, or put back expired (Undo)
             ended = self._check_drawing(info, rule, body.trigger, active=body.active)
         elif isinstance(rule, MoveRule):  # from a close at or below zero: refused now (LP11)
@@ -1375,7 +1427,7 @@ class AlertService:
             "(Settings > Notifications' cap)"
         ]
 
-    def _watcher_step(
+    def _watcher_step(  # noqa: PLR0912 - the turn's loop and its notes
         self, alert: Alert, rule: WatcherRule, now: float
     ) -> tuple[Alert, list[Fired]]:
         """Each symbol's closed bars since it was checked (``app.analysis.watch``), within the
@@ -1398,6 +1450,9 @@ class AlertService:
                 break
             try:
                 one = self._watch_one(alert, rule, symbol, states.get(symbol), cutoff, now)
+            # the user's file failed: this watcher pauses, the others go on
+            except StrategyFaultError as e:
+                return alert.model_copy(update={"active": False, "note": str(e)}), []
             except (ChartLabError, ValueError) as e:  # no bars for now: the next check tries
                 logger.debug("Watcher %s: %s not checked: %s", alert.id, symbol, e)
                 missing += 1
@@ -1447,13 +1502,51 @@ class AlertService:
     ) -> tuple[WatchState, Fired | None, bool] | None:
         """One symbol: its new state, its firing and whether a gap was longer than the bars read
         (None: no new closed bar)."""
-        tail = tail_bars(rule.lookback())
+        module = None if rule.strategy is None else self._module(rule.strategy)
+        # a strategy's own look-back (SPEC["lookback"]), else NT2's cap
+        tail = tail_bars(rule.lookback()) if module is None else module.lookback or MAX_TAIL
         result = self._read(symbol, rule, rule.interval, tail + CATCH_UP_BARS)
         info = result.symbol
         at = last_closed(result.frame.time, rule.interval, info, datetime.fromtimestamp(now, UTC))
         if at < 0 or (state is not None and int(result.frame.time[at]) <= state.checked):
             return None
         closed = result.frame.take(slice(0, at + 1))
+        times = closed.time
+        gap = state is not None and state.checked < int(times[0])
+        trigger = cast(WatchTrigger, alert.trigger)  # never once (AlertIn's validator)
+
+        def advance(
+            v: npt.NDArray[np.int8], start: WatchState | None
+        ) -> tuple[WatchState, list[int]]:
+            """The state machine over the new bars; a new state (or one back from a gap) is
+            history's, which never fires. The indices into ``times`` that fire."""
+
+            def run(
+                part: npt.NDArray[np.int8], at: WatchState, fire: bool
+            ) -> tuple[WatchState, list[int]]:
+                return step(
+                    part,
+                    at,
+                    trigger=trigger,
+                    rearm_bars=rule.rearm_bars,
+                    cooldown=rule.cooldown,
+                    fire=fire,
+                )
+
+            if start is None or gap:
+                ends = close_times(times, rule.interval, info)
+                k0 = len(times) if gap else int(np.searchsorted(ends, cutoff, side="right"))
+                start, _ = run(v[:k0], WatchState(checked=0), False)
+            else:
+                k0 = int(np.searchsorted(times, start.checked, side="right"))
+            new, fires = run(v[k0:], start, True)
+            return new.model_copy(update={"checked": int(times[-1])}), [k0 + k for k in fires]
+
+        if module is not None:
+            assert rule.strategy is not None  # noqa: S101 - module is its file
+            return self._strategy_one(
+                alert, rule.strategy, module, closed, info, state, advance, now
+            )
         specs = [get_spec(ind.id) for ind in rule.filters.indicators]
         params = [
             dict(resolve_params(spec, ind.params))
@@ -1497,32 +1590,10 @@ class AlertService:
                 Context(closed, lambda i, p: source(i, None, p), calendar_for(info)),
             )
             v = verdicts(rule.filters.groups, closed, [*outputs, fields])
-        trigger = cast(WatchTrigger, alert.trigger)  # never once (AlertIn's validator)
-
-        def run(part: npt.NDArray[np.int8], start: WatchState, *, fire: bool = True):  # noqa: ANN202
-            return step(
-                part,
-                start,
-                trigger=trigger,
-                rearm_bars=rule.rearm_bars,
-                cooldown=rule.cooldown,
-                fire=fire,
-            )
-
-        times = closed.time
-        gap = state is not None and state.checked < int(times[0])
-        if state is None or gap:  # new (or back from a gap): history takes the state
-            ends = close_times(times, rule.interval, info)
-            k0 = len(times) if gap else int(np.searchsorted(ends, cutoff, side="right"))
-            state, _ = run(v[:k0], WatchState(checked=0), fire=False)
-        else:
-            k0 = int(np.searchsorted(times, state.checked, side="right"))
-        state, fires = run(v[k0:], state)
-        state = state.model_copy(update={"checked": int(times[-1])})
+        state, fires = advance(v, state)
         if not fires:
             return state, None, gap
-        k = k0 + fires[-1]
-        bar = int(times[k]) if rule.interval.is_intraday else ts_to_iso_dates(times[k : k + 1])[0]
+        k = fires[-1]
         values = describe(
             rule.filters,
             specs,
@@ -1534,17 +1605,140 @@ class AlertService:
             sectors=self._sectors,
             expressions=exprs,
         )
+        fired = self._watch_fired(alert, rule, closed, info, k, len(fires), values, now)
+        return state, fired, gap
+
+    def _watch_fired(
+        self,
+        alert: Alert,
+        rule: WatcherRule,
+        closed: BarFrame,
+        info: SymbolInfo,
+        k: int,
+        count: int,
+        values: str,
+        now: float,
+    ) -> Fired:
+        """A watcher's firing on bar ``k`` (``count`` edges since the last check)."""
+        times = closed.time
+        bar = int(times[k]) if rule.interval.is_intraday else ts_to_iso_dates(times[k : k + 1])[0]
         ends_k = int(close_times(times[k : k + 1], rule.interval, info)[0])
-        firing = self._firing(alert, now, float(closed.close[k])).model_copy(
+        return self._firing(alert, now, float(closed.close[k])).model_copy(
             update={
                 "symbol": info.symbol,
                 "title": f"{alert.title}: {values}",
                 "bar": bar,
-                "earlier": len(fires) - 1,
+                "earlier": count - 1,
                 "late": ends_k < self._started,
             }
         )
-        return state, firing, gap
+
+    # ------------------------------------------------------------ a Python strategy (NT3)
+
+    def _module(self, strategy: WatchStrategy) -> PythonModule:
+        """The watcher's strategy file (a ``StrategyFaultError`` when it cannot be read)."""
+        if self._strategies is None:
+            raise StrategyFaultError("Python strategies are not available here")
+        try:
+            return self._strategies.load(strategy.name)
+        except ChartLabError as e:
+            raise StrategyFaultError(e.detail) from None
+
+    def _strategy_signals(
+        self, strategy: WatchStrategy, module: PythonModule, source: IndicatorSource
+    ) -> Signals:
+        """Its signals on ``source``'s bars; the lookahead check again when the file changed
+        since it last passed. A fault in the file, or a run over ``RUN_BUDGET_S``, is a
+        ``StrategyFaultError``."""
+        mtime = module.path.stat().st_mtime_ns
+        began = time.monotonic()
+        try:
+            if self._checked_files.get(module.path) == mtime:
+                signals = signals_once(module, strategy.params, source)
+            else:
+                signals = python_signals(module, strategy.params, source)
+                self._checked_files[module.path] = mtime
+        except (PythonStrategyError, StrategyLookaheadError, InvalidParamsError) as e:
+            raise StrategyFaultError(e.detail) from None
+        took = time.monotonic() - began
+        if took > RUN_BUDGET_S:
+            raise StrategyFaultError(
+                f"strategies/{module.name}.py took {fmt(took, 'number')} s on one symbol, more "
+                f"than the {fmt(RUN_BUDGET_S, 'number')} s a check allows: paused"
+            )
+        return signals
+
+    def _strategy_source(
+        self, rule: WatcherRule, frame: BarFrame, info: SymbolInfo, now: float
+    ) -> IndicatorSource:
+        """A strategy file's bars, and the closed bars of a longer interval it reads
+        (``ind("sma", interval="1W", ...)``, as in the backtester)."""
+
+        def context(interval: Interval) -> BarFrame:
+            bars = self._read(info.symbol, rule, interval, MAX_TAIL).frame
+            return bars.take(close_times(bars.time, interval, info) <= now)
+
+        allowed = [iv for iv in HIGHER_INTERVALS if longer(iv, rule.interval)]
+        return IndicatorSource(frame, rule.interval, context, allowed, info)
+
+    def _strategy_one(
+        self,
+        alert: Alert,
+        strategy: WatchStrategy,
+        module: PythonModule,
+        closed: BarFrame,
+        info: SymbolInfo,
+        state: WatchState | None,
+        advance: Callable[[npt.NDArray[np.int8], WatchState | None], tuple[WatchState, list[int]]],
+        now: float,
+    ) -> tuple[WatchState, Fired | None, bool]:
+        rule = cast(WatcherRule, alert.rule)
+        source = self._strategy_source(rule, closed, info, now)
+        signals = self._strategy_signals(strategy, module, source)
+        sides = ("long", "short") if strategy.side == "both" else (strategy.side,)
+        short = state if strategy.side != "both" or state is None else state.short
+        held = {"long": state, "short": short}
+        new: dict[str, WatchState] = {}
+        fired: dict[str, list[int]] = {}
+        for side in sides:
+            entry = signals.long_entry if side == "long" else signals.short_entry
+            new[side], fired[side] = advance(entry.astype(np.int8), held[side])
+        first = new[sides[0]]
+        if strategy.side == "both":
+            first = first.model_copy(update={"short": new["short"]})
+        gap = state is not None and state.checked < int(closed.time[0])
+        newest = max((f[-1] for f in fired.values() if f), default=None)
+        if newest is None:
+            return first, None, gap
+        lines = [f"{s} entry rule met" for s in sides if fired[s] and fired[s][-1] == newest]
+        count = sum(len(f) for f in fired.values())
+        message = "\n".join(lines)  # both sides on one bar: two lines of one message
+        return first, self._watch_fired(alert, rule, closed, info, newest, count, message, now), gap
+
+    def check_strategy(self, rule: WatcherRule, symbol: str | None) -> None:
+        """At save: the file loads, its parameters are its own, and (given a symbol to read) no
+        signal changes when later bars arrive. An ``AlertRuleError`` says why not."""
+        assert rule.strategy is not None  # noqa: S101 - called for a strategy watcher
+        try:
+            module = self._module(rule.strategy)
+            if symbol is None:
+                resolve_values(module.name, module.params, rule.strategy.params)
+                return
+            result = self._bars.get_bars(
+                symbol,
+                rule.interval,
+                adjusted=rule.adjusted,
+                extended=rule.extended,
+                limit=module.lookback or MAX_TAIL,
+                positive=False,
+            )
+            source = self._strategy_source(rule, result.frame, result.symbol, self._clock())
+            self._checked_files.pop(module.path, None)  # check it now, whatever ran before
+            self._strategy_signals(rule.strategy, module, source)
+        except (StrategyFaultError, InvalidParamsError) as e:
+            raise AlertRuleError(
+                str(e) if isinstance(e, StrategyFaultError) else e.detail
+            ) from None
 
     def follow(self, symbol: str) -> None:
         """``symbol``'s drawings were saved: check its drawing alerts now (a move arms them

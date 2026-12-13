@@ -24,7 +24,8 @@ FIXTURES = Path(__file__).parents[1] / "fixtures"
 #: optional fields (``test_settings`` and the layout tests check them).
 #: DEF10's new optional fields, DT16's (Settings > Probabilities' end block, ADR 0140) and DEF11's
 #: section (ADR 0141), made in parallel; QB1's indicator and Settings > Quant (ADR 0142); DT17's
-#: confidence that beats the constant (ADR 0144); QB6's ten indicators (ADR 0152).
+#: confidence that beats the constant (ADR 0144); QB6's ten indicators (ADR 0152); NT3's
+#: Expression indicators (ADR 0166).
 NEW_INDICATORS = {
     "residual_mr",
     "adx",
@@ -37,6 +38,8 @@ NEW_INDICATORS = {
     "beta_vs",
     "corr_vs",
     "rel_strength",
+    "expr",
+    "expr_price",
 }
 NEW = {
     "higher_interval",  # LP8

@@ -36,7 +36,9 @@ CountFn = Callable[[Params], int]
 
 #: ``time``: an instant as UTC epoch seconds (an int; 0 = not set), e.g. an anchor placed by a
 #: click on a bar (``avwap``, ADR 0152); the settings panel shows it as a date and time.
-ParamType = Literal["int", "float", "bool", "enum", "source", "time"]
+ParamType = Literal["int", "float", "bool", "enum", "source", "time", "text"]
+#: The longest text parameter (the Expression indicators' text: ``app.analysis.expr.MAX_LENGTH``).
+MAX_TEXT = 500
 PlotStyle = Literal["line", "histogram", "area", "markers", "background"]
 Category = Literal[
     "moving_averages", "bands", "oscillators", "volatility", "volume", "structure", "benchmark"
@@ -329,6 +331,12 @@ def _coerce(spec: ParamSpec, value: object) -> ParamValue:
             if not isinstance(value, str) or value not in spec.options:
                 choices = ", ".join(spec.options)
                 raise InvalidParamsError(f"'{spec.name}' must be one of: {choices}")
+            return value
+        case "text":
+            if not isinstance(value, str) or not value.strip() or len(value) > MAX_TEXT:
+                raise InvalidParamsError(
+                    f"'{spec.name}' must be a text of 1 to {MAX_TEXT} characters"
+                )
             return value
 
 

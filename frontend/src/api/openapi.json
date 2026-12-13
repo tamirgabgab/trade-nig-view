@@ -38237,7 +38237,8 @@
               "bool",
               "enum",
               "source",
-              "time"
+              "time",
+              "text"
             ],
             "title": "Type"
           },
@@ -57771,6 +57772,17 @@
             "title": "Cool",
             "description": "Bars left in the cooldown",
             "default": 0
+          },
+          "short": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WatchState"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A strategy watcher on both sides (NT3): the short entry's own state"
           }
         },
         "additionalProperties": false,
@@ -57780,6 +57792,52 @@
         ],
         "title": "WatchState",
         "description": "One symbol's state in a watcher (stored with the alert)."
+      },
+      "WatchStrategy": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$",
+            "title": "Name",
+            "description": "Its file in strategies/, without .py"
+          },
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Params",
+            "description": "Missing ones: its defaults"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short",
+              "both"
+            ],
+            "title": "Side",
+            "description": "The entry it fires on: long, short or both",
+            "default": "long"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "WatchStrategy",
+        "description": "A Python strategy a watcher fires on (NT3): its entry signal on a closed bar."
       },
       "WatcherRule": {
         "properties": {
@@ -57824,6 +57882,17 @@
             "title": "Cooldown",
             "description": "No firing on so many bars after one",
             "default": 0
+          },
+          "strategy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WatchStrategy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A Python strategy's entry instead of rows (NT3; the filters then empty)"
           }
         },
         "additionalProperties": false,

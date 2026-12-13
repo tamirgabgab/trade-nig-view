@@ -74,6 +74,11 @@ class WatchState(BaseModel):
     armed: bool = True
     false_run: int = Field(default=0, ge=0, description="Decided false bars in a row")
     cool: int = Field(default=0, ge=0, description="Bars left in the cooldown")
+    short: WatchState | None = Field(
+        default=None,
+        description="A strategy watcher on both sides (NT3): the short entry's own state",
+        exclude_if=lambda v: v is None,
+    )
 
 
 def tail_bars(lookback: int) -> int:

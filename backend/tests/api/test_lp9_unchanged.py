@@ -64,7 +64,8 @@ def test_the_strategy_screener_reads_as_before(api: TestClient) -> None:
 
 
 def test_the_indicator_registry_reads_as_before(api: TestClient) -> None:
-    got = api.get("/api/indicators").json()
+    # NT3's two Expression indicators (ADR 0166) came after; the others read as before.
+    got = [s for s in api.get("/api/indicators").json() if s["id"] not in ("expr", "expr_price")]
     assert got == _before("indicators", got)
 
 

@@ -17,6 +17,7 @@ from app.indicators import (
     ema,
     envelope,
     espp_price,
+    expr,
     forecast_signal,
     high_52w,
     hma,
@@ -119,6 +120,8 @@ CATALOG: dict[str, IndicatorSpec] = {
         beta_vs.SPEC,
         corr_vs.SPEC,
         rel_strength.SPEC,
+        expr.SPEC,
+        expr.PRICE_SPEC,
     )
 }
 

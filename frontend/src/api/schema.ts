@@ -16043,7 +16043,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "int" | "float" | "bool" | "enum" | "source" | "time";
+            type: "int" | "float" | "bool" | "enum" | "source" | "time" | "text";
             /** Default */
             default: boolean | number | string;
             /** Label */
@@ -24720,6 +24720,33 @@ export interface components {
              * @default 0
              */
             cool: number;
+            /** @description A strategy watcher on both sides (NT3): the short entry's own state */
+            short?: components["schemas"]["WatchState"] | null;
+        };
+        /**
+         * WatchStrategy
+         * @description A Python strategy a watcher fires on (NT3): its entry signal on a closed bar.
+         */
+        WatchStrategy: {
+            /**
+             * Name
+             * @description Its file in strategies/, without .py
+             */
+            name: string;
+            /**
+             * Params
+             * @description Missing ones: its defaults
+             */
+            params?: {
+                [key: string]: boolean | number;
+            };
+            /**
+             * Side
+             * @description The entry it fires on: long, short or both
+             * @default long
+             * @enum {string}
+             */
+            side: "long" | "short" | "both";
         };
         /**
          * WatcherRule
@@ -24759,6 +24786,8 @@ export interface components {
              * @default 0
              */
             cooldown: number;
+            /** @description A Python strategy's entry instead of rows (NT3; the filters then empty) */
+            strategy?: components["schemas"]["WatchStrategy"] | null;
         };
         /** WatchlistDocument */
         WatchlistDocument: {

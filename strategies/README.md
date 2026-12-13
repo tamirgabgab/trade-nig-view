@@ -12,6 +12,7 @@ SPEC = {
         # type: int | float | bool; min and max are optional; label defaults to the name
         "length": {"type": "int", "default": 20, "min": 2, "max": 400, "label": "Length"},
     },
+    "lookback": 500,  # optional: the bars a watcher reads (default 5,000)
 }
 
 
@@ -41,3 +42,10 @@ Rules:
   later bars are added, the run is refused with the bar where it changed. Random numbers count as a change: seed them.
 - The file runs inside the app with your user's rights. Only put code here that you wrote or read.
 - Errors are shown in the Strategy tab with the file and line.
+
+As a watcher (Alerts › New › Watcher › Python strategy, NT3): a watcher fires when the long entry, the short entry or
+either holds on a closed bar (`long entry rule met`, never buy or sell), with the watcher's edge, re-arm and cooldown.
+It reads the newest `SPEC["lookback"]` bars (5,000 without it), so give it the bars your longest indicator needs: the
+last bar's signal must be the same on those bars as on all history. The lookahead check runs when the watcher is
+saved and when the file changes. A file that fails, or runs longer than 5 s on one symbol, pauses its watcher with
+the error as a note; the other alerts go on.

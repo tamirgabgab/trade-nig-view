@@ -681,6 +681,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         active=lambda: sum(a.active for a in app.state.alerts.snapshot().alerts),
         decimals=lambda symbol: getattr(app.state.universe.resolve(symbol), "decimals", None),
     )
+    app.state.python_strategies = PythonStrategies(settings.strategies_dir)
     app.state.alerts = AlertService(
         DocumentStore(app_db, "alerts", AlertNotFoundError),
         app.state.bar_service,
@@ -699,12 +700,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
             app.state.research_universe, app.state.backfill, app.state.bar_service
         ),
         zone=lambda: zone_of(live_settings.get().dates),
+        strategies=app.state.python_strategies,  # NT3's strategy watchers
     )
     held = app.state.alerts.snapshot()
     notifier.reconcile(held.log, {a.id: a for a in held.alerts})
     if settings.notify_thread:
         notifier.start()
-    app.state.python_strategies = PythonStrategies(settings.strategies_dir)
     app.state.agent_notes = DocumentStore(app_db, "agent_notes", ChartLabError)
     app.state.agent_boards = DocumentStore(app_db, "agent_boards", ChartLabError)
     alpaca = next((p for p in providers if isinstance(p, AlpacaProvider)), None)
