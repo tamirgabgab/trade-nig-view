@@ -1,0 +1,195 @@
+"""Scalar golden models of the expression language's functions (NT3, ADR 0166): one Python loop a
+bar, written from the formulas in ``app.analysis.expr_eval``'s docstring, sharing no code with it.
+A NaN in what a value reads gives NaN; three-valued truths are 1.0, 0.0 or NaN."""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Sequence
+
+NAN = float("nan")
+EQUAL = 1e-9
+
+
+def _ok(*xs: float) -> bool:
+    return all(math.isfinite(x) for x in xs)
+
+
+def lag(x: Sequence[float], k: int) -> list[float]:
+    return [x[t - k] if t >= k else NAN for t in range(len(x))]
+
+
+def change(x: Sequence[float], k: int) -> list[float]:
+    return [x[t] - x[t - k] if t >= k and _ok(x[t], x[t - k]) else NAN for t in range(len(x))]
+
+
+def pct(x: Sequence[float], k: int) -> list[float]:
+    out: list[float] = []
+    for t in range(len(x)):
+        if t >= k and _ok(x[t], x[t - k]) and x[t - k] != 0:
+            out.append(100.0 * (x[t] / x[t - k] - 1.0))
+        else:
+            out.append(NAN)
+    return out
+
+
+def _window(x: Sequence[float], t: int, n: int) -> list[float] | None:
+    if t < n - 1:
+        return None
+    w = [x[t - i] for i in range(n)]
+    return w if _ok(*w) else None
+
+
+def mean(x: Sequence[float], n: int) -> list[float]:
+    out: list[float] = []
+    for t in range(len(x)):
+        w = _window(x, t, n)
+        out.append(NAN if w is None else sum(w) / n)
+    return out
+
+
+def std(x: Sequence[float], n: int) -> list[float]:
+    out: list[float] = []
+    for t in range(len(x)):
+        w = _window(x, t, n)
+        if w is None:
+            out.append(NAN)
+            continue
+        mu = sum(w) / n
+        out.append(math.sqrt(sum((v - mu) ** 2 for v in w) / n))
+    return out
+
+
+def zscore(x: Sequence[float], n: int) -> list[float]:
+    mu, sigma = mean(x, n), std(x, n)
+    out: list[float] = []
+    for t in range(len(x)):
+        if _ok(x[t], mu[t], sigma[t]) and sigma[t] > 1e-12 * abs(mu[t]):
+            out.append((x[t] - mu[t]) / sigma[t])
+        else:
+            out.append(NAN)
+    return out
+
+
+def highest(x: Sequence[float], n: int) -> list[float]:
+    return [NAN if (w := _window(x, t, n)) is None else max(w) for t in range(len(x))]
+
+
+def lowest(x: Sequence[float], n: int) -> list[float]:
+    return [NAN if (w := _window(x, t, n)) is None else min(w) for t in range(len(x))]
+
+
+def slope(x: Sequence[float], n: int) -> list[float]:
+    """The ordinary least-squares slope of the window against 0..n-1 (oldest first)."""
+    out: list[float] = []
+    for t in range(len(x)):
+        w = _window(x, t, n)
+        if w is None:
+            out.append(NAN)
+            continue
+        ys = list(reversed(w))  # oldest first
+        jbar = (n - 1) / 2
+        ybar = sum(ys) / n
+        num = sum((j - jbar) * (y - ybar) for j, y in enumerate(ys))
+        den = sum((j - jbar) ** 2 for j in range(n))
+        out.append(num / den)
+    return out
+
+
+def truth(cond: bool | None) -> float:
+    return NAN if cond is None else (1.0 if cond else 0.0)
+
+
+def compare(op: str, a: Sequence[float], b: Sequence[float]) -> list[float]:
+    out: list[float] = []
+    for x, y in zip(a, b, strict=True):
+        if not _ok(x, y):
+            out.append(NAN)
+            continue
+        out.append(
+            truth(
+                {
+                    "<": x < y,
+                    "<=": x <= y,
+                    ">": x > y,
+                    ">=": x >= y,
+                    "==": abs(x - y) <= EQUAL,
+                    "!=": abs(x - y) > EQUAL,
+                }[op]
+            )
+        )
+    return out
+
+
+def rising(x: Sequence[float], n: int) -> list[float]:
+    return compare(">", x, lag(x, n))
+
+
+def falling(x: Sequence[float], n: int) -> list[float]:
+    return compare("<", x, lag(x, n))
+
+
+def cross(a: Sequence[float], b: Sequence[float], above: bool) -> list[float]:
+    out: list[float] = [NAN]
+    for t in range(1, len(a)):
+        if not _ok(a[t], b[t], a[t - 1], b[t - 1]):
+            out.append(NAN)
+        elif above:
+            out.append(truth(a[t] > b[t] and a[t - 1] <= b[t - 1]))
+        else:
+            out.append(truth(a[t] < b[t] and a[t - 1] >= b[t - 1]))
+    return out[: len(a)]
+
+
+def kleene_and(xs: Sequence[Sequence[float]]) -> list[float]:
+    out: list[float] = []
+    for vs in zip(*xs, strict=True):
+        if any(v == 0 for v in vs):
+            out.append(0.0)
+        elif all(v == 1 for v in vs):
+            out.append(1.0)
+        else:
+            out.append(NAN)
+    return out
+
+
+def kleene_or(xs: Sequence[Sequence[float]]) -> list[float]:
+    out: list[float] = []
+    for vs in zip(*xs, strict=True):
+        if any(v == 1 for v in vs):
+            out.append(1.0)
+        elif all(v == 0 for v in vs):
+            out.append(0.0)
+        else:
+            out.append(NAN)
+    return out
+
+
+def kleene_not(x: Sequence[float]) -> list[float]:
+    return [NAN if math.isnan(v) else 1.0 - v for v in x]
+
+
+def elementwise(f: str, x: Sequence[float]) -> list[float]:
+    out: list[float] = []
+    for v in x:
+        if not math.isfinite(v) or (f == "log" and v <= 0) or (f == "sqrt" and v < 0):
+            out.append(NAN)
+        else:
+            out.append({"abs": abs, "log": math.log, "sqrt": math.sqrt}[f](v))
+    return out
+
+
+def days_to(days: Sequence[int], off: set[int], first: int, last: int) -> list[float]:
+    """Calendar days from each bar's day to the next day in ``off`` after it (NaN outside the
+    known ``first..last``, or with none ahead)."""
+    top = max(off)
+    out: list[float] = []
+    for d in days:
+        if not first <= d <= last or d >= top:
+            out.append(NAN)
+            continue
+        e = d + 1
+        while e not in off:
+            e += 1
+        out.append(float(e - d))
+    return out

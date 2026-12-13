@@ -1,0 +1,189 @@
+"""The expression language's parser (NT3, ADR 0166): valid texts and their canonical text (a round
+trip gives the same tree), errors with their column, the limits, saved expressions and cycles."""
+
+from __future__ import annotations
+
+import pytest
+
+from app.analysis.expr import (
+    MAX_DEPTH,
+    MAX_LENGTH,
+    MAX_NODES,
+    Binary,
+    Call,
+    ExpressionError,
+    Logic,
+    Num,
+    Output,
+    Unary,
+    parse,
+    text_of,
+)
+from app.analysis.expr_eval import compile_expression
+from app.models.bars import Interval
+
+USER = (
+    "sma(20) > sma(50) and sma(50) > sma(200) and rising(sma(20), 5) and "
+    "rising(sma(50), 5) and rising(sma(200), 5)"
+)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        USER,
+        "bb(20, 2).upper",
+        "mean(rsi(14), 50) > 60",
+        "(1 + 2) * 3 - -4",
+        "2 ** 3 ** 2",
+        "-2 ** 2",
+        "(-2) ** 2",
+        "not (close > open or volume < 1e6)",
+        "a + (b + c)",
+        "a - (b - c)",
+        "(a < b) == (c < d)",
+        'ma(20, ma_type="ema") >= lag(close, 1)',
+        "x and (y and z)",
+        "not not x",
+        "a / b * c / d",
+    ],
+)
+def test_the_canonical_text_parses_to_the_same_tree(text: str) -> None:
+    tree = parse(text)
+    assert parse(text_of(tree)) == tree
+    assert text_of(parse(text_of(tree))) == text_of(tree)
+
+
+def test_precedence_and_associativity() -> None:
+    assert parse("2 ** 3 ** 2") == Binary(
+        "**", Num(2, 1), Binary("**", Num(3, 6), Num(2, 11), 8), 3
+    )
+    tree = parse("-2 ** 2")
+    assert isinstance(tree, Unary)
+    assert isinstance(tree.x, Binary)  # -(2 ** 2), as Python
+    tree = parse("1 - 2 - 3")
+    assert isinstance(tree, Binary)
+    assert isinstance(tree.a, Binary)  # (1 - 2) - 3
+    tree = parse("a or b and c")
+    assert isinstance(tree, Logic)
+    assert tree.op == "or"
+    tree = parse("a and b and c")
+    assert isinstance(tree, Logic)
+    assert len(tree.args) == 3  # one node: chains add no depth
+    tree = parse("bb(20, 2).upper")
+    assert isinstance(tree, Output)
+    assert isinstance(tree.base, Call)
+    assert tree.name == "upper"
+
+
+@pytest.mark.parametrize(
+    ("text", "column", "says"),
+    [
+        ("", 1, "empty"),
+        ("sma(20) >", 10, "expected a value"),
+        ("sma(20", 7, "expected ',' or ')'"),
+        ("close < open < high", 14, "do not chain"),
+        ("close # 2", 7, "unexpected character '#'"),
+        ("close @ 2", 7, "unexpected character '@'"),
+        ("2abc", 2, "cannot run into a name"),
+        ("'abc", 1, "quote is not closed"),
+        ("ema(close, x=1, 2)", 17, "cannot follow a named one"),
+        ("ema(length=1, length=2)", 15, "given twice"),
+        ("close.x", 6, "a dot names an indicator's output"),
+        ("close open", 7, "an operator or the end"),
+        ("and close", 1, "needs a value before it"),
+        ("$", 2, "name must follow $"),
+        ("close \u00d7 2", 7, "unexpected character"),
+    ],
+)
+def test_errors_name_their_column(text: str, column: int, says: str) -> None:
+    with pytest.raises(ExpressionError) as e:
+        parse(text)
+    assert e.value.column == column, e.value.detail
+    assert says in e.value.detail
+    assert e.value.detail.startswith(f"col {column}: ")
+
+
+@pytest.mark.parametrize(
+    ("text", "says"),
+    [
+        ("foo(1)", "unknown function 'foo'; functions: lag,"),
+        ("closee > 1", "unknown name 'closee'; names: open,"),
+        ("sma > 1", "sma needs parentheses"),
+        ("bb(20, 2) > 1", "bb has several outputs: pick one"),
+        ("bb(20).middle", "bb's output 'middle' does not exist"),
+        ("rsi(14).rsi_ma", "is off with these parameters"),
+        ("mean(close, 0)", "mean's length must be 1 to 250"),
+        ("mean(close, 2.5)", "whole number"),
+        ("mean(close, n)", "whole number"),
+        ("slope(close, 1)", "slope's length must be 2 to 250"),
+        ("close + (close > 1)", "'+' needs a number"),
+        ("close and open", "'and' needs a true/false"),
+        ("not close", "not needs a true/false"),
+        ("hour > 10", "hour has no value on 1D bars"),
+        ("obv() > 1", "reads the whole history"),
+        ("avwap() > 1", "reads the whole history"),
+        ("pivots().high > 1", "confirmed bars later"),
+        ("vwap() > 1", "intraday bars only"),
+        ("beta_vs() > 1", "reads other bars"),
+        ("expr() > 1", "cannot be used inside an expression"),
+        ("sma(20, 30, 40)", "takes no more numbers"),
+        ("sma(sma(20))", "smooth an expression with mean or std"),
+        ("sma(length=0)", "sma: 'length' must be >= 1"),
+        ("sma(foo=1)", "no parameter 'foo'"),
+        ("lag(close)", "lag takes 2 values, got 1"),
+        ("min(close)", "min takes 2 to 8 values"),
+        ('days_to("earnings")', 'days_to takes "holiday" or "early_close"'),
+        ('"text" > 1', "a text value goes only into"),
+        ("mean(mean(close, 200), 60)", "the windows add up to 258 bars"),
+        ("rising(close, 3, x=1)", "takes its values by position"),
+    ],
+)
+def test_the_checks_say_what_is_allowed(text: str, says: str) -> None:
+    with pytest.raises(ExpressionError) as e:
+        compile_expression(text, Interval.D1)
+    assert says in e.value.detail, e.value.detail
+
+
+def test_the_users_line_compiles_with_its_lookback() -> None:
+    c = compile_expression(USER, Interval.D1)
+    # SMA 200's warm-up (199) plus its bar, plus rising's five bars.
+    assert (c.kind, c.lookback, c.text) == ("bool", 205, USER)
+    assert c.indicators == ("sma",)
+    assert compile_expression("mean(rsi(14), 50)", Interval.D1).lookback == 15 + 49
+    assert compile_expression("hour >= 10 and minute == 30", Interval.MIN5).kind == "bool"
+
+
+def test_the_limits() -> None:
+    with pytest.raises(ExpressionError, match=f"at most {MAX_LENGTH} characters"):
+        parse("1+" * 300 + "1")
+    deep = "(" * (MAX_DEPTH + 1) + "1" + ")" * (MAX_DEPTH + 1)
+    with pytest.raises(ExpressionError, match=f"at most {MAX_DEPTH} levels"):
+        parse(deep)
+    assert parse("(" * (MAX_DEPTH - 1) + "1" + ")" * (MAX_DEPTH - 1)) == Num(1, MAX_DEPTH)
+    with pytest.raises(ExpressionError, match=f"at most {MAX_NODES} parts"):
+        # Within 500 characters only saved expressions reach the node cap.
+        parse("$s and $s and $s and $s", {"s": " and ".join(["x"] * 60)}.get)
+    with pytest.raises(ExpressionError, match="levels"):
+        parse("-" * 30 + "x")
+    with pytest.raises(ExpressionError, match="levels"):
+        parse("not " * 30 + "x")
+    with pytest.raises(ExpressionError, match="levels"):
+        parse(" + ".join(["x"] * 25))  # a left-associative chain deepens the tree
+
+
+def test_saved_expressions_expand_and_cycles_are_refused() -> None:
+    saved = {"trend": "sma(20) > sma(50)", "up": "$trend and rising(sma(20), 5)",
+             "loop": "$loop2", "loop2": "$loop and close > 1", "bad": "close >"}  # fmt: skip
+    tree = parse("$up and close > open", saved.get)
+    assert text_of(tree) == "(sma(20) > sma(50) and rising(sma(20), 5)) and close > open"
+    with pytest.raises(ExpressionError, match=r"cannot use itself \(\$loop -> \$loop2 -> \$loop\)"):
+        parse("$loop", saved.get)
+    with pytest.raises(ExpressionError, match=r"no saved expression \$nope"):
+        parse("close > 1 and $nope", saved.get)
+    with pytest.raises(ExpressionError) as e:
+        parse("close > 1 and $bad", saved.get)
+    assert e.value.column == 15
+    assert "in $bad, col 8" in e.value.detail
+    with pytest.raises(ExpressionError, match="not available here"):
+        parse("$trend")

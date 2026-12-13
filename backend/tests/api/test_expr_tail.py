@@ -1,0 +1,52 @@
+"""An expression read on NT2's tail (``tail_bars`` of its look-back) gives on its last bar the value
+it gives on the whole history (``rtol=1e-9``), on the e2e universe's long daily AAPL: the
+look-back of nested calls (``mean(rsi(14), 50)``) is added up right, and the watcher never needs
+the whole history."""
+
+from __future__ import annotations
+
+from typing import cast
+
+import numpy as np
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app.analysis.expr_eval import Context, compile_expression
+from app.analysis.watch import tail_bars
+from app.backtest.signals import IndicatorSource
+from app.data.bar_service import BarService
+from app.models.bars import BarFrame, Interval
+
+USER_LINE = (
+    "sma(20) > sma(50) and sma(50) > sma(200) and rising(sma(20), 5) and rising(sma(50), 5) "
+    "and rising(sma(200), 5)"
+)
+EXPRESSIONS = (
+    USER_LINE,
+    "mean(rsi(14), 50)",
+    "zscore(ema(close, 20), 30)",
+    "slope(macd().hist, 10)",
+    "bb(20, 2).upper - bb(20, 2).lower",
+    "cross_above(close, highest(close, 20) * 0.98) or atr(14) > mean(atr(14), 100)",
+    "std(pct(close, 1), 60) * sqrt(252)",
+    "lowest(stoch().k, 14) < 20 and adx() > 25",
+)
+
+
+def _value(service: BarService, frame: BarFrame, text: str) -> float:
+    source = IndicatorSource(frame, Interval.D1, lambda _: frame, [], service.resolve("AAPL"))
+    compiled = compile_expression(text, Interval.D1)
+    return float(compiled(Context(frame, lambda i, p: source(i, None, p)))[-1])
+
+
+@pytest.mark.parametrize("text", EXPRESSIONS)
+def test_the_tail_gives_the_whole_historys_last_value(e2e_client: TestClient, text: str) -> None:
+    service = cast(BarService, cast(FastAPI, e2e_client.app).state.bar_service)
+    full = service.get_bars("AAPL", Interval.D1, limit=10**9, positive=False).frame
+    n = tail_bars(compile_expression(text, Interval.D1).lookback)
+    assert len(full) > n
+    whole = _value(service, full, text)
+    tail = _value(service, full.take(slice(-n, None)), text)
+    assert np.isfinite(whole), text
+    assert tail == pytest.approx(whole, rel=1e-9, abs=1e-12), text

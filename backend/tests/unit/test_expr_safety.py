@@ -1,0 +1,103 @@
+"""The expression language is safe (NT3, ADR 0166): no text reaches Python's names, attributes,
+imports, files or ``eval``; injections, huge texts and deep nesting fail as ``ExpressionError``
+(a 422 with a column), never another exception, and the modules never call ``eval``, ``exec``,
+``compile``, ``ast`` or ``getattr`` on a text."""
+
+from __future__ import annotations
+
+import contextlib
+import re
+from pathlib import Path
+
+import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
+from app.analysis import expr, expr_eval
+from app.analysis.expr import ExpressionError
+from app.analysis.expr_eval import compile_expression
+from app.models.bars import Interval
+
+ATTACKS = [
+    "__import__('os').system('echo hi')",
+    '__import__("os")',
+    "open('/etc/passwd')",
+    "eval('1')",
+    "exec('x=1')",
+    "compile('1', 'f', 'eval')",
+    "globals()",
+    "locals()['x']",
+    "sma(20).__class__",
+    "sma(20).__class__.__mro__",
+    "close.__add__",
+    "().__class__",
+    "[].pop",
+    "{}",
+    "lambda: 1",
+    "lambda x: x",
+    "x if y else z",
+    "close; import os",
+    "import os",
+    "os.system",
+    "f'{close}'",
+    "b'x'",
+    "\\x41",
+    "close[0]",
+    "close[-1:]",
+    "1_000",
+    "0x10",
+    "@decorator",
+    "a := 1",
+    "sma(length=__import__)",
+    "sma('../../etc/passwd')",
+    "$__import__",
+    "days_to(__file__)",
+    "getattr(close, 'x')",
+    "\u202eclose",
+    "close\x00",
+    "1" * 600,
+    "(" * 1000 + "1" + ")" * 1000,
+    "-" * 499 + "1",
+    "not " * 120 + "x",
+    "mean(" * 100 + "close" + ", 2)" * 100,
+    "x and " * 99 + "x",
+]
+
+
+@pytest.mark.parametrize("text", ATTACKS)
+def test_an_injection_fails_safely(text: str) -> None:
+    with pytest.raises(ExpressionError) as e:
+        compile_expression(text, Interval.D1)
+    assert e.value.column >= 1
+    assert e.value.status == 422
+
+
+@settings(max_examples=400, deadline=None)
+@given(st.text(max_size=120))
+def test_any_text_compiles_or_fails_as_an_expression_error(text: str) -> None:
+    with contextlib.suppress(ExpressionError):
+        compile_expression(text, Interval.D1)
+
+
+ALPHABET = st.sampled_from(
+    ["close", "sma", "(", ")", ",", "20", ".", "upper", "and", "not", "or", "+", "-", "*", "**",
+     ">", "==", "lag", "mean", "$", "x", "'ema'", "=", "1e3", "bb", " "]
+)  # fmt: skip
+
+
+@settings(max_examples=400, deadline=None)
+@given(st.lists(ALPHABET, max_size=40))
+def test_token_soup_compiles_or_fails_as_an_expression_error(parts: list[str]) -> None:
+    with contextlib.suppress(ExpressionError):
+        compile_expression(" ".join(parts), Interval.D1, {"x": "close > 1"}.get)
+
+
+def test_the_modules_never_evaluate_a_text() -> None:
+    forbidden = re.compile(
+        r"\b(eval|exec|compile|getattr|setattr|__import__|literal_eval|importlib)\s*\(|"
+        r"^\s*(import|from)\s+ast\b",
+        re.MULTILINE,
+    )
+    for module in (expr, expr_eval):
+        source = Path(module.__file__ or "").read_text(encoding="utf-8")
+        assert not forbidden.search(source), module.__name__
