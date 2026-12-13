@@ -1259,7 +1259,7 @@
     6. בשעות מורחבות, בלוק של 4h מגיע ל-post-market רק אחרי הסוף הנומינלי שלו. זה קיים ב-`align_context` מקודם, ותיקון היה משנה backtests קיימים, אז זה מתועד ב-ADR ובמדריך.
   - ‏simplify לא רץ: אחרי ponytail והתיקונים לא נשארה כפילות.
 - **בדיקות:** כל חבילת ה-backend: ‏10329 passed, ונכשלו רק שתי הבדיקות המקומיות הידועות שלא קשורות לסבב (`test_close_times` ומקרה הכיסוי של `test_odds`). ‏vitest של components, ‏store, ‏api ו-chart ‏(1573). ‏lint, ‏types ו-format בשני הצדדים. ‏E2E: ‏higher-interval (חדש), ‏indicators, ‏strategy, ‏alerts, ‏drawing-alerts, ‏templates, ‏chart-defaults, ‏my-tools-defaults, ‏replay, ‏smoke ‏(47) ו-guide-coverage.
-- **CI:** CI_RESULT
+- **CI:** ב-E2E של ubuntu נכשל `scan.spec.ts` (‏DT7): ה-spec החדש `higher-interval.spec.ts` השאיר התראה על ה-backend המשותף של ה-E2E, ו-scan.spec ציפה לרשימה ריקה. עכשיו ה-spec מוחק את ההתראה שלו, כמו alerts.spec. שתי ה-specs עוברות יחד מקומית.
 - **הבא:** ‏LP9 (ה-screener החופשי).
 ### 2026-12-12 — ‏Phase LP: ‏LP7, שני סימולים כאחד: יחס, ‏spread, סולם מאונדקס ו-Baseline (‏ADR 0158)
 - **לפני הסבב:** נשאלו שבע שאלות, ושלוש שאלות המשך על המטבע. התשובות נרשמו ב-`docs/LP_PLAN.md` ‏("Answers (2026-12-12, before LP7)"), ושאלה 8 סומנה כנענתה:

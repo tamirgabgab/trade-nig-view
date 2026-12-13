@@ -99,11 +99,17 @@ test('an alert made from the daily EMA watches the daily EMA', async ({ page }) 
   await dialog.getByRole('button', { name: 'Create alert' }).click();
   await expect(dialog).toBeHidden();
   const alerts = (await (await page.request.get('/api/alerts')).json()) as {
-    alerts: { rule: { interval?: string; indicators?: { id: string; interval: string }[] } }[];
+    alerts: {
+      id: string;
+      rule: { interval?: string; indicators?: { id: string; interval: string }[] };
+    }[];
   };
-  const rule = alerts.alerts.find((a) => a.rule.indicators?.length)?.rule;
-  expect(rule?.interval).toBe('1h');
-  expect(rule?.indicators?.[0]).toMatchObject({ id: 'ema', interval: '1D' });
+  const alert = alerts.alerts.find((a) => a.rule.indicators?.length);
+  expect(alert?.rule.interval).toBe('1h');
+  expect(alert?.rule.indicators?.[0]).toMatchObject({ id: 'ema', interval: '1D' });
+  // The e2e backend is shared: the alert goes, as alerts.spec.ts's does (scan.spec.ts expects none).
+  const deleted = await page.request.delete(`/api/alerts/${alert?.id ?? ''}`);
+  expect(deleted.ok()).toBe(true);
 });
 
 test('a Swing strategy may read 4h: listed as context, and its backtest runs on it', async ({
