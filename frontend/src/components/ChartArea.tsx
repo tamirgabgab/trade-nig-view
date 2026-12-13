@@ -95,6 +95,7 @@ import { LegendOHLC } from './LegendOHLC.tsx';
 import { EquityBadge } from './EquityBadge.tsx';
 import { HaltBadge } from './HaltBadge.tsx';
 import { MarketStatus } from './MarketStatus.tsx';
+import { neverCloses } from './marketHours.ts';
 import { SpreadLegend } from './SpreadLegend.tsx';
 import { EquityLegend } from './EquityLegend.tsx';
 import { useAnchorPick } from './useAnchorPick.ts';
@@ -487,10 +488,10 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
       crosshair: look.crosshair,
       rightMargin: look.rightMargin,
       barsAtOpen: look.barsAtOpen,
-      // The day by the exchange's clock (crypto's by UTC), intraday only.
+      // The day by the exchange's clock (crypto's and a coin-led pair's by UTC), intraday only.
       sessionBreaks:
         look.sessionBreaks && intraday && info !== undefined
-          ? info.type === 'crypto'
+          ? neverCloses(info)
             ? 'UTC'
             : info.timezone
           : null,

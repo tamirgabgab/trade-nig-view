@@ -49,6 +49,13 @@ describe('the countdown (DEF4)', () => {
     expect(barCloseAt(WED, '1D', COIN, WED_2PM)).toBe(Date.UTC(2026, 11, 3) / 1000);
   });
 
+  it('a pair led by a coin counts as a coin (LP11)', () => {
+    const pair = { ...COIN, type: 'pair', calendar: 'always' as const };
+    const night = WED_2PM + 6 * 3600;
+    expect(barCloseAt(night - 60, '5m', pair, night)).toBe(night + 240);
+    expect(barCloseAt(WED, '1D', pair, WED_2PM)).toBe(Date.UTC(2026, 11, 3) / 1000);
+  });
+
   it('writes mm:ss, and h:mm:ss from an hour', () => {
     expect(formatCountdown(65)).toBe('01:05');
     expect(formatCountdown(3 * 3600 + 7)).toBe('3:00:07');

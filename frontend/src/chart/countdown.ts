@@ -11,7 +11,7 @@ import type {
 
 import type { Interval } from '../api/bars.ts';
 import type { SymbolInfo } from '../api/market.ts';
-import { isMarketOpen } from '../components/marketHours.ts';
+import { isMarketOpen, neverCloses } from '../components/marketHours.ts';
 import { intervalSeconds } from './syncTime.ts';
 import { zoneOffsetSeconds } from './timeZone.ts';
 
@@ -21,7 +21,7 @@ const SESSION_CLOSE = '17:00';
 const US_CLOSE = '16:00';
 
 type MarketInfo = Pick<SymbolInfo, 'timezone' | 'sessionStart' | 'type'> &
-  Partial<Pick<SymbolInfo, 'cashHours' | 'fridayHours'>>;
+  Partial<Pick<SymbolInfo, 'cashHours' | 'fridayHours' | 'calendar'>>;
 
 function minutesOf(hhmm: string): number {
   const [h = 0, m = 0] = hhmm.split(':').map(Number);
@@ -57,17 +57,13 @@ export function barCloseAt(
   const unit = interval.slice(-1);
   if (unit === 'W' || unit === 'M' || !isMarketOpen(info, new Date(now * 1000))) return null;
   const length = intervalSeconds(interval);
-  const { day, close } =
-    info.type === 'crypto'
-      ? { day: Math.floor(now / DAY) * DAY, close: (Math.floor(now / DAY) + 1) * DAY }
-      : tradingDay(info, now);
+  const coin = neverCloses(info);
+  const { day, close } = coin
+    ? { day: Math.floor(now / DAY) * DAY, close: (Math.floor(now / DAY) + 1) * DAY }
+    : tradingDay(info, now);
   if (unit === 'D' && lastStart !== day) return null;
   const end =
-    unit === 'D'
-      ? close
-      : info.type === 'crypto'
-        ? lastStart + length
-        : Math.min(lastStart + length, close);
+    unit === 'D' ? close : coin ? lastStart + length : Math.min(lastStart + length, close);
   return end > now ? end : null;
 }
 
