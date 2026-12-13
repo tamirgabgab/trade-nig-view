@@ -1668,18 +1668,17 @@ class AlertService:
             )
         return signals
 
+    @staticmethod
     def _strategy_source(
-        self, rule: WatcherRule, frame: BarFrame, info: SymbolInfo, now: float
+        rule: WatcherRule, frame: BarFrame, info: SymbolInfo, read: Callable[[Interval], BarFrame]
     ) -> IndicatorSource:
-        """A strategy file's bars, and the closed bars of a longer interval it reads
-        (``ind("sma", interval="1W", ...)``, as in the backtester)."""
-
-        def context(interval: Interval) -> BarFrame:
-            bars = self._read(info.symbol, rule, interval, MAX_TAIL).frame
-            return bars.take(close_times(bars.time, interval, info) <= now)
-
-        allowed = [iv for iv in HIGHER_INTERVALS if longer(iv, rule.interval)]
-        return IndicatorSource(frame, rule.interval, context, allowed, info)
+        """A strategy file's bars, and ``read``'s bars of a longer interval it reads
+        (``ind("sma", interval="1W", ...)``, as in the backtester); none for the research
+        universe, whose members have daily bars only."""
+        allowed = [] if rule.scope.research else [
+            iv for iv in HIGHER_INTERVALS if longer(iv, rule.interval)
+        ]  # fmt: skip
+        return IndicatorSource(frame, rule.interval, read, allowed, info)
 
     def _strategy_one(
         self,
@@ -1693,7 +1692,12 @@ class AlertService:
         now: float,
     ) -> tuple[WatchState, Fired | None, bool]:
         rule = cast(WatcherRule, alert.rule)
-        source = self._strategy_source(rule, closed, info, now)
+
+        def read(interval: Interval) -> BarFrame:  # a longer interval's closed bars
+            bars = self._read(info.symbol, rule, interval, MAX_TAIL).frame
+            return bars.take(close_times(bars.time, interval, info) <= now)
+
+        source = self._strategy_source(rule, closed, info, read)
         signals = self._strategy_signals(strategy, module, source)
         sides = ("long", "short") if strategy.side == "both" else (strategy.side,)
         short = state if strategy.side != "both" or state is None else state.short
@@ -1711,7 +1715,7 @@ class AlertService:
         if newest is None:
             return first, None, gap
         lines = [f"{s} entry rule met" for s in sides if fired[s] and fired[s][-1] == newest]
-        count = sum(len(f) for f in fired.values())
+        count = len({k for f in fired.values() for k in f})  # bars, not sides
         message = "\n".join(lines)  # both sides on one bar: two lines of one message
         return first, self._watch_fired(alert, rule, closed, info, newest, count, message, now), gap
 
@@ -1724,15 +1728,21 @@ class AlertService:
             if symbol is None:
                 resolve_values(module.name, module.params, rule.strategy.params)
                 return
-            result = self._bars.get_bars(
-                symbol,
-                rule.interval,
-                adjusted=rule.adjusted,
-                extended=rule.extended,
-                limit=module.lookback or MAX_TAIL,
-                positive=False,
-            )
-            source = self._strategy_source(rule, result.frame, result.symbol, self._clock())
+
+            # read here, not through the check's cache: this is the request's thread
+            def bars(interval: Interval, limit: int = MAX_TAIL) -> BarFrame:
+                return self._bars.get_bars(
+                    symbol,
+                    interval,
+                    adjusted=rule.adjusted,
+                    extended=rule.extended and interval == rule.interval,
+                    limit=limit,
+                    positive=False,
+                ).frame
+
+            info = self._bars.resolve(symbol)
+            frame = bars(rule.interval, module.lookback or MAX_TAIL)
+            source = self._strategy_source(rule, frame, info, bars)
             self._checked_files.pop(module.path, None)  # check it now, whatever ran before
             self._strategy_signals(rule.strategy, module, source)
         except (StrategyFaultError, InvalidParamsError) as e:

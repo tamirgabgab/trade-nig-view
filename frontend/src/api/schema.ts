@@ -3645,7 +3645,7 @@ export interface paths {
         };
         /**
          * List Expressions
-         * @description Every saved expression, by name.
+         * @description Every saved expression, by name, and the language's own names (to complete them).
          */
         get: operations["list_expressions_api_expressions_get"];
         put?: never;
@@ -10041,6 +10041,16 @@ export interface components {
              * @description By name
              */
             expressions: components["schemas"]["ExpressionDocument"][];
+            /**
+             * Functions
+             * @description The language's functions (an editor's completion)
+             */
+            functions: string[];
+            /**
+             * Names
+             * @description Its prices, sources, time words and days_to calls
+             */
+            names: string[];
         };
         /** ExpressionUpdate */
         ExpressionUpdate: {

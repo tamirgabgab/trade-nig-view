@@ -55,3 +55,5 @@ class ExpressionDocument(BaseModel):
 
 class ExpressionList(BaseModel):
     expressions: list[ExpressionDocument] = Field(description="By name")
+    functions: list[str] = Field(description="The language's functions (an editor's completion)")
+    names: list[str] = Field(description="Its prices, sources, time words and days_to calls")

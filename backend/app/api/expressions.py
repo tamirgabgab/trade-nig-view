@@ -12,7 +12,7 @@ from typing import Annotated, Any, cast
 from fastapi import APIRouter, Depends, Query, Request, Response
 
 from app.analysis.expr import ExpressionError, Saved
-from app.analysis.expr_eval import compile_expression
+from app.analysis.expr_eval import DAYS_TO, FUNCTIONS, NAMES, compile_expression
 from app.errors import ChartLabError
 from app.models.bars import Interval
 from app.models.expressions import (
@@ -75,9 +75,13 @@ def check_expression(body: ExpressionCheckRequest, store: Store) -> ExpressionCh
 
 @router.get("/expressions", response_model=ExpressionList)
 def list_expressions(store: Store) -> ExpressionList:
-    """Every saved expression, by name."""
+    """Every saved expression, by name, and the language's own names (to complete them)."""
     rows = sorted(store.list(), key=lambda row: row[0].casefold())
-    return ExpressionList(expressions=[_document(n, r, u, str(d["text"])) for n, r, u, d in rows])
+    return ExpressionList(
+        expressions=[_document(n, r, u, str(d["text"])) for n, r, u, d in rows],
+        functions=list(FUNCTIONS),
+        names=[*NAMES, *(f'days_to("{d}")' for d in DAYS_TO)],
+    )
 
 
 @router.put("/expressions/{name}", response_model=ExpressionDocument, responses=_CONFLICT)

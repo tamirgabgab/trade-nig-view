@@ -64,7 +64,11 @@ def test_a_saved_expression_is_written_out_and_a_cycle_is_refused(api: TestClien
     assert save(api, "a", "$trend and close > 1").status_code == 200
     assert save(api, "trend", "$a", revision=1).status_code == 422  # trend -> a -> trend
     assert save(api, "bad name", "close").status_code == 422
-    listed = api.get("/api/expressions").json()["expressions"]
+    body = api.get("/api/expressions").json()
+    assert "rising" in body["functions"]
+    assert "close" in body["names"]
+    assert 'days_to("holiday")' in body["names"]
+    listed = body["expressions"]
     assert [e["name"] for e in listed] == ["a", "trend"]
     assert api.delete("/api/expressions/a", params={"revision": 1}).status_code == 204
     missing = check(api, "$a")

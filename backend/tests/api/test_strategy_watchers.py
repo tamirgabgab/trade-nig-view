@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 from app.backtest.python_loader import signals_once
 from app.backtest.signals import IndicatorSource
 from app.data import alerts as alerts_module
-from app.data.alerts import AlertService
+from app.data.alerts import AlertService, WatcherRule
 from app.main import create_app
 from app.models.bars import BarFrame, Interval
 from tests.api.conftest import E2E_DATA, REPO_STRATEGIES
@@ -118,20 +118,40 @@ def test_both_sides_keep_their_own_state_and_share_a_message_on_one_bar(
     clock[0] = _after_close(result, k)
     fired = _check(service)
     assert [f.title for f in fired] == ["same: long entry rule met\nshort entry rule met"]
+    assert fired[0].earlier == 0  # one bar, though both sides fired on it
     state = _alert(service, alert_id).states["AAPL"]
     assert state.short is not None
     assert state.short.checked == state.checked == int(frame.time[k])
 
 
 def test_a_strategy_reads_a_longer_interval_and_a_file_that_reads_the_future_is_refused(
-    e2e_client: TestClient,
+    e2e_client: TestClient, service: AlertService, clock: list[float]
 ) -> None:
+    result = _daily(e2e_client)
+    clock[0] = _after_close(result, len(result.frame) - 1)
     assert _strategy(e2e_client, "breakout_weekly_trend").status_code == 201  # ind(..., "1W")
+    assert service._turn == {}  # pyright: ignore[reportPrivateUsage]  # a save: not the check's
     cheat = _strategy(e2e_client, "cheat")
     assert cheat.status_code == 422
     assert "reads the future" in cheat.text
     assert _strategy(e2e_client, "trend", params={"length": 99}).status_code == 422
     assert _strategy(e2e_client, "nope").status_code == 422
+
+
+def test_the_research_universe_reads_no_longer_interval(
+    e2e_client: TestClient, service: AlertService
+) -> None:
+    """Its members' bars are daily only: a weekly read would be daily bars taken for weeks."""
+    result = _daily(e2e_client)
+    rule = WatcherRule.model_validate({
+        "kind": "watcher", "filters": {"groups": []}, "strategy": {"name": "trend"},
+        "scope": {"universe": "research"},
+    })  # fmt: skip
+    source = service._strategy_source(  # pyright: ignore[reportPrivateUsage]
+        rule, result.frame, result.symbol, lambda _: result.frame
+    )
+    with pytest.raises(ValueError, match="allowed: none"):
+        source("sma", Interval.W1, {"length": 10})
 
 
 def test_a_failing_file_pauses_its_watcher_with_a_note_and_the_others_go_on(

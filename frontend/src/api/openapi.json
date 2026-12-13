@@ -10245,7 +10245,7 @@
           "expressions"
         ],
         "summary": "List Expressions",
-        "description": "Every saved expression, by name.",
+        "description": "Every saved expression, by name, and the language's own names (to complete them).",
         "operationId": "list_expressions_api_expressions_get",
         "responses": {
           "200": {
@@ -24527,11 +24527,29 @@
             "type": "array",
             "title": "Expressions",
             "description": "By name"
+          },
+          "functions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Functions",
+            "description": "The language's functions (an editor's completion)"
+          },
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Names",
+            "description": "Its prices, sources, time words and days_to calls"
           }
         },
         "type": "object",
         "required": [
-          "expressions"
+          "expressions",
+          "functions",
+          "names"
         ],
         "title": "ExpressionList"
       },
