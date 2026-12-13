@@ -25,6 +25,7 @@ const RSI: IndicatorInfo = {
   learnSlug: 'rsi',
   description: '',
   intradayOnly: false,
+  higherInterval: true,
 };
 
 const line = (name: string, values: (number | null)[]) => ({
@@ -65,6 +66,7 @@ beforeEach(() => {
         outputs: [line('rsi', [61.234]), line('rsi_ma', [55])],
         error: null,
         isFetching: false,
+        note: null,
       },
     ],
   });
@@ -132,6 +134,26 @@ describe('AlertDialog', () => {
           right: { indicator: 0, output: 'rsi_ma', ago: 0 },
         },
       },
+    });
+  });
+
+  it('LP8: an alert from an indicator on a longer interval watches that interval', async () => {
+    const { data, setData } = useChartDataStore.getState();
+    const view = data?.views[0];
+    if (data === null || view === undefined) throw new Error('no view');
+    setData({
+      ...data,
+      views: [{ ...view, instance: { ...view.instance, interval: '1D' }, label: 'RSI 14 (1D)' }],
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<AlertDialog />);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Watch' }), 'RSI 14 (1D) · RSI');
+    await user.click(screen.getByRole('button', { name: 'Create alert' }));
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]).toMatchObject({
+      rule: { interval: '1h', indicators: [{ id: 'rsi', params: { length: 14 }, interval: '1D' }] },
     });
   });
 

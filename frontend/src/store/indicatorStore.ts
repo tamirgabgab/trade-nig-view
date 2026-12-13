@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { isHigherInterval, type HigherInterval } from '../api/indicators.ts';
 import type { ParamValue, Params } from '../api/indicators.ts';
 
 /** A line output's dash (DEF10); unset, the registry's. */
@@ -52,6 +53,11 @@ export function stylesOf(raw: unknown): Record<string, OutputStyle> {
   return out;
 }
 
+/** An indicator's own interval as a document carries it (LP8): left out when it has none, as
+ *  the server leaves it out, so an unchanged indicator never reads as a change to save. */
+export const intervalDoc = (interval: HigherInterval | undefined) =>
+  interval === undefined ? {} : { interval };
+
 /** The API's map of styles from the store's. */
 export const stylesDoc = (styles: Record<string, OutputStyle>): Record<string, OutputStyleDoc> =>
   Object.fromEntries(Object.entries(styles).map(([name, s]) => [name, styleDoc(s)]));
@@ -76,6 +82,8 @@ export interface IndicatorInstance {
   params: Params;
   styles: Record<string, OutputStyle>;
   visible: boolean;
+  /** Its own interval, longer than the chart's (LP8); unset: the chart's. */
+  interval?: HigherInterval;
 }
 
 export const MAX_INSTANCES = 20;
@@ -88,9 +96,16 @@ export interface IndicatorState {
   instances: IndicatorInstance[];
   /** Counter for instance uids (never reused, so a removed instance's queries never collide). */
   seq: number;
-  /** Add an indicator with these params (and, DEF10, my default's styles). */
-  add: (id: string, params: Params, styles?: Record<string, OutputStyle>) => string;
+  /** Add an indicator with these params (and, DEF10, my default's styles; LP8, its interval). */
+  add: (
+    id: string,
+    params: Params,
+    styles?: Record<string, OutputStyle>,
+    interval?: HigherInterval,
+  ) => string;
   setParams: (uid: string, params: Params) => void;
+  /** Compute it on this longer interval (LP8); undefined: on the chart's. */
+  setInterval: (uid: string, interval: HigherInterval | undefined) => void;
   setStyle: (uid: string, output: string, style: OutputStyle) => void;
   /** Put these styles in place of the instance's (Reset to defaults: my default's, or none). */
   resetStyles: (uid: string, styles?: Record<string, OutputStyle>) => void;
@@ -126,13 +141,20 @@ export const COLOR = /^#[0-9a-f]{6}$/i;
 
 function sanitizeInstance(value: unknown): IndicatorInstance | null {
   if (!isRecord(value)) return null;
-  const { uid, id, params, styles, visible } = value;
+  const { uid, id, params, styles, visible, interval } = value;
   if (typeof uid !== 'string' || typeof id !== 'string' || uid === '' || id === '') return null;
   const cleanParams: Params = {};
   if (isRecord(params)) {
     for (const [name, v] of Object.entries(params)) if (isParamValue(v)) cleanParams[name] = v;
   }
-  return { uid, id, params: cleanParams, styles: stylesOf(styles), visible: visible !== false };
+  return {
+    uid,
+    id,
+    params: cleanParams,
+    styles: stylesOf(styles),
+    visible: visible !== false,
+    ...(isHigherInterval(interval) ? { interval } : {}),
+  };
 }
 
 /** Keep only well-formed saved instances (unique uids); anything else is dropped. */
@@ -168,7 +190,7 @@ export const useIndicatorStore = create<IndicatorState>()(
     (set, get) => ({
       instances: [],
       seq: 0,
-      add: (id, params, styles = {}) => {
+      add: (id, params, styles = {}, interval) => {
         const seq = get().seq + 1;
         const uid = `${id}-${String(seq)}`;
         set((s) =>
@@ -176,13 +198,26 @@ export const useIndicatorStore = create<IndicatorState>()(
             ? s
             : {
                 seq,
-                instances: [...s.instances, { uid, id, params, styles, visible: true }],
+                instances: [
+                  ...s.instances,
+                  { uid, id, params, styles, visible: true, ...(interval ? { interval } : {}) },
+                ],
               },
         );
         return uid;
       },
       setParams: (uid, params) => {
         set((s) => ({ instances: update(s.instances, uid, (i) => ({ ...i, params })) }));
+      },
+      setInterval: (uid, interval) => {
+        set((s) => ({
+          instances: update(s.instances, uid, (i) => {
+            const next: IndicatorInstance = { ...i };
+            if (interval === undefined) delete next.interval;
+            else next.interval = interval;
+            return next;
+          }),
+        }));
       },
       setStyle: (uid, output, style) => {
         set((s) => ({

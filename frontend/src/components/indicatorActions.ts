@@ -25,7 +25,9 @@ export function addIndicator(spec: IndicatorInfo, params: Params = {}): boolean 
     return false;
   }
   const mine = mineFor(spec);
-  ui.setEmphasis(add(spec.id, { ...defaultParams(spec), ...mine.params, ...params }, mine.styles));
+  ui.setEmphasis(
+    add(spec.id, { ...defaultParams(spec), ...mine.params, ...params }, mine.styles, mine.interval),
+  );
   useIndicatorPicks.getState().noteAdded(spec.id);
   return true;
 }

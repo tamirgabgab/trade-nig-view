@@ -54,6 +54,7 @@ export function templateItems(
         ),
         visible: i.visible,
         paneStretch: stretches[i.uid] ?? null,
+        ...(i.interval === undefined ? {} : { interval: i.interval }),
       },
     ];
   });
@@ -63,7 +64,9 @@ export function templateItems(
 export const itemLabels = (items: readonly TemplateItem[], specs: readonly IndicatorInfo[]) =>
   items.map((i) => {
     const spec = specs.find((s) => s.id === i.id);
-    return spec === undefined ? i.id : instanceLabel(spec, effectiveParams(spec, i.params));
+    if (spec === undefined) return i.id;
+    const label = instanceLabel(spec, effectiveParams(spec, i.params));
+    return i.interval === undefined ? label : `${label} (${i.interval})`;
   });
 
 export interface ApplyPlan {
@@ -71,7 +74,8 @@ export interface ApplyPlan {
   seq: number;
   /** Labels of the indicators put on the chart. */
   added: string[];
-  /** Add: indicators already on the chart (same id and effective params), not added again. */
+  /** Add: indicators already on the chart (same id, effective params and interval), not added
+   *  again. */
   skipped: number;
   /** Add: labels of the indicators past the limit. */
   left: string[];
@@ -101,10 +105,12 @@ export function planApply(
   for (const item of items) {
     const spec = specs.find((s) => s.id === item.id);
     if (spec === undefined) continue;
-    const label = instanceLabel(spec, effectiveParams(spec, item.params));
+    const label = itemLabels([item], specs)[0] ?? item.id;
     if (
       mode === 'add' &&
-      instances.some((i) => i.id === item.id && sameParams(spec, i, item.params))
+      instances.some(
+        (i) => i.id === item.id && i.interval === item.interval && sameParams(spec, i, item.params),
+      )
     ) {
       plan.skipped += 1;
     } else if (plan.instances.length >= MAX_INSTANCES) {
@@ -118,6 +124,7 @@ export function planApply(
         params: item.params,
         styles: item.styles,
         visible: item.visible,
+        ...(item.interval === undefined ? {} : { interval: item.interval }),
       });
       if (item.paneStretch !== null) plan.stretches[uid] = item.paneStretch;
       plan.added.push(label);

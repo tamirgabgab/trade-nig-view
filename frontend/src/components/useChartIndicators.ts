@@ -1,15 +1,17 @@
 import { useMemo } from 'react';
 
-import type { Bar } from '../api/bars.ts';
+import type { Bar, Interval } from '../api/bars.ts';
 import {
   alignToBars,
   computeBody,
   effectiveParams,
   instanceLabel,
   isActive,
+  longerInterval,
   useIndicatorComputes,
   useIndicatorList,
   type ComputeData,
+  type HigherInterval,
   type IndicatorInfo,
   type InstanceRequest,
   type OutputInfo,
@@ -47,6 +49,8 @@ export interface IndicatorView {
   outputs: OutputView[];
   error: Error | null;
   isFetching: boolean;
+  /** Why nothing is drawn although nothing failed (LP8: a chart at or past its interval). */
+  note: string | null;
 }
 
 /** Outputs with a value per bar (legend values, style rows); markers and background tints (their
@@ -96,6 +100,34 @@ export function dashedStyle(
   return merged;
 }
 
+const STEPPED = new WeakMap<Record<string, string>, Record<string, string>>();
+
+/** The registry's style drawn as steps (LP8: a longer interval's value holds until its next bar
+ *  closes); the same object each time, as ChartEngine re-sets data on a new style object. */
+function steppedStyle(style: Record<string, string>): Record<string, string> {
+  let stepped = STEPPED.get(style);
+  if (stepped === undefined) {
+    stepped = { ...style, line_type: 'step' };
+    STEPPED.set(style, stepped);
+  }
+  return stepped;
+}
+
+/** How an instance's own interval (LP8) applies on a chart of `chart`: `higher` computed on it,
+ *  `chart` on the chart's bars (none, an equal one, or an indicator that takes no other), `none`
+ *  not drawn (the chart's bars are longer). */
+export function intervalUse(
+  spec: IndicatorInfo | undefined,
+  interval: HigherInterval | undefined,
+  chart: Interval | undefined,
+): 'higher' | 'chart' | 'none' {
+  if (interval === undefined || chart === undefined || spec?.higherInterval === false) {
+    return 'chart';
+  }
+  if (longerInterval(interval, chart)) return 'higher';
+  return longerInterval(chart, interval) ? 'none' : 'chart';
+}
+
 /**
  * A chart's indicator `instances` with their values on `bars`. `series` is the data set the
  * bars come from; null before the first bars.
@@ -107,20 +139,28 @@ export function useChartIndicators(
 ): { views: IndicatorView[]; lines: IndicatorLine[]; registryMissing: boolean } {
   const registry = useIndicatorList();
   const specs = registry.data;
+  const chartInterval = series?.interval;
 
   const requests = useMemo(
     () =>
       instances.map((instance): InstanceRequest => {
         const spec = specs?.find((s) => s.id === instance.id);
+        const use = intervalUse(spec, instance.interval, chartInterval);
         return {
           uid: instance.uid,
           body:
-            spec === undefined || series === null
+            spec === undefined || series === null || use === 'none'
               ? null
-              : computeBody(series, bars, spec.id, effectiveParams(spec, instance.params)),
+              : computeBody(
+                  series,
+                  bars,
+                  spec.id,
+                  effectiveParams(spec, instance.params),
+                  use === 'higher' ? instance.interval : undefined,
+                ),
         };
       }),
-    [instances, specs, series, bars],
+    [instances, specs, series, bars, chartInterval],
   );
   const results = useIndicatorComputes(requests);
 
@@ -128,10 +168,12 @@ export function useChartIndicators(
     () =>
       instances.map((instance, i): IndicatorView => {
         const spec = specs?.find((s) => s.id === instance.id);
-        const result = results[i];
+        const use = intervalUse(spec, instance.interval, chartInterval);
+        const result = use === 'none' ? undefined : results[i];
         const params =
           spec === undefined ? instance.params : effectiveParams(spec, instance.params);
         const values = result?.data === undefined ? NO_VALUES : aligned(bars, result.data);
+        const own = spec?.higherInterval === false ? undefined : instance.interval;
         const active =
           spec === undefined ? [] : spec.outputs.filter((o) => isActive(spec, o, params));
         const outputs = active.map((output) => {
@@ -140,7 +182,10 @@ export function useChartIndicators(
             name: output.name,
             label: output.label,
             plot: output.plot,
-            style: output.style,
+            style:
+              use === 'higher' && output.plot === 'line'
+                ? steppedStyle(output.style)
+                : output.style,
             color: style?.color ?? output.color,
             lineWidth: style?.lineWidth ?? output.lineWidth,
             lineStyle: style?.lineStyle,
@@ -149,17 +194,19 @@ export function useChartIndicators(
             displayShift: result?.data?.displayShift ?? 0,
           };
         });
+        const label = spec === undefined ? instance.id.toUpperCase() : instanceLabel(spec, params);
         return {
           instance,
           spec,
           params,
-          label: spec === undefined ? instance.id.toUpperCase() : instanceLabel(spec, params),
+          label: own === undefined ? label : `${label} (${own})`,
           outputs,
           error: result?.error ?? null,
           isFetching: result?.isFetching ?? false,
+          note: use === 'none' && own !== undefined ? `Needs a chart shorter than ${own}` : null,
         };
       }),
-    [instances, specs, results, bars],
+    [instances, specs, results, bars, chartInterval],
   );
 
   const lines = useMemo(

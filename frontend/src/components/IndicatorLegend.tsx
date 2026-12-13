@@ -97,6 +97,7 @@ export function IndicatorLegend({
             {view.spec === undefined && view.error === null && (
               <span className={styles.note}>Unavailable</span>
             )}
+            {view.note !== null && <span className={styles.note}>{view.note}</span>}
             <span className={styles.actions}>
               <IconButton
                 className={styles.action}

@@ -60,6 +60,7 @@ function backend(revisions: Record<string, number>) {
                   styles: {},
                   visible: true,
                   pane_stretch: null,
+                  interval: '1M', // LP8
                 },
               ],
               visible_range: { from: '2026-01-05', to: '2026-11-16' },
@@ -98,6 +99,19 @@ describe('layout sync', () => {
       charts: [{ symbol: 'TSLA', chart_type: 'line' }],
     });
     expect(useLayoutStore.getState()).toMatchObject({ revision: 6, status: 'saved' });
+  });
+
+  it('LP8: reads an indicator’s interval from the layout and saves it back', async () => {
+    backend({ Unnamed: 3 });
+    const stop = startLayoutSync();
+    await waitFor(() => {
+      expect(useIndicatorStore.getState().instances[0]?.interval).toBe('1M');
+    });
+    useChartStore.getState().setSymbol('TSLA');
+    await saveNow();
+    stop();
+    const charts = puts[0]?.body['charts'] as { indicators: Record<string, unknown>[] }[];
+    expect(charts[0]?.indicators[0]).toMatchObject({ uid: 'ema-7', interval: '1M' });
   });
 
   it('keeps a change made before the stored layout arrived, and saves it on top', async () => {

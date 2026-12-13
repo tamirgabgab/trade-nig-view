@@ -1,4 +1,4 @@
-import type { IndicatorInfo, OutputInfo, Params } from '../api/indicators.ts';
+import type { HigherInterval, IndicatorInfo, OutputInfo, Params } from '../api/indicators.ts';
 import { validParam } from '../store/chartDefaults.ts';
 import type { OutputLineStyle, OutputStyle } from '../store/indicatorStore.ts';
 import { useMyDefaults, type IndicatorDefault } from '../store/myDefaultsStore.ts';
@@ -35,7 +35,8 @@ export function checked(spec: IndicatorInfo, mine: IndicatorDefault): IndicatorD
     const { lineStyle, ...rest } = style;
     styles[name] = output.plot === 'line' && lineStyle !== undefined ? style : rest;
   }
-  return { params, styles };
+  const interval = spec.higherInterval ? mine.interval : undefined;
+  return { params, styles, ...(interval === undefined ? {} : { interval }) };
 }
 
 /** My default of `spec` (nothing saved: none), as the registry takes it now. */
@@ -49,6 +50,7 @@ export function differences(
   spec: IndicatorInfo,
   params: Params,
   styles: Record<string, OutputStyle>,
+  interval?: HigherInterval,
 ): IndicatorDefault {
   const changed: Params = {};
   for (const p of spec.params) {
@@ -75,9 +77,11 @@ export function differences(
       };
     }
   }
-  return { params: changed, styles: kept };
+  return { params: changed, styles: kept, ...(interval === undefined ? {} : { interval }) };
 }
 
 /** Whether `mine` holds anything (an empty one is the app's default). */
 export const isSet = (mine: IndicatorDefault): boolean =>
-  Object.keys(mine.params).length > 0 || Object.keys(mine.styles).length > 0;
+  Object.keys(mine.params).length > 0 ||
+  Object.keys(mine.styles).length > 0 ||
+  mine.interval !== undefined;

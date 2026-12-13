@@ -6,6 +6,7 @@ import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { Bar, Interval } from './bars.ts';
 import type { BarTransform } from '../chart/chartTypes.ts';
+import { intervalSeconds } from '../chart/syncTime.ts';
 import { barSeconds } from '../chart/visibleRange.ts';
 import { formatDay } from '../components/calendar.ts';
 import { timeToDay } from '../components/timeParam.ts';
@@ -62,6 +63,8 @@ export interface IndicatorInfo {
   description: string;
   /** Values only on intraday bars (VWAP): empty on daily and longer. */
   intradayOnly: boolean;
+  /** Can be computed on a longer interval and shown on the chart's bars (LP8). */
+  higherInterval: boolean;
 }
 
 const PARAM_TYPES: readonly ParamType[] = ['int', 'float', 'bool', 'enum', 'source', 'time'];
@@ -166,6 +169,7 @@ function parseIndicator(item: unknown): IndicatorInfo {
     learnSlug: str(field('learn_slug'), 'learn_slug'),
     description: typeof field('description') === 'string' ? (field('description') as string) : '',
     intradayOnly: field('intraday_only') === true,
+    higherInterval: field('higher_interval') !== false,
   };
 }
 
@@ -318,14 +322,30 @@ export interface ComputeRequestBody {
   adjusted: boolean;
   transform: BarTransform;
   extended?: boolean;
+  /** LP8: computed on this longer interval's bars, shown on the chart's. */
+  indicator_interval?: HigherInterval;
 }
 
-/** Values over exactly the loaded bars; the backend adds the warm-up history (lookback). */
+/** The intervals an indicator can take besides the chart's (LP8, ADR 0160), shortest first. */
+export const HIGHER_INTERVALS = ['1h', '4h', '1D', '1W', '1M'] as const satisfies Interval[];
+export type HigherInterval = (typeof HIGHER_INTERVALS)[number];
+
+export function isHigherInterval(value: unknown): value is HigherInterval {
+  return HIGHER_INTERVALS.some((iv) => iv === value);
+}
+
+/** `a`'s bars are longer than `b`'s (a month as 31 days, as the backend orders them). */
+export const longerInterval = (a: Interval, b: Interval): boolean =>
+  intervalSeconds(a) > intervalSeconds(b);
+
+/** Values over exactly the loaded bars; the backend adds the warm-up history (lookback). With
+ *  `higher` (LP8), on that interval's bars, each chart bar showing the last one closed by then. */
 export function computeBody(
   series: SeriesQuery,
   bars: readonly Bar[],
   id: string,
   params: Params,
+  higher?: HigherInterval,
 ): ComputeRequestBody | null {
   const first = bars[0];
   const last = bars[bars.length - 1];
@@ -336,6 +356,7 @@ export function computeBody(
     params,
     start: barSeconds(first.time),
     end: barSeconds(last.time),
+    ...(higher === undefined ? {} : { indicator_interval: higher }),
   };
 }
 
@@ -363,7 +384,8 @@ const sameData = (a: ComputeRequestBody, b: ComputeRequestBody) =>
   a.interval === b.interval &&
   a.adjusted === b.adjusted &&
   a.transform === b.transform &&
-  (a.extended ?? false) === (b.extended ?? false);
+  (a.extended ?? false) === (b.extended ?? false) &&
+  a.indicator_interval === b.indicator_interval;
 
 /**
  * One compute query per chart instance, keyed by its uid. While a new request loads (the minute

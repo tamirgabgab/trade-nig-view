@@ -1,7 +1,13 @@
 import { QueryClient } from '@tanstack/react-query';
 
 import { parseIndicatorList, type IndicatorInfo } from '../api/indicators.ts';
-import { TEMPLATES_KEY, type Template, type TemplateItem } from '../api/templates.ts';
+import {
+  itemsDoc,
+  parseTemplate,
+  TEMPLATES_KEY,
+  type Template,
+  type TemplateItem,
+} from '../api/templates.ts';
 import { INDICATORS, jsonResponse, stubApi } from '../test/render.tsx';
 import { recordHistory, useHistoryStore } from '../store/historyStore.ts';
 import {
@@ -105,6 +111,48 @@ describe('planApply', () => {
     );
     expect(plan.skipped).toBe(2); // sma with no params is SMA 9 close 0
     expect(plan.instances.map((i) => i.uid)).toEqual(['ema-1', 'sma-2', 'wma-3']);
+  });
+
+  it('LP8: carries an interval, names it, and an indicator on another interval is not a duplicate', () => {
+    const chart = [instance('ema-1', 'ema', { length: 50 })];
+    const plan = planApply(
+      chart,
+      [item('ema', 50, { interval: '1D' }), item('ema', 50)],
+      specs,
+      'add',
+      1,
+    );
+    expect(plan.skipped).toBe(1); // the one without an interval is on the chart
+    expect(plan.instances[1]).toEqual({
+      uid: 'ema-2',
+      id: 'ema',
+      params: full(50),
+      styles: {},
+      visible: true,
+      interval: '1D',
+    });
+    expect(plan.added).toEqual(['EMA 50 (1D)']);
+    const items = templateItems(plan.instances, specs, {});
+    expect(items.map((i) => i.interval)).toEqual([undefined, '1D']);
+  });
+
+  it('LP8: a template saved before LP8 reads with no interval, and none is sent back', () => {
+    const old = parseTemplate({
+      name: 'Old',
+      revision: 1,
+      items: [{ id: 'ema', version: 1, params: full(20), styles: {}, visible: true }],
+      problems: [],
+    });
+    expect(old?.items[0]).not.toHaveProperty('interval');
+    expect(itemsDoc(old?.items ?? [])[0]).not.toHaveProperty('interval');
+    const plan = planApply([], old?.items ?? [], specs, 'replace', 0);
+    expect(plan.instances[0]).not.toHaveProperty('interval');
+    const now = parseTemplate({
+      name: 'New',
+      revision: 1,
+      items: [{ id: 'ema', version: 1, params: full(20), interval: '1W' }],
+    });
+    expect(itemsDoc(now?.items ?? [])[0]).toMatchObject({ interval: '1W' });
   });
 
   it('Add stops at the limit and names what did not fit', () => {

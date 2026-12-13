@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { App } from '../App.tsx';
 import { useChartStore } from '../store/chartStore.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
+import { useReplayStore } from '../store/replayStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { liveEngine } from '../test/fakeChartEngine.ts';
 import {
@@ -274,6 +275,72 @@ describe('indicators on the chart', () => {
       'EMA 9',
     );
     expect(toast).not.toBeInTheDocument();
+  });
+
+  it('LP8: an indicator on a longer interval: the request, "(1W)", steps and a chart too long', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<App />);
+    await addEma(user);
+    await user.click(screen.getByRole('button', { name: 'Edit settings: EMA 9' }));
+    const panel = screen.getByRole('dialog', { name: 'EMA 9' });
+    const interval = within(panel).getByRole('combobox', { name: 'Interval' });
+    expect(interval).toHaveValue('');
+    expect(
+      within(interval)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Chart’s', '1h', '4h', '1D', '1W', '1M']);
+
+    await user.selectOptions(interval, '1W');
+    await within(legend()).findByText('EMA 9 (1W)');
+    expect(computes.at(-1)).toMatchObject({ interval: '1D', indicator_interval: '1W' });
+    await waitFor(() => {
+      expect(liveEngine().lines[0]?.style).toEqual({ line_type: 'step' });
+    });
+    expect(useIndicatorStore.getState().instances[0]?.interval).toBe('1W');
+    // A replay cuts it at the cursor as any indicator (its values are causal, from the backend).
+    act(() => {
+      useReplayStore.setState({ mode: 'on', symbol: 'AAPL', cursor: '2026-11-19' });
+    });
+    await waitFor(() => {
+      expect(liveEngine().lines[0]?.values).toEqual([null, 349.21 + 9]);
+    });
+    act(() => {
+      useReplayStore.setState(useReplayStore.getInitialState());
+    });
+
+    // Equal to the chart's: drawn on the chart's bars, no other interval asked for.
+    await user.selectOptions(interval, '1D');
+    await within(legend()).findByText('EMA 9 (1D)');
+    expect(computes.at(-1)).not.toHaveProperty('indicator_interval');
+    await waitFor(() => {
+      expect(liveEngine().lines[0]?.style).toEqual({});
+    });
+
+    // Shorter than the chart's: kept, not drawn, the legend says why.
+    const asked = computes.length;
+    await user.selectOptions(interval, '1h');
+    await within(legend()).findByText('Needs a chart shorter than 1h');
+    await waitFor(() => {
+      expect(liveEngine().lines[0]?.values).toEqual([]);
+    });
+    expect(computes).toHaveLength(asked);
+
+    await user.selectOptions(interval, '');
+    await within(legend()).findByText('EMA 9');
+    expect(useIndicatorStore.getState().instances[0]).not.toHaveProperty('interval');
+  });
+
+  it('LP8: an indicator that takes no other interval has no Interval field', async () => {
+    registry = INDICATORS.map((spec) =>
+      (spec as { id: string }).id === 'ema' ? { ...spec, higher_interval: false } : spec,
+    );
+    const user = userEvent.setup();
+    renderWithQuery(<App />);
+    await addEma(user);
+    await user.click(screen.getByRole('button', { name: 'Edit settings: EMA 9' }));
+    const panel = screen.getByRole('dialog', { name: 'EMA 9' });
+    expect(within(panel).queryByRole('combobox', { name: 'Interval' })).not.toBeInTheDocument();
   });
 
   it('opens from the toolbar, filters, and says when nothing matches', async () => {

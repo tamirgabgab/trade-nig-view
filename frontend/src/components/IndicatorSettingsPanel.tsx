@@ -4,8 +4,11 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import {
   defaultParams,
   effectiveParams,
+  HIGHER_INTERVALS,
   isActive,
+  isHigherInterval,
   optionLabel,
+  type HigherInterval,
   type IndicatorInfo,
   type ParamInfo,
   type Params,
@@ -83,6 +86,7 @@ function SettingsForm({
   const setParams = useIndicatorStore((s) => s.setParams);
   const setStyle = useIndicatorStore((s) => s.setStyle);
   const resetStyles = useIndicatorStore((s) => s.resetStyles);
+  const setInterval = useIndicatorStore((s) => s.setInterval);
   const [draft, setDraft] = useState(() => draftOf(spec, view.params));
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
   const titleId = useId();
@@ -134,11 +138,16 @@ function SettingsForm({
   };
 
   /** Put the indicator on these params and styles (the fields follow). */
-  const putOn = (params: Params, styles: Record<string, OutputStyle>) => {
+  const putOn = (
+    params: Params,
+    styles: Record<string, OutputStyle>,
+    interval?: HigherInterval,
+  ) => {
     window.clearTimeout(timer.current);
     pending.current = {};
     setParams(uid, params);
     resetStyles(uid, styles);
+    setInterval(uid, interval);
     setDraft(draftOf(spec, params));
     setTouched(new Set());
   };
@@ -146,7 +155,7 @@ function SettingsForm({
   // Reset to defaults: my default when there is one (what a new one opens with), else the app's.
   const reset = () => {
     const mine = mineFor(spec);
-    putOn({ ...defaultParams(spec), ...mine.params }, mine.styles);
+    putOn({ ...defaultParams(spec), ...mine.params }, mine.styles, mine.interval);
   };
 
   const showToast = useUiStore((s) => s.showToast);
@@ -161,7 +170,12 @@ function SettingsForm({
     flush();
     const current = useIndicatorStore.getState().instances.find((i) => i.uid === uid);
     if (current === undefined) return;
-    const mine = differences(spec, effectiveParams(spec, current.params), current.styles);
+    const mine = differences(
+      spec,
+      effectiveParams(spec, current.params),
+      current.styles,
+      current.interval,
+    );
     saveIndicator(spec.id, isSet(mine) ? mine : null);
     showToast(
       isSet(mine)
@@ -177,7 +191,8 @@ function SettingsForm({
     putOn(defaultParams(spec), {});
     showToast(`Back to the app’s default for ${spec.shortName}.`, () => {
       saveIndicator(spec.id, saved);
-      if (current !== undefined) putOn(current.params, current.styles); // the fields follow
+      // The fields follow.
+      if (current !== undefined) putOn(current.params, current.styles, current.interval);
     });
   };
 
@@ -330,6 +345,30 @@ function SettingsForm({
               </div>
             );
           })}
+          {spec.higherInterval && (
+            <div className={styles.field}>
+              <label htmlFor={`${titleId}-interval`} className={styles.label}>
+                Interval
+              </label>
+              <select
+                id={`${titleId}-interval`}
+                className={styles.control}
+                title="Computed on this interval's bars; each bar shows the last one closed by then"
+                value={view.instance.interval ?? ''}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setInterval(uid, isHigherInterval(value) ? value : undefined);
+                }}
+              >
+                <option value="">Chart&rsquo;s</option>
+                {HIGHER_INTERVALS.map((iv) => (
+                  <option key={iv} value={iv}>
+                    {iv}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </section>
         <section aria-labelledby={`${titleId}-style`}>
           <h3 id={`${titleId}-style`} className={styles.section}>

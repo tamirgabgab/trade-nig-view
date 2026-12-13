@@ -85,6 +85,22 @@ describe('my indicator defaults (DEF10)', () => {
   });
 });
 
+describe('my default interval (LP8)', () => {
+  it('is saved, opens a new indicator on it, and is dropped for one that takes none', () => {
+    const { ema } = specs();
+    const mine = differences(ema, { length: 9, source: 'close' }, {}, '1D');
+    expect(mine).toEqual({ params: {}, styles: {}, interval: '1D' });
+    expect(isSet(mine)).toBe(true);
+    useMyDefaults.getState().saveIndicator('ema', mine);
+    addIndicator(ema);
+    expect(useIndicatorStore.getState().instances[0]?.interval).toBe('1D');
+    expect(checked({ ...ema, higherInterval: false }, mine)).toEqual({ params: {}, styles: {} });
+    expect(sanitizeMyDefaults({ indicators: { ema: { interval: '5m' } } }).indicators).toEqual({
+      ema: { params: {}, styles: {} },
+    });
+  });
+});
+
 describe('my drawing defaults (DEF10)', () => {
   it('a new drawing takes its tool’s my default, else the app’s', () => {
     expect(appDrawingDefault('rectangle')).toEqual({

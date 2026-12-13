@@ -57,6 +57,7 @@ const RSI: IndicatorInfo = {
   levelFill: [30, 70],
   learnSlug: 'rsi',
   intradayOnly: false,
+  higherInterval: true,
   description: '',
 };
 

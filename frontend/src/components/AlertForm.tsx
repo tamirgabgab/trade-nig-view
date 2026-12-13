@@ -20,7 +20,7 @@ import { format } from './formatNumber.ts';
 import { ModalShell } from './ModalShell.tsx';
 import { NumberInput } from './NumberInput.tsx';
 import styles from './SyntheticSymbolDialog.module.css';
-import { valueOutputs, type IndicatorView } from './useChartIndicators.ts';
+import { intervalUse, valueOutputs, type IndicatorView } from './useChartIndicators.ts';
 import type { OverlayAttrs } from './usePresence.ts';
 import { Button } from './Button.tsx';
 
@@ -102,7 +102,8 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
   const lines = useMemo<Line[]>(
     () =>
       views
-        .filter((v) => v.spec !== undefined && v.error === null && !seconds)
+        // Not one the chart cannot draw (LP8: its interval at or below the chart's).
+        .filter((v) => v.spec !== undefined && v.error === null && v.note === null && !seconds)
         .flatMap((view) => {
           const outputs = valueOutputs(view);
           return outputs.map((o) => ({
@@ -292,7 +293,17 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
         adjusted: data?.series?.adjusted ?? true,
         transform: data?.series?.transform ?? 'none',
         extended: data?.series?.extended ?? false,
-        indicators: used.map((u) => ({ id: u.view.instance.id, params: u.view.params })),
+        // Each with its own interval when longer than the chart's (LP8): the alert reads what
+        // the chart draws.
+        indicators: used.map((u) => {
+          const own = u.view.instance.interval;
+          const higher = own !== undefined && intervalUse(u.view.spec, own, interval) === 'higher';
+          return {
+            id: u.view.instance.id,
+            params: u.view.params,
+            ...(higher && { interval: own }),
+          };
+        }),
         condition: { left, op, right },
       },
     };

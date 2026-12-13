@@ -29,7 +29,7 @@ export function OperandPicker({
   value: Ref;
   onChange: (ref: Ref) => void;
   indicators: IndicatorInfo[];
-  /** The profile's context intervals (an indicator may read one of them). */
+  /** The profile's context intervals, every longer one since LP8 (an indicator may read one). */
   intervals: string[];
   allowNumber: boolean;
   label: string;
@@ -153,24 +153,28 @@ export function OperandPicker({
               </select>
             ),
           )}
-      {value.kind === 'indicator' && intervals.length > 0 && (
-        <select
-          className={styles.cell}
-          aria-label={`${label} interval`}
-          value={value.interval ?? ''}
-          onChange={(event) => {
-            const iv = event.target.value;
-            onChange({ ...value, interval: isInterval(iv) ? iv : null });
-          }}
-        >
-          <option value="">decision bars</option>
-          {intervals.map((iv) => (
-            <option key={iv} value={iv}>
-              {iv} (closed bars)
-            </option>
-          ))}
-        </select>
-      )}
+      {/* An indicator that takes no other interval (LP8) has none to pick, unless a saved
+          strategy already reads one. */}
+      {value.kind === 'indicator' &&
+        intervals.length > 0 &&
+        (spec?.higherInterval !== false || value.interval !== null) && (
+          <select
+            className={styles.cell}
+            aria-label={`${label} interval`}
+            value={value.interval ?? ''}
+            onChange={(event) => {
+              const iv = event.target.value;
+              onChange({ ...value, interval: isInterval(iv) ? iv : null });
+            }}
+          >
+            <option value="">decision bars</option>
+            {intervals.map((iv) => (
+              <option key={iv} value={iv}>
+                {iv} (closed bars)
+              </option>
+            ))}
+          </select>
+        )}
     </span>
   );
 }

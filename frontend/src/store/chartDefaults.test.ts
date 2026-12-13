@@ -53,6 +53,7 @@ const spec = (id: string, outputs: string[], params: IndicatorInfo['params']): I
   learnSlug: id,
   description: '',
   intradayOnly: false,
+  higherInterval: true,
 });
 
 const LENGTH = {
@@ -145,6 +146,26 @@ describe('chart defaults (DEF4)', () => {
       chartType: 'baseline',
       scaleMode: 'indexed',
     });
+  });
+
+  it('keep an indicator’s interval in the default chart, and none on one without (LP8)', () => {
+    const chart = {
+      ...CHART_DEFAULTS,
+      defaultChart: {
+        ...DC,
+        indicators: [{ ...rsi('rsi-4'), interval: '1D' as const }, rsi('rsi-5')],
+      },
+    };
+    useSettingsStore.getState().set({ chart });
+    const doc = currentDocument();
+    const [daily, plain] = doc.chart.default_chart?.indicators ?? [];
+    expect(daily).toMatchObject({ interval: '1D' });
+    expect(plain).not.toHaveProperty('interval');
+    useSettingsStore.setState(useSettingsStore.getInitialState());
+    setDocument(doc);
+    const back = useSettingsStore.getState().chart.defaultChart?.indicators ?? [];
+    expect(back[0]?.interval).toBe('1D');
+    expect(back[1]).not.toHaveProperty('interval');
   });
 
   it('drop quietly what the registry no longer has', () => {

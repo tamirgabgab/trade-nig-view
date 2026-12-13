@@ -30,6 +30,7 @@ beforeEach(() => {
         outputs: [],
         error: null,
         isFetching: false,
+        note: null,
       },
     ],
   });

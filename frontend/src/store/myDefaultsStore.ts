@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { isRecord } from '../api/client.ts';
-import type { Params } from '../api/indicators.ts';
+import { isHigherInterval, type HigherInterval, type Params } from '../api/indicators.ts';
 import type { RiskDefaults } from '../api/settings.ts';
 import type { SetupDefaults } from '../api/setupHistory.ts';
 import { sanitizeSetupDefaults } from '../components/setupHistoryView.ts';
@@ -39,6 +39,8 @@ export type MyForm = Exclude<keyof MyDefaults, 'indicators' | 'drawings'>;
 export interface IndicatorDefault {
   params: Params;
   styles: Record<string, OutputStyle>;
+  /** Its own interval (LP8); unset: the chart's. */
+  interval?: HigherInterval;
 }
 
 /** A drawing tool's my default: copied into a drawing when it is drawn. */
@@ -99,7 +101,17 @@ function sanitizeIndicators(v: unknown): Record<string, IndicatorDefault> {
       const params = isRecord(d['params'])
         ? Object.fromEntries(Object.entries(d['params']).filter(([, x]) => isParamValue(x)))
         : {};
-      return [[id, { params: params as Params, styles: stylesOf(d['styles']) }]];
+      const interval = d['interval'];
+      return [
+        [
+          id,
+          {
+            params: params as Params,
+            styles: stylesOf(d['styles']),
+            ...(isHigherInterval(interval) ? { interval } : {}),
+          },
+        ],
+      ];
     }),
   );
 }

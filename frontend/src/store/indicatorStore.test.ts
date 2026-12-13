@@ -52,6 +52,23 @@ describe('indicator store', () => {
     expect(useIndicatorStore.getState().instances).toHaveLength(MAX_INSTANCES);
   });
 
+  it('keeps a valid interval (LP8), sets and clears it, and drops a bad one', () => {
+    const uid = useIndicatorStore.getState().add('ema', {}, {}, '1W');
+    expect(useIndicatorStore.getState().instances[0]?.interval).toBe('1W');
+    useIndicatorStore.getState().setInterval(uid, undefined);
+    expect(useIndicatorStore.getState().instances[0]).not.toHaveProperty('interval');
+    useIndicatorStore.getState().setInterval(uid, '4h');
+    expect(useIndicatorStore.getState().instances[0]?.interval).toBe('4h');
+    const kept = sanitizePersisted({
+      instances: [
+        { uid: 'a', id: 'ema', interval: '1D' },
+        { uid: 'b', id: 'ema', interval: '5m' },
+      ],
+    }).instances;
+    expect(kept[0]?.interval).toBe('1D');
+    expect(kept[1]).not.toHaveProperty('interval');
+  });
+
   it('remembers the instances in localStorage', () => {
     useIndicatorStore.getState().add('wma', { length: 30 });
     const saved = JSON.parse(localStorage.getItem('chartlab.indicators') ?? '{}') as {

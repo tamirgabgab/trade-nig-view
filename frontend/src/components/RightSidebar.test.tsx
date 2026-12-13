@@ -119,6 +119,7 @@ describe('RightSidebar', () => {
       label: 'Pivots 1 1',
       error: null,
       isFetching: false,
+      note: null,
       outputs: [
         {
           name: 'high',
