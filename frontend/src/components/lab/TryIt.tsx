@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import type { IndicatorInfo, Params, ParamValue } from '../../api/indicators.ts';
 import { useLab, type LabSource } from '../../api/lab.ts';
+import { ExpressionParam } from '../ExpressionParam.tsx';
 import { formatPrice } from '../formatNumber.ts';
 import { TimeParamField } from '../TimeParamField.tsx';
 import styles from './Lab.module.css';
@@ -68,6 +69,19 @@ export function TryIt({ spec, initial }: { spec: IndicatorInfo; initial: Params 
                   }}
                 />
               </label>
+            );
+          }
+          if (p.type === 'text') {
+            return (
+              <ExpressionParam
+                key={p.name}
+                label={p.label}
+                value={String(value)}
+                interval={source.interval}
+                onCommit={(text) => {
+                  set(p.name, text);
+                }}
+              />
             );
           }
           if (p.type === 'enum' || p.type === 'source') {

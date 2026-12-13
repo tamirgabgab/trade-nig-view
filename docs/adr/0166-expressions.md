@@ -49,7 +49,10 @@ registry's, with no lookahead.
   1 to 500 characters), compiled on 1m (so `hour` is NaN on daily bars, never an error on a chart), warm-up and
   look-back from the text, `calendar`/`zone` bound from the symbol and passed to the indicators inside; an
   expression indicator inside an expression, OBV and Anchored VWAP (whole history) and a regular-session indicator
-  are refused. Full harness: golden loops, `check_no_lookahead`, the learn page.
+  are refused. Full harness: golden loops, `check_no_lookahead`, the learn page. **An exception to "the frontend
+  needs no change to add an indicator" (CLAUDE.md §6):** the `text` type is new, so every parameter editor (the
+  chart's settings, Try it, my defaults) gained one `text` branch, `ExpressionParam`, and the legend cuts a text
+  at 24 characters. It is generic: a later indicator with a `text` param needs no frontend change.
 - **Python strategies as watchers.** `WatcherRule.strategy` (`name`, `params`, `side`: long, short or both; the
   filters then empty): it fires on the entry signal on a closed bar with NT2's edge, re-arm and cooldown;
   "long entry rule met" / "short entry rule met", both on one bar two lines of one message, counted as one bar.

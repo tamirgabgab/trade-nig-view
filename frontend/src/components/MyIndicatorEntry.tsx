@@ -1,6 +1,7 @@
 import { optionLabel, type IndicatorInfo, type ParamValue } from '../api/indicators.ts';
 import { LINE_WIDTHS, type OutputStyle } from '../store/indicatorStore.ts';
 import { useMyDefaults, type IndicatorDefault } from '../store/myDefaultsStore.ts';
+import { ExpressionParam } from './ExpressionParam.tsx';
 import panel from './IndicatorSettingsPanel.module.css';
 import { MyDefaultDelete } from './MyDefaultDelete.tsx';
 import { DASH_LABELS, isSet } from './myIndicatorDefaults.ts';
@@ -68,6 +69,19 @@ export function MyIndicatorEntry({ spec, mine }: { spec: IndicatorInfo; mine: In
                   }}
                 />
               </div>
+            );
+          }
+          if (p.type === 'text') {
+            return (
+              <ExpressionParam
+                key={p.name}
+                label={`${spec.name} ${p.label}`}
+                value={String(value)}
+                interval="1m" // a default for every chart: `hour` is allowed, a daily chart refuses it
+                onCommit={(text) => {
+                  setParam(p.name, text);
+                }}
+              />
             );
           }
           if (p.type === 'bool') {

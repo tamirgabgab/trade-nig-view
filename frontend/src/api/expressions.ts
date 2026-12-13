@@ -50,14 +50,20 @@ export const saveExpression = (name: string, text: string, revision: number) =>
 export const deleteExpression = (name: string, revision: number) => apiDelete(path(name), revision);
 
 /** `text` with its `$name`s written out (what a rule stores), or an error that says where. */
-export async function writtenOut(text: string, interval: Interval): Promise<string> {
-  if (!text.includes('$')) return text;
+export async function writtenOut(
+  text: string,
+  interval: Interval,
+  /** Check a text with no `$name` too (it is returned as typed). */
+  always = false,
+): Promise<string> {
+  const saved = text.includes('$');
+  if (!saved && !always) return text;
   const got = await checkExpression(text, interval);
   if (!got.ok || got.text == null) {
     const at = got.column == null ? '' : ` (column ${String(got.column)})`;
     throw new Error(`${text}${at}: ${got.message ?? 'not an expression'}`);
   }
-  return got.text;
+  return saved ? got.text : text;
 }
 
 /** The backend's check of `text` on `interval`, once it has stopped changing (null: empty). */

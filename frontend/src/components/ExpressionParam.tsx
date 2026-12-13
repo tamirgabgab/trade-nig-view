@@ -6,8 +6,9 @@ import { ExpressionField } from './ExpressionField.tsx';
 import styles from './IndicatorSettingsPanel.module.css';
 
 /**
- * The Expression indicators' text input (NT3): checked as it is typed, set on leaving the field,
- * a saved one's `$name` written out first (the indicator keeps the full text).
+ * The Expression indicators' text input (NT3): checked as it is typed, set on leaving the field
+ * only when the check passes, a saved one's `$name` written out first (the indicator keeps the
+ * full text). The chart's settings, Try it and my defaults all edit it here.
  */
 export function ExpressionParam({
   label,
@@ -22,10 +23,17 @@ export function ExpressionParam({
   onCommit: (text: string) => void;
 }) {
   const [text, setText] = useState(value);
+  const [shown, setShown] = useState(value);
   const [error, setError] = useState<string | null>(null);
+  if (value !== shown) {
+    // set elsewhere (a reset, a my default): show it, not the old text
+    setShown(value);
+    setText(value);
+    setError(null);
+  }
   const commit = (typed: string) => {
     if (typed.trim() === '') return;
-    writtenOut(typed, interval).then(
+    writtenOut(typed, interval, true).then(
       (full) => {
         setText(full);
         setError(null);
