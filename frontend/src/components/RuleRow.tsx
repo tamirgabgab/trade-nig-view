@@ -47,7 +47,7 @@ export function RuleRow({
   /** The screener's fields, in place of the prices (LP9). */
   fields?: readonly FieldOption[];
   /** The indicator's own bars, as its interval menu names them. */
-  own?: string;
+  own?: string | undefined;
 }) {
   const named = choices(row.left, fields);
   const names = named?.names ?? null;
@@ -82,7 +82,7 @@ export function RuleRow({
         allowNumber={false}
         label={`${label}: left`}
         fields={fields}
-        {...(own === undefined ? {} : { own })}
+        own={own}
       />
       <select
         className={styles.cell}
@@ -141,7 +141,7 @@ export function RuleRow({
           allowNumber
           label={`${label}: right`}
           fields={fields}
-          {...(own === undefined ? {} : { own })}
+          own={own}
         />
       )}
       <IconButton label={`Remove ${label}`} icon={<X size={14} />} onClick={onRemove} />

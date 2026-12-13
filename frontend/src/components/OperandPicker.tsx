@@ -49,7 +49,7 @@ export function OperandPicker({
   /** The screener's fields, in place of the prices. */
   fields?: readonly FieldOption[] | undefined;
   /** The indicator's own bars, as its interval menu names them. */
-  own?: string;
+  own?: string | undefined;
 }) {
   const series = value.kind === 'price' || value.kind === 'indicator' || value.kind === 'field';
   const ago = series ? value.ago : undefined;

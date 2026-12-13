@@ -156,17 +156,13 @@ def check(filters: ScreenFilters) -> Checked:
     return Checked(specs, params)
 
 
-def _number(v: object) -> str:
-    return f"{v:g}" if isinstance(v, float) else str(v)
-
-
 def indicator_label(spec: IndicatorSpec, ind: ScreenIndicator, params: dict[str, Any]) -> str:
     """``EMA 20 (1W)``: its short name, its first numeric parameter and any other that is not its
     default, its interval."""
     numeric = [p for p in spec.params if p.type in ("int", "float")]
     shown = [p for k, p in enumerate(numeric) if k == 0 or params[p.name] != p.default]
     interval = "" if ind.interval is None else f" ({ind.interval})"
-    return " ".join([spec.short_name, *(_number(params[p.name]) for p in shown)]) + interval
+    return " ".join([spec.short_name, *(f"{params[p.name]:g}" for p in shown)]) + interval
 
 
 def columns(filters: ScreenFilters, checked: Checked) -> list[Column]:

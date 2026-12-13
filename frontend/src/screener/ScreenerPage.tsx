@@ -280,7 +280,7 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
 
   return (
     <section className={[planner.shell, className].join(' ')} aria-label="Screener">
-      <PageHeader title="Screener" actions={actions} guide="guide-screener#the-screener" />
+      <PageHeader title="Screener" actions={actions} guide="guide-chart#the-screener" />
       <div className={styles.page}>
         <div className={styles.bar}>
           <label className={styles.field}>
