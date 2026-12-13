@@ -28,6 +28,16 @@ def test_get_me_and_send_as_plain_text() -> None:
     assert "parse_mode" not in body  # plain text: nothing to escape
 
 
+def test_an_expression_with_markup_characters_goes_as_it_is() -> None:
+    """An expression watcher's line (NT3) holds < > & * _ ` [: no parse mode reads them."""
+    fake = FakeTelegram("send_ok")
+    line = "Mine <b>: close > sma(20) and pct(close, 1) * 2 < 3 & `x_y` [z] true"
+    fake.client().send(line)
+    _, body = fake.calls[0]
+    assert body["text"] == line
+    assert "parse_mode" not in body
+
+
 def test_a_long_text_is_cut_under_telegrams_limit() -> None:
     fake = FakeTelegram("send_ok")
     fake.client().send("x" * 5000)

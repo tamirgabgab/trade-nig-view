@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 from app.analysis.expr_eval import Context, Values
 from app.analysis.screen import expressions
-from app.analysis.watch import verdicts
+from app.analysis.watch import SHOWN_TEXT, verdicts
 from app.backtest.signals import IndicatorSource
 from app.data.alerts import AlertService
 from app.data.bar_service import BarService
@@ -180,6 +180,27 @@ def test_an_expression_watcher_fires_and_names_its_values(
     assert len(fired) == 1
     assert fired[0].title.startswith("Above: close > sma(20) true AND rsi(14) ")
     assert " > 0" in fired[0].title
+
+
+def test_a_long_expression_is_cut_in_the_message_and_markup_stays_text(
+    e2e_client: TestClient, service: AlertService, clock: list[float]
+) -> None:
+    result = _daily(e2e_client)
+    n = len(result.frame)
+    clock[0] = _after_close(result, n - 300)
+    # close > sma(20) turns true in the window; the rest always holds
+    text = " and ".join(["close > sma(20)", *(f"close > sma({k}) * 0.5" for k in range(2, 10))])
+    assert len(text) > SHOWN_TEXT
+    made = e2e_client.post("/api/alerts", json={
+        "symbol": "AAPL", "title": "Long <b>&", "trigger": "every",
+        "rule": {"kind": "watcher", "filters": {"groups": [{"rows": [{"left": {"expr": text}}]}]}},
+    })  # fmt: skip
+    assert made.status_code == 201, made.text
+    _check(service)
+    clock[0] = _after_close(result, n - 200)
+    fired = _check(service)
+    assert len(fired) == 1
+    assert fired[0].title == f"Long <b>&: {text[: SHOWN_TEXT - 1]}… true"
 
 
 def test_a_watcher_refuses_hour_on_daily_bars_and_a_saved_name(e2e_client: TestClient) -> None:

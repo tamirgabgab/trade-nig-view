@@ -172,6 +172,8 @@ def step(
 
 # ---------------------------------------------------------------------------- the message
 
+#: The longest expression a firing's message quotes whole (NT3): a longer one is cut with "…".
+SHOWN_TEXT = 80
 OP_WORDS = {
     "lt": "<", "gt": ">", "crosses_above": "crossed above", "crosses_below": "crossed below",
     "eq": "=", "in": "in",
@@ -224,11 +226,12 @@ def describe(
         if o.value is not None:
             return number(o.value, other.field, kind(other))
         if o.expr is not None:
+            text = o.expr if len(o.expr) <= SHOWN_TEXT else f"{o.expr[: SHOWN_TEXT - 1]}…"
             value = float(operand_series(operand(o, fields_at), frame, outputs)[at])
             if o.expr in exprs and exprs[o.expr].kind == "bool":
                 word = "—" if not np.isfinite(value) else ("true" if value else "false")
-                return f"{o.expr} {word}"
-            return f"{o.expr} {number(value, None, kind(o))}"
+                return f"{text} {word}"
+            return f"{text} {number(value, None, kind(o))}"
         if o.field is not None:
             label = FIELDS[o.field].label
         else:
