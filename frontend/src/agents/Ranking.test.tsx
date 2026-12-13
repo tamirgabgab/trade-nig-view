@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import type { BoardRow, RankingSummary } from '../api/ranking.ts';
+import { captureDownloads } from '../test/downloads.ts';
 import { jsonResponse, renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
 import { Ranking } from './Ranking.tsx';
 import { spread } from './rankingSpread.ts';
@@ -170,6 +171,25 @@ describe('Ranking (QB8)', () => {
     expect(screen.getByText(/Curve: TLT\/IEF trend: Weight 0, does not beat/)).toBeInTheDocument();
     const record = screen.getByRole('region', { name: 'Forward record' });
     expect(within(record).getByText('1.20%')).toBeInTheDocument();
+  });
+
+  it('downloads the board and the forward record at full precision', async () => {
+    stub(summary(true));
+    const files = captureDownloads();
+    renderWithQuery(<Ranking />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Download CSV: ranking board' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Download CSV: forward record' }));
+    files.restore();
+    expect(files.names()).toEqual([
+      expect.stringMatching(/^ranking_board_2026-12-11_\d{4}-\d{2}-\d{2}\.csv$/),
+      expect.stringMatching(/^ranking_forward-record_\d{4}-\d{2}-\d{2}\.csv$/),
+    ]);
+    const board = (await files.text(0)).split('\r\n');
+    expect(board[0]?.split(',').at(-1)).toBe('check_passed');
+    expect(board.slice(1, -1).map((line) => line.split(',')[0])).toEqual(['MSFT', 'JPM']);
+    expect(await files.text(1)).toBe(
+      'as_of,h,stocks,board,universe\r\n2026-11-20,10,9,0.012,0.008\r\n',
+    );
   });
 
   it('says when the composite does not pass', async () => {

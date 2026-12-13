@@ -14,6 +14,9 @@ import {
 import { Badge } from '../components/Badge.tsx';
 import { Button } from '../components/Button.tsx';
 import { datesIn } from '../components/calendar.ts';
+import { CsvButton } from '../components/CsvButton.tsx';
+import { csvFileName } from '../components/csv.ts';
+import { rankingBoard, rankingForward } from '../components/csvTables.ts';
 import { computedAgo } from '../components/formatClock.ts';
 import { format } from '../components/formatNumber.ts';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
@@ -210,6 +213,12 @@ function Result({
             The plan&apos;s odds enter at the as-of close; the IC tests and the forward record at
             the next close.
           </p>
+          <CsvButton
+            size="sm"
+            name="ranking board"
+            table={() => rankingBoard(r.board)}
+            file={() => csvFileName(['ranking', 'board', r.as_of])}
+          />
           <Board rows={r.board} open={open} onOpen={onOpen} />
         </>
       )}
@@ -223,35 +232,43 @@ function Result({
       {r.forward.length === 0 ? (
         <p className={styles.note}>No stored board has reached its horizon yet.</p>
       ) : (
-        // One row a night, with no cap: drawn in view only (performance rule 6, QB9's review).
-        <VirtualTable
-          label="Forward record"
-          className={styles.virtual}
-          tableClassName={styles.table}
-          height={280}
-          count={r.forward.length}
-          head={
-            <tr>
-              <th scope="col">Board of</th>
-              <th scope="col">Days</th>
-              <th scope="col">Candidates</th>
-              <th scope="col">Their return, net</th>
-              <th scope="col">Trading stocks, gross</th>
-            </tr>
-          }
-          row={(i) => {
-            const f = r.forward[i];
-            return f === undefined ? null : (
-              <tr key={f.as_of}>
-                <th scope="row">{datesIn(f.as_of)}</th>
-                <td>{count(f.h)}</td>
-                <td>{count(f.stocks)}</td>
-                <td>{share(f.board)}</td>
-                <td>{share(f.universe)}</td>
+        <>
+          <CsvButton
+            size="sm"
+            name="forward record"
+            table={() => rankingForward(r)}
+            file={() => csvFileName(['ranking', 'forward-record'])}
+          />
+          {/* One row a night, with no cap: drawn in view only (performance rule 6, QB9's review). */}
+          <VirtualTable
+            label="Forward record"
+            className={styles.virtual}
+            tableClassName={styles.table}
+            height={280}
+            count={r.forward.length}
+            head={
+              <tr>
+                <th scope="col">Board of</th>
+                <th scope="col">Days</th>
+                <th scope="col">Candidates</th>
+                <th scope="col">Their return, net</th>
+                <th scope="col">Trading stocks, gross</th>
               </tr>
-            );
-          }}
-        />
+            }
+            row={(i) => {
+              const f = r.forward[i];
+              return f === undefined ? null : (
+                <tr key={f.as_of}>
+                  <th scope="row">{datesIn(f.as_of)}</th>
+                  <td>{count(f.h)}</td>
+                  <td>{count(f.stocks)}</td>
+                  <td>{share(f.board)}</td>
+                  <td>{share(f.universe)}</td>
+                </tr>
+              );
+            }}
+          />
+        </>
       )}
     </>
   );
