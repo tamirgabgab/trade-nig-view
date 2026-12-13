@@ -314,7 +314,8 @@ export function leaderboard(rows: readonly LeaderboardRow[]): CsvTable {
 }
 
 export function rankingBoard(rows: readonly BoardRow[]): CsvTable {
-  const table = fields(rows, [
+  const flat = rows.map((row) => ({ ...row, check_passed: row.check.passed }));
+  return fields(flat, [
     'symbol',
     'name',
     'rank',
@@ -335,11 +336,8 @@ export function rankingBoard(rows: readonly BoardRow[]): CsvTable {
     'units',
     'binding',
     'why',
+    'check_passed',
   ]);
-  return {
-    headers: [...table.headers, 'check_passed'],
-    rows: table.rows.map((row, i) => [...row, rows[i]?.check.passed ?? null]),
-  };
 }
 
 export function rankingForward(summary: RankingSummary): CsvTable {
