@@ -68,7 +68,6 @@ function render(hidden: ReadonlySet<MarkGroup> = new Set()) {
         zone: 'America/New_York',
         hidden,
         enabled: true,
-        today: '2026-11-20',
       }),
     { wrapper },
   );
@@ -100,7 +99,13 @@ beforeEach(() => {
   });
 });
 
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-20T15:00:00Z')); // Friday, in New York and in Israel
+});
+
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -118,6 +123,16 @@ it("marks the calendar's events and the journal's trades on the bars that hold t
   ]);
   // The first event past the last bar: the chip's (the split's Saturday is before it).
   expect(result.current.next?.date).toBe('2026-11-21');
+});
+
+it("counts the chip's days from the exchange's day, not the display's (LP11)", async () => {
+  // 03:00 UTC on Saturday the 21st: still Friday 22:00 in New York, already Saturday in Israel.
+  vi.setSystemTime(new Date('2026-11-21T03:00:00Z'));
+  const { result } = render();
+  await waitFor(() => {
+    expect(result.current.next?.date).toBe('2026-11-21');
+  });
+  expect(result.current.today).toBe('2026-11-20'); // the split is tomorrow, not today
 });
 
 it("draws the paper accounts' only with their toggle, and nothing of a hidden group", async () => {

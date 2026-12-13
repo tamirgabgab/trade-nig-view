@@ -6,6 +6,7 @@ import { useCalendar, type CalendarEvent, type EventKind } from '../api/calendar
 import { useJournal, type JournalEntry } from '../api/journal.ts';
 import { placeMarks, type EventMark, type MarkAt } from '../chart/eventMarks.ts';
 import { localDate } from './formatClock.ts';
+import { useNow } from './useNow.ts';
 import type { ChartMarks } from '../store/chartDefaults.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -131,7 +132,8 @@ export function openMark(id: string): void {
  * The chart's markers (LP2, ADR 0150): the calendar's events of `symbol` (E, D, S, H) and your
  * trades in it (the journal's fills and exits; the paper accounts' with their toggle), each on the
  * bar that holds its time (`placeMarks`), as Settings › Chart and the Object tree say. `next` is
- * the first event past the last bar (it has no bar yet): the legend's chip.
+ * the first event past the last bar (it has no bar yet): the legend's chip, counted from `today`,
+ * the exchange's day (an event's date is one), never the display's.
  */
 export function useChartMarks({
   symbol,
@@ -140,7 +142,6 @@ export function useChartMarks({
   zone,
   hidden,
   enabled,
-  today,
 }: {
   symbol: string;
   interval: Interval;
@@ -149,8 +150,8 @@ export function useChartMarks({
   zone: string;
   hidden: ReadonlySet<MarkGroup>;
   enabled: boolean;
-  today: string;
-}): { marks: EventMark[]; next: CalendarEvent | null } {
+}): { marks: EventMark[]; next: CalendarEvent | null; today: string } {
+  const today = localDate(Math.floor(useNow(60_000).getTime() / 1000), zone);
   const marks = useSettingsStore((s) => s.chart.marks);
   const anyEvent = marks.earnings || marks.dividends || marks.splits || marks.halfDays;
   // The end of the year after next (not today's day two years on: Feb 29 has none).
@@ -193,6 +194,6 @@ export function useChartMarks({
       const look = LOOK[e.kind];
       return look !== undefined && marks[look.key] && e.date > lastDay && e.date >= today;
     });
-    return { marks: out, next: next ?? null };
+    return { marks: out, next: next ?? null, today };
   }, [calendar.data, journal.data, paper.data, marks, hidden, bars, interval, zone, symbol, today]);
 }
