@@ -48,9 +48,11 @@ is fast enough. An indicator here read only its own symbol's bars.
 - Indicators that need other symbols (QB6's cross-sectional ones) use `peers` with no new plumbing.
 - The members are today's leaders, so the tab's history is biased upwards; QB4's research universe and its industry
   ETFs (SMH, IGV, …) will widen the benchmarks and the set. (QB9's review: QB4 added the industry ETFs to the trading
-  universe, but `auto` still maps the sector SPDRs only and the Sector ETF list offers the 11 SPDRs; the industry map
-  is deferred, recorded in `docs/QB_REVIEW.md`.)
-- On an intraday plan DT11's residual source runs on the plan's own bars, so Settings › Quant's window and half-life
-  band are bars of that interval there, not days (QB9's review).
+  universe, but `auto` still maps the sector SPDRs only and the Sector ETF list offers the 11 SPDRs. QB10, the user's
+  decision QB-D14: `auto` stays the sector SPDR and an industry ETF is not offered here; there is no industry map,
+  ADR 0159.)
+- DT11's residual source runs on daily bars on every plan (QB10, QB-D13, ADR 0159): an intraday plan's bar reads the
+  s-score of the last day closed before its session, so Settings › Quant's window and half-life band are days there
+  too. (Until QB10 it ran on the plan's own bars, QB9's review.)
 - The s-score is a signal, not a recommendation: the leaderboard and DT11 judge it out of sample like every other
   source, and it adds a family to the Position leaderboard (7 families, 16 more grid points).

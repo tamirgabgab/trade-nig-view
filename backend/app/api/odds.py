@@ -38,11 +38,12 @@ from app.backtest.signals import bar_days
 from app.data.bar_service import BarService
 from app.data.trading_calendar import hours_of
 from app.display import fmt
+from app.errors import ChartLabError
 from app.indicators.catalog import CATALOG
 from app.indicators.forecast_signal import refit_spans
 from app.indicators.registry import load_peers
 from app.indicators.residual_mr import MARKET, benchmark_of
-from app.models.bars import BarFrame, FloatArray, Interval
+from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval
 from app.models.settings import ProbabilitySettings, Quant, WhySettings
 from app.storage.documents import DocumentStore
 
@@ -286,13 +287,24 @@ def features(
         why[5] = "a US stock with a sector ETF only"
     else:
         etf = benchmark_of(d.info)
-        why[5] = f"the {body.interval.value} bars of {MARKET} or {etf} are not here"
+        why[5] = f"the daily bars of {MARKET} or {etf} are not here"
     return raw, expected, why
+
+
+def closed_days(days: IntArray, s: FloatArray, rows: IntArray, before: bool) -> FloatArray:
+    """Each row's value of the last day up to its own (``before``: before its own) in ``days``
+    (ascending day numbers, ``s`` their values); NaN before the first."""
+    i = np.searchsorted(days, rows, side="left" if before else "right") - 1
+    out = np.full(len(rows), np.nan)
+    out[i >= 0] = s[i[i >= 0]]
+    return out
 
 
 def with_residual(d: Drawn, body: OddsRequest, service: BarService) -> Drawn:
     """``d`` with its s-score against SPY and its sector ETF (``residual_mr``, the Quant
-    settings' window and band), when it has one and their bars are here."""
+    settings' window and band, in days), when it has one and their bars are here. Always on
+    daily bars (QB-D13, ADR 0142): a row of an intraday plan reads the last day closed before
+    its session's."""
     etf = benchmark_of(d.info)
     if etf is None:
         return d
@@ -303,18 +315,24 @@ def with_residual(d: Drawn, body: OddsRequest, service: BarService) -> Drawn:
         "min_half_life": q.min_half_life,
         "max_half_life": q.max_half_life,
     }
-    peers = load_peers(
-        spec,
-        params,
-        lambda s: (
-            service.get_bars(s, body.interval, adjusted=body.adjusted, limit=1_000_000_000).frame
-        ),
-    )
+
+    def daily(symbol: str) -> BarFrame:
+        return service.get_bars(
+            symbol, Interval.D1, adjusted=body.adjusted, limit=1_000_000_000
+        ).frame
+
+    peers = load_peers(spec, params, daily)
     if peers is None or len(peers) < len(spec.peers(params)):
         return d
+    try:
+        days = daily(d.info.symbol)
+    except ChartLabError:  # no daily bars of its own: the source is left out
+        return d
+    s = spec.run(days, params, peers=peers, interval=Interval.D1)["s"]
+    before = body.interval.is_intraday
 
     def residual(past: BarFrame) -> FloatArray:
-        return spec.run(past, params, peers=peers, interval=body.interval)["s"]
+        return closed_days(days.time // SECONDS_PER_DAY, s, bar_days(past, body.interval), before)
 
     return replace(d, residual=residual)
 

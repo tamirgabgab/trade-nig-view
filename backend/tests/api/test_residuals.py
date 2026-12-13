@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 
 from app.analysis import beta
 from app.api.agents import _shorts_on_residual  # pyright: ignore[reportPrivateUsage]
+from app.api.odds import closed_days
 from app.api.sectors import TAIL, cumulative_residual
 from app.backtest.families import FAMILIES, Side, variant
 from app.backtest.strategy import RulesStrategy
@@ -273,3 +274,22 @@ def test_a_crypto_reads_spy_on_its_trading_days_from_any_start(e2e_client: TestC
     window = e2e_client.post("/api/indicators/compute", json={**ask, "start": start}).json()
     tail = np.array([np.nan if v is None else v for v in window["outputs"]["beta"]])
     np.testing.assert_allclose(tail, values[-100:], rtol=1e-9, equal_nan=True)
+
+
+def test_an_intraday_plan_reads_the_s_score_of_the_last_closed_day(e2e_client: TestClient) -> None:
+    """QB-D13: on 1h bars the source is the daily s-score (SPY and XLK have no 1h bars here),
+    each hour reading the day closed before its session's."""
+    time = int(np.datetime64("2026-11-20T20:30:00", "s").astype(np.int64))
+    body = odds(e2e_client, interval="1h", time=time, entry=23.88, target=25.0, stop=23.3, h=7)
+    residual = {s["id"]: s for s in body["sources"]}["residual"]
+    assert residual["why"] == "Not enough yet (0 of 50 events)"  # computed: two months of hours
+
+
+def test_closed_days_read_the_day_up_to_or_before_each_row() -> None:
+    days, s = np.array([10, 11, 13]), np.array([1.0, 2.0, 3.0])
+    rows = np.array([9, 10, 11, 12, 13, 14])
+    same = closed_days(days, s, rows, before=False)
+    np.testing.assert_array_equal(same, [np.nan, 1, 2, 2, 3, 3])
+    np.testing.assert_array_equal(
+        closed_days(days, s, rows, before=True), [np.nan, np.nan, 1, 2, 2, 3]
+    )
