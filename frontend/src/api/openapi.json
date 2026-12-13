@@ -1962,6 +1962,350 @@
         }
       }
     },
+    "/api/screens/fields": {
+      "get": {
+        "tags": [
+          "screens"
+        ],
+        "summary": "Screen Fields",
+        "description": "The fields a row can read, with the sector and regime names behind their values.",
+        "operationId": "screen_fields_api_screens_fields_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScreenFields"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/screens": {
+      "get": {
+        "tags": [
+          "screens"
+        ],
+        "summary": "List Screens",
+        "description": "Every saved screen, by name, each with its last whole run while its filters are the\nsame.",
+        "operationId": "list_screens_api_screens_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScreenList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/screens/{name}": {
+      "put": {
+        "tags": [
+          "screens"
+        ],
+        "summary": "Put Screen",
+        "description": "Create (``revision`` 0) or replace a screen; a stale ``revision`` is a 409.",
+        "operationId": "put_screen_api_screens__name__put",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScreenUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScreenDocument"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Saved meanwhile elsewhere, or the new name is taken (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "screens"
+        ],
+        "summary": "Delete Screen",
+        "description": "Delete a screen and its last result; a stale ``revision`` is a 409.",
+        "operationId": "delete_screen_api_screens__name__delete",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Name"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Revision the client last read",
+              "title": "Revision"
+            },
+            "description": "Revision the client last read"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No screen with this name (problem+json)"
+          },
+          "409": {
+            "description": "Saved meanwhile elsewhere, or the new name is taken (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/screens/{name}/rename": {
+      "post": {
+        "tags": [
+          "screens"
+        ],
+        "summary": "Rename Screen",
+        "description": "Give a screen another name (its last result goes with it); a stale ``revision`` or a taken\nname is a 409.",
+        "operationId": "rename_screen_api_screens__name__rename_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScreenRename"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScreenDocument"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No screen with this name (problem+json)"
+          },
+          "409": {
+            "description": "Saved meanwhile elsewhere, or the new name is taken (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/screens/import": {
+      "post": {
+        "tags": [
+          "screens"
+        ],
+        "summary": "Import Screens",
+        "description": "Put these screens in, merged by name: Settings' import and an Undo. A stored result whose\nfilters differ from the imported ones is no longer listed.",
+        "operationId": "import_screens_api_screens_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScreenImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScreenList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/screens/run": {
+      "post": {
+        "tags": [
+          "screens"
+        ],
+        "summary": "Run Screen",
+        "description": "Start a run (its filters checked first: a 422 before any job); ``/planner/jobs`` has its\nprogress and Stop. A saved screen's whole run is stored with it.",
+        "operationId": "run_screen_api_screens_run_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScreenRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/screens/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "screens"
+        ],
+        "summary": "Run Result",
+        "description": "The run's result (a stopped one's: the symbols reached, ``partial``).",
+        "operationId": "run_result_api_screens_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScreenResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/watchlists": {
       "get": {
         "tags": [
@@ -16815,6 +17159,38 @@
         ],
         "title": "Coefficient"
       },
+      "Column": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "A field id, or '<indicator index>:<output>'"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "price",
+              "pct",
+              "ratio",
+              "count",
+              "days",
+              "label"
+            ],
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "kind"
+        ],
+        "title": "Column"
+      },
       "CompareDefaults": {
         "properties": {
           "discount_pct": {
@@ -24399,6 +24775,56 @@
         ],
         "title": "FibLevel",
         "description": "One Fibonacci level: ratio ``value`` (0 = second anchor for a retracement), shown or not."
+      },
+      "FieldInfo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "price",
+              "age_days",
+              "change_pct",
+              "gap_pct",
+              "volume",
+              "volume_ratio",
+              "from_high_52w_pct",
+              "from_low_52w_pct",
+              "atr_pct",
+              "volatility_percentile",
+              "regime",
+              "sector"
+            ],
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "price",
+              "pct",
+              "ratio",
+              "count",
+              "days",
+              "label"
+            ],
+            "title": "Kind"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "kind",
+          "description"
+        ],
+        "title": "FieldInfo"
       },
       "FillCheck": {
         "properties": {
@@ -33453,6 +33879,30 @@
           "display"
         ],
         "title": "Named"
+      },
+      "NamedScreen": {
+        "properties": {
+          "filters": {
+            "$ref": "#/components/schemas/ScreenFilters-Input"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ScreenSource"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "filters",
+          "source",
+          "name"
+        ],
+        "title": "NamedScreen"
       },
       "NamedTemplate": {
         "properties": {
@@ -45279,6 +45729,428 @@
         ],
         "title": "ScoreboardResponse"
       },
+      "ScreenDocument": {
+        "properties": {
+          "filters": {
+            "$ref": "#/components/schemas/ScreenFilters-Output"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ScreenSource"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScreenResult"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last whole run of these filters on this source; null: none yet"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "filters",
+          "source",
+          "name",
+          "revision",
+          "updated_at",
+          "result"
+        ],
+        "title": "ScreenDocument"
+      },
+      "ScreenFields": {
+        "properties": {
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldInfo"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "sectors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sectors",
+            "description": "The sector field's names, by its value"
+          },
+          "regimes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Regimes",
+            "description": "The regime field's names, for -1, 0 and 1"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fields",
+          "sectors",
+          "regimes"
+        ],
+        "title": "ScreenFields"
+      },
+      "ScreenFilters-Input": {
+        "properties": {
+          "indicators": {
+            "items": {
+              "$ref": "#/components/schemas/ScreenIndicator"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Indicators"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/ScreenGroup-Input"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Groups"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ScreenFilters",
+        "description": "What a screen asks: its indicators and its groups (all of them must pass)."
+      },
+      "ScreenFilters-Output": {
+        "properties": {
+          "indicators": {
+            "items": {
+              "$ref": "#/components/schemas/ScreenIndicator"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Indicators"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/ScreenGroup-Output"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Groups"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ScreenFilters",
+        "description": "What a screen asks: its indicators and its groups (all of them must pass)."
+      },
+      "ScreenGroup-Input": {
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "and",
+              "or",
+              "xor"
+            ],
+            "title": "Op",
+            "description": "xor: an odd number of its rows true",
+            "default": "and"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ScreenRow-Input"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Rows"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rows"
+        ],
+        "title": "ScreenGroup"
+      },
+      "ScreenGroup-Output": {
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "and",
+              "or",
+              "xor"
+            ],
+            "title": "Op",
+            "description": "xor: an odd number of its rows true",
+            "default": "and"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/app__models__screens__ScreenRow"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Rows"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rows"
+        ],
+        "title": "ScreenGroup"
+      },
+      "ScreenHit": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "time": {
+            "type": "string",
+            "title": "Time",
+            "description": "Its last closed daily bar, 'YYYY-MM-DD'"
+          },
+          "values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Values",
+            "description": "By column key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "time",
+          "values"
+        ],
+        "title": "ScreenHit"
+      },
+      "ScreenImport": {
+        "properties": {
+          "screens": {
+            "items": {
+              "$ref": "#/components/schemas/NamedScreen"
+            },
+            "type": "array",
+            "title": "Screens"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "screens"
+        ],
+        "title": "ScreenImport"
+      },
+      "ScreenIndicator": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "Indicator id from GET /api/indicators"
+          },
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Params",
+            "description": "Missing parameters use defaults"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interval"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The indicator's own interval (1h, 4h, 1D, 1W or 1M), shown on the chart's bars when longer than the chart's; null: the chart's; here 1W or 1M (the screen reads daily bars)"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "ScreenIndicator",
+        "description": "An indicator a row reads, computed on the daily bars (or a longer interval's, LP8)."
+      },
+      "ScreenList": {
+        "properties": {
+          "screens": {
+            "items": {
+              "$ref": "#/components/schemas/ScreenDocument"
+            },
+            "type": "array",
+            "title": "Screens",
+            "description": "By name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "screens"
+        ],
+        "title": "ScreenList"
+      },
+      "ScreenOperand": {
+        "properties": {
+          "field": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "price",
+                  "age_days",
+                  "change_pct",
+                  "gap_pct",
+                  "volume",
+                  "volume_ratio",
+                  "from_high_52w_pct",
+                  "from_low_52w_pct",
+                  "atr_pct",
+                  "volatility_percentile",
+                  "regime",
+                  "sector"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "indicator": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Indicator",
+            "description": "Index into `indicators`"
+          },
+          "output": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "values": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array",
+                "maxItems": 31,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Values",
+            "description": "The set of `in` (a regime: -1 reversion, 0 random, 1 trend; a sector: its index in GET /api/screens/fields' sectors)"
+          },
+          "ago": {
+            "type": "integer",
+            "maximum": 500.0,
+            "minimum": 0.0,
+            "title": "Ago",
+            "description": "Daily bars back",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ScreenOperand",
+        "description": "Exactly one of ``{field}``, ``{indicator, output}``, ``{value}`` or ``{values}``."
+      },
+      "ScreenRename": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "revision"
+        ],
+        "title": "ScreenRename"
+      },
       "ScreenRequest": {
         "properties": {
           "symbols": {
@@ -45341,7 +46213,7 @@
           },
           "rows": {
             "items": {
-              "$ref": "#/components/schemas/ScreenRow"
+              "$ref": "#/components/schemas/app__api__watchlist_runs__ScreenRow"
             },
             "type": "array",
             "title": "Rows"
@@ -45354,114 +46226,181 @@
         ],
         "title": "ScreenResponse"
       },
-      "ScreenRow": {
+      "ScreenResult": {
         "properties": {
-          "symbol": {
+          "computed_at": {
             "type": "string",
-            "title": "Symbol"
+            "title": "Computed At",
+            "description": "UTC ISO time the run ended"
           },
-          "time": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Time",
-            "description": "The last closed bar, as /api/bars"
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/Column"
+            },
+            "type": "array",
+            "title": "Columns"
           },
-          "long_entry": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ScreenHit"
+            },
+            "type": "array",
+            "title": "Rows",
+            "description": "The symbols that pass, in the source's order"
+          },
+          "left_out": {
+            "items": {
+              "$ref": "#/components/schemas/app__models__screens__LeftOut"
+            },
+            "type": "array",
+            "title": "Left Out",
+            "description": "The symbols that could not be screened, and why"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed",
+            "description": "Symbols screened that do not pass"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "The source's symbols, each once"
+          },
+          "partial": {
             "type": "boolean",
-            "title": "Long Entry",
-            "default": false
-          },
-          "long_exit": {
-            "type": "boolean",
-            "title": "Long Exit",
-            "default": false
-          },
-          "short_entry": {
-            "type": "boolean",
-            "title": "Short Entry",
-            "default": false
-          },
-          "short_exit": {
-            "type": "boolean",
-            "title": "Short Exit",
-            "default": false
-          },
-          "last_entry": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/LastEntry"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "regime": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "trend",
-                  "random",
-                  "reversion"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Regime"
-          },
-          "volatility_percentile": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Volatility Percentile",
-            "description": "hv_percentile: % of the past year's volatility below today's"
-          },
-          "p_up": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "P Up",
-            "description": "P(the next close is higher)"
-          },
-          "note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Note"
+            "title": "Partial",
+            "description": "Stopped: only the symbols reached so far"
           }
         },
         "type": "object",
         "required": [
-          "symbol"
+          "computed_at",
+          "columns",
+          "rows",
+          "left_out",
+          "failed",
+          "total",
+          "partial"
+        ],
+        "title": "ScreenResult"
+      },
+      "ScreenRow-Input": {
+        "properties": {
+          "left": {
+            "$ref": "#/components/schemas/ScreenOperand"
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              "lt",
+              "gt",
+              "crosses_above",
+              "crosses_below",
+              "eq",
+              "in"
+            ],
+            "title": "Op"
+          },
+          "right": {
+            "$ref": "#/components/schemas/ScreenOperand"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "left",
+          "op",
+          "right"
         ],
         "title": "ScreenRow"
+      },
+      "ScreenRunRequest": {
+        "properties": {
+          "filters": {
+            "$ref": "#/components/schemas/ScreenFilters-Input"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ScreenSource"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "A saved screen: a whole run's result is stored with it"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "filters",
+          "source"
+        ],
+        "title": "ScreenRunRequest"
+      },
+      "ScreenSource": {
+        "properties": {
+          "watchlist": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watchlist"
+          },
+          "universe": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "trading"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Universe"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ScreenSource",
+        "description": "A watchlist by name, or the trading universe (not the research universe, the user's\nanswer of 2026-12-12)."
+      },
+      "ScreenUpdate": {
+        "properties": {
+          "filters": {
+            "$ref": "#/components/schemas/ScreenFilters-Input"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ScreenSource"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision",
+            "description": "Revision the client last read; 0 = create"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "filters",
+          "source",
+          "revision"
+        ],
+        "title": "ScreenUpdate"
       },
       "SearchOut": {
         "properties": {
@@ -57751,6 +58690,163 @@
           "cash"
         ],
         "title": "AccountOut"
+      },
+      "app__api__watchlist_runs__ScreenRow": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time",
+            "description": "The last closed bar, as /api/bars"
+          },
+          "long_entry": {
+            "type": "boolean",
+            "title": "Long Entry",
+            "default": false
+          },
+          "long_exit": {
+            "type": "boolean",
+            "title": "Long Exit",
+            "default": false
+          },
+          "short_entry": {
+            "type": "boolean",
+            "title": "Short Entry",
+            "default": false
+          },
+          "short_exit": {
+            "type": "boolean",
+            "title": "Short Exit",
+            "default": false
+          },
+          "last_entry": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastEntry"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "regime": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "trend",
+                  "random",
+                  "reversion"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regime"
+          },
+          "volatility_percentile": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volatility Percentile",
+            "description": "hv_percentile: % of the past year's volatility below today's"
+          },
+          "p_up": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Up",
+            "description": "P(the next close is higher)"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol"
+        ],
+        "title": "ScreenRow"
+      },
+      "app__models__screens__LeftOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "reason"
+        ],
+        "title": "LeftOut"
+      },
+      "app__models__screens__ScreenRow": {
+        "properties": {
+          "left": {
+            "$ref": "#/components/schemas/ScreenOperand"
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              "lt",
+              "gt",
+              "crosses_above",
+              "crosses_below",
+              "eq",
+              "in"
+            ],
+            "title": "Op"
+          },
+          "right": {
+            "$ref": "#/components/schemas/ScreenOperand"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "left",
+          "op",
+          "right"
+        ],
+        "title": "ScreenRow"
       }
     }
   }

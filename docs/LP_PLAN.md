@@ -308,6 +308,7 @@ LP1 and LP2 are built in one session (the user's decision).
 | 6 | A saved screen | The filters, the source (a watchlist or the trading universe) and the last result with the time it was computed (as Ranking's board); the result does not go into the settings file's export |
 | 7 | An alert on a screen | Left to Phase NT (NT1) |
 | 8 | One round or two | One round, LP9 |
+| 9 | A stale last bar (raised by the code) | A symbol whose last closed daily bar is older than the newest one among the run's symbols on the same trading calendar (NYSE, Tel Aviv, always open) is left out, with both dates; the Age column shows every bar's age |
 
 ## Questions still open (each asked before its round)
 6. ~~**Alerts on drawings:** which drawings, and on a live price or at a bar's close by default?~~ Answered before LP5.
