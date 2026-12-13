@@ -72,6 +72,7 @@ def compute(frame: BarFrame, params: Params) -> dict[str, FloatArray]:
 
 SPEC = IndicatorSpec(
     id="news",
+    higher_interval=False,
     version=1,
     name="News (headlines a bar, against the usual)",
     short_name="News",

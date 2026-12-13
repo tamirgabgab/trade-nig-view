@@ -95,6 +95,9 @@ class Interval(StrEnum):
         return _BASE.get(self, Interval.D1)
 
 
+#: The intervals an indicator can be computed on besides the chart's (LP8, ADR 0160).
+HIGHER_INTERVALS = (Interval.H1, Interval.H4, Interval.D1, Interval.W1, Interval.M1)
+
 _INTRADAY_SECONDS: dict[Interval, int] = {
     Interval.SEC1: 1,
     Interval.SEC5: 5,

@@ -59,6 +59,7 @@ def compute(frame: BarFrame, params: Params) -> dict[str, FloatArray]:
 
 SPEC = IndicatorSpec(
     id="order_flow",
+    higher_interval=False,
     version=1,
     name="Order Flow (buy against sell volume)",
     short_name="Flow",

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Mapping
 from contextlib import nullcontext
 from datetime import date
@@ -14,7 +15,9 @@ from pydantic import BaseModel, Field
 from app.analysis.response import OutputResponse, filter_response
 from app.analysis.transforms import Transform
 from app.api.deps import get_bar_service
-from app.data.bar_service import PRE_MARKET_S, BarService
+from app.backtest.market import close_times
+from app.backtest.signals import IndicatorSource, align_context
+from app.data.bar_service import PRE_MARKET_S, BarService, BarsResult
 from app.indicators import core
 from app.indicators.catalog import CATALOG, get_spec
 from app.indicators.registry import (
@@ -25,6 +28,7 @@ from app.indicators.registry import (
     ParamType,
     PlotStyle,
     bind_symbol,
+    check_higher,
     load_peers,
     resolve_params,
 )
@@ -87,6 +91,10 @@ class IndicatorInfo(BaseModel):
     intraday_only: bool = Field(
         default=False, description="Values only on intraday bars (sessions): empty on daily+"
     )
+    higher_interval: bool = Field(
+        default=True,
+        description="Can be computed on a longer interval and shown on the chart's bars (LP8)",
+    )
 
 
 def _info(spec: IndicatorSpec) -> IndicatorInfo:
@@ -131,6 +139,7 @@ def _info(spec: IndicatorSpec) -> IndicatorInfo:
         learn_slug=spec.learn_slug,
         description=spec.description,
         intraday_only=spec.intraday_only,
+        higher_interval=spec.higher_interval,
     )
 
 
@@ -162,6 +171,14 @@ class ComputeRequest(BaseModel):
         default=False,
         description="On the extended-hours bars (US stocks and ETFs, 1m to 30m), like the chart",
     )
+    indicator_interval: Interval | None = Field(
+        default=None,
+        description=(
+            "LP8: compute on this longer interval's bars (1h, 4h, 1D, 1W or 1M) and give each bar"
+            " of `interval` the value of the last of them closed by then (a day, week or month"
+            " from the next one's first bar); null: on `interval`'s own bars"
+        ),
+    )
 
 
 class ComputeResponse(BaseModel):
@@ -177,13 +194,15 @@ class ComputeResponse(BaseModel):
     warmup: int = Field(
         description=(
             "Bars without a value at the start of the full history, for the output that starts "
-            "last (a composite's faster outputs can start earlier)"
+            "last (a composite's faster outputs can start earlier); with `indicator_interval`,"
+            " bars of that interval"
         )
     )
     lookback: int = Field(
         description=(
             "Extra history bars the indicator asks for before `start` (fewer are loaded when the"
-            " history is shorter; 1000000000 = the whole history, e.g. OBV)"
+            " history is shorter; 1000000000 = the whole history, e.g. OBV); with"
+            " `indicator_interval`, 0: its whole history of that interval is read"
         )
     )
     display_shift: int = Field(
@@ -229,6 +248,9 @@ def compute_indicator(
     """
     spec = get_spec(request.id)
     params = resolve_params(spec, request.params)
+    higher = request.indicator_interval
+    if higher is not None:
+        check_higher(spec, higher, request.interval)
     result = service.get_bars(
         request.symbol,
         request.interval,
@@ -243,6 +265,8 @@ def compute_indicator(
     )
     frame = result.frame
     first = 0 if request.start is None else int(np.searchsorted(frame.time, request.start))
+    if higher is not None:
+        return _on_higher(request, spec, params, result, first, higher, service)
     lookback = spec.total_lookback(params)
     # The response keeps the parameters as asked ("auto"); the computation takes the symbol's.
     bound = bind_symbol(spec, params, result.symbol)
@@ -301,6 +325,77 @@ def compute_indicator(
         warmup=spec.warmup(params),
         lookback=lookback,
         display_shift=spec.display_shift(params),
+    )
+
+
+def now() -> float:
+    """The server's clock (a test moves it)."""
+    return time.time()
+
+
+def _on_higher(
+    request: ComputeRequest,
+    spec: IndicatorSpec,
+    params: dict[str, ParamValue],
+    result: BarsResult,
+    first: int,
+    higher: Interval,
+    service: BarService,
+) -> ComputeResponse:
+    """``spec`` on ``higher``'s bars, mapped onto the chart's bars from ``first`` by the
+    strategies' rule (``align_context``): one implementation, one mapping (LP8, ADR 0160).
+
+    A higher bar that has not closed by now (the live day's 4h block) is left out, so the chart's
+    newest bar keeps the last closed one; a replay's cut needs nothing more, as no chart bar reads
+    a higher bar that closed after it. A marker is kept on the first chart bar of its higher bar
+    only (drawn once, not on every hour of its day)."""
+
+    def bars(symbol: str, interval: Interval) -> BarsResult:
+        return service.get_bars(
+            symbol,
+            interval,
+            adjusted=request.adjusted,
+            until=request.until,
+            limit=1_000_000_000,
+            before=None if request.end is None else request.end + 1,
+            transform=request.transform,
+            positive=False,
+        )
+
+    own = bars(request.symbol, higher)
+    upper = own.frame.take(close_times(own.frame.time, higher, own.symbol) <= now())
+    shown = result.frame.take(slice(first, None))
+    source = IndicatorSource(
+        shown,
+        request.interval,
+        lambda _: upper,
+        (higher,),
+        result.symbol,
+        lambda symbol, interval: bars(symbol, interval).frame,
+    )
+    quiet = np.errstate(all="ignore") if bool(np.any(upper.close <= 0)) else nullcontext()
+    with quiet:
+        outputs = source(spec.id, higher, params)
+    markers = [o.name for o in spec.outputs if o.plot == "markers"]
+    if markers:
+        index = align_context(shown, request.interval, upper, higher)
+        repeat = np.concatenate(([False], index[1:] == index[:-1]))
+        for name in markers:
+            outputs[name] = np.where(repeat, np.nan, outputs[name])
+    times: list[str] | list[int] = (
+        [int(t) for t in shown.time]
+        if request.interval.is_intraday
+        else ts_to_iso_dates(shown.time)
+    )
+    return ComputeResponse(
+        id=spec.id,
+        version=spec.version,
+        params=params,
+        time=list(times),
+        outputs={name: _values(y) for name, y in outputs.items()},
+        warmup=spec.warmup(params),
+        lookback=0,
+        display_shift=0,
     )
 
 

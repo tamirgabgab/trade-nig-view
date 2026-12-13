@@ -39,6 +39,8 @@ NEW_INDICATORS = {
     "rel_strength",
 }
 NEW = {
+    "higher_interval",  # LP8
+    "interval",  # LP8
     "tools",
     "indicators",
     "drawings",

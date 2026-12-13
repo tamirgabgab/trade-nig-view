@@ -158,6 +158,7 @@ def _source_param(name: str, label: str, requires: str | None = None) -> ParamSp
 
 SPEC = IndicatorSpec(
     id="espp_price",
+    higher_interval=False,
     version=1,
     name="ESPP Price",
     short_name="ESPP",

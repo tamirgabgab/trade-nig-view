@@ -17,7 +17,14 @@ import numpy as np
 
 from app.data.resample import period_keys
 from app.errors import ChartLabError
-from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval
+from app.models.bars import (
+    HIGHER_INTERVALS,
+    SECONDS_PER_DAY,
+    BarFrame,
+    FloatArray,
+    IntArray,
+    Interval,
+)
 from app.models.symbols import SymbolInfo
 
 ParamValue = int | float | bool | str
@@ -61,6 +68,32 @@ class UnknownIndicatorError(ChartLabError):
 class InvalidParamsError(ChartLabError):
     status = HTTPStatus.UNPROCESSABLE_ENTITY
     code = "invalid_params"
+
+
+_DAYS = {Interval.D1: 1, Interval.W1: 7, Interval.M1: 31}
+
+
+def bar_seconds(interval: Interval) -> int:
+    """The bar's length in seconds (a month as 31 days): orders intervals by length."""
+    return interval.seconds if interval.is_intraday else _DAYS[interval] * SECONDS_PER_DAY
+
+
+def longer(a: Interval, b: Interval) -> bool:
+    """``a``'s bars are longer than ``b``'s."""
+    return bar_seconds(a) > bar_seconds(b)
+
+
+def check_higher(spec: IndicatorSpec, interval: Interval, chart: Interval) -> None:
+    """Refuse ``spec`` on ``interval`` over ``chart``'s bars unless it can take another interval
+    and ``interval`` is one of ``HIGHER_INTERVALS``, longer than the chart's."""
+    if not spec.higher_interval:
+        raise InvalidParamsError(f"{spec.name} cannot be computed on another interval")
+    if interval not in HIGHER_INTERVALS or not longer(interval, chart):
+        allowed = ", ".join(iv for iv in HIGHER_INTERVALS if longer(iv, chart)) or "none"
+        raise InvalidParamsError(
+            f"{spec.name} on {interval}: another interval must be longer than the chart's"
+            f" {chart} ({allowed})"
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,6 +190,10 @@ class IndicatorSpec:
     #: Builds the compute function over those bars. Without them ``compute`` runs, and gives
     #: NaN: an indicator never makes up another symbol's bars.
     with_peers: Callable[[PeerFrames], ComputeFn] | None = None
+    #: Can be computed on a longer interval and shown on the chart's bars (LP8, ADR 0160); False
+    #: for one anchored to a session or a time, reading data attached to a bar, reading days
+    #: already, or drawn to the left of its bar.
+    higher_interval: bool = True
 
     def total_lookback(self, params: Params) -> int:
         """History needed before the first requested bar: ``lookback`` plus the plot shift.

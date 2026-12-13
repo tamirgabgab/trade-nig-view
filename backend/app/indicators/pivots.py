@@ -61,6 +61,7 @@ def _bars_param(name: str, label: str) -> ParamSpec:
 
 SPEC = IndicatorSpec(
     id="pivots",
+    higher_interval=False,
     version=1,
     name="Pivot Points High/Low",
     short_name="Pivots",

@@ -85,6 +85,7 @@ def _output(name: str, label: str, color: str) -> OutputSpec:
 
 SPEC = IndicatorSpec(
     id="calendar",
+    higher_interval=False,
     version=1,
     name="Calendar",
     short_name="Calendar",

@@ -42,6 +42,7 @@ def compute(frame: BarFrame, _params: Params) -> dict[str, FloatArray]:
 
 SPEC = IndicatorSpec(
     id="auction_volume",
+    higher_interval=False,
     version=1,
     name="Auction Volume (opening and closing share of the day)",
     short_name="Auction",

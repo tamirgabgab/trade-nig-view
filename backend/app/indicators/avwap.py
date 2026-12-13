@@ -69,6 +69,7 @@ def compute(frame: BarFrame, params: Params) -> dict[str, FloatArray]:
 
 SPEC = IndicatorSpec(
     id="avwap",
+    higher_interval=False,
     version=1,
     name="Anchored VWAP",
     short_name="AVWAP",
