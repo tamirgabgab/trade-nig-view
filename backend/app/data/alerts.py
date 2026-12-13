@@ -1321,7 +1321,8 @@ def _rearmed(alert: Alert, level: float, price: float) -> Alert:
     """A fired ``rearm`` alert, armed again once the price is back across the level by
     ``rearm_pct`` % (on the side it crossed from)."""
     up = alert.side == "above"  # the side it fired on
-    back = level * (1 - alert.rearm_pct / 100 * (1 if up else -1))
+    # |level|: the band stays on the side it fired from for a line at or below zero (a spread's).
+    back = level - abs(level) * alert.rearm_pct / 100 * (1 if up else -1)
     if (price <= back) if up else (price >= back):
         return alert.model_copy(update={"disarmed": False, "side": side_of(price, level)})
     return alert

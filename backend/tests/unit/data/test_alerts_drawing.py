@@ -11,7 +11,15 @@ from typing import Any, cast
 import pytest
 from pydantic import ValidationError
 
-from app.data.alerts import GONE, AlertIn, AlertNotFoundError, AlertRuleError, AlertService
+from app.data.alerts import (
+    GONE,
+    Alert,
+    AlertIn,
+    AlertNotFoundError,
+    AlertRuleError,
+    AlertService,
+    _rearmed,  # pyright: ignore[reportPrivateUsage]
+)
 from app.data.bar_service import BarService
 from app.data.live import LiveFeed
 from app.models.drawings import Drawing
@@ -337,3 +345,26 @@ def test_the_line_bars_of_a_moved_first_anchor_are_let_go(store: DocumentStore) 
         alerts.follow("AAA")
     held = alerts._line_bars  # pyright: ignore[reportPrivateUsage]
     assert len(held) == 1
+
+
+@pytest.mark.parametrize(
+    ("level", "price", "armed"), [(-5.0, -4.999, False), (-5.0, -5.04, False), (-5.0, -5.06, True)]
+)
+def test_rearm_keeps_its_band_on_a_line_below_zero(level: float, price: float, armed: bool) -> None:
+    # LP11: level * (1 - pct) turned the band over below zero (a spread's line), so a price still
+    # on the side it fired on armed the alert again at once.
+    fired = Alert.model_validate(
+        {
+            "id": "a",
+            "symbol": "AAA",
+            "title": "line",
+            "trigger": "rearm",
+            "rearm_pct": 1.0,
+            "rule": {"kind": "drawing", "drawing_id": "d1", "interval": "1D"},
+            "side": "above",
+            "disarmed": True,
+            "created_at": 0.0,
+        }
+    )
+    again = _rearmed(fired, level, price)  # fired upwards: back is 1% of |level| under it, -5.05
+    assert again.disarmed is not armed
