@@ -9,6 +9,9 @@ import { useUiStore } from '../store/uiStore.ts';
 import { askFirst } from './askFirst.ts';
 import { datesIn } from './calendar.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
+import { CsvButton } from './CsvButton.tsx';
+import { csvFileName } from './csv.ts';
+import { alertsLog, zonesOf } from './csvTables.ts';
 import { EmptyState } from './EmptyState.tsx';
 import panel from './ForecastPanel.module.css';
 import { EventTime } from './EventTime.tsx';
@@ -214,6 +217,14 @@ export function AlertsPanel() {
             <h3 id="alerts-log" className={tree.heading}>
               Log
             </h3>
+            {data.log.length > 0 && (
+              <CsvButton
+                size="sm"
+                name="alerts log"
+                table={() => alertsLog(data.log, zonesOf(symbols))}
+                file={() => csvFileName(['alerts', 'log'])}
+              />
+            )}
             {data.log.length > 0 && (
               <button
                 type="button"

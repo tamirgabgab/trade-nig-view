@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { alertsBody, FIRING, PRICE_ALERT } from '../test/alertsBody.ts';
+import { captureDownloads } from '../test/downloads.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { AlertsPanel } from './AlertsPanel.tsx';
 
@@ -100,6 +101,20 @@ describe('AlertsPanel', () => {
     const dialog = screen.getByRole('alertdialog', { name: 'Clear the alert log?' });
     await user.click(within(dialog).getByRole('button', { name: 'Clear 1 firing' }));
     expect(calls.at(-1)).toEqual({ method: 'DELETE', path: '/api/alerts/log', body: null });
+  });
+
+  it('downloads the log with every price as the backend sent it', async () => {
+    stubAlerts(alertsBody(1));
+    const user = userEvent.setup();
+    const files = captureDownloads();
+    renderWithQuery(<AlertsPanel />);
+    await user.click(await screen.findByRole('button', { name: 'Download CSV: alerts log' }));
+    files.restore();
+    expect(files.names()).toEqual([expect.stringMatching(/^alerts_log_\d{4}-\d{2}-\d{2}\.csv$/)]);
+    const lines = (await files.text(0)).split('\r\n');
+    expect(lines[0]).toBe('time,symbol,title,kind,price,bar,earlier,due,late,exchange_tz');
+    // The float noise the log hides on screen is kept: full precision.
+    expect(lines[1]).toMatch(/^2026-11-24T\d\d:\d\d:\d\dZ,MSFT,.*,431\.50000000000006,/);
   });
 
   it('without alerts offers to create one, and asks for browser notifications', async () => {
