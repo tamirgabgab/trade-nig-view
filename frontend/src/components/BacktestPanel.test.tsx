@@ -8,6 +8,7 @@ import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { usePanelWidthStore } from '../store/panelWidthStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
+import { captureDownloads } from '../test/downloads.ts';
 import { renderWithQuery, stubApi } from '../test/render.tsx';
 import { BacktestPanel } from './BacktestPanel.tsx';
 
@@ -167,6 +168,35 @@ describe('BacktestPanel', () => {
     await waitFor(() => {
       expect(screen.queryByRole('region', { name: 'Results panel' })).not.toBeInTheDocument();
     });
+  });
+
+  it('downloads the trades and the equity at full precision, named by symbol, interval and strategy', async () => {
+    const user = userEvent.setup();
+    const files = captureDownloads();
+    useStrategyStore.setState({
+      current: { source: 'saved', name: 'My MA', revision: 1, strategy: STRATEGY },
+    });
+    stubApi({
+      '/api/backtest': {
+        body: { ...BODY, equity: [...BODY.equity.slice(0, 4), 103_400.123456789] },
+      },
+    });
+    renderWithQuery(<BacktestPanel />);
+    const panel = screen.getByRole('region', { name: 'Results panel' });
+    await within(panel).findByRole('img');
+    await user.click(within(panel).getByRole('button', { name: 'Download CSV: equity' }));
+    await user.click(within(panel).getByRole('tab', { name: 'Trades' }));
+    await user.click(within(panel).getByRole('button', { name: 'Download CSV: trades' }));
+    files.restore();
+    expect(files.names()).toEqual([
+      expect.stringMatching(/^AAPL_1D_equity_My-MA_\d{4}-\d{2}-\d{2}\.csv$/),
+      expect.stringMatching(/^AAPL_1D_trades_My-MA_\d{4}-\d{2}-\d{2}\.csv$/),
+    ]);
+    const equity = (await files.text(0)).split('\r\n');
+    expect(equity[0]).toBe('time,equity,buy_and_hold_equity,exchange_tz');
+    expect(equity[5]).toBe('2021-01-05,103400.123456789,103000,');
+    const trades = (await files.text(1)).split('\r\n');
+    expect(trades[2]).toBe('short,2021-01-04,100,2021-01-05,94,exit,2,-6600,-0.06,,-0.02,0.12,');
   });
 
   it('stays closed without a run', () => {

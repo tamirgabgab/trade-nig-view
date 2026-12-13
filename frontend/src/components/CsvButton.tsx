@@ -9,13 +9,16 @@ interface CsvButtonProps {
   /** The file's name, made on the click (its date is the day of the download); `<name>.csv`
    *  when not given (the Planner's files). */
   file?: () => string;
+  /** sm in a dense header or panel (the results panel, the sidebar). */
+  size?: 'sm' | 'md';
 }
 
 /** Saves a table as a CSV file (the Planner's results, LP10's exports). */
-export function CsvButton({ name, table, file }: CsvButtonProps) {
+export function CsvButton({ name, table, file, size = 'md' }: CsvButtonProps) {
   return (
     <Button
       aria-label={`Download CSV: ${name}`}
+      size={size}
       onClick={() => {
         downloadCsv(table(), file?.() ?? `${name}.csv`);
       }}

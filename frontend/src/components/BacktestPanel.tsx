@@ -11,6 +11,9 @@ import { useReplayStore } from '../store/replayStore.ts';
 import { useStrategyStore, type Evaluation, type ResultsTab } from '../store/strategyStore.ts';
 import { BacktestNotes } from './BacktestNotes.tsx';
 import styles from './BacktestPanel.module.css';
+import { CsvButton } from './CsvButton.tsx';
+import { csvFileName } from './csv.ts';
+import { backtestEquity, backtestTrades } from './csvTables.ts';
 import { DayCalendar } from './DayCalendar.tsx';
 import { EquityChart } from './EquityChart.tsx';
 import f from './ForecastPanel.module.css';
@@ -66,6 +69,8 @@ const CHART_ROOM = 200;
  */
 export function BacktestPanel({ className }: { className?: string | undefined }) {
   const run = useStrategyStore((s) => s.run);
+  // The strategy's name in a file's name, while the run is of the strategy open (as saved).
+  const strategy = useStrategyStore((s) => s.current);
   const open = useStrategyStore((s) => s.resultsOpen);
   const chosen = useStrategyStore((s) => s.resultsTab);
   const sweep = useStrategyStore((s) => s.sweep);
@@ -168,6 +173,27 @@ export function BacktestPanel({ className }: { className?: string | undefined })
                   ? (run?.query.symbol ?? '')
                   : `${data.symbol} · ${data.interval} · ${String(data.bars)} bars · ${costsText(run.query.settings)}${run.split === null ? '' : ` · out of sample from ${datesIn(run.split)}`}${cursor === null ? '' : ' · to the replay’s bar'}`}
         </span>
+        {onRun &&
+          run !== null &&
+          data !== undefined &&
+          (tab === 'trades' || tab === 'overview') && (
+            <CsvButton
+              size="sm"
+              name={tab === 'trades' ? 'trades' : 'equity'}
+              table={() => {
+                const zone = symbols.find((s) => s.symbol === data.symbol)?.timezone ?? null;
+                return tab === 'trades' ? backtestTrades(data, zone) : backtestEquity(data, zone);
+              }}
+              file={() =>
+                csvFileName([
+                  data.symbol,
+                  data.interval,
+                  tab === 'trades' ? 'trades' : 'equity',
+                  strategy?.strategy === run.query.strategy ? strategy.name : null,
+                ])
+              }
+            />
+          )}
         <button
           type="button"
           className={styles.close}

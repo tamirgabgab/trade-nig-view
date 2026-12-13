@@ -1,0 +1,24 @@
+/** The files the page hands the browser (`downloadBlob`), with their names and text (the text
+ *  without the byte-order mark, which reading a blob drops). */
+export function captureDownloads() {
+  const files: { name: string; blob: Blob }[] = [];
+  let made: Blob | null = null;
+  // jsdom has no object URLs of its own.
+  URL.createObjectURL = (blob: Blob) => {
+    made = blob;
+    return 'blob:test';
+  };
+  URL.revokeObjectURL = () => undefined;
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+    this: HTMLAnchorElement,
+  ) {
+    if (made !== null) files.push({ name: this.download, blob: made });
+  });
+  return {
+    names: () => files.map((file) => file.name),
+    text: (index: number) => files[index]?.blob.text() ?? Promise.resolve(''),
+    restore: () => {
+      click.mockRestore();
+    },
+  };
+}
