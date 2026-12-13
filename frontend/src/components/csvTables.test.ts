@@ -6,6 +6,7 @@ import type { LeaderboardRow } from '../api/leaderboard.ts';
 import type { BoardRow, RankingSummary } from '../api/ranking.ts';
 import type { ScreenResult } from '../api/screens.ts';
 import type { ChartData } from '../store/chartDataStore.ts';
+import { captureDownloads } from '../test/downloads.ts';
 import {
   accountJournal,
   accountTrades,
@@ -13,6 +14,7 @@ import {
   backtestEquity,
   backtestTrades,
   chartBars,
+  downloadChartBars,
   journalDecisions,
   leaderboard,
   rankingBoard,
@@ -164,6 +166,30 @@ describe("the chart's bars", () => {
         ['2026-12-12', 1.5, 2.5, 1, 2, 2000, X, 2, null, 4, true, 'none', NY],
       ],
     });
+  });
+
+  it("names the file by the chart's symbol and interval, Heikin Ashi's bars as such", async () => {
+    const files = captureDownloads();
+    downloadChartBars(data, zoneOf);
+    const series = {
+      symbol: 'TEVA.TA',
+      interval: '1h',
+      adjusted: false,
+      transform: 'heikin_ashi',
+    } as const;
+    downloadChartBars({ ...data, series }, zoneOf);
+    downloadChartBars({ ...data, bars: [] }, zoneOf); // nothing to save
+    downloadChartBars(null, zoneOf);
+    files.restore();
+    expect(files.names()).toEqual([
+      expect.stringMatching(/^AAPL_1D_bars_\d{4}-\d{2}-\d{2}\.csv$/),
+      expect.stringMatching(/^TEVA\.TA_1h_heikin-ashi_bars_\d{4}-\d{2}-\d{2}\.csv$/),
+    ]);
+    expect((await files.text(1)).split('\r\n')[1]?.split(',').slice(-3)).toEqual([
+      'false',
+      'heikin_ashi',
+      'Asia/Jerusalem',
+    ]);
   });
 
   it('leaves the volume out of a symbol with none', () => {

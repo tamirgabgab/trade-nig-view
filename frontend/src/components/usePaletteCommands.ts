@@ -4,6 +4,7 @@ import { CHART_TYPES } from '../chart/chartTypes.ts';
 import { RANGE_LABEL, RANGES } from '../chart/visibleRange.ts';
 import { useShallow } from 'zustand/react/shallow';
 
+import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { GRIDS, setGrid, setSync, SYNC_KEYS, useWorkspaceStore } from '../store/workspaceStore.ts';
 import { GRID_CHOICES, SYNC_LABELS } from './chartGrid.ts';
@@ -11,6 +12,7 @@ import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { isLightTheme, useThemeStore } from '../store/themeStore.ts';
 import { PAGE_PREFIX, useUiStore } from '../store/uiStore.ts';
 import type { Command } from './commands.ts';
+import { downloadChartBars, zonesOf } from './csvTables.ts';
 import { addIndicator, removeIndicator } from './indicatorActions.ts';
 import { applyTemplate } from './templateActions.ts';
 import { useTemplates } from '../api/templates.ts';
@@ -239,6 +241,15 @@ export function usePaletteCommands(): Command[] {
         ui().showSidebar(tab, narrow);
       },
     })),
+    {
+      id: 'chart-csv',
+      group: 'Chart',
+      label: 'Download CSV: bars',
+      keywords: 'export csv excel bars ohlc indicators values spreadsheet',
+      run: () => {
+        downloadChartBars(useChartDataStore.getState().data, zonesOf(symbols));
+      },
+    },
     {
       id: 'alert-create',
       group: 'Chart',

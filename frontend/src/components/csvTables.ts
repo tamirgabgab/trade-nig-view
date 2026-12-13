@@ -11,7 +11,7 @@ import type { LeaderboardRow } from '../api/leaderboard.ts';
 import type { BoardRow, RankingSummary } from '../api/ranking.ts';
 import type { ScreenResult } from '../api/screens.ts';
 import type { ChartData } from '../store/chartDataStore.ts';
-import { csvTime, type CsvCell, type CsvTable } from './csv.ts';
+import { csvFileName, csvTime, downloadCsv, type CsvCell, type CsvTable } from './csv.ts';
 import { valueOutputs } from './useChartIndicators.ts';
 
 /** A symbol's exchange zone (`SymbolInfo.timezone`); null: not known. */
@@ -109,6 +109,22 @@ export function chartBars(data: ChartData, zone: string | null): CsvTable {
       zone,
     ]),
   };
+}
+
+/** Saves the chart's bars as `AAPL_1D_bars_<today>.csv` (`heikin-ashi` before `bars` when the
+ *  bars are Heikin Ashi's); nothing while the chart has no bars. */
+export function downloadChartBars(data: ChartData | null, zoneOf: ZoneOf): void {
+  const series = data?.series;
+  if (data == null || series == null || data.bars.length === 0) return;
+  downloadCsv(
+    chartBars(data, zoneOf(series.symbol)),
+    csvFileName([
+      series.symbol,
+      series.interval,
+      series.transform === 'heikin_ashi' ? 'heikin-ashi' : null,
+      'bars',
+    ]),
+  );
 }
 
 /** The decision journal's entries as listed (LP3's tags by group, names joined by "; "). */

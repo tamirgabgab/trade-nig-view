@@ -1,6 +1,8 @@
 import type { Bar } from '../api/bars.ts';
+import { useSymbols } from '../api/market.ts';
 import { ALERTABLE } from '../drawings/alertLine.ts';
 import { TOOL_LABELS } from '../drawings/manager.ts';
+import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useForecastOriginStore } from '../store/forecastOriginStore.ts';
@@ -8,6 +10,7 @@ import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { useStructureStore } from '../store/structureStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { ActionMenu, type MenuItem } from './ActionMenu.tsx';
+import { downloadChartBars, zonesOf } from './csvTables.ts';
 import { defaultChartItems } from './defaultChartActions.ts';
 import { formatPrice } from './formatNumber.ts';
 import { usePastOrigin } from './useChartForecast.ts';
@@ -37,6 +40,7 @@ export function ChartContextMenu({
   onResetView,
 }: ChartContextMenuProps) {
   const symbol = useChartStore((s) => s.symbol);
+  const symbols = useSymbols().data;
   const interval = useChartStore((s) => s.interval);
   const pastOrigin = usePastOrigin();
   const setOrigin = useForecastOriginStore((s) => s.setOrigin);
@@ -124,6 +128,12 @@ export function ChartContextMenu({
       shortcut: 'Alt+S',
       onSelect: () => {
         requestSnapshot('copy');
+      },
+    },
+    {
+      label: 'Download CSV: bars',
+      onSelect: () => {
+        downloadChartBars(useChartDataStore.getState().data, zonesOf(symbols));
       },
     },
     {
