@@ -7,7 +7,7 @@ import {
   type ScaleMode,
 } from '../chart/chartTypes.ts';
 import {
-  intervalDoc,
+  withInterval,
   sanitizePersisted as sanitizeIndicators,
   stylesDoc,
   stylesOf,
@@ -103,7 +103,7 @@ function chartBody(state: ChartLayout): Record<string, unknown> {
       styles: stylesDoc(i.styles),
       visible: i.visible,
       pane_stretch: state.stretches[i.uid] ?? null,
-      ...intervalDoc(i.interval),
+      ...withInterval(i.interval),
     })),
     visible_range: state.visibleRange,
   };

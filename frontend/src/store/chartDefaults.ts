@@ -15,7 +15,7 @@ import { oneOf } from '../components/formatNumber.ts';
 import { sanitizePersisted as sanitizeChart, type ChartSettings } from './chartStore.ts';
 import {
   sanitizePersisted as sanitizeIndicators,
-  intervalDoc,
+  withInterval,
   stylesDoc,
   stylesOf,
   uidSeq,
@@ -204,7 +204,7 @@ export function chartDefaultsDoc(c: ChartDefaults): Omit<ChartDoc, keyof LookDoc
               params: i.params,
               styles: stylesDoc(i.styles),
               visible: i.visible,
-              ...intervalDoc(i.interval),
+              ...withInterval(i.interval),
             })),
           },
   };

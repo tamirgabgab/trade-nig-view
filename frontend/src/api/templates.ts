@@ -1,14 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 
 import {
-  intervalDoc,
+  withInterval,
   isParamValue,
   stylesDoc,
   stylesOf,
   type OutputStyle,
 } from '../store/indicatorStore.ts';
 import { apiDelete, apiGet, apiPost, apiPut, isRecord } from './client.ts';
-import { isHigherInterval, type HigherInterval, type Params } from './indicators.ts';
+import type { HigherInterval, Params } from './indicators.ts';
 
 /** One indicator of a template (LP6, ADR 0156): every param, as saved, and its look. */
 export interface TemplateItem {
@@ -58,7 +58,7 @@ function parseItem(raw: unknown): TemplateItem | null {
     styles: stylesOf(raw['styles']),
     visible: raw['visible'] !== false,
     paneStretch: typeof stretch === 'number' ? stretch : null,
-    ...(isHigherInterval(interval) ? { interval } : {}),
+    ...withInterval(interval),
   };
 }
 
@@ -116,7 +116,7 @@ export const itemsDoc = (items: readonly TemplateItem[]) =>
     styles: stylesDoc(i.styles),
     visible: i.visible,
     pane_stretch: i.paneStretch,
-    ...intervalDoc(i.interval),
+    ...withInterval(i.interval),
   }));
 
 /** The templates for an export file: each one's name and items. */

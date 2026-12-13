@@ -14,7 +14,7 @@ import { sanitizeEquity } from './equitySettings.ts';
 import { sanitizeBacktests, sanitizeCalculations } from './calcSettings.ts';
 import { sanitizeMarketData, sanitizeStorage } from './dataSettings.ts';
 import { sanitizeMyDefaults, useMyDefaults, type MyDefaults } from './myDefaultsStore.ts';
-import { intervalDoc, stylesDoc } from './indicatorStore.ts';
+import { withInterval, stylesDoc } from './indicatorStore.ts';
 import {
   appTools,
   moveOldTools,
@@ -140,7 +140,7 @@ export function documentOf(
       indicators: Object.fromEntries(
         Object.entries(mine.indicators).map(([id, d]) => [
           id,
-          { params: d.params, styles: stylesDoc(d.styles), ...intervalDoc(d.interval) },
+          { params: d.params, styles: stylesDoc(d.styles), ...withInterval(d.interval) },
         ]),
       ),
       // As the server returns them (null where unset): an unchanged entry is not a change.

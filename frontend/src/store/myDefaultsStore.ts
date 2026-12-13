@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { isRecord } from '../api/client.ts';
-import { isHigherInterval, type HigherInterval, type Params } from '../api/indicators.ts';
+import type { HigherInterval, Params } from '../api/indicators.ts';
 import type { RiskDefaults } from '../api/settings.ts';
 import type { SetupDefaults } from '../api/setupHistory.ts';
 import { sanitizeSetupDefaults } from '../components/setupHistoryView.ts';
@@ -13,6 +13,7 @@ import {
   isParamValue,
   OUTPUT_LINE_STYLES,
   stylesOf,
+  withInterval,
   type OutputStyle,
 } from './indicatorStore.ts';
 import { POINT_COUNT, type DrawingType, type LineStyle } from '../drawings/types.ts';
@@ -108,7 +109,7 @@ function sanitizeIndicators(v: unknown): Record<string, IndicatorDefault> {
           {
             params: params as Params,
             styles: stylesOf(d['styles']),
-            ...(isHigherInterval(interval) ? { interval } : {}),
+            ...withInterval(interval),
           },
         ],
       ];

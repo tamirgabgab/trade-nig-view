@@ -381,6 +381,10 @@ user's machine.
   from the Indicators dialog's Templates group, then Replace or Add them on the active chart from the dialog or the
   command palette, in one undo step. A template whose indicators changed since it was saved is not applied and says
   why; templates are in the daily backup and in Settings' export and import.
+- An indicator from another interval (LP8, ADR 0160): an indicator's Interval (1h, 4h, 1D, 1W or 1M, longer than
+  the chart's) computes it on that interval's bars and draws it as steps on the chart's ("EMA 20 (1D)"), each bar
+  showing the last longer bar closed by then, the series a strategy's condition and an alert on the same interval
+  read; kept in layouts, the default chart, templates and my defaults.
 - A Sectors view (named Research before UX5): returns by sector and period (1W to 3Y, total or price return) as a heatmap,
   each sector's members against its ETF and each ETF against SPY; one pair's relative strength line with the trend
   of its last sessions (a Tel Aviv share against its index, or against SPY in dollars); a map of every member as a

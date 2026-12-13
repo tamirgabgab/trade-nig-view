@@ -1,6 +1,6 @@
 import type { HigherInterval, IndicatorInfo, OutputInfo, Params } from '../api/indicators.ts';
 import { validParam } from '../store/chartDefaults.ts';
-import type { OutputLineStyle, OutputStyle } from '../store/indicatorStore.ts';
+import { withInterval, type OutputLineStyle, type OutputStyle } from '../store/indicatorStore.ts';
 import { useMyDefaults, type IndicatorDefault } from '../store/myDefaultsStore.ts';
 
 /**
@@ -36,7 +36,7 @@ export function checked(spec: IndicatorInfo, mine: IndicatorDefault): IndicatorD
     styles[name] = output.plot === 'line' && lineStyle !== undefined ? style : rest;
   }
   const interval = spec.higherInterval ? mine.interval : undefined;
-  return { params, styles, ...(interval === undefined ? {} : { interval }) };
+  return { params, styles, ...withInterval(interval) };
 }
 
 /** My default of `spec` (nothing saved: none), as the registry takes it now. */
@@ -77,7 +77,7 @@ export function differences(
       };
     }
   }
-  return { params: changed, styles: kept, ...(interval === undefined ? {} : { interval }) };
+  return { params: changed, styles: kept, ...withInterval(interval) };
 }
 
 /** Whether `mine` holds anything (an empty one is the app's default). */

@@ -73,14 +73,14 @@ class InvalidParamsError(ChartLabError):
 _DAYS = {Interval.D1: 1, Interval.W1: 7, Interval.M1: 31}
 
 
-def bar_seconds(interval: Interval) -> int:
-    """The bar's length in seconds (a month as 31 days): orders intervals by length."""
-    return interval.seconds if interval.is_intraday else _DAYS[interval] * SECONDS_PER_DAY
-
-
 def longer(a: Interval, b: Interval) -> bool:
-    """``a``'s bars are longer than ``b``'s."""
-    return bar_seconds(a) > bar_seconds(b)
+    """``a``'s bars are longer than ``b``'s (a month as 31 days; the enum is not ordered by length:
+    90m > 1h)."""
+
+    def seconds(iv: Interval) -> int:
+        return iv.seconds if iv.is_intraday else _DAYS[iv] * SECONDS_PER_DAY
+
+    return seconds(a) > seconds(b)
 
 
 def check_higher(spec: IndicatorSpec, interval: Interval, chart: Interval) -> None:

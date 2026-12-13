@@ -53,10 +53,10 @@ export function stylesOf(raw: unknown): Record<string, OutputStyle> {
   return out;
 }
 
-/** An indicator's own interval as a document carries it (LP8): left out when it has none, as
- *  the server leaves it out, so an unchanged indicator never reads as a change to save. */
-export const intervalDoc = (interval: HigherInterval | undefined) =>
-  interval === undefined ? {} : { interval };
+/** An indicator's own interval as a field (LP8): left out when it has none or a bad one, as the
+ *  server leaves it out, so an unchanged indicator never reads as a change to save. */
+export const withInterval = (interval: unknown): { interval?: HigherInterval } =>
+  isHigherInterval(interval) ? { interval } : {};
 
 /** The API's map of styles from the store's. */
 export const stylesDoc = (styles: Record<string, OutputStyle>): Record<string, OutputStyleDoc> =>
@@ -153,7 +153,7 @@ function sanitizeInstance(value: unknown): IndicatorInstance | null {
     params: cleanParams,
     styles: stylesOf(styles),
     visible: visible !== false,
-    ...(isHigherInterval(interval) ? { interval } : {}),
+    ...withInterval(interval),
   };
 }
 
@@ -200,7 +200,7 @@ export const useIndicatorStore = create<IndicatorState>()(
                 seq,
                 instances: [
                   ...s.instances,
-                  { uid, id, params, styles, visible: true, ...(interval ? { interval } : {}) },
+                  { uid, id, params, styles, visible: true, ...withInterval(interval) },
                 ],
               },
         );

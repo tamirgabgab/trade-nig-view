@@ -14,6 +14,7 @@ import { activeStretches, setActiveStretches } from '../store/layoutSync.ts';
 import {
   MAX_INSTANCES,
   useIndicatorStore,
+  withInterval,
   type IndicatorInstance,
 } from '../store/indicatorStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -54,7 +55,7 @@ export function templateItems(
         ),
         visible: i.visible,
         paneStretch: stretches[i.uid] ?? null,
-        ...(i.interval === undefined ? {} : { interval: i.interval }),
+        ...withInterval(i.interval),
       },
     ];
   });
@@ -124,7 +125,7 @@ export function planApply(
         params: item.params,
         styles: item.styles,
         visible: item.visible,
-        ...(item.interval === undefined ? {} : { interval: item.interval }),
+        ...withInterval(item.interval),
       });
       if (item.paneStretch !== null) plan.stretches[uid] = item.paneStretch;
       plan.added.push(label);
