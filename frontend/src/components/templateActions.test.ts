@@ -80,6 +80,13 @@ describe('templateItems', () => {
       item('ema', 50, { styles: { ma: RED }, visible: false, paneStretch: 2.5 }),
     ]);
   });
+  it('leaves out the interval of an indicator that cannot take one (LP11)', () => {
+    // A layout saved before the indicator was blocked still carries it; the save would be a 422.
+    const blocked = specs.map((s) => (s.id === 'ema' ? { ...s, higherInterval: false } : s));
+    const chart = [{ ...instance('ema-1', 'ema', { length: 50 }), interval: '1D' as const }];
+    expect(templateItems(chart, blocked, {})).toEqual([item('ema', 50)]);
+    expect(templateItems(chart, specs, {})).toEqual([item('ema', 50, { interval: '1D' })]);
+  });
 });
 
 describe('planApply', () => {
