@@ -33,6 +33,7 @@ from app.backtest.signals import IndicatorSource
 from app.data.bar_service import BarService
 from app.data.trading_calendar import calendar_for
 from app.data.universe import Universe
+from app.display import fmt
 from app.errors import ChartLabError
 from app.indicators.catalog import get_spec
 from app.indicators.registry import IndicatorSpec, check_higher, resolve_params
@@ -251,7 +252,7 @@ def _reason(
         if side.field in ("volume", "volume_ratio") and not info.has_volume:
             return "no volume"
         if bars < f.bars + side.ago:
-            return f"too young: {f.label} needs {f.bars + side.ago} daily bars, it has {bars}"
+            return _too_young(f.label, f.bars + side.ago, bars)
         return f"{f.label} has no value on the last bar"
     assert side.indicator is not None  # noqa: S101 - a value side is never missing
     spec = checked.specs[side.indicator]
@@ -260,8 +261,12 @@ def _reason(
     )
     need = spec.warmup(checked.params[side.indicator]) + 1 + side.ago
     if filters.indicators[side.indicator].interval is None and bars < need:
-        return f"too young: {label} needs {need} daily bars, it has {bars}"
+        return _too_young(label, need, bars)
     return f"{label} has no value on the last bar (not warmed up, or no data)"
+
+
+def _too_young(label: str, need: int, bars: int) -> str:
+    return f"too young: {label} needs {fmt(need, 'count')} daily bars, it has {fmt(bars, 'count')}"
 
 
 def _screen_one(
