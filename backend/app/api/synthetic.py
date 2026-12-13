@@ -378,6 +378,18 @@ def _leg(symbol: str, universe: Universe) -> SymbolInfo:
     return info
 
 
+def fill_pair_calendars(store: SyntheticSymbols, universe: Universe) -> None:
+    """Give every pair saved before LP11 its first leg's calendar, once at start (a leg gone from
+    the universe leaves it as it was: Monday to Friday)."""
+    for revision, definition in store.all():
+        if not isinstance(definition, PairDefinition) or definition.calendar is not None:
+            continue
+        first = universe.resolve(definition.a)
+        if first is not None and not is_synthetic(first):
+            with suppress(RevisionConflictError):  # changed meanwhile: as it is now
+                store.put(definition.model_copy(update={"calendar": calendar_for(first)}), revision)
+
+
 def _pair(a: str, b: str, op: Literal["ratio", "spread"], universe: Universe) -> PairDefinition:
     """A pair as saved: its legs as the universe names them, its currency (the legs', or dollars
     with the shekel leg converted), its digits and ``a``'s clock (LP7)."""
@@ -438,10 +450,6 @@ def open_pair(
     if found is not None:
         if not isinstance(found[1], PairDefinition):
             raise RevisionConflictError(f"{definition.symbol} is another synthetic symbol")
-        if found[1].calendar is None:  # saved before LP11: its first leg's calendar now
-            with suppress(RevisionConflictError):  # changed meanwhile: as it is now
-                store.put(definition, found[0])
-            return _out(*_found(store, definition.symbol))
         return _out(*found)
     try:
         return _out(store.put(definition, 0), definition)

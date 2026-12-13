@@ -11,6 +11,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.api.synthetic import fill_pair_calendars
 from app.data.bar_service import BarService, BarsResult
 from app.data.universe import Universe
 from app.errors import SymbolNotFoundError
@@ -325,8 +326,14 @@ def test_a_pair_keeps_its_first_legs_calendar(
     assert "calendar" not in plain  # every other symbol reads as before
 
 
-def test_a_pair_saved_before_lp11_takes_its_calendar_when_opened_again(client: TestClient) -> None:
-    store = cast("SyntheticSymbols", cast(FastAPI, client.app).state.synthetic)
-    old = PairDefinition(a="AAPL", b="SPY", op="spread", timezone="America/New_York")
-    store.put(old, 0)  # as LP7 saved it: no calendar
-    assert _open(client, "AAPL", "SPY", "spread").json()["definition"]["calendar"] == "nyse"
+def test_a_pair_saved_before_lp11_takes_its_calendar_at_start(client: TestClient) -> None:
+    state = cast(FastAPI, client.app).state
+    store = cast("SyntheticSymbols", state.synthetic)
+    for a in ("AAPL", "BTC-USD", "GONE"):  # as LP7 saved them: no calendar
+        store.put(PairDefinition(a=a, b="SPY", op="spread", timezone="America/New_York"), 0)
+    fill_pair_calendars(store, state.universe)
+    calendars = {d.a: d.calendar for _, d in store.all() if isinstance(d, PairDefinition)}
+    assert calendars == {"AAPL": "nyse", "BTC-USD": "always", "GONE": None}
+    info = store.info("SYN:BTC-USD-SPY")
+    assert info is not None
+    assert info.never_closes
