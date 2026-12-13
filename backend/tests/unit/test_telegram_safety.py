@@ -1,4 +1,4 @@
-"""NT1 (ADR 0161): Telegram is reached at one host, from one module, with three methods.
+"""NT1 (ADR 0162): Telegram is reached at one host, from one module, with three methods.
 
 The code and the scripts may name no Telegram host but ``api.telegram.org``, and only
 ``app/notify/telegram.py`` names it (the tests may, to check the redaction); its Bot API calls use

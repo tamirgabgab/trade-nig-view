@@ -576,7 +576,7 @@ in `.env` and never leaves the backend; this section only says whether one is se
 
 ## Notifications
 
-Telegram, and where each kind of alert rings (NT1, ADR 0161). The bot's token and your chat id live only in `.env`
+Telegram, and where each kind of alert rings (NT1, ADR 0162). The bot's token and your chat id live only in `.env`
 (`.\scripts\telegram-setup.ps1` sets them: paste the token from BotFather into Notepad, then send your bot a
 message; the script finds the chat and sends a test). This section never shows them.
 

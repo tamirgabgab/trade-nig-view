@@ -1,0 +1,85 @@
+[
+ {
+  "name": "Default",
+  "revision": 1,
+  "schema_version": 1,
+  "sections": [
+   {
+    "symbols": [
+     "^GSPC"
+    ],
+    "title": "Indices"
+   },
+   {
+    "symbols": [
+     "SPY"
+    ],
+    "title": "ETFs"
+   },
+   {
+    "symbols": [
+     "AAPL",
+     "NVDA",
+     "MSFT"
+    ],
+    "title": "Stocks"
+   },
+   {
+    "symbols": [
+     "BTC-USD"
+    ],
+    "title": "Crypto"
+   }
+  ]
+ },
+ {
+  "name": "LP9",
+  "revision": 1,
+  "schema_version": 1,
+  "sections": [
+   {
+    "symbols": [
+     "AAPL",
+     "MSFT"
+    ],
+    "title": "Tech"
+   },
+   {
+    "symbols": [
+     "SPY"
+    ],
+    "title": "Funds"
+   }
+  ]
+ },
+ {
+  "name": "Sectors",
+  "revision": 1,
+  "schema_version": 1,
+  "sections": [
+   {
+    "symbols": [
+     "XLK",
+     "AAPL",
+     "NVDA",
+     "MSFT"
+    ],
+    "title": "Information Technology"
+   },
+   {
+    "symbols": [
+     "XLF",
+     "JPM"
+    ],
+    "title": "Financials"
+   },
+   {
+    "symbols": [
+     "TA35.TA",
+     "TEVA.TA"
+    ],
+    "title": "Tel Aviv 35"
+   }
+  ]
+ }
+]

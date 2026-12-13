@@ -1,4 +1,4 @@
-"""Telegram's Bot API (NT1, ADR 0161): the only module that calls it, as ``providers/yahoo.py`` is
+"""Telegram's Bot API (NT1, ADR 0162): the only module that calls it, as ``providers/yahoo.py`` is
 the only one that imports yfinance.
 
 * **One host, three methods.** ``https://api.telegram.org`` only, outbound, and only ``getMe``,

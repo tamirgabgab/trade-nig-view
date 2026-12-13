@@ -31,7 +31,7 @@ const readClock = (text: string) => {
 };
 
 /**
- * Settings › Notifications (NT1, ADR 0161): Telegram's state with a test message, the quiet
+ * Settings › Notifications (NT1, ADR 0162): Telegram's state with a test message, the quiet
  * hours, the day's cap, when an unsent message is stale, the "back up" and "alive" messages, and
  * each kind of alert's channels. The bot's token and chat id live only in `.env`.
  */

@@ -1,4 +1,4 @@
-# ADR 0161 — Telegram: one outbox, one client, each kind's channels (NT1)
+# ADR 0162 — Telegram: one outbox, one client, each kind's channels (NT1)
 
 - Status: Accepted (2026-12-13)
 - Round: NT1 (`docs/NT_PLAN.md`); the user's answers are in "Answers (2026-12-13, before NT1)". Builds on ADR 0127

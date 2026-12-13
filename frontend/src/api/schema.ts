@@ -792,6 +792,155 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/screens/fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Screen Fields
+         * @description The fields a row can read, with the sector and regime names behind their values.
+         */
+        get: operations["screen_fields_api_screens_fields_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/screens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Screens
+         * @description Every saved screen, by name, each with its last whole run while its filters are the
+         *     same.
+         */
+        get: operations["list_screens_api_screens_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/screens/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Screen
+         * @description Create (``revision`` 0) or replace a screen; a stale ``revision`` is a 409.
+         */
+        put: operations["put_screen_api_screens__name__put"];
+        post?: never;
+        /**
+         * Delete Screen
+         * @description Delete a screen; a stale ``revision`` is a 409. Its last result stays (listed again only
+         *     with the same filters and source: an Undo puts them back).
+         */
+        delete: operations["delete_screen_api_screens__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/screens/{name}/rename": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rename Screen
+         * @description Give a screen another name (its last result goes with it); a stale ``revision`` or a taken
+         *     name is a 409.
+         */
+        post: operations["rename_screen_api_screens__name__rename_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/screens/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Screens
+         * @description Put these screens in, merged by name: Settings' import and an Undo. A stored result whose
+         *     filters differ from the imported ones is no longer listed. Checked as a save is (422).
+         */
+        post: operations["import_screens_api_screens_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/screens/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Screen
+         * @description Start a run (its filters checked first: a 422 before any job); ``/planner/jobs`` has its
+         *     progress and Stop. A saved screen's whole run is stored with it.
+         */
+        post: operations["run_screen_api_screens_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/screens/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Run Result
+         * @description The run's result (a stopped one's: the symbols reached, ``partial``).
+         */
+        get: operations["run_result_api_screens_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/watchlists": {
         parameters: {
             query?: never;
@@ -6594,6 +6743,21 @@ export interface components {
             /** Value */
             value: number;
         };
+        /** Column */
+        Column: {
+            /**
+             * Key
+             * @description A field id, or '<indicator index>:<output>'
+             */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "price" | "pct" | "ratio" | "count" | "volume" | "days" | "label";
+        };
         /**
          * CompareDefaults
          * @description The chart's Equity compare panel when it first opens on a chart (ES3a, ADR 0109).
@@ -10114,6 +10278,23 @@ export interface components {
              */
             visible: boolean;
         };
+        /** FieldInfo */
+        FieldInfo: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "price" | "age_days" | "change_pct" | "gap_pct" | "volume" | "volume_ratio" | "from_high_52w_pct" | "from_low_52w_pct" | "atr_pct" | "volatility_percentile" | "regime" | "sector";
+            /** Label */
+            label: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "price" | "pct" | "ratio" | "count" | "volume" | "days" | "label";
+            /** Description */
+            description: string;
+        };
         /**
          * FillCheck
          * @description A fill of the final run against the market.
@@ -10228,6 +10409,18 @@ export interface components {
             /** Slope Sd */
             slope_sd: number | null;
         };
+        /** FilterGroup */
+        FilterGroup: {
+            /**
+             * Op
+             * @description xor: an odd number of its rows true
+             * @default and
+             * @enum {string}
+             */
+            op: "and" | "or" | "xor";
+            /** Rows */
+            rows: components["schemas"]["FilterRow"][];
+        };
         /** FilterNull */
         FilterNull: {
             /** @description The trades taken where a model was fitted */
@@ -10292,6 +10485,16 @@ export interface components {
             tested: number;
             /** Taken */
             taken: number;
+        };
+        /** FilterRow */
+        FilterRow: {
+            left: components["schemas"]["ScreenOperand"];
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: "lt" | "gt" | "crosses_above" | "crosses_below" | "eq" | "in";
+            right: components["schemas"]["ScreenOperand"];
         };
         /** FilterSide */
         FilterSide: {
@@ -14020,6 +14223,13 @@ export interface components {
             /** Display */
             display: string;
         };
+        /** NamedScreen */
+        NamedScreen: {
+            filters: components["schemas"]["ScreenFilters"];
+            source: components["schemas"]["ScreenSource"];
+            /** Name */
+            name: string;
+        };
         /**
          * NamedTemplate
          * @description A template in an import (Settings' file, or an Undo putting one back).
@@ -14335,7 +14545,7 @@ export interface components {
         };
         /**
          * Notifications
-         * @description Telegram and where each kind of alert rings (NT1, ADR 0161). Times of day are Settings >
+         * @description Telegram and where each kind of alert rings (NT1, ADR 0162). Times of day are Settings >
          *     Dates' time zone's.
          */
         Notifications: {
@@ -19513,6 +19723,134 @@ export interface components {
              */
             volume_ratio_median: number | null;
         };
+        /** ScreenDocument */
+        ScreenDocument: {
+            filters: components["schemas"]["ScreenFilters"];
+            source: components["schemas"]["ScreenSource"];
+            /** Name */
+            name: string;
+            /** Revision */
+            revision: number;
+            /** Updated At */
+            updated_at: string;
+            /** @description The last whole run of these filters on this source; null: none yet */
+            result: components["schemas"]["ScreenResult"] | null;
+        };
+        /** ScreenFields */
+        ScreenFields: {
+            /** Fields */
+            fields: components["schemas"]["FieldInfo"][];
+            /**
+             * Sectors
+             * @description The sector field's names, by its value
+             */
+            sectors: string[];
+            /**
+             * Regimes
+             * @description The regime field's names, for -1, 0 and 1
+             */
+            regimes: string[];
+        };
+        /**
+         * ScreenFilters
+         * @description What a screen asks: its indicators and its groups (all of them must pass).
+         */
+        ScreenFilters: {
+            /** Indicators */
+            indicators?: components["schemas"]["ScreenIndicator"][];
+            /** Groups */
+            groups?: components["schemas"]["FilterGroup"][];
+        };
+        /** ScreenHit */
+        ScreenHit: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Time
+             * @description Its last closed daily bar, 'YYYY-MM-DD'
+             */
+            time: string;
+            /**
+             * Decimals
+             * @description Its price's digits (a price column shows its tick)
+             */
+            decimals: number;
+            /**
+             * Values
+             * @description By column key
+             */
+            values: {
+                [key: string]: number | string | null;
+            };
+        };
+        /** ScreenImport */
+        ScreenImport: {
+            /** Screens */
+            screens: components["schemas"]["NamedScreen"][];
+        };
+        /**
+         * ScreenIndicator
+         * @description An indicator a row reads, computed on the daily bars (or a longer interval's, LP8).
+         */
+        ScreenIndicator: {
+            /**
+             * Id
+             * @description Indicator id from GET /api/indicators
+             */
+            id: string;
+            /**
+             * Params
+             * @description Missing parameters use defaults
+             */
+            params?: {
+                [key: string]: boolean | number | string;
+            };
+            /** @description The indicator's own interval (1h, 4h, 1D, 1W or 1M), shown on the chart's bars when longer than the chart's; null: the chart's; here 1W or 1M (the screen reads daily bars) */
+            interval?: components["schemas"]["Interval"] | null;
+        };
+        /** ScreenList */
+        ScreenList: {
+            /**
+             * Screens
+             * @description By name
+             */
+            screens: components["schemas"]["ScreenDocument"][];
+        };
+        /**
+         * ScreenOperand
+         * @description Exactly one of ``{field}``, ``{indicator, output}``, ``{value}`` or ``{values}``.
+         */
+        ScreenOperand: {
+            /** Field */
+            field?: ("price" | "age_days" | "change_pct" | "gap_pct" | "volume" | "volume_ratio" | "from_high_52w_pct" | "from_low_52w_pct" | "atr_pct" | "volatility_percentile" | "regime" | "sector") | null;
+            /**
+             * Indicator
+             * @description Index into `indicators`
+             */
+            indicator?: number | null;
+            /** Output */
+            output?: string | null;
+            /** Value */
+            value?: number | null;
+            /**
+             * Values
+             * @description The set of `in` (a regime: -1 reversion, 0 random, 1 trend; a sector: its index in GET /api/screens/fields' sectors)
+             */
+            values?: number[] | null;
+            /**
+             * Ago
+             * @description Daily bars back
+             * @default 0
+             */
+            ago: number;
+        };
+        /** ScreenRename */
+        ScreenRename: {
+            /** Name */
+            name: string;
+            /** Revision */
+            revision: number;
+        };
         /** ScreenRequest */
         ScreenRequest: {
             /** Symbols */
@@ -19532,6 +19870,41 @@ export interface components {
             interval: components["schemas"]["Interval"];
             /** Rows */
             rows: components["schemas"]["ScreenRow"][];
+        };
+        /** ScreenResult */
+        ScreenResult: {
+            /**
+             * Computed At
+             * @description UTC ISO time the run ended
+             */
+            computed_at: string;
+            /** Columns */
+            columns: components["schemas"]["Column"][];
+            /**
+             * Rows
+             * @description The symbols that pass, in the source's order
+             */
+            rows: components["schemas"]["ScreenHit"][];
+            /**
+             * Left Out
+             * @description The symbols that could not be screened, and why
+             */
+            left_out: components["schemas"]["app__models__screens__LeftOut"][];
+            /**
+             * Failed
+             * @description Symbols screened that do not pass
+             */
+            failed: number;
+            /**
+             * Total
+             * @description The source's symbols, each once
+             */
+            total: number;
+            /**
+             * Partial
+             * @description Stopped: only the symbols reached so far
+             */
+            partial: boolean;
         };
         /** ScreenRow */
         ScreenRow: {
@@ -19577,6 +19950,37 @@ export interface components {
             p_up?: number | null;
             /** Note */
             note?: string | null;
+        };
+        /** ScreenRunRequest */
+        ScreenRunRequest: {
+            filters: components["schemas"]["ScreenFilters"];
+            source: components["schemas"]["ScreenSource"];
+            /**
+             * Name
+             * @description A saved screen: a whole run's result is stored with it
+             */
+            name?: string | null;
+        };
+        /**
+         * ScreenSource
+         * @description A watchlist by name, or the trading universe (not the research universe, the user's
+         *     answer of 2026-12-12).
+         */
+        ScreenSource: {
+            /** Watchlist */
+            watchlist?: string | null;
+            /** Universe */
+            universe?: "trading" | null;
+        };
+        /** ScreenUpdate */
+        ScreenUpdate: {
+            filters: components["schemas"]["ScreenFilters"];
+            source: components["schemas"]["ScreenSource"];
+            /**
+             * Revision
+             * @description Revision the client last read; 0 = create
+             */
+            revision: number;
         };
         /** SearchOut */
         SearchOut: {
@@ -24875,6 +25279,13 @@ export interface components {
             /** Cash */
             cash: number;
         };
+        /** LeftOut */
+        app__models__screens__LeftOut: {
+            /** Symbol */
+            symbol: string;
+            /** Reason */
+            reason: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -26292,6 +26703,280 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TemplateList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    screen_fields_api_screens_fields_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenFields"];
+                };
+            };
+        };
+    };
+    list_screens_api_screens_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenList"];
+                };
+            };
+        };
+    };
+    put_screen_api_screens__name__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScreenUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenDocument"];
+                };
+            };
+            /** @description Saved meanwhile elsewhere, or the new name is taken (problem+json) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_screen_api_screens__name__delete: {
+        parameters: {
+            query: {
+                /** @description Revision the client last read */
+                revision: number;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No screen with this name (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Saved meanwhile elsewhere, or the new name is taken (problem+json) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_screen_api_screens__name__rename_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScreenRename"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenDocument"];
+                };
+            };
+            /** @description No screen with this name (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Saved meanwhile elsewhere, or the new name is taken (problem+json) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_screens_api_screens_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScreenImport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_screen_api_screens_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScreenRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_result_api_screens_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenResult"];
                 };
             };
             /** @description Validation Error */

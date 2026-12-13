@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Set up ChartLab's Telegram bot for alerts (NT1, ADR 0161), or check it when it is set up.
+    Set up ChartLab's Telegram bot for alerts (NT1, ADR 0162), or check it when it is set up.
 .DESCRIPTION
     First run: opens .env in Notepad for the bot's token (from Telegram's @BotFather), then asks you
     to send any message to the new bot, reads your private chat's id once and saves it in .env, and

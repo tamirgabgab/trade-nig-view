@@ -372,7 +372,7 @@ user's machine.
   else its newest minute bar), history never fires, and bars that closed while the app was closed are checked at
   the start. Each firing shows a toast, and a browser notification while the page is hidden; the Alerts tab lists
   the alerts (pause, resume, delete with undo) and the log of firings.
-- Telegram (NT1, ADR 0161): alerts to your phone, also while ChartLab is closed (the background task runs from the
+- Telegram (NT1, ADR 0162): alerts to your phone, also while ChartLab is closed (the background task runs from the
   Windows sign-in, around the clock): one plain-text message per check, an outbox in `app.db` (in order, retried
   until stale, never twice after a restart), quiet hours with a summary at their end, a daily cap, "back up after
   a gap" and daily "alive" messages, and each kind of alert's channels (app, sound, browser, Telegram) in Settings ›
@@ -390,6 +390,12 @@ user's machine.
   the chart's) computes it on that interval's bars and draws it as steps on the chart's ("EMA 20 (1D)"), each bar
   showing the last longer bar closed by then, the series a strategy's condition and an alert on the same interval
   read; kept in layouts, the default chart, templates and my defaults.
+- A free screener (LP9, ADR 0161): a page of its own that filters a watchlist or the trading universe on each
+  symbol's last closed daily bar: rows of a field (price and its age, change and gap %, volume and its 20-day ratio,
+  the distance from the 52-week high and low, ATR %, the volatility's percentile, the regime, the sector) or any
+  indicator output (also on 1W or 1M), an operator (crosses too) and a number or another field, in groups of AND,
+  OR or XOR; a background run with Stop, sortable results that open the chart or go to a watchlist, every symbol
+  left out with its reason; saved screens with their last result, in the backup and in Settings' export and import.
 - A Sectors view (named Research before UX5): returns by sector and period (1W to 3Y, total or price return) as a heatmap,
   each sector's members against its ETF and each ETF against SPY; one pair's relative strength line with the trend
   of its last sessions (a Tel Aviv share against its index, or against SPY in dollars); a map of every member as a

@@ -1,4 +1,4 @@
-"""The background task's window as Settings > Agents saves it (DEF7, ADR 0134; NT1, ADR 0161).
+"""The background task's window as Settings > Agents saves it (DEF7, ADR 0134; NT1, ADR 0162).
 
 ``uv run python -m app.agent.hours`` prints the start and the length, e.g. ``15:00 9``, after
 ``always`` (the default since NT1: from the Windows sign-in, around the clock), for

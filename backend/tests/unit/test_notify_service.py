@@ -1,4 +1,4 @@
-"""The Telegram outbox and sender (NT1, ADR 0161): one message a check, in order, never twice, never
+"""The Telegram outbox and sender (NT1, ADR 0162): one message a check, in order, never twice, never
 lost silently (stale, unconfirmed), the 429, backoff and a refused token, quiet hours, the daily
 cap, the gap and alive messages, and the start's reconciliation."""
 

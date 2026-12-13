@@ -613,7 +613,7 @@ def test_a_check_reads_settings_once_however_many_alerts(store: DocumentStore) -
 def test_each_check_hands_its_firings_to_the_notifications_and_a_failure_breaks_nothing(
     store: DocumentStore,
 ) -> None:
-    """NT1 (ADR 0161): one call a check with the firings as logged (``seq``, ``kind``) and their
+    """NT1 (ADR 0162): one call a check with the firings as logged (``seq``, ``kind``) and their
     alerts; a failing handover never stops the alerts."""
     data, clock = Bars(price=100.0), Clock(ny(18, 10))
     handed: list[list[tuple[int, str | None, str, bool | None]]] = []

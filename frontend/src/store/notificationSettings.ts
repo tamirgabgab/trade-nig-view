@@ -2,7 +2,7 @@ import { isRecord, type Schemas } from '../api/client.ts';
 import { HHMM } from '../components/exitRulesView.ts';
 
 /**
- * Settings › Notifications (NT1, ADR 0161): Telegram, each kind of alert's channels, the quiet
+ * Settings › Notifications (NT1, ADR 0162): Telegram, each kind of alert's channels, the quiet
  * hours, the day's cap, when an unsent message is stale, and the "back up" and "alive" messages.
  * The copies are checked against the backend's model (`notificationSettings.test.ts`); the
  * sanitizer keeps exactly what the backend accepts.

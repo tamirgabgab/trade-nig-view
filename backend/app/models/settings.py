@@ -1033,7 +1033,7 @@ class Agents(BaseModel):
     poll_s: Literal[10, 15, 30, 60, 120] = POLL_S
     background_from: int = Field(default=BACKGROUND_FROM, ge=0, le=23, description="Local hour")
     background_hours: int = Field(default=BACKGROUND_HOURS, ge=1, le=24)
-    #: NT1 (ADR 0161): the hidden backend runs from the Windows sign-in and comes back when it
+    #: NT1 (ADR 0162): the hidden backend runs from the Windows sign-in and comes back when it
     #: falls (alerts around the clock); off: weekdays from ``background_from`` for
     #: ``background_hours``.
     background_always: bool = True
@@ -1353,7 +1353,7 @@ class Channels(BaseModel):
 
 
 class Notifications(BaseModel):
-    """Telegram and where each kind of alert rings (NT1, ADR 0161). Times of day are Settings >
+    """Telegram and where each kind of alert rings (NT1, ADR 0162). Times of day are Settings >
     Dates' time zone's."""
 
     model_config = ConfigDict(extra="forbid")

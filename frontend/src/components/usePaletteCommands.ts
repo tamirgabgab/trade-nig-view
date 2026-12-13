@@ -286,6 +286,15 @@ export function usePaletteCommands(): Command[] {
       },
     },
     {
+      id: 'go-screener',
+      group: 'View',
+      label: 'Open screener',
+      keywords: 'screen filter scan stocks fields saved screens universe watchlist',
+      run: () => {
+        ui().setView('screener');
+      },
+    },
+    {
       id: 'go-markets',
       group: 'View',
       label: 'Go to markets',

@@ -81,6 +81,20 @@ test('the calendar', async ({ page }) => {
   await page.screenshot(shot('calendar'));
 });
 
+test('the screener', async ({ page }) => {
+  await freshStart(page);
+  await page.getByRole('button', { name: 'Open screener' }).click();
+  const screener = page.getByRole('region', { name: 'Screener' });
+  await screener.getByRole('button', { name: 'Add row' }).click();
+  await screener
+    .getByRole('combobox', { name: 'Row 1.2: left' })
+    .selectOption('Volume ÷ 20-day mean');
+  await screener.getByRole('button', { name: 'Run screen' }).click();
+  await expect(screener.getByRole('table', { name: 'Screen results' })).toBeVisible();
+  await page.mouse.move(0, 0);
+  await page.screenshot(shot('screener'));
+});
+
 test('the chart', async ({ page }) => {
   await chartWithIndicators(page);
   await page.screenshot(shot('overview'));

@@ -1,4 +1,4 @@
-"""The Telegram client (NT1, ADR 0161): each recorded answer's error kind, plain text, the cut, and
+"""The Telegram client (NT1, ADR 0162): each recorded answer's error kind, plain text, the cut, and
 the token and chat id never in an error or a log line, the setup's flow included."""
 
 from __future__ import annotations

@@ -1,5 +1,5 @@
 """``/api/notify`` - Telegram's state for Settings > Notifications and a test message (NT1, ADR
-0161). Never a token or a chat id: only whether they are set."""
+0162). Never a token or a chat id: only whether they are set."""
 
 from __future__ import annotations
 

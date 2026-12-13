@@ -1,4 +1,4 @@
-"""The Telegram outbox and its sender (NT1, ADR 0161).
+"""The Telegram outbox and its sender (NT1, ADR 0162).
 
 * **The outbox** (``notify_outbox`` in ``app.db``): one row per alert firing, keyed ``alert:<seq>``
   (an alert's ``seq`` is never reused, a cleared log included), so a firing handed twice (a

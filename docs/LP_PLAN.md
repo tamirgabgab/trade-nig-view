@@ -1,6 +1,6 @@
 # Phase LP — More for the interface: calendar, the journal's lessons, chart and screener (plan)
 
-- Status: **in progress.** LP1 and LP2 built together (2026-12-12, ADR 0150); LP3 built (2026-12-12, ADR 0151); LP4 built (2026-12-12, ADR 0153); LP5 built (2026-12-12, ADR 0154); LP6 built (2026-12-12, ADR 0156); LP7 built (2026-12-12, ADR 0158); LP8 built (2026-12-13, ADR 0160); LP9 is next.
+- Status: **in progress.** LP1 and LP2 built together (2026-12-12, ADR 0150); LP3 built (2026-12-12, ADR 0151); LP4 built (2026-12-12, ADR 0153); LP5 built (2026-12-12, ADR 0154); LP6 built (2026-12-12, ADR 0156); LP7 built (2026-12-12, ADR 0158); LP8 built (2026-12-13, ADR 0160); LP9 built (2026-12-13, ADR 0161); LP10 is next.
 - Asked for by the user on 2026-12-12: research what could be added to the interface to improve it, then build the
   ten ideas the user picked out of fifteen proposals (1, 2, 3, 5, 6, 7, 8, 9, 11 and 13), split into rounds, as
   "Phase LP". The proposals left out (4 seasonality, 10 volume profile, 12 watchlist columns and colours, 14 notes per
@@ -296,8 +296,23 @@ LP1 and LP2 are built in one session (the user's decision).
 | 7 | The look | Every line output as steps, in a pane too (RSI 1D); a histogram stays a histogram; markers once, on the first chart bar that receives the higher bar; a background tint covers the whole higher bar |
 | 8 | One round or two | One round, LP8 |
 
+## Answers (2026-12-13, before LP9)
+| # | Question | Answer |
+|---|---|---|
+| 1 | Where | A page of its own on the navigation rail (a view beside Calendar), with "Open screener" in the command palette |
+| 2 | Combining the filters | **Groups, each with its own operator over its rows (AND, OR or XOR), and every group must pass (AND between groups)** (the user's choice, against the proposal of AND only) |
+| 2a | XOR over more than two rows (follows 2) | **An odd number of its rows true** (chained XOR, as in logic; the user's choice, against "exactly one") |
+| 3 | Which bar | The last closed daily bar only (`last_closed`): no live price, no lookahead, the bar's age in a column |
+| 4 | The fields | The plan's (last price and its age, day's change %, volume and its ratio to its 20-day mean, distance from the 52-week high and low, the volatility's percentile, the regime, the sector, any indicator output of the registry, also on LP8's longer intervals) and two more from the same bars: ATR % (ATR 14 over the close) and the gap % (the open against the previous close) |
+| 5 | Heavy indicators (forecast, calendar) | Allowed, inside the job (progress and Stop); only what gives no honest value on a daily bar is blocked (the `intraday_only` indicators) |
+| 6 | A saved screen | The filters, the source (a watchlist or the trading universe) and the last result with the time it was computed (as Ranking's board); the result does not go into the settings file's export |
+| 7 | An alert on a screen | Left to Phase NT (NT1) |
+| 8 | One round or two | One round, LP9 |
+| 9 | A stale last bar (raised by the code) | A symbol whose last closed daily bar is older than the newest one among the run's symbols on the same trading calendar (NYSE, Tel Aviv, always open) is left out, with both dates; the Age column shows every bar's age |
+
 ## Questions still open (each asked before its round)
 6. ~~**Alerts on drawings:** which drawings, and on a live price or at a bar's close by default?~~ Answered before LP5.
 7. ~~**Templates:** indicators only, or also the chart's type, scale and background?~~ Answered before LP6.
 8. ~~**Pair symbols:** `A / B` and `A − B` only, or also `A − k·B` with a hedge ratio (QB1's β)?~~ Answered before LP7.
 9. ~~**Another interval:** the mapping rule, the intervals, the blocked indicators, strategies, the look?~~ Answered before LP8.
+11. ~~**The screener:** where, how filters combine, which bar, the fields, heavy indicators, saved screens, alerts, one round?~~ Answered before LP9.

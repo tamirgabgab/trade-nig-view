@@ -1,1 +1,1 @@
-"""Notifications outside the app (Phase NT): Telegram (NT1, ADR 0161)."""
+"""Notifications outside the app (Phase NT): Telegram (NT1, ADR 0162)."""

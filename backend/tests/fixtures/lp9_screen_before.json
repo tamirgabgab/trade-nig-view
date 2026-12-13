@@ -1,0 +1,66 @@
+{
+ "interval": "1D",
+ "rows": [
+  {
+   "last_entry": {
+    "bars_ago": 31,
+    "side": "long"
+   },
+   "long_entry": false,
+   "long_exit": false,
+   "note": null,
+   "p_up": null,
+   "regime": "random",
+   "short_entry": false,
+   "short_exit": false,
+   "symbol": "AAPL",
+   "time": "2026-11-20",
+   "volatility_percentile": 92.06349206349206
+  },
+  {
+   "last_entry": {
+    "bars_ago": 18,
+    "side": "short"
+   },
+   "long_entry": false,
+   "long_exit": false,
+   "note": null,
+   "p_up": null,
+   "regime": "random",
+   "short_entry": false,
+   "short_exit": false,
+   "symbol": "MSFT",
+   "time": "2026-11-20",
+   "volatility_percentile": 45.23809523809524
+  },
+  {
+   "last_entry": {
+    "bars_ago": 3,
+    "side": "long"
+   },
+   "long_entry": false,
+   "long_exit": false,
+   "note": null,
+   "p_up": null,
+   "regime": "random",
+   "short_entry": false,
+   "short_exit": false,
+   "symbol": "SPY",
+   "time": "2026-11-20",
+   "volatility_percentile": 59.12698412698413
+  },
+  {
+   "last_entry": null,
+   "long_entry": false,
+   "long_exit": false,
+   "note": "Unknown symbol 'NOPE' (not in the universe)",
+   "p_up": null,
+   "regime": null,
+   "short_entry": false,
+   "short_exit": false,
+   "symbol": "NOPE",
+   "time": null,
+   "volatility_percentile": null
+  }
+ ]
+}

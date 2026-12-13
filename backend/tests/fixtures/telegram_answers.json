@@ -1,5 +1,5 @@
 {
- "_comment": "Telegram Bot API answers for the tests (NT1, ADR 0161), written by hand to the shape the Bot API documents (its 'Making requests' section): this container cannot reach api.telegram.org. Made-up ids; no real token or chat id.",
+ "_comment": "Telegram Bot API answers for the tests (NT1, ADR 0162), written by hand to the shape the Bot API documents (its 'Making requests' section): this container cannot reach api.telegram.org. Made-up ids; no real token or chat id.",
  "get_me": {"status": 200, "body": {"ok": true, "result": {"id": 7000000001, "is_bot": true, "first_name": "ChartLab alerts", "username": "chartlab_test_bot", "can_join_groups": true, "can_read_all_group_messages": false, "supports_inline_queries": false}}},
  "send_ok": {"status": 200, "body": {"ok": true, "result": {"message_id": 42, "from": {"id": 7000000001, "is_bot": true, "first_name": "ChartLab alerts", "username": "chartlab_test_bot"}, "chat": {"id": 111222333, "first_name": "Test", "type": "private"}, "date": 1765630000, "text": "ChartLab alert"}}},
  "rate_limited": {"status": 429, "body": {"ok": false, "error_code": 429, "description": "Too Many Requests: retry after 7", "parameters": {"retry_after": 7}}},

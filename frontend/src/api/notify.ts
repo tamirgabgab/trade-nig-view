@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiGet, apiPost, isRecord, type Schemas } from './client.ts';
 
 /**
- * Settings › Notifications' Telegram state and its test message (NT1, ADR 0161): whether the bot
+ * Settings › Notifications' Telegram state and its test message (NT1, ADR 0162): whether the bot
  * is set up, on and sending, the last message and error, and the outbox's counts. Never a token
  * or a chat id.
  */

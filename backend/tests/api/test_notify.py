@@ -1,4 +1,4 @@
-"""``/api/notify`` (NT1, ADR 0161): Telegram's state and the test message, never a secret."""
+"""``/api/notify`` (NT1, ADR 0162): Telegram's state and the test message, never a secret."""
 
 from __future__ import annotations
 

@@ -44,7 +44,7 @@ class Settings(BaseSettings):
     alpaca_api_secret_key: SecretStr | None = None
     # Claude (the Strategy tab's free text, ADR 0039): only from here, never sent to the frontend.
     anthropic_api_key: SecretStr | None = None
-    # Telegram (NT1, ADR 0161): the bot's token and the user's chat, only from here; never logged,
+    # Telegram (NT1, ADR 0162): the bot's token and the user's chat, only from here; never logged,
     # put in an error or sent to the frontend (``app.notify.telegram``).
     telegram_bot_token: SecretStr | None = None
     telegram_chat_id: SecretStr | None = None

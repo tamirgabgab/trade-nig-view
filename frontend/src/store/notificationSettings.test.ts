@@ -28,7 +28,7 @@ const property = (schema: string, field: string): Property => {
   return p;
 };
 
-/** The backend's model is the one source; these copies must say the same (NT1, ADR 0161). */
+/** The backend's model is the one source; these copies must say the same (NT1, ADR 0162). */
 describe('Notifications say what the backend says', () => {
   it('every field, default, range and kind', () => {
     expect(Object.keys(schemas['Notifications']?.properties ?? {})).toEqual(

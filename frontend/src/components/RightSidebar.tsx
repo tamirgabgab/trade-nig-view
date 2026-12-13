@@ -4,6 +4,7 @@ import {
   Bell,
   BookOpen,
   CalendarRange,
+  ListFilter,
   Database,
   ChartColumnBig,
   ChartSpline,
@@ -313,6 +314,15 @@ export function RightSidebar({ className }: RightSidebarProps) {
             tooltipSide="left"
             onClick={() => {
               useUiStore.getState().setView('calendar');
+            }}
+          />
+          <IconButton
+            label="Open screener"
+            tooltip="Open the screener: filter a watchlist or the universe on its last closed day"
+            icon={<ListFilter size={20} />}
+            tooltipSide="left"
+            onClick={() => {
+              useUiStore.getState().setView('screener');
             }}
           />
         </div>

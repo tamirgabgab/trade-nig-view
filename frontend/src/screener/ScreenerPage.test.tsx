@@ -1,0 +1,243 @@
+import { act, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import type { SavedScreen, ScreenResult } from '../api/screens.ts';
+import { INDICATORS, jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
+import { useChartStore } from '../store/chartStore.ts';
+import { useJobStore } from '../store/jobStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
+import { ScreenerPage } from './ScreenerPage.tsx';
+import { fromFilters, toFilters, type Group } from './screenDraft.ts';
+
+const FIELDS = {
+  fields: [
+    { id: 'price', label: 'Price', kind: 'price', description: '' },
+    { id: 'change_pct', label: 'Change %', kind: 'pct', description: '' },
+    { id: 'regime', label: 'Regime', kind: 'label', description: '' },
+  ],
+  sectors: ['Information Technology', 'No sector'],
+  regimes: ['reversion', 'random', 'trend'],
+};
+
+const RESULT: ScreenResult = {
+  computed_at: '2026-12-13T10:00:00Z',
+  columns: [
+    { key: 'price', label: 'Price', kind: 'price' },
+    { key: 'change_pct', label: 'Change %', kind: 'pct' },
+  ],
+  rows: [
+    { symbol: 'AAPL', time: '2026-11-20', decimals: 4, values: { price: 23.56, change_pct: 0.77 } },
+    { symbol: 'MSFT', time: '2026-11-20', decimals: 2, values: { price: 410.2, change_pct: 1.5 } },
+    { symbol: 'NVDA', time: '2026-11-20', decimals: 2, values: { price: 120, change_pct: null } },
+  ],
+  left_out: [
+    { symbol: 'BTC-USD', reason: 'too young: SMA 1000 needs 1000 daily bars, it has 800' },
+  ],
+  failed: 4,
+  total: 8,
+  partial: false,
+};
+
+const SAVED: SavedScreen = {
+  name: 'Movers',
+  revision: 2,
+  updated_at: '2026-12-13T09:00:00Z',
+  filters: {
+    indicators: [],
+    groups: [
+      {
+        op: 'or',
+        rows: [{ left: { field: 'change_pct', ago: 0 }, op: 'gt', right: { value: 1, ago: 0 } }],
+      },
+    ],
+  },
+  source: { watchlist: 'Default' },
+  result: RESULT,
+};
+
+const sent: { path: string; method: string; body: unknown }[] = [];
+let screens: SavedScreen[] = [];
+let polls = 0;
+
+function routes() {
+  const body = (init?: RequestInit) =>
+    typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : null;
+  stubApi({
+    '/api/indicators': { body: INDICATORS },
+    '/api/screens/fields': { body: FIELDS },
+    '/api/screens': () => jsonResponse({ screens }),
+    '/api/screens/run': (_url, init) => {
+      sent.push({ path: 'run', method: 'POST', body: body(init) });
+      return jsonResponse({ id: 'job', state: 'running', done_pct: 0, left_seconds: null });
+    },
+    '/api/planner/jobs/job': (_url, init) => {
+      if (init?.method === 'DELETE') {
+        sent.push({ path: 'stop', method: 'DELETE', body: null });
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      polls += 1;
+      const done = polls > 1;
+      return jsonResponse({
+        id: 'job',
+        state: done ? 'done' : 'running',
+        done_pct: done ? 100 : 40,
+        left_seconds: 1,
+      });
+    },
+    '/api/screens/jobs/job': { body: RESULT },
+    '/api/screens/Movers': (_url, init) => {
+      sent.push({ path: 'Movers', method: init?.method ?? 'GET', body: body(init) });
+      return init?.method === 'DELETE'
+        ? Promise.resolve(new Response(null, { status: 204 }))
+        : jsonResponse({ ...SAVED, revision: 3, result: null });
+    },
+    '/api/watchlists/Default': (_url, init) => {
+      const saved = body(init) as { sections: unknown[] };
+      sent.push({ path: 'watchlist', method: 'PUT', body: saved });
+      return jsonResponse({ name: 'Default', revision: 1, updated_at: '', ...saved });
+    },
+    '/api/screens/import': (_url, init) => {
+      sent.push({ path: 'import', method: 'POST', body: body(init) });
+      return jsonResponse({ screens: [SAVED] });
+    },
+  });
+}
+
+beforeEach(() => {
+  sent.length = 0;
+  screens = [];
+  polls = 0;
+  useUiStore.setState(useUiStore.getInitialState());
+  useChartStore.setState(useChartStore.getInitialState());
+  useJobStore.setState(useJobStore.getInitialState());
+  routes();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe('screenDraft', () => {
+  it('numbers each indicator once and reads its filters back', () => {
+    const ema = {
+      kind: 'indicator' as const,
+      id: 'ema',
+      params: { length: 20 },
+      output: 'ma',
+      interval: '1W' as const,
+    };
+    const groups: Group[] = [
+      {
+        op: 'xor',
+        rows: [{ left: { kind: 'field', field: 'price' }, op: 'crosses_above', right: ema }],
+      },
+      {
+        op: 'and',
+        rows: [{ left: ema, op: 'gt', right: { kind: 'field', field: 'price', ago: 1 } }],
+      },
+    ];
+    const filters = toFilters(groups);
+    expect(filters.indicators).toEqual([{ id: 'ema', params: { length: 20 }, interval: '1W' }]);
+    expect(filters.groups?.[0]?.rows[0]?.right).toEqual({ indicator: 0, output: 'ma', ago: 0 });
+    expect(filters.groups?.[1]?.rows[0]?.right).toEqual({ field: 'price', ago: 1 });
+    expect(fromFilters(filters)).toEqual([
+      { ...groups[0], rows: [{ ...groups[0]?.rows[0], left: { kind: 'field', field: 'price' } }] },
+      groups[1],
+    ]);
+  });
+});
+
+describe('ScreenerPage', () => {
+  it('builds groups of rows and runs them, then sorts, opens a chart and adds to the watchlist', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<ScreenerPage className={undefined} />);
+    await screen.findAllByRole('option', { name: 'Change %' });
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Group 1 operator' }), 'or');
+    await user.click(screen.getByRole('button', { name: 'Add row' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Row 1.2: left' }), 'Regime');
+    await user.click(screen.getByRole('button', { name: 'Add group' }));
+    expect(screen.getByRole('group', { name: 'Group 2' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove group 2' }));
+    await user.click(screen.getByRole('button', { name: 'Run screen' }));
+    await screen.findByRole('table', { name: 'Screen results' }, { timeout: 3000 });
+    expect(sent[0]?.body).toEqual({
+      filters: {
+        indicators: [],
+        groups: [
+          {
+            op: 'or',
+            rows: [
+              { left: { field: 'change_pct', ago: 0 }, op: 'gt', right: { value: 0, ago: 0 } },
+              { left: { field: 'regime', ago: 0 }, op: 'eq', right: { value: -1, ago: 0 } },
+            ],
+          },
+        ],
+      },
+      source: { universe: 'trading' },
+      name: null,
+    });
+    expect(screen.getByText(/3 of 8 symbols pass; 4 do not; 1 left out/)).toBeInTheDocument();
+    expect(screen.getByText(/BTC-USD/).closest('li')).toHaveTextContent('too young: SMA 1000');
+    const table = screen.getByRole('table', { name: 'Screen results' });
+    const symbols = () =>
+      within(table)
+        .getAllByRole('rowheader')
+        .map((c) => c.textContent);
+    await user.click(within(table).getByRole('button', { name: 'Change %' }));
+    expect(symbols()).toEqual(['AAPL', 'MSFT', 'NVDA']); // an empty value last
+    await user.click(within(table).getByRole('button', { name: 'Change % ▲' }));
+    expect(symbols()).toEqual(['MSFT', 'AAPL', 'NVDA']);
+    await user.click(screen.getByRole('button', { name: 'Add to Default' }));
+    expect(useUiStore.getState().toast?.message).toMatch(/^Added \d symbols to Default/);
+    await waitFor(() => {
+      expect(sent.at(-1)?.path).toBe('watchlist');
+    });
+    const added = (sent.at(-1)?.body as { sections: { symbols: string[] }[] }).sections;
+    expect(added.flatMap((x) => x.symbols)).toEqual(
+      expect.arrayContaining(['AAPL', 'MSFT', 'NVDA']),
+    );
+    await user.click(within(table).getByRole('button', { name: 'MSFT' }));
+    expect(useChartStore.getState().symbol).toBe('MSFT');
+    expect(useUiStore.getState().view).toBe('chart');
+  });
+
+  it('stops a run and keeps what it reached', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<ScreenerPage className={undefined} />);
+    await screen.findAllByRole('option', { name: 'Change %' });
+    await user.click(screen.getByRole('button', { name: 'Run screen' }));
+    await user.click(await screen.findByRole('button', { name: /^Stop/ }));
+    await screen.findByRole('table', { name: 'Screen results' }, { timeout: 3000 });
+    expect(sent.map((s) => s.path)).toEqual(['run', 'stop']);
+  });
+
+  it('loads a saved screen with its last result, saves, and deletes with Undo', async () => {
+    screens = [SAVED];
+    const user = userEvent.setup();
+    renderWithQuery(<ScreenerPage className={undefined} />);
+    await screen.findByRole('option', { name: 'Movers' });
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Saved screens' }), 'Movers');
+    expect(screen.getByRole('textbox', { name: 'Screen name' })).toHaveValue('Movers');
+    expect(screen.getByRole('combobox', { name: 'Group 1 operator' })).toHaveValue('or');
+    expect(screen.getByRole('table', { name: 'Screen results' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save screen' }));
+    await waitFor(() => {
+      expect(useUiStore.getState().toast?.message).toBe('Replaced Movers.');
+    });
+    expect(sent.find((s) => s.path === 'Movers')?.body).toMatchObject({ revision: 2 });
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(() => {
+      expect(useUiStore.getState().toast?.message).toBe('Deleted Movers.');
+    });
+    act(() => {
+      useUiStore.getState().toast?.action?.run();
+    });
+    await waitFor(() => {
+      expect(sent.at(-1)?.path).toBe('import');
+    });
+    expect(sent.at(-1)?.body).toEqual({
+      screens: [{ name: 'Movers', filters: SAVED.filters, source: SAVED.source }],
+    });
+  });
+});

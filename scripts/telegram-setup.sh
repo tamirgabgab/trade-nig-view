@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Set up ChartLab's Telegram bot for alerts (NT1, ADR 0161), or check it when it is set up: put the
+# Set up ChartLab's Telegram bot for alerts (NT1, ADR 0162), or check it when it is set up: put the
 # token from Telegram's @BotFather after TELEGRAM_BOT_TOKEN= in .env (the editor opens), send any
 # message to the bot, and the chat id is read once and saved. Never prints either. Restart ChartLab.
 . "$(dirname "$0")/_common.sh"
