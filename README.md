@@ -401,6 +401,11 @@ user's machine.
   the symbols left out, the leaderboard and the ranking, and **Download CSV: bars** in the chart's menu and the
   palette (the loaded bars with the visible indicators); the rows on screen, every number at full precision, times in
   ISO UTC with the exchange's zone, files Excel opens as they are, named by what and when.
+- Phase LP's close (LP11, ADR 0164, [docs/LP_REVIEW.md](docs/LP_REVIEW.md)): the ten rounds reviewed together; a
+  pair follows its first leg's calendar (a coin-led pair never closes, an NYSE pair keeps the half days); learn
+  pages for the events calendar, the higher interval, the screener and pairs, each worked example tested; "Phase
+  LP: what's new and where" in Getting started; `scripts/lp_real_run.py` runs the calendar and two screens on real
+  data.
 - A Sectors view (named Research before UX5): returns by sector and period (1W to 3Y, total or price return) as a heatmap,
   each sector's members against its ETF and each ETF against SPY; one pair's relative strength line with the trend
   of its last sessions (a Tel Aviv share against its index, or against SPY in dollars); a map of every member as a
