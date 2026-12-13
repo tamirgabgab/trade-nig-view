@@ -8,7 +8,7 @@
   was fixed, and every fix has a test that failed before it.
 - The user's answers before LP11 (`LP_PLAN.md`): a finding that changes a number is fixed here with an ADR (answer
   1), all of them, reported at the end (1a); one that would move a value pinned by a `test_*_unchanged` snapshot or
-  a golden model goes to LP12 instead (1b). **None did:** every snapshot (`test_lp4` to `test_lp10_unchanged`,
+  a golden model goes to LP12 instead (1b). **None did:** every snapshot (`test_lp6` to `test_lp10_unchanged`,
   `test_alerts_before_lp5`) and every golden test stayed green unchanged.
 
 ## Fixed

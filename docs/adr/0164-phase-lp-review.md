@@ -18,7 +18,7 @@ order of the screens (5); an entry section in Getting started (6); a script the 
 ## Decision
 
 - **Every finding that changes a number was fixed, none moved a pinned one** (so nothing went to LP12): every
-  snapshot (`test_lp4` to `test_lp10_unchanged`, `test_alerts_before_lp5`) and every golden test stayed green
+  snapshot (`test_lp6` to `test_lp10_unchanged`, `test_alerts_before_lp5`) and every golden test stayed green
   unchanged. The numbers that do move are pairs' only: the session end of an NYSE pair on a half day, the closed
   bar of a coin-led pair, a journal decision on a spread that later fell to zero (closed again), and fewer rearm
   rings on a line at or below zero; and the next event chip's days between midnight and 07:00 in Israel.
