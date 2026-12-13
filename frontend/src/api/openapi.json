@@ -9853,6 +9853,49 @@
         }
       }
     },
+    "/api/notify": {
+      "get": {
+        "tags": [
+          "notify"
+        ],
+        "summary": "Notify Status",
+        "description": "Telegram's state: set up, on, the last message and error, the outbox's counts.",
+        "operationId": "notify_status_api_notify_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotifyStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notify/test": {
+      "post": {
+        "tags": [
+          "notify"
+        ],
+        "summary": "Send Test",
+        "description": "Send a test message to Telegram now (not queued: no quiet hours, no cap).",
+        "operationId": "send_test_api_notify_test_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Telegram is not set up, or OFFLINE=1 (problem+json)"
+          },
+          "502": {
+            "description": "Telegram refused it; the reason, redacted (problem+json)"
+          }
+        }
+      }
+    },
     "/api/news": {
       "get": {
         "tags": [
@@ -12442,6 +12485,11 @@
             "title": "Background Hours",
             "default": 9
           },
+          "background_always": {
+            "type": "boolean",
+            "title": "Background Always",
+            "default": true
+          },
           "min_events": {
             "type": "integer",
             "maximum": 1000.0,
@@ -12569,6 +12617,18 @@
             "description": "rearm: how far back across the level, in %",
             "default": 0.2
           },
+          "telegram": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram",
+            "description": "Ring Telegram (null: its kind's, Settings > Notifications)"
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -12679,6 +12739,12 @@
             "type": "array",
             "title": "Broken",
             "description": "Break: the stocks broken in the last run it saw"
+          },
+          "plan": {
+            "type": "boolean",
+            "title": "Plan",
+            "description": "One of Alert my plan's three",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -12784,6 +12850,18 @@
             "title": "Rearm Pct",
             "description": "rearm: how far back across the level, in %",
             "default": 0.2
+          },
+          "telegram": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram",
+            "description": "Ring Telegram (null: its kind's, Settings > Notifications)"
           }
         },
         "additionalProperties": false,
@@ -13048,6 +13126,9 @@
           },
           "quant": {
             "$ref": "#/components/schemas/Quant"
+          },
+          "notifications": {
+            "$ref": "#/components/schemas/Notifications"
           },
           "my_defaults": {
             "$ref": "#/components/schemas/MyDefaults"
@@ -16306,6 +16387,34 @@
         ],
         "title": "Cell"
       },
+      "Channels": {
+        "properties": {
+          "app": {
+            "type": "boolean",
+            "title": "App",
+            "default": true
+          },
+          "sound": {
+            "type": "boolean",
+            "title": "Sound",
+            "default": true
+          },
+          "browser": {
+            "type": "boolean",
+            "title": "Browser",
+            "default": true
+          },
+          "telegram": {
+            "type": "boolean",
+            "title": "Telegram",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Channels",
+        "description": "Where one kind of alert rings (NT1): the app's message, its sound and the browser's\nnotification (each also needs General's own switch), and Telegram."
+      },
       "ChartMarks": {
         "properties": {
           "earnings": {
@@ -19129,7 +19238,8 @@
                 "enum": [
                   "alpaca",
                   "anthropic",
-                  "tiingo"
+                  "tiingo",
+                  "telegram"
                 ]
               },
               {
@@ -25044,6 +25154,29 @@
             "title": "Late",
             "description": "It rang after the app was closed at its time",
             "default": false
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "price",
+                  "indicator",
+                  "time",
+                  "bell",
+                  "move",
+                  "orb",
+                  "break",
+                  "plan",
+                  "drawing"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind",
+            "description": "Its alert's kind (``plan``: Alert my plan's), for its channels"
           }
         },
         "type": "object",
@@ -28787,7 +28920,8 @@
             "enum": [
               "alpaca",
               "anthropic",
-              "tiingo"
+              "tiingo",
+              "telegram"
             ],
             "title": "Id"
           },
@@ -34188,6 +34322,98 @@
         "type": "object",
         "title": "Notes"
       },
+      "Notifications": {
+        "properties": {
+          "telegram": {
+            "type": "boolean",
+            "title": "Telegram",
+            "default": true
+          },
+          "channels": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Channels"
+            },
+            "propertyNames": {
+              "enum": [
+                "price",
+                "indicator",
+                "time",
+                "bell",
+                "move",
+                "orb",
+                "break",
+                "plan",
+                "drawing"
+              ]
+            },
+            "type": "object",
+            "title": "Channels"
+          },
+          "quiet": {
+            "type": "boolean",
+            "title": "Quiet",
+            "default": true
+          },
+          "quiet_from": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "title": "Quiet From",
+            "default": "00:00"
+          },
+          "quiet_to": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "title": "Quiet To",
+            "default": "07:00"
+          },
+          "quiet_drop": {
+            "type": "boolean",
+            "title": "Quiet Drop",
+            "default": false
+          },
+          "daily_cap": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Daily Cap",
+            "default": 50
+          },
+          "stale_hours": {
+            "type": "integer",
+            "maximum": 48.0,
+            "minimum": 1.0,
+            "title": "Stale Hours",
+            "default": 6
+          },
+          "gap_message": {
+            "type": "boolean",
+            "title": "Gap Message",
+            "default": true
+          },
+          "gap_minutes": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "minimum": 5.0,
+            "title": "Gap Minutes",
+            "default": 30
+          },
+          "alive": {
+            "type": "boolean",
+            "title": "Alive",
+            "default": true
+          },
+          "alive_at": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "title": "Alive At",
+            "default": "08:00"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Notifications",
+        "description": "Telegram and where each kind of alert rings (NT1, ADR 0161). Times of day are Settings >\nDates' time zone's."
+      },
       "Notify": {
         "properties": {
           "alerts": {
@@ -34215,6 +34441,105 @@
         "type": "object",
         "title": "Notify",
         "description": "Browser notifications by kind, while the tab is hidden (the first three as before DEF3)."
+      },
+      "NotifyStatus": {
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "title": "Configured",
+            "description": "The bot's token and chat id are in .env"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "description": "Telegram is on in Settings"
+          },
+          "offline": {
+            "type": "boolean",
+            "title": "Offline"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "offline",
+              "not_set_up",
+              "off",
+              "error",
+              "quiet",
+              "ok"
+            ],
+            "title": "State"
+          },
+          "last_sent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sent",
+            "description": "UTC epoch seconds"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending",
+            "default": 0
+          },
+          "stale": {
+            "type": "integer",
+            "title": "Stale",
+            "default": 0
+          },
+          "unconfirmed": {
+            "type": "integer",
+            "title": "Unconfirmed",
+            "default": 0
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed",
+            "default": 0
+          },
+          "sent_today": {
+            "type": "integer",
+            "title": "Sent Today",
+            "default": 0
+          },
+          "retry_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retry At",
+            "description": "The queue waits until (UTC s)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "configured",
+          "enabled",
+          "offline",
+          "state"
+        ],
+        "title": "NotifyStatus",
+        "description": "Settings > Notifications' Telegram state (never a token or a chat id)."
       },
       "NumberOut": {
         "properties": {
@@ -37478,6 +37803,18 @@
             "maxLength": 40,
             "title": "Target Text",
             "default": ""
+          },
+          "telegram": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram",
+            "description": "The three ring Telegram (null: plan's)"
           }
         },
         "additionalProperties": false,

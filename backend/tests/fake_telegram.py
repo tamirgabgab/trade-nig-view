@@ -26,14 +26,18 @@ class FakeTelegram:
     def __init__(self, *steps: str | Callable[[httpx2.Request], httpx2.Response]) -> None:
         self.steps = list(steps)
         self.calls: list[tuple[str, dict[str, Any]]] = []
+        self.delivered: list[str] = []  # the texts Telegram accepted
 
     def __call__(self, request: httpx2.Request) -> httpx2.Response:
         method = request.url.path.rsplit("/", 1)[-1]
-        self.calls.append((method, json.loads(request.content or b"{}")))
+        body = json.loads(request.content or b"{}")
+        self.calls.append((method, body))
         step = self.steps.pop(0) if len(self.steps) > 1 else self.steps[0]
         if callable(step):
             return step(request)
         answer = ANSWERS[step]
+        if method == "sendMessage" and answer["status"] == 200:
+            self.delivered.append(body["text"])
         return httpx2.Response(answer["status"], json=answer["body"])
 
     def client(self, token: str = TOKEN, chat: str = CHAT) -> Telegram:

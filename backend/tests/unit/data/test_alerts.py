@@ -19,6 +19,7 @@ from app.data.alerts import (
     AlertIn,
     AlertNotFoundError,
     AlertService,
+    Fired,
     IndicatorRule,
     crossed,
     side_of,
@@ -607,3 +608,36 @@ def test_a_check_reads_settings_once_however_many_alerts(store: DocumentStore) -
     check(alerts)
     assert len(alerts.snapshot().log) == 3
     assert len(reads) == 1
+
+
+def test_each_check_hands_its_firings_to_the_notifications_and_a_failure_breaks_nothing(
+    store: DocumentStore,
+) -> None:
+    """NT1 (ADR 0161): one call a check with the firings as logged (``seq``, ``kind``) and their
+    alerts; a failing handover never stops the alerts."""
+    data, clock = Bars(price=100.0), Clock(ny(18, 10))
+    handed: list[list[tuple[int, str | None, str, bool | None]]] = []
+
+    def notify(rang: Sequence[tuple[Fired, Alert]]) -> None:
+        handed.append([(f.seq, f.kind, a.id, a.telegram) for f, a in rang])
+        if len(handed) > 1:
+            raise RuntimeError("the outbox is locked")
+
+    alerts = AlertService(store, cast("BarService", data), None, clock=clock, notify=notify)
+    alerts._start = lambda: None  # pyright: ignore[reportPrivateUsage]
+    up = alerts.create(price_alert(105.0, "crossing_up").model_copy(update={"telegram": False}))
+    every = alerts.create(price_alert(103.0, "crossing_up", "every"))
+    data.price = 106.0
+    clock.now += POLL_S
+    check(alerts)
+    assert {s for s, _, _, _ in handed[0]} == {1, 2}
+    assert {(k, a, t) for _, k, a, t in handed[0]} == {
+        ("price", up.id, False),
+        ("price", every.id, None),
+    }
+    data.price, clock.now = 100.0, clock.now + 120
+    check(alerts)
+    data.price, clock.now = 106.0, clock.now + 120
+    check(alerts)  # the handover raises: the firing is logged all the same
+    assert alerts.snapshot().seq == 3
+    assert [f.kind for f in alerts.snapshot().log] == ["price"] * 3

@@ -40,7 +40,7 @@ from app.config import REPO_ROOT, Settings
 from app.data.ratelimit import TokenBucket
 
 HOST = "api.telegram.org"
-BASE_URL = f"https://{HOST}"
+BASE_URL = "https://api.telegram.org"
 METHODS = ("getMe", "sendMessage", "getUpdates")
 MAX_TEXT = 4000  # Telegram's limit is 4,096 characters
 READ_S, CONNECT_S = 10.0, 5.0

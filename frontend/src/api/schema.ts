@@ -3466,6 +3466,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Notify Status
+         * @description Telegram's state: set up, on, the last message and error, the outbox's counts.
+         */
+        get: operations["notify_status_api_notify_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notify/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Test
+         * @description Send a test message to Telegram now (not queued: no quiet hours, no cap).
+         */
+        post: operations["send_test_api_notify_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/news": {
         parameters: {
             query?: never;
@@ -4534,6 +4574,11 @@ export interface components {
              */
             background_hours: number;
             /**
+             * Background Always
+             * @default true
+             */
+            background_always: boolean;
+            /**
              * Min Events
              * @default 50
              */
@@ -4587,6 +4632,11 @@ export interface components {
              * @default 0.2
              */
             rearm_pct: number;
+            /**
+             * Telegram
+             * @description Ring Telegram (null: its kind's, Settings > Notifications)
+             */
+            telegram?: boolean | null;
             /** Id */
             id: string;
             /** Created At */
@@ -4641,6 +4691,12 @@ export interface components {
              * @description Break: the stocks broken in the last run it saw
              */
             broken?: string[];
+            /**
+             * Plan
+             * @description One of Alert my plan's three
+             * @default false
+             */
+            plan: boolean;
         };
         /** AlertIn */
         AlertIn: {
@@ -4675,6 +4731,11 @@ export interface components {
              * @default 0.2
              */
             rearm_pct: number;
+            /**
+             * Telegram
+             * @description Ring Telegram (null: its kind's, Settings > Notifications)
+             */
+            telegram?: boolean | null;
         };
         /**
          * AlertSettings
@@ -4810,6 +4871,7 @@ export interface components {
             tools?: components["schemas"]["Tools"];
             privacy?: components["schemas"]["Privacy"];
             quant?: components["schemas"]["Quant"];
+            notifications?: components["schemas"]["Notifications"];
             my_defaults?: components["schemas"]["MyDefaults"];
         };
         /**
@@ -6240,6 +6302,33 @@ export interface components {
             error: string | null;
         };
         /**
+         * Channels
+         * @description Where one kind of alert rings (NT1): the app's message, its sound and the browser's
+         *     notification (each also needs General's own switch), and Telegram.
+         */
+        Channels: {
+            /**
+             * App
+             * @default true
+             */
+            app: boolean;
+            /**
+             * Sound
+             * @default true
+             */
+            sound: boolean;
+            /**
+             * Browser
+             * @default true
+             */
+            browser: boolean;
+            /**
+             * Telegram
+             * @default true
+             */
+            telegram: boolean;
+        };
+        /**
          * ChartMarks
          * @description What the chart marks on its bars (LP2, ADR 0150): the calendar's events of the symbol and
          *     your trades in it (the paper accounts' off unless asked).
@@ -7523,7 +7612,7 @@ export interface components {
             /** When */
             when: string;
             /** Key */
-            key: ("alpaca" | "anthropic" | "tiingo") | null;
+            key: ("alpaca" | "anthropic" | "tiingo" | "telegram") | null;
         };
         /** DiagnosticsOut */
         DiagnosticsOut: {
@@ -10303,6 +10392,11 @@ export interface components {
              * @default false
              */
             late: boolean;
+            /**
+             * Kind
+             * @description Its alert's kind (``plan``: Alert my plan's), for its channels
+             */
+            kind?: ("price" | "indicator" | "time" | "bell" | "move" | "orb" | "break" | "plan" | "drawing") | null;
         };
         /** FlagOut */
         FlagOut: {
@@ -12001,7 +12095,7 @@ export interface components {
              * Id
              * @enum {string}
              */
-            id: "alpaca" | "anthropic" | "tiingo";
+            id: "alpaca" | "anthropic" | "tiingo" | "telegram";
             /** Name */
             name: string;
             /** Set */
@@ -14234,6 +14328,72 @@ export interface components {
             log?: components["schemas"]["Note"][];
         };
         /**
+         * Notifications
+         * @description Telegram and where each kind of alert rings (NT1, ADR 0161). Times of day are Settings >
+         *     Dates' time zone's.
+         */
+        Notifications: {
+            /**
+             * Telegram
+             * @default true
+             */
+            telegram: boolean;
+            /** Channels */
+            channels?: {
+                [key: string]: components["schemas"]["Channels"];
+            };
+            /**
+             * Quiet
+             * @default true
+             */
+            quiet: boolean;
+            /**
+             * Quiet From
+             * @default 00:00
+             */
+            quiet_from: string;
+            /**
+             * Quiet To
+             * @default 07:00
+             */
+            quiet_to: string;
+            /**
+             * Quiet Drop
+             * @default false
+             */
+            quiet_drop: boolean;
+            /**
+             * Daily Cap
+             * @default 50
+             */
+            daily_cap: number;
+            /**
+             * Stale Hours
+             * @default 6
+             */
+            stale_hours: number;
+            /**
+             * Gap Message
+             * @default true
+             */
+            gap_message: boolean;
+            /**
+             * Gap Minutes
+             * @default 30
+             */
+            gap_minutes: number;
+            /**
+             * Alive
+             * @default true
+             */
+            alive: boolean;
+            /**
+             * Alive At
+             * @default 08:00
+             */
+            alive_at: string;
+        };
+        /**
          * Notify
          * @description Browser notifications by kind, while the tab is hidden (the first three as before DEF3).
          */
@@ -14258,6 +14418,66 @@ export interface components {
              * @default false
              */
             runs: boolean;
+        };
+        /**
+         * NotifyStatus
+         * @description Settings > Notifications' Telegram state (never a token or a chat id).
+         */
+        NotifyStatus: {
+            /**
+             * Configured
+             * @description The bot's token and chat id are in .env
+             */
+            configured: boolean;
+            /**
+             * Enabled
+             * @description Telegram is on in Settings
+             */
+            enabled: boolean;
+            /** Offline */
+            offline: boolean;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "offline" | "not_set_up" | "off" | "error" | "quiet" | "ok";
+            /**
+             * Last Sent
+             * @description UTC epoch seconds
+             */
+            last_sent?: number | null;
+            /** Last Error */
+            last_error?: string | null;
+            /**
+             * Pending
+             * @default 0
+             */
+            pending: number;
+            /**
+             * Stale
+             * @default 0
+             */
+            stale: number;
+            /**
+             * Unconfirmed
+             * @default 0
+             */
+            unconfirmed: number;
+            /**
+             * Failed
+             * @default 0
+             */
+            failed: number;
+            /**
+             * Sent Today
+             * @default 0
+             */
+            sent_today: number;
+            /**
+             * Retry At
+             * @description The queue waits until (UTC s)
+             */
+            retry_at?: number | null;
         };
         /** NumberOut */
         NumberOut: {
@@ -15719,6 +15939,11 @@ export interface components {
              * @default
              */
             target_text: string;
+            /**
+             * Telegram
+             * @description The three ring Telegram (null: plan's)
+             */
+            telegram?: boolean | null;
         };
         /** PlanSummary */
         PlanSummary: {
@@ -30999,6 +31224,58 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    notify_status_api_notify_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotifyStatus"];
+                };
+            };
+        };
+    };
+    send_test_api_notify_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Telegram is not set up, or OFFLINE=1 (problem+json) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Telegram refused it; the reason, redacted (problem+json) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

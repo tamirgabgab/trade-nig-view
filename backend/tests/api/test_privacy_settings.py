@@ -28,7 +28,8 @@ if TYPE_CHECKING:
     import anthropic
 
 KEY_ID, SECRET, TIINGO, CLAUDE = "PKTESTKEYID0001", "TESTSECRET0002", "TIINGOKEY0003", "sk-ant-0004"
-SECRETS = (KEY_ID, SECRET, TIINGO, CLAUDE)
+BOT, CHAT = "7000000009:AAHTESTTOKEN0005xxxxxxxxxxxxx", "-987650006"
+SECRETS = (KEY_ID, SECRET, TIINGO, CLAUDE, BOT, CHAT)
 APP = Path(__file__).resolve().parents[2] / "app"
 
 
@@ -60,6 +61,8 @@ def keyed(tmp_path: Path, root_level: None) -> Iterator[TestClient]:
         "alpaca_api_secret_key": SecretStr(SECRET),
         "tiingo_api_key": SecretStr(TIINGO),
         "anthropic_api_key": SecretStr(CLAUDE),
+        "telegram_bot_token": SecretStr(BOT),
+        "telegram_chat_id": SecretStr(CHAT),
     }
     with client_with(tmp_path, **keys) as client:
         yield client
@@ -76,6 +79,9 @@ def test_each_key_is_set_or_not_with_its_command(tmp_path: Path, root_level: Non
         ),
         "anthropic": (False, ["ANTHROPIC_API_KEY"], "Add ANTHROPIC_API_KEY to .env"),
         "tiingo": (False, ["TIINGO_API_KEY"], "Add TIINGO_API_KEY to .env"),
+        "telegram": (
+            False, ["TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"], r".\scripts\telegram-setup.ps1"
+        ),
     }  # fmt: skip
     assert body["env_log_level"] == "WARNING"
     hosts = {d["host"]: d["key"] for d in body["destinations"]}
@@ -86,6 +92,7 @@ def test_each_key_is_set_or_not_with_its_command(tmp_path: Path, root_level: Non
         "api.tiingo.com": "tiingo",
         "edge.boi.gov.il": None,
         "api.anthropic.com": "anthropic",
+        "api.telegram.org": "telegram",
     }
 
 
@@ -161,7 +168,7 @@ def test_a_document_from_before_reads_with_no_log_level() -> None:
 def test_the_diagnostics_say_which_settings_changed_and_never_a_key(keyed: TestClient) -> None:
     assert save(keyed, chart={"grid": "off"}, privacy={"log_level": "ERROR"}).status_code == 200
     d = keyed.get("/api/diagnostics").json()
-    assert d["keys"] == {"alpaca": True, "anthropic": True, "tiingo": True}
+    assert d["keys"] == {"alpaca": True, "anthropic": True, "tiingo": True, "telegram": True}
     assert (d["app"], d["schema_version"], d["revision"], d["log_level"]) == (
         "0.1.0",
         3,

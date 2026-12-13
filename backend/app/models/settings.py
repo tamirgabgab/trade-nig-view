@@ -1033,6 +1033,10 @@ class Agents(BaseModel):
     poll_s: Literal[10, 15, 30, 60, 120] = POLL_S
     background_from: int = Field(default=BACKGROUND_FROM, ge=0, le=23, description="Local hour")
     background_hours: int = Field(default=BACKGROUND_HOURS, ge=1, le=24)
+    #: NT1 (ADR 0161): the hidden backend runs from the Windows sign-in and comes back when it
+    #: falls (alerts around the clock); off: weekdays from ``background_from`` for
+    #: ``background_hours``.
+    background_always: bool = True
     min_events: int = Field(default=DEFAULT_MINIMUMS.events, ge=10, le=1000)
     epv_gam: float = Field(default=DEFAULT_MINIMUMS.epv_gam, ge=1, le=100)
     epv_up: float = Field(default=DEFAULT_MINIMUMS.epv_up, ge=1, le=100)
@@ -1330,6 +1334,54 @@ class Quant(BaseModel):
         return self
 
 
+AlertKind = Literal[
+    "price", "indicator", "time", "bell", "move", "orb", "break", "plan", "drawing"
+]  # fmt: skip
+ALERT_KINDS: tuple[AlertKind, ...] = get_args(AlertKind)
+
+
+class Channels(BaseModel):
+    """Where one kind of alert rings (NT1): the app's message, its sound and the browser's
+    notification (each also needs General's own switch), and Telegram."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    app: bool = True
+    sound: bool = True
+    browser: bool = True
+    telegram: bool = True
+
+
+class Notifications(BaseModel):
+    """Telegram and where each kind of alert rings (NT1, ADR 0161). Times of day are Settings >
+    Dates' time zone's."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    #: Telegram on (it also needs the bot in ``.env``: ``scripts/telegram-setup``).
+    telegram: bool = True
+    #: Each kind's channels; a new alert's Telegram switch starts from its kind's.
+    channels: dict[AlertKind, Channels] = Field(
+        default_factory=lambda: {kind: Channels() for kind in ALERT_KINDS}
+    )
+    #: Quiet hours: no message from ``quiet_from`` to ``quiet_to``; what rings meanwhile waits and
+    #: goes as one summary when they end (``quiet_drop``: it is dropped).
+    quiet: bool = True
+    quiet_from: str = Field(default="00:00", pattern=HHMM)
+    quiet_to: str = Field(default="07:00", pattern=HHMM)
+    quiet_drop: bool = False
+    #: Telegram messages of alerts a day (from midnight); one summary message when reached.
+    daily_cap: int = Field(default=50, ge=1, le=1000)
+    #: An unsent message is marked stale after this many hours (quiet hours not counted).
+    stale_hours: int = Field(default=6, ge=1, le=48)
+    #: "Back up after a gap": ChartLab was not running (or the computer slept) this long.
+    gap_message: bool = True
+    gap_minutes: int = Field(default=30, ge=5, le=1440)
+    #: A daily "alive" message at this time.
+    alive: bool = True
+    alive_at: str = Field(default="08:00", pattern=HHMM)
+
+
 class AppSettings(BaseModel):
     """The whole settings document: display settings and the user's own defaults."""
 
@@ -1353,6 +1405,7 @@ class AppSettings(BaseModel):
     tools: Tools = Field(default_factory=Tools)
     privacy: Privacy = Field(default_factory=Privacy)
     quant: Quant = Field(default_factory=Quant)
+    notifications: Notifications = Field(default_factory=Notifications)
     my_defaults: MyDefaults = Field(default_factory=MyDefaults)
 
 

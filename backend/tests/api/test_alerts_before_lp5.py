@@ -68,6 +68,10 @@ def test_every_existing_alert_kind_reads_as_before_lp5(
     got = e2e_client.get("/api/alerts").json()
     if os.environ.get("LP5_WRITE_BEFORE"):  # once, on the commit before LP5
         BEFORE.write_text(json.dumps(got, indent=1, sort_keys=True) + "\n")
+    # NT1 (ADR 0161) added three fields with defaults; the rest reads as before.
+    assert [a.pop("telegram") for a in got["alerts"]] == [None] * (len(RULES) + 3)
+    assert sum(a.pop("plan") for a in got["alerts"]) == 3
+    assert [f.pop("kind") for f in got["log"]] == ["time"]
     assert got == json.loads(BEFORE.read_text())
     assert len(got["alerts"]) == len(RULES) + 3
     assert got["log"], "the time alert rang"

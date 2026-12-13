@@ -16,8 +16,9 @@ from app.config import Settings
 from app.data.providers import alpaca, alpaca_stream, tiingo
 from app.macro import boi
 from app.models.settings import AppSettings, Claude
+from app.notify import telegram
 
-KeyId = Literal["alpaca", "anthropic", "tiingo"]
+KeyId = Literal["alpaca", "anthropic", "tiingo", "telegram"]
 
 
 @dataclass(frozen=True)
@@ -47,6 +48,13 @@ KEYS: tuple[Key, ...] = (
         "The Claude tasks: translate, ideas, research, leaderboard, reviews and why",
     ),
     Key("tiingo", "Tiingo", ("TIINGO_API_KEY",), "Add TIINGO_API_KEY to .env", "Daily bars"),
+    Key(
+        "telegram",
+        "Telegram bot",
+        (telegram.ENV_TOKEN, telegram.ENV_CHAT),
+        r".\scripts\telegram-setup.ps1",
+        "Alerts to your phone (Settings > Notifications)",
+    ),
 )
 
 KEY = {key.id: key for key in KEYS}
@@ -118,6 +126,14 @@ DESTINATIONS: tuple[Destination, ...] = (
         "the task takes them; never a key (a prompt is checked against the keys before it goes)",
         f"Only when you ask: {', '.join(CLAUDE_TASKS)}",
         "anthropic",
+    ),
+    Destination(
+        "Telegram",
+        _host(telegram.BASE_URL),
+        "An alert's message (its title, symbol, price and time) to your private chat; the bot's "
+        "token in the URL",
+        "When an alert that rings Telegram fires, the daily alive and gap messages, a test",
+        "telegram",
     ),
 )
 

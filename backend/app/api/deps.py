@@ -41,6 +41,7 @@ if TYPE_CHECKING:
     from app.api.leaderboard import Jobs
     from app.assistant.meter import Ledger
     from app.models.settings import Agents, Equity, Planner
+    from app.notify.service import Notifier
     from app.settings_live import LiveSettings
 
 
@@ -85,6 +86,10 @@ def get_halt_cache(request: Request) -> HaltCache:
 
 def get_alerts(request: Request) -> AlertService:
     return cast("AlertService", request.app.state.alerts)
+
+
+def get_notifier(request: Request) -> Notifier:
+    return cast("Notifier", request.app.state.notifier)
 
 
 def get_halt_feed(request: Request) -> HaltFeed | None:

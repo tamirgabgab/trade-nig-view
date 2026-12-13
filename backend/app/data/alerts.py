@@ -98,7 +98,7 @@ from app.indicators.catalog import get_spec
 from app.indicators.registry import check_higher, resolve_params
 from app.models.bars import BarFrame, Interval, ts_to_iso_dates
 from app.models.drawings import Drawing
-from app.models.settings import HHMM, AlertSettings, CheckSettings
+from app.models.settings import HHMM, AlertKind, AlertSettings, CheckSettings
 from app.models.symbols import SymbolInfo
 from app.storage.documents import DocumentStore
 
@@ -292,6 +292,9 @@ class AlertIn(BaseModel):
     rearm_pct: float = Field(
         default=0.2, ge=0, le=20, description="rearm: how far back across the level, in %"
     )
+    telegram: bool | None = Field(
+        default=None, description="Ring Telegram (null: its kind's, Settings > Notifications)"
+    )
 
     @model_validator(mode="after")
     def _rearm_on_price(self) -> Self:
@@ -330,6 +333,7 @@ class Alert(AlertIn):
     broken: list[str] = Field(
         default_factory=list[str], description="Break: the stocks broken in the last run it saw"
     )
+    plan: bool = Field(default=False, description="One of Alert my plan's three")
 
 
 class Fired(BaseModel):
@@ -349,6 +353,9 @@ class Fired(BaseModel):
     )
     due: float | None = Field(default=None, description="Time, bell: the instant it was due")
     late: bool = Field(default=False, description="It rang after the app was closed at its time")
+    kind: AlertKind | None = Field(
+        default=None, description="Its alert's kind (``plan``: Alert my plan's), for its channels"
+    )
 
 
 class Alerts(BaseModel):
@@ -378,6 +385,9 @@ class PlanAlertsIn(BaseModel):
     lead_min: int = Field(default=5, ge=0, le=120, description="The flat-by alert rings so early")
     stop_text: str = Field(default="", max_length=40, description="The stop as the screen shows it")
     target_text: str = Field(default="", max_length=40)
+    telegram: bool | None = Field(
+        default=None, description="The three ring Telegram (null: plan's)"
+    )
 
     @model_validator(mode="after")
     def _sides(self) -> Self:
@@ -422,9 +432,11 @@ class AlertService:
         settings: Callable[[], AlertSettings] = AlertSettings,
         breaks: Callable[[str], BreakCheck | None] = lambda _: None,
         drawings: Callable[[str], Sequence[Drawing]] = lambda _: (),
+        notify: Callable[[Sequence[tuple[Fired, Alert]]], None] = lambda _: None,
     ) -> None:
         self._store, self._bars, self._live, self._clock = store, bars, live, clock
         self._settings, self._breaks, self._drawings = settings, breaks, drawings
+        self._notify = notify
         self._line_bars: dict[tuple[str, Interval, bool, date], tuple[float, BarFrame]] = {}
         self._lock = threading.Lock()
         held = store.get(DOCUMENT)
@@ -507,7 +519,15 @@ class AlertService:
         ]  # fmt: skip
         made = self._create(
             [
-                self._new(AlertIn(symbol=info.symbol, title=title, rule=rule, date=day))
+                self._new(
+                    AlertIn(
+                        symbol=info.symbol,
+                        title=title,
+                        rule=rule,
+                        date=day,
+                        telegram=body.telegram,
+                    )
+                ).model_copy(update={"plan": True})
                 for title, rule in rules
             ]
         )
@@ -640,7 +660,7 @@ class AlertService:
 
     def _arm(self, alert: Alert) -> Alert:
         """Take a new or resumed alert's state now (a crossing from here on fires)."""
-        self._apply(alert, self._clock(), arming=True)
+        self._tell(self._apply(alert, self._clock(), arming=True))
         with self._lock:
             return self._alerts.get(alert.id, alert)
 
@@ -681,6 +701,7 @@ class AlertService:
         polled = now - self._polled_at >= knobs.price_check_s
         if polled:
             self._polled_at = now
+        rang: list[tuple[Fired, Alert]] = []
         for alert in alerts:
             if priced(alert.rule):
                 # live trades on each wake; a 1m close (a read of its whole cache) every price check
@@ -690,7 +711,16 @@ class AlertService:
             else:  # the clock: every turn
                 due = True
             if due:
-                self._apply(alert, now, knobs)
+                rang += self._apply(alert, now, knobs)
+        self._tell(rang)
+
+    def _tell(self, rang: list[tuple[Fired, Alert]]) -> None:
+        """Hand a check's firings to the notifications (NT1), never failing the check."""
+        if rang:
+            try:
+                self._notify(rang)
+            except Exception:
+                logger.exception("Handing the alerts' firings to the notifications failed")
 
     def _expire(self, now: float, days: int) -> None:
         """Pause the dated alerts whose day has passed, delete them ``days`` later (call with the
@@ -743,10 +773,10 @@ class AlertService:
 
     def _apply(
         self, alert: Alert, now: float, knobs: AlertSettings | None = None, *, arming: bool = False
-    ) -> None:
+    ) -> list[tuple[Fired, Alert]]:
         """Check ``alert`` and store what changed, unless it changed meanwhile (paused, resumed,
-        deleted). A dated alert before its day only follows the price (a price alert). ``knobs``:
-        Settings read once a check (read here when none)."""
+        deleted); its firings as logged, with the alert. A dated alert before its day only follows
+        the price (a price alert). ``knobs``: Settings read once a check (read here when none)."""
         knobs = knobs or self._knobs()
         try:
             early = alert.date is not None and self._today(alert.symbol, now) < alert.date
@@ -757,28 +787,32 @@ class AlertService:
                 if early and fired is not None:  # before its day: the side only
                     new, fired = alert.model_copy(update={"side": new.side}), None
             elif early:
-                return
+                return []
             elif isinstance(rule, DrawingRule):
                 new, fired = self._drawing_step(alert, rule, now, knobs.cooldown_s)
             else:
                 new, fired = self._step(alert, rule, now, arming)
         except (ChartLabError, ValueError) as e:  # no bars for now: the next check tries again
             logger.debug("Alert %s not checked: %s", alert.id, e)
-            return
+            return []
         except Exception:  # a bug in one alert's check never stops the others
             logger.exception("Checking alert %s failed", alert.id)
-            return
+            return []
         if new is alert:
-            return
+            return []
+        kind = "plan" if alert.plan else alert.rule.kind
+        logged: list[tuple[Fired, Alert]] = []
         with self._lock:
             if self._alerts.get(alert.id) is not alert:
-                return
+                return []
             self._alerts[alert.id] = new
             for one in fired if isinstance(fired, list) else [fired] if fired else []:
                 self._seq += 1
-                self._log.insert(0, one.model_copy(update={"seq": self._seq}))
+                logged.append((one.model_copy(update={"seq": self._seq, "kind": kind}), new))
+                self._log.insert(0, logged[-1][0])
             del self._log[knobs.history_size :]
             self._save()
+        return logged
 
     def _price_step(
         self, alert: Alert, rule: PriceRule, now: float, cooldown_s: float, arming: bool = False
@@ -984,7 +1018,7 @@ class AlertService:
             rule = cast(DrawingRule, alert.rule)
             drawing = present.get(rule.drawing_id)
             if alert.active:
-                self._apply(alert, self._clock())
+                self._tell(self._apply(alert, self._clock()))
             # Paused by the server (a note says why; a user's pause has none): resumed when its
             # drawing is back, or moved (out of an end, or of a shape it could not follow).
             elif (

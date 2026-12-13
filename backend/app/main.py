@@ -62,6 +62,7 @@ from app.api import (
     macro,
     markets,
     news,
+    notify,
     optimal,
     planner,
     practice,
@@ -153,6 +154,8 @@ from app.models.bars import BarFrame, Interval
 from app.models.layouts import layout_v1_to_v2
 from app.models.symbols import SymbolInfo
 from app.models.synthetic import is_synthetic
+from app.notify import telegram
+from app.notify.service import Notifier, Outbox
 from app.planner.data import usd_ils
 from app.privacy import ANTHROPIC_URL, apply_log_level
 from app.settings_live import LiveSettings, settings_store
@@ -412,6 +415,7 @@ def close_stores(app: FastAPI) -> None:
     app.state.backfill.stop()  # and this one to both databases; it closes its own store
     app.state.spread_profiles.stop()  # and this one to bars.db
     app.state.alerts.stop()  # its thread writes to its store, then closes it
+    app.state.notifier.stop()  # after the alerts, which hand it their firings
     app.state.agent_service.stop()  # and this one to the journal and its stores
     app.state.records.stop()  # and this one to its store, which it closes
     app.state.filters.stop()  # and this one to its store and the trials
@@ -637,6 +641,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         thread=settings.ranking_thread,
         spreads=app.state.spread_profiles.daily,
     )
+    # NT1 (ADR 0161): the Telegram outbox, handed each check's firings by the alerts.
+    app.state.notifier = notifier = Notifier(
+        Outbox(app_db),
+        None if settings.offline else telegram.configured(settings),
+        settings=live_settings.get,
+        offline=live_settings.offline,
+        active=lambda: sum(a.active for a in app.state.alerts.snapshot().alerts),
+    )
     app.state.alerts = AlertService(
         DocumentStore(app_db, "alerts", AlertNotFoundError),
         app.state.bar_service,
@@ -646,7 +658,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
             app.state.relations, app.state.watchlists, name
         ),
         drawings=lambda symbol: app.state.drawings.get(symbol).drawings,  # LP5
+        notify=notifier.enqueue,
     )
+    held = app.state.alerts.snapshot()
+    notifier.reconcile(held.log, {a.id: a for a in held.alerts})
+    if settings.notify_thread:
+        notifier.start()
     app.state.python_strategies = PythonStrategies(settings.strategies_dir)
     app.state.agent_notes = DocumentStore(app_db, "agent_notes", ChartLabError)
     app.state.agent_boards = DocumentStore(app_db, "agent_boards", ChartLabError)
@@ -769,6 +786,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         halts.router,
         calendar.router,
         alerts.router,
+        notify.router,
         news.router,
         practice.router,
         leaderboard.router,

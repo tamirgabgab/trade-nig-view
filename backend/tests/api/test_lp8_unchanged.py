@@ -237,4 +237,8 @@ def test_an_indicator_alert_reads_as_before(
     got = client.get("/api/alerts").json()
     for alert in got["alerts"]:
         _no_interval(alert["rule"].get("indicators", []))
+        # NT1's fields: the alert's own Telegram switch (unset) and Alert my plan's mark.
+        assert (alert.pop("telegram"), alert.pop("plan")) == (None, False)
+    for fired in got["log"]:
+        assert fired.pop("kind") == "indicator"  # NT1: its channels
     assert got == _near(_before("alert", got))

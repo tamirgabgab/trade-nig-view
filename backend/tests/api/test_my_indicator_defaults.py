@@ -52,6 +52,8 @@ NEW = {
     "quant",
     "marks",  # LP2: the chart markers setting
     "min_tag",  # LP4: the decisions a tag needs in the journal's lessons
+    "notifications",  # NT1: Settings > Notifications
+    "background_always",  # NT1: the background task around the clock
     *NEW_INDICATORS,
 }
 
