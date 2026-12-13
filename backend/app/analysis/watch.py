@@ -32,16 +32,18 @@ registry indicator against its full-history value on its defaults.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import Literal
+from typing import Any, Literal
 
 import numpy as np
 import numpy.typing as npt
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.analysis.conditions import Condition, evaluate, operand_series
-from app.analysis.screen import operand
+from app.analysis.screen import FIELDS, REGIMES, indicator_label, operand
+from app.display import Kind, fmt
+from app.indicators.registry import IndicatorSpec
 from app.models.bars import BarFrame, FloatArray
-from app.models.screens import FilterGroup, GroupOp
+from app.models.screens import FilterGroup, GroupOp, ScreenFilters, ScreenOperand, ValueKind
 
 Int8Array = npt.NDArray[np.int8]
 TRUE, FALSE, UNDECIDED = 1, 0, -1
@@ -155,3 +157,73 @@ def step(
         cool = max(0, cool - 1)
     new = state.model_copy(update={"met": met, "armed": armed, "false_run": run, "cool": cool})
     return new, fired
+
+
+# ---------------------------------------------------------------------------- the message
+
+OP_WORDS = {
+    "lt": "<", "gt": ">", "crosses_above": "crossed above", "crosses_below": "crossed below",
+    "eq": "=", "in": "in",
+}  # fmt: skip
+FIELD_KINDS: dict[ValueKind, Kind] = {
+    "price": "price", "pct": "percent", "ratio": "ratio", "count": "count", "volume": "volume",
+    "days": "number", "label": "number",
+}  # fmt: skip
+
+
+def describe(
+    filters: ScreenFilters,
+    specs: Sequence[IndicatorSpec],
+    params: Sequence[Mapping[str, Any]],
+    frame: BarFrame,
+    outputs: Sequence[Mapping[str, FloatArray]],
+    at: int,
+    *,
+    decimals: int | None,
+    sectors: Sequence[str],
+) -> str:
+    """The rule's values at bar ``at``: ``SMA 20 231.40 > SMA 50 228.10 AND ...``, groups
+    apart by ``;``; a price (an overlay's value, the price field) in the symbol's tick."""
+    fields_at = len(outputs) - 1
+
+    def kind(o: ScreenOperand) -> Kind:
+        if o.field is not None:
+            return FIELD_KINDS[FIELDS[o.field].kind]
+        if o.indicator is not None:
+            return "price" if specs[o.indicator].overlay else "number"
+        return "number"
+
+    def number(v: float, field: str | None, k: Kind) -> str:
+        if field == "regime":
+            return REGIMES[int(np.sign(v)) + 1]
+        if field == "sector":
+            return sectors[int(v)]
+        return fmt(v, k, decimals=decimals if k == "price" else None)
+
+    def side(o: ScreenOperand, other: ScreenOperand) -> str:
+        if o.values is not None:
+            return "{" + ", ".join(number(v, other.field, kind(other)) for v in o.values) + "}"
+        if o.value is not None:
+            return number(o.value, other.field, kind(other))
+        if o.field is not None:
+            label = FIELDS[o.field].label
+        else:
+            assert o.indicator is not None  # noqa: S101 - one kind per operand
+            spec = specs[o.indicator]
+            label = indicator_label(
+                spec, filters.indicators[o.indicator], dict(params[o.indicator])
+            )
+            if len(spec.outputs) > 1:
+                label += " " + next(x.label for x in spec.outputs if x.name == o.output)
+        if o.ago:
+            label += f" {fmt(o.ago, 'count')} bars ago"
+        value = float(operand_series(operand(o, fields_at), frame, outputs)[at])
+        return f"{label} {number(value, o.field, kind(o))}"
+
+    groups = [
+        f" {g.op.upper()} ".join(
+            f"{side(r.left, r.right)} {OP_WORDS[r.op]} {side(r.right, r.left)}" for r in g.rows
+        )
+        for g in filters.groups
+    ]
+    return "; ".join(groups)

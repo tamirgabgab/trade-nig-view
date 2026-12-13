@@ -33,13 +33,22 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 
 from app.analysis.conditions import Condition, Operand, evaluate, operand_series
 from app.indicators import core
+from app.indicators.registry import IndicatorSpec
 from app.models.bars import BarFrame, FloatArray
-from app.models.screens import FieldId, FilterGroup, GroupOp, ScreenOperand, ValueKind
+from app.models.screens import (
+    FieldId,
+    FilterGroup,
+    GroupOp,
+    ScreenIndicator,
+    ScreenOperand,
+    ValueKind,
+)
 
 Series = Callable[[str, Mapping[str, object]], Mapping[str, FloatArray]]
 DAY = 86_400.0
@@ -174,6 +183,15 @@ class Fields(Mapping[str, FloatArray]):
                 return np.full(len(f), float(self._sector))
             case _:
                 raise KeyError(key)
+
+
+def indicator_label(spec: IndicatorSpec, ind: ScreenIndicator, params: dict[str, Any]) -> str:
+    """``EMA 20 (1W)``: its short name, its first numeric parameter and any other that is not its
+    default, its interval."""
+    numeric = [p for p in spec.params if p.type in ("int", "float")]
+    shown = [p for k, p in enumerate(numeric) if k == 0 or params[p.name] != p.default]
+    interval = "" if ind.interval is None else f" ({ind.interval})"
+    return " ".join([spec.short_name, *(f"{params[p.name]:g}" for p in shown)]) + interval
 
 
 def operand(side: ScreenOperand, fields_at: int) -> Operand:

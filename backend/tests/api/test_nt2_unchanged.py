@@ -101,4 +101,17 @@ def test_the_settings_document_reads_as_before(api: TestClient) -> None:
     )
     assert saved.status_code == 200, saved.text
     got = api.get("/api/settings").json()["settings"]
+    n = got["notifications"]
+    # NT2's own fields, with their defaults; the rest reads as before.
+    assert (n.pop("watcher_cap"), n.pop("watcher_rearm_bars"), n.pop("research_at")) == (
+        1000,
+        3,
+        "06:00",
+    )
+    assert n["channels"].pop("watcher") == {
+        "app": True,
+        "sound": True,
+        "browser": True,
+        "telegram": True,
+    }
     assert got == _before("settings", got)

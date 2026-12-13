@@ -665,6 +665,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         ),
         drawings=lambda symbol: app.state.drawings.get(symbol).drawings,  # LP5
         notify=notifier.enqueue,
+        notifications=lambda: live_settings.get().notifications,  # NT2's watchers
+        scope=lambda scope: screens.scope_symbols(scope, universe, app.state.watchlists),
+        sector=screens.sector_index(universe),
+        sectors=screens.SECTORS,
     )
     held = app.state.alerts.snapshot()
     notifier.reconcile(held.log, {a.id: a for a in held.alerts})

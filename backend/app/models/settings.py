@@ -1335,7 +1335,7 @@ class Quant(BaseModel):
 
 
 AlertKind = Literal[
-    "price", "indicator", "time", "bell", "move", "orb", "break", "plan", "drawing"
+    "price", "indicator", "time", "bell", "move", "orb", "break", "plan", "drawing", "watcher"
 ]  # fmt: skip
 ALERT_KINDS: tuple[AlertKind, ...] = get_args(AlertKind)
 
@@ -1380,6 +1380,13 @@ class Notifications(BaseModel):
     #: A daily "alive" message at this time.
     alive: bool = True
     alive_at: str = Field(default="08:00", pattern=HHMM)
+    #: Watchers (NT2, ADR 0164): the most watcher x symbol pairs (the research universe's nightly
+    #: check is not counted); the false bars in a row a new watcher re-arms after; the time the
+    #: research universe's nightly check starts (NYSE trading days, once the members have the
+    #: newest close).
+    watcher_cap: int = Field(default=1000, ge=10, le=10_000)
+    watcher_rearm_bars: int = Field(default=3, ge=1, le=50)
+    research_at: str = Field(default="06:00", pattern=HHMM)
 
 
 class AppSettings(BaseModel):
