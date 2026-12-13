@@ -43,6 +43,8 @@ class Rate:
     def before(self, days: IntArray) -> FloatArray:
         """The last rate published strictly before each day (NaN when there is none)."""
         index = np.searchsorted(self.days, days, side="left") - 1
+        if len(self.values) == 0:  # no rate read yet: every bar is left out
+            return np.full(len(index), np.nan)
         return np.where(index >= 0, self.values[np.maximum(index, 0)], np.nan)
 
 
