@@ -52,14 +52,16 @@ export function csvFileName(
   const day = [today.getFullYear(), today.getMonth() + 1, today.getDate()]
     .map((n) => String(n).padStart(2, '0'))
     .join('-');
+  // Letters and digits of any script stay (a Hebrew account's name); a part left empty goes.
   const safe = parts
-    .filter((part): part is string => part != null && part !== '')
+    .filter((part): part is string => part != null)
     .map((part) =>
       part
-        .replace(/[^\w.-]+/g, '-')
+        .replace(/[^\p{L}\p{N}_.-]+/gu, '-')
         .replace(/-+/g, '-')
         .replace(/^-|-$/g, ''),
-    );
+    )
+    .filter((part) => part !== '');
   return `${[...safe, day].join('_')}.csv`;
 }
 

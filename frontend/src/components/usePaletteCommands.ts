@@ -247,7 +247,8 @@ export function usePaletteCommands(): Command[] {
       label: 'Download CSV: bars',
       keywords: 'export csv excel bars ohlc indicators values spreadsheet',
       run: () => {
-        downloadChartBars(useChartDataStore.getState().data, zonesOf(symbols));
+        const why = downloadChartBars(useChartDataStore.getState().data, zonesOf(symbols));
+        if (why !== null) ui().showToast(why);
       },
     },
     {

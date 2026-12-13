@@ -71,5 +71,11 @@ describe('csvFileName', () => {
       'AAPL-SPY_1h_trades_MA-20-50_2026-12-13.csv',
     );
     expect(csvFileName(['journal', null, ''], today)).toBe('journal_2026-12-13.csv');
+    expect(csvFileName(['paper', 'חשבון ראשי', 'trades'], today)).toBe(
+      'paper_חשבון-ראשי_trades_2026-12-13.csv',
+    );
+    expect(csvFileName(['screener', '?!', 'left-out'], today)).toBe(
+      'screener_left-out_2026-12-13.csv',
+    );
   });
 });

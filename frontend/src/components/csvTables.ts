@@ -112,10 +112,16 @@ export function chartBars(data: ChartData, zone: string | null): CsvTable {
 }
 
 /** Saves the chart's bars as `AAPL_1D_bars_<today>.csv` (`heikin-ashi` before `bars` when the
- *  bars are Heikin Ashi's); nothing while the chart has no bars. */
-export function downloadChartBars(data: ChartData | null, zoneOf: ZoneOf): void {
+ *  bars are Heikin Ashi's). Returns why nothing was saved (no bars yet, a visible indicator still
+ *  computing, whose column would be empty), or null. */
+export function downloadChartBars(data: ChartData | null, zoneOf: ZoneOf): string | null {
   const series = data?.series;
-  if (data == null || series == null || data.bars.length === 0) return;
+  if (data == null || series == null || data.bars.length === 0) {
+    return 'No bars to download yet: try again once the chart has loaded.';
+  }
+  if (data.views.some((view) => view.instance.visible && view.isFetching)) {
+    return 'An indicator is still computing: try again in a moment.';
+  }
   downloadCsv(
     chartBars(data, zoneOf(series.symbol)),
     csvFileName([
@@ -125,6 +131,7 @@ export function downloadChartBars(data: ChartData | null, zoneOf: ZoneOf): void 
       'bars',
     ]),
   );
+  return null;
 }
 
 /** The decision journal's entries as listed (LP3's tags by group, names joined by "; "). */
@@ -187,7 +194,8 @@ export function journalDecisions(
       o?.exit_price ?? null,
       o?.r ?? null,
       voided?.text ?? null,
-      notes.map((note) => note.text).join('; '),
+      // One note a line (a note may hold '; '): the cell is quoted.
+      notes.map((note) => note.text).join('\n'),
       named(ids, 'setup'),
       named(ids, 'mistake'),
       named(ids, 'emotion'),

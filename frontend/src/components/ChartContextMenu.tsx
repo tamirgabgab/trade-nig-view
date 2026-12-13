@@ -133,7 +133,8 @@ export function ChartContextMenu({
     {
       label: 'Download CSV: bars',
       onSelect: () => {
-        downloadChartBars(useChartDataStore.getState().data, zonesOf(symbols));
+        const why = downloadChartBars(useChartDataStore.getState().data, zonesOf(symbols));
+        if (why !== null) showToast(why);
       },
     },
     {

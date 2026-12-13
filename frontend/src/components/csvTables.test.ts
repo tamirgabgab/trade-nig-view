@@ -170,7 +170,7 @@ describe("the chart's bars", () => {
 
   it("names the file by the chart's symbol and interval, Heikin Ashi's bars as such", async () => {
     const files = captureDownloads();
-    downloadChartBars(data, zoneOf);
+    expect(downloadChartBars(data, zoneOf)).toBeNull();
     const series = {
       symbol: 'TEVA.TA',
       interval: '1h',
@@ -178,8 +178,11 @@ describe("the chart's bars", () => {
       transform: 'heikin_ashi',
     } as const;
     downloadChartBars({ ...data, series }, zoneOf);
-    downloadChartBars({ ...data, bars: [] }, zoneOf); // nothing to save
-    downloadChartBars(null, zoneOf);
+    // Nothing to save, or a column still computing: no file, and why.
+    expect(downloadChartBars({ ...data, bars: [] }, zoneOf)).toMatch(/^No bars to download yet/);
+    expect(downloadChartBars(null, zoneOf)).toMatch(/^No bars to download yet/);
+    const busy = data.views.map((v, i) => (i === 0 ? { ...v, isFetching: true } : v));
+    expect(downloadChartBars({ ...data, views: busy }, zoneOf)).toMatch(/still computing/);
     files.restore();
     expect(files.names()).toEqual([
       expect.stringMatching(/^AAPL_1D_bars_\d{4}-\d{2}-\d{2}\.csv$/),
@@ -303,7 +306,7 @@ describe('the decision journal', () => {
         24,
         1.2195121951219512,
         null,
-        'later; again',
+        'later\nagain',
         'Breakout; Pullback',
         'FOMO',
         '',

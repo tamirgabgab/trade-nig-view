@@ -85,6 +85,8 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
   const [loaded, setLoaded] = useState<SavedScreen | null>(null);
   const [name, setName] = useState('');
   const [result, setResult] = useState<ScreenResult | null>(null);
+  // The saved screen the result is of (in its files' names); null: a draft's run.
+  const [resultOf, setResultOf] = useState<string | null>(null);
   const [pct, setPct] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const stop = useRef<AbortController | null>(null);
@@ -115,6 +117,7 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
     setGroups(screen === null ? [newGroup()] : fromFilters(screen.filters));
     setSource(screen?.source ?? { universe: 'trading' });
     setResult(screen?.result ?? null);
+    setResultOf(screen?.name ?? null);
     setError(null);
   };
 
@@ -151,6 +154,7 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
       .then(
         (r) => {
           setResult(r);
+          setResultOf(target);
           jobs.end('screener', `Screener: ${format(r.rows.length, 'count')} symbols pass`);
           if (target !== null) void client.invalidateQueries({ queryKey: SCREENS_KEY });
         },
@@ -195,6 +199,7 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
     try {
       const doc = await renameScreen(loaded.name, name.trim(), loaded.revision);
       setLoaded(doc);
+      if (resultOf === loaded.name) setResultOf(doc.name); // a rename carries the result
       refresh(await fetchScreens()); // in the server's order, by name
       ui().showToast(`Renamed ${loaded.name} to ${doc.name}.`);
     } catch (e) {
@@ -380,7 +385,7 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
         {result !== null && (
           <ScreenResults
             result={result}
-            screen={name.trim() === '' ? null : name.trim()}
+            screen={resultOf}
             watchlist={editor.active?.name ?? null}
             onOpen={openOnChart}
             onAdd={(symbols) => {

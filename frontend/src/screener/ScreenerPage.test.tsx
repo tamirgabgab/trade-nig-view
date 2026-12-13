@@ -220,6 +220,8 @@ describe('ScreenerPage', () => {
     renderWithQuery(<ScreenerPage className={undefined} />);
     await screen.findByRole('option', { name: 'Movers' });
     await user.selectOptions(screen.getByRole('combobox', { name: 'Saved screens' }), 'Movers');
+    // A name typed but not saved or run does not name Movers' result.
+    await user.type(screen.getByRole('textbox', { name: 'Screen name' }), ' later');
     const table = screen.getByRole('table', { name: 'Screen results' });
     await user.click(within(table).getByRole('button', { name: 'Change %' }));
     await user.click(within(table).getByRole('button', { name: 'Change % ▲' }));

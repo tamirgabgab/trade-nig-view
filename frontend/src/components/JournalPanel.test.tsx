@@ -352,6 +352,9 @@ it('downloads the decisions as listed, with their tags by group', async () => {
     'emotion_tags',
     'exchange_tz',
   ]);
+  // Nothing listed: no file to offer.
+  fireEvent.change(screen.getByLabelText('Tag'), { target: { value: '5' } });
+  expect(screen.queryByRole('button', { name: 'Download CSV: decisions' })).toBeNull();
   // Only the decision the tag filter shows: AAPL's, tagged Breakout and FOMO.
   expect(lines.slice(1, -1)).toHaveLength(1);
   expect(lines[1]).toMatch(/^2026-11-18T\d\d:\d\d:\d\dZ,AAPL,.*,Breakout,,FOMO,$/);

@@ -3,6 +3,8 @@
 export function captureDownloads() {
   const files: { name: string; blob: Blob }[] = [];
   let made: Blob | null = null;
+  const KEYS = ['createObjectURL', 'revokeObjectURL'] as const;
+  const before = KEYS.map((key) => Object.getOwnPropertyDescriptor(URL, key));
   // jsdom has no object URLs of its own.
   URL.createObjectURL = (blob: Blob) => {
     made = blob;
@@ -19,6 +21,11 @@ export function captureDownloads() {
     text: (index: number) => files[index]?.blob.text() ?? Promise.resolve(''),
     restore: () => {
       click.mockRestore();
+      KEYS.forEach((key, i) => {
+        const was = before[i];
+        if (was === undefined) Reflect.deleteProperty(URL, key);
+        else Object.defineProperty(URL, key, was);
+      });
     },
   };
 }

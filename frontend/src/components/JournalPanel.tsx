@@ -162,12 +162,14 @@ export function JournalPanel() {
             ))}
           </select>
         </label>
-        <CsvButton
-          size="sm"
-          name="decisions"
-          table={() => journalDecisions(shown, tags, zonesOf(symbols))}
-          file={() => csvFileName(['journal', mine ? symbol : null])}
-        />
+        {shown.length > 0 && tagList.isSuccess && (
+          <CsvButton
+            size="sm"
+            name="decisions"
+            table={() => journalDecisions(shown, tags, zonesOf(symbols))}
+            file={() => csvFileName(['journal', mine ? symbol : null])}
+          />
+        )}
         {day !== null && (
           <p className={styles.note}>
             Outcomes closed on {day}{' '}
