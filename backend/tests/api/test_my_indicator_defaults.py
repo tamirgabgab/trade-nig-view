@@ -233,7 +233,7 @@ def test_my_indicators_drawings_and_tools_round_trip(client: TestClient) -> None
         ({"nope": {}}, "Unknown indicator: nope"),
         ({"rsi": {"params": {"lenght": 9}}}, "Unknown parameter"),
         ({"rsi": {"params": {"length": 0}}}, "must be >= 1"),
-        ({"rsi": {"params": {"length": 5001}}}, "must be <= 5000"),
+        ({"rsi": {"params": {"length": 5001}}}, "must be <= 5,000, got 5,001"),
         ({"rsi": {"params": {"length": 9.5}}}, "must be an integer"),
         ({"rsi": {"params": {"source": "volume?"}}}, "must be one of"),
         ({"rsi": {"styles": {"nope": _style("#000000")}}}, "has no output nope"),

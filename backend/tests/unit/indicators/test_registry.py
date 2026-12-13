@@ -15,6 +15,7 @@ from app.indicators.registry import (
     ParamSpec,
     ParamValue,
     UnknownIndicatorError,
+    _check_number,  # pyright: ignore[reportPrivateUsage]
     length_lookback,
     resolve_params,
 )
@@ -180,7 +181,7 @@ def test_defaults_are_filled_in_and_values_coerced() -> None:
     ("raw", "message"),
     [
         ({"length": 0}, ">= 1"),
-        ({"length": 5001}, "<= 5000"),
+        ({"length": 5001}, "<= 5,000"),
         ({"length": 10**400}, "finite"),  # float() overflowed past Claude's repair round (V4-6)
         ({"length": 2.5}, "integer"),
         ({"length": True}, "integer"),
@@ -206,3 +207,15 @@ def test_lookback_contract() -> None:
     assert length_lookback({"length": 20, "offset": 400}) == 500
     assert length_lookback({"fast_length": 9, "slow_length": 40}) == 1000
     assert length_lookback({"source": "close"}) == 250
+
+
+def test_a_limit_in_a_message_is_shown_as_the_screen_shows_numbers() -> None:
+    # LP11: ':g' showed 6 significant digits ("got 10.1235") where the screen shows 2 decimals.
+    mult = ParamSpec("mult", "float", 2.0, "Mult", min=0.1, max=10.0)
+    length = ParamSpec("length", "int", 14, "Length", min=1, max=5000)
+    with pytest.raises(InvalidParamsError, match=r"'mult' must be <= 10\.00, got 10\.12$"):
+        _check_number(mult, 10.123456)
+    with pytest.raises(InvalidParamsError, match=r"'length' must be <= 5,000, got 5,001$"):
+        _check_number(length, 5001)
+    with pytest.raises(InvalidParamsError, match=r"'length' must be >= 1, got 0$"):
+        _check_number(length, 0)
