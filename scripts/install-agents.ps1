@@ -48,15 +48,16 @@ if (-not $At -or -not $Hours) {
     } finally {
         Pop-Location
     }
-    $always = $saved.Count -eq 1 -and $saved[0] -eq 'always' -and -not $At -and -not $Hours
-    if ($LASTEXITCODE -ne 0 -or -not ($always -or $saved.Count -eq 2)) {
+    # 'always 15:00 9' (around the clock; the hours serve an explicit -At or -Hours) or '15:00 9'.
+    $always = $saved[0] -eq 'always'
+    if ($always) { $saved = $saved[1..2] }
+    if ($LASTEXITCODE -ne 0 -or $saved.Count -ne 2) {
         Write-Host 'Could not read the hours from Settings: pass -At and -Hours.' -ForegroundColor Red
         exit 1
     }
-    if (-not $always) {
-        if (-not $At) { $At = $saved[0] }
-        if (-not $Hours) { $Hours = [int]$saved[1] }
-    }
+    $always = $always -and -not $At -and -not $Hours
+    if (-not $At) { $At = $saved[0] }
+    if (-not $Hours) { $Hours = [int]$saved[1] }
 }
 
 $psExe = (Get-Process -Id $PID).Path

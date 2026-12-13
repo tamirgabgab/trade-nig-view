@@ -16,7 +16,10 @@ import { apiDelete, apiGet, apiPost, apiPut, fieldsOf, isRecord, type Schemas } 
  */
 
 /** An alert to create: the server's defaults may be left out (re-arm's distance, for one). */
-export type AlertBody = Omit<Schemas['AlertIn'], 'rearm_pct'> & { rearm_pct?: number };
+export type AlertBody = Omit<Schemas['AlertIn'], 'rearm_pct' | 'plan'> & {
+  rearm_pct?: number;
+  plan?: boolean;
+};
 
 export interface Alert {
   id: string;
@@ -114,6 +117,7 @@ export function parseAlert(item: unknown): Alert | null {
     ...(date !== null && { date }),
     ...(how === 'rearm' && typeof rearm === 'number' && { rearm_pct: rearm }),
     ...(typeof f('telegram') === 'boolean' && { telegram: f('telegram') as boolean }),
+    ...(f('plan') === true && { plan: true }), // Alert my plan's channels after an undo
   };
   const at = typeof firedAt === 'number' ? firedAt : null;
   return {

@@ -181,7 +181,7 @@ def test_the_epv_must_keep_its_hysteresis() -> None:
 
 def test_the_hours_are_read_from_app_db(tmp_path: Path) -> None:
     env = IsolatedSettings(chartlab_data_dir=tmp_path)
-    assert window(env) == "always"  # around the clock from the sign-in (NT1)
+    assert window(env) == "always 15:00 9"  # around the clock from the sign-in (NT1)
     store = settings_store(tmp_path / "app.db")
     doc = read_settings(store).settings.model_dump(mode="json")
     doc["agents"] |= {"background_always": False, "background_from": 7, "background_hours": 12}

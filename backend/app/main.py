@@ -648,6 +648,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         settings=live_settings.get,
         offline=live_settings.offline,
         active=lambda: sum(a.active for a in app.state.alerts.snapshot().alerts),
+        decimals=lambda symbol: getattr(app.state.universe.resolve(symbol), "decimals", None),
     )
     app.state.alerts = AlertService(
         DocumentStore(app_db, "alerts", AlertNotFoundError),

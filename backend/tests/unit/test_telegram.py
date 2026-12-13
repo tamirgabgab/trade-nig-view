@@ -134,6 +134,14 @@ def test_setup_reads_the_private_chat_writes_it_and_sends_a_test(tmp_path: Path)
     assert all(CHAT not in line and TOKEN not in line for line in said)
 
 
+def test_setup_confirms_the_updates_it_read_so_the_long_poll_waits(tmp_path: Path) -> None:
+    fake = FakeTelegram("get_me", "updates_group", "updates_empty", "updates_private", "send_ok")
+    code = telegram.setup(_env(), tmp_path / ".env", client=fake.client(chat=""), say=print)
+    assert code == 0
+    offsets = [body["offset"] for method, body in fake.calls if method == "getUpdates"]
+    assert offsets == [0, 900000003, 900000003]  # an empty answer keeps the offset
+
+
 @pytest.mark.parametrize(
     ("answer", "says"),
     [
@@ -177,3 +185,10 @@ def test_write_env_appends_a_missing_line(tmp_path: Path) -> None:
     env_file.write_text("A=1")
     write_env(env_file, "TELEGRAM_CHAT_ID", "5")
     assert env_file.read_text() == "A=1\nTELEGRAM_CHAT_ID=5\n"
+
+
+def test_a_page_that_is_not_the_bot_apis_answer_was_not_sent() -> None:
+    proxy = FakeTelegram(lambda request: httpx2.Response(407, text="<html>proxy</html>"))
+    with pytest.raises(telegram.TelegramError) as caught:
+        proxy.client().send("hi")
+    assert caught.value.kind == "network"  # retried, not unconfirmed

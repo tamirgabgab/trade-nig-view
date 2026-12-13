@@ -12629,6 +12629,12 @@
             "title": "Telegram",
             "description": "Ring Telegram (null: its kind's, Settings > Notifications)"
           },
+          "plan": {
+            "type": "boolean",
+            "title": "Plan",
+            "description": "One of Alert my plan's three (its channels)",
+            "default": false
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -12739,12 +12745,6 @@
             "type": "array",
             "title": "Broken",
             "description": "Break: the stocks broken in the last run it saw"
-          },
-          "plan": {
-            "type": "boolean",
-            "title": "Plan",
-            "description": "One of Alert my plan's three",
-            "default": false
           }
         },
         "additionalProperties": false,
@@ -12862,6 +12862,12 @@
             ],
             "title": "Telegram",
             "description": "Ring Telegram (null: its kind's, Settings > Notifications)"
+          },
+          "plan": {
+            "type": "boolean",
+            "title": "Plan",
+            "description": "One of Alert my plan's three (its channels)",
+            "default": false
           }
         },
         "additionalProperties": false,

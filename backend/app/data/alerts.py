@@ -295,6 +295,7 @@ class AlertIn(BaseModel):
     telegram: bool | None = Field(
         default=None, description="Ring Telegram (null: its kind's, Settings > Notifications)"
     )
+    plan: bool = Field(default=False, description="One of Alert my plan's three (its channels)")
 
     @model_validator(mode="after")
     def _rearm_on_price(self) -> Self:
@@ -333,7 +334,6 @@ class Alert(AlertIn):
     broken: list[str] = Field(
         default_factory=list[str], description="Break: the stocks broken in the last run it saw"
     )
-    plan: bool = Field(default=False, description="One of Alert my plan's three")
 
 
 class Fired(BaseModel):
@@ -522,8 +522,9 @@ class AlertService:
                         title=title,
                         rule=rule,
                         date=day,
+                        plan=True,
                     )
-                ).model_copy(update={"plan": True})
+                )
                 for title, rule in rules
             ]
         )

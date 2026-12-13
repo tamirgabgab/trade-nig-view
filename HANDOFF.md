@@ -25,7 +25,7 @@
 - **‏Phase DT, רעיונות מחבילת Day Trader (‏`docs/DT_PLAN.md`): גמור (2026-12-10), ממתין לדמו המשותף** (מסלול Phase DT בסוף "דמו שממתין לסוף", צעדים 518 עד 585, ו-DT17 בצעדים 712 עד 723; הרשימות של כל סבב, צעדים 301 עד 472, עברו כמו שהן ל-`docs/history/handoff-log.md`). ‏DT1 עד DT8 ו-DT11 עד DT15 נבנו (‏ADR 0122 עד 0136); ‏DT9 ו-DT10 אופציונליים ולא נבנו. ‏**DT16, הסגירה (‏ADR 0140):** דפי Learn מעמיקים ודף אינדקס "Day trading: the path, page by page", סעיף "Day trading: where to start" במדריך וארבעה צילומים חדשים, קובץ סקירה `docs/DT_REVIEW.md` (ממצאים DT-1 עד DT-23 תוקנו, כל אחד עם בדיקה שנכשלה קודם), ו-11 ההחלטות שמשנות מספר שהמשתמש אישר (‏D1 עד D6, ‏D8 עד D11, ‏D13; ‏D7 ו-D12 נשארו פתוחים). נייר בלבד. ‏**DT17, הפתוחים של הסקירה (2026-12-11, ‏ADR 0144):** ‏"Beats the constant" רק במבחן Diebold-Mariano (‏HAC) בביטחון של Settings, אחרת "Cannot tell yet"; כל מקור מול ה-constant על השורות שלו; ‏MFE של פער דרך ה-stop בלי הנר שלו; שלב ה-Odds ב-desk לפי כלל הנר הסגור האחרון; הסורק מחכה נר לנר האחרון שמאחר; ‏History מסרב ל-flat-by לפני הפתיחה; ניסוחים ופערי הסקילים. ‏DT9 עבר ל-QB7, ‏DT10 בוטל (החלטת המשתמש). ‏**הסקירה המשותפת של DT16 ו-DT17 (‏ADR 0146):** שמונה ממצאים תוקנו (צעדים 735 עד 739); ‏realized_5m סופר את החודש לכל נר, ועסקה סגורה היום אינה כפילות.
 - **‏Phase QB, בוט כמותי: קשרים בין מניות, פונדמנטלי וסיכון תיק (‏`docs/QB_PLAN.md`, סבבים QB1 עד QB9): גמור (2026-12-12), ממתין לדמו המשותף** (מסלול Phase QB בסוף "דמו שממתין לסוף", צעדים 867 עד 915; הרשימות של כל סבב, צעדים 690 עד 856, עברו כמו שהן לסוף `docs/history/handoff-log.md`). ‏QB1 עד QB6 ו-QB8 נבנו (‏ADR 0142, ‏0143, ‏0145, ‏0147, ‏0148, ‏0149, ‏0152, ‏0155). ‏QB7 (פונדמנטלי מ-SEC EDGAR) נדחה (החלטת המשתמש, 2026-12-12). ‏**QB9, הסגירה (‏ADR 0157):** ‏18 דפי Learn בתבנית אחת (נאכפת ב-`test_learn_pages`) עם פנקס ראיות, דף אינדקס ודף חדש `research-universe`; סעיף "Quant: where to start" במדריך; קובץ סקירה `docs/QB_REVIEW.md`: ממצאים QB-1 עד QB-27 (תוקנו, או נדחו עם סיבה), ו-27 החלטות שמשנות מספר (‏QB-D1 עד QB-D27) שממתינות להחלטת המשתמש בסבב QB10; ‏`scripts/qb_real_run.py` לריצה על הנתונים האמיתיים, והפלט ממתין לסעיף "Real data" בסקירה. **‏QB10, ההחלטות של הסקירה (‏ADR 0159), הושלם (2026-12-13), וממתין לדמו** (צעדים 928 עד 945): ‏21 תוקנו ו-6 נשארו (‏D3, ‏D10, ‏D14, ‏D20, ‏D23, ‏D27). ארבע השאלות האחרונות נשאלו ובוצעו ב-QB10c: ‏D17 (‏TA35 יוצא מהסט של המניות שלו ומה-ETF lab), ‏D22 (בדולרים), ‏D26 (בחירה ושיפוט על חצאים נפרדים), ו-D27 (נשאר, עם הערה). ‏QB-26 (‏cache ל-Residuals) לא נשאל ונשאר פתוח. התוצאה של כל פריט מופיעה ב-`docs/QB_REVIEW.md` (‏"QB10's outcome"). **הבא: ‏Phase QB גמור. סבב הבא לפי ההחלטה של המשתמש.** ‏QB2 הורחב ופוצל ל-QB2a ו-QB2b (2026-12-11, לבקשת המשתמש; המחקר: `docs/QB2_RESEARCH.md`). (התכנון: 2026-12-10.) המחקר: `docs/QUANT_RESEARCH.md`. אחרי הסינון של המשתמש: הקריטיים QB1 עד QB3 (‏β ו-residual mean reversion, ‏covariance וסיכון תיק, מבחנים על משפחת השערות), אחריהם QB4 (‏research universe: כל ה-S&P 500 ועוד כ-25 ETF של תעשיות, פקטורים ונכסים אחרים, נרות יומיים בלבד, בנפרד מ-trading universe של היום, נטען בשלבים), ‏QB5 עד QB8 (מעבדת קשרים, אינדיקטורים, פונדמנטלי מ-EDGAR, דירוג בין מניות לסוכן) ו-QB9 הסגירה; השאר ברשימת "Deferred" בתוכנית. כללי ביצועים בכל סבב: חישוב מראש ברקע, תהליך נפרד, תקציב של 200ms למסך, ושני universes. תשע שאלות פתוחות לפני QB1 בסוף התוכנית.
 - **‏Phase LP, תוספות לממשק: לוח שנה, הלקחים מהיומן, הגרף וה-screener (‏`docs/LP_PLAN.md`, סבבים LP1 עד LP11): בעבודה. ‏LP1 (לוח השנה: ‏`GET /api/calendar` ודף Calendar) ו-LP2 (סימונים על הגרף: אירועים, היומן וחשבונות הנייר), ‏ADR 0150, הושלמו ב-session אחד (2026-12-12, החלטת המשתמש), וממתינים לדמו (מסלול Phase LP בסוף "דמו שממתין לסוף", צעדים 775 עד 794). ‏LP3 (תגיות להחלטות ולעסקאות נייר, ‏ADR 0151) הושלם (2026-12-12), וממתין לדמו (צעדים 795 עד 807). ‏LP4 (הלקחים מהיומן: לפי תגית עם מבחן המשפחה, יום ושעה, לוח חודשי, ועסקאות הנייר לפי אסטרטגיה, ‏ADR 0153) הושלם (2026-12-12), וממתין לדמו (צעדים 819 עד 830). ‏LP5 (התראות על ציורים: קווים, שפות של ערוץ ומלבן כאזור, לפי אינדקס הנרות כמו הגרף, ושאלה במחיקת ציור עם התראה, ‏ADR 0154) הושלם (2026-12-12), וממתין לדמו (צעדים 831 עד 843). ‏LP6 (תבניות של אינדיקטורים: שמירה מהגרף, ‏Replace או Add מדיאלוג ה-Indicators ומה-palette, תבנית עם הבדל לא מוחלת בכלל, ‏ADR 0156) הושלם (2026-12-12), וממתין לדמו (צעדים 857 עד 866). ‏LP7 (סימבול של שני סימולים: יחס `A/B` או spread `A-B`, ‏Indexed to 100 כמצב רביעי של הסולם, ו-Baseline כסוג גרף, ‏ADR 0158) הושלם (2026-12-12), וממתין לדמו (צעדים 916 עד 927). ‏LP8 (אינדיקטור מ-interval אחר: השדה Interval, ‏1h עד 1M, מצויר כמדרגות לפי הכלל של ה-backtester, וגם בהתראות ובאסטרטגיות, ‏ADR 0160) הושלם (2026-12-13), וממתין לדמו (צעדים 946 עד 956). הבא: LP9.** המשתמש בחר 10 מתוך 15 הצעות (1, 2, 3, 5, 6, 7, 8, 9, 11, 13): לוח שנה וסימונים על ציר הזמן (LP1, LP2), העסקאות על הגרף (LP2), תגיות ולקחים מהיומן (LP3, LP4), התראות על ציורים (LP5), תבניות (LP6), סימבולים של יחס ו-spread, סולם מאונדקס ו-Baseline (LP7), אינדיקטור מ-interval אחר (LP8), ‏screener חופשי (LP9), ‏CSV (LP10) והסגירה (LP11). התשובות לשאלות 2 עד 4 נרשמו ב-`docs/LP_PLAN.md` ("Answers (2026-12-12, before LP1)"): תאריכי הדוחות של המשתמש ועוד לוח הדוחות של Yahoo; החלטות הריבית של בנק ישראל בלבד, מקובץ שמתעדכן פעם בשנה; העסקאות של היומן דלוקות, של חשבונות הנייר כבויות. שאר השאלות נשאלות לפני הסבב שלהן.
-- **‏Phase NT, התראות, בוטים שעוקבים ומחקר שמציע אותם (‏`docs/NT_PLAN.md`, סבבים NT1 עד NT8): מתוכנן (2026-12-12), לא התחיל.** התראה על כלל שלם (למשל ‏SMA 20 > 50 > 200 ושלושתם עולים) על watchlist, נשלחת לטלגרם (ווטסאפ נדחה); ביטויים מתמטיים של המשתמש ואסטרטגיות שלו; "התראה חוזרת" שבודקת בדיעבד כמה היה מרוויח או מפסיד אילו הלך אחרי ההתראה, נטו אחרי עלויות; מחקר ראשוני (‏event study) על כל תנאי, ביטוי או חלון זמן; טבלה חיה שמתעדכנת כל כמה שניות; וסוכן שמחפש תנאים, בודק אותם בכנות (‏holdout, ‏FDR, ‏DSR) ומציע אותם. ‏paper בלבד. מודלים: ‏Opus 5.5 ל-NT2 עד NT5 ו-NT7, ‏Sonnet 5.5 ל-NT1, ‏NT6 ו-NT8. ‏11 שאלות פתוחות לפני NT1 בסוף התוכנית (כולל מתי ביחס ל-QB8, ‏QB9 ו-LP). ‏NT9 (שרת שתמיד דלוק, כדי שהתראות יעבדו גם כשהמחשב כבוי) נרשם לעתיד לבקשת המשתמש, לא מתוזמן ולא חלק מהסדר.
+- **‏Phase NT, התראות, בוטים שעוקבים ומחקר שמציע אותם (‏`docs/NT_PLAN.md`, סבבים NT1 עד NT8): בעבודה. ‏NT1 (טלגרם: הערוץ, ה-outbox, ‏Settings › Notifications וסקריפט ההתקנה, ‏ADR 0161) הושלם (2026-12-13) וממתין לדמו.** הבא: ‏NT2 (watchers). התראה על כלל שלם (למשל ‏SMA 20 > 50 > 200 ושלושתם עולים) על watchlist, נשלחת לטלגרם (ווטסאפ נדחה); ביטויים מתמטיים של המשתמש ואסטרטגיות, בוט שעוקב, התראת המשך ומחקר ראשון יבואו בסבבים הבאים.
 - **‏Phase PU, מדריך המשתמש (2026-12-02, `docs/GUIDE_PLAN.md`, ‏ADR 0087):** ‏**UG0 (המסגרת) ו-UG1 (פרק הגרף) הושלמו (2026-12-02), וממתינים לדמו.** ‏**UG2 (אינדיקטורים וניתוח) ו-UG3 (נתונים) הושלמו ב-session אחד (2026-12-02), וממתינים לדמו.** ‏**UG4 (אסטרטגיות) ו-UG5 (‏Markets, ‏Research ו-Planner) הושלמו ב-session אחד (2026-12-02), וממתינים לדמו.** ‏**UG6 (הסוכן על נייר) ו-UG7 (תקלות ו-FAQ, ‏Reference, קריאה של כל המדריך) הושלמו ב-session אחד (2026-12-03), וממתינים לדמו. ‏Phase PU גמור:** אחד-עשר פרקים, אין "todo" ב-`controls.json` (בדיקה דוחה), וטבלת הקיצורים נבנית מה-registry. המדריך באנגלית, בתוך האפליקציה (Learn pages → Guide, וכפתורי `?`). מעכשיו כל סבב AG מעדכן את `agents.md` ואת `controls.json` לפי ה-DoD.
 - **‏Phase M, הכסף של ישראל ושמירת הנתונים (`docs/PHASE_M_PLAN.md`, סבבים M0 עד M8):** ‏**M0 (גיבוי ושחזור) ו-M1 (‏E2E על Windows ב-CI) הושלמו (2026-12-03, ‏ADR 0091).** ‏**M2 (ריבית ואינפלציה לאורך זמן ב-Markets) ו-M3 (תרחיש ריבית ואינפלציה ב-Planner) הושלמו ב-session אחד (2026-12-03, ‏ADR 0093), וממתינים לדמו.** ‏**M4 (מס לאורך השנים) ו-M5 (שלושת כלי החיסכון זה מול זה) הושלמו ב-session אחד (2026-12-04, ‏ADR 0096), וממתינים לדמו.** ‏**M6 (פרישה בשני שלבים) הושלם (2026-12-04, ‏ADR 0099), וממתין לדמו.** ‏**M7 (דף לימוד על הריבית הריאלית וסקירה של כל Phase M, `docs/PHASE_M_REVIEW.md`) הושלם (2026-12-04), וממתין לדמו.** ‏**M8 (ההחלטות של המשתמש על הפתוחים של M4 עד M7, ריצות ארוכות ברקע עם אחוזים ו-Cancel, ‏ADR 0102) הושלם (2026-12-04), וממתין לדמו. ‏Phase M גמור.**
 - **פרופיל UX:** `.ux-profile.md` בשורש הריפו מגדיר את ChartLab ככלי צפוף (12–13px, שטח לחיצה של 28px לפחות, תנועה שקטה, הצבעים של TradingView). כל סקיל UX קורא אותו.
@@ -1147,6 +1147,37 @@
    ```
    צפוי: הכול passed.
 
+**מסלול Phase NT (‏NT1, ‏ADR 0161)**
+
+957. ‏[NT1] אחרי עדכון, להתקין את הבוט. ב-Telegram לפתוח את **@BotFather**, לשלוח `/newbot`, לבחור שם ולהעתיק את ה-token. ואז:
+   ```powershell
+   cd $HOME\chartlab
+   .\scripts\telegram-setup.ps1
+   ```
+   ‏Notepad נפתח על `.env`: להדביק את ה-token אחרי `TELEGRAM_BOT_TOKEN=`, לשמור ולסגור. הסקריפט כותב "The token works: the bot is @…" ומבקש לשלוח לבוט הודעה כלשהי (עד 2 דקות). אחרי ההודעה: "Saved TELEGRAM_CHAT_ID in .env", ובטלגרם מגיעה הודעת הבדיקה "ChartLab is connected…". בשום שלב לא מודפסים ה-token או ה-chat id.
+958. ‏[NT1] להריץ שוב את אותה פקודה: עכשיו היא רק בודקת (‏`getMe`) ושולחת הודעת בדיקה. הסקריפטים לא נבדקו כאן (אין PowerShell בסביבה), אז זה הצעד שבודק אותם.
+959. ‏[NT1] להפעיל מחדש את ChartLab (`.\scripts\dev.ps1 -Open`), ‏Settings › **Notifications**: כתוב **Set up and sending.**, ‏**Send a test message** שולח הודעה לטלפון ומראה "Sent: look at your phone.". ‏Settings › Keys & privacy: ‏**Telegram bot** ‏Set, וב-"What leaves the machine" יש Telegram עם `api.telegram.org`.
+960. ‏[NT1] ‏Alt+A, ‏Watch ‏= **Time of day**, ‏At = הדקה הבאה (שעון הבורסה, ביום מסחר), ‏Create alert. כשהיא יורה: הודעה בטלגרם "ChartLab alert: AAPL", השם, השעה, ובסוף "Condition met, not a recommendation; paper only.". באפליקציה מופיעים ה-toast והצליל כמו קודם.
+961. ‏[NT1] בטבלת **Channels** לבטל את **Time of day: Telegram**, ולפתוח שוב Alt+A עם Time of day: המתג **Send to Telegram** כבוי. לסמן אותו ידנית ליצור התראה: היא כן תגיע לטלגרם (המתג של ההתראה גובר על הסוג). לבטל את **Time of day: App** ו-**Sound**: התראה כזו לא מראה toast ולא משמיעה צליל.
+962. ‏[NT1] ‏Quiet hours: לשים **Quiet from** = עכשיו ו-**Quiet to** = עוד 5 דקות, וליצור שתי התראות זמן בתוך החלון. בזמן החלון לא מגיע כלום, והמצב הוא "quiet hours now". בסוף החלון מגיעה הודעה אחת: "ChartLab: 2 alerts while quiet (…)". להחזיר ל-00:00 ו-07:00.
+963. ‏[NT1] להתקין מחדש את המשימה של הרקע, כדי שתרוץ מסביב לשעון:
+   ```powershell
+   cd $HOME\chartlab
+   .\scripts\install-agents.ps1
+   ```
+   צפוי: "Scheduled 'ChartLab agents' around the clock from the Windows sign-in, every 15 minutes.". ב-Task Scheduler יש שני triggers (‏At log on ו-One time עם חזרה כל 15 דקות, ללא סוף), ו-"Stop the task if it runs longer than" כבוי. ב-Settings › Agents מסומן **Background always, from the Windows sign-in**.
+964. ‏[NT1] לסגור את ChartLab (כולל החלון של dev.ps1). תוך דקה ה-backend הנסתר עולה, והתראה שיורה מגיעה לטלגרם גם בלי שהאפליקציה פתוחה. מחשב שהיה בשינה או כבוי יותר מ-30 דקות: אחרי שהוא חוזר מגיעה "ChartLab is back up after a gap…". ב-08:00 מגיעה הודעת "ChartLab is running: N active alerts".
+965. ‏[NT1] (לא חובה) לבטל את Background always ב-Settings › Agents ולהריץ שוב את `install-agents.ps1`: המשימה חוזרת לימי חול 15:00 עד 00:00. ‏`install-agents.ps1 -At 14:00` לבד עובד גם כשהמתג דלוק (השעות נלקחות מההגדרות).
+966. ‏[NT1] המדריך: ‏`docs/guide/settings.md` (‏Notifications, ‏Agents › Background always, ‏Keys & privacy) ו-`chart.md` (‏Send to Telegram ו-Telegram תחת Alerts), עם הצילום החדש `img/settings-notifications.png`.
+967. ‏[NT1] הבדיקות של NT1 על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/test_telegram.py tests/unit/test_telegram_safety.py tests/unit/test_alpaca_safety.py tests/unit/test_notify_service.py tests/api/test_notify.py tests/api/test_privacy_settings.py tests/api/test_agent_settings.py tests/unit/data/test_alerts.py
+   cd ..\frontend; npx vitest run src/components src/store src/api
+   npm run e2e -- --trace off e2e/alerts.spec.ts e2e/agents-settings.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+
 ## כללים קבועים
 הכללים עצמם (שפה, ‏Git ומיזוג `origin/main` לפני push, ה-pipeline אחרי מימוש, סוף סבב ובדיקת ה-CI, ‏Smart App Control, נתונים, ‏Alpaca) נמצאים ב-`CLAUDE.md`, ולא חוזרים כאן (‏V8-8). כאן רק מה שאין שם:
 - **‏Review 3:** לכל ממצא חשוב יש בדיקה שנכשלת לפני התיקון. הממצאים נרשמים ב-`docs/REVIEW3.md`.
@@ -1184,6 +1215,40 @@
 - **גיבויים (‏M0):** בבדיקות ה-thread כבוי (`backup_thread=False` ב-conftest, ‏`BACKUP_THREAD=0` ב-E2E), ולכן אין אזהרה לפני הגיבוי הראשון.
 
 ## יומן sessions
+### 2026-12-13 — ‏Phase NT: ‏NT1, טלגרם (‏ADR 0161)
+- **לפני הסבב:** נשאלו 12 שאלות בשלוש קבוצות. התשובות נרשמו ב-`docs/NT_PLAN.md` ‏("Answers (2026-12-13, before NT1)"):
+  - עכשיו, לפני QB8 ובמקביל ל-LP. צ'אט פרטי: ‏Notepad ל-token, ואחר כך הודעה לבוט (‏`getUpdates` קורא את ה-chat id). הודעות באנגלית.
+  - סכומי כסף דלוקים כברירת מחדל. אף סוג התראה היום לא נושא כסף, אז המתג יבוא עם NT4 (נאמר למשתמש).
+  - ‏24/7 מהכניסה ל-Windows, משימה אחת (`install-agents`). הבחירה יושבת ב-Settings › Agents ‏(`background_always`), ו-Notifications רק מפנה אליה (סטייה קטנה, נאמרה למשתמש).
+  - גם הודעת gap וגם alive יומית. שעות שקט 00:00–07:00, וההתראות נשלחות כסיכום אחד בסוף. תקרה של 50 ביום. ‏stale אחרי 6 שעות. כל הסוגים מצלצלים בטלגרם. הודעה אחת לכל בדיקה.
+- **מה נבנה:**
+  - **הלקוח (`app/notify/telegram.py`):** הקוד היחיד שפונה ל-`api.telegram.org`, ורק עם `getMe`, ‏`sendMessage` (טקסט פשוט) ו-`getUpdates` (רק בפקודת ההתקנה). ‏redaction של ה-token וה-chat id בכל שגיאה ובכל שורת לוג: ‏httpx2 מדפיס את ה-URL ב-INFO, ושגיאה נבנית בתוך ה-except ונזרקת מחוצה לו, כך שאין `__context__` עם ה-URL. ‏`test_telegram_safety.py` נכשל על host אחר, על method אחר ועל קריאה מחוץ למקום (‏AST).
+  - **ה-outbox (`app/notify/service.py`):** שורה לכל ירייה ב-`app.db` ‏(`alert:<seq>`). ה-handover וה-`handed_seq` נכתבים באותה טרנזקציה, ו-`reconcile` בהפעלה משלים מה שנשמר בלי handover. ‏retry עד stale. בקשה שהתשובה שלה אבדה מסומנת **unconfirmed** ולא נשלחת שוב. גם שעות שקט, תקרה יומית, הודעת gap (heartbeat שרואה גם שינה) ו-alive.
+  - **ההגדרות וה-API:** ‏`AppSettings.notifications`, ‏`Agents.background_always`, ‏`AlertIn.telegram` ו-`plan`, ‏`Fired.kind`, ‏`GET /api/notify` ו-`POST /api/notify/test`. הבוט מופיע ב-Keys & privacy.
+  - **frontend:** ‏Settings › Notifications (מצב, הודעת בדיקה, שעות שקט, מגבלות, הודעות המערכת וטבלת ערוצים לכל סוג). המתג **Send to Telegram** ב-AlertForm מתחיל מהערוץ של הסוג. ה-toast, הצליל וההתראה של הדפדפן עוקבים אחרי הערוצים. ב-Agents נוסף **Background always**.
+  - **סקריפטים:** ‏`telegram-setup.ps1`/`.sh`. ב-`install-agents.ps1` ‏(trigger בכניסה ועוד אחד שחוזר כל 15 דקות בלי סוף, בלי מגבלת זמן) וב-`agents-background.ps1 -Always`.
+  - **תיעוד:** המדריך (‏settings, ‏chart, ‏controls.json וצילום חדש), ‏ADR 0161, ‏ARCHITECTURE, ‏README, ‏ROADMAP, ‏NT_PLAN ו-CLAUDE.md.
+- **החלטות שלי:**
+  - התשובות המוקלטות של Telegram נכתבו ביד לפי הצורה המתועדת, כי אין גישה ל-`api.telegram.org` מהסביבה (כתוב ב-fixture וב-ADR).
+  - ל-Alert my plan אין מתג משלו: השורה שלו בטבלה מחליטה.
+  - ‏OFFLINE=1 לא שולח כלום ולא שומר לתור.
+  - "exchange" כאזור זמן נקרא כאן כ-UTC, כמו מד ה-Claude.
+- **ניקוי:**
+  - ‏ponytail ‏(full): הוסרו `retry_at` ו-`enabled` מהסטטוס (אף אחד לא קרא אותם) ועזר חד-פעמי. וגם ה-switch של התוכנית ב-`PlanAlertsIn`.
+  - ‏code-review ‏high על `4f7286da..HEAD`: תשעה ממצאים, כולם תוקנו.
+    1. ‏"exchange" באזור הזמן הפיל את כל הטלגרם. עכשיו הוא נקרא כ-UTC.
+    2. סגירה בזמן שליחה סגרה את ה-outbox מתחת ל-thread, וההודעה הייתה נשלחת פעמיים. עכשיו ה-thread סוגר אותו בעצמו, אחרי התור שלו.
+    3. ההתקנה קראה `getUpdates` בלי offset והציפה את Telegram בבקשות. עכשיו יש offset.
+    4. הודעה שהמתינה דרך שעות השקט נספרה כ-stale. עכשיו נספר רק הזמן שמחוץ לשעות השקט.
+    5. הרמז על התקרה אמר שהשאר יחכה למחר, וזה לא נכון.
+    6. המחיר בהודעה לא היה ב-tick של הסימבול.
+    7. ב-`install-agents`, ‏`-At` לבד נכשל כשהמתג דלוק.
+    8. דף של proxy (4xx שאינו JSON) נחשב unknown. עכשיו הוא נחשב network.
+    9. ‏Undo למחיקה של התראת Alert my plan איבד את הסוג `plan`.
+  - ‏simplify לא רץ: אחרי ponytail והתיקונים לא נשארה כפילות ששווה להסיר.
+- **בדיקות:** ‏BACKEND_TESTS. ‏vitest של components, ‏store ו-api. ‏lint, ‏types ו-format בשני הצדדים. ‏E2E: ‏alerts, ‏agents-settings, ‏drawing-alerts ו-guide-coverage, ו-guide-shots צילם מחדש.
+- **CI:** CI_RESULT
+- **הבא:** ‏NT2 (watchers).
 ### 2026-12-13 — ‏Phase QB: ‏QB10c, ארבע השאלות האחרונות של הסקירה (‏ADR 0159)
 - **השאלות:** נשאלו ‏D17, ‏D22, ‏D26 ו-D27, ועוד שאלת השלמה על ה-ETF lab של D17. ‏QB-26 לא נשאל. התשובות נרשמו ב-`docs/QB_PLAN.md` ‏("Asked after QB10 closed").
 - **מה נבנה:**

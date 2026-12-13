@@ -136,11 +136,15 @@ class Telegram:
         }
         self._call("sendMessage", body, sending=True)
 
-    def setup_updates(self, timeout: int = POLL_S) -> list[object]:
-        """``getUpdates``: the setup's only call of it (:func:`setup`)."""
-        result = self._call(
-            "getUpdates", {"timeout": timeout, "allowed_updates": ["message"]}, wait=timeout
-        )
+    def setup_updates(self, offset: int = 0, timeout: int = POLL_S) -> list[object]:
+        """``getUpdates`` after ``offset`` (the ones before are confirmed, so the long poll waits
+        for a new one): the setup's only call of it (:func:`setup`)."""
+        body: dict[str, object] = {
+            "offset": offset,
+            "timeout": timeout,
+            "allowed_updates": ["message"],
+        }
+        result = self._call("getUpdates", body, wait=timeout)
         return cast(list[object], result) if isinstance(result, list) else []
 
     def for_chat(self, chat_id: str) -> Telegram:
@@ -179,7 +183,8 @@ class Telegram:
         except ValueError:
             data = None
         if not isinstance(data, dict):
-            kind: ErrorKind = "network" if response.is_server_error else "unknown"
+            # Not the Bot API's answer (a proxy's page): not sent, unless it said 2xx.
+            kind: ErrorKind = "unknown" if response.is_success else "network"
             raise TelegramError(f"Telegram answered HTTP {response.status_code}", kind)
         answer = cast(dict[str, object], data)
         if answer.get("ok") is True:
@@ -223,14 +228,17 @@ def configured(env: Settings) -> Telegram | None:
 # ---------------------------------------------------------------------------- the setup script
 
 
-def private_chats(updates: Iterable[object]) -> tuple[set[str], int]:
-    """The private chats that wrote to the bot, and how many other chats (groups) did."""
+def private_chats(updates: Iterable[object]) -> tuple[set[str], int, int]:
+    """The private chats that wrote to the bot, how many other chats (groups) did, and the next
+    update's offset (0: none)."""
     chats: set[str] = set()
-    others = 0
+    others = offset = 0
     for update in updates:
-        message = (
-            cast(dict[str, object], update).get("message") if isinstance(update, dict) else None
-        )
+        one = cast(dict[str, object], update) if isinstance(update, dict) else {}
+        number = one.get("update_id")
+        if isinstance(number, int):
+            offset = max(offset, number + 1)
+        message = one.get("message")
         chat = cast(dict[str, object], message).get("chat") if isinstance(message, dict) else None
         if not isinstance(chat, dict):
             continue
@@ -239,7 +247,7 @@ def private_chats(updates: Iterable[object]) -> tuple[set[str], int]:
             chats.add(str(chat["id"]))
         else:
             others += 1
-    return chats, others
+    return chats, others, offset
 
 
 def write_env(path: Path, name: str, value: str) -> None:
@@ -281,9 +289,10 @@ def setup(
         say(f"In Telegram, open @{name} and send it any message (waiting up to 2 minutes)...")
         end = clock() + SETUP_WAIT_S
         chats: set[str] = set()
-        others = 0
+        others = offset = 0
         while not chats and clock() < end:
-            chats, others = private_chats(bot.setup_updates())
+            chats, more, after = private_chats(bot.setup_updates(offset))
+            others, offset = others + more, after or offset
         if not chats:
             group = " Groups are not used: write to the bot in a private chat." if others else ""
             say(f"No message reached the bot.{group} Run the setup again.")

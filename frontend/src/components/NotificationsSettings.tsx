@@ -156,8 +156,8 @@ export function NotificationsSettings() {
           {number('stale_hours', 'Stale after (hours)')}
         </div>
         <p className={styles.hint}>
-          At the day’s limit one message says so and the rest wait for tomorrow. A message not sent
-          by its stale time is not sent (quiet hours are not counted).
+          At the day’s limit one message says so; the day’s other alerts are not sent (they stay in
+          Alerts). A message not sent by its stale time is not sent (quiet hours are not counted).
         </p>
       </fieldset>
       <fieldset className={styles.group}>

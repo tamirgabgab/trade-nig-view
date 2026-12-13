@@ -43,7 +43,7 @@ would carry it; an alert that rings while the network is down must not be lost, 
 - **OFFLINE=1 never sends**: no client is made, and the state says so.
 - **The background task around the clock (answers 5 and 6).** `Agents.background_always` (on) lives in
   Settings › Agents, where the task's hours already were; Notifications points to it. `app.agent.hours` prints
-  `always` or `HH:00 N`; `install-agents.ps1` registers an at-sign-in trigger plus one repeating every 15 minutes
+  `HH:00 N`, after `always` when on; `install-agents.ps1` registers an at-sign-in trigger plus one repeating every 15 minutes
   without end and no time limit, and `agents-background.ps1 -Always` watches with no window. One task serves the
   paper accounts and the alerts.
 - **The messages are English** (answer 3), plain text, the price through `app.display.fmt`, with the footer
@@ -57,4 +57,8 @@ would carry it; an alert that rings while the network is down must not be lost, 
   group and two people.
 - No current alert carries money, so the "money amounts" switch (answer 4: on by default) comes with NT4's
   follow-up messages, the first to carry them.
-- An undone delete of an Alert my plan alert comes back as its rule's kind (it keeps its own Telegram switch).
+- `AlertIn.plan` marks Alert my plan's three, so an undone delete keeps their channels. A request that ran
+  into the shutdown is given 20 s: the thread closes the outbox after its turn, so a message being sent is
+  still marked sent. "Exchange" as the dates' zone reads as UTC here (no symbol), as the Claude meter.
+- Stale age counts only the time outside quiet hours; `getUpdates` in the setup confirms what it read
+  (`offset`), so its long poll waits.

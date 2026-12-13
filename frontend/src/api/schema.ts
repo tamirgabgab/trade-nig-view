@@ -4637,6 +4637,12 @@ export interface components {
              * @description Ring Telegram (null: its kind's, Settings > Notifications)
              */
             telegram?: boolean | null;
+            /**
+             * Plan
+             * @description One of Alert my plan's three (its channels)
+             * @default false
+             */
+            plan: boolean;
             /** Id */
             id: string;
             /** Created At */
@@ -4691,12 +4697,6 @@ export interface components {
              * @description Break: the stocks broken in the last run it saw
              */
             broken?: string[];
-            /**
-             * Plan
-             * @description One of Alert my plan's three
-             * @default false
-             */
-            plan: boolean;
         };
         /** AlertIn */
         AlertIn: {
@@ -4736,6 +4736,12 @@ export interface components {
              * @description Ring Telegram (null: its kind's, Settings > Notifications)
              */
             telegram?: boolean | null;
+            /**
+             * Plan
+             * @description One of Alert my plan's three (its channels)
+             * @default false
+             */
+            plan: boolean;
         };
         /**
          * AlertSettings

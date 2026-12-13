@@ -51,6 +51,7 @@ class World:
             settings=lambda: self.settings,
             offline=lambda: self.offline,
             active=lambda: 4,
+            decimals=lambda symbol: 4 if symbol == "AAPL" else None,
             clock=lambda: self.now,
         )
 
@@ -89,7 +90,8 @@ def test_one_check_is_one_message_in_order_and_never_twice(tmp_path: Path) -> No
     w.fire("AAPL target 210")
     sent = w.run()
     assert len(sent) == 2
-    assert sent[0].startswith("ChartLab: 2 alerts\nAAPL crossed 200 · price 201.50 · at 10:00")
+    # the price at the symbol's tick (4 here)
+    assert sent[0].startswith("ChartLab: 2 alerts\nAAPL crossed 200 · price 201.5000 · at 10:00")
     assert "AAPL stop 195" in sent[0]
     assert sent[0].endswith("Condition met, not a recommendation; paper only.")
     assert sent[1].startswith("ChartLab alert: AAPL\nAAPL target 210")
@@ -333,3 +335,41 @@ def test_a_long_check_is_cut_under_telegrams_limit_quickly(tmp_path: Path) -> No
 )
 def test_duration(seconds: float, text: str) -> None:
     assert duration(seconds) == text
+
+
+def test_a_message_held_through_quiet_hours_does_not_count_them_toward_stale(
+    tmp_path: Path,
+) -> None:
+    w = World(tmp_path, "server_error", "send_ok", stale_hours=6)
+    w.now = datetime(2026, 12, 14, 21, 59, tzinfo=UTC).timestamp()  # 23:59 in Israel
+    w.fire("AAPL late at night")
+    assert w.run() == []  # Telegram is down; then quiet from 00:00 to 07:00
+    w.now += 6 * H  # 05:59: six hours old, one of them awake
+    assert w.run() == []
+    w.now += 1.5 * H  # 07:29: 1.5 h awake
+    assert len(w.run()) == 1
+    assert w.states() == {"sent": 1}
+
+
+def test_the_exchange_time_zone_reads_as_utc(tmp_path: Path) -> None:
+    w = World(tmp_path)
+    w.settings = w.settings.model_copy(
+        update={"dates": w.settings.dates.model_copy(update={"time_zone": "exchange"})}
+    )
+    w.fire("AAPL crossed 200")
+    assert "at 08:00" in w.run()[0]  # UTC
+    assert w.notifier.status().state == "ok"
+
+
+def test_stop_lets_a_message_being_sent_be_marked_sent(tmp_path: Path) -> None:
+    def slow(request: httpx2.Request) -> httpx2.Response:
+        time.sleep(0.3)
+        return httpx2.Response(200, json={"ok": True, "result": {}})
+
+    w = World(tmp_path)
+    w.fake.steps[:] = [slow, slow]
+    w.notifier.start()
+    w.fire("AAPL crossed 200")
+    time.sleep(0.1)  # the thread is inside the send
+    w.notifier.stop()
+    assert w.states() == {"sent": 1}

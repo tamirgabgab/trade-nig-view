@@ -211,6 +211,11 @@ class Outbox:
 # ---------------------------------------------------------------------------- times and words
 
 
+def zone_of(dates: Dates) -> ZoneInfo:
+    """Settings > Dates' zone; "exchange" names no zone (no symbol here): UTC, as the meter."""
+    return ZoneInfo(dates.time_zone if dates.time_zone != "exchange" else "UTC")
+
+
 def _hhmm(text: str) -> tuple[int, int]:
     hours, minutes = text.split(":")
     return int(hours), int(minutes)
@@ -233,9 +238,28 @@ def quiet_end(t: float, n: Notifications, zone: ZoneInfo) -> float | None:
     return datetime(day.year, day.month, day.day, *end, tzinfo=zone).timestamp()
 
 
+def awake(start: float, end: float, n: Notifications, zone: ZoneInfo) -> float:
+    """The seconds of ``[start, end]`` outside the quiet hours."""
+    if not n.quiet or n.quiet_from == n.quiet_to:
+        return end - start
+    total, t = 0.0, start
+    while t < end:
+        quiet = quiet_end(t, n, zone)
+        if quiet is not None:
+            t = quiet
+            continue
+        local = datetime.fromtimestamp(t, zone)
+        begins = datetime(local.year, local.month, local.day, *_hhmm(n.quiet_from), tzinfo=zone)
+        if begins.timestamp() <= t:
+            begins += timedelta(days=1)
+        total += min(begins.timestamp(), end) - t
+        t = begins.timestamp()
+    return total
+
+
 def _clock(t: float, dates: Dates, now: float) -> str:
     """A time of day as Settings > Dates writes it, with its date when not today's."""
-    zone = ZoneInfo(dates.time_zone)
+    zone = zone_of(dates)
     local = datetime.fromtimestamp(t, zone)
     text = local.strftime("%H:%M" if dates.clock == "24h" else "%I:%M %p")
     if local.date() != datetime.fromtimestamp(now, zone).date():
@@ -261,7 +285,9 @@ def alert_line(body: Mapping[str, object], dates: Dates, now: float) -> str:
     fired = Fired.model_validate(body)
     parts = [fired.title]
     if fired.price is not None:
-        parts.append(f"price {fmt(fired.price, 'price')}")
+        decimals = body.get("decimals")
+        tick = decimals if isinstance(decimals, int) else None
+        parts.append(f"price {fmt(fired.price, 'price', decimals=tick)}")
     parts.append(f"at {_clock(fired.time, dates, now)}")
     if now - fired.time >= MINUTE:
         parts.append(f"({duration(now - fired.time)} ago)")
@@ -300,11 +326,13 @@ class Notifier:
         settings: Callable[[], AppSettings],
         offline: Callable[[], bool] = lambda: False,
         active: Callable[[], int] = lambda: 0,
+        decimals: Callable[[str], int | None] = lambda _: None,
         clock: Callable[[], float] = time.time,
         rng: random.Random | None = None,
     ) -> None:
         self._outbox, self._client, self._settings = outbox, client, settings
         self._offline, self._active, self._clock = offline, active, clock
+        self._decimals = decimals
         self._rng = rng or random.Random()  # noqa: S311 - jitter, not cryptography
         handed = outbox.meta("handed_seq")
         self._handed_at_start = None if handed is None else int(handed)
@@ -325,12 +353,13 @@ class Notifier:
         n = settings.notifications
         rows: list[tuple[str, float, dict[str, object], State]] = []
         if self._channel(settings):
-            zone = ZoneInfo(settings.dates.time_zone)
+            zone = zone_of(settings.dates)
             for fired, alert in rang:
                 kind = fired.kind or ("plan" if alert.plan else alert.rule.kind)
                 rings = n.channels.get(kind, Channels()).telegram
                 if alert.telegram if alert.telegram is not None else rings:
                     body: dict[str, object] = fired.model_dump(mode="json")
+                    body["decimals"] = self._decimals(fired.symbol)  # the symbol's tick
                     if late:
                         body["handed_late"] = True
                     drop = n.quiet_drop and quiet_end(fired.time, n, zone) is not None
@@ -363,24 +392,33 @@ class Notifier:
             self._thread = threading.Thread(target=self._run, daemon=True, name="notify")
             self._thread.start()
 
-    def stop(self, timeout: float = 5.0) -> None:
+    def stop(self, timeout: float = 20.0) -> None:
+        """Stop the thread; it closes the outbox after its turn, so a message being sent is
+        still marked sent (a send can take the client's 15 s timeouts)."""
         self._stop.set()
         self._wake.set()
-        if self._thread is not None:
+        if self._thread is None:
+            self._close()
+        else:
             self._thread.join(timeout)
+
+    def _close(self) -> None:
         self._outbox.close()
         if self._client is not None:
             self._client.close()
 
     def _run(self) -> None:
-        while not self._stop.is_set():
-            try:
-                busy = self.step()
-            except Exception:  # the thread outlives anything (a locked app.db, a bug)
-                logger.exception("Sending the notifications failed")
-                busy = False
-            self._wake.wait(0.2 if busy else 5.0)
-            self._wake.clear()
+        try:
+            while not self._stop.is_set():
+                try:
+                    busy = self.step()
+                except Exception:  # the thread outlives anything (a locked app.db, a bug)
+                    logger.exception("Sending the notifications failed")
+                    busy = False
+                self._wake.wait(0.2 if busy else 5.0)
+                self._wake.clear()
+        finally:
+            self._close()
 
     def step(self) -> bool:
         """One turn: the heartbeat (a gap), the alive message, then at most one message sent.
@@ -412,7 +450,7 @@ class Notifier:
 
     def _alive(self, now: float, settings: AppSettings) -> None:
         n = settings.notifications
-        local = datetime.fromtimestamp(now, ZoneInfo(settings.dates.time_zone))
+        local = datetime.fromtimestamp(now, zone_of(settings.dates))
         day = local.date().isoformat()
         if not n.alive or (local.hour, local.minute) < _hhmm(n.alive_at):
             return
@@ -423,12 +461,12 @@ class Notifier:
             self._outbox.put(alive_day=day)
 
     def _send(self, now: float, settings: AppSettings) -> bool:
-        n, zone = settings.notifications, ZoneInfo(settings.dates.time_zone)
+        n, zone = settings.notifications, zone_of(settings.dates)
         rows = self._outbox.pending()
         while rows:
             head = rows[0]
             ends = quiet_end(head.created, n, zone)
-            if now - (ends or head.created) > n.stale_hours * 3600:
+            if awake(head.created, now, n, zone) > n.stale_hours * HOUR:
                 self._outbox.mark([head.id], "stale", error="Not sent in time")
                 rows.pop(0)
                 continue
@@ -549,7 +587,7 @@ class Notifier:
 
     def status(self) -> NotifyStatus:
         now, settings = self._clock(), self._settings()
-        n, zone = settings.notifications, ZoneInfo(settings.dates.time_zone)
+        n, zone = settings.notifications, zone_of(settings.dates)
         counts = self._outbox.counts()
         last = self._outbox.meta("last_sent")
         day = datetime.fromtimestamp(now, zone).date().isoformat()

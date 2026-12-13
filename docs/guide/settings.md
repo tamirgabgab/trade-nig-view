@@ -589,8 +589,8 @@ message; the script finds the chat and sends a test). This section never shows t
 - **Quiet hours:** **Quiet hours** (on), **Quiet from** (00:00) and **Quiet to** (07:00), in
   [Dates & time](#dates-time)'s zone. What rings meanwhile waits and goes as one summary when they end;
   **Drop what rings in quiet hours** (off) drops it instead.
-- **Limits:** **Messages a day** (50, 1 to 1,000): at the limit one message says so and the rest wait for the next
-  day. **Stale after (hours)** (6, 1 to 48): a message not sent by then is not sent (quiet hours are not counted).
+- **Limits:** **Messages a day** (50, 1 to 1,000): at the limit one message says so, and the day's other alerts are
+  not sent (they stay in the Alerts tab). **Stale after (hours)** (6, 1 to 48): a message not sent by then is not sent (quiet hours are not counted).
   A message whose answer was lost is **unconfirmed** and never sent again, so nothing arrives twice.
 - **ChartLab's own messages:** **Say when ChartLab is back after a gap** (on) and **Gap of (minutes)** (30): after
   the backend was off or the computer slept this long, one message says for how long and how many alerts are
