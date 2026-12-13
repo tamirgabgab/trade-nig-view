@@ -77,7 +77,10 @@
     "^Settings › Day trading › Journal tags › (?:Setup|Mistake|Emotion) tags › (?:Rename|Delete) [^›]+$": "guide-settings#day-trading",
     "^Settings › Day trading › Journal tags › (?:Setup|Mistake|Emotion) tags › (?:New (?:setup|mistake|emotion) tag|Add)$": "guide-settings#day-trading",
     "^Watchlist and details › Trade plan › Journal › Lessons › (?:Setup|Mistake|Emotion) › [^›]+$": "guide-indicators-and-analysis#journal",
-    "^Settings › Quant › Ranking › Ranking horizons › \\d+ d$": "guide-settings#quant"
+    "^Settings › Quant › Ranking › Ranking horizons › \\d+ d$": "guide-settings#quant",
+    "^Screener › Group \\d+ › (?:Group \\d+ operator|Remove group \\d+|Add row)$": "guide-chart#the-screener",
+    "^Screener › Group \\d+ › Row \\d+\\.\\d+ › [^›]+$": "guide-chart#the-screener",
+    "^Screener › (?:Add to [^›]+|[A-Z0-9^][A-Z0-9.=^-]*)$": "guide-chart#the-screener"
   },
   "controls": {
     "App toolbar › Alert": "guide-chart#alerts",
@@ -1504,7 +1507,22 @@
     "Settings › Quant › Ranking › Most correlation": "guide-settings#quant",
     "Settings › Quant › Ranking › Regime trend": "guide-settings#quant",
     "Settings › Quant › Ranking › Stop": "guide-settings#quant",
-    "Settings › Quant › Ranking › Target": "guide-settings#quant"
+    "Settings › Quant › Ranking › Target": "guide-settings#quant",
+    "Watchlist and details › Sidebar widgets › Pages › Open screener": "guide-chart#the-screener",
+    "Screener › Saved screens": "guide-chart#the-screener",
+    "Screener › Screen name": "guide-chart#the-screener",
+    "Screener › Save screen": "guide-chart#the-screener",
+    "Screener › Rename": "guide-chart#the-screener",
+    "Screener › Delete": "guide-chart#the-screener",
+    "Screener › Run screen": "guide-chart#the-screener",
+    "Screener › Open its guide section": "guide-chart#the-screener",
+    "Screener › Screen source": "guide-chart#the-screener",
+    "Screener › Add group": "guide-chart#the-screener",
+    "Screener › Symbol": "guide-chart#the-screener",
+    "Screener › Last bar": "guide-chart#the-screener",
+    "Screener › Price": "guide-chart#the-screener",
+    "Screener › Age (days)": "guide-chart#the-screener",
+    "Screener › Change %": "guide-chart#the-screener"
   },
   "manual": {
     "Planner › Compare › Cancel (while Simulate runs)": "guide-planner#compare",

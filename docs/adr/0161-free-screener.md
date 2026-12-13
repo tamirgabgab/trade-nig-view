@@ -16,8 +16,9 @@ are already computed, combined freely, run on a watchlist or the trading univers
   to it only, so later bars never change it (a property test). No live price.
 - **The fields (answer 4).** `app.analysis.screen.FIELDS`: price and its age, change and gap %, volume and its ratio
   to the 20 bars before (`rvol`), the distance from the 252-bar high (`high_52w` on the highs) and low, ATR %
-  (`atr`), the volatility's percentile and the regime (B5's same series), the sector (an index into
-  `placed(universe)`'s names); each computed through the registry's one implementation where one exists. Any
+  (`atr`), the volatility's percentile and the regime (B5's same series), the sector (an index into a
+  fixed list, the eleven GICS sectors, Tel Aviv 35 and No sector, so a saved screen's value never moves with the
+  universe's order); each computed through the registry's one implementation where one exists. Any
   indicator output with its parameters, on daily bars or on 1W or 1M through `IndicatorSource` and `check_higher`
   (the calculator's `indicator_interval` value on the same bar, a test). Blocked, with the reason: an
   `intraday_only` indicator and one drawn to the left of its bar (`display_shift > 0`, `pivots`): neither has an
@@ -37,9 +38,12 @@ are already computed, combined freely, run on a watchlist or the trading univers
   reached, `partial`; the client stops and keeps polling for that result.
 - **Saved screens (answer 6).** Their own document store in `app.db` (`screens`), so the backup holds them; the last
   whole run of a saved screen in a second store (`screen_results`) with the hash of its filters and source, listed
-  with it while they match (milliseconds), carried by a rename, dropped by a delete; a stopped run is never stored.
-  Saving or importing other filters on the name hides the old result. The settings file's export carries the
+  with it while they match (milliseconds), carried by a rename and kept by a delete (an Undo lists it again). A run
+  is stored only when it is whole and its filters and source are the saved screen's own (an edited draft run under
+  the name is not). Saving or importing other filters on the name hides the old result. A save and an import are
+  checked alike (422). The settings file's export carries the
   screens (not their results); its import merges them by name.
+- **Numbers on screen.** A result's price columns show each symbol's tick (`ScreenHit.decimals`).
 - **No existing number changes.** B5's screener, the registry, the settings document and a watchlist read as before
   (`test_lp9_unchanged.py`); the screen's row models are `FilterRow`/`FilterGroup`, so B5's `ScreenRow` keeps its
   OpenAPI name.
