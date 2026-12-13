@@ -385,9 +385,6 @@ class PlanAlertsIn(BaseModel):
     lead_min: int = Field(default=5, ge=0, le=120, description="The flat-by alert rings so early")
     stop_text: str = Field(default="", max_length=40, description="The stop as the screen shows it")
     target_text: str = Field(default="", max_length=40)
-    telegram: bool | None = Field(
-        default=None, description="The three ring Telegram (null: plan's)"
-    )
 
     @model_validator(mode="after")
     def _sides(self) -> Self:
@@ -525,7 +522,6 @@ class AlertService:
                         title=title,
                         rule=rule,
                         date=day,
-                        telegram=body.telegram,
                     )
                 ).model_copy(update={"plan": True})
                 for title, rule in rules

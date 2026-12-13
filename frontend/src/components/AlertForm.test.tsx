@@ -6,6 +6,7 @@ import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { useChartStore } from '../store/chartStore.ts';
 import { ALERT_DEFAULTS } from './scanView.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
+import { NOTIFICATION_DEFAULTS } from '../store/notificationSettings.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { AlertForm } from './AlertForm.tsx';
 
@@ -27,6 +28,31 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+describe('AlertForm’s Telegram switch (NT1)', () => {
+  it('starts from its kind’s channel and is sent only once changed', async () => {
+    const n = NOTIFICATION_DEFAULTS;
+    const off = { ...n.channels.time, telegram: false };
+    useSettingsStore.setState({ notifications: { ...n, channels: { ...n.channels, time: off } } });
+    const user = userEvent.setup();
+    renderWithQuery(<AlertForm attrs={undefined} />);
+    const telegram = screen.getByRole('checkbox', { name: 'Send to Telegram' });
+    expect(telegram).toBeChecked(); // a price alert's channel
+    await user.selectOptions(screen.getByLabelText('Watch'), 'time');
+    expect(telegram).not.toBeChecked(); // the time of day's
+    await user.click(screen.getByRole('button', { name: 'Create alert' }));
+    expect(sent[0]).not.toHaveProperty('telegram'); // it follows the kind's later changes
+  });
+
+  it('sends its own switch once changed', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<AlertForm attrs={undefined} />);
+    await user.selectOptions(screen.getByLabelText('Watch'), 'time');
+    await user.click(screen.getByRole('checkbox', { name: 'Send to Telegram' }));
+    await user.click(screen.getByRole('button', { name: 'Create alert' }));
+    expect(sent[0]).toMatchObject({ telegram: false, rule: { kind: 'time' } });
+  });
 });
 
 describe('AlertForm (DT7 kinds)', () => {

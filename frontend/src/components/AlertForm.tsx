@@ -151,6 +151,9 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
     scan.side === 'short' ? 'short' : 'long',
   );
   const [date, setDate] = useState('');
+  // NT1: the kind's Telegram channel until this alert's own switch is changed.
+  const [telegram, setTelegram] = useState<boolean | null>(null);
+  const channels = useSettingsStore((s) => s.notifications.channels);
   const watchlists = useWatchlists().data ?? [];
   const [watchlist, setWatchlist] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -329,7 +332,7 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
       return;
     }
     setBusy(true);
-    const alert = body();
+    const alert = { ...body(), ...(telegram !== null && { telegram }) };
     try {
       if (onDrawing) await flushDrawingSave(); // the server reads the drawing as saved
       const made = await create(alert);
@@ -634,6 +637,21 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
             </select>
           </div>
         )}
+        <label className={panel.check}>
+          <input
+            type="checkbox"
+            checked={
+              telegram ??
+              channels[
+                clock ?? (onDrawing ? 'drawing' : breaks ? 'break' : line ? 'indicator' : 'price')
+              ].telegram
+            }
+            onChange={(event) => {
+              setTelegram(event.target.checked);
+            }}
+          />
+          Send to Telegram
+        </label>
         {clock !== 'orb' && !breaks && (
           <div className={styles.field}>
             <label htmlFor="alert-date">Only on (exchange date, optional)</label>

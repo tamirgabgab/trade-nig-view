@@ -2,6 +2,8 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
+import { NOTIFICATION_DEFAULTS } from '../store/notificationSettings.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { alertsBody, FIRING, PRICE_ALERT } from '../test/alertsBody.ts';
 import { stubApi } from '../test/render.tsx';
@@ -9,6 +11,7 @@ import { parseAlerts, useAlertFirings, useAlerts } from './alerts.ts';
 
 beforeEach(() => {
   useUiStore.setState(useUiStore.getInitialState());
+  useSettingsStore.setState({ notifications: NOTIFICATION_DEFAULTS });
 });
 
 afterEach(() => {
@@ -92,6 +95,42 @@ describe('useAlertFirings', () => {
       body: 'TSLA crossing 300',
       tag: 'chartlab-alert-3',
     });
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+  });
+});
+
+describe('useAlertFirings on each kind’s channels (NT1)', () => {
+  it('a kind turned off in the app and the browser shows neither', async () => {
+    const off = { app: false, sound: false, browser: false, telegram: true };
+    const n = NOTIFICATION_DEFAULTS;
+    useSettingsStore.setState({ notifications: { ...n, channels: { ...n.channels, time: off } } });
+    let body = alertsBody(1);
+    stubApi({ '/api/alerts': () => Promise.resolve(Response.json(body)) });
+    const shown = vi.fn();
+    vi.stubGlobal('Notification', Object.assign(shown, { permission: 'granted' }) as unknown);
+    const client = new QueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    renderHook(
+      () => {
+        useAlertFirings();
+        return useAlerts();
+      },
+      { wrapper },
+    );
+    await waitFor(() => {
+      expect(client.getQueryData(['alerts'])).toBeDefined();
+    });
+    const time = { ...FIRING, seq: 2, title: 'AAPL 15:55', kind: 'time' };
+    const price = { ...FIRING, seq: 3, title: 'TSLA crossing 300', kind: 'price' };
+    body = alertsBody(3, [price, time, FIRING]);
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    await client.refetchQueries({ queryKey: ['alerts'] });
+    await waitFor(() => {
+      expect(useUiStore.getState().toast?.message).toBe('Alert: TSLA crossing 300');
+    });
+    expect(shown).toHaveBeenCalledTimes(1);
     Object.defineProperty(document, 'hidden', { configurable: true, value: false });
   });
 });

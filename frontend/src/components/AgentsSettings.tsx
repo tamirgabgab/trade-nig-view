@@ -124,20 +124,37 @@ export function AgentsSettings() {
             set({ poll_s: Number(v) as Agents['poll_s'] });
           }}
         />
-        <SettingChoice
-          id="agents-from"
-          label="Background from"
-          value={String(a.background_from)}
-          all={HOURS}
-          names={HOUR_NAMES}
-          onChange={(v) => {
-            set({ background_from: Number(v) });
-          }}
-        />
-        {number('background_hours', 'Background hours', 1)}
+        <label className={panel.check}>
+          <input
+            type="checkbox"
+            checked={a.background_always}
+            onChange={(event) => {
+              set({ background_always: event.target.checked });
+            }}
+          />
+          Background always, from the Windows sign-in
+        </label>
+        {!a.background_always && (
+          <>
+            <SettingChoice
+              id="agents-from"
+              label="Background from"
+              value={String(a.background_from)}
+              all={HOURS}
+              names={HOUR_NAMES}
+              onChange={(v) => {
+                set({ background_from: Number(v) });
+              }}
+            />
+            {number('background_hours', 'Background hours', 1)}
+          </>
+        )}
         <p className={styles.hint}>
-          Your computer&apos;s hours, on weekdays. The background task takes new hours when it is
-          installed again: <code>.\scripts\install-agents.ps1</code>
+          {a.background_always
+            ? 'Around the clock, every day, so alerts reach Telegram while ChartLab is closed. '
+            : 'Your computer\u2019s hours, on weekdays. '}
+          The background task takes the change when it is installed again:{' '}
+          <code>.\scripts\install-agents.ps1</code>
         </p>
       </fieldset>
       <fieldset className={styles.group}>

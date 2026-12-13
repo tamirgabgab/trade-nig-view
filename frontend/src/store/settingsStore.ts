@@ -38,6 +38,11 @@ import {
 } from '../components/formatNumber.ts';
 import { GENERAL_DEFAULTS, sanitizeGeneral, type GeneralSettings } from './generalSettings.ts';
 import { PRIVACY_DEFAULTS, sanitizePrivacy, type PrivacySettings } from './privacySettings.ts';
+import {
+  NOTIFICATION_DEFAULTS,
+  sanitizeNotifications,
+  type NotificationSettings,
+} from './notificationSettings.ts';
 import { QUANT_DEFAULTS, sanitizeQuant, type QuantSettings } from './quantSettings.ts';
 import { PLANNER_DEFAULTS, sanitizePlanner, type PlannerSettings } from './plannerSettings.ts';
 import { EQUITY_SETTINGS_DEFAULTS, sanitizeEquity, type EquitySettings } from './equitySettings.ts';
@@ -208,6 +213,8 @@ interface Persisted extends InterfaceLook {
   privacy: PrivacySettings;
   /** Settings › Quant (QB1): the residual's window, half-life band and s-score levels. */
   quant: QuantSettings;
+  /** Settings › Notifications (NT1): Telegram, each kind's channels, quiet hours, the cap. */
+  notifications: NotificationSettings;
   /** Settings › Day trading (DT11): the ranges' coverages, the calibration, the minimums. */
   probabilities: OddsKnobs;
   /** Settings › Day trading (DT12): how far and how finely the decision's flip is searched. */
@@ -275,6 +282,7 @@ const DEFAULTS: Persisted = {
   news: NEWS_DEFAULTS,
   privacy: PRIVACY_DEFAULTS,
   quant: QUANT_DEFAULTS,
+  notifications: NOTIFICATION_DEFAULTS,
   probabilities: ODDS_DEFAULTS,
   why: WHY_DEFAULTS,
   journal: JOURNAL_DEFAULTS,
@@ -344,6 +352,7 @@ export function sanitizePersisted(persisted: unknown): Persisted {
     news: sanitizeNewsKnobs(r['news']),
     privacy: sanitizePrivacy(r['privacy']),
     quant: sanitizeQuant(r['quant']),
+    notifications: sanitizeNotifications(r['notifications']),
     probabilities: sanitizeOddsKnobs(r['probabilities']),
     why: sanitizeWhyKnobs(r['why']),
     journal: sanitizeJournalKnobs(r['journal']),

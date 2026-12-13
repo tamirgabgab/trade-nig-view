@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
+import { ALERT_KINDS, channelsOf, type AlertKind } from '../store/notificationSettings.ts';
 import { chime, notifyHidden } from '../store/notify.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -56,6 +57,8 @@ export interface Firing {
   due: number | null;
   /** It rang after the app was closed at its time. */
   late: boolean;
+  /** Its alert's kind, for its channels (NT1; null on a firing from before). */
+  kind: AlertKind | null;
 }
 
 export interface Alerts {
@@ -110,6 +113,7 @@ export function parseAlert(item: unknown): Alert | null {
     rule: rule as AlertBody['rule'],
     ...(date !== null && { date }),
     ...(how === 'rearm' && typeof rearm === 'number' && { rearm_pct: rearm }),
+    ...(typeof f('telegram') === 'boolean' && { telegram: f('telegram') as boolean }),
   };
   const at = typeof firedAt === 'number' ? firedAt : null;
   return {
@@ -166,6 +170,7 @@ function parseFiring(item: unknown): Firing | null {
     earlier,
     due: typeof due === 'number' ? due : null,
     late: f('late') === true,
+    kind: ALERT_KINDS.find(([k]) => k === f('kind'))?.[0] ?? null,
   };
 }
 
@@ -258,7 +263,7 @@ export function drawingAlerts(
   );
 }
 
-/** Each new firing: a toast, its sound (DEF3), and a browser notification while the page is hidden (each firing's
+/** Each new firing on its kind's channels (NT1): a toast, its sound (DEF3), and a browser notification while the page is hidden (each firing's
  *  `tag` is the same in every tab, so the browser shows it once). */
 export function useAlertFirings(): void {
   const data = useAlerts().data;
@@ -269,12 +274,18 @@ export function useAlertFirings(): void {
     seen.current = data.seq;
     if (last === null || data.seq <= last) return; // the first answer is where the page starts
     const fresh = data.log.filter((f) => f.seq > last);
-    const newest = fresh[0];
-    if (newest === undefined) return; // the log was cleared meanwhile
-    const more = fresh.length > 1 ? ` (and ${String(fresh.length - 1)} more)` : '';
-    useUiStore.getState().showToast(`Alert: ${newest.title}${more}`);
-    chime('alert');
-    for (const f of fresh)
+    // Each kind's channels (Settings › Notifications, NT1); General's switches still apply.
+    const settings = useSettingsStore.getState().notifications;
+    const on = (channel: 'app' | 'sound' | 'browser') =>
+      fresh.filter((f) => channelsOf(settings, f.kind)[channel]);
+    const shown = on('app');
+    const newest = shown[0];
+    if (newest !== undefined) {
+      const more = shown.length > 1 ? ` (and ${String(shown.length - 1)} more)` : '';
+      useUiStore.getState().showToast(`Alert: ${newest.title}${more}`);
+    }
+    if (on('sound').length > 0) chime('alert');
+    for (const f of on('browser'))
       notifyHidden(
         'alerts',
         `ChartLab alert: ${f.symbol}`,

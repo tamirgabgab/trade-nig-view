@@ -15939,11 +15939,6 @@ export interface components {
              * @default
              */
             target_text: string;
-            /**
-             * Telegram
-             * @description The three ring Telegram (null: plan's)
-             */
-            telegram?: boolean | null;
         };
         /** PlanSummary */
         PlanSummary: {

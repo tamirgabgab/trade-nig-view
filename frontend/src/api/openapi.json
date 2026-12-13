@@ -37803,18 +37803,6 @@
             "maxLength": 40,
             "title": "Target Text",
             "default": ""
-          },
-          "telegram": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Telegram",
-            "description": "The three ring Telegram (null: plan's)"
           }
         },
         "additionalProperties": false,

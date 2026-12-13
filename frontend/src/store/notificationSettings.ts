@@ -1,0 +1,108 @@
+import { isRecord, type Schemas } from '../api/client.ts';
+import { HHMM } from '../components/exitRulesView.ts';
+
+/**
+ * Settings › Notifications (NT1, ADR 0161): Telegram, each kind of alert's channels, the quiet
+ * hours, the day's cap, when an unsent message is stale, and the "back up" and "alive" messages.
+ * The copies are checked against the backend's model (`notificationSettings.test.ts`); the
+ * sanitizer keeps exactly what the backend accepts.
+ */
+export type Channels = Schemas['Channels'];
+export type AlertKind = NonNullable<Schemas['Fired']['kind']>;
+export type NotificationSettings = Omit<Required<Schemas['Notifications']>, 'channels'> & {
+  channels: Record<AlertKind, Channels>;
+};
+
+/** Each kind as the alerts panel names it. */
+export const ALERT_KINDS: readonly (readonly [AlertKind, string])[] = [
+  ['price', 'Price'],
+  ['indicator', 'Indicator'],
+  ['time', 'Time of day'],
+  ['bell', 'Opening bell'],
+  ['move', '% move'],
+  ['orb', 'ORB trigger'],
+  ['break', 'Correlation break'],
+  ['plan', 'Alert my plan'],
+  ['drawing', 'Drawing'],
+];
+export const CHANNELS: readonly (readonly [keyof Channels, string])[] = [
+  ['app', 'App'],
+  ['sound', 'Sound'],
+  ['browser', 'Browser'],
+  ['telegram', 'Telegram'],
+];
+
+const ALL_ON: Channels = { app: true, sound: true, browser: true, telegram: true };
+
+export const NOTIFICATION_DEFAULTS: NotificationSettings = {
+  telegram: true,
+  channels: Object.fromEntries(ALERT_KINDS.map(([k]) => [k, ALL_ON])) as Record<
+    AlertKind,
+    Channels
+  >,
+  quiet: true,
+  quiet_from: '00:00',
+  quiet_to: '07:00',
+  quiet_drop: false,
+  daily_cap: 50,
+  stale_hours: 6,
+  gap_message: true,
+  gap_minutes: 30,
+  alive: true,
+  alive_at: '08:00',
+};
+
+type Ranged = 'daily_cap' | 'stale_hours' | 'gap_minutes';
+type Clock = 'quiet_from' | 'quiet_to' | 'alive_at';
+type Switch = 'telegram' | 'quiet' | 'quiet_drop' | 'gap_message' | 'alive';
+/** Whole numbers, [min, max] as the backend's model says. */
+export const NOTIFICATION_RANGES: Record<Ranged, readonly [number, number]> = {
+  daily_cap: [1, 1000],
+  stale_hours: [1, 48],
+  gap_minutes: [5, 1440],
+};
+
+/** The channels a firing of `kind` rings on; an old firing without a kind rings everywhere. */
+export const channelsOf = (
+  s: NotificationSettings,
+  kind: AlertKind | null | undefined,
+): Channels => (kind == null ? ALL_ON : s.channels[kind]);
+
+function channels(raw: unknown): Channels {
+  const r = isRecord(raw) ? raw : {};
+  return Object.fromEntries(CHANNELS.map(([c]) => [c, r[c] !== false])) as Channels;
+}
+
+/** Each field in its range or the default; a kind missing from the channels rings everywhere. */
+export function sanitizeNotifications(raw: unknown): NotificationSettings {
+  const r = isRecord(raw) ? raw : {};
+  const d = NOTIFICATION_DEFAULTS;
+  const ranged = (key: Ranged): number => {
+    const v = r[key];
+    const [lo, hi] = NOTIFICATION_RANGES[key];
+    return typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi ? v : d[key];
+  };
+  const clock = (key: Clock): string => {
+    const v = r[key];
+    return typeof v === 'string' && HHMM.test(v) ? v : d[key];
+  };
+  const on = (key: Switch): boolean => (typeof r[key] === 'boolean' ? r[key] : d[key]);
+  const all = isRecord(r['channels']) ? r['channels'] : {};
+  return {
+    telegram: on('telegram'),
+    channels: Object.fromEntries(ALERT_KINDS.map(([k]) => [k, channels(all[k])])) as Record<
+      AlertKind,
+      Channels
+    >,
+    quiet: on('quiet'),
+    quiet_from: clock('quiet_from'),
+    quiet_to: clock('quiet_to'),
+    quiet_drop: on('quiet_drop'),
+    daily_cap: ranged('daily_cap'),
+    stale_hours: ranged('stale_hours'),
+    gap_message: on('gap_message'),
+    gap_minutes: ranged('gap_minutes'),
+    alive: on('alive'),
+    alive_at: clock('alive_at'),
+  };
+}

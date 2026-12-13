@@ -39,6 +39,7 @@ import { ModalShell } from './ModalShell.tsx';
 import { MyDefaultsSettings } from './MyDefaultsSettings.tsx';
 import { IndicatorsDrawingsSettings } from './IndicatorsDrawingsSettings.tsx';
 import { MarketDataSettings } from './MarketDataSettings.tsx';
+import { NotificationsSettings } from './NotificationsSettings.tsx';
 import { NumbersSettings } from './NumbersSettings.tsx';
 import { PlannerSettings } from './PlannerSettings.tsx';
 import { EquitySettings } from './EquitySettings.tsx';
@@ -66,6 +67,7 @@ const SECTIONS = [
   ['equity', 'Equity'],
   ['agents', 'Agents'],
   ['claude', 'Claude'],
+  ['notifications', 'Notifications'],
   ['tools', 'Indicators & drawings'],
   ['my-defaults', 'My defaults'],
   ['storage', 'Storage'],
@@ -309,6 +311,20 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Checks every (seconds)', 'agents'],
   ['Background from', 'agents'],
   ['Background hours', 'agents'],
+  ['Background always, from the Windows sign-in', 'agents'],
+  ['Send alerts to Telegram', 'notifications'],
+  ['Send a test message', 'notifications'],
+  ['Quiet hours', 'notifications'],
+  ['Quiet from', 'notifications'],
+  ['Quiet to', 'notifications'],
+  ['Drop what rings in quiet hours', 'notifications'],
+  ['Messages a day', 'notifications'],
+  ['Stale after (hours)', 'notifications'],
+  ['Say when ChartLab is back after a gap', 'notifications'],
+  ['Gap of (minutes)', 'notifications'],
+  ['A daily “alive” message', 'notifications'],
+  ['Alive message at', 'notifications'],
+  ['Channels', 'notifications'],
   ['Events a model needs', 'agents'],
   ['Events a variable for GAM', 'agents'],
   ['Up to GAM above', 'agents'],
@@ -377,6 +393,7 @@ const RESETTABLE = [
   'equity',
   'agents',
   'claude',
+  'notifications',
   'tools',
   'privacy',
 ] as const;
@@ -531,6 +548,8 @@ export function SettingsDialog() {
             <AgentsSettings />
           ) : section === 'claude' ? (
             <ClaudeSettings />
+          ) : section === 'notifications' ? (
+            <NotificationsSettings />
           ) : section === 'quant' ? (
             <QuantSettings />
           ) : section === 'privacy' ? (
