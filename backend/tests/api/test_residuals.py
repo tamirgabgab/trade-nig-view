@@ -233,3 +233,21 @@ def test_only_a_short_entry_on_the_s_score_is_refused() -> None:
         }
     )  # fmt: skip
     assert not _shorts_on_residual(other)
+
+
+def test_a_short_gated_by_the_s_score_in_a_filter_is_refused() -> None:
+    """QB9's review: filters gate both sides, so an s-score filter behind a trivial short entry
+    still shorts on the s-score; so does a short's order based on it."""
+    family = next(f for f in FAMILIES if f.id == "residual_reversion")
+    both = variant(family.strategy, "both")
+    assert isinstance(both, RulesStrategy)
+    doc = both.model_dump(mode="json")
+    doc["filters"] = [[doc["short"]["entry"][0][0]]]
+    doc["short"]["entry"] = [[{"left": {"price": "close"}, "op": "gt", "right": {"value": 0}}]]
+    doc["long"] = {"entry": [], "exit": []}
+    gated = RulesStrategy.model_validate(doc)
+    assert _shorts_on_residual(gated)
+    # The same filter with no short side at all: a long-only strategy, allowed.
+    doc["short"] = {"entry": [], "exit": []}
+    doc["long"] = both.model_dump(mode="json")["long"]
+    assert not _shorts_on_residual(RulesStrategy.model_validate(doc))

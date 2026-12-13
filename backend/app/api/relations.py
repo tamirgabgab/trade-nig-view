@@ -206,7 +206,7 @@ def watchlist_breaks(lab: Relations, watchlists: DocumentStore, name: str) -> Br
         if state == "break"
     }
     inside = frozenset(r.symbol for r, state in zip(rows, found, strict=True) if state == "inside")
-    return BreakCheck(int(stored.computed_at.timestamp()), broken, inside)
+    return BreakCheck(int(stored.computed_at.timestamp()), broken, inside, frozenset(mine))
 
 
 @router.get("/relations", response_model=RelationsOut)

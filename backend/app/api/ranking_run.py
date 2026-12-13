@@ -542,15 +542,7 @@ class Ranking:
         features: list[FeatureOut] = []
         for fid, name, sign in FEATURES:
             at = next(x for x in tests if x.feature == fid and x.h == q.ranking_horizon)
-            days = fmt(at.h, "count")
-            if at.ic is None or at.p is None:
-                why = f"alone: not tested, under {fmt(q.ic_min_stocks, 'count')} stocks a day"
-            elif (at.ic > 0) != (sign > 0):
-                why = f"alone: its IC at {days} days runs against the direction set"
-            elif at.passed:
-                why = f"alone: passes at {days} days"
-            else:
-                why = f"alone: q {fmt(at.q or 1.0, 'number')} at {days} days"
+            why = feature_why(at, sign, q.ic_min_stocks)
             features.append(FeatureOut(id=fid, name=name, used=passed, sign=int(sign), why=why))
         return tests, gate_tests, features
 
@@ -725,7 +717,7 @@ class Ranking:
             member = members.get(symbol)
             frame = None
             if symbol in missing:
-                left.setdefault("bars that are not its own (QB4)", []).append(symbol)
+                left.setdefault("missing from the research universe (QB4)", []).append(symbol)
             else:
                 frame = self._frame(info)
                 if frame is None:
@@ -955,6 +947,20 @@ class Ranking:
             found = self._store.get(name)
             revision = 0 if found is None else found[0]
             self._store.put(name, revision, {"schema_version": SCHEMA_VERSION, **doc})
+
+
+def feature_why(at: FeatureTest, sign: float, min_stocks: int) -> str:
+    """A feature's line at the board's horizon: why it was not tested, or how it did alone."""
+    days = fmt(at.h, "count")
+    if at.ic is None or at.days == 0:
+        return f"alone: not tested, under {fmt(min_stocks, 'count')} stocks a day"
+    if at.p is None:
+        return "alone: not tested, too few IC days or no spread"
+    if (at.ic > 0) != (sign > 0):
+        return f"alone: its IC at {days} days runs against the direction set"
+    if at.passed:
+        return f"alone: passes at {days} days"
+    return f"alone: q {fmt(at.q or 1.0, 'stat')} at {days} days"
 
 
 def _held(days: IntArray, member: Member) -> np.ndarray:

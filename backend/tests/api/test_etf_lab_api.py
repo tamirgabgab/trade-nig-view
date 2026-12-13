@@ -6,13 +6,15 @@ from __future__ import annotations
 
 import math
 import time
-from typing import Any
+from typing import Any, cast
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.analysis import etf_lab
 from app.api.etf_lab import LAMBDAS, WINDOWS, LabParams, configs
+from app.api.jobs import Jobs
 
 SECTOR = "Information Technology"
 
@@ -29,7 +31,7 @@ def test_the_sets_and_every_method_against_the_etf(e2e_client: TestClient) -> No
     assert body["set"] == "sectors"
     assert body["etf"]["symbol"] == "SPY"
     assert [m["symbol"] for m in body["members"]] == ["XLK", "XLF"]
-    assert body["survivorship"] is True
+    assert body["survivorship"] is False  # the sector ETFs have no survivorship bias
     assert body["cost"] == pytest.approx(0.0005)
     assert [r["method"] for r in body["rows"]] == list(etf_lab.AGAINST)
     rows = {r["method"]: r for r in body["rows"]}
@@ -61,6 +63,7 @@ def test_a_sector_against_its_stocks(e2e_client: TestClient) -> None:
     body = get(e2e_client, set=SECTOR, cap=0.4)
     assert body["etf"]["symbol"] == "XLK"
     assert {m["symbol"] for m in body["members"]} == {"AAPL", "NVDA", "MSFT"}
+    assert body["survivorship"] is True  # today's members of the sector
     capped = next(r for r in body["rows"] if r["method"] == "capped")
     assert max(capped["weights"]) <= 0.4 + 1e-9
 
@@ -145,3 +148,34 @@ def test_a_trial_s_key_reads_only_what_its_method_reads() -> None:
         "capped", 252, math.inf, 0.0005
     )  # q = mu / lambda = 0: no mean read
     assert p.trial_key("style", 126, 3.0, 0.0005) != p.trial_key("style", 252, 3.0, 0.0005)
+
+
+@pytest.mark.parametrize("midway", [False, True])
+def test_a_stopped_grid_job_records_and_keeps_nothing(e2e_client: TestClient, midway: bool) -> None:
+    """QB9's review: Cancel on Every setting's job (``run_grid``), at once (before the worker
+    process) or midway (once a setting is walked: the pool's other settings are dropped). The
+    run ends cancelled, its result is the 409 of a stopped run, and no trial is counted and no
+    grid is kept for the screen (the trials and the store are written only after every
+    setting)."""
+    started = e2e_client.post("/api/sectors/etf-lab/grid/job", json={"set": "sectors"})
+    assert started.status_code == 200, started.text
+    job_id = started.json()["id"]
+    for _ in range(2400 if midway else 0):  # until the first setting is walked
+        state = e2e_client.get(f"/api/planner/jobs/{job_id}").json()
+        assert state["state"] == "running", state
+        if state["done_pct"] > 5:
+            break
+        time.sleep(0.01)
+    assert e2e_client.delete(f"/api/planner/jobs/{job_id}").status_code == 204
+    jobs = cast("Jobs", cast("FastAPI", e2e_client.app).state.planner_jobs)
+    for thread in jobs.threads:
+        thread.join(120)
+    job = e2e_client.get(f"/api/planner/jobs/{job_id}").json()
+    assert job["state"] == "cancelled"
+    assert job["done_pct"] < 100
+    stopped = e2e_client.get(f"/api/sectors/etf-lab/grid/jobs/{job_id}")
+    assert (stopped.status_code, stopped.json()["code"]) == (409, "job_cancelled")
+    body = get(e2e_client)
+    assert body["trials"] == 0
+    assert body["saved"] is None
+    assert body["saved_matches"] is False

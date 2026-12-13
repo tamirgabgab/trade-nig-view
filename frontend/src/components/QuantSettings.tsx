@@ -85,8 +85,8 @@ const names = <T extends string>(all: readonly (readonly [T, string])[]) =>
  * (ADR 0145): the constrained portfolios' limits (the Portfolio tab and the ETF lab). QB3 (ADR
  * 0147): the tests on a family of strategies (a sweep, a leaderboard run, the ETF lab's grid, the
  * Odds tab's sources). QB5 (ADR 0149): the relationships lab's windows, range and map. QB8 (ADR
- * 0154): the ranking's horizons, its test and its board; a change that would leave the board's
- * horizon out of the horizons, or the pool under the board, is not kept.
+ * 0155): the ranking's horizons, its test and its board; the board's horizon stays one of the
+ * horizons, and moving the board past the candidates with odds moves the other along.
  */
 export function QuantSettings() {
   const q = useSettingsStore((s) => s.quant);
@@ -267,7 +267,7 @@ export function QuantSettings() {
           (or their residuals) over the matrix window, denoised by Marchenko-Pastur; a group&apos;s
           map shows at most the map nodes. A stock&apos;s correlation with its sector ETF over the
           break window is a break when it falls below the range that covers this share of its own
-          last range-history days (BH over the scan, at the family&apos;s q). Factor exposure
+          last range-history days (the family&apos;s FDR over the scan, at its q). Factor exposure
           regresses daily returns over the factor window.{' '}
           <LearnLink target="relationships">How it works</LearnLink>
         </p>
@@ -336,10 +336,10 @@ export function QuantSettings() {
         </div>
         <p className={styles.hint}>
           Agents › Ranking: each feature&apos;s daily rank-IC with the return over each horizon
-          (entered the next close), on days with at least that many stocks, Newey-West t and BH at
-          the family&apos;s q; its quantiles net of the cost a side, twice. The four features in
-          directions set in advance make one composite, tested one-sided at each horizon with its
-          own BH; when it passes at the board&apos;s horizon it ranks the trading universe; the top
+          (entered the next close), on days with at least that many stocks, Newey-West t and the
+          family&apos;s FDR at its q; its quantiles net of the cost a side, twice. The four features
+          in directions set in advance make one composite, tested one-sided at each horizon with its
+          own FDR; when it passes at the board&apos;s horizon it ranks the trading universe; the top
           candidates get DT11&apos;s calibrated odds of a plan long at the last close, its stop and
           target that many σ√h away, with the curve, credit, dollar and concentration trends over
           the regime days as sources that must pass out of sample; the board keeps the best expected

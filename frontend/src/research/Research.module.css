@@ -688,6 +688,9 @@
 
 .virtual tbody tr {
   height: 28px;
+}
+
+.picking tbody tr {
   cursor: pointer;
 }
 

@@ -3,6 +3,7 @@ import { errorText } from '../api/client.ts';
 import { useLuck, type Resampled } from '../api/evaluate.ts';
 import styles from './BacktestPanel.module.css';
 import { trialsText } from './evaluationText.ts';
+import { FamilyStaleNote } from './FamilyStaleNote.tsx';
 import { FamilyVerdict } from './FamilyVerdict.tsx';
 import f from './ForecastPanel.module.css';
 import { format, formatFraction } from './formatNumber.ts';
@@ -97,6 +98,9 @@ export function LuckResults({ query }: { query: LuckQuery }) {
           <FamilyVerdict row={r.against_hold.rows[0]} />. A candidate to study, not a proven edge.{' '}
           <LearnLink target="multiple-testing">How it works</LearnLink>
         </p>
+      )}
+      {r.against_hold !== null && r.against_hold !== undefined && (
+        <FamilyStaleNote params={r.against_hold.params} />
       )}
     </>
   );

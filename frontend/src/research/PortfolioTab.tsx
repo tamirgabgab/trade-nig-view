@@ -165,14 +165,14 @@ export function PortfolioTab({ onEtfs }: { onEtfs: () => void }) {
                       ? [{ name: NAMES[p.name], vol: p.in_sample.vol, mean: p.in_sample.mean }]
                       : [],
                   )}
-                  label={`The in-sample efficient frontier of ${String(data.symbols.length)} symbols over ${String(data.periods)} ${period}s, with 1/N, minimum variance, the mean-variance optimum, tangency, ERC and HRP`}
+                  label={`The in-sample efficient frontier of ${format(data.symbols.length, 'count')} symbols over ${format(data.periods, 'count')} ${period}s, with 1/N, minimum variance, the mean-variance optimum, tangency, ERC and HRP`}
                 />
                 <p className={styles.note} role="status">
                   {judged.length === 0
                     ? 'Too few returns yet to walk any portfolio forward against 1/N.'
                     : winners.length === 0
-                      ? `Out of sample none of the ${String(judged.length)} methods beat 1/N's Sharpe ratio over this window.`
-                      : `Out of sample ${winners.map((p) => NAMES[p.name]).join(', ')} beat 1/N's Sharpe ratio; ${String(judged.length - winners.length)} of ${String(judged.length)} did not. Gross of costs, over one history.`}
+                      ? `Out of sample none of the ${format(judged.length, 'count')} methods beat 1/N's Sharpe ratio over this window.`
+                      : `Out of sample ${winners.map((p) => NAMES[p.name]).join(', ')} beat 1/N's Sharpe ratio; ${format(judged.length - winners.length, 'count')} of ${format(judged.length, 'count')} did not. Gross of costs, over one history.`}
                 </p>
                 <div
                   className={styles.matrixFrame}
@@ -391,8 +391,11 @@ export function PortfolioTab({ onEtfs }: { onEtfs: () => void }) {
                   </div>
                 )}
                 <p className={styles.note}>
-                  {ESTIMATORS.find(([id]) => id === data.estimator)?.[1]} covariance of{' '}
-                  {String(data.periods)} {data.grid} returns to{' '}
+                  {ESTIMATORS.find(([id]) => id === data.estimator)?.[1]}
+                  {data.estimator === 'hybrid' &&
+                    data.grid === 'weekly' &&
+                    ' (on weekly returns its volatilities are close-to-close, so this is Ledoit-Wolf)'}{' '}
+                  covariance of {format(data.periods, 'count')} {data.grid} returns to{' '}
                   {data.as_of === null ? '—' : datesIn(data.as_of)}
                   {data.shrinkage !== null &&
                     `, shrunk ${format(data.shrinkage, 'fraction')} toward constant correlation`}
@@ -402,9 +405,8 @@ export function PortfolioTab({ onEtfs }: { onEtfs: () => void }) {
                     : `Bayes-Stein's, ${format(data.mean_shrinkage, 'fraction')} of the way to the minimum variance portfolio's`}
                   . Tangency&apos;s in-sample Sharpe ratio a year is{' '}
                   {format(data.sharpe_max, 'ratio')}
-                  {data.sharpe_unbiased === null
-                    ? '; less its bias (Kan and Zhou) nothing is left'
-                    : `; less its bias (Kan and Zhou) about ${format(data.sharpe_unbiased, 'ratio')}`}
+                  {data.sharpe_max !== null &&
+                    `; less its bias (Kan and Zhou, a guide with a shrunk mean or covariance) ${data.sharpe_unbiased === null ? 'nothing is left' : `about ${format(data.sharpe_unbiased, 'ratio')}`}`}
                   . The VaR and the ES are a {period}&apos;s loss at{' '}
                   {format(data.level, 'fraction')}, normal and by filtered historical simulation;
                   each holding&apos;s parts add up to them. Explained, with the formulas, in{' '}

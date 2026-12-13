@@ -89,9 +89,11 @@ function filterText(f: TicketFilter): string {
 /** The relationships lab's line (QB5): the correlation with the sector ETF against its range. */
 function relationText(r: NonNullable<Ticket['relation']>): string {
   if (r.state === 'no_range') return `No range yet against ${r.etf}`;
-  const where = { break: 'a break', outside: 'below its range, not past BH', inside: 'inside' }[
-    r.state
-  ];
+  const where = {
+    break: 'a break',
+    outside: 'below its range, not past the FDR',
+    inside: 'inside',
+  }[r.state];
   return `ρ ${format(r.rho, 'ratio')} with ${r.etf}, its range from ${format(r.lower, 'ratio')}: ${where} (the run of ${formatDay(r.as_of)}); shown only`;
 }
 

@@ -3,6 +3,8 @@ the ``residual_mr`` indicator): no lookahead, and what moves them and what does 
 
 from __future__ import annotations
 
+import dataclasses
+
 import numpy as np
 from hypothesis import given, settings
 from hypothesis import strategies as st
@@ -86,3 +88,29 @@ def test_the_values_stay_in_their_ranges(seed: int, window: int) -> None:
     assert np.all((hl >= beta.HALF_LIFE[0]) & (hl <= beta.HALF_LIFE[1]))
     assert np.all(np.isfinite(fit.s) <= np.isfinite(fit.beta_m))  # a score needs a fit
     assert np.all(fit.resid_vol[np.isfinite(fit.resid_vol)] >= 0)
+
+
+@settings(max_examples=25, deadline=None)
+@given(_seeds, _windows, _slopes, st.lists(st.integers(1, 299), min_size=1, max_size=6))
+def test_every_fit_field_on_a_prefix_is_the_full_run_s(
+    seed: int, window: int, b: float, cuts: list[int]
+) -> None:
+    """QB9's review: no lookahead in every field of ``beta.Fit`` (the betas, R², the residual,
+    its volatility, the AR(1) slope, the half-life and the s-score), not only the s-score: the
+    fit of the closes up to a cut (some cuts inside the first window) is the full run's up to
+    it, NaN where it is NaN."""
+    y, m, s = planted(300, seed, b)
+    stock, market, sector = np.exp(y), np.exp(m), np.exp(s)
+    full = beta.fit_closes(stock, market, sector, window)
+    for cut in cuts:
+        head = slice(0, cut + 1)
+        part = beta.fit_closes(stock[head], market[head], sector[head], window)
+        for field in dataclasses.fields(beta.Fit):
+            np.testing.assert_allclose(
+                getattr(part, field.name),
+                getattr(full, field.name)[: cut + 1],
+                rtol=1e-12,
+                atol=1e-12,
+                equal_nan=True,
+                err_msg=f"{field.name} up to bar {cut} changed when later bars were added",
+            )

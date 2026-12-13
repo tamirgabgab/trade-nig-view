@@ -286,8 +286,9 @@ study, not an order.
   momentum, near the 52-week high and a low beta rank higher), make one composite. **Composite tests** gives its mean
   daily **Rank-IC** at each horizon (Spearman over the day's stocks, on days with at least **IC needs at least** of
   them), its **NW t** (Newey-West), its one-sided **p** and its **q** (Benjamini-Hochberg, or Benjamini-Yekutieli,
-  over the composite's own horizons), the **Days** and **Stocks a day**, the top quantile's mean return over the
-  bottom's net of the cost twice, and the top tranches' **Sharpe** (a trial). **Passes** at the board's horizon: the
+  over the composite's own horizons), the **Days** and **Stocks a day**, the **Spread** between the top and bottom
+  quantiles' mean returns on the side the IC points to (each quantile pays the same cost, so it cancels: the spread is
+  gross), and the top tranches' **Sharpe** net of costs (a trial). **Passes** at the board's horizon: the
   composite ranks the stocks; **Fails** or **Not tested**: the board stays empty and says so.
 - **Each feature alone:** the same columns for each feature at each horizon (two-sided p, q over all sixteen), as
   information: a feature alone does not gate the board, and its line says how it did and whether its IC runs
@@ -304,7 +305,7 @@ study, not an order.
   price inside the entry window can settle: recheck before taking one. **Details** (the **Why** column) shows the
   odds' evidence, each reason and fix, and every source's status.
 - **The forward record:** each night's board is kept; once its horizon has closed, its candidates' mean return net
-  of costs beside the trading stocks' mean.
+  of costs beside the trading stocks' mean (gross).
 
 More in [Cross-sectional ranking](learn:cross-sectional-ranking).
 

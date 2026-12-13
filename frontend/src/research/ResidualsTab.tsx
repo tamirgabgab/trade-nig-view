@@ -130,7 +130,9 @@ export function ResidualsTab({ onEtfs }: { onEtfs: () => void }) {
                       <span className={styles.name}>{r.name}</span>
                     </th>
                     {cells(r).map((text, i) => (
-                      <td key={COLUMNS[i]}>{text}</td>
+                      <td key={COLUMNS[i]} data-digits={COLUMNS[i] === 'R²' ? true : undefined}>
+                        {text}
+                      </td>
                     ))}
                   </tr>
                 ))}

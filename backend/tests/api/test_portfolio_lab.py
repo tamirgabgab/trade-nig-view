@@ -4,15 +4,19 @@ ETFs with SPY, a sector's members, and a set across markets on weekly returns.""
 from __future__ import annotations
 
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.analysis import covariance, frontier
+from app.analysis import covariance, etf_lab, frontier, optimal
 from app.analysis.optimal import NAMES
+from app.api import etf_lab as etf_lab_api
+from app.api.jobs import Jobs
 from app.api.sectors import TAIL
 from tests.api.test_residuals import series
 
@@ -104,3 +108,48 @@ def test_the_screen_s_request_is_inside_its_budget(e2e_client: TestClient) -> No
     start = time.perf_counter()
     get(e2e_client, group="Information Technology")
     assert time.perf_counter() - start < 0.2
+
+
+def test_a_symbol_flat_over_a_walk_window_is_a_note_not_a_500(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """QB9's review: a symbol that did not move over an earlier window makes its covariance
+    singular there; the screens say so instead of failing."""
+
+    def singular(*_: object, **__: object) -> None:
+        raise np.linalg.LinAlgError("Singular matrix")
+
+    monkeypatch.setattr(optimal, "walk_forward", singular)
+    body = get(e2e_client)
+    assert body["points"] == []
+    assert body["note"].startswith("A window of the walk has a singular covariance")
+    monkeypatch.setattr(etf_lab, "walk", singular)
+    lab = e2e_client.get("/api/sectors/etf-lab")
+    assert lab.status_code == 200, lab.text
+    assert lab.json()["note"].startswith("A window of the walk has a singular covariance")
+
+
+def test_a_singular_window_in_every_setting_is_a_problem_not_a_500(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """QB9's code review: the same singular window in Every setting's job (each setting walked in
+    the worker process; a thread pool here, so the patched walk is the one run) ends the job with
+    the note as its problem, not a 500."""
+
+    def singular(*_: object, **__: object) -> None:
+        raise np.linalg.LinAlgError("Singular matrix")
+
+    class Threads(ThreadPoolExecutor):
+        def __init__(self, max_workers: int, mp_context: object) -> None:
+            super().__init__(max_workers)
+
+    monkeypatch.setattr(etf_lab, "walk_one", singular)
+    monkeypatch.setattr(etf_lab_api, "ProcessPoolExecutor", Threads)
+    job = e2e_client.post("/api/sectors/etf-lab/grid/job", json={"set": "sectors"}).json()
+    jobs = cast("Jobs", cast("FastAPI", e2e_client.app).state.planner_jobs)
+    for thread in jobs.threads:
+        thread.join(120)
+    assert e2e_client.get(f"/api/planner/jobs/{job['id']}").json()["state"] == "failed"
+    answer = e2e_client.get(f"/api/sectors/etf-lab/grid/jobs/{job['id']}")
+    assert answer.status_code == 422, answer.text
+    assert answer.json()["detail"].startswith("A window of the walk has a singular covariance")

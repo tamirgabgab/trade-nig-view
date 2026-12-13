@@ -24,8 +24,8 @@ export function FamilySummary({
       Tests on the family against {name}: {format(f.survivors, 'count')} of{' '}
       {format(f.tested, 'count')} distinct candidates survive it (Romano-Wolf StepM at{' '}
       {format(p.alpha, 'fraction')}); {format(f.discoveries, 'count')} are discoveries at a false
-      discovery rate of {format(p.q, 'fraction')} ({METHODS[p.method]}). Hansen&apos;s SPA p-value
-      that the best is no better than {name}: {format(f.spa_consistent, 'stat')} (lower{' '}
+      discovery rate q ≤ {format(p.q, 'stat')} ({METHODS[p.method]}). Hansen&apos;s SPA p-value that
+      the best is no better than {name}: {format(f.spa_consistent, 'stat')} (lower{' '}
       {format(f.spa_lower, 'stat')}, White&apos;s Reality Check {format(f.spa_upper, 'stat')});{' '}
       {format(p.draws, 'count')} stationary-bootstrap draws in blocks of{' '}
       {format(f.block_bars, 'count')} bars over {format(f.bars, 'count')}. A survivor is a candidate

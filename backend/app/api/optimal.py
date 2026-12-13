@@ -141,6 +141,14 @@ class Prepared:
     span: int
 
 
+#: The note when a walk window's covariance is singular: a symbol that did not move over it (a
+#: long suspension, stale prices) or two that move as one (QB9's review).
+NO_MOVE_IN_A_WINDOW = (
+    "A window of the walk has a singular covariance: a symbol did not move over it (a suspension"
+    " or stale prices), or two symbols move as one"
+)
+
+
 def prepare(held: list[tuple[SymbolInfo, BarFrame]], kind: Grid, window: int) -> Prepared | str:
     """The set's returns on its grid, or why there are none (the note)."""
     n = len(held)
@@ -242,7 +250,11 @@ def get_portfolio(
     recent = returns[-span:]
     last = len(returns) - 1
     fitted = optimal.fit(recent, last, x)
-    walked = optimal.walk_forward(returns, span, optimal.HOLD[kind], per_year, x)
+    try:
+        walked = optimal.walk_forward(returns, span, optimal.HOLD[kind], per_year, x)
+    except np.linalg.LinAlgError:
+        answer.note = NO_MOVE_IN_A_WINDOW
+        return answer
     scenario = portfolio_risk.scenarios(recent, ewma_lambda)
     cov, mu = fitted.cov.cov, fitted.mu
     answer.periods, answer.as_of = len(recent), ts_to_date(last_day * SECONDS_PER_DAY)
@@ -269,7 +281,10 @@ def get_portfolio(
             )
         answer.points.append(point)
     limits = etf_lab.Limits(cap, l1_limit, l2, turnover_cost)
-    _constrained(answer, returns, span, optimal.HOLD[kind], per_year, x, limits)
+    try:
+        _constrained(answer, returns, span, optimal.HOLD[kind], per_year, x, limits)
+    except np.linalg.LinAlgError:
+        answer.points, answer.constrained, answer.note = [], [], NO_MOVE_IN_A_WINDOW
     return answer
 
 

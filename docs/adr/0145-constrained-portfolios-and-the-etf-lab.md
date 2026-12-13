@@ -26,7 +26,8 @@ binaries, so every solver is numpy.
     active set on the weights' signs on $\lVert w\rVert_1 = \delta$ from a feasible start, with a lifted
     ($w = u - v$ on two scaled simplices) FISTA fallback; residual `kkt_l1`.
   - *$L_2$:* the closed form on $\Sigma + \eta\bar\sigma^2 I$ ($\bar\sigma^2$ the average variance, so $\eta$ has no
-    unit): $\eta = 0$ minimum variance, $\eta\to\infty$ 1/N.
+    unit): $\eta = 0$ the mean-variance optimum at the risk aversion (minimum variance at $\lambda = \infty$),
+    $\eta\to\infty$ 1/N (corrected in QB9's review).
   - *MAD (Konno and Yamazaki 1991):* a linear programme; iteratively reweighted least squares (a floor of $10^{-6}$)
     with a vertex search every 5 steps (simplex pivots with Bland's rule, accepted on a dual certificate
     $\lvert\beta\rvert \le 1$, $\lambda \ge 0$).

@@ -60,7 +60,7 @@ screen must answer within 200 ms.
   recheck with a fresh price inside the entry window. Shown only: no ticket, account or store of the agent changes.
 - **The run** (`app.api.ranking_run.Ranking`), as QB5's: a Planner job (`kind = "ranking"`) that reads the panel one
   symbol at a time in its thread (only each one's closes on the panel's days kept; a memory check against Settings ›
-  Storage at 96 bytes a cell), then in one spawned worker the features in chunks of 100 stocks, each feature's tests,
+  Storage at 128 bytes a cell), then in one spawned worker the features in chunks of 100 stocks, each feature's tests,
   and each candidate's odds, with Cancel between stages. The summary is stored in `app.db` (`ranking/latest`) with
   `computed_at`, the panel's hash and the settings' key (Quant's ranking fields, probabilities, sizing, check); each
   night's board is kept (`ranking/board-<as_of>`) and the forward record reads its candidates' realised return net

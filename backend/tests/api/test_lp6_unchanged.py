@@ -4,6 +4,10 @@ with my defaults, and a settings file exported before LP6 read exactly as before
 Each ``fixtures/lp6_<name>_before.json`` was recorded on the code before LP6 (``LP6_RECORD=1``,
 commit ``62b3d4a2``). ``lp6_export_before.json`` is the Settings > Export file of that document
 (``{app, schema_version, settings}``): the frontend's import test loads it as it is.
+
+A settings field added by a later round (QB8's Settings > Quant fields reached ``main`` after the
+recording) is not in the recording: it is compared with its default instead, so a new field cannot
+hide a changed one.
 """
 
 from __future__ import annotations
@@ -11,7 +15,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
@@ -74,6 +78,22 @@ def _before(name: str, got: Any) -> Any:
     return json.loads(path.read_text())
 
 
+def _recorded_part(got: Any, before: Any, defaults: Any) -> Any:
+    """``got`` without the keys the recording lacks; each of those must hold its default."""
+    if not (isinstance(got, dict) and isinstance(before, dict)):
+        return cast(Any, got)
+    now = cast(dict[str, Any], got)
+    was = cast(dict[str, Any], before)
+    base = cast(dict[str, Any], defaults) if isinstance(defaults, dict) else {}
+    out: dict[str, Any] = {}
+    for key, value in now.items():
+        if key in was:
+            out[key] = _recorded_part(value, was[key], base.get(key))
+        else:
+            assert value == base.get(key), f"{key} is new since the recording but not its default"
+    return out
+
+
 def test_a_saved_layout_reads_as_before(client: TestClient) -> None:
     saved = client.put("/api/layouts/lp6", json=LAYOUT)
     assert saved.status_code == 200, saved.text
@@ -87,6 +107,8 @@ def test_my_defaults_read_as_before(client: TestClient) -> None:
     saved = client.put("/api/settings", json={"revision": 0, "settings": doc})
     assert saved.status_code == 200, saved.text
     got = {k: v for k, v in client.get("/api/settings").json().items() if k != "updated_at"}
-    assert got == _before("settings", got)
+    before = _before("settings", got)
+    got["settings"] = _recorded_part(got["settings"], before["settings"], doc)
+    assert got == before
     export = {"app": "ChartLab settings", "schema_version": 3, "settings": got["settings"]}
     assert export == _before("export", export)

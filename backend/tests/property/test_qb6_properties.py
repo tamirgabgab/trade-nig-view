@@ -7,7 +7,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from app.indicators.catalog import CATALOG
-from app.models.bars import BarFrame
+from app.models.bars import SECONDS_PER_DAY, BarFrame
 from tests.golden.harness import check_no_lookahead
 from tests.property.test_bands_oscillators_properties import bars
 
@@ -47,6 +47,82 @@ def test_avwap_has_no_lookahead_and_stays_in_the_range_since_its_anchor(
     for t in np.flatnonzero(seen):
         since = price[: t + 1][~np.isnan(vwap[: t + 1])]
         assert since.min() - 1e-9 <= vwap[t] <= since.max() + 1e-9
+
+
+def _expected_start(keys: np.ndarray, key: int) -> int | None:
+    """The first bar whose key is at or after ``key``; None before the first bar or after the
+    last (``avwap.anchor_bar``'s rule, written out)."""
+    later = np.flatnonzero(keys >= key)
+    return None if key < keys[0] or len(later) == 0 else int(later[0])
+
+
+def _check_avwap_from(data: st.DataObject, frame: BarFrame, anchor: int, start: int | None) -> None:
+    params = {"anchor": anchor}
+    check_no_lookahead(CATALOG["avwap"], frame, params, _ks(data, frame))
+    vwap = CATALOG["avwap"].run(frame, params)["vwap"]
+    if start is None:
+        assert np.isnan(vwap).all()
+        return
+    assert not (~np.isnan(vwap[:start])).any()  # nothing before the anchor's bar
+    volume_since = np.cumsum(frame.volume[start:])
+    np.testing.assert_array_equal(~np.isnan(vwap[start:]), volume_since > 0)
+
+
+@settings(max_examples=40, deadline=None)
+@given(data=st.data(), frame=bars(), first_day=st.integers(10_000, 20_000))
+def test_avwap_on_daily_bars_has_no_lookahead(
+    data: st.DataObject, frame: BarFrame, first_day: int
+) -> None:
+    """QB9's review: the daily branch (no session column) of the anchor's bar, at no lookahead.
+    Days with gaps (weekends, holidays); the anchor anywhere in a day, on a missing day, before
+    the first bar or after the last: it starts at the first bar of its day or later."""
+    gaps = data.draw(st.lists(st.integers(1, 4), min_size=len(frame), max_size=len(frame)))
+    day = first_day + np.cumsum(np.asarray(gaps, dtype=np.int64)) - gaps[0]
+    daily = BarFrame.from_columns(
+        time=day * SECONDS_PER_DAY,
+        open=frame.open,
+        high=frame.high,
+        low=frame.low,
+        close=frame.close,
+        volume=frame.volume,
+    )
+    assert daily.session is None
+    anchor_day = data.draw(st.integers(int(day[0]) - 2, int(day[-1]) + 2))
+    anchor = anchor_day * SECONDS_PER_DAY + data.draw(st.integers(0, SECONDS_PER_DAY - 1))
+    _check_avwap_from(data, daily, anchor, _expected_start(day, anchor_day))
+
+
+@settings(max_examples=40, deadline=None)
+@given(
+    data=st.data(),
+    frame=bars(),
+    first=st.integers(10_000 * SECONDS_PER_DAY, 20_000 * SECONDS_PER_DAY),
+    offset=st.integers(0, 8 * 3_600),
+)
+def test_avwap_anchored_at_midnight_on_intraday_bars_has_no_lookahead(
+    data: st.DataObject, frame: BarFrame, first: int, offset: int
+) -> None:
+    """QB9's review: the intraday branch of an anchor at 00:00 UTC (a day, placed on daily bars),
+    at no lookahead. Sessions are day numbers that start ``offset`` seconds after midnight UTC,
+    so bars just after midnight are the previous evening's session; the anchor starts at its
+    day's session's first bar (or a later session's), never at those bars."""
+    steps = data.draw(
+        st.lists(st.sampled_from([900, 3_600, 6 * 3_600, 20 * 3_600]), min_size=len(frame))
+    )[: len(frame)]
+    time = first + np.cumsum(np.asarray(steps, dtype=np.int64)) - steps[0]
+    session = (time - offset) // SECONDS_PER_DAY
+    intraday = BarFrame.from_columns(
+        time=time,
+        open=frame.open,
+        high=frame.high,
+        low=frame.low,
+        close=frame.close,
+        volume=frame.volume,
+    ).with_session(session)
+    anchor_day = data.draw(st.integers(int(session[0]) - 1, int(session[-1]) + 1))
+    _check_avwap_from(
+        data, intraday, anchor_day * SECONDS_PER_DAY, _expected_start(session, anchor_day)
+    )
 
 
 @settings(max_examples=40, deadline=None)

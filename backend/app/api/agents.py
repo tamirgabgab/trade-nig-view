@@ -228,14 +228,21 @@ def _out(name: str, revision: int, document: Document) -> AgentOut:
 
 
 def _shorts_on_residual(strategy: RulesStrategy) -> bool:
-    """A short entry condition reads a ``residual_mr`` indicator."""
+    """A strategy with a short entry whose entry, filters (they gate both sides) or short order
+    base reads a ``residual_mr`` indicator."""
+    if not strategy.short.entry:
+        return False
     ids = {i for i, ind in enumerate(strategy.indicators) if ind.id == "residual_mr"}
-    return any(
-        op.indicator in ids
-        for group in strategy.short.entry
+    ops = [
+        op
+        for groups in (strategy.short.entry, strategy.filters)
+        for group in groups
         for cond in group
         for op in (cond.left, cond.right)
-    )
+    ]
+    if strategy.entry.short_at is not None:
+        ops.append(strategy.entry.short_at)
+    return any(op.indicator in ids for op in ops)
 
 
 def _check(definition: AgentDefinition, strategies: DocumentStore, service: BarService) -> None:

@@ -12,9 +12,12 @@ import {
   type BreakRow,
 } from '../api/relations.ts';
 import { Button } from '../components/Button.tsx';
+import { useResearchUniverse } from '../api/researchUniverse.ts';
 import { datesIn } from '../components/calendar.ts';
+import { computedAgo } from '../components/formatClock.ts';
 import { FactorExposureCard } from '../components/FactorExposureCard.tsx';
 import { format } from '../components/formatNumber.ts';
+import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import { LearnLink } from '../components/LearnLink.tsx';
 import { VirtualTable } from '../components/VirtualTable.tsx';
 import { PlannerProgress } from '../planner/PlannerProgress.tsx';
@@ -36,12 +39,14 @@ const ratio = (x: number | null | undefined) => format(x, 'ratio');
 /**
  * The relationships lab (QB5, ADR 0149): the research universe's correlation matrix, denoised by
  * Marchenko-Pastur, its clusters and a group's minimum spanning tree; each stock's correlation
- * with its sector ETF against its own conformal range (a break: below it, past BH over the scan);
+ * with its sector ETF against its own conformal range (a break: below it, past the FDR over the scan);
  * a stock's factor exposure. Read from the stored run; Recompute runs it again (it also runs by
  * itself after each close).
  */
 export function RelationsTab() {
   const lab = useRelations();
+  const zone = useDisplayTimeZone();
+  const universe = useResearchUniverse().data;
   const client = useQueryClient();
   const [progress, setProgress] = useState<JobProgress | null>(null);
   const [running, setRunning] = useState(false);
@@ -102,7 +107,7 @@ export function RelationsTab() {
           {r === null
             ? 'Not computed yet: it also runs by itself after each close.'
             : datesIn(
-                `Computed ${r.computed_at.slice(0, 10)} on the bars to ${r.as_of}; it runs again by itself after each close.`,
+                `Computed ${computedAgo(r.computed_at, zone)} on the bars to ${r.as_of}; it runs again by itself after each close.`,
               )}
         </span>
       </div>
@@ -131,7 +136,7 @@ export function RelationsTab() {
             <dt>Stocks</dt>
             <dd>
               {datesIn(
-                `${count(r.stocks)}; ${count(r.members)} members of the S&P 500 on ${r.as_of}`,
+                `${count(r.stocks)}; ${count(r.members)} members of the S&P 500 on ${r.as_of}${universe === undefined ? '' : ` (by the membership file as of ${universe.as_of})`}`,
               )}
             </dd>
             <dt>Matrix</dt>
@@ -139,8 +144,8 @@ export function RelationsTab() {
               {`${r.source === 'returns' ? 'Returns' : 'Residuals (QB1)'} over ${count(r.window)} days, denoised: ${count(r.signals)} eigenvalues above λ+ = ${ratio(r.edge)}`}
             </dd>
             <dt>Breaks</dt>
-            <dd>
-              {`${count(broken)} of ${count(rows.length)}: below a one-sided ${format(r.coverage, 'fraction')} range over ${count(r.break_window)} days, BH q ≤ ${format(r.fdr_q, 'stat')}`}
+            <dd data-digits>
+              {`${count(broken)} of ${count(rows.length)}: below a one-sided ${format(r.coverage, 'fraction')} range over ${count(r.break_window)} days, ${r.fdr_method.toUpperCase()} q ≤ ${format(r.fdr_q, 'stat')}`}
             </dd>
             <dt>Coverage</dt>
             <dd>
@@ -155,6 +160,13 @@ export function RelationsTab() {
               </>
             )}
           </dl>
+          <p className={styles.note}>
+            Survivorship: the matrix and the breaks hold the members on the run&apos;s last day (and
+            the trading stocks), so a member that left before it is not in them
+            {universe?.past_missing_share == null
+              ? '.'
+              : `; ${format(universe.past_missing_share, 'fraction')} of the ${count(universe.past)} past members are missing.`}
+          </p>
           <p className={styles.note}>
             Candidates to study, not trades: a correlation is no cause, and a break says the stock
             moves apart from its sector, not which way it goes next.{' '}
@@ -246,7 +258,7 @@ export function RelationsTab() {
           <h3 className={styles.subhead}>Correlation breaks</h3>
           <VirtualTable
             label="Correlation breaks"
-            className={`${styles.matrixFrame ?? ''} ${styles.virtual ?? ''}`}
+            className={`${styles.matrixFrame ?? ''} ${styles.virtual ?? ''} ${styles.picking ?? ''}`}
             tableClassName={styles.table}
             count={rows.length}
             head={
@@ -283,8 +295,8 @@ export function RelationsTab() {
                   <td>{x.etf}</td>
                   <td>{ratio(x.rho)}</td>
                   <td>{ratio(x.lower)}</td>
-                  <td>{format(x.p, 'stat')}</td>
-                  <td>{format(x.q, 'stat')}</td>
+                  <td data-digits>{format(x.p, 'stat')}</td>
+                  <td data-digits>{format(x.q, 'stat')}</td>
                   <td>{STATE[x.state]}</td>
                 </tr>
               );
@@ -294,6 +306,11 @@ export function RelationsTab() {
           {symbol !== null && (
             <>
               <h3 className={styles.subhead}>{symbol}</h3>
+              {series.isError && (
+                <p className={styles.error} role="alert">
+                  {errorText(series.error)}
+                </p>
+              )}
               {s !== undefined && (
                 <LineChart
                   time={s.time}

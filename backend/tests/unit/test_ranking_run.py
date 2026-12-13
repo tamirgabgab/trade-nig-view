@@ -11,7 +11,13 @@ import pytest
 from pydantic import ValidationError
 
 from app.analysis import ranking as rk
-from app.api.ranking_run import EPOCH, _correlation, _held  # pyright: ignore[reportPrivateUsage]
+from app.api.ranking_run import (
+    EPOCH,
+    FeatureTest,
+    _correlation,  # pyright: ignore[reportPrivateUsage]
+    _held,  # pyright: ignore[reportPrivateUsage]
+    feature_why,
+)
 from app.api.ranking_run import tests_stage as run_tests
 from app.data.research import Member, Stay
 from app.models.settings import Quant
@@ -106,3 +112,33 @@ def test_the_settings_refuse_a_board_that_cannot_be(
 ) -> None:
     with pytest.raises(ValidationError, match=message):
         Quant.model_validate({**Quant().model_dump(), **change})
+
+
+def _test_row(ic: float | None, p: float | None, days: int) -> FeatureTest:
+    return FeatureTest(
+        feature="momentum",
+        h=10,
+        ic=ic,
+        t=None,
+        p=p,
+        q=None,
+        passed=False,
+        days=days,
+        lags=9,
+        stocks=40,
+        gross=[],
+        net=[],
+        sharpe=None,
+    )
+
+
+def test_a_feature_with_no_p_names_why_it_was_not_tested() -> None:
+    """QB9's review (QB-2): an IC with days but no p (one day, or no spread) was put down to too
+    few stocks a day; it now says which."""
+    assert feature_why(_test_row(None, None, 0), 1.0, 30) == (
+        "alone: not tested, under 30 stocks a day"
+    )
+    assert feature_why(_test_row(0.02, None, 1), 1.0, 30) == (
+        "alone: not tested, too few IC days or no spread"
+    )
+    assert feature_why(_test_row(0.02, 0.5, 50), 1.0, 30).startswith("alone: q 1.000")

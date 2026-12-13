@@ -98,12 +98,12 @@ const factors = {
   missing: [],
 };
 
-function stub(computed: boolean) {
+function stub(computed: boolean, run: Partial<typeof result> = {}) {
   const asked: string[] = [];
   stubApi({
     '/api/relations': () =>
       jsonResponse({
-        result: computed ? result : null,
+        result: computed ? { ...result, ...run } : null,
         stale: computed,
         job: null,
         groups: computed
@@ -197,5 +197,16 @@ describe('the Relations tab', () => {
     expect(asked.at(-1)).toBe('cluster:0');
     await user.click(rows[1] as HTMLElement);
     expect(await screen.findByRole('heading', { name: 'JPM' })).toBeInTheDocument();
+  });
+
+  it('names the FDR method of the run and states the survivorship limit', async () => {
+    stub(true, { fdr_method: 'by' });
+    const user = userEvent.setup();
+    render(<ResearchPage className={undefined} />);
+    await user.click(await screen.findByRole('tab', { name: 'Relations' }));
+    expect(await screen.findByLabelText('The run')).toHaveTextContent('BY q ≤ 0.100');
+    expect(
+      screen.getByText(/Survivorship: the matrix and the breaks hold the members/),
+    ).toBeInTheDocument();
   });
 });

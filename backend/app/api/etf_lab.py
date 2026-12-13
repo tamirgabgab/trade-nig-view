@@ -35,7 +35,7 @@ from app.api import trials as tr
 from app.api.deps import get_backfill, get_bar_service, get_etf_lab, get_trials, get_universe
 from app.api.family import FamilyParams, FamilyTests, family
 from app.api.jobs import JobOut, Jobs, Tick, get_planner_jobs, job_out, no_tick
-from app.api.optimal import PortfolioRecord, finite, prepare, record_of
+from app.api.optimal import NO_MOVE_IN_A_WINDOW, PortfolioRecord, finite, prepare, record_of
 from app.api.sectors import MARKET, Daily, Named, groups
 from app.backtest.engine import Settings
 from app.backtest.evaluation import deflated_sharpe, moments
@@ -83,6 +83,14 @@ WINDOWS = (126, 252, 504)
 LAMBDAS = (1.0, 3.0, 10.0, math.inf)
 #: The trials' rules, under the ETF's symbol.
 STRUCTURE = "etf-lab"
+
+
+class GridUnavailableError(ChartLabError):
+    """Every setting's job cannot walk this set (no data, or a singular window): a problem the
+    screen shows, not a 500."""
+
+    status = 422
+    code = "etf_lab_unavailable"
 
 
 class UnknownLabError(ChartLabError):
@@ -342,7 +350,7 @@ def _empty(all_labs: list[Lab], lab: Lab, cost: float) -> EtfLabResponse:
         trials=0,
         saved=None,
         saved_matches=False,
-        survivorship=True,
+        survivorship=lab.id != SECTORS,  # the sector ETFs do not drop out
         note=None,
         missing=[],
         failed=[],
@@ -381,18 +389,22 @@ def get_lab(
     count = tr.counted(trials, STRUCTURE, lab.etf.symbol)
     answer.trials = count.count
     walking: list[etf_lab.Method] = [m for m in etf_lab.AGAINST if m != "mad"]
-    walked = etf_lab.walk(
-        data.r,
-        walking,
-        data.span,
-        data.hold,
-        data.span,
-        data.per_year,
-        data.x,
-        limits,
-        cost,
-        data.bench,
-    )
+    try:
+        walked = etf_lab.walk(
+            data.r,
+            walking,
+            data.span,
+            data.hold,
+            data.span,
+            data.per_year,
+            data.x,
+            limits,
+            cost,
+            data.bench,
+        )
+    except np.linalg.LinAlgError:
+        answer.note = NO_MOVE_IN_A_WINDOW
+        return answer
     oos = data.bench[data.span :]
     etf_mean, etf_vol = (
         float(oos.mean()) * data.per_year,
@@ -483,7 +495,7 @@ def run_grid(
     for w in sorted(WINDOWS, reverse=True):  # the longest first: it sets the start
         found = _data(lab, daily, p, w, answer)
         if found is None:
-            raise ChartLabError(answer.note or "No data")
+            raise GridUnavailableError(answer.note or "No data")
         datas[w] = found
     data = datas[max(WINDOWS)]
     tick(0.05)
@@ -514,8 +526,10 @@ def run_grid(
             for k, future in enumerate(as_completed(futures)):
                 done[futures[future]] = future.result()
                 tick(0.05 + 0.9 * (k + 1) / len(futures))
-        except BaseException:
+        except BaseException as error:
             pool.shutdown(wait=False, cancel_futures=True)
+            if isinstance(error, np.linalg.LinAlgError):
+                raise GridUnavailableError(NO_MOVE_IN_A_WINDOW) from error
             raise
     oos = data.bench[start:]
     etf_mean = float(oos.mean()) * data.per_year

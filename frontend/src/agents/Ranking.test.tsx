@@ -162,7 +162,7 @@ describe('Ranking (QB8)', () => {
     fireEvent.click(within(board).getByRole('button', { name: 'Details of JPM' }));
     expect(screen.getByText(/The day risk is past the limit/)).toBeInTheDocument();
     expect(screen.getByText(/Curve: TLT\/IEF trend: Weight 0, does not beat/)).toBeInTheDocument();
-    const record = screen.getByRole('table', { name: 'Forward record' });
+    const record = screen.getByRole('region', { name: 'Forward record' });
     expect(within(record).getByText('1.20%')).toBeInTheDocument();
   });
 
@@ -175,5 +175,14 @@ describe('Ranking (QB8)', () => {
       screen.getByText(/12-1 momentum \(QB6\): higher ranks higher \(set in advance\); alone: q/),
     ).toBeInTheDocument();
     expect(screen.getByText(/BH over its own 2 horizons/)).toBeInTheDocument();
+  });
+
+  it('says not tested, not fails, for a test with days but no p', async () => {
+    const base = summary(false);
+    stub({ ...base, tests: [{ ...test('beta', 10, false), p: null, q: null, days: 1 }] });
+    renderWithQuery(<Ranking />);
+    const table = await screen.findByRole('table', { name: 'Feature tests' });
+    expect(within(table).getByText('Not tested')).toBeInTheDocument();
+    expect(within(table).queryByText('Fails')).toBeNull();
   });
 });

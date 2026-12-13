@@ -96,3 +96,9 @@ export function chartTickLabel(
     withSeconds ? wall.getUTCSeconds() : null,
   );
 }
+
+/** A stored run's age, "3 h ago", up to a week; then "on" its date in the display time zone. */
+export function computedAgo(at: string, zone: string): string {
+  const seconds = Date.parse(at) / 1000;
+  return relativeTime(seconds, Date.now() / 1000) ?? `on ${localDate(seconds, zone)}`;
+}

@@ -1,8 +1,9 @@
 # Phase QB — The quant bot: relationships between stocks, fundamentals, portfolio risk (plan)
 
-- Status: **in progress**. QB1 (ADR 0142), QB2a (ADR 0143), QB2b (ADR 0145), QB3 (ADR 0147), QB4 (ADR 0148), QB5
-  (ADR 0149), QB6 (ADR 0152) and QB8 (ADR 0155) are built (2026-12-12); QB7 is deferred and QB9 (the close)
-  is next. QB2 was widened
+- Status: **done** (2026-12-12). QB1 (ADR 0142), QB2a (ADR 0143), QB2b (ADR 0145), QB3 (ADR 0147), QB4 (ADR 0148),
+  QB5 (ADR 0149), QB6 (ADR 0152) and QB8 (ADR 0155) are built; QB7 is deferred; QB9, the close (ADR 0157), wrote the
+  review register [QB_REVIEW.md](QB_REVIEW.md), whose findings that change a number (QB-D1 to QB-D27) wait for the
+  user's decisions in a follow-up round, QB10. QB2 was widened
   and split into QB2a and QB2b on 2026-12-11 (the user's request; the research: [QB2_RESEARCH.md](QB2_RESEARCH.md)).
 - Asked for by the user on 2026-12-10: research common mathematical methods and GitHub repos for a bot that "relies on
   fundamental and mathematical analysis, finds the relationships between certain stocks and proposes future
@@ -501,6 +502,25 @@ The user's answers to the questions asked at the start of QB8 (ADR 0155):
   equal-weight signed z-scores are tested one-sided at each horizon, BH over the composite's own horizons, and the
   composite (all four) ranks the board when it passes at the board's horizon. Each feature alone is still tested
   (two-sided, BH over 16) as information. This replaces "the features that pass, signed by their IC" above.
+
+## Answers (2026-12-12, before QB9)
+The user's answers to the questions asked at the start of QB9 (the close):
+- **A finding that changes an existing number** (a result of QB1 to QB8): recorded in `docs/QB_REVIEW.md` with its
+  failure scenario and the proposed fix, and moved to a follow-up round (QB10, as DT17 followed DT16); QB9 changes no
+  number. Every finding that changes no number is fixed in QB9.
+- **Evidence on the learn pages:** the studies' numbers too (effect size, years, markets, the decay after publication,
+  e.g. McLean and Pontiff 2016), each with its source; a number that could not be checked against its source is
+  marked so, or left out.
+- **The guide:** an entry section "Quant: where to start" at the head of the Research chapter (as DT16's "Day
+  trading: where to start" in the desk chapter), in the natural order: the research universe, Relations, the ETF lab,
+  Ranking; with how to read the verdicts (Passes, Fails, Not tested, q, BH against BY). The existing sections stay.
+- **The combined demo** replaces the nine QB paths in `HANDOFF.md` (steps 690 to 856); the old paths move as they are
+  to the end of `docs/history/handoff-log.md`, as in DT16. The LP and DT17 paths between them stay.
+- **Real data:** yes, at the end of the round: PowerShell commands for one Relations run and one Ranking run on the
+  user's research universe; `QB_REVIEW.md` has a "Real data" section that waits for the output.
+- **QB6's ten indicator pages** take the uniform QB template as well (a test enforces the order on every QB page); a
+  page with no published evidence says so in its Evidence section.
+- **QB4** gets a learn page of its own, `research-universe`.
 
 ## Questions still open (asked before QB1)
 1. **When:** after DEF11 and DT16, or now beside them?

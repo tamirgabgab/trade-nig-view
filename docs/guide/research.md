@@ -7,6 +7,55 @@ daily bars already on disk and queues the missing ones for [the backfill](learn:
 
 ![The Sectors view on its Rotation tab](img/research-rotation.png)
 
+## Quant: where to start
+
+The quant tools (Phase QB) ask one question each, in an order: which stocks to study, how they move together, whether
+a weighting beats the plainest one, and whether a ranking of them predicts anything. Each line names the screen and
+its guide section; the [Quant](learn:quant) learn page lists the math page of every step.
+
+1. **Load the research universe:** Sectors › [Universe](learn:guide-research#universe), **Load**: the S&P 500's members
+   since 2016, past members included, point in time. Every later step reads it, and its **Survivorship** line says
+   how many past members have no bars (the share each result is biased by).
+2. **See how they move together:** Sectors › [Relations](learn:guide-research#relations): the denoised correlation
+   matrix, its clusters and a group's tree, each stock's correlation with its sector ETF against its own range, and a
+   stock's factor exposure. Residuals (one stock against its sector ETF, the s-score) is the same idea for one
+   stock: Sectors › [Residuals](learn:guide-research#residuals).
+3. **Weigh a set against 1/N:** Sectors › [Portfolio](learn:guide-research#portfolio) for the closed-form weights
+   and their risk, then Sectors › [ETF lab](learn:guide-research#etf-lab) for the constrained ones walked forward net
+   of costs against 1/N and the ETF, with **Run every setting** as the family of trials.
+4. **Rank the stocks:** Agents › [Ranking](learn:guide-agents#ranking): four features set in advance make one
+   composite; only when its test passes does it rank the trading universe into candidates with DT11's odds, shown
+   only.
+
+The settings of every step are in [Settings › Quant](learn:guide-settings#quant), the false discovery rate's q and
+method among them.
+
+### Reading the verdicts
+
+Every verdict is a word, never a colour alone, and each screen keeps its own words for its own test:
+
+- **Passes**, **Fails** or **Not tested** (Agents › Ranking, each test row): Passes when its q is at or under the
+  family's q; Not tested when there was nothing to test (too few stocks a day, too few days, or an IC with no spread),
+  which is not a failure.
+- **Survives the family** or **Does not survive the family** (a sweep, Luck and skill, the leaderboard, the ETF lab's
+  Family columns): Romano-Wolf's StepM over every member tried, against buy-and-hold, 1/N or the ETF; **Not tested**
+  when the member could not be tested. A survivor is a candidate to study, not a proven edge.
+- **Beats 1/N**, **Does not beat 1/N** or **Not enough data** (Portfolio, ETF lab): on the Sharpe ratio walked
+  forward, one history, no test; 1/N's own row reads **The benchmark**.
+- **Beats the constant**, **Not shown better** or **Not tested** (the [Odds](learn:guide-indicators-and-analysis#odds)
+  tab's sources): a source joins the stack only when it beats the base rate out of sample after the false discovery
+  rate. Ranking says the same of its regime sources as **Kept**, **Weight 0** or **Left out**, and of a candidate's
+  odds as **Beats**, **Does not beat** or **Not yet shown to beat** the base rate.
+- **Break**, **Below its range**, **Inside** or **No range yet** (Relations): a break is below the stock's own range
+  and past the false discovery rate over the scan; below its range is the same without the FDR.
+
+**p and q.** A p-value is one test's chance of a result this strong by luck; with many tests some small p-values come
+by luck alone. The q-value is the p-value adjusted for the family: a result with q ≤ 0.10 is a discovery at a false
+discovery rate of 10%, so about one in ten of those discoveries is expected to be luck. **BH** (Benjamini-Hochberg,
+the default) holds that rate for independent or positively related tests; **BY** (Benjamini-Yekutieli) holds it under
+any dependence and is stricter, so fewer results pass. Settings › Quant picks the method and q for every screen at
+once. More in [Tests on a family](learn:multiple-testing).
+
 ## Opening Sectors
 
 - **Sectors:** the button in the top bar's **Views** group (Alt+Shift+3), or "Go to sectors" in the command
@@ -149,7 +198,7 @@ one's risk sits (QB2a).
   **Tangency** (the highest Sharpe ratio; undefined when the minimum variance's mean is not above zero), **Equal risk
   (ERC)** and **Hierarchical (HRP)**.
 - **The table Portfolios against 1/N:** each one's return, volatility and Sharpe ratio a year **In sample**, then
-  **Walked forward, gross of costs** (estimated on the window before each month and held that month) with
+  **Walked forward, gross of costs** (estimated on the window before each month and rebalanced to those weights every day of that month) with
   **Against 1/N**: **Beats 1/N** or **Does not beat 1/N** on the Sharpe ratio; the line above the table names the
   methods that did and counts those that did not. Then the **VaR** and **ES** a day (a week), **Normal** and
   **Filtered historical**.
@@ -180,8 +229,8 @@ An ETF against the best portfolio of its own members, walked forward net of cost
 - **Set:** **SPY against the sector ETFs** (the default, or the first set the universe has), each sector's ETF against its stocks, QQQ against its
   members in the universe, and TA35 against the Tel Aviv shares; a set shows when its ETF and two members are in the
   universe.
-- **Paper only** and **Survivorship** always: the members are today's, so their past looks better than it was, and
-  they are only a part of the ETF.
+- **Paper only** always, and **Survivorship** on every set but the sector ETFs against SPY: the members are today's,
+  so their past looks better than it was, and they are only a part of the ETF.
 - **The line above the table** names the methods that beat 1/N's Sharpe ratio net of costs, counts those that do
   not, and says which beat the ETF.
 - **The table of methods:** the ETF over the same days, then **1/N**, **Minimum variance**, **Mean-variance**,
@@ -224,9 +273,10 @@ moving with its sector, and a stock's factor exposure. Everything is read from o
   stock below.
 - **Clusters:** each cluster's stocks, their mean correlation and their main sectors; a cluster's name maps it.
 - **Correlation breaks:** every stock's correlation with its sector ETF over the break window (63 days), the lower
-  bound of its own range (one-sided, 95%, from its last 756 days), its p and q (Benjamini-Hochberg over every stock),
-  and its state: **Break** (below the range and past BH), **Below its range** (not past BH), **Inside** or **No range
-  yet** (under 126 days of its own). Breaks first; a click on a row shows the stock.
+  bound of its own range (one-sided, 95%, from its last 756 days), its p and q (the family's FDR over every stock:
+  Benjamini-Hochberg, or Benjamini-Yekutieli when Settings › Quant says so), and its state: **Break** (below the range
+  and past the FDR), **Below its range** (not past it), **Inside** or **No range yet** (under 126 days of its own, or no correlation today: a bar missing in
+  the break window or on the run's last day). Breaks first; a click on a row shows the stock.
 - **The stock:** its rolling correlation with its ETF against its range's lower bound over the last year, and its
   **factor exposure** over Settings › Quant's factor window (as in a backtest, below).
 - A break says a stock moves apart from its sector, not which way it goes next: candidates to study, not trades. An
@@ -245,8 +295,9 @@ refreshes it on your machine, with Alpaca's renamed tickers when its keys are in
 - **Load:** nothing downloads before it. It queues every member's daily bars in [the
   backfill](learn:guide-data#the-backfill), behind the chart's and the trading universe's: today's members first, one
   sector at a time in turn, so a partial load is balanced, then the past members. A member no provider serves comes
-  from Alpaca's adjusted daily bars when its keys are set. Once loaded, the backfill reads them again once a day, also
-  after a restart. While it loads, a line in the button's place counts the members loaded and still queued.
+  from Alpaca's adjusted daily bars when its keys are set. Once loaded, the backfill reads a member again once per app run
+  (after a restart), not each day while the app stays open: Recompute after a close then sees SPY's new day before
+  the members'. While it loads, a line in the button's place counts the members loaded and still queued.
 - **The facts:** the members (today's and past), the ones loaded, the ones from Alpaca, the missing, the ones failing
   (a provider error: tried again later, an hour apart at most), the ETFs loaded and the date the membership file is as
   of.
@@ -263,8 +314,10 @@ refreshes it on your machine, with Alpaca's renamed tickers when its keys are in
 
 The members are the leading stocks of 2026. A stock that led its sector in 2026 mostly rose to get there, so any
 view of the members over past years looks better than the sector was; the sector ETFs held whatever their index
-held at the time. The warning shows on Map, Breadth, Residuals and ETF lab always, on Correlation, Rotation and Portfolio when a group is chosen,
-and on Markets from 1W on. Its button, **see the sectors by their ETFs**, leads to Rotation on the ETFs, which do
+held at the time. The warning shows on Map, Breadth and Residuals always, on ETF lab for every set but the sector ETFs, on
+Correlation, Rotation and Portfolio when a group is chosen, and on Markets from 1W on. Relations and Agents › Ranking
+use the research universe (point in time, its past members included) and state their own limit: the share of past
+members with no bars of their own, which Universe counts. Its button, **see the sectors by their ETFs**, leads to Rotation on the ETFs, which do
 not have this bias. More in [Market breadth](learn:market-breadth#limits).
 
 ## What Sectors does not tell you

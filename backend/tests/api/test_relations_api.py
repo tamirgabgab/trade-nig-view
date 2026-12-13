@@ -12,7 +12,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.api.relations_run import Relations
+from app.api.jobs import Jobs
+from app.api.relations_run import ARRAYS, Relations
 from app.data.backfill import BackfillQueue
 from app.models.symbols import SymbolInfo
 
@@ -161,3 +162,49 @@ def test_the_thread_waits_for_the_newest_bars(
     lab = cast("Relations", cast("FastAPI", e2e_client.app).state.relations)
     lab._queue = cast("BackfillQueue", LiveQueue(lab, stale, absent))  # pyright: ignore[reportPrivateUsage]
     assert (lab.due() is not None) is starts
+
+
+def _ended(client: TestClient, job_id: str) -> dict[str, Any]:
+    """The job's state once every Planner thread ended (joined, no polling)."""
+    jobs = cast("Jobs", cast("FastAPI", client.app).state.planner_jobs)
+    for thread in jobs.threads:
+        thread.join(120)
+    return client.get(f"/api/planner/jobs/{job_id}").json()
+
+
+def _nothing_stored(client: TestClient, lab: Relations) -> None:
+    assert client.get("/api/relations").json()["result"] is None
+    assert lab.summary() is None
+    folder = lab._folder  # pyright: ignore[reportPrivateUsage]
+    assert not (folder / ARRAYS).exists()
+
+
+def test_a_run_over_the_memory_limit_is_refused(e2e_client: TestClient) -> None:
+    """QB9's review: a run whose memory would pass Settings > Storage's limit is refused before
+    the worker process: the job fails with the ``relations_unavailable`` problem naming the
+    limit, and nothing is stored. (The setting's least, 0.5 GB, is far over the e2e panel's
+    need, so the limit is replaced by 1 byte here.)"""
+    lab = cast("Relations", cast("FastAPI", e2e_client.app).state.relations)
+    lab._memory = lambda: 1.0  # pyright: ignore[reportPrivateUsage]
+    job = e2e_client.post("/api/relations/run").json()
+    assert _ended(e2e_client, job["id"])["state"] == "failed"
+    response = e2e_client.get(f"/api/relations/jobs/{job['id']}")
+    assert response.status_code == 422, response.text
+    problem = response.json()
+    assert problem["code"] == "relations_unavailable"
+    assert "Settings > Storage" in problem["detail"]
+    _nothing_stored(e2e_client, lab)
+
+
+def test_a_stopped_run_stores_nothing(e2e_client: TestClient) -> None:
+    """QB9's review: Cancel on the relationships run. The run ends cancelled, its result is the
+    409 of a stopped run, and neither the summary nor the arrays are stored."""
+    lab = cast("Relations", cast("FastAPI", e2e_client.app).state.relations)
+    job = e2e_client.post("/api/relations/run").json()
+    assert e2e_client.delete(f"/api/planner/jobs/{job['id']}").status_code == 204
+    state = _ended(e2e_client, job["id"])
+    assert state["state"] == "cancelled"
+    assert state["done_pct"] < 100
+    stopped = e2e_client.get(f"/api/relations/jobs/{job['id']}")
+    assert (stopped.status_code, stopped.json()["code"]) == (409, "job_cancelled")
+    _nothing_stored(e2e_client, lab)

@@ -7,6 +7,7 @@ import styles from './BacktestPanel.module.css';
 import { shade } from './equityCurve.ts';
 import { metricLabel, metricText, trialsText } from './evaluationText.ts';
 import f from './ForecastPanel.module.css';
+import { FamilyStaleNote } from './FamilyStaleNote.tsx';
 import { FamilySummary } from './FamilySummary.tsx';
 import { familyVerdict } from './familyText.ts';
 import { FamilyVerdict } from './FamilyVerdict.tsx';
@@ -115,6 +116,7 @@ export function SweepResults({ query }: { query: SweepQuery }) {
             </p>
           )}
           <FamilySummary f={r.family} className={f.note} />
+          <FamilyStaleNote params={r.family.params} />
         </>
       )}
       {r.best === null && r.cells.some((c) => c.metrics !== null) && (

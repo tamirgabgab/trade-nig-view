@@ -257,12 +257,13 @@ class DrawingRule(BaseModel):
 
 @dataclass(frozen=True, slots=True)
 class BreakCheck:
-    """A watchlist's breaks in the stored run: its time, each broken stock in words and the
-    stocks back inside their range."""
+    """A watchlist's breaks in the stored run: its time, each broken stock in words, the stocks
+    back inside their range and the watchlist's stocks now (None: not known)."""
 
     stamp: int
     broken: dict[str, str]
     inside: frozenset[str] = frozenset()
+    members: frozenset[str] | None = None
 
 
 Rule = (
@@ -823,8 +824,12 @@ class AlertService:
             ), []
         if found is None or found.stamp == alert.checked:
             return alert, []
-        # A stock stays remembered until a run finds it back inside (not merely short of BH).
-        remembered = (set(alert.broken) - found.inside) | set(found.broken)
+        # A stock stays remembered until a run finds it back inside (not merely short of the
+        # FDR), or it leaves the watchlist.
+        remembered = set(alert.broken) - found.inside
+        if found.members is not None:
+            remembered &= found.members
+        remembered |= set(found.broken)
         new = alert.model_copy(
             update={"checked": found.stamp, "broken": sorted(remembered), "note": None}
         )
