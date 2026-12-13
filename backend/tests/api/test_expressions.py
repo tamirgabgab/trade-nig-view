@@ -76,6 +76,16 @@ def test_a_saved_expression_is_written_out_and_a_cycle_is_refused(api: TestClien
     assert "a" in missing["message"]
 
 
+def test_a_text_too_long_once_its_names_are_written_out_is_refused(api: TestClient) -> None:
+    # Each saved text fits, but the written-out text a rule stores would pass the 500 limit.
+    long = " and ".join(["close > sma(20)"] * 17)
+    assert len(long) < 500 < 2 * len(long)
+    assert save(api, "half", long).status_code == 200
+    got = check(api, "$half or $half")
+    assert not got["ok"]
+    assert "written out" in got["message"]
+
+
 def _filters(groups: list[dict[str, Any]], indicators: list[dict[str, Any]]) -> dict[str, Any]:
     return {"filters": {"indicators": indicators, "groups": groups}, "source": SOURCE}
 

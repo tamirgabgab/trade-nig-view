@@ -71,6 +71,7 @@ import numpy as np
 
 from app.analysis.conditions import EQUAL
 from app.analysis.expr import (
+    MAX_LENGTH,
     Binary,
     Bool,
     Call,
@@ -579,10 +580,15 @@ def compile_expression(text: str, interval: Interval, saved: Saved | None = None
     """``text`` checked and compiled for ``interval``'s bars (module docstring); an
     ``ExpressionError`` names the column and what is allowed."""
     tree = parse(text, saved)
+    written = text_of(tree)
+    if "$" in text and len(written) > MAX_LENGTH:  # a rule stores the written-out text
+        raise ExpressionError(
+            1, f"too long with its saved expressions written out: at most {MAX_LENGTH} characters"
+        )
     c = _Compiler(interval)
     p = c.part(tree)
     return Compiled(
-        text_of(tree),
+        written,
         p.kind,
         p.lookback,
         p.price,
