@@ -39,13 +39,25 @@ type Trigger = 'rearm' | 'every';
 
 const SYMBOL = '';
 const UNIVERSE = '\u0000trading';
+const RESEARCH = '\u0000research';
 /** Read the whole history (no honest value on a tail) or later bars: the backend refuses them. */
 const UNWATCHABLE = new Set(['obv', 'avwap', 'pivots']);
 const WATCH_INTERVALS = INTERVALS.filter((i) => !isSecondInterval(i));
 
-const scopeKey = (s: Scope) => (s.universe === 'trading' ? UNIVERSE : (s.watchlist ?? SYMBOL));
+const scopeKey = (s: Scope) =>
+  s.universe === 'trading'
+    ? UNIVERSE
+    : s.universe === 'research'
+      ? RESEARCH
+      : (s.watchlist ?? SYMBOL);
 const scopeOf = (key: string): Scope =>
-  key === UNIVERSE ? { universe: 'trading' } : key === SYMBOL ? {} : { watchlist: key };
+  key === UNIVERSE
+    ? { universe: 'trading' }
+    : key === RESEARCH
+      ? { universe: 'research' }
+      : key === SYMBOL
+        ? {}
+        : { watchlist: key };
 
 /**
  * Create a watcher (NT2, ADR 0164): LP9's groups on each closed bar of an interval, over the
@@ -80,6 +92,7 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const research = scope === RESEARCH; // once a night, on its daily bars
   const daily = interval === '1D';
   const withExtended = extendedHoursOn(true, interval, true);
   // The daily fields are a daily bar's: on other bars only the price is one (the bar's close).
@@ -87,7 +100,9 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
   const indicators = all.filter(
     (i) => !UNWATCHABLE.has(i.id) && (isIntraday(interval) || !i.intradayOnly),
   );
-  const longer = HIGHER_INTERVALS.filter((h) => INTERVALS.indexOf(h) > INTERVALS.indexOf(interval));
+  const longer = research
+    ? []
+    : HIGHER_INTERVALS.filter((h) => INTERVALS.indexOf(h) > INTERVALS.indexOf(interval));
   const missing =
     seed?.scope.watchlist != null && !watchlists.some((w) => w.name === seed.scope.watchlist);
   const onClose = () => {
@@ -190,11 +205,13 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
               value={scope}
               onChange={(e) => {
                 setScope(e.target.value);
+                if (e.target.value === RESEARCH) setInterval('1D');
                 setError(null);
               }}
             >
               <option value={SYMBOL}>This symbol: {display}</option>
               <option value={UNIVERSE}>The trading universe</option>
+              <option value={RESEARCH}>The research universe (nightly)</option>
               {missing && (
                 <option value={seed.scope.watchlist ?? ''}>
                   Watchlist: {seed.scope.watchlist} (missing)
@@ -213,6 +230,7 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
               aria-label="Watcher interval"
               className={panel.control}
               value={interval}
+              disabled={research}
               onChange={(e) => {
                 setInterval(e.target.value as Interval);
                 setError(null);
@@ -301,9 +319,11 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
           Checked when each {interval} bar closes on each symbol, while ChartLab runs. It fires when
           the rule turns true: a new or resumed watcher takes the bars so far without firing, and a
           bar that closed while ChartLab was off fires once, marked late.{' '}
-          {daily
-            ? 'The fields are the daily bar’s.'
-            : 'On bars other than 1D the fields are left out but the price (the bar’s close).'}{' '}
+          {research
+            ? `The research universe is checked once after each NYSE session, from ${notifications.research_at} (Settings › Notifications, in Settings › Dates’ zone), once its members have the session’s bar; it needs Sectors › Universe › Load.`
+            : daily
+              ? 'The fields are the daily bar’s.'
+              : 'On bars other than 1D the fields are left out but the price (the bar’s close).'}{' '}
           A matched rule, not advice.
         </p>
         {error !== null && (

@@ -260,3 +260,21 @@ def test_pausing_and_resuming_takes_the_state_afresh(
     resumed = e2e_client.put(f"/api/alerts/{made['id']}", json={"active": True})
     assert resumed.status_code == 200, resumed.text
     assert _check(service) == []  # what happened while paused is history
+
+
+def test_an_undone_delete_posts_a_watchlist_watcher_back(
+    e2e_client: TestClient, service: AlertService, clock: list[float]
+) -> None:
+    """The panel's Undo posts what it read (``parseAlert``'s body): symbol ``*``, rearm_pct."""
+    saved = e2e_client.put(
+        "/api/watchlists/Tech", json={"revision": 0, "sections": [{"title": "T", "symbols":
+                                                                   ["AAPL", "MSFT"]}]},
+    )  # fmt: skip
+    assert saved.status_code == 200, saved.text
+    clock[0] = _after_close(_daily(e2e_client), 3000)
+    made = _watch(e2e_client, trigger="rearm", scope={"watchlist": "Tech"})
+    assert e2e_client.delete(f"/api/alerts/{made['id']}").status_code == 204
+    body = {k: made[k] for k in ("symbol", "title", "trigger", "active", "rule", "rearm_pct")}
+    again = e2e_client.post("/api/alerts", json=body)
+    assert again.status_code == 201, again.text
+    assert again.json()["rule"]["scope"] == {"watchlist": "Tech", "universe": None}

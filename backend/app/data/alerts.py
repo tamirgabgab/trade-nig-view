@@ -99,6 +99,7 @@ from app.analysis.watch import (
 from app.backtest.market import close_times, last_closed
 from app.backtest.signals import IndicatorSource, rule_outputs
 from app.backtest.strategy import StrategyIndicator, check_operand
+from app.data.adjust import dividend_adjust
 from app.data.bar_service import BarService, BarsResult
 from app.data.day_move import previous_close, unadjusted_daily
 from app.data.live import Live, live_priced
@@ -128,6 +129,7 @@ NY = ZoneInfo(TIMEZONES["nyse"])
 WATCHLIST = "*"  # a break alert's symbol: it watches a watchlist
 GONE = "Its drawing was deleted: it resumes if the drawing comes back"
 LINE_BARS_S = 15.0  # a drawing's bars are read again at most this often
+MIN_COVERED = 0.95  # the nightly research check waits for this share of the members' new bar
 LINE_LEAD = timedelta(days=7)  # a drawing's bars start this long before its first anchor
 LINE_BARS_MAX = 1_000_000  # from the first anchor on, whatever the interval
 WATCH_BUDGET_S = 5.0  # a check spends at most this on watchers; the rest goes next turn
@@ -270,13 +272,13 @@ class DrawingRule(BaseModel):
 
 
 class WatchScope(BaseModel):
-    """A watcher's symbols: a watchlist by name, the trading universe, or (neither) the alert's
-    own symbol."""
+    """A watcher's symbols: a watchlist by name, the trading universe, the research universe
+    (nightly, on daily bars), or (neither) the alert's own symbol."""
 
     model_config = ConfigDict(extra="forbid")
 
     watchlist: str | None = Field(default=None, min_length=1, max_length=80)
-    universe: Literal["trading"] | None = None
+    universe: Literal["trading", "research"] | None = None
 
     @model_validator(mode="after")
     def _one(self) -> Self:
@@ -287,6 +289,10 @@ class WatchScope(BaseModel):
     @property
     def single(self) -> bool:
         return self.watchlist is None and self.universe is None
+
+    @property
+    def research(self) -> bool:
+        return self.universe == "research"
 
 
 def _watchable(ind: ScreenIndicator, interval: Interval) -> set[str]:
@@ -306,6 +312,15 @@ def _watchable(ind: ScreenIndicator, interval: Interval) -> set[str]:
     if ind.interval is not None:
         check_higher(spec, ind.interval, interval)
     return {o.name for o in spec.outputs}
+
+
+@dataclass(frozen=True, slots=True)
+class ResearchFeed:
+    """The research universe for the nightly watchers (NT2), wired in ``app.main``."""
+
+    loaded: Callable[[], bool]  # Load was pressed (Sectors > Universe)
+    members: Callable[[date], list[SymbolInfo]]  # the members on a session, minus the missing
+    daily: Callable[[SymbolInfo, int], BarFrame | None]  # its newest daily bars, cached only
 
 
 class WatcherRule(BaseModel):
@@ -334,6 +349,13 @@ class WatcherRule(BaseModel):
         if not self.filters.groups:
             raise ValueError("filters: a watcher needs at least one row")
         daily = self.interval == Interval.D1
+        if self.scope.research and (
+            not daily or self.extended or any(i.interval for i in self.filters.indicators)
+        ):
+            raise ValueError(
+                "scope: the research universe is watched once a night on its daily bars: 1D, "
+                "the indicators on daily bars too"
+            )
         names: list[set[str]] = []
         for i, ind in enumerate(self.filters.indicators):
             try:
@@ -567,11 +589,15 @@ class AlertService:
         scope: Callable[[WatchScope], list[str]] = lambda _: [],
         sector: Callable[[str], int] = lambda _: 0,
         sectors: Sequence[str] = ("No sector",),
+        research: ResearchFeed | None = None,
+        zone: Callable[[], ZoneInfo] = lambda: ZoneInfo("UTC"),
     ) -> None:
         self._store, self._bars, self._live, self._clock = store, bars, live, clock
         self._settings, self._breaks, self._drawings = settings, breaks, drawings
         self._notify, self._notifications = notify, notifications
         self._scope, self._sector, self._sectors = scope, sector, tuple(sectors)
+        self._research, self._zone = research, zone
+        self._members: dict[str, SymbolInfo] = {}  # the research members of the nightly check
         self._started = clock()  # a watcher's bar that closed before this is late
         self._turn: dict[tuple[str, Interval, bool, bool, int], BarsResult] = {}
         self._deadline = float("inf")  # the watchers' budget in this check (monotonic)
@@ -672,23 +698,23 @@ class AlertService:
         )
         return PlanAlerts(alerts=made, day=day, notes=[a.note for a in made if a.note])
 
+    def _check_scope(self, scope: WatchScope) -> None:
+        """Refuse a watcher's scope with no symbols (an unknown watchlist raises)."""
+        if scope.research:
+            if self._research is None or not self._research.loaded():
+                raise AlertRuleError("Load the research universe first (Sectors > Universe > Load)")
+        elif not self._scope(scope):
+            raise AlertRuleError("The watcher's watchlist has no symbols")
+
     def _new(self, body: AlertIn) -> Alert:
         """``body`` checked against its symbol, as a new alert (not stored yet)."""
-        if isinstance(body.rule, BreakRule):
-            self._breaks(body.rule.watchlist)  # an unknown watchlist is refused now
-            now = self._clock()
-            return Alert.model_validate(
-                {
-                    **body.model_dump(),
-                    "symbol": WATCHLIST,
-                    "id": uuid.uuid4().hex,
-                    "created_at": now,
-                    "armed_at": now,
-                }
-            )
-        if isinstance(body.rule, WatcherRule) and not body.rule.scope.single:
-            if not self._scope(body.rule.scope):  # an unknown watchlist raises
-                raise AlertRuleError("The watcher's watchlist has no symbols")
+        if isinstance(body.rule, BreakRule) or (
+            isinstance(body.rule, WatcherRule) and not body.rule.scope.single
+        ):
+            if isinstance(body.rule, BreakRule):
+                self._breaks(body.rule.watchlist)  # an unknown watchlist is refused now
+            else:
+                self._check_scope(body.rule.scope)
             now = self._clock()
             return Alert.model_validate(
                 {
@@ -1179,6 +1205,47 @@ class AlertService:
     def _symbols(self, alert: Alert, rule: WatcherRule) -> list[str]:
         return [alert.symbol] if rule.scope.single else self._scope(rule.scope)
 
+    def _nightly(self, alert: Alert, now: float) -> tuple[list[str] | None, list[str]]:
+        """The research members to check now (None: not now) and the notes. Once after each NYSE
+        session, from Settings' ``research_at`` (Dates' zone) after its close, once 95% of the
+        loaded members have its bar; a member still without it is left out and counted."""
+        feed = self._research
+        if feed is None or not feed.loaded():
+            return None, ["Waits for the research universe: Load it in Sectors > Universe"]
+        days, _, closes = nyse_hours()
+        i = int(np.searchsorted(closes, now, side="right")) - 1
+        if i < 0:
+            return None, []
+        hour, minute = map(int, self._notifications().research_at.split(":"))
+        closed = datetime.fromtimestamp(float(closes[i]), self._zone())
+        at = closed.replace(hour=hour, minute=minute, second=0, microsecond=0)
+        if at <= closed:
+            at += timedelta(days=1)  # wall-clock days: right across a DST change
+        if now < at.timestamp() or (alert.checked is not None and alert.checked >= at.timestamp()):
+            return None, [] if alert.note is None else [alert.note]
+        session = int(days[i])
+        day = date(1970, 1, 1) + timedelta(days=session)
+        fresh: list[str] = []
+        stale = 0
+        self._members = {}
+        for info in feed.members(day):
+            frame = feed.daily(info, 1)
+            if frame is None or len(frame) == 0:
+                continue  # no bars yet: not counted
+            if int(frame.time[-1]) // 86_400 >= session:
+                fresh.append(info.symbol)
+                self._members[info.symbol] = info
+            else:
+                stale += 1
+        have = len(fresh) + stale
+        if have == 0 or len(fresh) < MIN_COVERED * have:
+            return None, [
+                f"Waits for the research members' bars of {day.isoformat()}: "
+                f"{fmt(len(fresh), 'count')} of {fmt(have, 'count')} in"
+            ]
+        notes = [f"{fmt(stale, 'count')} members without the bar of {day.isoformat()}: left out"]
+        return fresh, notes if stale else []
+
     def _capped(self, alerts: Sequence[Alert]) -> None:
         """Refuse watchers whose watcher x symbol pairs pass Settings' cap (call with the lock
         held)."""
@@ -1186,7 +1253,7 @@ class AlertService:
         pairs = sum(
             len(self._symbols(a, a.rule))
             for a in alerts
-            if a.active and isinstance(a.rule, WatcherRule)
+            if a.active and isinstance(a.rule, WatcherRule) and not a.rule.scope.research
         )
         if pairs > cap:
             raise TooManyAlertsError(
@@ -1198,6 +1265,22 @@ class AlertService:
         """A symbol's newest ``limit`` bars, read once a check for every watcher."""
         own = interval == rule.interval
         key = (symbol, interval, rule.adjusted, rule.extended and own, limit)
+        member = self._members.get(symbol) if rule.scope.research else None
+        if member is not None:  # the research universe's own bars, kept apart from the chart's
+            key = (f"research:{symbol}", *key[1:])
+        if member is not None and key not in self._turn:
+            frame = (self._research.daily(member, limit) if self._research else None) or (
+                BarFrame.empty()
+            )
+            self._turn[key] = BarsResult(
+                symbol=member,
+                interval=Interval.D1,
+                adjusted=rule.adjusted,
+                frame=dividend_adjust(frame) if rule.adjusted else frame,
+                has_more_before=False,
+                source="cache",
+                stale=False,
+            )
         if key not in self._turn:
             self._turn[key] = self._bars.get_bars(
                 symbol,
@@ -1209,21 +1292,33 @@ class AlertService:
             )
         return self._turn[key]
 
+    def _picked(
+        self, alert: Alert, rule: WatcherRule, now: float
+    ) -> tuple[list[str] | None, list[str]]:
+        """The symbols a watcher checks now (None: not now, research only) and the notes: the
+        research members once a night, else its scope, cut at Settings' cap."""
+        if rule.scope.research:
+            return self._nightly(alert, now)
+        symbols = self._symbols(alert, rule)
+        cap = self._notifications().watcher_cap
+        if len(symbols) <= cap:
+            return symbols, []
+        return symbols[:cap], [
+            f"Checks the first {fmt(cap, 'count')} of {fmt(len(symbols), 'count')} symbols "
+            "(Settings > Notifications' cap)"
+        ]
+
     def _watcher_step(
         self, alert: Alert, rule: WatcherRule, now: float
     ) -> tuple[Alert, list[Fired]]:
         """Each symbol's closed bars since it was checked (``app.analysis.watch``), within the
         check's budget; one firing a symbol at most (its newest edge, with the earlier ones
         counted)."""
-        symbols = self._symbols(alert, rule)
-        cap = self._notifications().watcher_cap
-        notes: list[str] = []
-        if len(symbols) > cap:
-            notes.append(
-                f"Checks the first {fmt(cap, 'count')} of {fmt(len(symbols), 'count')} symbols "
-                "(Settings > Notifications' cap)"
-            )
-            symbols = symbols[:cap]
+        picked, notes = self._picked(alert, rule, now)
+        if picked is None:
+            note = "; ".join(notes) or None
+            return (alert if note == alert.note else alert.model_copy(update={"note": note})), []
+        symbols = picked
         # Bars closed by the time it was armed take the state; after it, they fire.
         cutoff = (alert.armed_at or alert.created_at) if alert.checked is None else now
         states = dict(alert.states)
@@ -1265,6 +1360,12 @@ class AlertService:
             update |= {"fired": alert.fired + len(fired), "fired_at": now}
         new = alert.model_copy(update=update)
         return (alert, []) if new == alert else (new, fired)
+
+    def _sector_of(self, info: SymbolInfo) -> int:
+        """The ``sector`` field's index: a research member's own, else the trading universe's."""
+        if info.symbol in self._members and info.sector in self._sectors:
+            return self._sectors.index(info.sector)
+        return self._sector(info.symbol)
 
     def _watch_one(
         self,
@@ -1314,7 +1415,7 @@ class AlertService:
                     lambda i, p: source(i, None, p),
                     close_times(closed.time, rule.interval, info).astype(np.float64),
                     now,
-                    self._sector(info.symbol),
+                    self._sector_of(info),
                     info.has_volume,
                 )
                 if rule.interval == Interval.D1

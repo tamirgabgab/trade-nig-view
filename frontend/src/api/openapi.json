@@ -57309,7 +57309,10 @@
             "anyOf": [
               {
                 "type": "string",
-                "const": "trading"
+                "enum": [
+                  "trading",
+                  "research"
+                ]
               },
               {
                 "type": "null"
@@ -57321,7 +57324,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "WatchScope",
-        "description": "A watcher's symbols: a watchlist by name, the trading universe, or (neither) the alert's\nown symbol."
+        "description": "A watcher's symbols: a watchlist by name, the trading universe, the research universe\n(nightly, on daily bars), or (neither) the alert's own symbol."
       },
       "WatchState": {
         "properties": {

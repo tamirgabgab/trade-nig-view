@@ -178,8 +178,9 @@ export function NotificationsSettings() {
         <p className={styles.hint}>
           A watcher over a watchlist or the universe counts one pair per symbol; a save over the
           limit is refused. A new watcher re-arms after this many bars without its rule. The
-          research universe&apos;s watchers run once a night, on the exchange&apos;s clock, after
-          its daily bars are in (not counted in the limit).
+          research universe&apos;s watchers run once after each NYSE session, from this time in
+          Settings › Dates &amp; time&apos;s zone, once its daily bars are in (not counted in the
+          limit).
         </p>
       </fieldset>
       <fieldset className={styles.group}>

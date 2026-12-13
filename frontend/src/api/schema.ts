@@ -24524,14 +24524,14 @@ export interface components {
         };
         /**
          * WatchScope
-         * @description A watcher's symbols: a watchlist by name, the trading universe, or (neither) the alert's
-         *     own symbol.
+         * @description A watcher's symbols: a watchlist by name, the trading universe, the research universe
+         *     (nightly, on daily bars), or (neither) the alert's own symbol.
          */
         WatchScope: {
             /** Watchlist */
             watchlist?: string | null;
             /** Universe */
-            universe?: "trading" | null;
+            universe?: ("trading" | "research") | null;
         };
         /**
          * WatchState

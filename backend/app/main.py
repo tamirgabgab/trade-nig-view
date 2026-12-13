@@ -113,7 +113,7 @@ from app.assistant.meter import Ledger
 from app.backtest.family_returns import FamilyReturns
 from app.backtest.python_loader import PythonStrategies
 from app.config import Settings, get_settings
-from app.data.alerts import AlertNotFoundError, AlertService
+from app.data.alerts import AlertNotFoundError, AlertService, ResearchFeed
 from app.data.auction_service import AuctionService
 from app.data.backfill import BackfillQueue, FileLock
 from app.data.bar_service import BarService
@@ -156,7 +156,7 @@ from app.models.layouts import layout_v1_to_v2
 from app.models.symbols import SymbolInfo
 from app.models.synthetic import is_synthetic
 from app.notify import telegram
-from app.notify.service import Notifier, Outbox
+from app.notify.service import Notifier, Outbox, zone_of
 from app.planner.data import usd_ils
 from app.privacy import ANTHROPIC_URL, apply_log_level
 from app.settings_live import LiveSettings, settings_store
@@ -321,6 +321,26 @@ def build_backfill(
     if not settings.offline:
         queue.open()
     return queue
+
+
+def research_feed(
+    research: ResearchUniverse | None, queue: BackfillQueue, service: BarService
+) -> ResearchFeed | None:
+    """The research universe for the nightly watchers (NT2): its members on a session, less those
+    stored as missing, and their cached daily bars (the queue refreshes them after each close)."""
+    if research is None:
+        return None
+    infos = {m.info.symbol: m.info for m in research.members}
+
+    def members(day: date) -> list[SymbolInfo]:
+        missing = queue.research_missing()
+        return [infos[s] for s in research.on(day) if s in infos and s not in missing]
+
+    def daily(info: SymbolInfo, tail: int) -> BarFrame | None:
+        cached = service.cached(info, Interval.D1, tail)
+        return None if cached is None else cached.frame
+
+    return ResearchFeed(lambda: queue.research_loading, members, daily)
 
 
 def build_news_poll(
@@ -669,6 +689,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         scope=lambda scope: screens.scope_symbols(scope, universe, app.state.watchlists),
         sector=screens.sector_index(universe),
         sectors=screens.SECTORS,
+        research=research_feed(
+            app.state.research_universe, app.state.backfill, app.state.bar_service
+        ),
+        zone=lambda: zone_of(live_settings.get().dates),
     )
     held = app.state.alerts.snapshot()
     notifier.reconcile(held.log, {a.id: a for a in held.alerts})

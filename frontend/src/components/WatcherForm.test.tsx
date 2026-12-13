@@ -110,4 +110,22 @@ describe('Create watcher (NT2)', () => {
     await user.selectOptions(bars, '1h');
     expect(screen.queryByRole('checkbox', { name: 'Extended hours' })).toBeNull();
   });
+
+  it('watches the research universe on daily bars only, once a night', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<WatcherDialog />);
+    const bars = screen.getByRole('combobox', { name: 'Watcher interval' });
+    await user.selectOptions(bars, '1h');
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Watcher symbols' }),
+      '\u0000research',
+    );
+    expect(bars).toHaveValue('1D');
+    expect(bars).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Create watcher' }));
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]).toMatchObject({ rule: { interval: '1D', scope: { universe: 'research' } } });
+  });
 });

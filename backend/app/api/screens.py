@@ -205,7 +205,9 @@ def symbols_of(source: ScreenSource, universe: Universe, watchlists: DocumentSto
 
 def scope_symbols(scope: WatchScope, universe: Universe, watchlists: DocumentStore) -> list[str]:
     """A watcher's symbols (NT2): its watchlist's or the trading universe's, each instrument
-    once (an alias is the same one)."""
+    once (an alias is the same one). The research universe's members are the nightly check's."""
+    if scope.universe == "research":
+        return []
     source = ScreenSource(watchlist=scope.watchlist, universe=scope.universe)
     listed = symbols_of(source, universe, watchlists)
     return list(dict.fromkeys(i.symbol if (i := universe.resolve(s)) else s for s in listed))
