@@ -121,7 +121,8 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
     a minute; a time, the bell or a % move once a day, **Every day**). A price alert can also **Re-arm when the
     price is back**: after it fires it waits until the price is back across the level by the re-arm distance
     (0.2 % at first, [Settings › Day trading](learn:guide-settings#day-trading)), so a price hovering on the level
-    rings once.
+    rings once. The distance is a share of the level: a spread's level of exactly 0 re-arms once the price is back
+    across zero.
   - **Only on (exchange date, optional):** the alert is watched that day only. After it, the alert shows
     **Expired** (paused) and is deleted 7 days later.
   - The clock's kinds (DT7, [learn page](learn:plan-alerts)):

@@ -16,8 +16,9 @@ this computer while ChartLab runs, sends nothing outside it and places no order.
 - **ORB trigger:** [the scan's](learn:orb-scan) trigger, on today's closed 5m bars (or the next session's, when it
   is set on a weekend, a holiday or after the close), once.
 - **Re-arm** (a price alert): after it fires it waits until the price is back across the level by $d$ % (0.2 %):
-  for a crossing up of level $K$, until $p \le K(1 - d/100)$; then the next crossing fires again. A price hovering on
-  the level rings once.
+  for a crossing up of level $K$, until $p \le K - |K| \, d/100$; then the next crossing fires again. A price hovering on
+  the level rings once. The distance is a share of the level, so a spread's level of exactly 0 has none: it re-arms
+  as soon as the price is back across zero.
 
 ## History never fires
 
