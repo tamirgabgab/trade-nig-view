@@ -15,6 +15,11 @@
   font-size: var(--text-small);
 }
 
+/* The Planner's note pushes a button after it down (.note + button): not in this row. */
+.bar > p + button {
+  margin-top: 0;
+}
+
 .field {
   display: flex;
   align-items: center;
