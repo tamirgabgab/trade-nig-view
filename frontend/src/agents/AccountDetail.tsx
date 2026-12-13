@@ -5,8 +5,12 @@ import { useReconciliationLabel } from '../api/agents.ts';
 import { isIntraday } from '../api/bars.ts';
 import { drawnBand, useEvaluation, useEvaluationLabel } from '../api/evaluation.ts';
 import { errorText } from '../api/client.ts';
+import { useSymbols } from '../api/market.ts';
 import { useProfiles } from '../api/strategies.ts';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
+import { CsvButton } from '../components/CsvButton.tsx';
+import { csvFileName } from '../components/csv.ts';
+import { accountJournal, accountTrades, zonesOf } from '../components/csvTables.ts';
 import { EquityChart } from '../components/EquityChart.tsx';
 import { formatDay } from '../components/calendar.ts';
 import { formatBarTime } from '../components/formatClock.ts';
@@ -83,6 +87,7 @@ export function AccountDetail({
   const intraday = bars === undefined || isIntraday(bars);
   const when = (t: string | number) => formatBarTime(barDay(t, intraday), zone);
   const v = view.data;
+  const symbols = useSymbols().data;
   const late = new Set(v?.late ?? []);
   const reconciliation = useReconciliationLabel(account.id);
   const evaluation = useEvaluationLabel(account.id, account.cursor != null);
@@ -263,6 +268,20 @@ export function AccountDetail({
         onChange={setTab}
       />
       <div {...tabPanel('account', tab)} className={styles.tabPanel}>
+        {v &&
+          ((tab === 'trades' && v.trades.length > 0) ||
+            (tab === 'journal' && v.journal.length > 0)) && (
+            <CsvButton
+              size="sm"
+              name={tab === 'trades' ? 'paper trades' : 'agent journal'}
+              table={() =>
+                tab === 'trades'
+                  ? accountTrades(v, zonesOf(symbols))
+                  : accountJournal(v, zonesOf(symbols))
+              }
+              file={() => csvFileName(['paper', account.name, tab])}
+            />
+          )}
         {tab === 'positions' &&
           (v && v.positions.length > 0 ? (
             <table className={styles.table}>
