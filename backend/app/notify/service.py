@@ -96,7 +96,6 @@ class NotifyStatus(BaseModel):
     """Settings > Notifications' Telegram state (never a token or a chat id)."""
 
     configured: bool = Field(description="The bot's token and chat id are in .env")
-    enabled: bool = Field(description="Telegram is on in Settings")
     offline: bool
     state: Literal["offline", "not_set_up", "off", "error", "quiet", "ok"]
     last_sent: float | None = Field(default=None, description="UTC epoch seconds")
@@ -106,7 +105,6 @@ class NotifyStatus(BaseModel):
     unconfirmed: int = 0
     failed: int = 0
     sent_today: int = 0
-    retry_at: float | None = Field(default=None, description="The queue waits until (UTC s)")
 
 
 @dataclass(frozen=True)
@@ -143,7 +141,7 @@ class Outbox:
                 [(k, batch, c, json.dumps(b), s) for k, c, b, s in rows],
             )
             if handed is not None:
-                self._put("handed_seq", str(max(handed, self._int("handed_seq") or 0)))
+                self._put("handed_seq", str(max(handed, int(self._get("handed_seq") or 0))))
 
     def pending(self) -> list[Row]:
         with self._lock:
@@ -201,10 +199,6 @@ class Outbox:
     def _get(self, name: str) -> str | None:
         row = self._conn.execute("SELECT value FROM notify_meta WHERE name = ?", (name,)).fetchone()
         return None if row is None else str(row[0])
-
-    def _int(self, name: str) -> int | None:
-        value = self._get(name)
-        return None if value is None else int(value)
 
     def _put(self, name: str, value: str) -> None:
         self._conn.execute(
@@ -574,7 +568,6 @@ class Notifier:
             state = "ok"
         return NotifyStatus(
             configured=configured,
-            enabled=n.telegram,
             offline=offline,
             state=state,
             last_sent=float(last) if last else None,
@@ -584,7 +577,6 @@ class Notifier:
             unconfirmed=counts.get("unconfirmed", 0),
             failed=counts.get("failed", 0),
             sent_today=int(self._outbox.meta(f"sent:{day}") or 0),
-            retry_at=self._retry_at if self._retry_at > now else None,
         )
 
     def test(self) -> None:

@@ -34449,11 +34449,6 @@
             "title": "Configured",
             "description": "The bot's token and chat id are in .env"
           },
-          "enabled": {
-            "type": "boolean",
-            "title": "Enabled",
-            "description": "Telegram is on in Settings"
-          },
           "offline": {
             "type": "boolean",
             "title": "Offline"
@@ -34517,24 +34512,11 @@
             "type": "integer",
             "title": "Sent Today",
             "default": 0
-          },
-          "retry_at": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Retry At",
-            "description": "The queue waits until (UTC s)"
           }
         },
         "type": "object",
         "required": [
           "configured",
-          "enabled",
           "offline",
           "state"
         ],

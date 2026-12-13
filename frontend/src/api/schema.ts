@@ -14429,11 +14429,6 @@ export interface components {
              * @description The bot's token and chat id are in .env
              */
             configured: boolean;
-            /**
-             * Enabled
-             * @description Telegram is on in Settings
-             */
-            enabled: boolean;
             /** Offline */
             offline: boolean;
             /**
@@ -14473,11 +14468,6 @@ export interface components {
              * @default 0
              */
             sent_today: number;
-            /**
-             * Retry At
-             * @description The queue waits until (UTC s)
-             */
-            retry_at?: number | null;
         };
         /** NumberOut */
         NumberOut: {

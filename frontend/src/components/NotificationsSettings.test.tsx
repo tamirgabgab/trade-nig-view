@@ -9,7 +9,6 @@ import { NotificationsSettings } from './NotificationsSettings.tsx';
 
 const STATUS = {
   configured: true,
-  enabled: true,
   offline: false,
   state: 'ok',
   last_sent: null,
@@ -19,7 +18,6 @@ const STATUS = {
   unconfirmed: 1,
   failed: 0,
   sent_today: 7,
-  retry_at: null,
 };
 
 beforeEach(() => {
