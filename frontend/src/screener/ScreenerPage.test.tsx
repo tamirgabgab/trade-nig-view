@@ -275,4 +275,18 @@ describe('ScreenerPage', () => {
       screens: [{ name: 'Movers', filters: SAVED.filters, source: SAVED.source }],
     });
   });
+
+  it('says a taken name is taken on Rename, not that it changed meanwhile (LP11)', async () => {
+    screens = [SAVED, { ...SAVED, name: 'Gappers', result: null }];
+    const user = userEvent.setup();
+    renderWithQuery(<ScreenerPage className={undefined} />);
+    await screen.findByRole('option', { name: 'Movers' });
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Saved screens' }), 'Movers');
+    const name = screen.getByRole('textbox', { name: 'Screen name' });
+    await user.clear(name);
+    await user.type(name, 'Gappers');
+    await user.click(screen.getByRole('button', { name: 'Rename' }));
+    expect(await screen.findByText('A screen named “Gappers” already exists.')).toBeInTheDocument();
+    expect(sent.some((s) => s.path.endsWith('/rename'))).toBe(false);
+  });
 });
