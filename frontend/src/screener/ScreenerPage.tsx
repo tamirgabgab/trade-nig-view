@@ -1,4 +1,3 @@
-import { Plus, X } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
@@ -21,34 +20,20 @@ import {
 import { useWatchlists } from '../api/watchlists.ts';
 import { Button } from '../components/Button.tsx';
 import { format } from '../components/formatNumber.ts';
-import { IconButton } from '../components/IconButton.tsx';
-import type { FieldOption } from '../components/OperandPicker.tsx';
 import { PageHeader } from '../components/PageHeader.tsx';
-import { RuleRow } from '../components/RuleRow.tsx';
 import { useWatchlistEditor } from '../components/useWatchlistEditor.ts';
 import { addSymbol } from '../components/watchlistEdit.ts';
 import planner from '../planner/Planner.module.css';
 import { useChartStore } from '../store/chartStore.ts';
 import { useJobStore } from '../store/jobStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
-import {
-  fromFilters,
-  newGroup,
-  newRow,
-  toFilters,
-  type Group,
-  type GroupOp,
-} from './screenDraft.ts';
+import { RuleGroups } from './RuleGroups.tsx';
+import { fieldOptions, fromFilters, newGroup, toFilters, type Group } from './screenDraft.ts';
 import { ScreenResults } from './ScreenResults.tsx';
 import styles from './Screener.module.css';
 
 const UNIVERSE = '\u0000trading';
 const NEW = '';
-const OPS: { op: GroupOp; label: string }[] = [
-  { op: 'and', label: 'all of these (AND)' },
-  { op: 'or', label: 'any of these (OR)' },
-  { op: 'xor', label: 'an odd number of these (XOR)' },
-];
 /** The longer intervals a screen's indicator may read (its bars are daily). */
 const LONGER = ['1W', '1M'];
 
@@ -68,6 +53,7 @@ function openOnChart(symbol: string) {
  * each group's rows joined by AND, OR or XOR, every group needed) run on a watchlist or the
  * trading universe, on each symbol's last closed daily bar, as a background job (Stop keeps what
  * it reached). Screens are saved by name with their last result; information, not advice.
+ * Watch this screen (NT2) opens Create watcher on its groups and symbols.
  */
 export function ScreenerPage({ className }: { className: string | undefined }) {
   const client = useQueryClient();
@@ -92,12 +78,7 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
   const stop = useRef<AbortController | null>(null);
   const running = pct !== null;
 
-  const options: FieldOption[] = (fields?.fields ?? []).map((f) => ({
-    id: f.id,
-    label: f.label,
-    ...(f.id === 'regime' ? { names: fields?.regimes ?? [], first: -1 } : {}),
-    ...(f.id === 'sector' ? { names: fields?.sectors ?? [], first: 0 } : {}),
-  }));
+  const options = fieldOptions(fields);
   const body = () => ({ filters: toFilters(groups), source });
   const refresh = (list: SavedScreen[]) => {
     client.setQueryData(SCREENS_KEY, list);
@@ -231,10 +212,6 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
     }
   };
 
-  const setGroup = (g: number, next: Group | null) => {
-    setGroups(groups.flatMap((x, i) => (i !== g ? [x] : next === null ? [] : [next])));
-  };
-
   const actions = (
     <>
       <label className={styles.field}>
@@ -274,6 +251,21 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
       </Button>
       <Button variant="danger" disabled={loaded === null} onClick={() => void remove()}>
         Delete
+      </Button>
+      <Button
+        title="A watcher of these groups on the same symbols: told when a symbol starts to pass"
+        onClick={() => {
+          ui().openWatcher({
+            title: name.trim() || 'Screen',
+            filters: toFilters(groups),
+            scope:
+              source.universe === 'trading'
+                ? { universe: 'trading' }
+                : { watchlist: source.watchlist ?? null },
+          });
+        }}
+      >
+        Watch this screen
       </Button>
       {running ? (
         <Button
@@ -321,71 +313,14 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
             On each symbol&apos;s last closed daily bar. Every group must pass.
           </span>
         </div>
-        {groups.map((group, g) => (
-          <div key={g}>
-            {g > 0 && <p className={styles.and}>and</p>}
-            <fieldset className={styles.group} aria-label={`Group ${String(g + 1)}`}>
-              <div className={styles.groupHead}>
-                <label className={styles.field}>
-                  Group {g + 1}: pass when
-                  <select
-                    aria-label={`Group ${String(g + 1)} operator`}
-                    value={group.op}
-                    onChange={(e) => {
-                      setGroup(g, { ...group, op: e.target.value as GroupOp });
-                    }}
-                  >
-                    {OPS.map((o) => (
-                      <option key={o.op} value={o.op}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <IconButton
-                  label={`Remove group ${String(g + 1)}`}
-                  icon={<X size={14} />}
-                  onClick={() => {
-                    setGroup(g, null);
-                  }}
-                />
-              </div>
-              {group.rows.map((row, r) => (
-                <RuleRow
-                  key={r}
-                  row={row}
-                  label={`Row ${String(g + 1)}.${String(r + 1)}`}
-                  indicators={indicators}
-                  intervals={LONGER}
-                  fields={options}
-                  own="daily bars"
-                  onChange={(next) => {
-                    setGroup(g, { ...group, rows: group.rows.map((x, i) => (i === r ? next : x)) });
-                  }}
-                  onRemove={() => {
-                    const rows = group.rows.filter((_, i) => i !== r);
-                    setGroup(g, rows.length === 0 ? null : { ...group, rows });
-                  }}
-                />
-              ))}
-              <Button
-                size="sm"
-                onClick={() => {
-                  setGroup(g, { ...group, rows: [...group.rows, newRow()] });
-                }}
-              >
-                <Plus size={14} /> Add row
-              </Button>
-            </fieldset>
-          </div>
-        ))}
-        <Button
-          onClick={() => {
-            setGroups([...groups, newGroup()]);
-          }}
-        >
-          <Plus size={14} /> Add group
-        </Button>
+        <RuleGroups
+          groups={groups}
+          onChange={setGroups}
+          indicators={indicators}
+          intervals={LONGER}
+          fields={options}
+          own="daily bars"
+        />
         {error !== null && (
           <p className={planner.error} role="alert">
             {error}

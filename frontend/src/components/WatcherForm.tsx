@@ -1,0 +1,343 @@
+import { useState } from 'react';
+
+import { useAlertActions, type AlertBody } from '../api/alerts.ts';
+import {
+  extendedHoursOn,
+  INTERVALS,
+  isIntraday,
+  isSecondInterval,
+  type Interval,
+} from '../api/bars.ts';
+import { errorText } from '../api/client.ts';
+import { HIGHER_INTERVALS, useIndicatorList } from '../api/indicators.ts';
+import { useSymbols } from '../api/market.ts';
+import { useScreenFields } from '../api/screens.ts';
+import { useWatchlists } from '../api/watchlists.ts';
+import { RuleGroups } from '../screener/RuleGroups.tsx';
+import {
+  fieldOptions,
+  fromFilters,
+  newGroup,
+  toFilters,
+  type Group,
+} from '../screener/screenDraft.ts';
+import { useChartStore } from '../store/chartStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
+import { useUiStore, type WatcherSeed } from '../store/uiStore.ts';
+import { Button } from './Button.tsx';
+import confirm from './ConfirmDialog.module.css';
+import panel from './IndicatorSettingsPanel.module.css';
+import { ModalShell } from './ModalShell.tsx';
+import { NumberField } from './NumberField.tsx';
+import form from './SyntheticSymbolDialog.module.css';
+import type { OverlayAttrs } from './usePresence.ts';
+import { WATCHER_TEMPLATES } from './watcherTemplates.ts';
+import styles from './WatcherDialog.module.css';
+
+type Scope = WatcherSeed['scope'];
+type Trigger = 'rearm' | 'every';
+
+const SYMBOL = '';
+const UNIVERSE = '\u0000trading';
+const RESEARCH = '\u0000research';
+/** Read the whole history (no honest value on a tail) or later bars: the backend refuses them. */
+const UNWATCHABLE = new Set(['obv', 'avwap', 'pivots']);
+const WATCH_INTERVALS = INTERVALS.filter((i) => !isSecondInterval(i));
+
+const scopeKey = (s: Scope) =>
+  s.universe === 'trading'
+    ? UNIVERSE
+    : s.universe === 'research'
+      ? RESEARCH
+      : (s.watchlist ?? SYMBOL);
+const scopeOf = (key: string): Scope =>
+  key === UNIVERSE
+    ? { universe: 'trading' }
+    : key === RESEARCH
+      ? { universe: 'research' }
+      : key === SYMBOL
+        ? {}
+        : { watchlist: key };
+
+/**
+ * Create a watcher (NT2, ADR 0165): LP9's groups on each closed bar of an interval, over the
+ * chart's symbol, a watchlist or the trading universe. It fires when the rule turns true (never on
+ * history), again after so many bars without it (re-arm) or on every turn, with a cooldown in bars.
+ * Opened from Watch this screen, it starts from the screener's groups and symbols.
+ */
+export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
+  const closeModal = useUiStore((s) => s.closeModal);
+  const showToast = useUiStore((s) => s.showToast);
+  const seed = useUiStore((s) => s.watcherSeed);
+  const symbol = useChartStore((s) => s.symbol);
+  const display = useSymbols().data?.find((s) => s.symbol === symbol)?.display ?? symbol;
+  const watchlists = useWatchlists().data ?? [];
+  const notifications = useSettingsStore((s) => s.notifications);
+  const fields = useScreenFields().data;
+  const all = useIndicatorList().data ?? [];
+  const { create } = useAlertActions();
+
+  const [title, setTitle] = useState(seed?.title ?? '');
+  const [template, setTemplate] = useState('');
+  const [scope, setScope] = useState(seed === null ? SYMBOL : scopeKey(seed.scope));
+  const [interval, setInterval] = useState<Interval>('1D');
+  const [groups, setGroups] = useState<Group[]>(
+    seed === null ? [newGroup()] : fromFilters(seed.filters),
+  );
+  const [trigger, setTrigger] = useState<Trigger>('rearm');
+  const [rearmBars, setRearmBars] = useState(notifications.watcher_rearm_bars);
+  const [cooldown, setCooldown] = useState(0);
+  const [extended, setExtended] = useState(false);
+  const [telegram, setTelegram] = useState<boolean | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const research = scope === RESEARCH; // once a night, on its daily bars
+  const daily = interval === '1D';
+  const withExtended = extendedHoursOn(true, interval, true);
+  // The daily fields are a daily bar's: on other bars only the price is one (the bar's close).
+  const options = fieldOptions(fields).filter((f) => daily || f.id === 'price');
+  const indicators = all.filter(
+    (i) => !UNWATCHABLE.has(i.id) && (isIntraday(interval) || !i.intradayOnly),
+  );
+  const longer = research
+    ? []
+    : HIGHER_INTERVALS.filter((h) => INTERVALS.indexOf(h) > INTERVALS.indexOf(interval));
+  const missing =
+    seed?.scope.watchlist != null && !watchlists.some((w) => w.name === seed.scope.watchlist);
+  const onClose = () => {
+    closeModal('watcher');
+  };
+
+  const submit = async () => {
+    const name =
+      title.trim() ||
+      WATCHER_TEMPLATES.find((t) => t.id === template)?.label.split(' (')[0] ||
+      'Watcher';
+    const body: AlertBody = {
+      symbol,
+      title: name,
+      trigger,
+      active: true,
+      rule: {
+        kind: 'watcher',
+        filters: toFilters(groups),
+        interval,
+        adjusted: true,
+        extended: extended && withExtended,
+        scope: scopeOf(scope),
+        rearm_bars: rearmBars,
+        cooldown,
+      },
+      ...(telegram !== null && { telegram }),
+    };
+    setBusy(true);
+    try {
+      const made = await create(body);
+      onClose();
+      showToast(`Created watcher: ${name}${made.note === null ? '' : `. ${made.note}`}`);
+    } catch (e) {
+      setError(errorText(e));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <ModalShell
+      title="Create watcher"
+      attrs={attrs}
+      guide="guide-chart#watchers"
+      onClose={onClose}
+      className={styles.dialog}
+    >
+      <form
+        className={form.form}
+        noValidate // the rows' value fields step by 1; the server checks the rule
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <div className={styles.row}>
+          <label>
+            Name
+            <input
+              aria-label="Watcher name"
+              className={panel.control}
+              value={title}
+              maxLength={160}
+              placeholder="Watcher"
+              onChange={(e) => {
+                setTitle(e.target.value);
+              }}
+            />
+          </label>
+          <label>
+            Template
+            <select
+              aria-label="Watcher template"
+              className={panel.control}
+              value={template}
+              onChange={(e) => {
+                const picked = WATCHER_TEMPLATES.find((t) => t.id === e.target.value);
+                setTemplate(e.target.value);
+                if (picked === undefined) return;
+                setGroups(picked.groups());
+                setInterval('1D');
+                setError(null);
+              }}
+            >
+              <option value="">Your own rule</option>
+              {WATCHER_TEMPLATES.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className={styles.row}>
+          <label>
+            Watch
+            <select
+              aria-label="Watcher symbols"
+              className={panel.control}
+              value={scope}
+              onChange={(e) => {
+                setScope(e.target.value);
+                if (e.target.value === RESEARCH) setInterval('1D');
+                setError(null);
+              }}
+            >
+              <option value={SYMBOL}>This symbol: {display}</option>
+              <option value={UNIVERSE}>The trading universe</option>
+              <option value={RESEARCH}>The research universe (nightly)</option>
+              {missing && (
+                <option value={seed.scope.watchlist ?? ''}>
+                  Watchlist: {seed.scope.watchlist} (missing)
+                </option>
+              )}
+              {watchlists.map((w) => (
+                <option key={w.name} value={w.name}>
+                  Watchlist: {w.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Bars
+            <select
+              aria-label="Watcher interval"
+              className={panel.control}
+              value={interval}
+              disabled={research}
+              onChange={(e) => {
+                setInterval(e.target.value as Interval);
+                setError(null);
+              }}
+            >
+              {WATCH_INTERVALS.map((i) => (
+                <option key={i} value={i}>
+                  {i}
+                </option>
+              ))}
+            </select>
+          </label>
+          {withExtended && (
+            <label className={panel.check}>
+              <input
+                type="checkbox"
+                checked={extended}
+                onChange={(e) => {
+                  setExtended(e.target.checked);
+                }}
+              />
+              Extended hours
+            </label>
+          )}
+        </div>
+        <RuleGroups
+          groups={groups}
+          onChange={(next) => {
+            setGroups(next);
+            setError(null);
+          }}
+          indicators={indicators}
+          intervals={longer}
+          fields={options}
+          own={`${interval} bars`}
+        />
+        <div className={styles.row}>
+          <label>
+            Fire
+            <select
+              aria-label="Watcher trigger"
+              className={panel.control}
+              value={trigger}
+              onChange={(e) => {
+                setTrigger(e.target.value === 'every' ? 'every' : 'rearm');
+              }}
+            >
+              <option value="rearm">When it turns true, re-arming</option>
+              <option value="every">Every time it turns true</option>
+            </select>
+          </label>
+          {trigger === 'rearm' && (
+            <NumberField
+              label="Re-arm after (bars)"
+              value={rearmBars}
+              min={1}
+              max={50}
+              step={1}
+              onCommit={(v) => {
+                setRearmBars(Math.round(v));
+              }}
+            />
+          )}
+          <NumberField
+            label="Cooldown (bars)"
+            value={cooldown}
+            min={0}
+            max={500}
+            step={1}
+            onCommit={(v) => {
+              setCooldown(Math.round(v));
+            }}
+          />
+        </div>
+        <label className={panel.check}>
+          <input
+            type="checkbox"
+            checked={telegram ?? notifications.channels.watcher.telegram}
+            onChange={(e) => {
+              setTelegram(e.target.checked);
+            }}
+          />
+          Send to Telegram
+        </label>
+        <p className={form.hint}>
+          Checked when each {interval} bar closes on each symbol, while ChartLab runs. It fires when
+          the rule turns true: a new or resumed watcher takes the bars so far without firing, and a
+          bar that closed while ChartLab was off fires once, marked late.{' '}
+          {research
+            ? `The research universe is checked once after each NYSE session, from ${notifications.research_at} (Settings › Notifications, in Settings › Dates’ zone), once its members have the session’s bar; it needs Sectors › Universe › Load.`
+            : daily
+              ? 'The fields are the daily bar’s.'
+              : 'On bars other than 1D the fields are left out but the price (the bar’s close).'}{' '}
+          A matched rule, not advice.
+        </p>
+        {error !== null && (
+          <p className={form.error} role="alert">
+            {error}
+          </p>
+        )}
+        <div className={confirm.actions}>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="primary" type="submit" disabled={busy}>
+            Create watcher
+          </Button>
+        </div>
+      </form>
+    </ModalShell>
+  );
+}

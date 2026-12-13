@@ -75,7 +75,17 @@ export interface Alerts {
 }
 
 const TRIGGERS = ['once', 'every', 'rearm'] as const;
-const KINDS = ['price', 'indicator', 'time', 'bell', 'move', 'orb', 'break', 'drawing'] as const;
+const KINDS = [
+  'price',
+  'indicator',
+  'time',
+  'bell',
+  'move',
+  'orb',
+  'break',
+  'drawing',
+  'watcher',
+] as const;
 const text = (x: unknown) => (typeof x === 'string' ? x : null);
 
 export function parseAlert(item: unknown): Alert | null {

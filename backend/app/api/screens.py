@@ -22,7 +22,7 @@ from typing import Annotated, Any, cast, get_args
 import numpy as np
 from fastapi import APIRouter, Depends, Query, Request, Response
 
-from app.analysis.screen import FIELDS, REGIMES, Fields, judge
+from app.analysis.screen import FIELDS, REGIMES, Fields, indicator_label, judge
 from app.api.deps import get_bar_service, get_universe, get_watchlists
 from app.api.ideas import why
 from app.api.jobs import Cancelled, JobOut, Jobs, Tick, get_planner_jobs, job_out
@@ -30,6 +30,7 @@ from app.api.sectors import NO_SECTOR, placed
 from app.api.watchlists import TEL_AVIV_GROUP, list_watchlists
 from app.backtest.market import close_times, last_closed
 from app.backtest.signals import IndicatorSource
+from app.data.alerts import WatchScope
 from app.data.bar_service import BarService
 from app.data.trading_calendar import calendar_for
 from app.data.universe import Universe
@@ -50,7 +51,6 @@ from app.models.screens import (
     ScreenFilters,
     ScreenHit,
     ScreenImport,
-    ScreenIndicator,
     ScreenList,
     ScreenOperand,
     ScreenRename,
@@ -160,15 +160,6 @@ def check(filters: ScreenFilters) -> Checked:
     return Checked(specs, params)
 
 
-def indicator_label(spec: IndicatorSpec, ind: ScreenIndicator, params: dict[str, Any]) -> str:
-    """``EMA 20 (1W)``: its short name, its first numeric parameter and any other that is not its
-    default, its interval."""
-    numeric = [p for p in spec.params if p.type in ("int", "float")]
-    shown = [p for k, p in enumerate(numeric) if k == 0 or params[p.name] != p.default]
-    interval = "" if ind.interval is None else f" ({ind.interval})"
-    return " ".join([spec.short_name, *(f"{params[p.name]:g}" for p in shown)]) + interval
-
-
 def columns(filters: ScreenFilters, checked: Checked) -> list[Column]:
     """``ALWAYS``, then every field and indicator output the rows read, in their order."""
     keys: list[str] = list(ALWAYS)
@@ -211,6 +202,22 @@ def symbols_of(source: ScreenSource, universe: Universe, watchlists: DocumentSto
     if found is None:
         raise WatchlistMissingError(f"No watchlist named {source.watchlist!r}")
     return [s for section in found.sections for s in section.symbols]
+
+
+def scope_symbols(scope: WatchScope, universe: Universe, watchlists: DocumentStore) -> list[str]:
+    """A watcher's symbols (NT2): its watchlist's or the trading universe's, each instrument
+    once (an alias is the same one). The research universe's members are the nightly check's."""
+    if scope.universe == "research":
+        return []
+    source = ScreenSource(watchlist=scope.watchlist, universe=scope.universe)
+    listed = symbols_of(source, universe, watchlists)
+    return list(dict.fromkeys(i.symbol if (i := universe.resolve(s)) else s for s in listed))
+
+
+def sector_index(universe: Universe) -> Callable[[str], int]:
+    """A symbol's sector, as the ``sector`` field's index into ``SECTORS``."""
+    _, place = placed(universe)
+    return lambda symbol: SECTORS.index(place.get(symbol, (NO_SECTOR, False))[0])
 
 
 @dataclass(frozen=True, slots=True)
@@ -340,11 +347,7 @@ def run(
     """Screen every symbol of the source (module docstring); stopped, the ones reached."""
     checked = check(body.filters)
     cols = columns(body.filters, checked)
-    _, place = placed(universe)
-
-    def sector_of(symbol: str) -> int:
-        return SECTORS.index(place.get(symbol, (NO_SECTOR, False))[0])
-
+    sector_of = sector_index(universe)
     listed = symbols_of(body.source, universe, watchlists)
     # Each instrument once (an alias is the same one).
     symbols = list(dict.fromkeys(i.symbol if (i := universe.resolve(s)) else s for s in listed))

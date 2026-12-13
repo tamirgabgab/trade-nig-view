@@ -33,7 +33,8 @@ const readClock = (text: string) => {
 /**
  * Settings › Notifications (NT1, ADR 0162): Telegram's state with a test message, the quiet
  * hours, the day's cap, when an unsent message is stale, the "back up" and "alive" messages, and
- * each kind of alert's channels. The bot's token and chat id live only in `.env`.
+ * each kind of alert's channels; the watchers' limits (NT2). The bot's token and chat id live
+ * only in `.env`.
  */
 export function NotificationsSettings() {
   const n = useSettingsStore((s) => s.notifications);
@@ -72,7 +73,7 @@ export function NotificationsSettings() {
       }}
     />
   );
-  const clock = (key: 'quiet_from' | 'quiet_to' | 'alive_at', label: string) => (
+  const clock = (key: 'quiet_from' | 'quiet_to' | 'alive_at' | 'research_at', label: string) => (
     <label className={panel.field}>
       <span className={panel.label}>{label}</span>
       <PatternField
@@ -166,6 +167,21 @@ export function NotificationsSettings() {
         <div className={styles.fields}>{number('gap_minutes', 'Gap of (minutes)')}</div>
         {check('alive', 'A daily “alive” message')}
         <div className={styles.fields}>{clock('alive_at', 'Alive message at')}</div>
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>Watchers</legend>
+        <div className={styles.fields}>
+          {number('watcher_cap', 'Watcher × symbol pairs')}
+          {number('watcher_rearm_bars', 'Re-arm after (bars)')}
+          {clock('research_at', 'Research check at')}
+        </div>
+        <p className={styles.hint}>
+          A watcher over a watchlist or the universe counts one pair per symbol; a save over the
+          limit is refused. A new watcher re-arms after this many bars without its rule. The
+          research universe&apos;s watchers run once after each NYSE session, from this time in
+          Settings › Dates &amp; time&apos;s zone, once its daily bars are in (not counted in the
+          limit).
+        </p>
       </fieldset>
       <fieldset className={styles.group}>
         <legend className={panel.label}>Channels</legend>

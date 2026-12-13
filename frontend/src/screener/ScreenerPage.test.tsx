@@ -310,4 +310,17 @@ describe('ScreenerPage', () => {
     await user.click(screen.getByRole('button', { name: 'Rename' }));
     expect(await screen.findByText('A screen named “Gappers” already exists.')).toBeInTheDocument();
   });
+
+  it('watches the loaded screen: Create watcher on its groups and symbols (NT2)', async () => {
+    screens = [SAVED];
+    const user = userEvent.setup();
+    renderWithQuery(<ScreenerPage className={undefined} />);
+    await screen.findByRole('option', { name: 'Movers' });
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Saved screens' }), 'Movers');
+    await user.click(screen.getByRole('button', { name: 'Watch this screen' }));
+    expect(useUiStore.getState()).toMatchObject({
+      modal: 'watcher',
+      watcherSeed: { title: 'Movers', filters: SAVED.filters, scope: { watchlist: 'Default' } },
+    });
+  });
 });

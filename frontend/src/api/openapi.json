@@ -12923,6 +12923,9 @@
               },
               {
                 "$ref": "#/components/schemas/DrawingRule"
+              },
+              {
+                "$ref": "#/components/schemas/WatcherRule"
               }
             ],
             "title": "Rule",
@@ -12936,7 +12939,8 @@
                 "move": "#/components/schemas/MoveRule",
                 "orb": "#/components/schemas/OrbRule",
                 "price": "#/components/schemas/PriceRule",
-                "time": "#/components/schemas/TimeRule"
+                "time": "#/components/schemas/TimeRule",
+                "watcher": "#/components/schemas/WatcherRule"
               }
             }
           },
@@ -13089,6 +13093,14 @@
             "type": "array",
             "title": "Broken",
             "description": "Break: the stocks broken in the last run it saw"
+          },
+          "states": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/WatchState"
+            },
+            "type": "object",
+            "title": "States",
+            "description": "Watcher: each symbol's state (left out while empty)"
           }
         },
         "additionalProperties": false,
@@ -13157,6 +13169,9 @@
               },
               {
                 "$ref": "#/components/schemas/DrawingRule"
+              },
+              {
+                "$ref": "#/components/schemas/WatcherRule"
               }
             ],
             "title": "Rule",
@@ -13170,7 +13185,8 @@
                 "move": "#/components/schemas/MoveRule",
                 "orb": "#/components/schemas/OrbRule",
                 "price": "#/components/schemas/PriceRule",
-                "time": "#/components/schemas/TimeRule"
+                "time": "#/components/schemas/TimeRule",
+                "watcher": "#/components/schemas/WatcherRule"
               }
             }
           },
@@ -25662,7 +25678,8 @@
                   "orb",
                   "break",
                   "plan",
-                  "drawing"
+                  "drawing",
+                  "watcher"
                 ]
               },
               {
@@ -34861,7 +34878,8 @@
                 "orb",
                 "break",
                 "plan",
-                "drawing"
+                "drawing",
+                "watcher"
               ]
             },
             "type": "object",
@@ -34925,6 +34943,26 @@
             "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
             "title": "Alive At",
             "default": "08:00"
+          },
+          "watcher_cap": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 10.0,
+            "title": "Watcher Cap",
+            "default": 1000
+          },
+          "watcher_rearm_bars": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Watcher Rearm Bars",
+            "default": 3
+          },
+          "research_at": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "title": "Research At",
+            "default": "06:00"
           }
         },
         "additionalProperties": false,
@@ -57287,6 +57325,137 @@
           "idea"
         ],
         "title": "WalkResponse"
+      },
+      "WatchScope": {
+        "properties": {
+          "watchlist": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watchlist"
+          },
+          "universe": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "trading",
+                  "research"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Universe"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "WatchScope",
+        "description": "A watcher's symbols: a watchlist by name, the trading universe, the research universe\n(nightly, on daily bars), or (neither) the alert's own symbol."
+      },
+      "WatchState": {
+        "properties": {
+          "checked": {
+            "type": "integer",
+            "title": "Checked",
+            "description": "The last closed bar checked (UTC epoch seconds)"
+          },
+          "met": {
+            "type": "boolean",
+            "title": "Met",
+            "description": "The last decided verdict",
+            "default": false
+          },
+          "armed": {
+            "type": "boolean",
+            "title": "Armed",
+            "default": true
+          },
+          "false_run": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "False Run",
+            "description": "Decided false bars in a row",
+            "default": 0
+          },
+          "cool": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cool",
+            "description": "Bars left in the cooldown",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "checked"
+        ],
+        "title": "WatchState",
+        "description": "One symbol's state in a watcher (stored with the alert)."
+      },
+      "WatcherRule": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "watcher",
+            "title": "Kind"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/ScreenFilters"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval",
+            "default": "1D"
+          },
+          "adjusted": {
+            "type": "boolean",
+            "title": "Adjusted",
+            "default": true
+          },
+          "extended": {
+            "type": "boolean",
+            "title": "Extended",
+            "description": "Extended hours (1m to 30m)",
+            "default": false
+          },
+          "scope": {
+            "$ref": "#/components/schemas/WatchScope"
+          },
+          "rearm_bars": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Rearm Bars",
+            "description": "rearm: false bars in a row",
+            "default": 3
+          },
+          "cooldown": {
+            "type": "integer",
+            "maximum": 500.0,
+            "minimum": 0.0,
+            "title": "Cooldown",
+            "description": "No firing on so many bars after one",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "filters"
+        ],
+        "title": "WatcherRule",
+        "description": "A watcher (NT2, ADR 0165): LP9's groups on the closed bars of ``interval`` of each symbol\nof ``scope``, firing on the edge (``app.analysis.watch``)."
       },
       "WatchlistDocument": {
         "properties": {

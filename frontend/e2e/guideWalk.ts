@@ -253,6 +253,14 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
       );
   }
 
+  // The Alerts tab's Watchers (NT2), and its Create watcher dialog.
+  const showAlerts = rail.getByRole('button', { name: 'Show Alerts' });
+  if ((await showAlerts.count()) > 0) await showAlerts.click();
+  await page.getByRole('tab', { name: 'Watchers' }).click();
+  await collect('Alerts: Watchers');
+  await visit('Create watcher', click('Create watcher'));
+  await page.getByRole('tab', { name: 'Alerts', exact: true }).click();
+
   // The tabs a drawing feeds: a Statistics range, then a Trade plan; both undone after.
   await measure(
     page,

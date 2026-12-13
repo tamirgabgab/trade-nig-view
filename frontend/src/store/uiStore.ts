@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { isRecord } from '../api/client.ts';
+import { isRecord, type Schemas } from '../api/client.ts';
 import { NARROW_QUERY } from '../components/useMediaQuery.ts';
 
 /** How long a newly added indicator is drawn thicker. */
@@ -18,6 +18,13 @@ export interface Toast {
 }
 
 export type SnapshotMode = 'copy' | 'download';
+
+/** A screen to watch (NT2): its groups and its symbols. */
+export interface WatcherSeed {
+  title: string;
+  filters: Schemas['ScreenFilters'];
+  scope: Schemas['WatchScope'];
+}
 
 /** A question before an action (Settings › General › Confirm: Always, DEF3). */
 export interface Ask {
@@ -94,6 +101,7 @@ export type Modal =
   | 'synthetic'
   | 'syntheticDelete'
   | 'alert'
+  | 'watcher'
   | 'templateSave'
   | 'templateRename';
 
@@ -115,6 +123,9 @@ export interface UiState {
   alertDrawing: string | null;
   /** Create alert on a drawing's line (LP5). */
   openDrawingAlert: (id: string) => void;
+  /** What the Create watcher dialog opens with (Watch this screen, NT2), or null. */
+  watcherSeed: WatcherSeed | null;
+  openWatcher: (seed?: WatcherSeed) => void;
   /** Close `modal` if it is the open one. */
   closeModal: (modal: Modal) => void;
   /** Instance whose settings panel is open, or null. */
@@ -220,7 +231,11 @@ export const useUiStore = create<UiState>()(
       modal: null,
       symbolSeed: '',
       openModal: (modal, symbolSeed = '') => {
-        set({ modal, symbolSeed, alertDrawing: null });
+        set({ modal, symbolSeed, alertDrawing: null, watcherSeed: null });
+      },
+      watcherSeed: null,
+      openWatcher: (seed) => {
+        set({ modal: 'watcher', watcherSeed: seed ?? null, alertDrawing: null });
       },
       alertDrawing: null,
       openDrawingAlert: (id) => {

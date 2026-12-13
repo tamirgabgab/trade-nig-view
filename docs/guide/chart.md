@@ -188,6 +188,57 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
 - **What it does not do:** it does not run when the backend is not running, it sends nothing outside this computer
   but the Telegram messages you set up, and it places no order.
 
+### Watchers
+
+A watcher (NT2, ADR 0165) is the screener's rule on each closed bar of a symbol, a watchlist or a universe: it
+tells you when a symbol starts to meet it. A matched rule, not advice; paper only.
+
+![Create watcher with the Moving averages lined up template: the name, the template, the symbols, the bars and the rows of its AND group](img/watcher.png)
+
+- **The Alerts tab › Watchers:** **Create watcher**; **Your watchers**, each with what it watches and on which bars
+  (**watchlist Tech · 1D bars**), Pause or Resume and Delete (with Undo), and its note (symbols without bars, a
+  check that waits). Its firings are in the same log as the alerts'.
+- **Create watcher:**
+  - **Name** (the template's when left empty) and **Template**: **Your own rule**, or one on daily bars:
+    **Moving averages lined up** (SMA or EMA 20 > 50 > 200, each above its value 5 bars ago), **Golden cross** (SMA 50
+    crosses above SMA 200), **New 52-week high on heavy volume** (the bar's high, a 1-bar Donchian top, above the 252
+    bars' top before it, with RVOL 20 > 2), **Keltner squeeze releasing** (Keltner's squeeze, Bollinger 20 × 2
+    inside Keltner 20 × 1.5, ending). A template fills the groups, which stay editable.
+  - **Watch:** **This symbol** (the chart's), **The trading universe**, **The research universe (nightly)** or
+    **Watchlist: …**. **Bars:** 1m to 1M (1D for the research universe); **Extended hours** on 1m to 30m.
+  - The groups and rows as in the [screener](#the-screener). The fields are a daily bar's, so on other bars only
+    **Price** (the bar's close) is offered with the indicators; OBV and Anchored VWAP (they read the whole history),
+    Pivots (confirmed bars later) and, on daily bars, VWAP, Opening range and Order flow are not.
+  - **Fire:** **When it turns true, re-arming** (again once the rule was false **Re-arm after (bars)** bars in a row,
+    3 at first from Settings) or **Every time it turns true**; **Cooldown (bars)**: no firing for so many bars after
+    one. **Send to Telegram** starts from the **Watcher** row of Settings › Notifications' channels.
+  - **Create watcher** saves it; **Cancel** and **Close** drop it.
+- **Watch this screen** (the screener's header) opens Create watcher on the screen's groups and source.
+- **How it fires:** on each bar that closes, never on history. A new or resumed watcher takes the bars so far without
+  firing; then each symbol fires when its rule turns true (from false, or from the start), once a bar, with the bars
+  where it turned true unchecked counted ("after 2 earlier bars"). A bar where the rule cannot be decided (an
+  indicator still warming up) neither fires nor counts as false. A bar that closed while ChartLab was off fires once
+  when it starts, marked late; a gap longer than a check reads (500 bars past the rule's warm-up) takes the state
+  without firing, and the note says so. Each check reads only the newest bars a rule needs (20 times its longest
+  look-back, 500 to 5,000), so an indicator gives the value it has on the whole history.
+- **The message** names the rule's values on that bar (`Golden cross: SMA 50 231.40 crosses above SMA 200 228.10`),
+  the price in the symbol's tick. Each check's firings go to Telegram as one message, the first ones listed and "…
+  and N more in ChartLab"; the log keeps the newest firings (Settings › Day trading › Alert checks' **Firings kept in the history**).
+- **The limit:** a watcher over a watchlist or the trading universe counts one pair per symbol. A save that would
+  pass Settings › Notifications' **Watcher × symbol pairs** (1,000) is refused; a watchlist that grows past it later
+  checks its first symbols, and the note says so.
+- **The research universe (nightly):** daily bars only. Checked once after each NYSE session, from **Research check
+  at** (06:00, in Settings › Dates & time's zone), once 95% of its members have the session's bar (the backfill
+  queue reads them again after each close); a member still without it is left out that night and counted. It needs
+  [Sectors › Universe › Load](learn:guide-research#universe), and it is not counted in the limit. At 06:00 the
+  default quiet hours are still on, so its firings reach Telegram in the 07:00 summary.
+- **How soon:** watchers are checked as often as indicator alerts (Settings › Day trading › Alert checks' **Indicator check
+  every**, 60 s).
+  A bar is read from the cache, refreshed after **Minute bars cached** (60 s) for 1m and 5m: from Alpaca a minute bar
+  is seen within about two minutes of its close. From Yahoo alone, add Yahoo's own delay (its minute bars come a
+  minute or more late) and its pace (about two symbols a second, so 100 symbols' minute bars take near a minute to
+  refresh).
+
 ### Bar replay
 
 - **Replay:** hides the bars after a starting point, to practise reading the chart without seeing what came next.
@@ -520,6 +571,8 @@ watchlist's, which is on raw prices). Values of the past, not advice.
   value on the last bar, no volume, or a **stale** last bar (older than the newest of the run's symbols on the same
   exchange calendar). A symbol whose row is decided false is counted, not listed; an empty value is never read as
   false. **Download CSV** under the list saves it with each reason.
+- **Watch this screen:** a [watcher](#watchers) of the same groups on the same symbols, told when a symbol starts
+  to pass.
 - **Saved screens:** **Name** and **Save screen** keep the groups and the source (a name that exists is replaced,
   with Undo); **Saved** loads one with its last whole run and when it was computed; **Rename**; **Delete** (with
   Undo). They are in `app.db` (so in the backup) and in the settings file's **Export…**/**Import…**, merged by
