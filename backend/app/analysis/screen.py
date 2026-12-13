@@ -39,7 +39,7 @@ import numpy as np
 from app.analysis.conditions import Condition, Operand, evaluate, operand_series
 from app.indicators import core
 from app.models.bars import BarFrame, FloatArray
-from app.models.screens import FieldId, GroupOp, ScreenGroup, ScreenOperand, ValueKind
+from app.models.screens import FieldId, GroupOp, FilterGroup, ScreenOperand, ValueKind
 
 Series = Callable[[str, Mapping[str, object]], Mapping[str, FloatArray]]
 DAY = 86_400.0
@@ -62,7 +62,7 @@ FIELDS: dict[FieldId, FieldDef] = {
         FieldDef("age_days", "Age (days)", "days", "Days from the bar's close to the run", 1),
         FieldDef("change_pct", "Change %", "pct", "The close against the previous close", 2),
         FieldDef("gap_pct", "Gap %", "pct", "The open against the previous close", 2),
-        FieldDef("volume", "Volume", "count", "The bar's volume", 1),
+        FieldDef("volume", "Volume", "volume", "The bar's volume", 1),
         FieldDef(
             "volume_ratio", "Volume ÷ 20-day mean", "ratio", "Over the 20 bars before (rvol)", 21
         ),
@@ -228,7 +228,7 @@ def _join(op: GroupOp, values: list[bool | None]) -> bool | None:
 
 
 def judge(
-    groups: Sequence[ScreenGroup],
+    groups: Sequence[FilterGroup],
     frame: BarFrame,
     outputs: Sequence[Mapping[str, FloatArray]],
 ) -> Verdict:

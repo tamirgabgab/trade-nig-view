@@ -61,8 +61,8 @@ describe('RightSidebar', () => {
       'Show desk',
     ]);
     expect(names(groups[3] as HTMLElement)).toEqual(['Show data quality', 'Show gaps']);
-    // The calendar (LP1): a page of its own, opened from the rail.
-    expect(names(groups[5] as HTMLElement)).toEqual(['Open calendar']);
+    // The calendar (LP1) and the screener (LP9): pages of their own, opened from the rail.
+    expect(names(groups[5] as HTMLElement)).toEqual(['Open calendar', 'Open screener']);
     // The tooltip names the group; the button's name stays the action.
     const stats = screen.getByRole('button', { name: 'Show statistics' });
     expect(within(stats).getByTestId('tooltip')).toHaveTextContent('Analysis · Show statistics');

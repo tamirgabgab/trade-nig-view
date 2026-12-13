@@ -7,16 +7,27 @@ import { TimeParamField } from './TimeParamField.tsx';
 
 const PRICES: Price[] = ['open', 'high', 'low', 'close'];
 
+/** A screener field (LP9) a row can read: by name, and its values' names (regime, sector). */
+export interface FieldOption {
+  id: string;
+  label: string;
+  /** The names of its values, from `first` on (a choice, not a number). */
+  names?: readonly string[];
+  first?: number;
+}
+
 const keyOf = (ref: Ref) =>
   ref.kind === 'price'
     ? `price:${ref.price}`
-    : ref.kind === 'indicator'
-      ? `ind:${ref.id}:${ref.output}`
-      : 'value';
+    : ref.kind === 'field'
+      ? `field:${ref.field}`
+      : ref.kind === 'indicator'
+        ? `ind:${ref.id}:${ref.output}`
+        : 'value';
 
 /**
- * One side of a rule: a price, an indicator output (with its parameters and, for a context
- * interval of the profile, its interval) or a number.
+ * One side of a rule: a price (the screener: one of its `fields`), an indicator output (with its
+ * parameters and, for a context interval of the profile, its interval) or a number.
  */
 export function OperandPicker({
   value,
@@ -25,6 +36,8 @@ export function OperandPicker({
   intervals,
   allowNumber,
   label,
+  fields,
+  own = 'decision bars',
 }: {
   value: Ref;
   onChange: (ref: Ref) => void;
@@ -33,12 +46,18 @@ export function OperandPicker({
   intervals: string[];
   allowNumber: boolean;
   label: string;
+  /** The screener's fields, in place of the prices. */
+  fields?: readonly FieldOption[] | undefined;
+  /** The indicator's own bars, as its interval menu names them. */
+  own?: string;
 }) {
-  const ago = value.kind === 'price' || value.kind === 'indicator' ? value.ago : undefined;
+  const series = value.kind === 'price' || value.kind === 'indicator' || value.kind === 'field';
+  const ago = series ? value.ago : undefined;
   const choose = (key: string) => {
     const [kind, a = '', b = ''] = key.split(':');
     const back = ago === undefined ? {} : { ago };
     if (kind === 'price') onChange({ kind: 'price', price: a as Price, ...back });
+    else if (kind === 'field') onChange({ kind: 'field', field: a, ...back });
     else if (kind === 'value') onChange({ kind: 'value', value: 0 });
     else if (value.kind === 'indicator' && value.id === a) onChange({ ...value, output: b });
     else {
@@ -58,13 +77,23 @@ export function OperandPicker({
           choose(event.target.value);
         }}
       >
-        <optgroup label="Price">
-          {PRICES.map((p) => (
-            <option key={p} value={`price:${p}`}>
-              {p}
-            </option>
-          ))}
-        </optgroup>
+        {fields === undefined ? (
+          <optgroup label="Price">
+            {PRICES.map((p) => (
+              <option key={p} value={`price:${p}`}>
+                {p}
+              </option>
+            ))}
+          </optgroup>
+        ) : (
+          <optgroup label="Field">
+            {fields.map((f) => (
+              <option key={f.id} value={`field:${f.id}`}>
+                {f.label}
+              </option>
+            ))}
+          </optgroup>
+        )}
         {allowNumber && (
           <optgroup label="Number">
             <option value="value">a number</option>
@@ -80,7 +109,7 @@ export function OperandPicker({
           )}
         </optgroup>
       </select>
-      {(value.kind === 'price' || value.kind === 'indicator') && (
+      {series && (
         <NumberField
           inline
           label="bars ago"
@@ -167,7 +196,7 @@ export function OperandPicker({
               onChange({ ...value, interval: isInterval(iv) ? iv : null });
             }}
           >
-            <option value="">decision bars</option>
+            <option value="">{own}</option>
             {intervals.map((iv) => (
               <option key={iv} value={iv}>
                 {iv} (closed bars)

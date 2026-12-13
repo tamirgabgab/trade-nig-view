@@ -6660,7 +6660,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "price" | "pct" | "ratio" | "count" | "days" | "label";
+            kind: "price" | "pct" | "ratio" | "count" | "volume" | "days" | "label";
         };
         /**
          * CompareDefaults
@@ -10195,7 +10195,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "price" | "pct" | "ratio" | "count" | "days" | "label";
+            kind: "price" | "pct" | "ratio" | "count" | "volume" | "days" | "label";
             /** Description */
             description: string;
         };
@@ -10313,6 +10313,18 @@ export interface components {
             /** Slope Sd */
             slope_sd: number | null;
         };
+        /** FilterGroup */
+        FilterGroup: {
+            /**
+             * Op
+             * @description xor: an odd number of its rows true
+             * @default and
+             * @enum {string}
+             */
+            op: "and" | "or" | "xor";
+            /** Rows */
+            rows: components["schemas"]["FilterRow"][];
+        };
         /** FilterNull */
         FilterNull: {
             /** @description The trades taken where a model was fitted */
@@ -10377,6 +10389,16 @@ export interface components {
             tested: number;
             /** Taken */
             taken: number;
+        };
+        /** FilterRow */
+        FilterRow: {
+            left: components["schemas"]["ScreenOperand"];
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: "lt" | "gt" | "crosses_above" | "crosses_below" | "eq" | "in";
+            right: components["schemas"]["ScreenOperand"];
         };
         /** FilterSide */
         FilterSide: {
@@ -14102,7 +14124,7 @@ export interface components {
         };
         /** NamedScreen */
         NamedScreen: {
-            filters: components["schemas"]["ScreenFilters-Input"];
+            filters: components["schemas"]["ScreenFilters"];
             source: components["schemas"]["ScreenSource"];
             /** Name */
             name: string;
@@ -19486,7 +19508,7 @@ export interface components {
         };
         /** ScreenDocument */
         ScreenDocument: {
-            filters: components["schemas"]["ScreenFilters-Output"];
+            filters: components["schemas"]["ScreenFilters"];
             source: components["schemas"]["ScreenSource"];
             /** Name */
             name: string;
@@ -19516,45 +19538,11 @@ export interface components {
          * ScreenFilters
          * @description What a screen asks: its indicators and its groups (all of them must pass).
          */
-        "ScreenFilters-Input": {
+        ScreenFilters: {
             /** Indicators */
             indicators?: components["schemas"]["ScreenIndicator"][];
             /** Groups */
-            groups?: components["schemas"]["ScreenGroup-Input"][];
-        };
-        /**
-         * ScreenFilters
-         * @description What a screen asks: its indicators and its groups (all of them must pass).
-         */
-        "ScreenFilters-Output": {
-            /** Indicators */
-            indicators?: components["schemas"]["ScreenIndicator"][];
-            /** Groups */
-            groups?: components["schemas"]["ScreenGroup-Output"][];
-        };
-        /** ScreenGroup */
-        "ScreenGroup-Input": {
-            /**
-             * Op
-             * @description xor: an odd number of its rows true
-             * @default and
-             * @enum {string}
-             */
-            op: "and" | "or" | "xor";
-            /** Rows */
-            rows: components["schemas"]["ScreenRow-Input"][];
-        };
-        /** ScreenGroup */
-        "ScreenGroup-Output": {
-            /**
-             * Op
-             * @description xor: an odd number of its rows true
-             * @default and
-             * @enum {string}
-             */
-            op: "and" | "or" | "xor";
-            /** Rows */
-            rows: components["schemas"]["app__models__screens__ScreenRow"][];
+            groups?: components["schemas"]["FilterGroup"][];
         };
         /** ScreenHit */
         ScreenHit: {
@@ -19659,7 +19647,7 @@ export interface components {
         ScreenResponse: {
             interval: components["schemas"]["Interval"];
             /** Rows */
-            rows: components["schemas"]["app__api__watchlist_runs__ScreenRow"][];
+            rows: components["schemas"]["ScreenRow"][];
         };
         /** ScreenResult */
         ScreenResult: {
@@ -19697,18 +19685,53 @@ export interface components {
             partial: boolean;
         };
         /** ScreenRow */
-        "ScreenRow-Input": {
-            left: components["schemas"]["ScreenOperand"];
+        ScreenRow: {
+            /** Symbol */
+            symbol: string;
             /**
-             * Op
-             * @enum {string}
+             * Time
+             * @description The last closed bar, as /api/bars
              */
-            op: "lt" | "gt" | "crosses_above" | "crosses_below" | "eq" | "in";
-            right: components["schemas"]["ScreenOperand"];
+            time?: string | number | null;
+            /**
+             * Long Entry
+             * @default false
+             */
+            long_entry: boolean;
+            /**
+             * Long Exit
+             * @default false
+             */
+            long_exit: boolean;
+            /**
+             * Short Entry
+             * @default false
+             */
+            short_entry: boolean;
+            /**
+             * Short Exit
+             * @default false
+             */
+            short_exit: boolean;
+            last_entry?: components["schemas"]["LastEntry"] | null;
+            /** Regime */
+            regime?: ("trend" | "random" | "reversion") | null;
+            /**
+             * Volatility Percentile
+             * @description hv_percentile: % of the past year's volatility below today's
+             */
+            volatility_percentile?: number | null;
+            /**
+             * P Up
+             * @description P(the next close is higher)
+             */
+            p_up?: number | null;
+            /** Note */
+            note?: string | null;
         };
         /** ScreenRunRequest */
         ScreenRunRequest: {
-            filters: components["schemas"]["ScreenFilters-Input"];
+            filters: components["schemas"]["ScreenFilters"];
             source: components["schemas"]["ScreenSource"];
             /**
              * Name
@@ -19729,7 +19752,7 @@ export interface components {
         };
         /** ScreenUpdate */
         ScreenUpdate: {
-            filters: components["schemas"]["ScreenFilters-Input"];
+            filters: components["schemas"]["ScreenFilters"];
             source: components["schemas"]["ScreenSource"];
             /**
              * Revision
@@ -25034,67 +25057,12 @@ export interface components {
             /** Cash */
             cash: number;
         };
-        /** ScreenRow */
-        app__api__watchlist_runs__ScreenRow: {
-            /** Symbol */
-            symbol: string;
-            /**
-             * Time
-             * @description The last closed bar, as /api/bars
-             */
-            time?: string | number | null;
-            /**
-             * Long Entry
-             * @default false
-             */
-            long_entry: boolean;
-            /**
-             * Long Exit
-             * @default false
-             */
-            long_exit: boolean;
-            /**
-             * Short Entry
-             * @default false
-             */
-            short_entry: boolean;
-            /**
-             * Short Exit
-             * @default false
-             */
-            short_exit: boolean;
-            last_entry?: components["schemas"]["LastEntry"] | null;
-            /** Regime */
-            regime?: ("trend" | "random" | "reversion") | null;
-            /**
-             * Volatility Percentile
-             * @description hv_percentile: % of the past year's volatility below today's
-             */
-            volatility_percentile?: number | null;
-            /**
-             * P Up
-             * @description P(the next close is higher)
-             */
-            p_up?: number | null;
-            /** Note */
-            note?: string | null;
-        };
         /** LeftOut */
         app__models__screens__LeftOut: {
             /** Symbol */
             symbol: string;
             /** Reason */
             reason: string;
-        };
-        /** ScreenRow */
-        app__models__screens__ScreenRow: {
-            left: components["schemas"]["ScreenOperand"];
-            /**
-             * Op
-             * @enum {string}
-             */
-            op: "lt" | "gt" | "crosses_above" | "crosses_below" | "eq" | "in";
-            right: components["schemas"]["ScreenOperand"];
         };
     };
     responses: never;

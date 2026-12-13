@@ -23,7 +23,9 @@ export type Ref =
       ago?: number;
     }
   | { kind: 'value'; value: number }
-  | { kind: 'values'; values: number[] };
+  | { kind: 'values'; values: number[] }
+  /** One of the screener's fields (LP9); never a strategy's. */
+  | { kind: 'field'; field: string; ago?: number };
 
 export interface Row {
   left: Ref;
@@ -121,6 +123,8 @@ export function toStrategy(
         return { value: ref.value, ago: 0 };
       case 'values':
         return { values: ref.values, ago: 0 };
+      case 'field':
+        throw new Error('A screener field is not a strategy operand');
       case 'indicator': {
         const key = JSON.stringify([ref.id, ref.params, ref.interval]);
         let index = keys.indexOf(key);

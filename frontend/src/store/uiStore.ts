@@ -34,10 +34,11 @@ export interface Ask {
 export const PAGE_PREFIX = 'page:';
 
 /** What the right side panel shows. */
-export type View = 'chart' | 'markets' | 'planner' | 'research' | 'agents' | 'calendar';
+export type View =
+  'chart' | 'markets' | 'planner' | 'research' | 'agents' | 'calendar' | 'screener';
 
-/** The views in the switch's order, then the calendar (the rail's, LP1): Alt+Shift+1–6 go to
- *  them (UX5). */
+/** The views in the switch's order, then the calendar (the rail's, LP1) and the screener (LP9):
+ *  Alt+Shift+1–7 go to them (UX5). */
 export const VIEW_ORDER: readonly View[] = [
   'chart',
   'markets',
@@ -45,6 +46,7 @@ export const VIEW_ORDER: readonly View[] = [
   'planner',
   'agents',
   'calendar',
+  'screener',
 ];
 
 export const SIDEBAR_TABS = [

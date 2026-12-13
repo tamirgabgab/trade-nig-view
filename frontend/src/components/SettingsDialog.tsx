@@ -11,6 +11,14 @@ import {
   type NamedTemplate,
 } from '../api/templates.ts';
 import {
+  fetchScreens,
+  fileScreens,
+  importScreens,
+  namedScreens,
+  SCREENS_KEY,
+  type NamedScreen,
+} from '../api/screens.ts';
+import {
   appDefaults,
   currentDocument,
   importSettings,
@@ -381,13 +389,19 @@ const RESETTABLE = [
   'privacy',
 ] as const;
 
-/** The settings file, and (LP6) the templates beside them when there are any to read. */
-function download(settings: AppSettings, templates: readonly NamedTemplate[] | null) {
+/** The settings file, and (LP6) the templates and (LP9) the saved screens beside them when there
+ *  are any to read. */
+function download(
+  settings: AppSettings,
+  templates: readonly NamedTemplate[] | null,
+  screens: readonly NamedScreen[] | null,
+) {
   const file = {
     app: 'ChartLab settings',
     schema_version: 3,
     settings,
     ...(templates === null ? {} : { templates: namedDoc(templates) }),
+    ...(screens === null || screens.length === 0 ? {} : { screens }),
   };
   downloadBlob(
     new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }),
@@ -571,12 +585,14 @@ export function SettingsDialog() {
         <Button
           onClick={() => {
             const settings = currentDocument();
+            // LP9: the saved screens beside the templates (without their results).
+            const screens = fetchScreens().then(namedScreens, () => null);
             void fetchTemplates().then(
-              (templates) => {
-                download(settings, templates);
+              async (templates) => {
+                download(settings, templates, await screens);
               },
-              () => {
-                download(settings, null);
+              async () => {
+                download(settings, null, await screens);
                 showToast(
                   'Exported the settings; the templates could not be read (is the backend running?).',
                 );
@@ -603,21 +619,7 @@ export function SettingsDialog() {
                 .then(async (text) => {
                   const file = JSON.parse(text) as unknown;
                   await importSettings(file);
-                  // LP6: a file's templates merged by name; a file from before has none.
-                  const found = fileTemplates(file);
-                  if (found === null) return 'Settings imported.';
-                  const { templates, dropped } = found;
-                  const left =
-                    dropped > 0 ? ` ${format(dropped, 'count')} unreadable left out.` : '';
-                  try {
-                    if (templates.length > 0) {
-                      client.setQueryData(TEMPLATES_KEY, await importTemplates(templates));
-                    }
-                  } catch (error) {
-                    return `Settings imported; the templates were not: ${errorText(error)}`;
-                  }
-                  const n = templates.length;
-                  return `Settings and ${format(n, 'count')} template${n === 1 ? '' : 's'} imported.${left}`;
+                  return (await importedTemplates(file)) + (await importedScreens(file));
                 })
                 .then(
                   (message) => {
@@ -637,4 +639,35 @@ export function SettingsDialog() {
       </div>
     </ModalShell>
   );
+
+  /** LP6: a file's templates merged by name; a file from before has none. */
+  async function importedTemplates(file: unknown): Promise<string> {
+    const found = fileTemplates(file);
+    if (found === null) return 'Settings imported.';
+    const { templates, dropped } = found;
+    const left = dropped > 0 ? ` ${format(dropped, 'count')} unreadable left out.` : '';
+    try {
+      if (templates.length > 0) {
+        client.setQueryData(TEMPLATES_KEY, await importTemplates(templates));
+      }
+    } catch (error) {
+      return `Settings imported; the templates were not: ${errorText(error)}`;
+    }
+    const n = templates.length;
+    return `Settings and ${format(n, 'count')} template${n === 1 ? '' : 's'} imported.${left}`;
+  }
+
+  /** LP9: a file's saved screens merged by name; a file without them leaves them as they are. */
+  async function importedScreens(file: unknown): Promise<string> {
+    const found = fileScreens(file);
+    if (found === null || found.screens.length === 0) return '';
+    try {
+      client.setQueryData(SCREENS_KEY, await importScreens(found.screens));
+    } catch (error) {
+      return ` The screens were not: ${errorText(error)}`;
+    }
+    const n = found.screens.length;
+    const left = found.dropped > 0 ? ` ${format(found.dropped, 'count')} unreadable left out.` : '';
+    return ` ${format(n, 'count')} screen${n === 1 ? '' : 's'} imported.${left}`;
+  }
 }

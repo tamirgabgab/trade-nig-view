@@ -17177,6 +17177,7 @@
               "pct",
               "ratio",
               "count",
+              "volume",
               "days",
               "label"
             ],
@@ -24807,6 +24808,7 @@
               "pct",
               "ratio",
               "count",
+              "volume",
               "days",
               "label"
             ],
@@ -25078,6 +25080,36 @@
         ],
         "title": "FilterCurve"
       },
+      "FilterGroup": {
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "and",
+              "or",
+              "xor"
+            ],
+            "title": "Op",
+            "description": "xor: an odd number of its rows true",
+            "default": "and"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/FilterRow"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Rows"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rows"
+        ],
+        "title": "FilterGroup"
+      },
       "FilterNull": {
         "properties": {
           "enough": {
@@ -25246,6 +25278,36 @@
           "taken"
         ],
         "title": "FilterRefit"
+      },
+      "FilterRow": {
+        "properties": {
+          "left": {
+            "$ref": "#/components/schemas/ScreenOperand"
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              "lt",
+              "gt",
+              "crosses_above",
+              "crosses_below",
+              "eq",
+              "in"
+            ],
+            "title": "Op"
+          },
+          "right": {
+            "$ref": "#/components/schemas/ScreenOperand"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "left",
+          "op",
+          "right"
+        ],
+        "title": "FilterRow"
       },
       "FilterSide": {
         "properties": {
@@ -33883,7 +33945,7 @@
       "NamedScreen": {
         "properties": {
           "filters": {
-            "$ref": "#/components/schemas/ScreenFilters-Input"
+            "$ref": "#/components/schemas/ScreenFilters"
           },
           "source": {
             "$ref": "#/components/schemas/ScreenSource"
@@ -45732,7 +45794,7 @@
       "ScreenDocument": {
         "properties": {
           "filters": {
-            "$ref": "#/components/schemas/ScreenFilters-Output"
+            "$ref": "#/components/schemas/ScreenFilters"
           },
           "source": {
             "$ref": "#/components/schemas/ScreenSource"
@@ -45808,7 +45870,7 @@
         ],
         "title": "ScreenFields"
       },
-      "ScreenFilters-Input": {
+      "ScreenFilters": {
         "properties": {
           "indicators": {
             "items": {
@@ -45820,7 +45882,7 @@
           },
           "groups": {
             "items": {
-              "$ref": "#/components/schemas/ScreenGroup-Input"
+              "$ref": "#/components/schemas/FilterGroup"
             },
             "type": "array",
             "maxItems": 10,
@@ -45831,90 +45893,6 @@
         "type": "object",
         "title": "ScreenFilters",
         "description": "What a screen asks: its indicators and its groups (all of them must pass)."
-      },
-      "ScreenFilters-Output": {
-        "properties": {
-          "indicators": {
-            "items": {
-              "$ref": "#/components/schemas/ScreenIndicator"
-            },
-            "type": "array",
-            "maxItems": 20,
-            "title": "Indicators"
-          },
-          "groups": {
-            "items": {
-              "$ref": "#/components/schemas/ScreenGroup-Output"
-            },
-            "type": "array",
-            "maxItems": 10,
-            "title": "Groups"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "title": "ScreenFilters",
-        "description": "What a screen asks: its indicators and its groups (all of them must pass)."
-      },
-      "ScreenGroup-Input": {
-        "properties": {
-          "op": {
-            "type": "string",
-            "enum": [
-              "and",
-              "or",
-              "xor"
-            ],
-            "title": "Op",
-            "description": "xor: an odd number of its rows true",
-            "default": "and"
-          },
-          "rows": {
-            "items": {
-              "$ref": "#/components/schemas/ScreenRow-Input"
-            },
-            "type": "array",
-            "maxItems": 20,
-            "minItems": 1,
-            "title": "Rows"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "rows"
-        ],
-        "title": "ScreenGroup"
-      },
-      "ScreenGroup-Output": {
-        "properties": {
-          "op": {
-            "type": "string",
-            "enum": [
-              "and",
-              "or",
-              "xor"
-            ],
-            "title": "Op",
-            "description": "xor: an odd number of its rows true",
-            "default": "and"
-          },
-          "rows": {
-            "items": {
-              "$ref": "#/components/schemas/app__models__screens__ScreenRow"
-            },
-            "type": "array",
-            "maxItems": 20,
-            "minItems": 1,
-            "title": "Rows"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "rows"
-        ],
-        "title": "ScreenGroup"
       },
       "ScreenHit": {
         "properties": {
@@ -46213,7 +46191,7 @@
           },
           "rows": {
             "items": {
-              "$ref": "#/components/schemas/app__api__watchlist_runs__ScreenRow"
+              "$ref": "#/components/schemas/ScreenRow"
             },
             "type": "array",
             "title": "Rows"
@@ -46284,40 +46262,119 @@
         ],
         "title": "ScreenResult"
       },
-      "ScreenRow-Input": {
+      "ScreenRow": {
         "properties": {
-          "left": {
-            "$ref": "#/components/schemas/ScreenOperand"
-          },
-          "op": {
+          "symbol": {
             "type": "string",
-            "enum": [
-              "lt",
-              "gt",
-              "crosses_above",
-              "crosses_below",
-              "eq",
-              "in"
-            ],
-            "title": "Op"
+            "title": "Symbol"
           },
-          "right": {
-            "$ref": "#/components/schemas/ScreenOperand"
+          "time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time",
+            "description": "The last closed bar, as /api/bars"
+          },
+          "long_entry": {
+            "type": "boolean",
+            "title": "Long Entry",
+            "default": false
+          },
+          "long_exit": {
+            "type": "boolean",
+            "title": "Long Exit",
+            "default": false
+          },
+          "short_entry": {
+            "type": "boolean",
+            "title": "Short Entry",
+            "default": false
+          },
+          "short_exit": {
+            "type": "boolean",
+            "title": "Short Exit",
+            "default": false
+          },
+          "last_entry": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastEntry"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "regime": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "trend",
+                  "random",
+                  "reversion"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regime"
+          },
+          "volatility_percentile": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volatility Percentile",
+            "description": "hv_percentile: % of the past year's volatility below today's"
+          },
+          "p_up": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Up",
+            "description": "P(the next close is higher)"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
           }
         },
-        "additionalProperties": false,
         "type": "object",
         "required": [
-          "left",
-          "op",
-          "right"
+          "symbol"
         ],
         "title": "ScreenRow"
       },
       "ScreenRunRequest": {
         "properties": {
           "filters": {
-            "$ref": "#/components/schemas/ScreenFilters-Input"
+            "$ref": "#/components/schemas/ScreenFilters"
           },
           "source": {
             "$ref": "#/components/schemas/ScreenSource"
@@ -46381,7 +46438,7 @@
       "ScreenUpdate": {
         "properties": {
           "filters": {
-            "$ref": "#/components/schemas/ScreenFilters-Input"
+            "$ref": "#/components/schemas/ScreenFilters"
           },
           "source": {
             "$ref": "#/components/schemas/ScreenSource"
@@ -58691,115 +58748,6 @@
         ],
         "title": "AccountOut"
       },
-      "app__api__watchlist_runs__ScreenRow": {
-        "properties": {
-          "symbol": {
-            "type": "string",
-            "title": "Symbol"
-          },
-          "time": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Time",
-            "description": "The last closed bar, as /api/bars"
-          },
-          "long_entry": {
-            "type": "boolean",
-            "title": "Long Entry",
-            "default": false
-          },
-          "long_exit": {
-            "type": "boolean",
-            "title": "Long Exit",
-            "default": false
-          },
-          "short_entry": {
-            "type": "boolean",
-            "title": "Short Entry",
-            "default": false
-          },
-          "short_exit": {
-            "type": "boolean",
-            "title": "Short Exit",
-            "default": false
-          },
-          "last_entry": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/LastEntry"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "regime": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "trend",
-                  "random",
-                  "reversion"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Regime"
-          },
-          "volatility_percentile": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Volatility Percentile",
-            "description": "hv_percentile: % of the past year's volatility below today's"
-          },
-          "p_up": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "P Up",
-            "description": "P(the next close is higher)"
-          },
-          "note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Note"
-          }
-        },
-        "type": "object",
-        "required": [
-          "symbol"
-        ],
-        "title": "ScreenRow"
-      },
       "app__models__screens__LeftOut": {
         "properties": {
           "symbol": {
@@ -58817,36 +58765,6 @@
           "reason"
         ],
         "title": "LeftOut"
-      },
-      "app__models__screens__ScreenRow": {
-        "properties": {
-          "left": {
-            "$ref": "#/components/schemas/ScreenOperand"
-          },
-          "op": {
-            "type": "string",
-            "enum": [
-              "lt",
-              "gt",
-              "crosses_above",
-              "crosses_below",
-              "eq",
-              "in"
-            ],
-            "title": "Op"
-          },
-          "right": {
-            "$ref": "#/components/schemas/ScreenOperand"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "left",
-          "op",
-          "right"
-        ],
-        "title": "ScreenRow"
       }
     }
   }

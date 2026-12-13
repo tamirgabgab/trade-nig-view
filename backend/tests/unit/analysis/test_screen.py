@@ -13,7 +13,7 @@ from hypothesis import strategies as st
 from app.analysis.screen import Fields, judge
 from app.backtest.signals import IndicatorSource
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, Interval
-from app.models.screens import ScreenGroup
+from app.models.screens import FilterGroup
 
 DAY0 = 1_700_000_000 // SECONDS_PER_DAY * SECONDS_PER_DAY
 
@@ -34,8 +34,8 @@ def fields(f: BarFrame, has_volume: bool = True, sector: int = 2) -> Fields:
     )
 
 
-def groups(*rows: Any, op: str = "and") -> list[ScreenGroup]:
-    return [ScreenGroup.model_validate({"op": op, "rows": list(rows)})]
+def groups(*rows: Any, op: str = "and") -> list[FilterGroup]:
+    return [FilterGroup.model_validate({"op": op, "rows": list(rows)})]
 
 
 def row(left: dict[str, Any], op: str, right: dict[str, Any]) -> dict[str, Any]:

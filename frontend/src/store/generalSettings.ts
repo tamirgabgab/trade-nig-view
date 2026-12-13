@@ -10,10 +10,13 @@ import { VIEW_ORDER, type View } from './uiStore.ts';
  * their shape, defaults (today's behaviour) and sanitizer.
  */
 
-/** Where the app opens: a view of the switch (not the calendar, the rail's page), or the last. */
-export type StartView = Exclude<View, 'calendar'> | 'last';
+/** Where the app opens: a view of the switch (not the calendar or the screener, the rail's
+ *  pages), or the last. */
+export type StartView = Exclude<View, 'calendar' | 'screener'> | 'last';
 export const START_VIEWS: readonly StartView[] = [
-  ...VIEW_ORDER.filter((v): v is Exclude<View, 'calendar'> => v !== 'calendar'),
+  ...VIEW_ORDER.filter(
+    (v): v is Exclude<View, 'calendar' | 'screener'> => v !== 'calendar' && v !== 'screener',
+  ),
   'last',
 ];
 type TabbedView = keyof typeof PAGE_TABS;

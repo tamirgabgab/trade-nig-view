@@ -40,7 +40,7 @@ FieldId = Literal[
     "sector",
 ]
 #: How a column's values are written (the frontend's ``format`` kind; ``label``: a name).
-ValueKind = Literal["price", "pct", "ratio", "count", "days", "label"]
+ValueKind = Literal["price", "pct", "ratio", "count", "volume", "days", "label"]
 GroupOp = Literal["and", "or", "xor"]
 
 
@@ -92,7 +92,7 @@ class ScreenOperand(BaseModel):
         return self
 
 
-class ScreenRow(BaseModel):
+class FilterRow(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     left: ScreenOperand
@@ -108,11 +108,11 @@ class ScreenRow(BaseModel):
         return self
 
 
-class ScreenGroup(BaseModel):
+class FilterGroup(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     op: GroupOp = Field(default="and", description="xor: an odd number of its rows true")
-    rows: list[ScreenRow] = Field(min_length=1, max_length=MAX_ROWS)
+    rows: list[FilterRow] = Field(min_length=1, max_length=MAX_ROWS)
 
 
 class ScreenFilters(BaseModel):
@@ -123,7 +123,7 @@ class ScreenFilters(BaseModel):
     indicators: list[ScreenIndicator] = Field(
         default_factory=list[ScreenIndicator], max_length=MAX_INDICATORS
     )
-    groups: list[ScreenGroup] = Field(default_factory=list[ScreenGroup], max_length=MAX_GROUPS)
+    groups: list[FilterGroup] = Field(default_factory=list[FilterGroup], max_length=MAX_GROUPS)
 
     @model_validator(mode="after")
     def _indicators_exist(self) -> Self:
