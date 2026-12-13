@@ -93,6 +93,7 @@
     "App toolbar › Chart type › Type › Bars": "guide-chart#chart-type",
     "App toolbar › Chart type › Type › Candles": "guide-chart#chart-type",
     "App toolbar › Chart type › Type › Heikin Ashi": "guide-chart#chart-type",
+    "App toolbar › Chart type › Type › Baseline": "guide-chart#chart-type",
     "App toolbar › Chart type › Type › Hollow candles": "guide-chart#chart-type",
     "App toolbar › Chart type › Type › Line": "guide-chart#chart-type",
     "App toolbar › Chart type › Line source › Source: Open": "guide-chart#chart-type",
@@ -150,6 +151,7 @@
     "Chart range and scale › Go to date › Year": "guide-chart#the-bottom-bar",
     "Chart range and scale › Logarithmic scale": "guide-chart#the-bottom-bar",
     "Chart range and scale › Percent scale": "guide-chart#the-bottom-bar",
+    "Chart range and scale › Indexed to 100 scale": "guide-chart#the-bottom-bar",
     "Chart range and scale › Visible range › 1 day": "guide-chart#the-bottom-bar",
     "Chart range and scale › Visible range › 1 month": "guide-chart#the-bottom-bar",
     "Chart range and scale › Visible range › 1 year": "guide-chart#the-bottom-bar",
@@ -1521,6 +1523,7 @@
     "Chart menu (right-click) › Copy chart image": "guide-chart#the-chart-area",
     "Chart menu (right-click) › Logarithmic scale": "guide-chart#the-chart-area",
     "Chart menu (right-click) › Percent scale": "guide-chart#the-chart-area",
+    "Chart menu (right-click) › Indexed to 100 scale": "guide-chart#the-chart-area",
     "Chart menu (right-click) › Remove all indicators…": "guide-chart#the-chart-area",
     "Chart › Scroll to the latest bar": "guide-chart#the-chart-area",
     "Chart › Show <indicator> (a hidden one)": "guide-chart#the-chart-area",
@@ -1711,6 +1714,10 @@
     "Rename template › Rename template": "guide-indicators-and-analysis#indicator-templates",
     "Rename template › Cancel": "guide-indicators-and-analysis#indicator-templates",
     "Rename template › Close": "guide-indicators-and-analysis#indicator-templates",
-    "Replace template “<name>”? › Replace template": "guide-indicators-and-analysis#indicator-templates"
+    "Replace template “<name>”? › Replace template": "guide-indicators-and-analysis#indicator-templates",
+    "New synthetic symbol › Symbol A": "guide-planner#pair-symbols",
+    "New synthetic symbol › Symbol B": "guide-planner#pair-symbols",
+    "New synthetic symbol › Formula": "guide-planner#pair-symbols",
+    "New synthetic symbol › Open pair": "guide-planner#pair-symbols"
   }
 }
