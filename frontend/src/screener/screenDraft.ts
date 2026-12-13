@@ -1,5 +1,6 @@
 import type { HigherInterval } from '../api/indicators.ts';
-import type { ScreenFilters } from '../api/screens.ts';
+import type { ScreenFields, ScreenFilters } from '../api/screens.ts';
+import type { FieldOption } from '../components/OperandPicker.tsx';
 import type { Ref, Row } from '../components/ruleDraft.ts';
 
 /**
@@ -25,6 +26,15 @@ export const newRow = (): Row => ({
 });
 
 export const newGroup = (): Group => ({ op: 'and', rows: [newRow()] });
+
+/** The fields as the rows' menus offer them (the regime and the sector by name). */
+export const fieldOptions = (fields: ScreenFields | undefined): FieldOption[] =>
+  (fields?.fields ?? []).map((f) => ({
+    id: f.id,
+    label: f.label,
+    ...(f.id === 'regime' ? { names: fields?.regimes ?? [], first: -1 } : {}),
+    ...(f.id === 'sector' ? { names: fields?.sectors ?? [], first: 0 } : {}),
+  }));
 
 /** The API's body of a draft: every indicator once (the same id, params and interval). */
 export function toFilters(groups: readonly Group[]): Filters {

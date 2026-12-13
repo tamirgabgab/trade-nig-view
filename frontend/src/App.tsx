@@ -14,6 +14,7 @@ import { useAccountNotes } from './api/accounts.ts';
 import { useBackupWarning } from './api/backups.ts';
 import { useAlertFirings } from './api/alerts.ts';
 import { AlertDialog } from './components/AlertDialog.tsx';
+import { WatcherDialog } from './components/WatcherDialog.tsx';
 import { BacktestPanel } from './components/BacktestPanel.tsx';
 import { BottomBar } from './components/BottomBar.tsx';
 import { ChartWorkspace } from './components/ChartWorkspace.tsx';
@@ -242,6 +243,7 @@ export function App() {
       <TemplateDialogs />
       <LearnIndexDialog />
       <AlertDialog />
+      <WatcherDialog />
       {/* Last: a question asked from inside a dialog (Settings' Reset, Clear the bars cache)
           shows over it. */}
       <PendingAsk />

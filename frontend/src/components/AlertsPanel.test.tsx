@@ -129,4 +129,32 @@ describe('AlertsPanel', () => {
     await user.click(screen.getByRole('button', { name: 'Allow browser notifications' }));
     expect(requestPermission).toHaveBeenCalled();
   });
+
+  it('lists the watchers in their own tab, with Create watcher (NT2)', async () => {
+    const watcher = {
+      ...PRICE_ALERT,
+      id: 'w1',
+      symbol: '*',
+      title: 'Golden cross',
+      trigger: 'rearm',
+      rule: {
+        kind: 'watcher',
+        filters: { indicators: [], groups: [] },
+        interval: '1D',
+        scope: { watchlist: 'Tech' },
+      },
+    };
+    stubAlerts(alertsBody(1, [FIRING], [PRICE_ALERT, watcher]));
+    const user = userEvent.setup();
+    renderWithQuery(<AlertsPanel />);
+    expect(await screen.findByText('AAPL crossing up 200')).toBeInTheDocument();
+    expect(screen.queryByText('Golden cross')).toBeNull();
+    await user.click(screen.getByRole('tab', { name: 'Watchers' }));
+    const list = screen.getByRole('region', { name: 'Your watchers' });
+    expect(within(list).getByText('Golden cross')).toBeInTheDocument();
+    expect(within(list).getByText('watchlist Tech · 1D bars')).toBeInTheDocument();
+    expect(within(list).queryByText('AAPL crossing up 200')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Create watcher' }));
+    expect(useUiStore.getState().modal).toBe('watcher');
+  });
 });

@@ -20,7 +20,6 @@ import {
 import { useWatchlists } from '../api/watchlists.ts';
 import { Button } from '../components/Button.tsx';
 import { format } from '../components/formatNumber.ts';
-import type { FieldOption } from '../components/OperandPicker.tsx';
 import { PageHeader } from '../components/PageHeader.tsx';
 import { useWatchlistEditor } from '../components/useWatchlistEditor.ts';
 import { addSymbol } from '../components/watchlistEdit.ts';
@@ -29,7 +28,7 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useJobStore } from '../store/jobStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { RuleGroups } from './RuleGroups.tsx';
-import { fromFilters, newGroup, toFilters, type Group } from './screenDraft.ts';
+import { fieldOptions, fromFilters, newGroup, toFilters, type Group } from './screenDraft.ts';
 import { ScreenResults } from './ScreenResults.tsx';
 import styles from './Screener.module.css';
 
@@ -54,6 +53,7 @@ function openOnChart(symbol: string) {
  * each group's rows joined by AND, OR or XOR, every group needed) run on a watchlist or the
  * trading universe, on each symbol's last closed daily bar, as a background job (Stop keeps what
  * it reached). Screens are saved by name with their last result; information, not advice.
+ * Watch this screen (NT2) opens Create watcher on its groups and symbols.
  */
 export function ScreenerPage({ className }: { className: string | undefined }) {
   const client = useQueryClient();
@@ -78,12 +78,7 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
   const stop = useRef<AbortController | null>(null);
   const running = pct !== null;
 
-  const options: FieldOption[] = (fields?.fields ?? []).map((f) => ({
-    id: f.id,
-    label: f.label,
-    ...(f.id === 'regime' ? { names: fields?.regimes ?? [], first: -1 } : {}),
-    ...(f.id === 'sector' ? { names: fields?.sectors ?? [], first: 0 } : {}),
-  }));
+  const options = fieldOptions(fields);
   const body = () => ({ filters: toFilters(groups), source });
   const refresh = (list: SavedScreen[]) => {
     client.setQueryData(SCREENS_KEY, list);
@@ -247,6 +242,21 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
       </Button>
       <Button variant="danger" disabled={loaded === null} onClick={() => void remove()}>
         Delete
+      </Button>
+      <Button
+        title="A watcher of these groups on the same symbols: told when a symbol starts to pass"
+        onClick={() => {
+          ui().openWatcher({
+            title: name.trim() || 'Screen',
+            filters: toFilters(groups),
+            scope:
+              source.universe === 'trading'
+                ? { universe: 'trading' }
+                : { watchlist: source.watchlist ?? null },
+          });
+        }}
+      >
+        Watch this screen
       </Button>
       {running ? (
         <Button

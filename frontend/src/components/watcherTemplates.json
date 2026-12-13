@@ -1,0 +1,309 @@
+{
+  "sma_lined_up": {
+    "indicators": [
+      {
+        "id": "sma",
+        "params": {
+          "length": 20
+        }
+      },
+      {
+        "id": "sma",
+        "params": {
+          "length": 50
+        }
+      },
+      {
+        "id": "sma",
+        "params": {
+          "length": 200
+        }
+      }
+    ],
+    "groups": [
+      {
+        "op": "and",
+        "rows": [
+          {
+            "left": {
+              "indicator": 0,
+              "output": "ma",
+              "ago": 0
+            },
+            "op": "gt",
+            "right": {
+              "indicator": 1,
+              "output": "ma",
+              "ago": 0
+            }
+          },
+          {
+            "left": {
+              "indicator": 1,
+              "output": "ma",
+              "ago": 0
+            },
+            "op": "gt",
+            "right": {
+              "indicator": 2,
+              "output": "ma",
+              "ago": 0
+            }
+          },
+          {
+            "left": {
+              "indicator": 0,
+              "output": "ma",
+              "ago": 0
+            },
+            "op": "gt",
+            "right": {
+              "indicator": 0,
+              "output": "ma",
+              "ago": 5
+            }
+          },
+          {
+            "left": {
+              "indicator": 1,
+              "output": "ma",
+              "ago": 0
+            },
+            "op": "gt",
+            "right": {
+              "indicator": 1,
+              "output": "ma",
+              "ago": 5
+            }
+          },
+          {
+            "left": {
+              "indicator": 2,
+              "output": "ma",
+              "ago": 0
+            },
+            "op": "gt",
+            "right": {
+              "indicator": 2,
+              "output": "ma",
+              "ago": 5
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "ema_lined_up": {
+    "indicators": [
+      {
+        "id": "ema",
+        "params": {
+          "length": 20
+        }
+      },
+      {
+        "id": "ema",
+        "params": {
+          "length": 50
+        }
+      },
+      {
+        "id": "ema",
+        "params": {
+          "length": 200
+        }
+      }
+    ],
+    "groups": [
+      {
+        "op": "and",
+        "rows": [
+          {
+            "left": {
+              "indicator": 0,
+              "output": "ma",
+              "ago": 0
+            },
+            "op": "gt",
+            "right": {
+              "indicator": 1,
+              "output": "ma",
+              "ago": 0
+            }
+          },
+          {
+            "left": {
+              "indicator": 1,
+              "output": "ma",
+              "ago": 0
+            },
+            "op": "gt",
+            "right": {
+              "indicator": 2,
+              "output": "ma",
+              "ago": 0
+            }
+          },
+          {
+            "left": {
+              "indicator": 0,
+              "output": "ma",
+              "ago": 0
+            },
+            "op": "gt",
+            "right": {
+              "indicator": 0,
+              "output": "ma",
+              "ago": 5
+            }
+          },
+          {
+            "left": {
+              "indicator": 1,
+              "output": "ma",
+              "ago": 0
+            },
+            "op": "gt",
+            "right": {
+              "indicator": 1,
+              "output": "ma",
+              "ago": 5
+            }
+          },
+          {
+            "left": {
+              "indicator": 2,
+              "output": "ma",
+              "ago": 0
+            },
+            "op": "gt",
+            "right": {
+              "indicator": 2,
+              "output": "ma",
+              "ago": 5
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "golden_cross": {
+    "indicators": [
+      {
+        "id": "sma",
+        "params": {
+          "length": 50
+        }
+      },
+      {
+        "id": "sma",
+        "params": {
+          "length": 200
+        }
+      }
+    ],
+    "groups": [
+      {
+        "op": "and",
+        "rows": [
+          {
+            "left": {
+              "indicator": 0,
+              "output": "ma",
+              "ago": 0
+            },
+            "op": "crosses_above",
+            "right": {
+              "indicator": 1,
+              "output": "ma",
+              "ago": 0
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "high_52w": {
+    "indicators": [
+      {
+        "id": "donchian",
+        "params": {
+          "length": 1
+        }
+      },
+      {
+        "id": "donchian",
+        "params": {
+          "length": 252
+        }
+      },
+      {
+        "id": "rvol",
+        "params": {
+          "length": 20
+        }
+      }
+    ],
+    "groups": [
+      {
+        "op": "and",
+        "rows": [
+          {
+            "left": {
+              "indicator": 0,
+              "output": "upper",
+              "ago": 0
+            },
+            "op": "gt",
+            "right": {
+              "indicator": 1,
+              "output": "upper",
+              "ago": 1
+            }
+          },
+          {
+            "left": {
+              "indicator": 2,
+              "output": "rvol",
+              "ago": 0
+            },
+            "op": "gt",
+            "right": {
+              "value": 2,
+              "ago": 0
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "squeeze_release": {
+    "indicators": [
+      {
+        "id": "keltner",
+        "params": {
+          "mult": 1.5
+        }
+      }
+    ],
+    "groups": [
+      {
+        "op": "and",
+        "rows": [
+          {
+            "left": {
+              "indicator": 0,
+              "output": "squeeze",
+              "ago": 0
+            },
+            "op": "crosses_below",
+            "right": {
+              "value": 1,
+              "ago": 0
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
