@@ -30,6 +30,7 @@ BLOCKED = {
     "calendar",
     "espp_price",
     "pivots",
+    "prev_hlc",  # reads the periods before already: on a longer interval, two back
 }
 SECONDS = {"1h": 3600, "4h": 4 * 3600}
 
@@ -191,15 +192,24 @@ def test_an_indicator_that_cannot_take_another_interval_is_refused(
     assert "another interval" in response.json()["detail"]
 
 
-@pytest.mark.parametrize(("chart", "higher"), [("1h", "1h"), ("1D", "4h"), ("1D", "5m")])
+@pytest.mark.parametrize(
+    ("chart", "higher", "reason"),
+    [
+        ("1h", "1h", "must be longer"),
+        ("1D", "4h", "must be longer"),
+        ("1D", "5m", "is one of 1h, 4h"),
+        ("5m", "90m", "is one of 1h, 4h"),
+    ],
+)
 def test_an_interval_not_longer_than_the_charts_is_refused(
-    client: TestClient, chart: str, higher: str
+    client: TestClient, chart: str, higher: str, reason: str
 ) -> None:
     response = client.post(
         "/api/indicators/compute",
         json={"symbol": "AAPL", "interval": chart, "id": "ema", "indicator_interval": higher},
     )
     assert response.status_code == 422, response.text
+    assert reason in response.json()["detail"]
 
 
 def test_the_registry_says_which_indicators_take_another_interval(client: TestClient) -> None:

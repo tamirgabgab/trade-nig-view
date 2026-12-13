@@ -84,6 +84,7 @@ class Bars:
         if interval is Interval.MIN5 and self.five is not None:
             return Result(self.five)
         if interval is Interval.W1 and self.weekly is not None:
+            self.asked.append({"interval": interval, **kwargs})
             return Result(self.weekly)
         if self.broken:
             raise IndexError("a bug")
@@ -432,6 +433,28 @@ def test_an_alert_on_a_longer_intervals_indicator_fires_after_its_bar_closes(
     check(alerts)
     (fired,) = alerts.snapshot().log
     assert (fired.bar, fired.price) == ("2026-11-23", 11.0)
+    weekly = [a for a in data.asked if a.get("interval") is Interval.W1]
+    # The whole weekly history, as the chart reads it; regular hours.
+    assert weekly[-1]["limit"] == 1_000_000_000
+    assert weekly[-1]["extended"] is False
+
+
+def test_an_indicator_interval_the_symbol_never_has_is_refused_at_creation(
+    store: DocumentStore,
+) -> None:
+    """LP8: the longer interval's bars are asked for at creation too, not only the alert's."""
+
+    class NoWeeks(Bars):
+        def get_bars(self, symbol: str, interval: Interval, **kwargs: Any) -> Result:
+            if interval is Interval.W1:
+                raise IntervalUnavailableError("no weekly bars")
+            return super().get_bars(symbol, interval, **kwargs)
+
+    alerts = service(store, NoWeeks(), Clock(ny(18, 17)))
+    rule = {"left": {"price": "close"}, "op": "gt", "right": {"indicator": 0, "output": "ma"}}
+    with pytest.raises(IntervalUnavailableError):
+        alerts.create(rule_alert(rule, indicators=[{"id": "sma", "interval": "1W"}]))
+    assert alerts.snapshot().alerts == []
 
 
 def test_bars_the_symbol_never_has_are_refused_at_creation(store: DocumentStore) -> None:

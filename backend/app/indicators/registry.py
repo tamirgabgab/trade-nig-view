@@ -88,7 +88,11 @@ def check_higher(spec: IndicatorSpec, interval: Interval, chart: Interval) -> No
     and ``interval`` is one of ``HIGHER_INTERVALS``, longer than the chart's."""
     if not spec.higher_interval:
         raise InvalidParamsError(f"{spec.name} cannot be computed on another interval")
-    if interval not in HIGHER_INTERVALS or not longer(interval, chart):
+    if interval not in HIGHER_INTERVALS:
+        raise InvalidParamsError(
+            f"{spec.name} on {interval}: another interval is one of {', '.join(HIGHER_INTERVALS)}"
+        )
+    if not longer(interval, chart):
         allowed = ", ".join(iv for iv in HIGHER_INTERVALS if longer(iv, chart)) or "none"
         raise InvalidParamsError(
             f"{spec.name} on {interval}: another interval must be longer than the chart's"
@@ -192,7 +196,7 @@ class IndicatorSpec:
     with_peers: Callable[[PeerFrames], ComputeFn] | None = None
     #: Can be computed on a longer interval and shown on the chart's bars (LP8, ADR 0160); False
     #: for one anchored to a session or a time, reading data attached to a bar, reading days
-    #: already, or drawn to the left of its bar.
+    #: or earlier periods already (``prev_hlc``), or drawn to the left of its bar.
     higher_interval: bool = True
 
     def total_lookback(self, params: Params) -> int:

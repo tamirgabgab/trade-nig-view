@@ -27,7 +27,8 @@ and a live "has it closed yet" check for the hour that closes with the day.
 - **Which indicators (answer 4).** A flag of `IndicatorSpec`, `higher_interval` (default true), listed by
   `GET /api/indicators`, so the frontend needs no list. False for `vwap`, `order_flow` and `opening_range`
   (session-anchored), `avwap` (a time anchor), `news` and `auction_volume` (data attached to the bar), `calendar`,
-  `espp_price` (reads days already) and `pivots` (drawn to the left of its bar). The indicators that read other
+  `espp_price` (reads days already), `pivots` (drawn to the left of its bar) and, found by the round's review,
+  `prev_hlc` (it reads the period before already: on a longer interval it would show the period before that). The indicators that read other
   symbols stay open: `IndicatorSource` already loads their peers on the context interval. `check_higher` refuses
   the rest (422 `invalid_params`) in the compute endpoint, an alert and my defaults; a template lists it as a
   problem. A rules strategy keeps accepting what it accepted (a stored strategy must still load).
@@ -42,7 +43,9 @@ and a live "has it closed yet" check for the hour that closes with the day.
   decision intervals (Day 1h to 1M, Swing 4h to 1M, Position 1W and 1M, Long-term 1M): a superset of the earlier
   lists, so every saved strategy still validates and runs as before.
 - **Alerts.** An indicator alert's indicator may carry an interval longer than the alert's (`check_higher`); its
-  bars are read on that interval, closed by now, regular hours (only 1m to 30m have extended ones). The alert form
+  bars are read on that interval, closed by now, regular hours (only 1m to 30m have extended ones), its whole
+  history as the chart reads it (a cumulative indicator, OBV, would differ on less). A symbol without bars of that
+  interval is refused at creation, as one without the alert's own. The alert form
   passes the chart indicator's interval when the chart draws it on one.
 - **The chart (answers 6 and 7).** `IndicatorInstance.interval` (unset: the chart's), an **Interval** field in the
   indicator's settings (absent for a blocked indicator), the legend "EMA 20 (1D)". Longer than the chart's: the
@@ -61,5 +64,9 @@ and a live "has it closed yet" check for the hour that closes with the day.
   one, and an indicator alert read as before (computed floats to 1e-12, LP7's libm lesson).
 - A daily value appears one bar later than "on the day's closing hour" would. It is the honest choice for the
   backtester (which bar closes a week is only known once the next exists) and now the chart shows the same.
+- Known limit, kept from `align_context` (changing it would move existing backtests): an intraday longer bar ends
+  at its nominal end, not its session's close. On regular hours that only puts a session's shortened last block on
+  the next session; with extended hours on, the post-market's first bars still show the block before until the
+  nominal end (a 13:30 block at 17:30).
 - The research and assistant texts list the wider context intervals; no research run changes, as none enumerates
   them.

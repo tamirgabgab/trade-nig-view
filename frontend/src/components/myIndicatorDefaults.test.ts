@@ -95,6 +95,11 @@ describe('my default interval (LP8)', () => {
     addIndicator(ema);
     expect(useIndicatorStore.getState().instances[0]?.interval).toBe('1D');
     expect(checked({ ...ema, higherInterval: false }, mine)).toEqual({ params: {}, styles: {} });
+    const blocked = { ...ema, higherInterval: false };
+    expect(differences(blocked, { length: 9, source: 'close' }, {}, '1D')).toEqual({
+      params: {},
+      styles: {},
+    });
     expect(sanitizeMyDefaults({ indicators: { ema: { interval: '5m' } } }).indicators).toEqual({
       ema: { params: {}, styles: {} },
     });

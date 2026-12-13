@@ -531,7 +531,8 @@ class AlertService:
         rule, cal = body.rule, calendar_for(info)
         ended = False
         if isinstance(rule, IndicatorRule):  # bars it never has: refused now, not ignored later
-            self._rule_bars(info.symbol, rule, limit=1)
+            for interval in {rule.interval, *(i.interval for i in rule.indicators if i.interval)}:
+                self._rule_bars(info.symbol, rule, limit=1, interval=interval)
         elif isinstance(rule, DrawingRule):  # an ended line is refused, or put back expired (Undo)
             ended = self._check_drawing(info, rule, body.trigger, active=body.active)
         elif isinstance(rule, TimeRule) and cal not in ("nyse", "always"):
@@ -942,8 +943,9 @@ class AlertService:
         if alert.checked is None:
             return new, None
 
-        def longer(interval: Interval) -> BarFrame:  # an indicator's own (LP8): closed bars
-            frame = self._rule_bars(alert.symbol, rule, interval=interval).frame
+        def longer(interval: Interval) -> BarFrame:  # an indicator's own (LP8): closed bars, its
+            # whole history as the chart reads it (a cumulative one, OBV, would differ on less)
+            frame = self._rule_bars(alert.symbol, rule, 1_000_000_000, interval).frame
             return frame.take(close_times(frame.time, interval, result.symbol) <= now)
 
         source = IndicatorSource(

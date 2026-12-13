@@ -77,7 +77,9 @@ export function differences(
       };
     }
   }
-  return { params: changed, styles: kept, ...withInterval(interval) };
+  // An interval only on one that takes it (a template may have put one on another).
+  const own = spec.higherInterval ? interval : undefined;
+  return { params: changed, styles: kept, ...withInterval(own) };
 }
 
 /** Whether `mine` holds anything (an empty one is the app's default). */

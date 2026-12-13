@@ -113,7 +113,10 @@ a change back.
     drawn and the legend says "Needs a chart shorter than 1D" (the setting is kept for a shorter chart). The
     alerts made from it and a strategy's condition with the same interval read the same values. Indicators
     anchored to a session or a time (VWAP, Anchored VWAP, the opening range, order flow), those reading data
-    attached to a bar (news, auction volume), the calendar, the ESPP price and pivots have no Interval field.
+    attached to a bar (news, auction volume), those reading earlier periods already (the calendar, the ESPP price,
+    the previous period's high, low and close), and pivots have no Interval field. With extended hours on, a 1h or
+    4h value reaches the bars after its block's nominal end (a 13:30 block at 17:30), so the post-market's first
+    bars still show the block before.
 - **Style:** for each output, **Visible** (shown or hidden), its **colour** and **line width** (1 to 4 px), and for
   a line its **line style** (solid, dashed or dotted). Markers and background tints have no style.
 - **Reset to defaults:** the inputs, the interval and the style back to my default of this indicator, or its own

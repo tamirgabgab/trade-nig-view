@@ -78,6 +78,7 @@ def _output(name: str, label: str, color: str) -> OutputSpec:
 
 SPEC = IndicatorSpec(
     id="prev_hlc",
+    higher_interval=False,
     version=1,
     name="Previous Period High/Low/Close",
     short_name="Prev HLC",
