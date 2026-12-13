@@ -107,7 +107,9 @@ $s = -0.87$: no candidate.
 
 ## How to read it
 - **The line exists only where the residual mean-reverts fast enough** (half-life 2 to 30 bars). A gap means it
-  does not, or its benchmarks' bars are missing. No signal then.
+  does not, or its benchmarks' bars are missing. No signal then. On daily and longer bars the fit reads the days
+  (weeks, months) the stock, SPY and the ETF all have: a day one of them lacks drops out of the window instead of
+  blanking it (QB-D11).
 - **The classic rule** (the dashed levels): open a long under −1.25 and close it over −0.5; open a short over 1.25
   and close it under 0.5. In ChartLab the short side is for backtests only; a paper account takes the long side
   only. A short on the s-score pays 1% a year to borrow on the Strategy tab, as on the leaderboard,

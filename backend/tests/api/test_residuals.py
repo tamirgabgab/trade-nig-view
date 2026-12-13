@@ -258,3 +258,18 @@ def test_a_day_without_a_residual_is_a_gap_the_sum_carries_on_after() -> None:
     got = cumulative_residual(np.array([0.01, np.nan, np.nan, 0.02]))
     assert np.isnan(got[1:3]).all()
     np.testing.assert_allclose(got[[0, 3]], np.expm1([0.01, 0.03]), rtol=1e-12)
+
+
+def test_a_crypto_reads_spy_on_its_trading_days_from_any_start(e2e_client: TestClient) -> None:
+    """QB-D11: BTC-USD's beta against SPY on the days both have (it had none on its own days,
+    each window holding a weekend), the same from a later start as on the whole history."""
+    ask = {"symbol": "BTC-USD", "id": "beta_vs", "params": {"benchmark": "SPY"}}
+    body = e2e_client.post("/api/indicators/compute", json=ask).json()
+    values = np.array([np.nan if v is None else v for v in body["outputs"]["beta"]])
+    weekend = np.array([np.datetime64(t).astype(object).weekday() >= 5 for t in body["time"]])
+    assert np.isfinite(values).sum() > 400
+    assert np.isnan(values[weekend]).all()
+    start = int(np.datetime64(body["time"][-100], "s").astype(np.int64))
+    window = e2e_client.post("/api/indicators/compute", json={**ask, "start": start}).json()
+    tail = np.array([np.nan if v is None else v for v in window["outputs"]["beta"]])
+    np.testing.assert_allclose(tail, values[-100:], rtol=1e-9, equal_nan=True)

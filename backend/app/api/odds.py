@@ -314,7 +314,7 @@ def with_residual(d: Drawn, body: OddsRequest, service: BarService) -> Drawn:
         return d
 
     def residual(past: BarFrame) -> FloatArray:
-        return spec.run(past, params, peers=peers)["s"]
+        return spec.run(past, params, peers=peers, interval=body.interval)["s"]
 
     return replace(d, residual=residual)
 

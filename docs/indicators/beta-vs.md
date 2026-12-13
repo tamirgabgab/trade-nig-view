@@ -65,7 +65,10 @@ swings more.
   tends to move against it.
 - **Look at the [correlation](learn:corr-vs) too.** A high beta with a low correlation is a volatile symbol, not one
   that follows the benchmark.
-- **A gap** means the benchmark has no bar there, or its bars are not loaded. Nothing is filled.
+- **A gap** means the benchmark has no bar there, or its bars are not loaded. Nothing is filled. On daily and
+  longer bars both symbols are read on the periods both have, by date (weekly: the ISO week; monthly: the month):
+  a crypto against SPY has values on SPY's trading days only, its return running from one to the next (Friday to
+  Monday), and TA35 on the days both trade, each at its own close (QB-D11). The window counts those common bars.
 - **In the paper agent's ranking** (Agents › Ranking, QB8) the feature "Beta vs SPY, 60 days" is this beta against
   SPY. Its direction was set before the data from the low-beta evidence below: "lower ranks higher (set in advance)",
   then its own test at the board's horizon (10 days by default): "alone: passes at 10 days", "alone: q … at 10 days",

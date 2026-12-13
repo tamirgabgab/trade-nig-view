@@ -8,12 +8,16 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from functools import reduce
 from http import HTTPStatus
 from typing import Literal
 
+import numpy as np
+
+from app.data.resample import period_keys
 from app.errors import ChartLabError
-from app.models.bars import BarFrame, FloatArray
+from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval
 from app.models.symbols import SymbolInfo
 
 ParamValue = int | float | bool | str
@@ -171,9 +175,14 @@ class IndicatorSpec:
         params: Mapping[str, object] | None = None,
         daily: BarFrame | None = None,
         peers: PeerFrames | None = None,
+        interval: Interval | None = None,
     ) -> dict[str, FloatArray]:
         """Validate ``params`` (defaults fill the gaps) and compute every output (on the symbol's
-        ``daily`` bars too, and the ``peers``' bars, for an indicator that reads them)."""
+        ``daily`` bars too, and the ``peers``' bars, for an indicator that reads them). Given the
+        bars' ``interval``, daily or longer, an indicator that reads ``peers`` runs on the bars
+        all of them have (``on_common_bars``, QB-D11); without it, on the chart's bar times."""
+        if peers and self.with_peers is not None and interval and not interval.is_intraday:
+            return on_common_bars(self, frame, params, peers, interval)
         resolved = resolve_params(self, params or {})
         compute = self.compute
         if daily is not None and self.with_daily is not None:
@@ -185,6 +194,52 @@ class IndicatorSpec:
         if missing:  # pragma: no cover - guarded by the registry tests
             raise RuntimeError(f"{self.id} did not compute {sorted(missing)}")
         return outputs
+
+
+def bar_keys(time: IntArray, interval: Interval) -> IntArray:
+    """The period of each bar, daily or longer: its date in its exchange (the bar's UTC date, as
+    the providers store it), its ISO week (Monday first) or its month (QB-D11)."""
+    return time // SECONDS_PER_DAY if interval is Interval.D1 else period_keys(time, interval)
+
+
+def common_bars(
+    time: IntArray, others: Sequence[IntArray], interval: Interval
+) -> tuple[IntArray, list[IntArray]]:
+    """Indices into ``time`` and into each of ``others`` (ascending, one bar a period) of the
+    periods all of them have, in order."""
+    keys = bar_keys(time, interval)
+    other_keys = [bar_keys(t, interval) for t in others]
+    shared: IntArray = reduce(np.intersect1d, other_keys, keys)
+    return np.searchsorted(keys, shared), [np.searchsorted(k, shared) for k in other_keys]
+
+
+def on_common_bars(
+    spec: IndicatorSpec,
+    frame: BarFrame,
+    params: Mapping[str, object] | None,
+    peers: PeerFrames,
+    interval: Interval,
+) -> dict[str, FloatArray]:
+    r"""QB-D11: ``spec`` on the bars of the periods (``bar_keys``) the chart and every peer have,
+    each peer's bar given the chart's bar time, then back on the chart's bars, NaN on the others
+    (never carried). A crypto against SPY reads only SPY's trading days, its return from one of
+    them to the next (:math:`\ln P_{\text{Mon}} / P_{\text{Fri}}`); TA35 against SPY the days
+    both trade, each at its own close. When every chart bar's period is in every peer this is
+    ``spec.run`` on the chart's bars, value for value. A value reads only the bars up to its own.
+    """
+    index, at = common_bars(frame.time, [p.time for p in peers.values()], interval)
+    if len(index) == 0:  # no period in common: no value
+        return spec.run(frame, params)
+    part = frame.take(index)
+    moved = {
+        name: replace(p.take(i), time=part.time)
+        for (name, p), i in zip(peers.items(), at, strict=True)
+    }
+    out: dict[str, FloatArray] = {}
+    for name, values in spec.run(part, params, peers=moved).items():
+        out[name] = np.full(len(frame), np.nan)
+        out[name][index] = values
+    return out
 
 
 def _check_number(spec: ParamSpec, number: float) -> None:

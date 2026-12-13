@@ -8,6 +8,8 @@ stock's sector ETF (``residual_mr.benchmark_of``, QB1's), SPY for any other symb
 Without the benchmark's bars every value is NaN: an indicator never makes up another symbol's
 bars. The benchmark's close is taken on the chart's own bars (``beta.align``: a bar it does not
 have is NaN, never filled), so a value at bar :math:`t` reads both symbols' bars up to :math:`t`.
+Given the interval, daily and longer bars first keep only the periods both have
+(``registry.on_common_bars``, QB-D11): a crypto against SPY reads SPY's trading days.
 """
 
 from __future__ import annotations

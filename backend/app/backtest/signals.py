@@ -162,7 +162,9 @@ class IndicatorSource:
         if interval is None or interval is self.interval:
             if key not in self._decision:
                 peers = self._peer_frames(spec, params, self.interval)
-                self._decision[key] = spec.run(self.frame, params, peers=peers)
+                self._decision[key] = spec.run(
+                    self.frame, params, peers=peers, interval=self.interval
+                )
             # Copies: a Python strategy may write into what it is given.
             return {name: v.copy() for name, v in self._decision[key].items()}
         if interval not in self._allowed:
@@ -173,7 +175,7 @@ class IndicatorSource:
         bars = self._bars[interval]
         if (interval, *key) not in self._outputs:
             peers = self._peer_frames(spec, params, interval)
-            self._outputs[(interval, *key)] = spec.run(bars, params, peers=peers)
+            self._outputs[(interval, *key)] = spec.run(bars, params, peers=peers, interval=interval)
         index = align_context(self.frame, self.interval, bars, interval)
         return {name: take_aligned(v, index) for name, v in self._outputs[(interval, *key)].items()}
 

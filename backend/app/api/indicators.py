@@ -244,9 +244,11 @@ def compute_indicator(
     frame = result.frame
     first = 0 if request.start is None else int(np.searchsorted(frame.time, request.start))
     lookback = spec.total_lookback(params)
-    lo = max(first - lookback, 0)
     # The response keeps the parameters as asked ("auto"); the computation takes the symbol's.
-    part, bound = frame.take(slice(lo, None)), bind_symbol(spec, params, result.symbol)
+    bound = bind_symbol(spec, params, result.symbol)
+    # On the bars the peers share (QB-D11) the window is longer than as many of the chart's: all.
+    lo = 0 if spec.peers(bound) and not request.interval.is_intraday else max(first - lookback, 0)
+    part = frame.take(slice(lo, None))
     daily = None
     if spec.with_daily is not None and spec.needs_daily(bound) and request.interval != Interval.D1:
         daily = service.get_bars(
@@ -283,7 +285,7 @@ def compute_indicator(
         if spec.regular_session and result.regular_hours:  # extended hours
             outputs = run_on_regular_hours(spec, part, bound, result.regular_hours)
         else:
-            outputs = spec.run(part, bound, daily, peers)
+            outputs = spec.run(part, bound, daily, peers, request.interval)
     shown = frame.take(slice(first, None))
     times: list[str] | list[int] = (
         [int(t) for t in shown.time]

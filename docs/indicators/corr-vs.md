@@ -70,7 +70,10 @@ $0.99 \cdot \sqrt{10/5} = 1.4$: the symbol swings 1.4 times as much and the same
 - **Diversification:** two holdings with a correlation near 1 are one bet twice.
 - **Read it with the [beta](learn:beta-vs).** A high beta with a low correlation is a volatile symbol, not one that
   follows the benchmark.
-- **A gap** means the benchmark has no bar there, or its bars are not loaded. Nothing is filled.
+- **A gap** means the benchmark has no bar there, or its bars are not loaded. Nothing is filled. On daily and
+  longer bars both symbols are read on the periods both have, by date (weekly: the ISO week; monthly: the month):
+  a crypto against SPY has values on SPY's trading days only, its return running from one to the next (Friday to
+  Monday), and TA35 on the days both trade, each at its own close (QB-D11). The window counts those common bars.
 - **Where ChartLab uses it:** on the chart and in strategies, as any indicator. The paper agent's ranking (QB8) and
   the Odds tab's sources do not read it.
 

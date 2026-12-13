@@ -440,16 +440,13 @@ def learn_lab(
     outputs: list[dict[str, FloatArray]] = []
     for spec, p in zip(specs, params, strict=True):
         bound = bind_symbol(spec, p, info)
+        interval = None if isinstance(source, SyntheticSource) else Interval(source.interval)
         peers = (
             None  # made-up bars: no other symbol's bars match them
-            if isinstance(source, SyntheticSource)
-            else load_peers(
-                spec,
-                bound,
-                partial(_peer_bars, service, Interval(source.interval), source.bars),
-            )
+            if interval is None
+            else load_peers(spec, bound, partial(_peer_bars, service, interval, source.bars))
         )
-        outputs.append(spec.run(frame, bound, peers=peers))
+        outputs.append(spec.run(frame, bound, peers=peers, interval=interval))
     study = None
     if request.conditions:
         es = event_study(frame.close, evaluate(request.conditions, frame, outputs), request.horizon)
