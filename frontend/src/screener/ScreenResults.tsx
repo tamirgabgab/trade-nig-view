@@ -3,6 +3,9 @@ import { useState } from 'react';
 import type { ScreenColumn, ScreenHit, ScreenResult } from '../api/screens.ts';
 import { Button } from '../components/Button.tsx';
 import { datesIn } from '../components/calendar.ts';
+import { CsvButton } from '../components/CsvButton.tsx';
+import { csvFileName } from '../components/csv.ts';
+import { screenLeftOut, screenRows } from '../components/csvTables.ts';
 import { format, type FormatKind } from '../components/formatNumber.ts';
 import backtest from '../components/BacktestPanel.module.css';
 import planner from '../planner/Planner.module.css';
@@ -52,11 +55,14 @@ function sorted(rows: readonly ScreenHit[], key: string | null, up: boolean): Sc
  */
 export function ScreenResults({
   result,
+  screen,
   watchlist,
   onOpen,
   onAdd,
 }: {
   result: ScreenResult;
+  /** The screen's name, in the files' names; null: an unnamed draft. */
+  screen: string | null;
   /** The watchlist on the chart's side; null: none to add to. */
   watchlist: string | null;
   onOpen: (symbol: string) => void;
@@ -99,6 +105,14 @@ export function ScreenResults({
         >
           Add to {watchlist ?? 'a watchlist'}
         </Button>
+        {n > 0 && (
+          <CsvButton
+            name="screen results"
+            // In the order shown (the table's sort).
+            table={() => screenRows(result, rows)}
+            file={() => csvFileName(['screener', screen])}
+          />
+        )}
       </div>
       {n > 0 && (
         <div className={planner.tableFrame}>
@@ -136,13 +150,20 @@ export function ScreenResults({
         </div>
       )}
       {result.left_out.length > 0 && (
-        <ul className={styles.left} aria-label="Left out">
-          {result.left_out.map((x) => (
-            <li key={x.symbol}>
-              <strong>{x.symbol}</strong>: {x.reason}
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className={styles.left} aria-label="Left out">
+            {result.left_out.map((x) => (
+              <li key={x.symbol}>
+                <strong>{x.symbol}</strong>: {x.reason}
+              </li>
+            ))}
+          </ul>
+          <CsvButton
+            name="symbols left out"
+            table={() => screenLeftOut(result)}
+            file={() => csvFileName(['screener', screen, 'left-out'])}
+          />
+        </>
       )}
       <p className={planner.note}>Values of the past, not advice.</p>
     </>

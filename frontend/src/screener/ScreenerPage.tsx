@@ -380,6 +380,7 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
         {result !== null && (
           <ScreenResults
             result={result}
+            screen={name.trim() === '' ? null : name.trim()}
             watchlist={editor.active?.name ?? null}
             onOpen={openOnChart}
             onAdd={(symbols) => {

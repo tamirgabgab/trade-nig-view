@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { SavedScreen, ScreenResult } from '../api/screens.ts';
+import { captureDownloads } from '../test/downloads.ts';
 import { INDICATORS, jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { useChartStore } from '../store/chartStore.ts';
 import { useJobStore } from '../store/jobStore.ts';
@@ -210,6 +211,38 @@ describe('ScreenerPage', () => {
     await user.click(await screen.findByRole('button', { name: /^Stop/ }));
     await screen.findByRole('table', { name: 'Screen results' }, { timeout: 3000 });
     expect(sent.map((s) => s.path)).toEqual(['run', 'stop']);
+  });
+
+  it('downloads the results in the order shown and the symbols left out, named by the screen', async () => {
+    screens = [SAVED];
+    const user = userEvent.setup();
+    const files = captureDownloads();
+    renderWithQuery(<ScreenerPage className={undefined} />);
+    await screen.findByRole('option', { name: 'Movers' });
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Saved screens' }), 'Movers');
+    const table = screen.getByRole('table', { name: 'Screen results' });
+    await user.click(within(table).getByRole('button', { name: 'Change %' }));
+    await user.click(within(table).getByRole('button', { name: 'Change % ▲' }));
+    await user.click(screen.getByRole('button', { name: 'Download CSV: screen results' }));
+    await user.click(screen.getByRole('button', { name: 'Download CSV: symbols left out' }));
+    files.restore();
+    expect(files.names()).toEqual([
+      expect.stringMatching(/^screener_Movers_\d{4}-\d{2}-\d{2}\.csv$/),
+      expect.stringMatching(/^screener_Movers_left-out_\d{4}-\d{2}-\d{2}\.csv$/),
+    ]);
+    expect(await files.text(0)).toBe(
+      [
+        'symbol,last_bar,Price (price),Change % (change_pct)',
+        'MSFT,2026-11-20,410.2,1.5',
+        'AAPL,2026-11-20,23.56,0.77',
+        'NVDA,2026-11-20,120,',
+        '',
+      ].join('\r\n'),
+    );
+    // The reason holds a comma: the cell is quoted.
+    expect(await files.text(1)).toBe(
+      'symbol,reason\r\nBTC-USD,"too young: SMA 1000 needs 1000 daily bars, it has 800"\r\n',
+    );
   });
 
   it('loads a saved screen with its last result, saves, and deletes with Undo', async () => {
