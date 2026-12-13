@@ -142,6 +142,10 @@ CONCEPT_PAGES: dict[str, str] = {
     # The research universe (QB4, ADR 0148), and Phase QB's pages by topic (QB9).
     "research-universe": "The research universe: the S&P 500, point in time",
     "quant": "Quant: relationships, portfolio risk and ranking, page by page",
+    # Phase LP's pages (LP11): the events calendar (LP1), another interval (LP8), the screener.
+    "events-calendar": "The events calendar: dates the market and your symbols keep",
+    "higher-interval": "An indicator from a longer interval",
+    "screener": "The free screener: filters on the last closed daily bar",
 }
 #: The user guide's chapters (``docs/guide/<slug without "guide-">.md``, Phase PU), in reading
 #: order: slug -> title.

@@ -112,6 +112,33 @@ strategy being its setup. They have no stop, so no R: the return $s\,(P_{exit}/P
 $s$, a win when the exit is on the right side of the entry, ranked with their own family test. A trade two accounts
 running the same model made alike counts once.
 
+**A worked example.** Twelve closed decisions, with the defaults (5 decisions a tag needs, 1000 draws, seed 0,
+Benjamini-Hochberg at $q^* = 0.10$, 95% intervals). The R of each, the target (T), the stop (S) or neither (N)
+first, and its tags:
+
+| # | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| R | −1 | −1 | −1 | −0.5 | −1 | 2 | −1 | 1.5 | 2 | −1 | 2 | 0.5 |
+| First | S | S | S | N | S | T | S | T | T | S | T | N |
+| Moved the stop | ✓ | ✓ | ✓ | ✓ | ✓ | | | | | | | |
+| Breakout | | | ✓ | | ✓ | ✓ | ✓ | ✓ | | | ✓ | |
+| FOMO | ✓ | | | | | | ✓ | | | ✓ | | |
+
+- **Moved the stop** (5 decisions): the target first in 0 of the 4 that reached a level, 0% with a Wilson interval
+  of 0% to 48.99%; the mean R is −0.9 and the total −4.5. The 7 without it: 4 of 6, 66.67% (30.00% to 90.32%), a
+  mean of 0.857 and a total of 6. So $\Delta = -0.9 - 0.857 = -1.757$.
+- **Its p.** Of the $\binom{12}{5} = 792$ ways to pick 5 of the 12 R values, 30 give a $|\Delta^*|$ at least as
+  large: the exact p is $30/792 = 0.0379$. The app draws 1000 shuffles instead, and 34 of them are that far:
+  $p = (1 + 34)/1001 = 0.0350$.
+- **Breakout** (6 decisions, mean 0.417 against −0.167 without it): $p = 0.5445$.
+- **FOMO** has 3 decisions, under the 5 a tag needs: **too few**, no number, no test, out of the family.
+- **The family** is the two tags tested, $m = 2$. Sorted, $q_{(2)} = \min(1, 2 \cdot 0.5445/2) = 0.5445$ and
+  $q_{(1)} = \min(2 \cdot 0.0350/1,\ q_{(2)}) = 0.0699$. Moved the stop has $q = 0.0699 \le 0.10$ and a negative
+  $\Delta$: it is called **worse**. Breakout gets no word.
+
+On a real journal the p of a tag on five decisions sits near the edge: one decision more or less can move it past
+$q^*$. Read the count beside the word.
+
 These say what happened, not what to do: no advice and no score.
 
 ## Limits

@@ -347,6 +347,17 @@ copy is 100, 80, 100, 120, 108:
 - **Another path**: the source falls 28 % from its peak (120 to 86.4); the copy only 20 % (100 to 80). The source
   falls two days in a row, the copy never more than one.
 
+A pair of two daily legs. Leg $A$ opens at 200, 204 and 206 and closes at 202, 205 and 203 on Monday, Tuesday and
+Wednesday; leg $B$ has no Tuesday bar and opens at 100 and 104, closes at 101 and 102 on Monday and Wednesday:
+
+- **The join**: the pair has Monday and Wednesday only. Tuesday is missing in $B$, so it is missing in the pair.
+- **The ratio** `A/B`: Monday opens and closes at 2.00; Wednesday opens at $206/104 = 1.9808$ and closes at
+  $203/102 = 1.9902$, so its high is 1.9902 and its low 1.9808, the open and the close, not the legs' highs.
+- **The spread** `A-B`: Monday opens at 100 and closes at 101; Wednesday opens at 102 and closes at 101.
+- **A shekel leg**: a TASE stock closes at ₪37.40 on a day whose own rate is 3.70, after 3.74 the day before. The
+  bar takes the rate published before its day, 3.74: $37.40 / 3.74 = 10.00$ dollars. The next day's close of
+  ₪38.85 takes 3.70: 10.50 dollars.
+
 ## How to read it
 
 - **Only the close of a dwelling symbol carries information**, and only on the month dates (interpolated) or the
@@ -376,6 +387,11 @@ copy is 100, 80, 100, 120, 108:
 - **They line up at 1D and above**: the same dates, the same first bar and the same last close. The copy's hours are
   invented, and it is built from dividend-adjusted prices, so with ADJ off the source no longer ends where it does.
   Its range, order and returns are fixed; its level follows the source's adjustment (a new dividend rescales it).
+- **A pair is a line of closes.** Its candles span only the open and the close, so a wick, a high-low range or an
+  indicator that reads them (ATR, Stochastic) says nothing true about the pair. Read the close.
+- **A ratio's level means little; its direction does.** `AAPL/SPY` rising is AAPL beating SPY, by the ratio's
+  return. A spread is in price units and can cross zero: there the log, % and indexed scales are locked, and the
+  backtester, volatility, risk and the Trade plan refuse it with the reason.
 - **With memory, $\sigma$ is a whole year's spread**: the daily moves are smaller ($\varphi > 0$) or larger
   ($\varphi < 0$) than $\sigma / \sqrt{N}$, and the preview's "daily σ × √year" differs from $\sigma$ on purpose.
 
@@ -411,3 +427,7 @@ $\gamma_0 \varphi^{\lvert i - j \rvert}$ over every pair of days, which is $\gam
   a placeholder, until they can be fetched; creating a copy needs them.
 - The intraday bars of every kind are invented; a dwelling symbol's hours carry nothing at all.
 - The calendar is Monday to Friday, without holidays.
+- **A pair** has no volume and no extended hours, and the hours of its leg $A$. Two exchanges' intraday legs (TASE
+  against NYSE) share few bars: the pair is honest, not filled. A shekel leg against a dollar leg moves with the
+  dollar rate's source (Settings › Market data); other currency pairs are refused. The Planner and the paper accounts
+  refuse a pair.
