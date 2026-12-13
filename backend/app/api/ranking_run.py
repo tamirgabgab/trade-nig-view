@@ -155,6 +155,7 @@ class Params:
             "probabilities": d.probabilities.model_dump(mode="json"),
             "sizing": d.sizing.model_dump(mode="json"),
             "check": d.check.model_dump(mode="json"),
+            "regime": "chosen on the earlier half, judged on the later",  # QB-D26: older runs stale
         }
         text = json.dumps(part, sort_keys=True)
         return hashlib.sha1(text.encode()).hexdigest()[:12]  # noqa: S324 - a key

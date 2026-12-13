@@ -116,7 +116,12 @@ The board's ranking is the composite on the last day over that day's members and
 $C e^{k_t\sigma\sqrt h}$, and DT11's stacked, calibrated walk-forward $p$ of the target first. Four regime sources join
 that stack: the trend over **Regime trend** days of $\ln(\text{TLT}/\text{IEF})$ (the curve), $\ln(\text{HYG}/\text{LQD})$
 (credit), $\ln\text{UUP}$ (the dollar) and $\ln(\text{RSP}/\text{SPY})$ (concentration), each kept only when it beats
-the constant out of sample after the false discovery rate over the stack's sources (else weight 0). Then:
+the constant out of sample after the false discovery rate over the stack's sources (else weight 0). The choice and the
+verdict use different rows: the first walk's out-of-sample rows are split in time at the bar $b$ where their later half
+starts; the sources are chosen on the rows whose label is known before $b$, and the stack's skill and "beats the base
+rate" are judged on the rows from $b$ on, which the choice never saw (judging on the rows that chose would flatter it).
+The plan enters at the last close $C$, while the IC tests and the forward record enter at the next close: the board
+says so. Then:
 
 $$
 E[R] = (1-s_n)\bigl(p\,w + (1-p)\,\ell\bigr) + s_n m_n - c_R, \qquad c_R = \frac{c}{1 - e^{-k_s\sigma\sqrt h}}

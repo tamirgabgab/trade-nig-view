@@ -203,6 +203,10 @@ function Result({
           The composite did not pass the test, so nothing ranks the stocks: the board stays empty.
         </p>
       )}
+      <p className={styles.note}>
+        The plan&apos;s odds enter at the as-of close; the IC tests and the forward record at the
+        next close.
+      </p>
       {r.board_note !== null && <p className={styles.note}>{r.board_note}.</p>}
       {r.board.length > 0 && <Board rows={r.board} open={open} onOpen={onOpen} />}
       {r.skipped.length > 0 && (
