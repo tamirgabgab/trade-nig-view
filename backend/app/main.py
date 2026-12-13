@@ -635,6 +635,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         live_settings.get,
         live_settings.memory,
         thread=settings.ranking_thread,
+        spreads=app.state.spread_profiles.daily,
     )
     app.state.alerts = AlertService(
         DocumentStore(app_db, "alerts", AlertNotFoundError),

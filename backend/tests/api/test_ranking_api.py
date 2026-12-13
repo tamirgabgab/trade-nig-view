@@ -16,6 +16,7 @@ from fastapi.testclient import TestClient
 from app.agent import ranking_board as rb
 from app.api import ranking_run, trials
 from app.api.ranking_run import BOARD_PREFIX, Ranking
+from app.models.symbols import SymbolInfo
 from app.storage.documents import SCHEMA_VERSION, DocumentStore
 
 
@@ -154,8 +155,64 @@ def test_a_candidate_without_its_sector_etf_still_gets_odds(e2e_client: TestClie
     ranking = cast(Ranking, app.state.ranking)
     info = ranking._universe.resolve("AAPL")  # pyright: ignore[reportPrivateUsage]
     assert info is not None
-    frames = ranking._frames(info)  # pyright: ignore[reportPrivateUsage]
+    frames = ranking._frames(info, 1 << 30)  # pyright: ignore[reportPrivateUsage]
     frames.pop("XLK", None)
     s = ranking._settings()  # pyright: ignore[reportPrivateUsage]
     odds = rb.candidate(info, frames, 10, s.quant, s.day_trading.probabilities, 0.002)
     assert odds.entry == pytest.approx(float(frames["AAPL"].close[-1]))
+
+
+def test_the_board_reads_finished_bars_only(e2e_client: TestClient) -> None:
+    """QB-D25: the candidate's frames end at the panel's last closed session, so a bar still
+    forming that day is never its entry."""
+    ranking = cast(Ranking, cast(FastAPI, e2e_client.app).state.ranking)
+    info = ranking._universe.resolve("AAPL")  # pyright: ignore[reportPrivateUsage]
+    assert info is not None
+    whole = ranking._frames(info, 1 << 30)  # pyright: ignore[reportPrivateUsage]
+    last = int(whole["AAPL"].time[-1] // 86400) - 1  # as if the newest bar were today's, forming
+    cut = ranking._frames(info, last)  # pyright: ignore[reportPrivateUsage]
+    for name, frame in cut.items():
+        assert int(frame.time[-1] // 86400) <= last, name
+    assert len(cut["AAPL"]) == len(whole["AAPL"]) - 1
+
+
+def test_each_stock_pays_its_measured_spread(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """QB-D2: AAPL's sampled spread (50 bps) is its round trip; the others pay the flat cost."""
+    ranking = cast(Ranking, cast(FastAPI, e2e_client.app).state.ranking)
+    measured = (np.array([20000]), np.array([50.0]))
+    none = (np.zeros(0, dtype=np.int64), np.zeros(0))
+
+    def spreads(info: SymbolInfo) -> tuple[np.ndarray, np.ndarray]:
+        return measured if info.symbol == "AAPL" else none
+
+    monkeypatch.setattr(ranking, "_spreads", spreads)
+    p = ranking_run.Params(ranking._settings())  # pyright: ignore[reportPrivateUsage]
+    panel = ranking._panel(p, lambda _x: None)  # pyright: ignore[reportPrivateUsage]
+    cost = dict(zip(panel.symbols, panel.cost, strict=True))
+    assert cost["AAPL"] == pytest.approx(0.005)
+    assert all(c == pytest.approx(p.cost) for s, c in cost.items() if s != "AAPL")
+
+
+def test_the_forward_record_pays_each_boards_own_cost(e2e_client: TestClient) -> None:
+    """QB-D5: the cost stored with a board is what its record pays, whatever the setting now."""
+    app = cast(FastAPI, e2e_client.app)
+    first = ran(e2e_client)
+    old = date.fromordinal(date.fromisoformat(first["as_of"]).toordinal() - 45)
+    stored = cast(DocumentStore, app.state.ranking_store)
+
+    def boards(cost: float) -> dict[str, float]:
+        for d in range(old.toordinal(), old.toordinal() + 7):
+            day = date.fromordinal(d).isoformat()
+            found = stored.get(f"{BOARD_PREFIX}{day}")
+            stored.put(f"{BOARD_PREFIX}{day}", 0 if found is None else found[0], {
+                "schema_version": SCHEMA_VERSION, "as_of": day, "h": 10,
+                "symbols": ["AAPL", "MSFT"], "cost": cost})  # fmt: skip
+        rows = ran(e2e_client)["forward"]
+        return {r["as_of"]: r["board"] for r in rows if r["as_of"] < first["as_of"]}
+
+    free, paid = boards(0.0), boards(0.05)
+    assert free
+    for day, value in free.items():
+        assert value - paid[day] == pytest.approx(0.05)

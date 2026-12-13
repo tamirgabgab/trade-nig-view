@@ -89,8 +89,10 @@ information: it does not gate the board.
 
 ### Quantiles and the trial
 
-Each day the stocks fall in $q$ groups by the feature's rank; each group's mean $y^{(h)}$, less the round trip's cost
-(twice the cost a side), is averaged over the days. A tranche of the top group (in the set direction) is opened each
+Each day the stocks fall in $q$ groups by the feature's rank; each group's mean $y^{(h)}$, less its stocks' mean round
+trip $c_i$, is averaged over the days. A stock's $c_i$ is its measured quoted spread (the median of its sampled days,
+half of it a side; A2b) where it has one, else twice Cost a side. **Spread, gross** is the top group's mean less the
+bottom's in the set direction; **Spread, net** subtracts both legs' round trips, as a long-short book pays them. A tranche of the top group (in the set direction) is opened each
 day at the next close and held $h$ days; the book is the mean of the open tranches, less $c/h$ a day for the tranche
 replaced. Its annual Sharpe is recorded in the trials registry under the test's settings (cost, quantiles, minimum
 stocks, research year, the s-score's window and band), so the Deflated Sharpe knows how many were tried:
@@ -168,8 +170,8 @@ $4 \times 0.0001 = 0.0004$, so it passes. A feature alone with $t = 2.2$ ($p = 0
 **A quintile.** On a day with $n_t = 400$ stocks and $q = 5$, the stock ranked 1 is in group
 $\lfloor 5 \cdot 0/400 \rfloor = 0$, the stock ranked 81 in $\lfloor 5 \cdot 80/400 \rfloor = 1$, and the stock ranked
 400 in $\lfloor 5 \cdot 399/400 \rfloor = 4$: 80 stocks a group. If the top group's mean 10-day return is 0.6% and the
-bottom's 0.2%, each net of a 20 bps round trip is 0.4% and 0%. **Top − bottom, net** is $0.4 - 0 = 0.4\%$, the
-same as gross: a flat cost cancels in the difference, so read each group's own net return for what one side keeps.
+bottom's 0.2%, each net of a 20 bps round trip is 0.4% and 0%. **Spread, gross** is $0.6 - 0.2 = 0.4\%$;
+**Spread, net** pays both legs' round trips: $0.4 - 0.2 - 0.2 = 0\%$, nothing left for a long-short book.
 
 ## How to read it
 

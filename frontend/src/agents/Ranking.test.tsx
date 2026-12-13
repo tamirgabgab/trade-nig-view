@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { BoardRow, RankingSummary } from '../api/ranking.ts';
 import { jsonResponse, renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
 import { Ranking } from './Ranking.tsx';
+import { spread } from './rankingSpread.ts';
 
 const test = (feature: string, h: number, passed: boolean) => ({
   feature,
@@ -184,5 +185,28 @@ describe('Ranking (QB8)', () => {
     const table = await screen.findByRole('table', { name: 'Feature tests' });
     expect(within(table).getByText('Not tested')).toBeInTheDocument();
     expect(within(table).queryByText('Fails')).toBeNull();
+  });
+});
+
+describe('spread (QB-D1)', () => {
+  const t = (gross: (number | null)[], net: (number | null)[]) => ({
+    ...test('composite', 21, true),
+    gross,
+    net,
+  });
+
+  it('is gross and net of both legs in the direction set in advance', () => {
+    // Top 0.006 (cost 0.002), bottom 0.001 (cost 0.003): gross 0.005, net 0.005 - 0.005 = 0.
+    const [g, n] = spread(t([0.001, 0.003, 0.006], [-0.002, 0.001, 0.004]), 1);
+    expect(g).toBeCloseTo(0.005, 12);
+    expect(n).toBeCloseTo(0, 12);
+    // A lower-ranks-higher feature: the bottom over the top, still less both legs.
+    const [g2, n2] = spread(t([0.001, 0.003, 0.006], [-0.002, 0.001, 0.004]), -1);
+    expect(g2).toBeCloseTo(-0.005, 12);
+    expect(n2).toBeCloseTo(-0.01, 12);
+  });
+
+  it('is empty without both ends', () => {
+    expect(spread(t([null, 0.002], [null, 0.001]), 1)).toEqual([null, null]);
   });
 });

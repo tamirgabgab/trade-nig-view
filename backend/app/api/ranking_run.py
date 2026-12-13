@@ -159,17 +159,28 @@ class Params:
         text = json.dumps(part, sort_keys=True)
         return hashlib.sha1(text.encode()).hexdigest()[:12]  # noqa: S324 - a key
 
-    def test_key(self) -> str:
-        """What a test's result depends on besides the bars: one trial per distinct value."""
+    def test_key(self, cost: FloatArray) -> str:
+        """What a test's result depends on besides the bars (``cost``: each stock's round trip):
+        one trial per distinct value."""
         q = self.settings.quant
         part = [q.ranking_cost_bps, q.ranking_quantiles, q.ic_min_stocks, q.research_from,
-                q.window, q.min_half_life, q.max_half_life]  # fmt: skip
+                q.window, q.min_half_life, q.max_half_life,
+                hashlib.sha1(cost.tobytes(), usedforsecurity=False).hexdigest()[:8]]  # fmt: skip
         return hashlib.sha1(json.dumps(part).encode()).hexdigest()[:8]  # noqa: S324 - a key
 
     @property
     def cost(self) -> float:
-        """The round trip's cost as a log return (``ranking_cost_bps`` a side)."""
+        """The round trip's cost as a log return (``ranking_cost_bps`` a side): a stock without
+        a measured spread pays it."""
         return 2 * self.settings.quant.ranking_cost_bps / 1e4
+
+
+def round_trip(spread: tuple[IntArray, FloatArray], flat: float) -> float:
+    """A stock's round trip as a log return (QB-D2): its measured quoted spread (the median of
+    its sampled days' medians, bps; A2b) where it has one, half of it a side, so the whole spread
+    for the round trip; else ``flat`` (Cost a side, twice)."""
+    days, bps = spread
+    return float(np.median(bps)) / 1e4 if len(days) else flat
 
 
 @dataclass(slots=True)
@@ -184,13 +195,14 @@ class Panel:
     close: FloatArray  # days x stocks (adjusted; NaN: no bar)
     market: FloatArray  # SPY's closes
     sector: FloatArray  # days x stocks: each stock's sector ETF (NaN: none)
+    cost: FloatArray  # each stock's round trip, a log return (``round_trip``)
     past: int = 0  # members with a stay in the span
     missing: int = 0  # of them, left out: bars not their own, or none yet
     left_out: dict[str, list[str]] = field(default_factory=dict[str, list[str]])
 
     def digest(self) -> str:
         h = hashlib.sha1(usedforsecurity=False)
-        for a in (self.days, self.close, self.member, self.market):
+        for a in (self.days, self.close, self.member, self.market, self.cost):
             h.update(np.ascontiguousarray(a).tobytes())
         h.update(json.dumps(self.symbols).encode())
         return h.hexdigest()[:16]
@@ -249,15 +261,15 @@ def tests_stage(
     f: FloatArray,
     close: FloatArray,
     horizons: Sequence[int],
-    cost: float,
+    costs: FloatArray,
     q: int,
     min_n: int,
     sign: float,
 ) -> list[Tested]:
     """One feature's tests at each horizon (``ranking``'s docstring); the trial's tranches hold
-    the top group in the direction ``sign`` set before the data."""
+    the top group in the direction ``sign`` set before the data; ``costs``: each stock's round
+    trip."""
     out: list[Tested] = []
-    costs = np.full(close.shape[1], cost)
     for h in horizons:
         y = rk.forward_returns(close, h)
         ic = rk.daily_ic(f, y, min_n)
@@ -299,7 +311,9 @@ class FeatureTest(BaseModel):
     gross: list[float | None] = Field(
         description="Each quantile's mean forward return, lowest first"
     )
-    net: list[float | None] = Field(description="The same, less the round trip's cost")
+    net: list[float | None] = Field(
+        description="The same, less each stock's round trip (its measured spread, or Cost a side)"
+    )
     sharpe: float | None = Field(description="The top tranches' annual Sharpe (net): the trial")
 
 
@@ -423,8 +437,10 @@ class Ranking:
         memory: Callable[[], float],
         *,
         thread: bool,
+        spreads: Callable[[SymbolInfo], tuple[IntArray, FloatArray]] | None = None,
     ) -> None:
         self._store, self._service, self._queue = store, service, queue
+        self._spreads = spreads
         self._research, self._universe, self._jobs = research, universe, jobs
         self._trials, self._entries = trials_store, entries
         self._settings, self._memory = settings, memory
@@ -488,14 +504,14 @@ class Ranking:
                         f,
                         panel.close,
                         q.ranking_horizons,
-                        p.cost,
+                        panel.cost,
                         q.ranking_quantiles,
                         q.ic_min_stocks,
                         sign,
                     )
                     tested.append(wait_for(job, tick, 0.4 + 0.3 * j / (len(SIGNS) + 1)))
                 tick(0.7)
-                tests, gate_tests, features = self._verdicts(tested, p)
+                tests, gate_tests, features = self._verdicts(tested, p, panel.cost)
                 gate = any(x.passed and x.h == q.ranking_horizon for x in gate_tests)
                 score = self._score(feats[-1], panel, gate)
                 pool_ = self._pool(score, panel, q.ranking_pool)
@@ -505,11 +521,11 @@ class Ranking:
                         job = pool.submit(
                             rb.candidate,
                             panel.infos[i],
-                            self._frames(panel.infos[i]),
+                            self._frames(panel.infos[i], int(panel.days[-1])),
                             q.ranking_horizon,
                             q,
                             p.settings.day_trading.probabilities,
-                            p.cost,
+                            float(panel.cost[i]),
                         )
                         odds.append(wait_for(job, tick, 0.7 + 0.25 * c / max(len(pool_), 1)))
                     except ChartLabError as e:  # one stock's history cannot sink the board
@@ -518,12 +534,12 @@ class Ranking:
                 pool.shutdown(wait=False, cancel_futures=True)
                 raise
         summary = self._summary(panel, p, (tests, gate_tests, gate), features, score, pool_, odds)
-        self._save(summary)
+        self._save(summary, panel)
         tick(1.0)
         return summary
 
     def _verdicts(
-        self, tested: list[list[Tested]], p: Params
+        self, tested: list[list[Tested]], p: Params, cost: FloatArray
     ) -> tuple[list[FeatureTest], list[FeatureTest], list[FeatureOut]]:
         """``tested``: each feature's tests, then the composite's. BH over the features' 16
         two-sided p (information) and, apart, over the composite's one-sided p (the gate); each
@@ -533,7 +549,7 @@ class Ranking:
         alone = [(ids[j], x, x.inference.p) for j, row in enumerate(tested[:-1]) for x in row]
         gate = [(COMPOSITE, x, rk.one_sided(x.inference.t)) for x in tested[-1]]
         tests, gate_tests = self._family(alone, q), self._family(gate, q)
-        config = p.test_key()
+        config = p.test_key(cost)
         for fid, row in zip([*ids, COMPOSITE], tested, strict=True):
             sharpes = {f"h{x.h} {config}": x.sharpe for x in row if math.isfinite(x.sharpe)}
             if sharpes:
@@ -651,8 +667,9 @@ class Ranking:
             return None
         return None if frame is None or len(frame) == 0 else dividend_adjust(frame)
 
-    def _frames(self, info: SymbolInfo) -> dict[str, BarFrame]:
-        """What one candidate's odds read: its bars, SPY's, its sector ETF's, the regime ETFs'."""
+    def _frames(self, info: SymbolInfo, last: int) -> dict[str, BarFrame]:
+        """What one candidate's odds read: its bars, SPY's, its sector ETF's, the regime ETFs',
+        up to the day ``last`` (the panel's last closed session: never a forming bar, QB-D25)."""
         etf = benchmark_of(info)
         names = {info.symbol, MARKET, *rb.REGIME_SYMBOLS, *([etf] if etf else [])}
         out: dict[str, BarFrame] = {}
@@ -660,10 +677,22 @@ class Ranking:
             found = info if name == info.symbol else self._universe.resolve(name)
             frame = None if found is None else self._frame(found)
             if frame is not None:
+                frame = frame.take(frame.time // SECONDS_PER_DAY <= last)
+            if frame is not None and len(frame):
                 out[name] = frame
         if info.symbol not in out:
             raise RankingRunError(f"No daily bars of {info.symbol}")
         return out
+
+    def _spread(self, info: SymbolInfo) -> tuple[IntArray, FloatArray]:
+        """The stock's sampled days and their median quoted spreads (A2b; none: not sampled)."""
+        none = (np.zeros(0, dtype=np.int64), np.zeros(0))
+        if self._spreads is None:
+            return none
+        try:
+            return self._spreads(info)
+        except ChartLabError:
+            return none
 
     def _trading(self) -> list[SymbolInfo]:
         return [
@@ -709,6 +738,7 @@ class Ranking:
         columns: list[FloatArray] = []
         sectors: list[FloatArray] = []
         masks: list[np.ndarray] = []
+        costs: list[float] = []
         left: dict[str, list[str]] = {}
         gone = 0
         for c, (symbol, info) in enumerate(infos.items()):
@@ -735,6 +765,7 @@ class Ranking:
             columns.append(on_days(days, frame))
             sectors.append(etf_close[etf] if etf is not None else np.full(len(days), np.nan))
             masks.append(np.ones(len(days), bool) if member is None else _held(days, member))
+            costs.append(round_trip(self._spread(info), p.cost))
         member = np.column_stack(masks) if masks else np.zeros((len(days), 0), bool)
         member[:start] = False
         return Panel(
@@ -748,6 +779,7 @@ class Ranking:
             close=np.column_stack(columns) if columns else np.zeros((len(days), 0)),
             market=on_days(days, spy),
             sector=np.column_stack(sectors) if sectors else np.zeros((len(days), 0)),
+            cost=np.array(costs, dtype=np.float64),
             past=len(members),
             missing=gone,
             left_out=left,
@@ -912,7 +944,9 @@ class Ranking:
         )
 
     def _forward(self, panel: Panel, p: Params) -> list[ForwardRow]:
-        """Each stored board's realised return once its horizon has closed (newest first)."""
+        """Each stored board's realised return once its horizon has closed (newest first), net
+        of the cost stored with it (QB-D5; a board stored before QB10 pays the current flat
+        setting)."""
         where = {s: i for i, s in enumerate(panel.symbols)}
         trading = np.flatnonzero(panel.trading > 0)
         out: list[ForwardRow] = []
@@ -930,17 +964,22 @@ class Ranking:
                 simple[[where[s] for s in cast("list[str]", doc["symbols"]) if s in where]]
             )
             _, universe = _mean(simple[trading])
-            net = None if board is None else board - p.cost
+            cost = float(cast("float", doc.get("cost", p.cost)))
+            net = None if board is None else board - cost
             out.append(ForwardRow(as_of=date.fromordinal(day + EPOCH), h=h, stocks=n,
                                   board=net, universe=universe))  # fmt: skip
         return sorted(out, key=lambda r: r.as_of, reverse=True)
 
-    def _save(self, summary: RankingSummary) -> None:
+    def _save(self, summary: RankingSummary, panel: Panel) -> None:
+        where = {s: i for i, s in enumerate(panel.symbols)}
+        held = [where[r.symbol] for r in summary.board if r.symbol in where]
         for name, doc in (
             (f"{BOARD_PREFIX}{summary.as_of.isoformat()}", {
                 "as_of": summary.as_of.isoformat(),
                 "h": summary.horizon,
                 "symbols": [r.symbol for r in summary.board],
+                # The mean round trip of its candidates, as the forward record pays it (QB-D5).
+                "cost": float(panel.cost[held].mean()) if held else 0.0,
             }),
             (DOCUMENT, {"summary": summary.model_dump(mode="json")}),
         ):  # fmt: skip

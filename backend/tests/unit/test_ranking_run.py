@@ -17,6 +17,7 @@ from app.api.ranking_run import (
     _correlation,  # pyright: ignore[reportPrivateUsage]
     _held,  # pyright: ignore[reportPrivateUsage]
     feature_why,
+    round_trip,
 )
 from app.api.ranking_run import tests_stage as run_tests
 from app.data.research import Member, Stay
@@ -93,7 +94,7 @@ def test_a_full_panels_tests_within_the_bound() -> None:
     close = np.exp(np.cumsum(rng.normal(0, 0.02, size=(2520, 500)), axis=0))
     f = rng.normal(size=close.shape)
     started = time.perf_counter()
-    out = run_tests(f, close, [1, 5, 10, 21], 0.002, 5, 30, 1.0)
+    out = run_tests(f, close, [1, 5, 10, 21], np.full(500, 0.002), 5, 30, 1.0)
     assert time.perf_counter() - started < 30
     assert [x.h for x in out] == [1, 5, 10, 21]
     assert all(x.inference.days > 2000 for x in out)
@@ -142,3 +143,11 @@ def test_a_feature_with_no_p_names_why_it_was_not_tested() -> None:
         "alone: not tested, too few IC days or no spread"
     )
     assert feature_why(_test_row(0.02, 0.5, 50), 1.0, 30).startswith("alone: q 1.000")
+
+
+def test_a_stock_with_a_measured_spread_pays_it_and_the_rest_the_flat_cost() -> None:
+    """QB-D2: half the median quoted spread a side, so the whole spread a round trip; a stock
+    never sampled pays Cost a side twice."""
+    measured = (np.array([1, 2, 3]), np.array([4.0, 6.0, 30.0]))
+    assert round_trip(measured, 0.002) == pytest.approx(6.0 / 1e4)
+    assert round_trip((np.zeros(0, dtype=np.int64), np.zeros(0)), 0.002) == 0.002

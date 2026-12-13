@@ -22,21 +22,13 @@ import { VirtualTable } from '../components/VirtualTable.tsx';
 import { VerdictReasons } from '../components/VerdictReasons.tsx';
 import { PlannerProgress } from '../planner/PlannerProgress.tsx';
 import styles from '../research/Research.module.css';
+import { spread } from './rankingSpread.ts';
 
 const count = (n: number | null | undefined) => format(n, 'count');
 const stat = (x: number | null | undefined) => format(x, 'stat');
 const share = (x: number | null | undefined) => format(x, 'fraction');
 const rr = (x: number | null | undefined) => format(x, 'ratio', { signed: true });
 const STATUS = { kept: 'Kept', zero: 'Weight 0', left_out: 'Left out' } as const;
-
-/** The spread of the top quantile over the bottom one in the sign the IC reads: each quantile pays
- * the same cost, so it cancels and the spread is gross (QB9's review; its net is QB10's). */
-function spread(net: (number | null)[], ic: number | null): number | null {
-  const lo = net[0];
-  const hi = net[net.length - 1];
-  if (lo == null || hi == null || ic == null) return null;
-  return ic < 0 ? lo - hi : hi - lo;
-}
 
 /**
  * The ranking across stocks (QB8, ADR 0155): each feature's rank-IC by horizon (Newey-West, the family's FDR)
@@ -172,7 +164,7 @@ function Result({
       </p>
 
       <h3 className={styles.subhead}>The gate: the composite, its direction set in advance</h3>
-      <Tests label="Composite tests" tests={r.composite} name={() => 'Composite'} />
+      <Tests label="Composite tests" tests={r.composite} name={() => 'Composite'} sign={() => 1} />
       <p className={styles.note}>
         {`One-sided p: the four features' signed z-scores averaged, each sign set before the data; ${method} over its own ${count(r.composite.length)} horizons.`}
       </p>
@@ -181,6 +173,7 @@ function Result({
         label="Feature tests"
         tests={r.tests}
         name={(id) => r.features.find((f) => f.id === id)?.name ?? id}
+        sign={(id) => r.features.find((f) => f.id === id)?.sign ?? 1}
       />
       {/* A feature's q is a statistic (3 digits). */}
       <ul className={styles.note} aria-label="Features used" data-digits>
@@ -260,10 +253,12 @@ function Tests({
   label,
   tests,
   name,
+  sign,
 }: {
   label: string;
   tests: FeatureTest[];
   name: (id: string) => string;
+  sign: (id: string) => number;
 }) {
   return (
     <table className={styles.table} aria-label={label}>
@@ -277,27 +272,32 @@ function Tests({
           <th scope="col">q</th>
           <th scope="col">Days</th>
           <th scope="col">Stocks a day</th>
-          <th scope="col">Spread, IC&apos;s side</th>
+          <th scope="col">Spread, gross</th>
+          <th scope="col">Spread, net</th>
           <th scope="col">Sharpe</th>
           <th scope="col">Verdict</th>
         </tr>
       </thead>
       <tbody>
-        {tests.map((t) => (
-          <tr key={`${t.feature}-${String(t.h)}`}>
-            <th scope="row">{name(t.feature)}</th>
-            <td>{count(t.h)}</td>
-            <td data-digits>{stat(t.ic)}</td>
-            <td>{format(t.t, 'ratio')}</td>
-            <td data-digits>{stat(t.p)}</td>
-            <td data-digits>{stat(t.q)}</td>
-            <td>{count(t.days)}</td>
-            <td>{count(t.stocks)}</td>
-            <td>{share(spread(t.net, t.ic))}</td>
-            <td>{format(t.sharpe, 'ratio')}</td>
-            <td>{t.p == null ? 'Not tested' : t.passed ? 'Passes' : 'Fails'}</td>
-          </tr>
-        ))}
+        {tests.map((t) => {
+          const [gross, net] = spread(t, sign(t.feature));
+          return (
+            <tr key={`${t.feature}-${String(t.h)}`}>
+              <th scope="row">{name(t.feature)}</th>
+              <td>{count(t.h)}</td>
+              <td data-digits>{stat(t.ic)}</td>
+              <td>{format(t.t, 'ratio')}</td>
+              <td data-digits>{stat(t.p)}</td>
+              <td data-digits>{stat(t.q)}</td>
+              <td>{count(t.days)}</td>
+              <td>{count(t.stocks)}</td>
+              <td>{share(gross)}</td>
+              <td>{share(net)}</td>
+              <td>{format(t.sharpe, 'ratio')}</td>
+              <td>{t.p == null ? 'Not tested' : t.passed ? 'Passes' : 'Fails'}</td>
+            </tr>
+          );
+        })}
       </tbody>
     </table>
   );
