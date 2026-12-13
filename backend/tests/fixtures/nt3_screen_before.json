@@ -1,0 +1,296 @@
+{
+ "hash": "503fd92c0235aed97fb964d945250f94408a3d18a5060cc440b4e6cf527f946b",
+ "listed": {
+  "screens": [
+   {
+    "filters": {
+     "groups": [
+      {
+       "op": "and",
+       "rows": [
+        {
+         "left": {
+          "ago": 0,
+          "field": "price",
+          "indicator": null,
+          "output": null,
+          "value": null,
+          "values": null
+         },
+         "op": "gt",
+         "right": {
+          "ago": 0,
+          "field": null,
+          "indicator": 0,
+          "output": "ma",
+          "value": null,
+          "values": null
+         }
+        },
+        {
+         "left": {
+          "ago": 2,
+          "field": null,
+          "indicator": 1,
+          "output": "rsi",
+          "value": null,
+          "values": null
+         },
+         "op": "lt",
+         "right": {
+          "ago": 0,
+          "field": null,
+          "indicator": null,
+          "output": null,
+          "value": 80.0,
+          "values": null
+         }
+        }
+       ]
+      },
+      {
+       "op": "or",
+       "rows": [
+        {
+         "left": {
+          "ago": 0,
+          "field": "volume_ratio",
+          "indicator": null,
+          "output": null,
+          "value": null,
+          "values": null
+         },
+         "op": "gt",
+         "right": {
+          "ago": 0,
+          "field": null,
+          "indicator": null,
+          "output": null,
+          "value": 0.5,
+          "values": null
+         }
+        },
+        {
+         "left": {
+          "ago": 0,
+          "field": "regime",
+          "indicator": null,
+          "output": null,
+          "value": null,
+          "values": null
+         },
+         "op": "in",
+         "right": {
+          "ago": 0,
+          "field": null,
+          "indicator": null,
+          "output": null,
+          "value": null,
+          "values": [
+           0.0,
+           1.0
+          ]
+         }
+        }
+       ]
+      }
+     ],
+     "indicators": [
+      {
+       "id": "sma",
+       "params": {
+        "length": 20
+       }
+      },
+      {
+       "id": "rsi",
+       "params": {}
+      }
+     ]
+    },
+    "name": "NT3",
+    "result": {
+     "columns": [
+      {
+       "key": "price",
+       "kind": "price",
+       "label": "Price"
+      },
+      {
+       "key": "age_days",
+       "kind": "days",
+       "label": "Age (days)"
+      },
+      {
+       "key": "change_pct",
+       "kind": "pct",
+       "label": "Change %"
+      },
+      {
+       "key": "0:ma",
+       "kind": "price",
+       "label": "SMA 20"
+      },
+      {
+       "key": "1:rsi",
+       "kind": "ratio",
+       "label": "RSI 14 \u00b7 RSI"
+      },
+      {
+       "key": "volume_ratio",
+       "kind": "ratio",
+       "label": "Volume \u00f7 20-day mean"
+      },
+      {
+       "key": "regime",
+       "kind": "label",
+       "label": "Regime"
+      }
+     ],
+     "computed_at": "2026-12-09T22:00:00Z",
+     "failed": 3,
+     "left_out": [],
+     "partial": false,
+     "rows": [
+      {
+       "decimals": 2,
+       "symbol": "^GSPC",
+       "time": "2026-11-20",
+       "values": {
+        "0:ma": 16052.057,
+        "1:rsi": 53.480733680985715,
+        "age_days": 19.041666666666668,
+        "change_pct": 0.38045405678401867,
+        "price": 16218.48,
+        "regime": "random",
+        "volume_ratio": null
+       }
+      },
+      {
+       "decimals": 2,
+       "symbol": "BTC-USD",
+       "time": "2026-11-20",
+       "values": {
+        "0:ma": 24441.997999999996,
+        "1:rsi": 64.19881170262275,
+        "age_days": 18.916666666666668,
+        "change_pct": 5.396987436833323,
+        "price": 27111.91,
+        "regime": "random",
+        "volume_ratio": 1.314988812770321
+       }
+      },
+      {
+       "decimals": 2,
+       "symbol": "TEVA.TA",
+       "time": "2026-11-20",
+       "values": {
+        "0:ma": 28.927,
+        "1:rsi": 70.24216283259898,
+        "age_days": 19.333333333333332,
+        "change_pct": 3.4102306920762215,
+        "price": 30.93,
+        "regime": "random",
+        "volume_ratio": 0.793185007467205
+       }
+      }
+     ],
+     "total": 6
+    },
+    "revision": 1,
+    "source": {
+     "universe": null,
+     "watchlist": "LP9"
+    }
+   }
+  ]
+ },
+ "result": {
+  "columns": [
+   {
+    "key": "price",
+    "kind": "price",
+    "label": "Price"
+   },
+   {
+    "key": "age_days",
+    "kind": "days",
+    "label": "Age (days)"
+   },
+   {
+    "key": "change_pct",
+    "kind": "pct",
+    "label": "Change %"
+   },
+   {
+    "key": "0:ma",
+    "kind": "price",
+    "label": "SMA 20"
+   },
+   {
+    "key": "1:rsi",
+    "kind": "ratio",
+    "label": "RSI 14 \u00b7 RSI"
+   },
+   {
+    "key": "volume_ratio",
+    "kind": "ratio",
+    "label": "Volume \u00f7 20-day mean"
+   },
+   {
+    "key": "regime",
+    "kind": "label",
+    "label": "Regime"
+   }
+  ],
+  "computed_at": "2026-12-09T22:00:00Z",
+  "failed": 3,
+  "left_out": [],
+  "partial": false,
+  "rows": [
+   {
+    "decimals": 2,
+    "symbol": "^GSPC",
+    "time": "2026-11-20",
+    "values": {
+     "0:ma": 16052.057,
+     "1:rsi": 53.480733680985715,
+     "age_days": 19.041666666666668,
+     "change_pct": 0.38045405678401867,
+     "price": 16218.48,
+     "regime": "random",
+     "volume_ratio": null
+    }
+   },
+   {
+    "decimals": 2,
+    "symbol": "BTC-USD",
+    "time": "2026-11-20",
+    "values": {
+     "0:ma": 24441.997999999996,
+     "1:rsi": 64.19881170262275,
+     "age_days": 18.916666666666668,
+     "change_pct": 5.396987436833323,
+     "price": 27111.91,
+     "regime": "random",
+     "volume_ratio": 1.314988812770321
+    }
+   },
+   {
+    "decimals": 2,
+    "symbol": "TEVA.TA",
+    "time": "2026-11-20",
+    "values": {
+     "0:ma": 28.927,
+     "1:rsi": 70.24216283259898,
+     "age_days": 19.333333333333332,
+     "change_pct": 3.4102306920762215,
+     "price": 30.93,
+     "regime": "random",
+     "volume_ratio": 0.793185007467205
+    }
+   }
+  ],
+  "total": 6
+ }
+}

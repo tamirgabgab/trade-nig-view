@@ -1,6 +1,6 @@
 # Phase NT — Notifications, watchers and research that proposes them (plan)
 
-- Status: **NT1 done (2026-12-13, ADR 0162); NT2 done (2026-12-13, ADR 0165).** The answers before NT1 and NT2 are at the end; questions 7, 8 and 10 wait for their
+- Status: **NT1 done (2026-12-13, ADR 0162); NT2 done (2026-12-13, ADR 0165).** The answers before NT1, NT2 and NT3 are at the end; questions 7 and 10 wait for their
   rounds.
 - Asked for by the user on 2026-12-12, in their words (translated): an alert after a given event, for example
   "the 20/50/200 moving averages line up rising", sent to **Telegram** (WhatsApp is not needed for now); the rule
@@ -347,3 +347,23 @@ already has (a settings section, a table screen, the docs).
 | — | The plan fields for NT4 | Wait for NT4 (no unread fields now) |
 | — | Split | One round; the nightly research last, in its own commits |
 | — | Not asked, as stated defaults | Regular session only (extended hours a switch on 1m to 30m, as the indicator alert); coins allowed; DT1's history a click away is left to NT5 (DT1 reads a drawing, a watcher has none) |
+
+## Answers (2026-12-13, before NT3)
+| # | Question | The user's answer |
+|---|---|---|
+| — | Split | One round (NT3 is not split into NT3a and NT3b) |
+| — | Syntax | Shorthands and words: `sma(20)` = `sma(close, 20)`; `and`, `or`, `not` as words; a dot for an output (`bb(20, 2).upper`); parameters by position (the registry's order) or by name (`ma(20, type="ema")`); an indicator with several outputs and no dot is an error listing its outputs |
+| — | Where an expression is written | Both: a field inside the group editor's row, checked as it is typed by the backend (the column and the message; no second parser in TypeScript), and a button opening a full editor with completion |
+| — | Which editors | The watchers and the screener (LP9's `ScreenOperand`); the strategies' rule editor (`Operand`, the backtests) does not change now |
+| — | `rising(x, n)` | $x_t > x_{t-n}$, as NT2's "Moving averages lined up" template (the user's one line fires on the same bars, a test); `falling` the mirror |
+| — | A boolean expression | A row may be one boolean expression (true, false or undecided, Kleene as LP9); a numeric expression may also be a side of an ordinary row |
+| — | An expression as an indicator's source | No: named sources only (`close`, `hl2`...), as the registry takes them; `mean` and `std` smooth an expression |
+| — | Time fields | Now (`hour`, `minute`, `weekday`, `month` from the `calendar` indicator); `hour` or `minute` on daily or longer bars is refused at the save, with the column |
+| 8 | Strategies the user describes | Both, as needed: a Python file in `strategies/` by default; a built-in indicator with the full harness when it should serve the chart and the backtester too |
+| — | A strategy watcher's signal | The user picks per watcher: long entry, short entry or both (long entry by default); "long entry rule met", never buy or sell; both on one bar are two lines of one message |
+| — | A strategy's tail and lookahead check | An optional `SPEC["lookback"]`, else 5,000 bars (NT2's cap); the prefix lookahead check runs when the watcher is saved and when its file changes, not on every check |
+| — | Limits | 500 characters, depth 20, 200 nodes, a composed look-back of at most 250 bars (so NT2's tail of 20 look-backs stays exact) |
+| — | Days to the next event | Holidays and early closes only (the exchange calendar, published in advance: no lookahead, no network); earnings, dividends and the Bank of Israel wait for NT5, with the time each became known |
+| — | A strategy that hangs or is slow | It runs in the alerts' thread; each run is timed, and a watcher whose one run passes the 5 s budget is paused with a note (as an error is) |
+| — | The Expression indicator | Two indicators: "Expression" in its own pane and "Expression (on price)" on the price, each with a text field (or a saved expression); a boolean expression is drawn as 1 / 0 |
+| — | Saved expressions inside expressions | Yes, bound when saved: `$trend` inside an expression; a watcher or a screen stores the expanded text, so a later edit of `trend` does not change it silently; a cycle is refused |
