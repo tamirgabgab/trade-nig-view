@@ -290,19 +290,20 @@ def _check_number(spec: ParamSpec, number: float) -> None:
         value = math.inf
     if not math.isfinite(value):
         raise InvalidParamsError(f"'{spec.name}' must be a finite number")
-    # Imported here: app.display reads the settings' models, which read this registry. Only a
-    # refusal needs it.
-    from app.display import fmt  # noqa: PLC0415
-
-    kind = "count" if spec.type == "int" else "number"  # as the screen shows them
     if spec.min is not None and value < spec.min:
         raise InvalidParamsError(
-            f"'{spec.name}' must be >= {fmt(spec.min, kind)}, got {fmt(value, kind)}"
+            f"'{spec.name}' must be >= {_exact(spec.min)}, got {_exact(value)}"
         )
     if spec.max is not None and value > spec.max:
         raise InvalidParamsError(
-            f"'{spec.name}' must be <= {fmt(spec.max, kind)}, got {fmt(value, kind)}"
+            f"'{spec.name}' must be <= {_exact(spec.max)}, got {_exact(value)}"
         )
+
+
+def _exact(number: float) -> str:
+    """A limit or a value in a refusal as given, grouped: rounded to the screen's 2 decimals, a
+    value just past a limit would read as the limit itself (LP11)."""
+    return f"{number:,.0f}" if float(number).is_integer() else f"{number:,}"
 
 
 def _coerce(spec: ParamSpec, value: object) -> ParamValue:

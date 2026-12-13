@@ -209,13 +209,21 @@ def test_lookback_contract() -> None:
     assert length_lookback({"source": "close"}) == 250
 
 
-def test_a_limit_in_a_message_is_shown_as_the_screen_shows_numbers() -> None:
-    # LP11: ':g' showed 6 significant digits ("got 10.1235") where the screen shows 2 decimals.
+def test_a_limit_in_a_message_is_shown_exactly() -> None:
+    # LP11: 2 decimals read "must be <= 10.00, got 10.00" and the compact count "7.26B" for a
+    # time; a refusal names the limit and the value as given, grouped.
     mult = ParamSpec("mult", "float", 2.0, "Mult", min=0.1, max=10.0)
     length = ParamSpec("length", "int", 14, "Length", min=1, max=5000)
-    with pytest.raises(InvalidParamsError, match=r"'mult' must be <= 10\.00, got 10\.12$"):
-        _check_number(mult, 10.123456)
+    anchor = ParamSpec("anchor", "time", 0, "Anchor", min=0, max=7_258_118_400)
+    with pytest.raises(InvalidParamsError, match=r"'mult' must be <= 10, got 10\.000001$"):
+        _check_number(mult, 10.000001)
+    with pytest.raises(InvalidParamsError, match=r"'mult' must be >= 0\.1, got 0\.05$"):
+        _check_number(mult, 0.05)
     with pytest.raises(InvalidParamsError, match=r"'length' must be <= 5,000, got 5,001$"):
         _check_number(length, 5001)
     with pytest.raises(InvalidParamsError, match=r"'length' must be >= 1, got 0$"):
         _check_number(length, 0)
+    with pytest.raises(
+        InvalidParamsError, match=r"'anchor' must be <= 7,258,118,400, got 7,258,118,401$"
+    ):
+        _check_number(anchor, 7_258_118_401)
