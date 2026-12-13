@@ -1,0 +1,43 @@
+[
+ {
+  "items": [
+   {
+    "id": "ema",
+    "pane_stretch": null,
+    "params": {
+     "length": 20,
+     "offset": 0,
+     "source": "close"
+    },
+    "styles": {
+     "ma": {
+      "color": "#2962FF",
+      "line_style": "dashed",
+      "line_width": 2,
+      "visible": true
+     }
+    },
+    "version": 1,
+    "visible": true
+   },
+   {
+    "id": "rsi",
+    "pane_stretch": 2.0,
+    "params": {
+     "bb": false,
+     "bb_mult": 2.0,
+     "length": 9,
+     "ma_length": 14,
+     "ma_type": "none",
+     "source": "close"
+    },
+    "styles": {},
+    "version": 1,
+    "visible": false
+   }
+  ],
+  "name": "LP8",
+  "problems": [],
+  "revision": 1
+ }
+]

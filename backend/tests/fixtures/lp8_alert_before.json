@@ -1,0 +1,61 @@
+{
+ "alerts": [
+  {
+   "active": true,
+   "armed_at": 1796828400.0,
+   "broken": [],
+   "checked": 1795206600,
+   "created_at": 1796828400.0,
+   "date": null,
+   "day": null,
+   "disarmed": false,
+   "expired": false,
+   "fired": 0,
+   "fired_at": null,
+   "id": "00000000000000000000000000000000",
+   "note": null,
+   "rearm_pct": 0.2,
+   "rule": {
+    "adjusted": true,
+    "condition": {
+     "left": {
+      "ago": 0,
+      "indicator": null,
+      "output": null,
+      "price": "close",
+      "value": null,
+      "values": null
+     },
+     "op": "crosses_above",
+     "right": {
+      "ago": 0,
+      "indicator": 0,
+      "output": "ma",
+      "price": null,
+      "value": null,
+      "values": null
+     }
+    },
+    "extended": false,
+    "indicators": [
+     {
+      "id": "ema",
+      "params": {
+       "length": 20
+      }
+     }
+    ],
+    "interval": "1h",
+    "kind": "indicator",
+    "transform": "none"
+   },
+   "side": null,
+   "symbol": "AAPL",
+   "title": "indicator",
+   "trigger": "every"
+  }
+ ],
+ "log": [],
+ "polled": [],
+ "seq": 0
+}

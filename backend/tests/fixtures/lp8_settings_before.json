@@ -1,0 +1,73 @@
+{
+ "chart": {
+  "adjusted": true,
+  "bars_at_open": 150,
+  "countdown": false,
+  "crosshair": "free",
+  "default_chart": {
+   "chart_type": "candles",
+   "indicators": [
+    {
+     "id": "sma",
+     "pane_stretch": null,
+     "params": {
+      "length": 50
+     },
+     "styles": {},
+     "uid": "sma-1",
+     "visible": true
+    }
+   ],
+   "interval": "1h",
+   "line_source": "close",
+   "scale_mode": "normal"
+  },
+  "down_color": null,
+  "extended": false,
+  "grid": "both",
+  "last_price_line": true,
+  "legend": "both",
+  "marks": {
+   "dividends": true,
+   "earnings": true,
+   "half_days": true,
+   "journal": true,
+   "paper": false,
+   "splits": true
+  },
+  "quiet_volume": true,
+  "right_margin": 5,
+  "session_breaks": false,
+  "small_chart": {
+   "height": 420,
+   "width": 600
+  },
+  "split": {
+   "columns": 500,
+   "rows": 500
+  },
+  "up_color": null,
+  "volume": true
+ },
+ "my_indicators": {
+  "ema": {
+   "params": {
+    "length": 21
+   },
+   "styles": {
+    "ma": {
+     "color": "#2962FF",
+     "line_style": "dashed",
+     "line_width": 2,
+     "visible": true
+    }
+   }
+  },
+  "rsi": {
+   "params": {
+    "length": 9
+   },
+   "styles": {}
+  }
+ }
+}

@@ -1,0 +1,76 @@
+{
+ "active": 0,
+ "charts": [
+  {
+   "adjusted": true,
+   "auto_scale": true,
+   "chart_type": "candles",
+   "compare": [],
+   "equity_compare": null,
+   "indicators": [
+    {
+     "id": "ema",
+     "pane_stretch": null,
+     "params": {
+      "length": 20
+     },
+     "styles": {
+      "ma": {
+       "color": "#2962FF",
+       "line_style": "dashed",
+       "line_width": 2,
+       "visible": true
+      }
+     },
+     "uid": "ema-1",
+     "visible": true
+    },
+    {
+     "id": "rsi",
+     "pane_stretch": 2.0,
+     "params": {},
+     "styles": {},
+     "uid": "rsi-2",
+     "visible": false
+    }
+   ],
+   "interval": "1h",
+   "line_source": "close",
+   "scale_mode": "normal",
+   "symbol": "AAPL",
+   "visible_range": null
+  },
+  {
+   "adjusted": true,
+   "auto_scale": true,
+   "chart_type": "line",
+   "compare": [],
+   "equity_compare": null,
+   "indicators": [
+    {
+     "id": "bb",
+     "pane_stretch": null,
+     "params": {},
+     "styles": {},
+     "uid": "bb-3",
+     "visible": true
+    }
+   ],
+   "interval": "1D",
+   "line_source": "close",
+   "scale_mode": "log",
+   "symbol": "SPY",
+   "visible_range": null
+  }
+ ],
+ "grid": "1x2",
+ "name": "lp8",
+ "revision": 1,
+ "schema_version": 2,
+ "sync": {
+  "crosshair": true,
+  "interval": false,
+  "symbol": false,
+  "time": true
+ }
+}
