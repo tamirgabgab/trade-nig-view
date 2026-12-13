@@ -396,6 +396,11 @@ user's machine.
   indicator output (also on 1W or 1M), an operator (crosses too) and a number or another field, in groups of AND,
   OR or XOR; a background run with Stop, sortable results that open the chart or go to a watchlist, every symbol
   left out with its reason; saved screens with their last result, in the backup and in Settings' export and import.
+- CSV export everywhere it helps (LP10, ADR 0163): **Download CSV** beside a backtest's trades and equity, the
+  decision journal (with its tags), a paper account's trades and journal, the alerts' log, the screener's results and
+  the symbols left out, the leaderboard and the ranking, and **Download CSV: bars** in the chart's menu and the
+  palette (the loaded bars with the visible indicators); the rows on screen, every number at full precision, times in
+  ISO UTC with the exchange's zone, files Excel opens as they are, named by what and when.
 - A Sectors view (named Research before UX5): returns by sector and period (1W to 3Y, total or price return) as a heatmap,
   each sector's members against its ETF and each ETF against SPY; one pair's relative strength line with the trend
   of its last sessions (a Tel Aviv share against its index, or against SPY in dollars); a map of every member as a

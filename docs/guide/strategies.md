@@ -249,6 +249,8 @@ the capital bought at the first traded open and sold at the last close, at the s
   the spread, auction, halt and volatility notes.
 - **Trades:** every trade with its entry, exit, reason, bars, profit, return, cumulative return and the best and
   worst move while held (MFE, MAE). **Show trade N on the chart** moves the chart to it.
+- **Download CSV** in the header: on **Overview** the equity and buy-and-hold's at each bar, on **Trades** every
+  trade, as a [CSV file](learn:guide-chart#csv-files) named by the symbol, the interval and the strategy.
 - **Calendar:** each month's and year's return, and each session's as a square (up to two years of sessions), then
   the strategy's **Factor exposure**: its equity's daily returns on SPY and on MTUM, QUAL, VLUE, USMV and IWM less
   SPY, with Newey-West t-statistics, each factor's part of the return a year and a sentence (long-only tilts, not the
@@ -453,6 +455,7 @@ they did out of sample, after correcting for every try.
     the profile already has a live account;
   - **Open in the tab:** loads it in the Strategy tab.
 - **Read the rows on:** re-reads the rows on one sector's symbols, without running again.
+- **Download CSV:** the rows as read (on the sector too) as a [CSV file](learn:guide-chart#csv-files).
 - **Saved models:** under the rows, a link for each of the profile's saved models; a click loads it in the
   Strategy tab.
 - **Claude's families** (with Claude): **Families** (1 to 3), **Model**, **Effort**, **Looking for (optional)**

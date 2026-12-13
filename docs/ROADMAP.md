@@ -906,7 +906,7 @@ end of the plan.
 - [x] LP7 — Ratio and spread symbols, an indexed scale (to 100), the Baseline chart type (ADR 0158)
 - [x] LP8 — An indicator from another interval (the chart, strategies, alerts), on the higher interval's closed bars only (ADR 0160)
 - [x] LP9 — The free screener: filters over computed fields in AND/OR/XOR groups, saved screens, a background job (watchlists, trading universe; ADR 0161)
-- [ ] LP10 — CSV export of the backtest's trades, the chart's bars, the journal, the screener's results
+- [x] LP10 — CSV export of the backtest's trades, the chart's bars, the journal, the paper accounts, the alerts, the screener's results, the leaderboard and the ranking (in the browser, full precision; ADR 0163)
 - [ ] LP11 — The close: a review of the phase, the guide, the learn pages, the demo
 
 ### Phase NT — Notifications, watchers and research that proposes them (planned 2026-12-12)

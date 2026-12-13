@@ -309,6 +309,8 @@ study, not an order.
   odds' evidence, each reason and fix, and every source's status.
 - **The forward record:** each night's board is kept; once its horizon has closed, its candidates' mean return net
   of the cost stored with that board beside the trading stocks' mean (gross).
+- **Download CSV** above the board and above the forward record saves each as a [CSV
+  file](learn:guide-chart#csv-files).
 
 More in [Cross-sectional ranking](learn:cross-sectional-ranking).
 
@@ -347,6 +349,9 @@ time what it made or lost. There is at most one live account a profile, and any 
   - **Journal:** see [The journal and notifications](#the-journal-and-notifications);
   - **Reconciliation:** see [Reconciliation](#reconciliation);
   - **Track record:** see [Track record](#track-record).
+
+  **Download CSV** on **Closed trades** saves every trade (the open ones too, marked) and on **Journal** every row
+  the agent wrote, as a [CSV file](learn:guide-chart#csv-files).
 - **Earlier <profile> accounts** (the Portfolio card's: **Earlier portfolios**): the profile's retired accounts
   (or portfolios), each with its
   model (a portfolio's name), its first session and its profit. Click one to show it (its positions are sold, its

@@ -167,7 +167,7 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
   been asked; **Your alerts**, each with Pause or Resume and Delete (with Undo), and a click charts its symbol, its
   date, **Expired**, **Waiting for the price back** (re-arm) and why it is silent today; **Delete expired** while
   any is; the symbols over the stream's 30, whose price is read every 15 seconds; the log of firings (a late ring
-  with its time) with **Clear log**.
+  with its time) with **Download CSV** (the log as a [CSV file](#csv-files)) and **Clear log**.
 - **How an alert fires:** the backend checks alerts while the app runs, never on past bars:
   - a price alert on the live trade of a streamed US stock in the regular session, otherwise on the newest 1m
     close every 15 seconds;
@@ -356,7 +356,8 @@ background: see [Settings](learn:guide-settings#chart).
   the drawing when it can have one): **Reset chart view**, **Add indicator**, **Forecast from this bar** (the
   fan as it would have been drawn on that past bar, to compare with what followed), **Forecast from the last bar**
   (once a past bar's forecast is shown), **Copy price** (with the price under the pointer), **Copy chart image**,
-  the logarithmic, percent and **Indexed to 100** scales, **Save as default chart** and **Reset default chart** (see
+  **Download CSV: bars** (every loaded bar, up to a replay's bar, with each visible indicator's values: a [CSV
+  file](#csv-files); also in the command palette), the logarithmic, percent and **Indexed to 100** scales, **Save as default chart** and **Reset default chart** (see
   [Layouts](#layouts)), and **Remove all indicators…**.
 - **The notes under the legend** on intraday bars: how far back the bars go and where older ones come from (a
   click opens the Data quality tab); and, for the last bars, that they are **provisional** (drawn faded): Yahoo's
@@ -511,15 +512,36 @@ still forming. Values of the past, not advice.
 - **Run screen** runs in the background (the top bar shows it; **Stop** keeps the symbols it reached, marked
   stopped). The result: a row per symbol that passes with every value its rows read; a header sorts by its column
   (again: the other way); a symbol opens its chart. **Add to …** puts the symbols shown in the watchlist on the
-  chart's side.
+  chart's side. **Download CSV** saves the rows in the order shown, a column per value headed by its label and
+  key (`Change % (change_pct)`), as a [CSV file](#csv-files) named after the screen.
 - **Left out**, with the reason: no data, too young for a field (it names the bars it needs), an indicator with no
   value on the last bar, no volume, or a **stale** last bar (older than the newest of the run's symbols on the same
   exchange calendar). A symbol whose row is decided false is counted, not listed; an empty value is never read as
-  false.
+  false. **Download CSV** under the list saves it with each reason.
 - **Saved screens:** **Name** and **Save screen** keep the groups and the source (a name that exists is replaced,
   with Undo); **Saved** loads one with its last whole run and when it was computed; **Rename**; **Delete** (with
   Undo). They are in `app.db` (so in the backup) and in the settings file's **Export…**/**Import…**, merged by
   name; the results stay out of the file.
+
+## CSV files
+
+A **Download CSV** button beside a table saves it as a file Excel opens as it is (UTF-8 with a byte-order mark,
+commas, CRLF line ends): the chart's bars, a backtest's trades and equity, the decision journal, a paper account's
+trades and journal, the alerts' log, the screener's results, the leaderboard and the ranking (the Planner's tables
+too, see its chapter).
+
+- **The rows on screen:** a filter or a sort on screen is the file's too (the journal's **Only** and **Tag**, the
+  leaderboard's sector, the screener's order).
+- **Every number at full precision**, as the backend computed it, never rounded to the screen's two decimals, with
+  no thousands separators or symbols; fractions stay fractions (0.0125, not 1.25%). An empty cell is a missing
+  value.
+- **Times:** a daily, weekly or monthly bar is its date (`2026-12-12`); a moment is ISO 8601 in UTC
+  (`2026-12-12T14:30:00Z`), with the exchange's time zone in the **exchange_tz** column.
+- **The headers** are the API's English field names; a text cell that starts with `=`, `+`, `-` or `@` gets an
+  apostrophe, so it never runs as a formula.
+- **The file's name** says what and when: `AAPL_1D_bars_2026-12-13.csv`, `AAPL_1D_trades_<strategy>_<day>.csv`,
+  `screener_<screen>_<day>.csv` (the day of the download; `heikin-ashi` when the chart's bars are Heikin Ashi's,
+  whose **adjusted** and **transform** columns say what the bars are).
 
 ## Keyboard shortcuts and the command palette
 

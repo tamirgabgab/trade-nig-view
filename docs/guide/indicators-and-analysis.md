@@ -678,6 +678,8 @@ and scores how sure you were against how often you were right. Paper only.
 - **Tags:** a decision's tags show under it; **Edit tags** ticks or unticks them, **Save tags** keeps them (a void
   decision too). The **Tag** list above the decisions shows only those holding one tag (**Any tag**: all). A tag is
   a label beside the decision: adding or removing one changes none of its numbers or of the scores.
+- **Download CSV:** the decisions listed (after **Only**, **Tag** and a day of the lessons' calendar), each with
+  its outcome and its tags by group, as a [CSV file](learn:guide-chart#csv-files).
 - The outcome is DT1's rule on the bars after the decision: an entry now at the next bar's open, a resting order
   when a bar reaches it; joined once.
 - More in [The decision journal](learn:decision-journal).
