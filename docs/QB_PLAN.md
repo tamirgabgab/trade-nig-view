@@ -123,6 +123,7 @@ agent); Sonnet 5.5 for work that follows a pattern the project already has (indi
 | QB7 | Point-in-time fundamentals from SEC EDGAR (DT9, widened): the store, DT9's quarterly report, the ratios (GP/A, E/P, B/M, asset growth) | **Deferred** (2026-12-12) | Opus 5.5, high | The fundamental information the decision needs, without lookahead |
 | QB8 | Ranking across symbols for the paper agent: candidates scored by QB1 and QB6's features, with cross-asset regime features from QB4's ETFs, each through DT11, DT4 and DT5, limited by QB2's covariance, shown only first | High | Opus 5.5, high | The agent's best plan across the whole universe, not one symbol at a time |
 | QB9 | The close: learn pages, the guide's chapter, a review of the phase, one combined demo | High | Sonnet 5.5, medium | The project's rule for closing a phase |
+| QB10 | The review's decisions (`docs/QB_REVIEW.md`, QB-D1 to QB-D27): the numbers the user chose to change, each with a test that fails before it | High | Opus 5.5, high | The numbers the agent reads are the ones the docs promise |
 
 QB1 and QB7 are the largest; either may be split in two at the start of its session if the plan says it does not fit
 (the user decides). QB7 is deferred (2026-12-12, the user's decision; see its round below): QB8 follows QB6.
@@ -521,6 +522,37 @@ The user's answers to the questions asked at the start of QB9 (the close):
 - **QB6's ten indicator pages** take the uniform QB template as well (a test enforces the order on every QB page); a
   page with no published evidence says so in its Evidence section.
 - **QB4** gets a learn page of its own, `research-universe`.
+
+## Answers (2026-12-13, before QB10)
+The user's decisions on the review's QB-D items (`docs/QB_REVIEW.md`), asked at the start of QB10. Each "fix" changes
+a number on the screen; each "keep" is documented as kept.
+- **Ranking:** fix QB-D1 (two columns, gross hi − lo and net hi − lo after each stock's cost, in the direction set in
+  advance for each feature and for the composite), QB-D2 (each stock pays its measured B3 spread where it has one;
+  Cost a side only for a stock without one) and QB-D5 (each board is stored with its own cost, and the forward record
+  uses it). Keep QB-D3.
+- **Relations:** fix QB-D6 (the residuals read Settings › Quant's regression window, which joins the stale flag),
+  QB-D7 (the 95% rule counts bars present out of the trading days) and QB-D9 (the factor card resolves a stock of the
+  research universe too). Keep QB-D23.
+- **Data and skills:** fix QB-D8 (research members are read again after each close, not once per app run), QB-D4
+  (`/chartlab-odds` and `/chartlab-why` send Settings › Quant as the screen does) and QB-D25 (the board uses finished
+  bars only). Keep QB-D10.
+- **Residuals and strategies:** fix QB-D12 (the cumulative residual shows a gap and carries on from its last value),
+  QB-D15 (the family's short side mirrors the long side at every point), QB-D16 (a 1% yearly borrow is the default for
+  s-score shorts on the Strategy tab, as on the leaderboard) and QB-D24 (a NaN Sharpe reads "Not enough data").
+- **ETF lab and Portfolio:** fix QB-D18 (a book that reaches zero ends that day at −100% and stays flat; its row reads
+  "Ruined"), QB-D19 (the grid also stores each setting's Sharpe over the screen's span, and the screen's deflated
+  Sharpe takes its variance from there) and QB-D21 (the labs use Settings › Backtests' commission and slippage, and
+  short legs pay a yearly borrow). Keep QB-D20.
+- **QB-D11:** align by day and week: daily and longer bars are matched by their date in their exchange, weekly bars by
+  ISO week, crypto against SPY on SPY's trading days only. The golden model's function stays; the alignment is a new
+  step with its own harness (as in DT16).
+- **QB-D13:** daily bars always: the residual source computes the s-score on closed daily bars (up to the day before)
+  on an intraday plan too, as ADR 0142 says.
+- **QB-D14:** keep the sector: 'auto' stays the sector SPDR, an industry ETF is picked by hand; ADR 0142 is corrected.
+- **Not asked yet (the session resumed after a context summary before the last batch):** QB-D17 and QB-D22 (TA35 on
+  price returns and in dollars), QB-D26 (the regime sources chosen and judged on the same rows), QB-D27 (the board's
+  entry against the tests' next close) and QB-26 (a Residuals cache). They change nothing in QB10 and wait for the
+  user's answer.
 
 ## Questions still open (asked before QB1)
 1. **When:** after DEF11 and DT16, or now beside them?
