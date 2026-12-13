@@ -29,6 +29,7 @@ from app.data.adjust import dividend_adjust
 from app.data.bar_service import BarService
 from app.data.synthetic_returns import preview
 from app.data.synthetic_shuffle import chart_points, measures, shuffled, source_slice
+from app.data.trading_calendar import calendar_for
 from app.data.universe import Universe
 from app.display import MINUS
 from app.errors import ChartLabError, RevisionConflictError
@@ -404,6 +405,7 @@ def _pair(a: str, b: str, op: Literal["ratio", "spread"], universe: Universe) ->
             session_start=first.session_start,
             cash_hours=first.cash_hours,
             friday_hours=first.friday_hours,
+            calendar=calendar_for(first),
         )
     except ValueError as exc:  # the same symbol twice, a symbol too long
         raise InvalidSyntheticError(str(exc)) from exc

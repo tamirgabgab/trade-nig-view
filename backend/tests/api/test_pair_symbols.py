@@ -14,6 +14,7 @@ from app.data.bar_service import BarService, BarsResult
 from app.data.universe import Universe
 from app.errors import SymbolNotFoundError
 from app.models.bars import Interval
+from app.models.symbols import SymbolInfo
 from app.models.synthetic import PairDefinition
 from app.planner.data import AssetRequest, asset_info
 from app.planner.market import PlanError
@@ -299,3 +300,21 @@ def test_a_pair_put_under_another_symbol_is_refused(client: TestClient) -> None:
     assert got.status_code == 422, got.text
     assert "SYN:^GSPC_AAPL" in got.json()["detail"]
     assert client.get("/api/synthetic/SYN:SPX_AAPL").status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("a", "b", "calendar", "always_open"),
+    [("AAPL", "SPY", "nyse", False), ("BTC-USD", "SPY", "always", True)],
+)
+def test_a_pair_keeps_its_first_legs_calendar(
+    client: TestClient, a: str, b: str, calendar: str, always_open: bool
+) -> None:
+    # LP11: a pair took Monday-to-Friday whatever its leg A: a crypto pair closed at 16:00 UTC and
+    # an NYSE pair missed the half days' early close.
+    symbol = _open(client, a, b).json()["symbol"]
+    info = next(s for s in client.get("/api/symbols").json() if s["symbol"] == symbol)
+    assert info["calendar"] == calendar
+    assert info["exchange"] == "Pair"  # shown as before
+    assert SymbolInfo.model_validate(info).always_open is always_open
+    plain = next(s for s in client.get("/api/symbols").json() if s["symbol"] == "AAPL")
+    assert "calendar" not in plain  # every other symbol reads as before

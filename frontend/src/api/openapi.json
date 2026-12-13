@@ -36971,6 +36971,24 @@
               }
             ],
             "title": "Friday Hours"
+          },
+          "calendar": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "always",
+                  "nyse",
+                  "tase",
+                  "weekdays"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calendar",
+            "description": "a's; set when saved (null: a pair saved before LP11, Monday to Friday)"
           }
         },
         "type": "object",
@@ -52708,6 +52726,24 @@
             ],
             "title": "Legs",
             "description": "A pair symbol's two market symbols, [a, b] (LP7); null for any other symbol"
+          },
+          "calendar": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "always",
+                  "nyse",
+                  "tase",
+                  "weekdays"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calendar",
+            "description": "A pair's trading calendar, its first leg's (LP11); left out for any other symbol, whose calendar follows from its type and exchange"
           }
         },
         "type": "object",

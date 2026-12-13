@@ -21,7 +21,7 @@ import numpy as np
 import pandas as pd
 
 from app.models.bars import SECONDS_PER_DAY, IntArray
-from app.models.symbols import SymbolInfo
+from app.models.symbols import Calendar, SymbolInfo
 
 CALENDARS = ("nyse", "tase", "weekdays", "always")
 TIMEZONES = {
@@ -40,8 +40,11 @@ _EPOCH = date(1970, 1, 1).toordinal()
 _LAST = date(2100, 1, 1).toordinal() - _EPOCH
 
 
-def calendar_for(info: SymbolInfo) -> str:
-    """The calendar of a symbol, from its exchange (a market that never closes: ``always``)."""
+def calendar_for(info: SymbolInfo) -> Calendar:
+    """The calendar of a symbol, from its exchange (a market that never closes: ``always``; a
+    pair: its first leg's, stored with it)."""
+    if info.calendar is not None:
+        return info.calendar
     if info.always_open:
         return "always"
     if info.exchange in US_EXCHANGES and info.session_start is None:
