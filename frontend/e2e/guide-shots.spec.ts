@@ -135,6 +135,10 @@ test('the chart', async ({ page }) => {
   await page.getByRole('tab', { name: 'Claude', exact: true }).click();
   await page.getByText(/^Estimated from list prices/).waitFor();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-claude'));
+  // Settings › Notifications (NT1): Telegram's state (OFFLINE=1 on the E2E data) and the channels.
+  await page.getByRole('tab', { name: 'Notifications', exact: true }).click();
+  await page.getByText(/^Off: ChartLab runs with OFFLINE=1/).waitFor();
+  await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-notifications'));
   // Settings › Equity (DEF9).
   await page.getByRole('tab', { name: 'Equity', exact: true }).click();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-equity'));

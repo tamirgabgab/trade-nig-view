@@ -544,9 +544,11 @@ definition, and a board made before keeps its numbers: a change here applies to 
   portfolio); **Show the meta-label filter** (on): off, no ticket shows the filter's line, the Filter card is
   hidden and nothing is computed for it.
 - **The paper service:** **Checks every (seconds)** (30): how often the service and the Accounts tab look again;
-  **Background from** (15:00) and **Background hours** (9): the weekday hours of the hidden backend
-  ([Running the live accounts](learn:guide-agents#running-the-live-accounts)). The task takes new hours when it is
-  installed again with `.\scripts\install-agents.ps1`.
+  **Background always, from the Windows sign-in** (on, NT1): the hidden backend
+  ([Running the live accounts](learn:guide-agents#running-the-live-accounts)) runs around the clock, every day, so
+  alerts reach [Telegram](#notifications) while ChartLab is closed. Off, **Background from** (15:00) and
+  **Background hours** (9) are its weekday hours. The task takes the change when it is installed again with
+  `.\scripts\install-agents.ps1`.
 - **Meta-label filter:** **Events a model needs** (50), **Events a variable for GAM** (10), **Up to GAM above** (12)
   and **Down to linear below** (8): the [filter](learn:guide-agents#the-meta-label-filter)'s minimums. Each EPV field
   is held between the others (down ≤ GAM ≤ up). Other values make another filter, kept beside today's.
@@ -571,6 +573,35 @@ in `.env` and never leaves the backend; this section only says whether one is se
   estimated from list prices as it comes back and kept in `app.db`; an answer of a model the app does not price
   makes the sum "at least". The month is the calendar month of [Dates & time](#dates-time)'s zone (UTC when it is
   the exchange's).
+
+## Notifications
+
+Telegram, and where each kind of alert rings (NT1, ADR 0161). The bot's token and your chat id live only in `.env`
+(`.\scripts\telegram-setup.ps1` sets them: paste the token from BotFather into Notepad, then send your bot a
+message; the script finds the chat and sends a test). This section never shows them.
+
+![Settings › Notifications](img/settings-notifications.png)
+
+- **Telegram:** its state (**Not set up**, **Set up and sending**, **quiet hours now**, **the last message failed**
+  with the reason, or off with `OFFLINE=1`), the last message's time, and today's sent, waiting, stale, unconfirmed
+  and refused messages. **Send alerts to Telegram** (on); **Send a test message** sends one now (no quiet hours, no
+  limit). Messages go only while the backend runs: [Agents](#agents)' **Background always** keeps one running.
+- **Quiet hours:** **Quiet hours** (on), **Quiet from** (00:00) and **Quiet to** (07:00), in
+  [Dates & time](#dates-time)'s zone. What rings meanwhile waits and goes as one summary when they end;
+  **Drop what rings in quiet hours** (off) drops it instead.
+- **Limits:** **Messages a day** (50, 1 to 1,000): at the limit one message says so and the rest wait for the next
+  day. **Stale after (hours)** (6, 1 to 48): a message not sent by then is not sent (quiet hours are not counted).
+  A message whose answer was lost is **unconfirmed** and never sent again, so nothing arrives twice.
+- **ChartLab's own messages:** **Say when ChartLab is back after a gap** (on) and **Gap of (minutes)** (30): after
+  the backend was off or the computer slept this long, one message says for how long and how many alerts are
+  active. **A daily "alive" message** (on) at **Alive message at** (08:00).
+- **Channels:** for each kind of alert (**Price**, **Indicator**, **Time of day**, **Opening bell**, **% move**,
+  **ORB trigger**, **Correlation break**, **Alert my plan**, **Drawing**) **App** (the message in the app),
+  **Sound**, **Browser** and **Telegram**, all on at first. App, Sound and Browser also need [General](#general)'s
+  own switches. A new alert's **Send to Telegram** starts from its kind's.
+
+A message is plain text in English: the symbol, what was met, the price and its time, how late, and "Condition met,
+not a recommendation; paper only." Telegram is reached only at `api.telegram.org`, only by the backend.
 
 ## Indicators & drawings
 
@@ -643,12 +674,13 @@ field below applies at once.
 
 ![Settings › Keys & privacy](img/settings-privacy.png)
 
-- **Keys:** each key ChartLab can use (**Alpaca market data**, **Anthropic (Claude)**, **Tiingo**), what it is for,
-  and **Set** or **Not set** with the command that sets it (`.\scripts\alpaca-keys.ps1` for Alpaca; the others are
-  a line in `.env`). A key lives only in `.env` on this computer: no screen, export, diagnostics or log shows it.
+- **Keys:** each key ChartLab can use (**Alpaca market data**, **Anthropic (Claude)**, **Tiingo**, **Telegram
+  bot**), what it is for, and **Set** or **Not set** with the command that sets it (`.\scripts\alpaca-keys.ps1`
+  for Alpaca, `.\scripts\telegram-setup.ps1` for the bot's token and chat id; the others are a line in `.env`). A key lives only in `.env` on this computer: no screen, export, diagnostics or log shows it.
   [Market data](#market-data) shows the same state beside each provider.
 - **What leaves the machine:** each place the backend sends something, its host, what is sent and when, and the
-  key it uses: Yahoo Finance, Alpaca's market data and stream, Tiingo, the Bank of Israel and Anthropic. Claude is
+  key it uses: Yahoo Finance, Alpaca's market data and stream, Tiingo, the Bank of Israel, Anthropic and Telegram
+  (the alert messages you set up, at `api.telegram.org`). Claude is
   sent a task's prompt (symbols, numbers and your own words where the task takes them) only when you ask; a prompt
   is checked against the keys before it goes. Nothing else leaves the computer.
 - **Log level:** **As .env says** (`LOG_LEVEL`, INFO at first), **DEBUG**, **INFO**, **WARNING** or **ERROR**,

@@ -372,6 +372,11 @@ user's machine.
   else its newest minute bar), history never fires, and bars that closed while the app was closed are checked at
   the start. Each firing shows a toast, and a browser notification while the page is hidden; the Alerts tab lists
   the alerts (pause, resume, delete with undo) and the log of firings.
+- Telegram (NT1, ADR 0161): alerts to your phone, also while ChartLab is closed (the background task runs from the
+  Windows sign-in, around the clock): one plain-text message per check, an outbox in `app.db` (in order, retried
+  until stale, never twice after a restart), quiet hours with a summary at their end, a daily cap, "back up after
+  a gap" and daily "alive" messages, and each kind of alert's channels (app, sound, browser, Telegram) in Settings ›
+  Notifications. `.\scripts\telegram-setup.ps1` sets the bot up; the token and chat id stay in `.env`.
 - Alerts on drawings (ADR 0154): Add alert on a horizontal line or ray, a trend line, a ray, an extended line, a
   channel's edge or a rectangle (entering or exiting), from the drawing's toolbar or the chart's right-click menu.
   The line is the one the chart draws (in bars of the chart's interval, in log price on a log chart), on the live

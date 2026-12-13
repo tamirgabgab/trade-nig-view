@@ -914,7 +914,7 @@ Asked for by the user on 2026-12-12 ([NT_PLAN.md](NT_PLAN.md)): alerts on whole 
 sent to Telegram (WhatsApp deferred), a live board, a follow-up that checks in hindsight what following an alert would
 have made or lost, first research on any condition, and an agent that searches, tests honestly and proposes watchers.
 Paper only. The questions before NT1 are at the end of the plan.
-- [ ] NT1 — Telegram: the channel, the outbox, Settings › Notifications and the setup script (Sonnet 5.5, high)
+- [x] NT1 — Telegram: the channel, the outbox, Settings › Notifications and the setup script (ADR 0161, 2026-12-13)
 - [ ] NT2 — Watchers: an alert on a whole rule over a symbol, a watchlist or the trading universe (Opus 5.5, high)
 - [ ] NT3 — Mathematical rules: a safe expression language, and the user's strategies as watchers (Opus 5.5, high)
 - [ ] NT4 — The follow-up: a shadow trade per firing, check-ins to Telegram, each watcher's record (Opus 5.5, high)

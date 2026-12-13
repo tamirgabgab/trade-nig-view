@@ -49,6 +49,7 @@ Treat every indicator like a DUT (golden model, directed + property tests, score
 | Refresh the Bank of Israel macro snapshots (`backend/fixtures/macro`) | `cd backend; uv run python ..\scripts\make_macro_fixtures.py` | same with `../scripts/` |
 | Copy the Claude skills (`.claude/skills/chartlab-*`, DT15) to `~/.claude/skills` so they work from any folder (`-Remove` / `--remove` deletes them) | `.\scripts\install-skills.ps1` | `./scripts/install-skills.sh` |
 | Paste the Alpaca market-data keys into `.env` (opens Notepad; run again to check they are set) | `.\scripts\alpaca-keys.ps1` | — |
+| Set up the Telegram bot (Notepad for BotFather's token, then a message to the bot finds the chat; run again to check and send a test, NT1) | `.\scripts\telegram-setup.ps1` | `./scripts/telegram-setup.sh` |
 | Record real Alpaca responses for the local tests (`data/alpaca-recordings/`, never committed) | `.\scripts\record-alpaca.ps1` | — |
 | Record Alpaca's corporate actions and print their shape (`data/alpaca-recordings/`, never committed) | `.\scripts\record-corporate-actions.ps1` | — |
 | Check what the Alpaca keys can read (prints and saves `data/alpaca-probe.txt`) | `.\scripts\alpaca-probe.ps1` | — |
@@ -56,7 +57,7 @@ Treat every indicator like a DUT (golden model, directed + property tests, score
 | Check Alpaca's auctions (any hour) and trading statuses (market hours) for E7/E8 (prints and saves `data/alpaca-auctions-probe.txt`) | `cd backend; uv run python ..\scripts\alpaca_auctions_probe.py` | — |
 | Check and record Alpaca's news for E9: depth by year, headlines a day, paging (prints and saves `data/alpaca-news-probe.txt`; any hour) | `cd backend; uv run python ..\scripts\alpaca_news_probe.py` | — |
 | Check and record Alpaca's crypto data, REST and stream (prints and saves `data/alpaca-crypto-probe.txt`; any hour) | `cd backend; uv run python ..\scripts\alpaca_crypto_probe.py` | — |
-| Keep a hidden backend running in market hours for the live paper accounts (AG2): weekdays 15:00-00:00 every 15 min (`-Remove` deletes it; the desktop shortcut takes over while open) | `.\scripts\install-agents.ps1` (runs `agents-background.ps1`) | — |
+| Keep a hidden backend running for the live paper accounts (AG2) and the Telegram alerts (NT1): from the Windows sign-in around the clock every 15 min, or weekdays 15:00-00:00 without Settings › Agents' Background always (`-Remove` deletes it; the desktop shortcut takes over while open) | `.\scripts\install-agents.ps1` (runs `agents-background.ps1`) | — |
 | Collect what Alpaca does not keep (daily bars, Yahoo's 1m/5m/1h windows) of the watchlists now / schedule it on weekdays | `.\scripts\collect-intraday.ps1` / `.\scripts\install-collector.ps1` | `./scripts/collect-intraday.sh` |
 | Backfill every symbol's history without the app (1h and 5m to 2016; `-Minute AAPL,SPY` marks symbols for 1m, `-Flow AAPL` for the order flow of their recent sessions) | `.\scripts\backfill.ps1` | `./scripts/backfill.sh` |
 | Back `app.db` up now (`-Bars`: `bars.db` too; the backend also does it daily, ADR 0091) / put a backup back (ChartLab closed; the replaced file is kept) | `.\scripts\backup.ps1` / `.\scripts\restore.ps1` | `./scripts/backup.sh` / `./scripts/restore.sh` |
@@ -78,7 +79,7 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
 - `strategies/` — the user's Python strategies (`SPEC` + `signals(bars, params, ind)`, ADR 0036), in git.
 - `frontend/` — React app (`src/api`, `src/chart`, `src/drawings`, `src/components`, `src/markets`, `src/planner`, `src/research`, `src/store`, `src/styles`, `src/test`), `e2e/`.
 - `docs/` — `ROADMAP.md`, `ARCHITECTURE.md`, `TRADINGVIEW_RESEARCH.md`, `adr/`, `indicators/` (learn pages).
-- `scripts/` — setup, dev, test, lint, update, gen-api in `.ps1` + `.sh`; `backfill`, `guide-shots`, `backup`, `restore`, `install-skills` and `research-universe` in `.ps1` + `.sh`; `make-fixtures.ps1`, `install-shortcut.ps1`, `install-collector.ps1`, `install-agents.ps1`, `agents-background.ps1`, `alpaca-keys.ps1`, `alpaca-probe.ps1`, `record-alpaca.ps1` (Windows only); `alpaca_stream_probe.py`, `alpaca_crypto_probe.py`, `alpaca_auctions_probe.py`, `alpaca_news_probe.py`, `check_universe.py`, `research_universe.py`, `qb_real_run.py` (the user's machine).
+- `scripts/` — setup, dev, test, lint, update, gen-api in `.ps1` + `.sh`; `backfill`, `guide-shots`, `backup`, `restore`, `install-skills`, `research-universe` and `telegram-setup` in `.ps1` + `.sh`; `make-fixtures.ps1`, `install-shortcut.ps1`, `install-collector.ps1`, `install-agents.ps1`, `agents-background.ps1`, `alpaca-keys.ps1`, `alpaca-probe.ps1`, `record-alpaca.ps1` (Windows only); `alpaca_stream_probe.py`, `alpaca_crypto_probe.py`, `alpaca_auctions_probe.py`, `alpaca_news_probe.py`, `check_universe.py`, `research_universe.py`, `qb_real_run.py` (the user's machine).
 - `.github/workflows/` — CI (quality gates on ubuntu + windows; e2e on ubuntu, and on windows a subset on every push and every spec nightly and by hand).
 
 ## 5. Conventions

@@ -77,7 +77,8 @@
     "^Settings › Day trading › Journal tags › (?:Setup|Mistake|Emotion) tags › (?:Rename|Delete) [^›]+$": "guide-settings#day-trading",
     "^Settings › Day trading › Journal tags › (?:Setup|Mistake|Emotion) tags › (?:New (?:setup|mistake|emotion) tag|Add)$": "guide-settings#day-trading",
     "^Watchlist and details › Trade plan › Journal › Lessons › (?:Setup|Mistake|Emotion) › [^›]+$": "guide-indicators-and-analysis#journal",
-    "^Settings › Quant › Ranking › Ranking horizons › \\d+ d$": "guide-settings#quant"
+    "^Settings › Quant › Ranking › Ranking horizons › \\d+ d$": "guide-settings#quant",
+    "^Settings › Notifications › Channels › [^›]+(?: › [^›]+)?$": "guide-settings#notifications"
   },
   "controls": {
     "App toolbar › Alert": "guide-chart#alerts",
@@ -1326,8 +1327,6 @@
     "Settings › Agents › Recommendations › Board target volatility %": "guide-settings#agents",
     "Settings › Agents › Recommendations › Show the meta-label filter": "guide-settings#agents",
     "Settings › Agents › The paper service › Checks every (seconds)": "guide-settings#agents",
-    "Settings › Agents › The paper service › Background from": "guide-settings#agents",
-    "Settings › Agents › The paper service › Background hours": "guide-settings#agents",
     "Settings › Agents › Meta-label filter › Events a model needs": "guide-settings#agents",
     "Settings › Agents › Meta-label filter › Events a variable for GAM": "guide-settings#agents",
     "Settings › Agents › Meta-label filter › Up to GAM above": "guide-settings#agents",
@@ -1504,7 +1503,22 @@
     "Settings › Quant › Ranking › Most correlation": "guide-settings#quant",
     "Settings › Quant › Ranking › Regime trend": "guide-settings#quant",
     "Settings › Quant › Ranking › Stop": "guide-settings#quant",
-    "Settings › Quant › Ranking › Target": "guide-settings#quant"
+    "Settings › Quant › Ranking › Target": "guide-settings#quant",
+    "Settings › Settings sections › Notifications": "guide-settings#search-reset-export-and-import",
+    "Settings › Notifications › Reset section": "guide-settings#search-reset-export-and-import",
+    "Settings › Notifications › Telegram › Send alerts to Telegram": "guide-settings#notifications",
+    "Settings › Notifications › Telegram › Send a test message": "guide-settings#notifications",
+    "Settings › Notifications › Quiet hours › Quiet hours": "guide-settings#notifications",
+    "Settings › Notifications › Quiet hours › Quiet from": "guide-settings#notifications",
+    "Settings › Notifications › Quiet hours › Quiet to": "guide-settings#notifications",
+    "Settings › Notifications › Quiet hours › Drop what rings in quiet hours": "guide-settings#notifications",
+    "Settings › Notifications › Limits › Messages a day": "guide-settings#notifications",
+    "Settings › Notifications › Limits › Stale after (hours)": "guide-settings#notifications",
+    "Settings › Notifications › ChartLab’s own messages › Say when ChartLab is back after a gap": "guide-settings#notifications",
+    "Settings › Notifications › ChartLab’s own messages › Gap of (minutes)": "guide-settings#notifications",
+    "Settings › Notifications › ChartLab’s own messages › A daily “alive” message": "guide-settings#notifications",
+    "Settings › Notifications › ChartLab’s own messages › Alive message at": "guide-settings#notifications",
+    "Settings › Agents › The paper service › Background always, from the Windows sign-in": "guide-settings#agents"
   },
   "manual": {
     "Planner › Compare › Cancel (while Simulate runs)": "guide-planner#compare",
@@ -1718,6 +1732,8 @@
     "New synthetic symbol › Symbol A": "guide-planner#pair-symbols",
     "New synthetic symbol › Symbol B": "guide-planner#pair-symbols",
     "New synthetic symbol › Formula": "guide-planner#pair-symbols",
-    "New synthetic symbol › Open pair": "guide-planner#pair-symbols"
+    "New synthetic symbol › Open pair": "guide-planner#pair-symbols",
+    "Settings › Agents › The paper service › Background from (Background always off)": "guide-settings#agents",
+    "Settings › Agents › The paper service › Background hours (Background always off)": "guide-settings#agents"
   }
 }

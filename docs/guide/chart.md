@@ -159,6 +159,9 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
   - A time missed while ChartLab was closed rings when it starts, marked late with its own time, on the same day
     only. An alert whose condition already holds when it is created (a time already past, a move already made, a
     price already beyond the level, an ORB already triggered) stays silent that day, and the message says why.
+  - **Send to Telegram** (NT1): starts from the kind's Telegram channel in
+    [Settings › Notifications](learn:guide-settings#notifications); changed, it is this alert's own and no longer
+    follows the kind's. Alert my plan's three follow the **Alert my plan** row.
   - **Create alert** saves it; **Cancel** and **Close** drop it.
 - **The Alerts tab** (sidebar): **Create alert** again; **Allow browser notifications** while the browser has not
   been asked; **Your alerts**, each with Pause or Resume and Delete (with Undo), and a click charts its symbol, its
@@ -172,11 +175,17 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
   - an indicator alert on closed bars of the chart's interval, once a minute. Bars that closed while the app was
     off are checked when it starts, and fire once with a count. An indicator with its own **Interval** (a daily
     EMA on a 1h chart) is watched as the chart draws it: its value changes only once its longer bar has closed.
-- **The notification:** the page asks every 5 seconds. A firing shows a message in the app, and a browser
-  notification when the tab is hidden and notifications are allowed. Up to 100 alerts: the message says how many to
-  delete (or to delete the expired ones).
-- **What it does not do:** it does not run when the app is closed, it sends nothing outside this computer, and
-  it places no order.
+- **The notification:** the page asks every 5 seconds. A firing shows a message in the app, its sound, and a browser
+  notification when the tab is hidden and notifications are allowed, each as its kind's channels in
+  [Settings › Notifications](learn:guide-settings#notifications) say. Up to 100 alerts: the message says how many
+  to delete (or to delete the expired ones).
+- **Telegram** (NT1): with the bot set up (`.\scripts\telegram-setup.ps1`), each check's firings go to your phone
+  as one message: the symbol, what was met, the price and its time, and how late. The backend sends them, so they
+  also go while the page is closed, as long as the backend runs: Settings › Agents' **Background always** keeps a
+  hidden one running from the Windows sign-in. A message not sent (no network, Telegram refusing) waits and is
+  tried again, in order, until it is stale; after a restart nothing is sent twice.
+- **What it does not do:** it does not run when the backend is not running, it sends nothing outside this computer
+  but the Telegram messages you set up, and it places no order.
 
 ### Bar replay
 

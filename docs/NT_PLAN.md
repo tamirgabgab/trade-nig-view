@@ -1,6 +1,6 @@
 # Phase NT — Notifications, watchers and research that proposes them (plan)
 
-- Status: **NT1 in progress (2026-12-13).** The answers before NT1 are at the end; questions 5 to 10 wait for their
+- Status: **NT1 done (2026-12-13, ADR 0161).** The answers before NT1 are at the end; questions 5 to 10 wait for their
   rounds.
 - Asked for by the user on 2026-12-12, in their words (translated): an alert after a given event, for example
   "the 20/50/200 moving averages line up rising", sent to **Telegram** (WhatsApp is not needed for now); the rule
@@ -121,6 +121,13 @@ already has (a settings section, a table screen, the docs).
   answers, including a 429 and a revoked token.
 - Limit stated in the guide: messages go out only while the backend runs (the app open, or `install-agents`'s hidden
   backend); a firing found at the start is sent marked late.
+- **As built (the answers of 2026-12-13, ADR 0161):** a private chat found by `getUpdates` in the setup script; English
+  messages, one per check; quiet hours 00:00 to 07:00 waiting for one summary at their end (or dropped); a cap of
+  50 a day; stale after 6 hours, quiet hours not counted; a "back up after a gap" message and a daily "alive" one;
+  every kind rings Telegram at first. The background task runs from the Windows sign-in around the clock
+  (Settings › Agents' **Background always**, shown from Notifications); the same task serves the paper accounts.
+  A request whose answer was lost is **unconfirmed** and never resent. The money switch (on by default) comes with
+  NT4, the first message to carry money. Alert my plan has no switch of its own: its row in the channels decides.
 
 ### NT2 — Watchers
 - **A watcher** is a rule watched over a scope:
