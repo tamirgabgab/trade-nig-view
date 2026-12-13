@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-    Keep a hidden backend running in market hours, so the live paper accounts (AG2) see every bar.
+    Keep a hidden backend running, so the live paper accounts (AG2) see every bar and the alerts
+    reach Telegram (NT1).
 .DESCRIPTION
     Started by the "ChartLab agents" scheduled task (install-agents.ps1) every 15 minutes in its
     window. It watches every minute until the window ends: when no backend answers and ChartLab is
@@ -13,22 +14,25 @@
     time regimes).
 .PARAMETER Hours
     The window's length. Default 9 (to 00:00 Israel: after the New York close).
+.PARAMETER Always
+    No window: watch until the task is stopped (Settings > Agents' "Background always").
 .EXAMPLE
     .\scripts\agents-background.ps1
 #>
 param(
     [string]$From = '15:00',
-    [int]$Hours = 9
+    [int]$Hours = 9,
+    [switch]$Always
 )
 . "$PSScriptRoot\_common.ps1"
 
 $HealthUrl = 'http://127.0.0.1:8000/api/health'
 $log = Join-Path $DataDir 'agents-background.log'
 
-# The window this run belongs to: the last start at or before now, and its end.
+# The window this run belongs to: the last start at or before now, and its end (none: Always).
 $start = [datetime]::Today.Add([TimeSpan]::Parse($From))
 if ($start -gt (Get-Date)) { $start = $start.AddDays(-1) }
-$stop = $start.AddHours($Hours)
+$stop = if ($Always) { [datetime]::MaxValue } else { $start.AddHours($Hours) }
 if ((Get-Date) -ge $stop) {
     Write-Host "Outside the window ($From for $Hours hours): nothing to do."
     exit 0
