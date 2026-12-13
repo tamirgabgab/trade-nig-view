@@ -99,6 +99,25 @@ minus "−", and "%" follows the number with no space. The learn pages' worked e
 The gear at the right end of the top toolbar opens **Settings**: the theme, the chart's time zone and colours, and
 the defaults you saved yourself ([Settings](learn:guide-settings)).
 
+## Phase LP: what's new and where
+
+Ten additions to the interface (Phase LP, 2026-12), each where it lives and with its learn page where it has one.
+Two of them are pages of their own on the left rail, beside the five views: **Calendar** (`Alt+Shift+6`) and
+**Screener** (`Alt+Shift+7`).
+
+| What | Where | Learn more |
+|---|---|---|
+| A calendar of holidays, half days, the Bank of Israel's decisions, earnings, dividends and splits | The rail's **Open calendar** ([The calendar](learn:guide-chart#the-calendar)) | [The events calendar](learn:events-calendar) |
+| Those events and your trades as markers on the bars (E, D, S, H; the journal's and the paper accounts' fills) | On the chart; **Settings › Chart › Markers on the bars**, the Object tree's **Markers** ([The chart area](learn:guide-chart#the-chart-area)) | [The events calendar](learn:events-calendar) |
+| Tags on decisions (setup, mistake, emotion) | **Record decision** and the Journal tab's **Edit tags**; the lists in **Settings › Day trading › Journal tags** ([Journal](learn:guide-indicators-and-analysis#journal)) | [The decision journal](learn:decision-journal) |
+| The journal's lessons: R by tag with the family test, weekday × hour, a month of days, paper trades by strategy | The Journal tab's **Lessons** ([Journal](learn:guide-indicators-and-analysis#journal)) | [The lessons](learn:decision-journal#the-lessons) |
+| Alerts on drawings: lines, a channel's edges, a rectangle as a zone | A drawing's **Add alert**, or a right click on it ([Alerts](learn:guide-chart#alerts)) | — |
+| Indicator templates: a named set of indicators, Replace or Add | The Indicators dialog's **Templates**, and the palette ([Indicator templates](learn:guide-indicators-and-analysis#indicator-templates)) | — |
+| A ratio or a spread of two symbols, an indexed scale, a Baseline chart | Type `AAPL/SPY` or `AAPL-SPY` in the symbol search; the bottom bar's **100**; the chart type menu ([Symbol and compare](learn:guide-chart#symbol-and-compare), [Chart type](learn:guide-chart#chart-type)) | [Synthetic symbols](learn:synthetic-symbols#a-pair-two-symbols-as-one-lp7) |
+| An indicator from a longer interval (a daily EMA on an hourly chart), on the chart, in rules and in alerts | An indicator's **Interval** field ([Indicator settings](learn:guide-indicators-and-analysis#indicator-settings)) | [Another interval](learn:higher-interval) |
+| A free screener of your rows on the last closed daily bar, with saved screens | The rail's **Open screener** ([The screener](learn:guide-chart#the-screener)) | [The free screener](learn:screener) |
+| CSV files of the tables you analyse | **Download CSV** beside each table, and the chart's right-click menu ([CSV files](learn:guide-chart#csv-files)) | — |
+
 ## Help inside the app
 
 - **Learn pages** (the book icon in the sidebar's icons, above Calendar, or `Ctrl+K` and "Open a learn page…"): a
