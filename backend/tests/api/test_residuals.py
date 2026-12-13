@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 from app.analysis import beta
 from app.api.agents import _shorts_on_residual  # pyright: ignore[reportPrivateUsage]
-from app.api.sectors import TAIL
+from app.api.sectors import TAIL, cumulative_residual
 from app.backtest.families import FAMILIES, Side, variant
 from app.backtest.strategy import RulesStrategy
 from tests.api.conftest import E2E_DATA
@@ -251,3 +251,10 @@ def test_a_short_gated_by_the_s_score_in_a_filter_is_refused() -> None:
     doc["short"] = {"entry": [], "exit": []}
     doc["long"] = both.model_dump(mode="json")["long"]
     assert not _shorts_on_residual(RulesStrategy.model_validate(doc))
+
+
+def test_a_day_without_a_residual_is_a_gap_the_sum_carries_on_after() -> None:
+    """QB-D12: no flat line at the gap; the next day starts from the last value."""
+    got = cumulative_residual(np.array([0.01, np.nan, np.nan, 0.02]))
+    assert np.isnan(got[1:3]).all()
+    np.testing.assert_allclose(got[[0, 3]], np.expm1([0.01, 0.03]), rtol=1e-12)

@@ -33,7 +33,7 @@ function versusNet(p: ConstrainedPoint): string {
   if (p.name === 'equal') return 'The benchmark';
   const beats = p.walked?.beats_equal;
   if (p.walked === null) return p.name === 'mad' ? 'In the ETF lab' : 'Not enough data';
-  return beats === true ? 'Beats 1/N' : 'Does not beat 1/N';
+  return beats === true ? 'Beats 1/N' : beats === false ? 'Does not beat 1/N' : 'Not enough data';
 }
 
 /** Against 1/N out of sample, in words: never by colour alone. */

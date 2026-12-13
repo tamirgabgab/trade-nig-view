@@ -225,6 +225,27 @@ describe('StrategyBacktest', () => {
     expect(useStrategyStore.getState().settings.cost_pct).toBe(0.05);
   });
 
+  it('a short on the s-score pays 1% a year to borrow until a cost is typed (QB-D16)', async () => {
+    const user = userEvent.setup();
+    const S = { indicator: 0, output: 's', ago: 0 };
+    const sScore = {
+      kind: 'rules',
+      profile: 'position',
+      indicators: [{ id: 'residual_mr' }],
+      short: { entry: [[{ left: S, op: 'gt', right: { value: 1.25, ago: 0 } }]], exit: [] },
+    } as Strategy;
+    const view = renderWithQuery(<StrategyBacktest strategy={sScore} />);
+    await user.click(screen.getByText('More costs'));
+    const borrow = screen.getByRole('spinbutton', { name: 'Short borrow % a year' });
+    await waitFor(() => {
+      expect(borrow).toHaveValue(1);
+    });
+    view.unmount();
+    renderWithQuery(<StrategyBacktest strategy={STRATEGY} />);
+    await waitFor(() => {
+      expect(useStrategyStore.getState().settings.borrow_pct).toBe(0);
+    });
+  });
   it('parses the response', () => {
     const r = parseBacktest(BODY);
     expect(r.strategy.cagr).toBe(0.084);

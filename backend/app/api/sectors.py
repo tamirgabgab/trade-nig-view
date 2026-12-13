@@ -757,8 +757,15 @@ class ResidualSeries(BaseModel):
     s: list[float | None]
     cumulative: list[float | None] = Field(
         description="Its move beyond SPY and the ETF since the first day, a fraction "
-        "(each day's residual from the window ending that day, summed)"
+        "(each day's residual from the window ending that day, summed; None: a day without "
+        "one, a gap the sum carries on after)"
     )
+
+
+def cumulative_residual(resid: FloatArray) -> FloatArray:
+    r""":math:`e^{\sum_{u \le t} \epsilon_u} - 1` over the days with a residual (QB-D12): a day
+    without one is a gap (NaN), and the sum carries on after it from its last value."""
+    return np.where(np.isfinite(resid), np.expm1(np.cumsum(np.nan_to_num(resid))), np.nan)
 
 
 class ResidualsResponse(BaseModel):
@@ -840,13 +847,12 @@ def get_residuals(
                 first = (
                     int(np.argmax(np.isfinite(fit.resid))) if np.isfinite(fit.resid).any() else 0
                 )
-                resid = np.nan_to_num(fit.resid[first:])  # a missing day adds nothing
                 series = ResidualSeries(
                     symbol=info.symbol,
                     benchmark=etf,
                     time=ts_to_iso_dates(frame.time[first:]),
                     s=_numbers(fit.s[first:]),
-                    cumulative=_numbers(np.expm1(np.cumsum(resid))),
+                    cumulative=_numbers(cumulative_residual(fit.resid[first:])),
                 )
     if wanted is not None and series is None:
         if any(r.symbol == wanted for r in rows):

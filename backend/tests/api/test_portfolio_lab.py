@@ -17,6 +17,7 @@ from app.analysis import covariance, etf_lab, frontier, optimal
 from app.analysis.optimal import NAMES
 from app.api import etf_lab as etf_lab_api
 from app.api.jobs import Jobs
+from app.api.optimal import beats
 from app.api.sectors import TAIL
 from tests.api.test_residuals import series
 
@@ -153,3 +154,11 @@ def test_a_singular_window_in_every_setting_is_a_problem_not_a_500(
     answer = e2e_client.get(f"/api/sectors/etf-lab/grid/jobs/{job['id']}")
     assert answer.status_code == 422, answer.text
     assert answer.json()["detail"].startswith("A window of the walk has a singular covariance")
+
+
+def test_a_nan_sharpe_beats_nothing_and_fails_nothing() -> None:
+    """QB-D24: no number on either side reads "Not enough data" (None), not "Does not beat"."""
+    assert beats(0.5, 0.4) is True
+    assert beats(0.3, 0.4) is False
+    assert beats(float("nan"), 0.4) is None
+    assert beats(0.5, float("nan")) is None

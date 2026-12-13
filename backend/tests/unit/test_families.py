@@ -239,3 +239,19 @@ def test_each_order_type_of_a_window_is_a_trial_and_the_walk_trades_the_chosen_o
     assert walked.values in [v for v, _ in points]
     assert walked.model is not None
     assert walked.model.entry.kind in ("market", "limit")
+
+
+def test_the_residual_familys_short_side_mirrors_the_long_at_every_point() -> None:
+    """QB-D15: at each point the short enters over -entry and exits under -exit; the short-only
+    grid walks the same 16 points (not the first one alone)."""
+    family = next(f for f in FAMILIES if f.id == "residual_reversion")
+    both = list(family.points("both"))
+    assert len(both) == len(list(family.points("short"))) == 16
+    for values, s in both:
+        entry, exit_ = values
+        assert s.long.entry[0][0].right.value == entry
+        assert s.short.entry[0][0].right.value == -entry
+        assert s.short.exit[0][0].right.value == -exit_
+    for values, s in family.points("short"):
+        assert s.short.entry[0][0].right.value == -values[0]
+        assert not s.long.entry

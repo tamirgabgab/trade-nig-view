@@ -221,7 +221,8 @@ The costs are settings of the run, kept across a reload and not saved with the s
 - Under **More costs:**
   - **Commission a unit** and **Commission a fill:** fixed amounts added to the percent.
   - **Slippage, % of the bar before's range:** a further move by a share of the previous bar's high-low range.
-  - **Short borrow % a year:** a short pays this share of its value a year, charged at each close.
+  - **Short borrow % a year:** a short pays this share of its value a year, charged at each close: 1 until a
+    cost is typed for a strategy that shorts on the s-score (`residual_mr`), as the leaderboard charges; 0 otherwise.
   - **Measured spread:** **Quoted (bid-ask)** (sent by default), **Paid by trades** or **Off**. Each fill on an
     intraday bar pays half the symbol's spread at that time of day, from the table the app samples
     ([Seconds and the spread](learn:guide-data#seconds-and-the-spread)); daily bars, and a symbol not sampled yet,

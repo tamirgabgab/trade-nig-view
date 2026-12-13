@@ -35,6 +35,12 @@ from app.models.symbols import SymbolInfo
 router = APIRouter(tags=["sectors"])
 
 
+def beats(sharpe: float, other: float) -> bool | None:
+    """Whether ``sharpe`` is above ``other``; None when either is not a number (QB-D24: "Not
+    enough data", not "Does not beat")."""
+    return bool(sharpe > other) if math.isfinite(sharpe) and math.isfinite(other) else None
+
+
 class PortfolioRecord(BaseModel):
     mean: float | None = Field(description="Its return a year, a fraction")
     vol: float | None = Field(description="Its volatility a year, a fraction")
@@ -277,7 +283,7 @@ def get_portfolio(
                 sharpe=finite(rec.sharpe),
                 periods=rec.periods,
                 undefined=rec.undefined,
-                beats_equal=None if name == "equal" else bool(rec.sharpe > equal),
+                beats_equal=None if name == "equal" else beats(rec.sharpe, equal),
             )
         answer.points.append(point)
     limits = etf_lab.Limits(cap, l1_limit, l2, turnover_cost)
@@ -330,7 +336,7 @@ def _constrained(
                     sharpe=finite(rec.sharpe),
                     turnover=rec.turnover,
                     cost=rec.cost,
-                    beats_equal=None if m == "equal" else bool(rec.sharpe > equal),
+                    beats_equal=None if m == "equal" else beats(rec.sharpe, equal),
                 ),
             )
         )

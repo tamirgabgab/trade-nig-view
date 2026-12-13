@@ -46,6 +46,11 @@ class Axis:
     path: tuple[str | int, ...]
     values: tuple[float, ...]
     integer: bool = True
+    mirror: tuple[str | int, ...] | None = None  # the other side's number, set to minus this one
+
+    def moves(self, drops: str | None) -> bool:
+        """Whether the axis moves a number of a side kept (``drops``: the side dropped)."""
+        return self.path[0] != drops or (self.mirror is not None and self.mirror[0] != drops)
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,13 +65,15 @@ class Family:
         """The strategy of ``side`` with the axes' numbers set to ``values`` (a limit's distance
         of 0: a market order at the next open)."""
         s = variant(self.strategy, side)
+        drops = _DROPS.get(side)
         for a, v in zip(self.axes, values, strict=True):
-            if a.path[0] == _DROPS.get(side):  # a number of the dropped side moves nothing
-                continue
             if a.path == _LIMIT and v == 0:
                 s = s.model_copy(update={"entry": EntryOrder()})
-            else:
+                continue
+            if a.path[0] != drops:  # a number of the dropped side moves nothing
                 s = with_number(s, a.path, v, a.integer)
+            if a.mirror is not None and a.mirror[0] != drops:  # the short mirrors the long
+                s = with_number(s, a.mirror, -v, a.integer)
         assert isinstance(s, RulesStrategy)  # noqa: S101 - with_number keeps the kind
         return s
 
@@ -74,7 +81,7 @@ class Family:
         """Every point of the grid (the first axis outer) as the strategy of ``side``; an axis of
         the side it drops stays at its first number (a forecast's thresholds, short only)."""
         drops = _DROPS.get(side)
-        grid = (a.values[:1] if a.path[0] == drops else a.values for a in self.axes)
+        grid = (a.values if a.moves(drops) else a.values[:1] for a in self.axes)
         for values in itertools.product(*grid):
             yield list(values), self.at(side, values)
 
@@ -350,12 +357,14 @@ FAMILIES: tuple[Family, ...] = (
                 ("long", "entry", 0, 0, "right", "value"),
                 (-1.0, -1.25, -1.5, -2.0),
                 integer=False,
+                mirror=("short", "entry", 0, 0, "right", "value"),
             ),
             Axis(
                 "Exit: s-score over",
                 ("long", "exit", 0, 0, "right", "value"),
                 (-0.75, -0.5, -0.25, 0.0),
                 integer=False,
+                mirror=("short", "exit", 0, 0, "right", "value"),
             ),
         ),
         {**_POSITION, "exits": {**_POSITION["exits"], "time_stop_bars": 30}},

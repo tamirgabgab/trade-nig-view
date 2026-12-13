@@ -21,6 +21,7 @@ import { DateField } from './DateField.tsx';
 import f from './ForecastPanel.module.css';
 import { useChartCurrency } from './useChartCurrency.ts';
 import { NumberField } from './NumberField.tsx';
+import { S_SCORE_BORROW_PCT, shortsOnSScore } from './sScoreShort.ts';
 import styles from './StrategyPanel.module.css';
 import { StrategyResearch } from './StrategyResearch.tsx';
 import { useChartSignals } from './useChartSignals.ts';
@@ -128,6 +129,15 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
       useStrategyStore.setState({ settings: { ...s.settings, cost_pct: cost }, costCoin: crypto });
     }
   }, [loading, crypto, backtests, followed]);
+  // A short on the s-score pays 1% a year to borrow until a cost is typed (QB-D16), as the
+  // leaderboard charges it; any other strategy pays none by default.
+  const borrow = shortsOnSScore(strategy) ? S_SCORE_BORROW_PCT : 0;
+  useEffect(() => {
+    const s = useStrategyStore.getState();
+    if (!s.settingsTyped && s.settings.borrow_pct !== borrow) {
+      useStrategyStore.setState({ settings: { ...s.settings, borrow_pct: borrow } });
+    }
+  }, [borrow, followed]);
   // A result shown belongs to the strategy and the symbol on screen.
   const shown = query !== null && query.strategy === strategy && query.symbol === symbol;
   const data = shown ? result.data : undefined;

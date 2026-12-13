@@ -110,8 +110,9 @@ $s = -0.87$: no candidate.
   does not, or its benchmarks' bars are missing. No signal then.
 - **The classic rule** (the dashed levels): open a long under −1.25 and close it over −0.5; open a short over 1.25
   and close it under 0.5. In ChartLab the short side is for backtests only; a paper account takes the long side
-  only. The Strategy tab charges a borrow only when **Short borrow % a year** is typed under More costs (the
-  leaderboard charges 1%), and the family's grid walks the long side's levels while the short side keeps ±1.25 / ±0.5.
+  only. A short on the s-score pays 1% a year to borrow on the Strategy tab, as on the leaderboard,
+  until **Short borrow % a year** is typed under More costs; the family's grid walks both sides, the short mirroring
+  the long at every point (over 1.25, out under 0.5 when the long is under −1.25, out over −0.5).
 - **Only US stocks.** The ETF is the stock's GICS sector ETF (`Sector ETF` = By the stock's sector), or one you
   choose. On anything else the line is empty.
 - **The Sectors view's Residuals tab** shows every US stock of the universe side by side: ETF, β market, β sector,

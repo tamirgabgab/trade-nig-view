@@ -35,7 +35,14 @@ from app.api import trials as tr
 from app.api.deps import get_backfill, get_bar_service, get_etf_lab, get_trials, get_universe
 from app.api.family import FamilyParams, FamilyTests, family
 from app.api.jobs import JobOut, Jobs, Tick, get_planner_jobs, job_out, no_tick
-from app.api.optimal import NO_MOVE_IN_A_WINDOW, PortfolioRecord, finite, prepare, record_of
+from app.api.optimal import (
+    NO_MOVE_IN_A_WINDOW,
+    PortfolioRecord,
+    beats,
+    finite,
+    prepare,
+    record_of,
+)
 from app.api.sectors import MARKET, Daily, Named, groups
 from app.backtest.engine import Settings
 from app.backtest.evaluation import deflated_sharpe, moments
@@ -450,8 +457,8 @@ def get_lab(
             row.mean, row.vol, row.sharpe = finite(rec.mean), finite(rec.vol), finite(rec.sharpe)
             row.turnover, row.cost, row.holdings = rec.turnover, rec.cost, rec.holdings
             row.tracking_error, row.active_share = rec.tracking_error, rec.active_share
-            row.beats_equal = None if m == "equal" else bool(rec.sharpe > equal)
-            row.beats_etf = bool(rec.sharpe > etf_sharpe)
+            row.beats_equal = None if m == "equal" else beats(rec.sharpe, equal)
+            row.beats_etf = beats(rec.sharpe, etf_sharpe)
             row.deflated = _deflated(rec.returns, count, data.per_year)
         answer.rows.append(row)
     return answer
@@ -567,8 +574,8 @@ def run_grid(
             vol=finite(done[c].vol),
             sharpe=finite(done[c].sharpe),
             deflated=_deflated(done[c].returns, counted, data.per_year),
-            beats_equal=None if c.method == "equal" else bool(done[c].sharpe > equal),
-            beats_etf=bool(done[c].sharpe > etf_sharpe),
+            beats_equal=None if c.method == "equal" else beats(done[c].sharpe, equal),
+            beats_etf=beats(done[c].sharpe, etf_sharpe),
         )
         for c in grid
     ]
