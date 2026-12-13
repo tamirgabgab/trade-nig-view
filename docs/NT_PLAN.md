@@ -1,6 +1,6 @@
 # Phase NT — Notifications, watchers and research that proposes them (plan)
 
-- Status: **NT1 done (2026-12-13, ADR 0162).** The answers before NT1 are at the end; questions 5 to 10 wait for their
+- Status: **NT1 done (2026-12-13, ADR 0162); NT2 in progress.** The answers before NT1 and NT2 are at the end; questions 7, 8 and 10 wait for their
   rounds.
 - Asked for by the user on 2026-12-12, in their words (translated): an alert after a given event, for example
   "the 20/50/200 moving averages line up rising", sent to **Telegram** (WhatsApp is not needed for now); the rule
@@ -332,3 +332,18 @@ already has (a settings section, a table screen, the docs).
 | 11 | Quiet hours, the daily cap | Quiet 00:00 to 07:00 (Settings › Dates' time zone): messages wait and go as one summary when they end (quiet time does not count toward the stale age). A daily cap of 50 messages (system messages not counted), one summary message when reached. An unsent message is stale after 6 hours |
 | — | Which kinds ring Telegram by default | All of them (price, indicator, time, bell, % move, ORB, correlation break, Alert my plan, drawing); each alert has its own switch |
 | — | Several firings in one check | One message per check, a line per firing (under Telegram's 4,096 characters, then "and N more") |
+
+## Answers (2026-12-13, before NT2)
+| # | Question | The user's answer |
+|---|---|---|
+| 5 | The watchers' scope | One symbol, a watchlist or the trading universe, **and** a nightly check of the research universe on daily bars. The research members' daily bars are already re-queued after each NYSE close (QB-D8), so nothing new downloads: at Settings' time (06:00, Settings > Dates' zone, NYSE trading days) the check waits until the members have the newest close (as QB5's `_caught_up`), then runs; a member whose bar is still older is left out and counted (LP9's stale rule). It needs the research universe loaded; it is not counted toward the cap |
+| 6 | The firing | On the edge; again only after the rule was false on 3 closed bars in a row (Settings, 1 to 50); `every` (each edge) and a cooldown in bars as options. An undecided bar (a NaN the rule reads) neither fires nor counts as false |
+| 9 | Where on screen | A Watchers tab in the Alerts panel; the editor in a wide dialog with LP9's group editor; each firing in the alerts' log |
+| — | The rule | LP9's groups: AND, OR or XOR in each group, every group must pass, three-valued logic (the same `ScreenFilters` model) |
+| — | Watch this screen | Now: a button on a saved screen opens the watcher editor filled (1D, its groups, its source) |
+| — | LP9's fields | On 1D only (Watch this screen works one to one); on an intraday interval indicators, the price and values only, a field refused with the reason |
+| — | The cap | 1,000 watcher × symbol pairs (Settings > Notifications); a save over it is refused with the count and how to fix it. A watchlist that grows past it later checks the symbols up to the cap and the watcher shows a note. Each watcher is also one of the 100 alerts |
+| — | Templates | All four, on 1D: moving averages lined up (SMA or EMA 20 > 50 > 200, each above its value N = 5 bars ago), golden cross (SMA 50 crosses above SMA 200), a new 52-week high (the bar's high above the Donchian 252 upper band of the bar before) with RVOL 20 above 2, and the Keltner squeeze releasing (its squeeze output from 1 to 0) |
+| — | The plan fields for NT4 | Wait for NT4 (no unread fields now) |
+| — | Split | One round; the nightly research last, in its own commits |
+| — | Not asked, as stated defaults | Regular session only (extended hours a switch on 1m to 30m, as the indicator alert); coins allowed; DT1's history a click away is left to NT5 (DT1 reads a drawing, a watcher has none) |
