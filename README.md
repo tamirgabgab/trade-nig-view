@@ -377,6 +377,13 @@ user's machine.
   until stale, never twice after a restart), quiet hours with a summary at their end, a daily cap, "back up after
   a gap" and daily "alive" messages, and each kind of alert's channels (app, sound, browser, Telegram) in Settings ›
   Notifications. `.\scripts\telegram-setup.ps1` sets the bot up; the token and chat id stay in `.env`.
+- Watchers (NT2, ADR 0164): an alert on a whole rule (the screener's AND/OR/XOR groups of indicators and fields)
+  over a symbol, a watchlist, the trading universe or, once a night after the daily bars are in, the research
+  universe. Alerts › Watchers › Create watcher, four templates (moving averages lined up, golden cross, 52-week
+  high on volume, Keltner squeeze release) or the screener's Watch this screen. Closed bars only, the history never
+  fires, it fires on the edge (re-arm after N false bars, or every time, with a cooldown in bars), a bar missed
+  while ChartLab was closed fires once marked late; the message ("condition met") names the rule's values on the
+  bar and goes to Telegram through NT1's outbox. Settings › Notifications caps the watcher × symbol pairs (1,000).
 - Alerts on drawings (ADR 0154): Add alert on a horizontal line or ray, a trend line, a ray, an extended line, a
   channel's edge or a rectangle (entering or exiting), from the drawing's toolbar or the chart's right-click menu.
   The line is the one the chart draws (in bars of the chart's interval, in log price on a log chart), on the live

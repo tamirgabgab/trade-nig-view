@@ -81,6 +81,21 @@ test('the calendar', async ({ page }) => {
   await page.screenshot(shot('calendar'));
 });
 
+test('the watcher dialog', async ({ page }) => {
+  await freshStart(page);
+  await page
+    .getByRole('toolbar', { name: 'Sidebar widgets' })
+    .getByRole('button', { name: 'Show alerts' })
+    .click();
+  await page.getByRole('tab', { name: 'Watchers' }).click();
+  await page.getByRole('button', { name: 'Create watcher' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Create watcher' });
+  await dialog.getByRole('combobox', { name: 'Watcher template' }).selectOption({ index: 1 });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  await dialog.screenshot(shot('watcher'));
+});
+
 test('the screener', async ({ page }) => {
   await freshStart(page);
   await page.getByRole('button', { name: 'Open screener' }).click();

@@ -32,16 +32,20 @@ without lookahead, and without reading every symbol's whole history each minute.
   the tail equals the whole history's (rel 1e-9) on 6,500 daily bars. The daily fields are offered on 1D only; on
   other bars, the price (the close).
 - **Cost.** Each (symbol, interval) is read once a check for every watcher; a check spends at most 5 s on watchers
-  and carries the rest to the next turn. Timing tests: 100 symbols × 10 watchers on 1m (4 s bound, 0.6 s measured),
+  and carries the rest to the next turn, where that watcher goes on from the symbol it stopped at (a pass over its
+  scope can take several turns; its symbols already checked keep their state). Timing tests: 100 symbols × 10 watchers on 1m (4 s bound, 0.6 s measured),
   600 research members × 4 watchers on daily bars (12 s bound over turns, 2.7 s measured).
 - **The cap.** Settings › Notifications' `watcher_cap` (1,000 watcher × symbol pairs, 10 to 10,000) refuses a save
-  over it (422); a watchlist that grows past it later checks its first symbols, with a note. The research universe is
-  not counted.
+  over it (422); only a save or a resume that adds pairs is refused, so a cap lowered under the pairs held refuses
+  no price alert. A watchlist that grows past it later checks its first symbols, with a note; a deleted watchlist
+  watches nothing (a note), refusing nothing else. The research universe is not counted.
+- **Extended hours** (1m to 30m only) reach the symbols that have them; a scope's coin or TASE symbol reads its
+  regular bars.
 - **The research universe, nightly.** `ResearchFeed` (wired in `app.main`) gives the members on a session less those
   stored as missing, and their cached daily bars (no download: the backfill queue re-reads them after each close).
   A research watcher runs once after each NYSE session, from `research_at` (06:00, Settings › Dates' zone) after its
   close, once 95% of the members with bars have its bar (as QB5's `_caught_up`); a member still without it is left
-  out and counted. It needs Load (Sectors › Universe); 1D only, daily indicators only. Its members' `sector` field is
+  out and counted, keeping its state for the night its bar comes. It needs Load (Sectors › Universe); 1D only, daily indicators only. Its members' `sector` field is
   their own.
 - **The message.** `watch.describe` writes the rule's values on the fired bar (`SMA 50 231.40 crosses above SMA 200
   228.10`, groups joined by "; "), numbers through `app.display.fmt`, prices in the symbol's tick; "condition met",
@@ -49,7 +53,7 @@ without lookahead, and without reading every symbol's whole history each minute.
   firings are one message, cut with "… and N more in ChartLab".
 - **The screen.** A Watchers tab in Alerts; Create watcher, a wide dialog reusing the screener's group editor
   (`screener/RuleGroups.tsx`), with four templates on daily bars (moving averages lined up, golden cross, a 52-week
-  high on RVOL > 2, the Keltner squeeze releasing; `watcherTemplates.json` is checked by vitest against the
+  high on RVOL > 2, the Keltner squeeze releasing; `watcherTemplatesSaved.json` is checked by vitest against the
   templates and by pytest against `WatcherRule`); the screener's Watch this screen opens it on the screen.
 - **Nothing before changes.** `test_nt2_unchanged.py` compares the alerts' API, the stored document, a message, the
   indicator registry and the settings (less NT2's own fields) with snapshots taken before the round.

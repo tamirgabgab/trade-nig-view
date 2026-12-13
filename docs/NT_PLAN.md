@@ -1,6 +1,6 @@
 # Phase NT — Notifications, watchers and research that proposes them (plan)
 
-- Status: **NT1 done (2026-12-13, ADR 0162); NT2 in progress.** The answers before NT1 and NT2 are at the end; questions 7, 8 and 10 wait for their
+- Status: **NT1 done (2026-12-13, ADR 0162); NT2 done (2026-12-13, ADR 0164).** The answers before NT1 and NT2 are at the end; questions 7, 8 and 10 wait for their
   rounds.
 - Asked for by the user on 2026-12-12, in their words (translated): an alert after a given event, for example
   "the 20/50/200 moving averages line up rising", sent to **Telegram** (WhatsApp is not needed for now); the rule

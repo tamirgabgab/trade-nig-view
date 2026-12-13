@@ -192,6 +192,8 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
 A watcher (NT2, ADR 0164) is the screener's rule on each closed bar of a symbol, a watchlist or a universe: it
 tells you when a symbol starts to meet it. A matched rule, not advice; paper only.
 
+![Create watcher with the Moving averages lined up template: four rows in one AND group, the scope, the bars and how it fires](img/watcher.png)
+
 - **The Alerts tab › Watchers:** **Create watcher**; **Your watchers**, each with what it watches and on which bars
   (**watchlist Tech · 1D bars**), Pause or Resume and Delete (with Undo), and its note (symbols without bars, a
   check that waits). Its firings are in the same log as the alerts'.
