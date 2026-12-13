@@ -15518,6 +15518,11 @@ export interface components {
             cash_hours?: string | null;
             /** Friday Hours */
             friday_hours?: string | null;
+            /**
+             * Calendar
+             * @description a's; set when saved (null: a pair saved before LP11, Monday to Friday)
+             */
+            calendar?: ("always" | "nyse" | "tase" | "weekdays") | null;
         };
         /**
          * PairRequest
@@ -22608,6 +22613,11 @@ export interface components {
              * @description A pair symbol's two market symbols, [a, b] (LP7); null for any other symbol
              */
             legs?: string[] | null;
+            /**
+             * Calendar
+             * @description A pair's trading calendar, its first leg's (LP11); left out for any other symbol, whose calendar follows from its type and exchange
+             */
+            calendar?: ("always" | "nyse" | "tase" | "weekdays") | null;
         };
         /** SymbolOut */
         SymbolOut: {
@@ -24569,7 +24579,7 @@ export interface components {
         };
         /**
          * WatcherRule
-         * @description A watcher (NT2, ADR 0164): LP9's groups on the closed bars of ``interval`` of each symbol
+         * @description A watcher (NT2, ADR 0165): LP9's groups on the closed bars of ``interval`` of each symbol
          *     of ``scope``, firing on the edge (``app.analysis.watch``).
          */
         WatcherRule: {

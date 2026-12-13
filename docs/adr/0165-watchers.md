@@ -1,4 +1,4 @@
-# ADR 0164 — Watchers: LP9's groups on each closed bar, fired on the edge (NT2)
+# ADR 0165 — Watchers: LP9's groups on each closed bar, fired on the edge (NT2)
 
 - Status: Accepted (2026-12-13)
 - Round: NT2 (`docs/NT_PLAN.md`); the user's answers are in "Answers (2026-12-13, before NT2)". Builds on ADR 0161

@@ -1,4 +1,4 @@
-"""NT2's timing (ADR 0164): 100 symbols x 10 watchers on 1m bars, a check of every pair with a new
+"""NT2's timing (ADR 0165): 100 symbols x 10 watchers on 1m bars, a check of every pair with a new
 closed bar each, within a written bound on CI's ubuntu runner. The bars come from a fake service
 (the cache's read is not timed here: the guide states the provider's own delay)."""
 

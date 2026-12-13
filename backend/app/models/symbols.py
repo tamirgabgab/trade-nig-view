@@ -36,6 +36,10 @@ def parse_session_start(value: str) -> int:
     return total
 
 
+#: A trading calendar (``app.data.trading_calendar.calendar_for``).
+Calendar = Literal["always", "nyse", "tase", "weekdays"]
+
+
 class SymbolInfo(BaseModel):
     """One tradable or reference instrument."""
 
@@ -88,6 +92,12 @@ class SymbolInfo(BaseModel):
         default=None,
         description="A pair symbol's two market symbols, [a, b] (LP7); null for any other symbol",
     )
+    calendar: Calendar | None = Field(
+        default=None,
+        description="A pair's trading calendar, its first leg's (LP11); left out for any other "
+        "symbol, whose calendar follows from its type and exchange",
+        exclude_if=lambda value: value is None,
+    )
 
     @field_validator("session_start")
     @classmethod
@@ -110,6 +120,12 @@ class SymbolInfo(BaseModel):
         """A market that never closes (crypto, E5, ADR 0070): every day is a session, and a day
         runs from midnight to midnight in the symbol's time zone (UTC)."""
         return self.type == "crypto"
+
+    @property
+    def never_closes(self) -> bool:
+        """Its sessions run from midnight to midnight: a coin, or a pair whose first leg is one
+        (LP11). Its sessions and calendar only: a pair's data and live price are its legs'."""
+        return self.always_open or self.calendar == "always"
 
     @property
     def session_start_minutes(self) -> int | None:

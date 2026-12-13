@@ -55,7 +55,8 @@ export function templateItems(
         ),
         visible: i.visible,
         paneStretch: stretches[i.uid] ?? null,
-        ...withInterval(i.interval),
+        // A blocked indicator's stale interval (an older layout's) is drawn on the chart's bars.
+        ...withInterval(spec.higherInterval ? i.interval : undefined),
       },
     ];
   });

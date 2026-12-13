@@ -2,7 +2,7 @@ import type { Ref, Row } from './ruleDraft.ts';
 import type { Group } from '../screener/screenDraft.ts';
 
 /**
- * The watchers' templates (NT2, ADR 0164), on daily bars: each is LP9's groups, edited like any
+ * The watchers' templates (NT2, ADR 0165), on daily bars: each is LP9's groups, edited like any
  * other once picked. A watcher fires when its rule turns true, so each names the day it starts.
  */
 

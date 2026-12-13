@@ -27,6 +27,7 @@ import contextlib
 import itertools
 import json
 import logging
+import math
 import threading
 import time
 import tomllib
@@ -125,9 +126,17 @@ def _day(value: object) -> date | None:
         return None
 
 
+def _positive(value: object) -> float | None:
+    try:
+        x = float(value)  # pyright: ignore[reportArgumentType]
+    except (TypeError, ValueError):
+        return None
+    return x if x > 0 and math.isfinite(x) else None
+
+
 def alpaca_calendar(raw: RawActions, alpaca_name: str, symbol: str) -> list[CalendarEvent]:
     """``symbol``'s dividends and splits in Alpaca's answer (``alpaca_name``: its spelling there),
-    oldest first; a row without an ex date is left out."""
+    oldest first; a row without an ex date, or a split without both rates positive, is left out."""
     out: list[CalendarEvent] = []
     for row in raw.get("cash_dividends", ()):
         day = _day(row.get("ex_date"))
@@ -138,9 +147,10 @@ def alpaca_calendar(raw: RawActions, alpaca_name: str, symbol: str) -> list[Cale
     for kind in ("forward_splits", "reverse_splits"):
         for row in raw.get(kind, ()):
             day = _day(row.get("ex_date"))
-            if row.get("symbol") != alpaca_name or day is None:
+            new, old = _positive(row.get("new_rate")), _positive(row.get("old_rate"))
+            if row.get("symbol") != alpaca_name or day is None or new is None or old is None:
                 continue
-            ratio = float(row["new_rate"]) / float(row["old_rate"])
+            ratio = new / old
             title = "Split" if ratio >= 1 else "Reverse split"
             out.append(CalendarEvent(day, "split", "alpaca", symbol, title, ratio=ratio))
     return sorted(out, key=lambda e: (e.day, e.kind))

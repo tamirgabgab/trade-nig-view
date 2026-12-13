@@ -92,6 +92,14 @@ function routes() {
         ? Promise.resolve(new Response(null, { status: 204 }))
         : jsonResponse({ ...SAVED, revision: 3, result: null });
     },
+    '/api/screens/Movers/rename': (_url, init) => {
+      sent.push({ path: 'Movers/rename', method: 'POST', body: body(init) });
+      const detail = "'Gappers' already exists"; // saved in another window meanwhile
+      return jsonResponse(
+        { title: 'Conflict', status: 409, detail, code: 'revision_conflict' },
+        409,
+      );
+    },
     '/api/watchlists/Default': (_url, init) => {
       const saved = body(init) as { sections: unknown[] };
       sent.push({ path: 'watchlist', method: 'PUT', body: saved });
@@ -274,6 +282,33 @@ describe('ScreenerPage', () => {
     expect(sent.at(-1)?.body).toEqual({
       screens: [{ name: 'Movers', filters: SAVED.filters, source: SAVED.source }],
     });
+  });
+
+  it('says a taken name is taken on Rename, not that it changed meanwhile (LP11)', async () => {
+    screens = [SAVED, { ...SAVED, name: 'Gappers', result: null }];
+    const user = userEvent.setup();
+    renderWithQuery(<ScreenerPage className={undefined} />);
+    await screen.findByRole('option', { name: 'Movers' });
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Saved screens' }), 'Movers');
+    const name = screen.getByRole('textbox', { name: 'Screen name' });
+    await user.clear(name);
+    await user.type(name, 'Gappers');
+    await user.click(screen.getByRole('button', { name: 'Rename' }));
+    expect(await screen.findByText('A screen named “Gappers” already exists.')).toBeInTheDocument();
+    expect(sent.some((s) => s.path.endsWith('/rename'))).toBe(false);
+  });
+
+  it('says a name taken in another window is taken, from the server’s 409 (LP11)', async () => {
+    screens = [SAVED];
+    const user = userEvent.setup();
+    renderWithQuery(<ScreenerPage className={undefined} />);
+    await screen.findByRole('option', { name: 'Movers' });
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Saved screens' }), 'Movers');
+    const name = screen.getByRole('textbox', { name: 'Screen name' });
+    await user.clear(name);
+    await user.type(name, 'Gappers');
+    await user.click(screen.getByRole('button', { name: 'Rename' }));
+    expect(await screen.findByText('A screen named “Gappers” already exists.')).toBeInTheDocument();
   });
 
   it('watches the loaded screen: Create watcher on its groups and symbols (NT2)', async () => {

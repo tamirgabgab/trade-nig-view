@@ -26,7 +26,7 @@ from pydantic import (
 )
 
 from app.analysis.synthetic import Scenario
-from app.models.symbols import SymbolInfo
+from app.models.symbols import Calendar, SymbolInfo
 
 PREFIX = "SYN:"
 GROUP = "Synthetic"
@@ -307,6 +307,11 @@ class PairDefinition(BaseModel):
     session_start: str | None = None
     cash_hours: str | None = None
     friday_hours: str | None = None
+    calendar: Calendar | None = Field(
+        default=None,
+        description="a's; set when saved (null: a pair saved before LP11, Monday to Friday)",
+        exclude_if=lambda value: value is None,
+    )
 
     @field_validator("a", "b", mode="before")
     @classmethod
@@ -354,6 +359,7 @@ class PairDefinition(BaseModel):
             cash_hours=self.cash_hours,
             friday_hours=self.friday_hours,
             legs=[self.a, self.b],
+            calendar=self.calendar,
         )
 
 

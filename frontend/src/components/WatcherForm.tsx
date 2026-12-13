@@ -60,7 +60,7 @@ const scopeOf = (key: string): Scope =>
         : { watchlist: key };
 
 /**
- * Create a watcher (NT2, ADR 0164): LP9's groups on each closed bar of an interval, over the
+ * Create a watcher (NT2, ADR 0165): LP9's groups on each closed bar of an interval, over the
  * chart's symbol, a watchlist or the trading universe. It fires when the rule turns true (never on
  * history), again after so many bars without it (re-arm) or on every turn, with a cooldown in bars.
  * Opened from Watch this screen, it starts from the screener's groups and symbols.

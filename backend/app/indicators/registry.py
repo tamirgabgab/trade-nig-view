@@ -291,9 +291,19 @@ def _check_number(spec: ParamSpec, number: float) -> None:
     if not math.isfinite(value):
         raise InvalidParamsError(f"'{spec.name}' must be a finite number")
     if spec.min is not None and value < spec.min:
-        raise InvalidParamsError(f"'{spec.name}' must be >= {spec.min:g}, got {value:g}")
+        raise InvalidParamsError(
+            f"'{spec.name}' must be >= {_exact(spec.min)}, got {_exact(value)}"
+        )
     if spec.max is not None and value > spec.max:
-        raise InvalidParamsError(f"'{spec.name}' must be <= {spec.max:g}, got {value:g}")
+        raise InvalidParamsError(
+            f"'{spec.name}' must be <= {_exact(spec.max)}, got {_exact(value)}"
+        )
+
+
+def _exact(number: float) -> str:
+    """A limit or a value in a refusal as given, grouped: rounded to the screen's 2 decimals, a
+    value just past a limit would read as the limit itself (LP11)."""
+    return f"{number:,.0f}" if float(number).is_integer() else f"{number:,}"
 
 
 def _coerce(spec: ParamSpec, value: object) -> ParamValue:

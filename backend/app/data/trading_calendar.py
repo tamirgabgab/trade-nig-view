@@ -21,7 +21,7 @@ import numpy as np
 import pandas as pd
 
 from app.models.bars import SECONDS_PER_DAY, IntArray
-from app.models.symbols import SymbolInfo
+from app.models.symbols import Calendar, SymbolInfo
 
 CALENDARS = ("nyse", "tase", "weekdays", "always")
 TIMEZONES = {
@@ -40,8 +40,11 @@ _EPOCH = date(1970, 1, 1).toordinal()
 _LAST = date(2100, 1, 1).toordinal() - _EPOCH
 
 
-def calendar_for(info: SymbolInfo) -> str:
-    """The calendar of a symbol, from its exchange (a market that never closes: ``always``)."""
+def calendar_for(info: SymbolInfo) -> Calendar:
+    """The calendar of a symbol, from its exchange (a market that never closes: ``always``; a
+    pair: its first leg's, stored with it)."""
+    if info.calendar is not None:
+        return info.calendar
     if info.always_open:
         return "always"
     if info.exchange in US_EXCHANGES and info.session_start is None:
@@ -150,7 +153,7 @@ def utc_days() -> tuple[IntArray, IntArray, IntArray]:
 def hours_of(info: SymbolInfo) -> tuple[IntArray, IntArray, IntArray]:
     """(session day numbers, open, close) of the sessions Alpaca serves ``info`` in: the NYSE's
     regular ones, or (crypto) the UTC days."""
-    return utc_days() if info.always_open else nyse_hours()
+    return utc_days() if info.never_closes else nyse_hours()
 
 
 def nyse_session_at(ts: float) -> tuple[int, int] | None:

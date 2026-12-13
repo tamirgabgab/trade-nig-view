@@ -39,6 +39,8 @@ export interface SymbolInfo {
   about: string | null;
   /** A pair symbol's two market symbols (LP7); null or absent for any other symbol. */
   legs?: string[] | null;
+  /** A pair's sessions: its first leg's calendar (LP11); absent for any other symbol. */
+  calendar?: Schemas['SymbolInfo']['calendar'];
 }
 
 /** "Semiconductors · Information Technology: GPUs and AI accelerators…", or null. */
@@ -126,6 +128,7 @@ export function parseSymbols(body: unknown): SymbolInfo[] {
       industry: typeof field('industry') === 'string' ? str(field('industry'), 'industry') : null,
       about: typeof field('about') === 'string' ? str(field('about'), 'about') : null,
       legs: Array.isArray(field('legs')) ? (field('legs') as string[]) : null,
+      calendar: (field('calendar') as Schemas['SymbolInfo']['calendar']) ?? null,
     };
   });
 }

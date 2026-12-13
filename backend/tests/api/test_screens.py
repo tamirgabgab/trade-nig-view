@@ -178,7 +178,7 @@ def test_left_out_and_why(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> N
     result = run(api, body(groups, [sma]))
     why = {x["symbol"]: x["reason"] for x in result["left_out"]}
     assert why["^GSPC"] == "no volume"
-    assert why["BTC-USD"].startswith("too young: SMA 1000 needs 1000 daily bars, it has 800")
+    assert why["BTC-USD"].startswith("too young: SMA 1000 needs 1,000 daily bars, it has 800")
     assert [r["symbol"] for r in result["rows"]] == ["AAPL"]
     # A last bar behind the others on its calendar is stale.
     real = screens_module.last_closed
@@ -194,7 +194,7 @@ def test_left_out_and_why(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> N
     watchlist(api, ["AAPL", "MSFT"], name="LP9b")
     stale = run(api, {"filters": {"groups": []}, "source": {"watchlist": "LP9b"}})
     assert stale["left_out"] == [
-        {"symbol": "AAPL", "reason": "stale: its last bar is 2026-11-19, others' 2026-11-20"}
+        {"symbol": "AAPL", "reason": "stale: its last bar is 19/11/2026, others' 20/11/2026"}
     ]
     assert [r["symbol"] for r in stale["rows"]] == ["MSFT"]
 

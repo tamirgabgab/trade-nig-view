@@ -1,4 +1,4 @@
-r"""Watchers (NT2, ADR 0164): LP9's groups judged on every bar, and the firing's state machine.
+r"""Watchers (NT2, ADR 0165): LP9's groups judged on every bar, and the firing's state machine.
 
 **Verdicts.** A watcher's rule is LP9's ``ScreenFilters`` (``app.analysis.screen``): rows joined
 by AND, OR or XOR in each group, every group required, in three-valued logic. :func:`verdicts`

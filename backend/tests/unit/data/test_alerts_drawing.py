@@ -11,7 +11,15 @@ from typing import Any, cast
 import pytest
 from pydantic import ValidationError
 
-from app.data.alerts import GONE, AlertIn, AlertNotFoundError, AlertRuleError, AlertService
+from app.data.alerts import (
+    GONE,
+    Alert,
+    AlertIn,
+    AlertNotFoundError,
+    AlertRuleError,
+    AlertService,
+    _rearmed,  # pyright: ignore[reportPrivateUsage]
+)
 from app.data.bar_service import BarService
 from app.data.live import LiveFeed
 from app.models.drawings import Drawing
@@ -323,3 +331,40 @@ def test_follow_survives_an_alert_deleted_meanwhile(store: DocumentStore) -> Non
     board.items = [line]
     alerts.follow("AAA")  # no error: the alert went between the two reads
     assert alerts.snapshot().alerts == []
+
+
+def test_the_line_bars_of_a_moved_first_anchor_are_let_go(store: DocumentStore) -> None:
+    # LP11: each first anchor's bars stayed held for good; a backend running for days grew.
+    data, clock = Bars(price=100.0), Clock(ny(WED, 11))
+    board = Board(drawing("horizontal_line", (at(MON), 103.0)))
+    alerts = service(store, data, clock, board)
+    alerts.create(rule())
+    for day in (MON - 3, MON - 2, MON - 1):
+        board.items = [drawing("horizontal_line", (at(day), 103.0))]  # its first anchor dragged
+        clock.now += 60
+        alerts.follow("AAA")
+    held = alerts._line_bars  # pyright: ignore[reportPrivateUsage]
+    assert len(held) == 1
+
+
+@pytest.mark.parametrize(
+    ("level", "price", "armed"), [(-5.0, -4.999, False), (-5.0, -5.04, False), (-5.0, -5.06, True)]
+)
+def test_rearm_keeps_its_band_on_a_line_below_zero(level: float, price: float, armed: bool) -> None:
+    # LP11: level * (1 - pct) turned the band over below zero (a spread's line), so a price still
+    # on the side it fired on armed the alert again at once.
+    fired = Alert.model_validate(
+        {
+            "id": "a",
+            "symbol": "AAA",
+            "title": "line",
+            "trigger": "rearm",
+            "rearm_pct": 1.0,
+            "rule": {"kind": "drawing", "drawing_id": "d1", "interval": "1D"},
+            "side": "above",
+            "disarmed": True,
+            "created_at": 0.0,
+        }
+    )
+    again = _rearmed(fired, level, price)  # fired upwards: back is 1% of |level| under it, -5.05
+    assert again.disarmed is not armed

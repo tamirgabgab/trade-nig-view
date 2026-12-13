@@ -1,4 +1,4 @@
-"""NT2's nightly research check (ADR 0164): the research universe's watchers run once after each
+"""NT2's nightly research check (ADR 0165): the research universe's watchers run once after each
 NYSE session, from Settings' ``research_at`` (Dates' zone) after its close, once 95% of the loaded
 members have its bar; a member still without it is left out and counted; never counted toward the
 cap. The bars come from a fake feed of daily bars on the NYSE's sessions."""

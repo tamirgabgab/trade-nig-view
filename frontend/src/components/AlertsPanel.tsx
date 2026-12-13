@@ -61,7 +61,7 @@ const permissionNow = (): Permission =>
  * The Alerts tab (G8, ADR 0082): each alert with its state (a click on it shows its symbol),
  * pause or resume and delete (Undo in the toast), then the log of firings, newest first. DT7 (ADR
  * 0127): an alert's date, Expired (with Delete expired), the re-arm state, why it is silent today,
- * a late ring, and the symbols whose price is polled past the stream's 30. NT2 (ADR 0164): the
+ * a late ring, and the symbols whose price is polled past the stream's 30. NT2 (ADR 0165): the
  * Watchers tab, with its own Create watcher.
  */
 export function AlertsPanel() {

@@ -77,6 +77,14 @@ def test_a_shekel_leg_takes_the_rate_published_before_its_day() -> None:
     assert dollars.open.tolist() == [2.0, 4.0, 4.0, 1.6]
 
 
+def test_no_rate_at_all_leaves_every_shekel_bar_out() -> None:
+    # LP11: an empty rate series (no dollar rate read yet) gave an IndexError, a 500 on the chart.
+    empty = Rate(days=np.array([], dtype=np.int64), values=np.array([], dtype=np.float64))
+    leg = _frame([1, 2], [8.0] * 2, [8.0] * 2)
+    assert np.isnan(empty.before(np.array([1, 2], dtype=np.int64))).all()
+    assert len(in_dollars(leg, leg.time // DAY, empty).time) == 0
+
+
 @settings(max_examples=60, deadline=None)
 @given(
     n=st.integers(min_value=3, max_value=40),

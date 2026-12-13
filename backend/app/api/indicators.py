@@ -378,8 +378,12 @@ def _on_higher(
         outputs = source(spec.id, higher, params)
     markers = [o.name for o in spec.outputs if o.plot == "markers"]
     if markers:
-        index = align_context(shown, request.interval, upper, higher)
-        repeat = np.concatenate(([False], index[1:] == index[:-1]))
+        # From the bar before the window too: a window that starts mid-session is no new bar.
+        lead = result.frame.take(slice(max(first - 1, 0), None))
+        index = align_context(lead, request.interval, upper, higher)
+        repeat = index[1:] == index[:-1]
+        if first == 0:
+            repeat = np.concatenate(([False], repeat))
         for name in markers:
             outputs[name] = np.where(repeat, np.nan, outputs[name])
     times: list[str] | list[int] = (

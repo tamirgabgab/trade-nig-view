@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
@@ -12,7 +13,9 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 from app.api import agents as agents_api
+from app.api import journal as journal_api
 from app.data.bar_service import BarService
+from app.errors import PairNotPositiveError
 from app.models.bars import Interval
 
 #: 10:00 in New York on the e2e data's last day, and its close (16:00 is 21:00 UTC).
@@ -301,3 +304,19 @@ def test_create_rename_and_delete_with_its_undo(api: TestClient) -> None:
 def test_tags_of_an_unknown_decision_are_refused(api: TestClient) -> None:
     r = api.put("/api/journal/0123456789ab/tags", json={"tags": []})
     assert r.status_code == 404
+
+
+def test_a_spread_that_later_falls_to_zero_keeps_its_outcome() -> None:
+    # LP11: the outcome read positive bars only, so a spread falling to zero or below after the
+    # decision turned a closed decision back to open. Its R needs no positive price.
+    asked: dict[str, object] = {}
+
+    class Bars:
+        def get_bars(self, *args: object, **kwargs: object) -> object:
+            asked.update(kwargs)
+            raise PairNotPositiveError("a bar at or below zero")
+
+    frozen = SimpleNamespace(symbol="SYN:AAA-BBB", interval=Interval.D1, time=0)
+    outcome = journal_api._outcome  # pyright: ignore[reportPrivateUsage]
+    outcome(cast("BarService", Bars()), cast("journal_api.DecisionRecord", frozen), 0.0, {})
+    assert asked["positive"] is False

@@ -53,6 +53,14 @@ describe('isMarketOpen', () => {
     expect(isMarketOpen({ ...btc, type: 'stock' }, new Date('2026-11-21T23:30:00Z'))).toBe(false);
   });
 
+  it('a pair led by a coin never closes either (LP11)', () => {
+    const pair = { timezone: 'UTC', sessionStart: null, type: 'pair', calendar: 'always' as const };
+    expect(isMarketOpen(pair, new Date('2026-11-21T23:30:00Z'))).toBe(true); // Saturday
+    expect(isMarketOpen({ ...pair, calendar: 'nyse' }, new Date('2026-11-21T23:30:00Z'))).toBe(
+      false,
+    );
+  });
+
   it('uses the exchange time zone, not the browser one', () => {
     const tokyo = { timezone: 'Asia/Tokyo', sessionStart: null };
     // 10:00 in Tokyo on a Monday is 20:00 on Sunday in New York.

@@ -101,11 +101,11 @@ from app.backtest.signals import IndicatorSource, rule_outputs
 from app.backtest.strategy import StrategyIndicator, check_operand
 from app.data.adjust import dividend_adjust
 from app.data.bar_service import EXTENDED_INTERVALS, BarService, BarsResult
-from app.data.day_move import previous_close, unadjusted_daily
+from app.data.day_move import previous_close
 from app.data.live import Live, live_priced
 from app.data.trading_calendar import TIMEZONES, calendar_for, nyse_hours, utc_days
 from app.display import fmt
-from app.errors import ChartLabError
+from app.errors import ChartLabError, PairNotPositiveError
 from app.indicators.catalog import get_spec
 from app.indicators.registry import check_higher, resolve_params
 from app.models.bars import BarFrame, FloatArray, Interval, ts_to_iso_dates
@@ -325,7 +325,7 @@ class ResearchFeed:
 
 
 class WatcherRule(BaseModel):
-    """A watcher (NT2, ADR 0164): LP9's groups on the closed bars of ``interval`` of each symbol
+    """A watcher (NT2, ADR 0165): LP9's groups on the closed bars of ``interval`` of each symbol
     of ``scope``, firing on the edge (``app.analysis.watch``)."""
 
     model_config = ConfigDict(extra="forbid")
@@ -710,27 +710,40 @@ class AlertService:
         elif not self._scope(scope):
             raise AlertRuleError("The watcher's watchlist has no symbols")
 
+    def _new_listed(self, body: AlertIn) -> Alert:
+        """A watchlist's alert, or a watcher's over a scope: its symbols checked now (an unknown
+        watchlist is refused), the alert stored as ``*``."""
+        if isinstance(body.rule, BreakRule):
+            self._breaks(body.rule.watchlist)
+        elif isinstance(body.rule, WatcherRule):
+            self._check_scope(body.rule.scope)
+        now = self._clock()
+        return Alert.model_validate(
+            {
+                **body.model_dump(),
+                "symbol": WATCHLIST,
+                "id": uuid.uuid4().hex,
+                "created_at": now,
+                "armed_at": now,
+            }
+        )
+
+    def _check_move(self, info: SymbolInfo) -> None:
+        """Refuse a move alert from a close at or below zero; no bars yet: the checks wait."""
+        try:
+            self._reference(info, trading_day(info, self._clock()))
+        except PairNotPositiveError:
+            raise
+        except (ChartLabError, ValueError):
+            pass
+
     def _new(self, body: AlertIn) -> Alert:
         """``body`` checked against its symbol, as a new alert (not stored yet)."""
-        if isinstance(body.rule, BreakRule) or (
-            isinstance(body.rule, WatcherRule) and not body.rule.scope.single
-        ):
-            if isinstance(body.rule, BreakRule):
-                self._breaks(body.rule.watchlist)  # an unknown watchlist is refused now
-            else:
-                self._check_scope(body.rule.scope)
-            now = self._clock()
-            return Alert.model_validate(
-                {
-                    **body.model_dump(),
-                    "symbol": WATCHLIST,
-                    "id": uuid.uuid4().hex,
-                    "created_at": now,
-                    "armed_at": now,
-                }
-            )
+        rule = body.rule
+        if isinstance(rule, BreakRule) or (isinstance(rule, WatcherRule) and not rule.scope.single):
+            return self._new_listed(body)
         info = self._bars.resolve(body.symbol)
-        rule, cal = body.rule, calendar_for(info)
+        cal = calendar_for(info)
         ended = False
         if isinstance(rule, IndicatorRule):  # bars it never has: refused now, not ignored later
             for interval in {rule.interval, *(i.interval for i in rule.indicators if i.interval)}:
@@ -746,6 +759,8 @@ class AlertService:
             )
         elif isinstance(rule, DrawingRule):  # an ended line is refused, or put back expired (Undo)
             ended = self._check_drawing(info, rule, body.trigger, active=body.active)
+        elif isinstance(rule, MoveRule):  # from a close at or below zero: refused now (LP11)
+            self._check_move(info)
         elif isinstance(rule, TimeRule) and cal not in ("nyse", "always"):
             raise AlertRuleError("A time alert needs the NYSE's or a coin's clock")
         elif isinstance(rule, BellRule | OrbRule) and (
@@ -1098,9 +1113,14 @@ class AlertService:
         price = self._price(alert.symbol)
         if price is None:
             return alert, None
+        try:
+            reference = self._reference(info, day)
+        except PairNotPositiveError as e:  # a spread fallen to zero later: said, tried again
+            note = f"Not checked: {e}"
+            return (alert if alert.note == note else alert.model_copy(update={"note": note})), None
         if alert.checked is None:  # its first price: armed now, whenever it was created (DT16)
             arming, alert = True, alert.model_copy(update={"checked": int(now)})
-        change = (price / self._reference(info, day) - 1) * 100
+        change = (price / reference - 1) * 100
         hit = {"up": change >= rule.pct, "down": change <= -rule.pct}.get(
             rule.direction, abs(change) >= rule.pct
         )
@@ -1116,9 +1136,23 @@ class AlertService:
         """Yesterday's close of ``day`` (``day_move.previous_close``), cached a day."""
         key = (info.symbol, day)
         if key not in self._references:
-            found = previous_close(unadjusted_daily(self._bars, info.symbol), day)
+            daily = self._bars.get_bars(
+                info.symbol, Interval.D1, adjusted=False, limit=10, positive=False
+            ).frame  # a spread below zero days before still moves from a positive close (LP11)
+            found = previous_close(daily, day)
             if found is None:
                 raise ValueError(f"No daily close of {info.symbol} before {day}")
+            if found <= 0:
+                on = max(
+                    t
+                    for t, d in zip(daily.time, ts_to_iso_dates(daily.time), strict=True)
+                    if d < day
+                )
+                raise PairNotPositiveError(
+                    f"{info.display}'s close of"
+                    f" {datetime.fromtimestamp(int(on), UTC).strftime('%d/%m/%Y')} is at or below"
+                    " zero: a % move from it means nothing"
+                )
             self._references[key] = found
         return self._references[key]
 
@@ -1533,7 +1567,7 @@ class AlertService:
         """The bars that place a drawing's line (the chart's interval and hours), from a week
         before its first anchor, so the window never slides past an anchor (its index would
         move); read again at most every ``LINE_BARS_S`` (a live alert is checked up to once a
-        second)."""
+        second), and held no longer."""
         first = min(p.time for p in drawing.points)
         start = datetime.fromtimestamp(first, UTC).date() - LINE_LEAD
         key, now = (info.symbol, rule.interval, rule.extended, start), self._clock()
@@ -1548,7 +1582,10 @@ class AlertService:
                 limit=LINE_BARS_MAX,
                 positive=False,
             ).frame
-            held = self._line_bars[key] = (now, frame)
+            held = (now, frame)
+            # Only bars read within LINE_BARS_S stay: a moved anchor's or a gone drawing's go.
+            fresh = {k: v for k, v in self._line_bars.items() if 0 <= now - v[0] < LINE_BARS_S}
+            self._line_bars = {**fresh, key: held}
         return held[1]
 
     def _shape(
@@ -1783,7 +1820,7 @@ def _zone(info: SymbolInfo) -> ZoneInfo:
 def _session_of(info: SymbolInfo, now: float) -> tuple[str, int, int] | None:
     """(the exchange's date, open, close) of the session on ``now``'s exchange date (before its
     open too); None on a day without one (a weekend, a holiday). The NYSE's, or a coin's UTC day."""
-    _, opens, closes = utc_days() if info.always_open else nyse_hours()
+    _, opens, closes = utc_days() if info.never_closes else nyse_hours()
     today = trading_day(info, now)
     i = int(np.searchsorted(opens, now, side="right"))
     for k in (i, i - 1):
@@ -1800,7 +1837,7 @@ def _due(rule: TimeRule | BellRule, info: SymbolInfo, day: str, opens: int, clos
     zone = _zone(info)
     on = date.fromisoformat(day)
     at = datetime.combine(on, clock_time(*parse_time(rule.at)), zone).timestamp()
-    if info.always_open:
+    if info.never_closes:
         return at
     regular = datetime.combine(on, REGULAR_CLOSE, zone).timestamp()
     if closes >= regular:
@@ -1814,7 +1851,8 @@ def _rearmed(alert: Alert, level: float, price: float) -> Alert:
     """A fired ``rearm`` alert, armed again once the price is back across the level by
     ``rearm_pct`` % (on the side it crossed from)."""
     up = alert.side == "above"  # the side it fired on
-    back = level * (1 - alert.rearm_pct / 100 * (1 if up else -1))
+    # |level|: the band stays on the side it fired from for a line at or below zero (a spread's).
+    back = level - abs(level) * alert.rearm_pct / 100 * (1 if up else -1)
     if (price <= back) if up else (price >= back):
         return alert.model_copy(update={"disarmed": False, "side": side_of(price, level)})
     return alert

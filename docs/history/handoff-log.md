@@ -5735,3 +5735,221 @@
    npm run e2e -- --trace off e2e/agents.spec.ts e2e/digits.spec.ts e2e/guide-coverage.spec.ts
    ```
    צפוי: הכול passed.
+
+## הדמו של Phase LP לפי סבבים (‏LP1 עד LP10; צעדים 775 עד 990; הועבר כמו שהוא מ-HANDOFF ב-LP11, 2026-12-13)
+
+**מסלול Phase LP (‏LP1 ו-LP2, ‏ADR 0150)**
+775. ‏[LP1] פתיחה מחדש של האפליקציה (קיצור הדרך מעדכן). בסרגל הימני, בקבוצה **Pages**, הכפתור **Open calendar** (היה "Later › Calendar"). לחיצה פותחת את דף **Calendar**, והכתובת היא `#/calendar`. גם `Alt+Shift+6` וגם "Open calendar" ב-command palette (‏`Ctrl+K`) פותחים אותו.
+776. ‏[LP1] החודש הנוכחי בטבלה של שבועות, שני ראשון, והיום מסומן. בדצמבר 2026: ‏25/12 **Christmas** ‏(NYSE calendar), ‏24/12 **Early close** ‏(13:00, ‏NYSE calendar), ובינואר 2027 ‏(**Next month**) ‏1/1 **New Year's Day** ו-4/1 **Bank of Israel rate decision** ‏(16:00, ‏Bank of Israel).
+777. ‏[LP1] בחודש הראשון שמשהו מה-watchlists שלך מופיע בו: ‏**Dividend** של מניה אמריקאית (על ה-ex-date, עם הסכום, למשל $0.26, ותאריך התשלום כשיש), ‏**Split** ‏(יחס חדש/ישן, או Reverse split), ‏**Earnings** ‏(עם "before the open"/"after the close" כשידוע). ליד כל אירוע המקור: ‏Alpaca, ‏NYSE calendar, ‏Bank of Israel, ‏Your date, או "Yahoo, unofficial, may move" (ו-"estimated" כש-Yahoo נותן חלון).
+778. ‏[LP1] בפתיחה הראשונה של היום ייתכן שורה "Still reading …: they fill in by themselves". אחרי דקה-שתיים היא נעלמת והדיבידנדים והדוחות מופיעים בלי רענון. סימבול שהספק שלו נכשל לא נשאר "Still reading" (ניסיון חוזר אחרי שעה).
+779. ‏[LP1] ‏**Agenda** ‏(ה-SegmentedControl "Calendar view"): אותו חודש כרשימה לפי ימים. ‏**This month** מחזיר להיום.
+780. ‏[LP1] הסינון: ‏**Watchlist** = watchlist אחד: רק הסימבולים שלו. אם כולם לא בבורסה האמריקאית (למשל רק מניות ת"א), החגים וה-half days של NYSE לא מוצגים. ביטול הסימון של **Holidays**, ‏**Half days**, ‏**Earnings** וכן הלאה מסתיר את הסוג.
+781. ‏[LP1] תאריך דוח שהזנת בעצמך (Trade plan › News, ‏DT8) מחליף את של Yahoo באותו רבעון: מופיע עם "Your date", ושל Yahoo נעלם.
+782. ‏[LP1] לחיצה על אירוע של מניה: הגרף נפתח על המניה, גלול ליום שלה. על 1W או 1M: על הנר של השבוע/החודש שמכיל את היום (לא על הבא). לחיצה על חג או החלטת ריבית: הגרף של הסימבול הנוכחי, באותו יום.
+783. ‏[LP2] גרף יומי של מניה עם דיבידנדים (למשל AAPL): עיגולים עם **D** מעל הנרות של ה-ex-date, **E** מעל הנר של כל דוח, **S** מעל split, ו-**H** מעל יום מסחר מקוצר (למשל 27/11). חג לא מסומן (אין לו נר). על 5m: ‏D ו-E על הנר הראשון של היום, H ודוח "after the close" על האחרון.
+784. ‏[LP2] ליד ה-legend: תג כמו **Earnings in 73 days** או **Half day in 11 days**, והתאריך והמקור ב-tooltip ("Yahoo, unofficial, may move" לדוח של Yahoo). על גרף של מניה מת"א או של מטבע קריפטו אין H ואין "Half day in …".
+785. ‏[LP2] לחיצה על **E**, ‏**D** או **S**: דף Calendar נפתח על החודש של האירוע. הלחיצה לא מוסיפה ציור.
+786. ‏[LP2] החלטה מתועדת ב-Trade plan › Size & check שנכנסה ויצאה: על הגרף של הסימבול שלה, חץ במחיר הכניסה (למעלה ל-long, למטה ל-short) וריבוע במחיר היציאה, ירוקים כשהרווחת, אדומים כשהפסדת, כחולים כשהיא עוד פתוחה. החלטה שבוטלה (Void) לא מסומנת.
+787. ‏[LP2] לחיצה על החץ: Trade plan נפתח על טאב **Journal**, וההחלטה מסומנת במסגרת ומוצגת. גלילה ביומן לא קופצת חזרה אליה. מעבר לטאב אחר וחזרה ל-Trade plan: הוא לא נפתח שוב לבד על Journal.
+788. ‏[LP2] ‏Settings › **Chart** › **Markers on the bars**: ‏Earnings (E), ‏Dividends, on the ex-date (D), ‏Splits (S), ‏Half days (H), ‏My journal’s fills and exits דלוקים; ‏The paper accounts’ entries and exits כבוי. ביטול של כל אחד מוריד את הסימונים שלו מכל הגרפים, ושל Half days גם את "Half day in …". נשמר אחרי פתיחה מחדש.
+789. ‏[LP2] סימון **The paper accounts’ entries and exits**: על גרף של סימבול שחשבון נייר סחר בו, חיצים בכניסות וריבועים ביציאות (ירוק או אדום לפי הכניסה של אותה אסטרטגיה). לחיצה: ‏Agents › Accounts נפתח על החשבון, בטאב Journal, והשורה מסומנת.
+790. ‏[LP2] ‏Object tree (בסרגל הימני): קטע **Markers** עם Calendar events (E, D, S, H), ‏Journal trades ו-Paper account trades. ‏**Hide** מסתיר את הקבוצה מכל הגרפים, **Show** מחזיר. לא נשמר אחרי פתיחה מחדש (כמו ציורים שהוסתרו).
+791. ‏[LP2] הסימונים לא מזיזים נר או ערך של אינדיקטור. ‏Replay, ‏backtest trades, signals ו-news ממשיכים להופיע יחד איתם (רשימה אחת).
+792. ‏[LP2] Lightweight Charts מדווח את ה-id של הסימון שנלחץ (`hoveredInfo.objectId`), וזה נבדק ב-Chromium. אם לחיצה על סימון לא עושה כלום ב-Windows, לשלוח לי.
+793. ‏[LP1] המדריך: ‏Help › Chart › **The calendar** (עם הצילום), השורה של Pages › Open calendar, ‏Settings › Chart › Markers on the bars, ו-`Alt+Shift+1–6` ב-Reference.
+794. ‏[LP1+LP2] הבדיקות של LP1 ו-LP2 על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/data/test_calendar_events.py tests/api/test_calendar.py tests/unit/test_paper_fills.py tests/api/test_accounts.py tests/api/test_settings.py tests/unit/test_alpaca_safety.py; cd ..
+   cd frontend; npx vitest run src/calendar src/chart src/components src/store src/agents
+   npm run e2e -- --trace off e2e/calendar.spec.ts e2e/chart-marks.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+
+**מסלול Phase LP (‏LP3, ‏ADR 0151)**
+795. ‏[LP3] ‏Settings › **Day trading**, מתחת ל-Journal: קבוצה חדשה **Journal tags** עם שלוש שורות: **Setup** ‏(Breakout, ‏Pullback, ‏Opening range, ‏Reversal), ‏**Mistake** ‏(Entered early, ‏Moved the stop, ‏Too large, ‏No plan) ו-**Emotion** ‏(FOMO, ‏Fear, ‏Confident, ‏Revenge). ליד כל תגית מספר ההחלטות שמחזיקות אותה (בהתחלה 0).
+796. ‏[LP3] שינוי שם: לכתוב שם אחר בשדה של תגית וללחוץ Enter (או לצאת מהשדה): נשמר מיד. שם שכבר קיים באותה קבוצה (גם באותיות אחרות, למשל "fomo") נדחה בהודעה "already has a tag", והשם הישן חוזר.
+797. ‏[LP3] ‏**New mistake tag** = "Chased" ו-**Add**: התגית נוספת בסוף השורה. ‏**×** ליד תגית: שאלת אישור (אם Settings › General › Confirm שואל), ואחריה ההודעה "Deleted tag: …" עם **Undo**, שמחזיר את התגית עם ההחלטות שלה.
+798. ‏[LP3] ‏Trade plan › **Check** › **Record decision**: מתחת ל-Note שלוש שורות של checkboxes (Setup, ‏Mistake, ‏Emotion). לסמן Breakout ו-FOMO, ואחר כך **Record as entered**: הסימונים מתאפסים, וב-Settings המספר ליד Breakout ו-FOMO עולה ל-1.
+799. ‏[LP3] טאב **Journal**: מתחת להחלטה החדשה השורה "Tags: Breakout FOMO". ה-calibration, ה-Brier וטבלת הכללים לא משתנים בגלל תגית.
+800. ‏[LP3] ‏**Edit tags** בהחלטה ישנה: לסמן Moved the stop ו-**Save tags**: השורה מתעדכנת. ‏**Cancel** סוגר בלי לשמור. גם בהחלטה שבוטלה (Void) אפשר לערוך תגיות.
+801. ‏[LP3] הרשימה **Tag** מעל ההחלטות: ‏Moved the stop מציג רק את ההחלטות שמחזיקות אותה, ו-**Any tag** מציג את כולן. תגית בלי החלטות: "No decision matches."
+802. ‏[LP3] מחיקת תגית שמסומנת כרגע בסינון או ב-Record decision: הסינון חוזר ל-Any tag והרשימה מלאה, והרישום הבא עובר בלי שגיאה (התגית שנמחקה פשוט לא נשלחת).
+803. ‏[LP3] ‏Agents › Accounts › חשבון › **Journal**: עמודה חדשה **Setup** עם שם האסטרטגיה של כל שורה, כתגית לקריאה בלבד.
+804. ‏[LP3] סגירה ופתיחה של האפליקציה: התגיות והקישורים נשמרים. גיבוי של `app.db` ‏(`.\scripts\backup.ps1`) כולל אותם.
+805. ‏[LP3] המדריך: ‏Help › Indicators and analysis › **Check** (התגיות ב-Record decision) ו-**Journal** (שורת Tags), ‏Settings › **Day trading** (‏Journal tags), ‏Agents › The journal (עמודת Setup).
+806. ‏[LP3] הבדיקות של LP3 על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/test_journal_tags.py tests/api/test_journal.py; cd ..
+   cd frontend; npx vitest run src/components/JournalPanel.test.tsx src/components/RecordDecision.test.tsx src/components/JournalTagsFields.test.tsx src/components/TagPicker.test.tsx src/agents
+   npm run e2e -- --trace off e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+807. ‏[LP3] הטאב **Size & check** של Trade plan נקרא עכשיו **Check** (בקשת המשתמש, 2026-12-12): כל חמשת הטאבים (Plan, ‏History, ‏Check, ‏Odds, ‏Journal) בשורה אחת ובאותו גובה, בלי שם ששובר לשתי שורות. בפנים לא השתנה דבר. גם ה-Desk, המדריך, דפי ה-Learn והסקילים קוראים לו Check.
+
+**מסלול Phase LP (‏LP4, ‏ADR 0153)**
+
+819. ‏[LP4] אחרי עדכון, ‏Trade plan › טאב **Journal**: מעל **Decisions** קטע חדש **Lessons**, עם השורה "N entered decisions closed with an R". החלטות פתוחות, שבוטלו (Void) או שדולגו לא נספרות.
+   ```powershell
+   cd $HOME\chartlab
+   .\scripts\update.ps1
+   .\scripts\dev.ps1 -Open
+   ```
+820. ‏[LP4] טבלה לכל קבוצה (Setup, ‏Mistake, ‏Emotion): לכל תגית n, ‏Target first עם הרווח, ‏Mean R, ‏Total R, ‏"Without it" (ההחלטות בלעדיה) ו-**Family test**. עם מעט החלטות כל השורות אומרות **too few**, בלי מספר.
+821. ‏[LP4] ‏Settings › Day trading › Journal › **Decisions a tag needs** (ברירת מחדל 5) = 1: השורות מקבלות מספרים. ‏Family test מראה "—" כשאין הבדל שעובר את המשפחה, **not tested** כשאחד הצדדים מתחת למינימום, ו-**worse** או **better** (עם q) רק כשהתגית שורדת את מבחן ה-FDR על כל התגיות. להחזיר ל-5.
+822. ‏[LP4] לחיצה על שם של תגית בטבלה: הרשימה **Decisions** מציגה רק את ההחלטות שלה, והרשימה **Tag** מראה אותה. לחיצה נוספת מחזירה את כולן.
+823. ‏[LP4] ‏**Skipped, as if taken**: שורה אחת לכל ההחלטות שדולגו, בנפרד מהסכומים, באותם מספרים כמו שורת Skipped בטבלה **Your rules**.
+824. ‏[LP4] ‏**Mean R by weekday and hour of the decision**: השעה בשעון הבורסה ולא בשעון התצוגה. למשל, החלטה על AAPL שנרשמה ב-16:30 שעון ישראל נופלת בעמודה 9:00 (ניו יורק). תא מתחת למינימום כתוב **too few** ולא צבוע.
+825. ‏[LP4] ‏**Total R by day**: לוח של החודש של התוצאה האחרונה. יום עם תוצאה צבוע בירוק או באדום, עם ה-R שלו. החצים **Previous month** ו-**Next month** מדפדפים. לחיצה על יום מסננת את ההחלטות שנסגרו בו, ו-**Clear the day** מחזיר את כולן.
+826. ‏[LP4] ‏**Paper trades by strategy**: אם לחשבונות הנייר יש עסקאות סגורות, טבלה לפי אסטרטגיה עם **Won** (יציאה בצד הנכון), תשואה ממוצעת ותשואה כוללת מול שאר האסטרטגיות, ומבחן משפחה משלה. בלי עסקאות: "No paper account has closed a trade yet."
+827. ‏[LP4] ‏Settings › Quant › False discovery rate q או השיטה (BY): הסימונים worse ו-better משתנים רק דרך המבחן. אף מספר של DT13 (Brier, ‏bins, ‏Your rules) לא משתנה.
+828. ‏[LP4] סימבול מת"א (TEVA.TA): השעה במפת החום בשעון ישראל.
+829. ‏[LP4] המדריך: ‏Help › Indicators and analysis › **Journal** (שורות Lessons והתמונה החדשה), ‏Settings › **Day trading** (‏Decisions a tag needs), ודף ה-Learn ‏"The decision journal" › **The lessons** (מבחן הפרמוטציה וה-BH).
+830. ‏[LP4] הבדיקות של LP4 על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/test_lessons.py tests/unit/test_paper_lessons.py tests/api/test_journal_lessons.py tests/api/test_journal.py tests/api/test_accounts.py; cd ..
+   cd frontend; npx vitest run src/components/JournalPanel.test.tsx src/components/lessonsView.test.ts src/components/journalView.test.ts src/components/JournalSettingsFields.test.tsx
+   npm run e2e -- --trace off e2e/lessons.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+
+**מסלול Phase LP (‏LP5, ‏ADR 0154)**
+
+831. ‏[LP5] אחרי עדכון, לצייר **Trend line** על AAPL שהנקודה השנייה שלו אחרי הנר האחרון (לגרור את הגרף שמאלה קודם). בסרגל הצף של הציור יש כפתור חדש **Add alert** (פעמון עם פלוס).
+   ```powershell
+   cd $HOME\chartlab
+   .\scripts\update.ps1
+   .\scripts\dev.ps1 -Open
+   ```
+832. ‏[LP5] ‏**Add alert** פותח את **Create alert on AAPL** עם **Watch** = **Trend line**. מתחת לשדות כתוב "The line is at … on the last bar", המחיר בטיק של הסימבול. **Create alert**: בטאב Alerts מופיעה השורה **Trend line, AAPL 1D: crossing**.
+833. ‏[LP5] קליק ימני על הקו: התפריט של הגרף מתחיל ב-**Add alert on Trend line**. קליק ימני על שטח ריק: השורה הזו לא מופיעה.
+834. ‏[LP5] לגרור את הקו כך שיעבור את המחיר: ההתראה **לא** מצלצלת (הזזה היא לא חצייה), והיא נשארת Active על הרמה החדשה.
+835. ‏[LP5] ‏**Parallel channel** ו-Add alert: יש שדה **Edge** ‏(Upper edge, ‏Lower edge). ‏**Rectangle** ו-Add alert: ‏**Condition** הוא Entering, ‏Exiting או Entering or exiting, ואין Re-arm. ‏Fib או Text: אין כפתור Add alert.
+836. ‏[LP5] גרף ב-**log** ‏(`log` בסרגל התחתון) ו-Add alert על ray: "The line is at" שונה ממה שהיה בגרף ליניארי, ומתאים למקום שבו הקו נראה.
+837. ‏[LP5] ‏**At bar close (1D)** מסומן: הרמז אומר "Checked when each 1D bar closes". מחיר חי שחוצה את הקו לא מצלצל עד סגירת הנר.
+838. ‏[LP5] ‏trend line שכל כולו בעבר (לא מגיע לנר האחרון): ‏Create alert מסרב, עם ההודעה "The trend line ended on DD/MM/YYYY: move its end or use a ray".
+839. ‏[LP5] מחיקת הקו מההתראה של צעד 832 (Del, הפח בסרגל הצף, ה-Object tree או Edit settings › Delete): מופיעה השאלה **Delete Trend line and its alert?** עם **Delete both**, **Delete Trend line only** ו-**Cancel**. השאלה מופיעה גם כש-Settings › General › Confirm הוא Never.
+840. ‏[LP5] ‏**Delete Trend line only**: ההתראה עוברת ל-Paused עם "Its drawing was deleted: it resumes if the drawing comes back". ‏**Undo** בהודעה מחזיר את הקו, וההתראה חוזרת ל-Active לבד.
+841. ‏[LP5] ‏**Delete both**: הקו וההתראה נעלמים. ‏**Undo** מחזיר את שניהם.
+842. ‏[LP5] ‏Drawing tools › Remove objects › Remove N drawings… כשלציור יש התראה: הכפתורים הם **Remove 1 drawing and 1 alert** ו-**Remove 1 drawing, keep the alerts**. בגרף של 5s, ‏Add alert על קו לא מציע את הקו, והרמז אומר "A drawing alert needs a chart of 1m or longer".
+843. ‏[LP5] הבדיקות של LP5 על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/test_drawing_line.py tests/unit/data/test_alerts_drawing.py tests/api/test_alerts_drawing.py tests/api/test_alerts_before_lp5.py tests/api/test_alerts.py; cd ..
+   cd frontend; npx vitest run src/drawings/alertLine.test.ts src/components/drawingAlerts.test.tsx src/drawings/manager.test.ts src/components/useDrawings.test.tsx src/components/RemoveConfirm.test.tsx
+   npm run e2e -- --trace off e2e/drawing-alerts.spec.ts e2e/alerts.spec.ts e2e/drawings.spec.ts e2e/guide-coverage.spec.ts
+
+**מסלול Phase LP (‏LP6, ‏ADR 0156)**
+
+857. ‏[LP6] אחרי עדכון, לשים על AAPL את **EMA**, לשנות את Length ל-50 ואת הצבע לאדום, ולהוסיף **RSI**. לפתוח את **Indicators** (או `/`): בעמודה השמאלית יש קבוצה חדשה **Templates** עם 0, אחרי Recently used.
+858. ‏[LP6] ‏**Templates**: כתוב "No templates yet: put indicators on the chart, then Save as template.". ‏**Save as template…** פותח את **Save as template**. שם `Swing setup` ו-**Save template**: ההודעה "Saved template “Swing setup” (2 indicators).".
+859. ‏[LP6] לפתוח שוב את Templates: השורה **Swing setup**, ומתחתיה "EMA 50, RSI 14". בצד ימין רואים את שני האינדיקטורים, אחד בכל שורה.
+860. ‏[LP6] להסיר את שני האינדיקטורים מהגרף. ‏`Ctrl+K`, להקליד `apply template`: יש **Apply template: Swing setup (Replace)** ו-**(Add)**. ‏Replace מחזיר את EMA 50 באדום ואת RSI 14 (ב-Edit settings הצבע אדום). ההודעה היא "Applied “Swing setup” (Replace): 2 indicators." עם **Undo**, ו-Undo (או `Ctrl+Z`) מחזיר את הגרף הריק בצעד אחד.
+861. ‏[LP6] כש-EMA 50 על הגרף, **Add** מהדיאלוג (או Enter על התבנית): מתווסף רק RSI 14, וההודעה אומרת "1 already on the chart, skipped.". בגרף עם 19 אינדיקטורים, ‏Add מוסיף אחד, וההודעה מונה את מה שלא נכנס "(20 at most)".
+862. ‏[LP6] ‏**Save as template…** בשם `Swing setup` שוב, עם אינדיקטורים אחרים: נשאלת השאלה **Replace template “Swing setup”?**, וגם כש-Settings › General › Confirm הוא Never. ‏**Replace template**, ואז **Undo** בהודעה מחזיר את התבנית הקודמת.
+863. ‏[LP6] ‏**Rename…** לשם `Trend`: ההודעה "Renamed “Swing setup” to “Trend”." עם Undo, שמחזיר את השם. שם שכבר תפוס: "A template named “…” already exists.". ‏**Delete**: "Deleted template “Trend”.", ו-Undo מחזיר אותה.
+864. ‏[LP6] תבנית ישנה (לדמות אותה כשהאפליקציה פתוחה):
+   ```powershell
+   cd $HOME\chartlab
+   $body = '{"templates":[{"name":"Old","items":[{"id":"ema","version":0,"params":{"length":9,"source":"close","offset":0}}]}]}'
+   Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/templates/import -ContentType 'application/json' -Body $body
+   ```
+   אחרי רענון של הדף, בשורה של **Old** כתוב "Can't apply: EMA: saved with version 0, now version 1". ‏Replace ו-Add כבויים, וב-palette ההחלה אומרת "Can't apply “Old”: …" ולא משנה כלום בגרף.
+865. ‏[LP6] ‏Settings › **Export…**: בקובץ `chartlab-settings.json` יש `templates` ליד `settings`. למחוק תבנית, ואז **Import…** של הקובץ: "Settings and N templates imported.", והתבנית חזרה. קובץ שיוצא לפני LP6 נטען כמו קודם ("Settings imported."), והתבניות לא נגעו.
+866. ‏[LP6] הבדיקות של LP6 על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/api/test_templates.py tests/api/test_lp6_unchanged.py tests/unit/storage/test_documents_store.py tests/api/test_layouts.py tests/api/test_my_indicator_defaults.py; cd ..
+   cd frontend; npx vitest run src/components/templateActions.test.ts src/components/IndicatorsDialog.test.tsx src/components/CommandPalette.test.tsx src/components/SettingsDialog.test.tsx
+   npm run e2e -- --trace off e2e/templates.spec.ts e2e/indicators.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+
+**מסלול Phase LP (‏LP7, ‏ADR 0158)**
+
+916. ‏[LP7] אחרי עדכון, ‏Symbol search ולהקליד `AAPL/SPY`: השורה הראשונה היא **AAPL/SPY** בקבוצה Pair, והשם נגמר ב-"(a new pair)". ‏Enter: הגרף נפתח כקו, ובמקרא כתוב "· 1D · Pair" עם התג Synthetic, ולידו "Pair: drawn as a line". ה-close של הנר האחרון הוא ה-close של AAPL חלקי זה של SPY, עם ארבע ספרות.
+917. ‏[LP7] להקליד שוב `AAPL/SPY`: הזוג מופיע כמו שנשמר, בלי "(a new pair)". להקליד `SPX/QQQ` (רגל לפי שם התצוגה שלה): נפתח הזוג `^GSPC/QQQ`, ובפעם השנייה הוא נמצא שוב באותה הקלדה.
+918. ‏[LP7] ‏`AAPL-SPY` (spread, תמיד מתחת לאפס): קו. בסרגל התחתון **%**, ‏**100** ו-**log** כבויים, וה-tooltip אומר "AAPL-SPY has values at or below zero: the log, % and indexed scales need prices above zero". גם בתפריט של קליק ימני הם כבויים, וב-`Ctrl+K` הם לא מופיעים. ‏**Compare** נותן הודעה שמתחילה ב-"No compare:" ולא מוסיף קו. בניתוח שצריך מחיר חיובי (למשל Risk) כתוב "has bars at or below zero: this needs a positive price".
+919. ‏[LP7] ‏**New synthetic symbol…**: ‏Kind = **Pair of two symbols (ratio or spread)**, ואז **Symbol A**, ‏**Symbol B**, ‏**Formula** ו-**Open pair**. ‏`TEVA.TA` מול `SPY`: הזוג בדולרים, לפי השער של היום הקודם (Settings › Market data). ‏`TEVA.TA` מול `LUMI.TA`: נשאר בשקלים. זוג שנשמר נפתח לקריאה בלבד, ו-**Delete** מוחק אותו.
+920. ‏[LP7] בגרף של `AAPL/SPY`: ‏5m ו-1h עובדים (הרגליים מחוברות לפי הזמן), ואין נרות שניות. גלילה אחורה ב-5m טוענת עוד היסטוריה כמו בגרף של AAPL.
+921. ‏[LP7] בגרף של AAPL, ‏**100** בסרגל התחתון: הנר הגלוי הראשון הוא 100, וגלילה מזיזה את הבסיס. ‏Compare עם SPY: הסולם נשאר **100** ולא עובר ל-%, ושני הקווים מתחילים ב-100. אותו דבר דרך קליק ימני › **Indexed to 100 scale** ודרך `Ctrl+K` ‏`indexed`.
+922. ‏[LP7] ‏Chart type › **Baseline**: הקו ירוק מעל ה-close של הנר הגלוי הראשון ואדום מתחתיו, והרמה זזה בגלילה. ‏Source: **Close** מסומן.
+923. ‏[LP7] לשמור layout עם Baseline ו-100, ולרענן: שניהם חוזרים. ‏**Save as default chart** (קליק ימני) שומר גם אותם, וגרף חדש בגריד נפתח איתם. ‏layout ישן נפתח כמו קודם.
+924. ‏[LP7] ב-Planner, נכס `SYN:AAPL_SPY` נדחה ("cannot be bought or held"), וגם חשבון נייר עם זוג נדחה.
+925. ‏[LP7] נוספו למדריך: ‏`docs/guide/chart.md` (החיפוש, Baseline, הסרגל התחתון והנעילה) ו-`docs/guide/planner.md` ‏("Pair symbols"), ובצילומים bottom-bar, ‏overview ו-several-charts רואים את **100**.
+926. ‏[LP7] דף ה-Learn ‏`synthetic-symbols` (‏"A pair: two symbols as one"): הנוסחאות, החיבור לפי זמן, השער לפני היום, ולמה אין hedge ratio.
+927. ‏[LP7] הבדיקות של LP7 על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/test_pairs.py tests/api/test_pair_symbols.py tests/api/test_lp7_unchanged.py tests/api/test_synthetic.py tests/api/test_agents.py tests/unit/data/test_alerts.py tests/api/test_layouts.py; cd ..
+   cd frontend; npx vitest run src/api/pairs.test.ts src/chart src/store src/components/BottomBar.test.tsx src/components/SymbolSearchDialog.test.tsx src/components/SyntheticSymbolDialog.test.tsx src/components/ChartTypeMenu.test.tsx src/components/CommandPalette.test.tsx src/components/ChartContextMenu.test.tsx src/components/MinuteIntervalMenu.test.tsx
+   npm run e2e -- --trace off e2e/pairs.spec.ts e2e/smoke.spec.ts e2e/synthetic.spec.ts e2e/chart-defaults.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+
+**מסלול Phase LP (‏LP8, ‏ADR 0160)**
+
+946. ‏[LP8] אחרי עדכון, גרף של AAPL ב-**1h**, להוסיף **EMA** ‏(`/`), ‏Length 20, ובהגדרות **Interval** ‏= **1D**: במקרא כתוב **EMA 20 (1D)**, והקו מצויר כמדרגות.
+947. ‏[LP8] הקו משתנה רק בנר הראשון של כל session, ובכל שעות היום יש לו אותו ערך: הערך של EMA 20 על הנרות היומיים שנסגרו לפני היום הזה. הנר החי של היום לא נקרא, גם לא בשעה האחרונה.
+948. ‏[LP8] הרשימה של Interval: ‏**Chart's**, ‏1h, ‏4h, ‏1D, ‏1W, ‏1M. ‏**4h** על גרף 1h: הקו משתנה אחרי שבלוק של 4h מסתיים, והבלוק של אחר הצהריים מגיע לבוקר שלמחרת.
+949. ‏[LP8] לעבור ל-**1D**: אותו EMA מצויר כרגיל על הנרות היומיים, והמקרא עדיין **(1D)**. לעבור ל-**1W**: אין קו, ובמקרא כתוב **Needs a chart shorter than 1D**. לחזור ל-1h: הקו חוזר.
+950. ‏[LP8] ב-**VWAP**, ‏**Pivots** או **Prev HLC** אין שדה Interval (הם מעוגנים ל-session או לזמן, או שהם כבר קוראים את התקופה הקודמת).
+951. ‏[LP8] ‏Bar replay על גרף ה-1h: הקו נחתך בסמן, וכל שעה מראה רק ימים שכבר נסגרו לפניה.
+952. ‏[LP8] ‏Alt+A על הגרף, ‏Watch ‏= **EMA 20 (1D)**, ‏Create alert. בטאב Alerts ההתראה כתובה על 1h, והיא יורה רק על נר שעה שנסגר, מול ה-EMA היומי של הימים שנסגרו.
+953. ‏[LP8] טאב Strategy, פרופיל **Swing**: ב-"About the Swing profile" כתוב Context ‏**4h, 1D, 1W, 1M (once its bar has closed)**. בעורך, ב-interval של אינדיקטור יש **4h (closed bars)**, ו-backtest עם תנאי עליו רץ. אסטרטגיות שמורות נפתחות ורצות כמו קודם, עם אותם מספרים.
+954. ‏[LP8] שמירה: לרענן את הדף: ה-EMA 20 (1D) חוזר. ‏**Save as default chart**: גרף חדש בגריד נפתח איתו. ‏**Save as template**, ואחרי זה **Add**: ה-EMA 20 (1D) נוסף, גם כשיש כבר EMA 20 בלי interval. ‏**Save as my default** בהגדרות: ‏EMA חדש נפתח על 1D. ‏layout, תבנית ו-My defaults ישנים נפתחים כמו קודם.
+955. ‏[LP8] המדריך: ‏`docs/guide/indicators-and-analysis.md` (השדה Interval בהגדרות, ותבנית ששומרת את ה-interval), ‏`strategies.md` (טבלת הפרופילים וה-interval בעורך) ו-`chart.md` (התראה על אינדיקטור עם interval). ‏ADR 0160.
+956. ‏[LP8] הבדיקות של LP8 על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/api/test_higher_interval.py tests/property/test_higher_interval_properties.py tests/api/test_lp8_unchanged.py tests/unit/data/test_alerts.py tests/unit/test_backtest_signals.py tests/api/test_strategies.py tests/api/test_templates.py tests/api/test_my_indicator_defaults.py
+   cd ..\frontend; npx vitest run src/components src/store src/api src/chart
+   npm run e2e -- --trace off e2e/higher-interval.spec.ts e2e/indicators.spec.ts e2e/strategy.spec.ts e2e/alerts.spec.ts e2e/templates.spec.ts e2e/chart-defaults.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+
+**מסלול Phase LP (‏LP9, ‏ADR 0161)**
+
+957. ‏[LP9] אחרי עדכון, בסרגל הימני (קבוצת Pages) ללחוץ **Open screener** (או `Ctrl+K` › **Open screener**, או `Alt+Shift+7`). נפתח דף **Screener**, והכתובת היא `#/screener`.
+958. ‏[LP9] ‏**Screen** ‏= **The trading universe**, עם השורה המוכנה **Change % > 0**, ואז **Run screen**. ב-top bar מופיע Screener עם אחוזים, והטבלה מראה את מי שעלה ביום האחרון שנסגר, עם **Last bar**, ‏**Price**, ‏**Age (days)** ו-**Change %**. מעל הטבלה כתוב "N of M symbols pass; K do not; L left out", והזמן של החישוב.
+959. ‏[LP9] ‏**Add row**, ובשורה החדשה **Volume ÷ 20-day mean** ‏> 2, ואז Run: נשארים רק הסימולים שעלו בווליום כפול מהרגיל. ‏`^GSPC` מופיע ברשימה שמתחת לטבלה עם **no volume**, ולא נעלם בשקט.
+960. ‏[LP9] בורר הקבוצה: **any of these (OR)**, ואחרי זה **an odd number of these (XOR)**: התוצאה משתנה בהתאם. ‏**Add group** מוסיף קבוצה שגם היא צריכה לעבור ("and" בין הקבוצות). ‏**×** מוחק שורה או קבוצה.
+961. ‏[LP9] שורה עם **Regime** ‏= **trend**, ושורה עם **Sector** ‏**is one of** (בחירה לפי שם). שורה עם אינדיקטור: בצד ימין לבחור **EMA · …**, ‏Length 20, ו-interval **1W (closed bars)**: עמודה **EMA 20 (1W)** נוספת לטבלה, והערך שלה שווה ל-EMA 20 (1W) בגרף היומי באותו יום.
+962. ‏[LP9] אינדיקטור ארוך, למשל **SMA** עם Length 1000: ‏BTC-USD ו-TEVA.TA נשארים בחוץ עם "too young: SMA 1000 needs 1000 daily bars, it has …".
+963. ‏[LP9] ‏VWAP, ‏Opening range, ‏Order flow ו-Pivots לא מופיעים ברשימת האינדיקטורים של ה-screener.
+964. ‏[LP9] קליק על כותרת עמודה ממיין לפיה (▲), וקליק נוסף הופך את הכיוון (▼). ערך ריק נשאר בסוף. קליק על סימול פותח את הגרף היומי שלו.
+965. ‏[LP9] ‏**Add to <watchlist>**: הסימולים שבטבלה נוספים ל-watchlist שבצד הגרף, וההודעה אומרת כמה נוספו וכמה כבר היו בו.
+966. ‏[LP9] ‏Run על כל ה-universe ומיד **Stop**: הטבלה מראה את מה שהספיק, וכתוב "Stopped: only the symbols reached so far".
+967. ‏[LP9] ‏**Name** ‏= Movers, ‏**Save screen**, ואחרי זה Run. לרענן את הדף, ב-**Saved** לבחור Movers: הקבוצות, המקור והתוצאה האחרונה חוזרים, עם זמן החישוב. ‏**Rename** ו-**Delete**, ואז Undo בהודעה, מחזירים אותו. ב-Settings ‏**Export…**: בקובץ יש `screens` (בלי התוצאות), ו-**Import…** ממזג לפי שם. המדריך: ‏`docs/guide/chart.md` ‏("The screener") ו-ADR 0161.
+968. ‏[LP9] הבדיקות של LP9 על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/api/test_screens.py tests/unit/analysis/test_screen.py tests/api/test_lp9_unchanged.py tests/unit/test_guide.py; cd ..
+   cd frontend; npx vitest run src/screener src/components/RightSidebar.test.tsx src/components/SettingsDialog.test.tsx
+   npm run e2e -- --trace off e2e/screener.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+
+**מסלול Phase LP (‏LP10, ‏ADR 0163)**
+
+980. ‏[LP10] אחרי עדכון, על AAPL ‏1D עם EMA 9: קליק ימני על הגרף › **Download CSV: bars** (או `Ctrl+K` › **Download CSV: bars**). יורד קובץ בשם `AAPL_1D_bars_<היום>.csv`. ב-Excel הוא נפתח ישר, בעמודות: `time`, ‏`open` עד `volume`, ‏`EMA 9 · EMA`, ‏`adjusted`, ‏`transform` ו-`exchange_tz` (‏America/New_York). המחירים מלאים, למשל 23.4912345678, ולא מעוגלים ל-23.49 כמו על המסך.
+981. ‏[LP10] לגלול שמאלה בגרף עד שנטענים נרות ישנים יותר, ולהוריד שוב: בקובץ יש יותר שורות. ב-replay הקובץ נגמר בנר של הסמן. ב-Heikin Ashi שם הקובץ הוא `AAPL_1D_heikin-ashi_bars_…`, ובעמודה `transform` כתוב `heikin_ashi`. אינדיקטור מוסתר (העין) לא נכנס לקובץ, ו-EMA 20 (1D) על גרף 1h נכנס עם הערך שלו בכל נר, כמו שהוא מצויר.
+982. ‏[LP10] על 1m: הזמנים בקובץ הם ISO ב-UTC, למשל `2026-11-20T14:30:00Z`, ולא בשעון של המסך.
+983. ‏[LP10] ‏Strategy › Backtest › **Run backtest**. בפאנל התוצאות, בטאב Overview: ‏**Download CSV** (שם הכפתור "Download CSV: equity") מוריד את `AAPL_1D_equity_<האסטרטגיה>_<היום>.csv`, עם `time`, ‏`equity` ו-`buy_and_hold_equity`. בטאב Trades הוא מוריד את העסקאות עם `entry_time`, ‏`pnl`, ‏`ret` (שבר, לא אחוז), ‏`mae` ו-`mfe`.
+984. ‏[LP10] ‏Trade plan › Journal › Decisions: ‏**Download CSV** מוריד את ההחלטות שברשימה. עם **Only AAPL** או **Tag** נכנסות רק ההחלטות שעל המסך, וכשהסינון לא משאיר אף החלטה הכפתור לא מופיע. לכל קבוצת תגיות יש עמודה משלה (`setup_tags`, ‏`mistake_tags`, ‏`emotion_tags`), וכל הערה בשורה משלה בתוך התא.
+985. ‏[LP10] ‏Agents › Accounts › חשבון › **Closed trades** › **Download CSV**: כל העסקאות, גם הפתוחות (`open` = true). בטאב **Journal**: כל השורות שהסוכן כתב, וה-`detail` כ-JSON. שם הקובץ הוא `paper_<שם החשבון>_trades_…`, ושם בעברית נשמר.
+986. ‏[LP10] ‏Alerts › Log › **Download CSV**: כל ההתראות שצלצלו, עם המחיר המלא, ‏`kind`, ‏`late` ו-`exchange_tz`.
+987. ‏[LP10] ‏Screener › Run screen, ואז מיון לפי עמודה › **Download CSV**: השורות בסדר שעל המסך, וכל כותרת היא התווית וה-key, למשל `Change % (change_pct)`. מתחת ל-Left out יש **Download CSV** נוסף, עם `symbol` ו-`reason`. ל-screen שמור, שם הקובץ הוא `screener_<שם>_…`.
+988. ‏[LP10] ‏Strategy › Leaderboard אחרי ריצה › **Download CSV**: השורות כמו שהן, וגם אחרי **Read the rows on** סקטור (ואז שם הסקטור בשם הקובץ). ‏Agents › Ranking: ‏**Download CSV** מעל הלוח ומעל ה-forward record.
+989. ‏[LP10] ה-Planner: הקבצים שלו (למשל **Download CSV: exit months**) נשארו כמו שהיו, עם אותו שם ואותו תוכן. במדריך: ‏`docs/guide/chart.md` ‏("CSV files"), ו-ADR 0163.
+990. ‏[LP10] הבדיקות של LP10 על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/api/test_lp10_unchanged.py tests/api/test_alerts_before_lp5.py tests/unit/test_guide.py; cd ..
+   cd frontend; npx vitest run src/components src/planner src/screener src/agents
+   npm run e2e -- --trace off e2e/csv.spec.ts e2e/planner.spec.ts e2e/screener.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.

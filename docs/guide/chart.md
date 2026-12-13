@@ -121,7 +121,8 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
     a minute; a time, the bell or a % move once a day, **Every day**). A price alert can also **Re-arm when the
     price is back**: after it fires it waits until the price is back across the level by the re-arm distance
     (0.2 % at first, [Settings › Day trading](learn:guide-settings#day-trading)), so a price hovering on the level
-    rings once.
+    rings once. The distance is a share of the level: a spread's level of exactly 0 re-arms once the price is back
+    across zero.
   - **Only on (exchange date, optional):** the alert is watched that day only. After it, the alert shows
     **Expired** (paused) and is deleted 7 days later.
   - The clock's kinds (DT7, [learn page](learn:plan-alerts)):
@@ -189,7 +190,7 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
 
 ### Watchers
 
-A watcher (NT2, ADR 0164) is the screener's rule on each closed bar of a symbol, a watchlist or a universe: it
+A watcher (NT2, ADR 0165) is the screener's rule on each closed bar of a symbol, a watchlist or a universe: it
 tells you when a symbol starts to meet it. A matched rule, not advice; paper only.
 
 ![Create watcher with the Moving averages lined up template: the name, the template, the symbols, the bars and the rows of its AND group](img/watcher.png)
@@ -544,8 +545,9 @@ page of dated events: what the market does, and what the watchlists' symbols do.
 ![The screener](img/screener.png)
 
 The rail's **Open screener** (or `Ctrl+K` › **Open screener**, `Alt+Shift+7`, the address `#/screener`) filters a
-watchlist or the trading universe on each symbol's **last closed daily bar**: no live price, and nothing from a bar
-still forming. Values of the past, not advice.
+watchlist or the trading universe on each symbol's **last closed daily bar**, on dividend-adjusted prices: no live
+price, and nothing from a bar still forming (on an ex-dividend day its Change % differs a little from the
+watchlist's, which is on raw prices). Values of the past, not advice.
 
 - **Screen:** **The trading universe** (the app's symbols) or **Watchlist: …** (one of yours). The research universe
   is not offered.

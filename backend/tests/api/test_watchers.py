@@ -1,4 +1,4 @@
-"""NT2's watchers in the alerts' service (ADR 0164), on the e2e universe's bars revealed up to a
+"""NT2's watchers in the alerts' service (ADR 0165), on the e2e universe's bars revealed up to a
 clock the test moves: history never fires, each check fires a symbol's newest edge with the
 earlier ones counted, re-arm and every, a restart's missed bar fires once marked late, a
 watchlist fires per symbol, a gap longer than the bars read takes the state silently, the cap,

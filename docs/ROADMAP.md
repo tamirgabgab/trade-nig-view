@@ -891,7 +891,7 @@ the interface must not get slower. The deferred ideas are listed in the plan.
 - [x] QB10 — The review's decisions that change a number: 21 fixed, 6 kept, QB-26 not asked yet (ADR 0159;
   each item's outcome in [QB_REVIEW.md](QB_REVIEW.md))
 
-### Phase LP — More for the interface: calendar, the journal's lessons, chart and screener (in progress, 2026-12-12)
+### Phase LP — More for the interface: calendar, the journal's lessons, chart and screener (done 2026-12-13)
 Asked for by the user on 2026-12-12 ([LP_PLAN.md](LP_PLAN.md)): ten of fifteen proposals that improve the interface,
 picked by the user, split into rounds; built on what exists (the exchange calendar, corporate actions, the decision
 journal, alerts, drawings on the backend, synthetic symbols, the rules engine). The questions before LP1 are at the
@@ -907,7 +907,7 @@ end of the plan.
 - [x] LP8 — An indicator from another interval (the chart, strategies, alerts), on the higher interval's closed bars only (ADR 0160)
 - [x] LP9 — The free screener: filters over computed fields in AND/OR/XOR groups, saved screens, a background job (watchlists, trading universe; ADR 0161)
 - [x] LP10 — CSV export of the backtest's trades, the chart's bars, the journal, the paper accounts, the alerts, the screener's results, the leaderboard and the ranking (in the browser, full precision; ADR 0163)
-- [ ] LP11 — The close: a review of the phase, the guide, the learn pages, the demo
+- [x] LP11 — The close: a review of the phase, the guide, the learn pages, the demo (ADR 0164, [LP_REVIEW.md](LP_REVIEW.md))
 
 ### Phase NT — Notifications, watchers and research that proposes them (planned 2026-12-12)
 Asked for by the user on 2026-12-12 ([NT_PLAN.md](NT_PLAN.md)): alerts on whole rules and the user's own mathematics,
@@ -915,7 +915,7 @@ sent to Telegram (WhatsApp deferred), a live board, a follow-up that checks in h
 have made or lost, first research on any condition, and an agent that searches, tests honestly and proposes watchers.
 Paper only. The questions before NT1 are at the end of the plan.
 - [x] NT1 — Telegram: the channel, the outbox, Settings › Notifications and the setup script (ADR 0162, 2026-12-13)
-- [x] NT2 — Watchers: an alert on a whole rule over a symbol, a watchlist, the trading universe or, nightly, the research universe (ADR 0164, 2026-12-13)
+- [x] NT2 — Watchers: an alert on a whole rule over a symbol, a watchlist, the trading universe or, nightly, the research universe (ADR 0165, 2026-12-13)
 - [ ] NT3 — Mathematical rules: a safe expression language, and the user's strategies as watchers (Opus 5.5, high)
 - [ ] NT4 — The follow-up: a shadow trade per firing, check-ins to Telegram, each watcher's record (Opus 5.5, high)
 - [ ] NT5 — First research: an event study of any condition, expression or time window (Opus 5.5, high)

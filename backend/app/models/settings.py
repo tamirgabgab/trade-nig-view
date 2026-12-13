@@ -1380,7 +1380,7 @@ class Notifications(BaseModel):
     #: A daily "alive" message at this time.
     alive: bool = True
     alive_at: str = Field(default="08:00", pattern=HHMM)
-    #: Watchers (NT2, ADR 0164): the most watcher x symbol pairs (the research universe's nightly
+    #: Watchers (NT2, ADR 0165): the most watcher x symbol pairs (the research universe's nightly
     #: check is not counted); the false bars in a row a new watcher re-arms after; the time the
     #: research universe's nightly check starts (NYSE trading days, once the members have the
     #: newest close).

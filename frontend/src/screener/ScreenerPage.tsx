@@ -177,14 +177,23 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
 
   const rename = async () => {
     if (loaded === null) return;
+    const to = name.trim();
+    if (to !== loaded.name && saved.some((s) => s.name === to)) {
+      setError(`A screen named “${to}” already exists.`); // not "changed meanwhile" (a 409 too)
+      return;
+    }
     try {
-      const doc = await renameScreen(loaded.name, name.trim(), loaded.revision);
+      const doc = await renameScreen(loaded.name, to, loaded.revision);
       setLoaded(doc);
       if (resultOf === loaded.name) setResultOf(doc.name); // a rename carries the result
       refresh(await fetchScreens()); // in the server's order, by name
       ui().showToast(`Renamed ${loaded.name} to ${doc.name}.`);
     } catch (e) {
       failed(e);
+      // Taken in another window since the list was read: the server says so (a 409 too).
+      if (e instanceof ApiError && e.message.endsWith('already exists')) {
+        setError(`A screen named “${to}” already exists.`);
+      }
     }
   };
 

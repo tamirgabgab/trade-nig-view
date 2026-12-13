@@ -8,15 +8,19 @@ from typing import Any, cast
 
 import numpy as np
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.api.synthetic import fill_pair_calendars
 from app.data.bar_service import BarService, BarsResult
 from app.data.universe import Universe
 from app.errors import SymbolNotFoundError
 from app.models.bars import Interval
+from app.models.symbols import SymbolInfo
 from app.models.synthetic import PairDefinition
 from app.planner.data import AssetRequest, asset_info
 from app.planner.market import PlanError
+from app.storage.synthetic import SyntheticSymbols
 
 DAY = 86_400
 
@@ -299,3 +303,37 @@ def test_a_pair_put_under_another_symbol_is_refused(client: TestClient) -> None:
     assert got.status_code == 422, got.text
     assert "SYN:^GSPC_AAPL" in got.json()["detail"]
     assert client.get("/api/synthetic/SYN:SPX_AAPL").status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("a", "b", "calendar", "always_open"),
+    [("AAPL", "SPY", "nyse", False), ("BTC-USD", "SPY", "always", True)],
+)
+def test_a_pair_keeps_its_first_legs_calendar(
+    client: TestClient, a: str, b: str, calendar: str, always_open: bool
+) -> None:
+    # LP11: a pair took Monday-to-Friday whatever its leg A: a crypto pair closed at 16:00 UTC and
+    # an NYSE pair missed the half days' early close.
+    symbol = _open(client, a, b).json()["symbol"]
+    info = next(s for s in client.get("/api/symbols").json() if s["symbol"] == symbol)
+    assert info["calendar"] == calendar
+    assert info["exchange"] == "Pair"  # shown as before
+    parsed = SymbolInfo.model_validate(info)
+    assert parsed.never_closes is always_open  # its sessions are its first leg's
+    assert parsed.always_open is False  # no coin's live feed or seconds: its data is its legs'
+    assert info["has_seconds"] is False
+    plain = next(s for s in client.get("/api/symbols").json() if s["symbol"] == "AAPL")
+    assert "calendar" not in plain  # every other symbol reads as before
+
+
+def test_a_pair_saved_before_lp11_takes_its_calendar_at_start(client: TestClient) -> None:
+    state = cast(FastAPI, client.app).state
+    store = cast("SyntheticSymbols", state.synthetic)
+    for a in ("AAPL", "BTC-USD", "GONE"):  # as LP7 saved them: no calendar
+        store.put(PairDefinition(a=a, b="SPY", op="spread", timezone="America/New_York"), 0)
+    fill_pair_calendars(store, state.universe)
+    calendars = {d.a: d.calendar for _, d in store.all() if isinstance(d, PairDefinition)}
+    assert calendars == {"AAPL": "nyse", "BTC-USD": "always", "GONE": None}
+    info = store.info("SYN:BTC-USD-SPY")
+    assert info is not None
+    assert info.never_closes

@@ -528,6 +528,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.synthetic = synthetic_symbols = SyntheticSymbols(app_db)
     universe = Universe.load(settings.universe_file).with_extra(synthetic_symbols)
     app.state.universe = universe
+    synthetic.fill_pair_calendars(synthetic_symbols, universe)
     app.state.research_universe = ResearchUniverse.load(settings.research_dir, universe)
     app.state.macro_service = macro_service = MacroService(
         MacroCache(settings.chartlab_data_dir / "bars.db"),

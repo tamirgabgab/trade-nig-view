@@ -9,6 +9,7 @@ keep their text (a layout then opens on the default symbol, a scenario reports t
 from __future__ import annotations
 
 import datetime as dt
+from contextlib import suppress
 from dataclasses import asdict
 from http import HTTPStatus
 from typing import Annotated, Any, Literal, cast
@@ -29,6 +30,7 @@ from app.data.adjust import dividend_adjust
 from app.data.bar_service import BarService
 from app.data.synthetic_returns import preview
 from app.data.synthetic_shuffle import chart_points, measures, shuffled, source_slice
+from app.data.trading_calendar import calendar_for
 from app.data.universe import Universe
 from app.display import MINUS
 from app.errors import ChartLabError, RevisionConflictError
@@ -376,6 +378,18 @@ def _leg(symbol: str, universe: Universe) -> SymbolInfo:
     return info
 
 
+def fill_pair_calendars(store: SyntheticSymbols, universe: Universe) -> None:
+    """Give every pair saved before LP11 its first leg's calendar, once at start (a leg gone from
+    the universe leaves it as it was: Monday to Friday)."""
+    for revision, definition in store.all():
+        if not isinstance(definition, PairDefinition) or definition.calendar is not None:
+            continue
+        first = universe.resolve(definition.a)
+        if first is not None and not is_synthetic(first):
+            with suppress(RevisionConflictError):  # changed meanwhile: as it is now
+                store.put(definition.model_copy(update={"calendar": calendar_for(first)}), revision)
+
+
 def _pair(a: str, b: str, op: Literal["ratio", "spread"], universe: Universe) -> PairDefinition:
     """A pair as saved: its legs as the universe names them, its currency (the legs', or dollars
     with the shekel leg converted), its digits and ``a``'s clock (LP7)."""
@@ -404,6 +418,7 @@ def _pair(a: str, b: str, op: Literal["ratio", "spread"], universe: Universe) ->
             session_start=first.session_start,
             cash_hours=first.cash_hours,
             friday_hours=first.friday_hours,
+            calendar=calendar_for(first),
         )
     except ValueError as exc:  # the same symbol twice, a symbol too long
         raise InvalidSyntheticError(str(exc)) from exc

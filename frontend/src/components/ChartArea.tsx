@@ -89,13 +89,13 @@ import { forecastView } from './forecastView.ts';
 import { useChartForecast } from './useChartForecast.ts';
 import { DEFAULT_EXCHANGE_ZONE, openMark, useChartMarks } from './useChartMarks.ts';
 import { useChartSignals } from './useChartSignals.ts';
-import { useNow } from './useNow.ts';
 import { usePracticeQuery } from './usePracticeQuery.ts';
 import { RemoveConfirm } from './RemoveConfirm.tsx';
 import { LegendOHLC } from './LegendOHLC.tsx';
 import { EquityBadge } from './EquityBadge.tsx';
 import { HaltBadge } from './HaltBadge.tsx';
 import { MarketStatus } from './MarketStatus.tsx';
+import { neverCloses } from './marketHours.ts';
 import { SpreadLegend } from './SpreadLegend.tsx';
 import { EquityLegend } from './EquityLegend.tsx';
 import { useAnchorPick } from './useAnchorPick.ts';
@@ -488,10 +488,10 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
       crosshair: look.crosshair,
       rightMargin: look.rightMargin,
       barsAtOpen: look.barsAtOpen,
-      // The day by the exchange's clock (crypto's by UTC), intraday only.
+      // The day by the exchange's clock (crypto's and a coin-led pair's by UTC), intraday only.
       sessionBreaks:
         look.sessionBreaks && intraday && info !== undefined
-          ? info.type === 'crypto'
+          ? neverCloses(info)
             ? 'UTC'
             : info.timezone
           : null,
@@ -828,7 +828,6 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
 
   // The calendar's events and your trades as markers (LP2), each on the bar that holds its time.
   const hiddenMarks = useChartDataStore((s) => s.hiddenMarks);
-  const today = localDate(Math.floor(useNow(60_000).getTime() / 1000), timeZone);
   const chartMarks = useChartMarks({
     symbol,
     interval,
@@ -836,7 +835,6 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     zone: zone ?? DEFAULT_EXCHANGE_ZONE,
     hidden: hiddenMarks,
     enabled: info !== undefined && !isSynthetic(info),
-    today,
   });
   useEffect(() => {
     eventMarksRef.current = sameSeries && !history.isLoading ? chartMarks.marks : [];
@@ -1301,7 +1299,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
                 <>
                   <EquityBadge symbol={info.symbol} />
                   <CorporateActionsBadge symbol={info.symbol} className={styles.legendAction} />
-                  <NextEventChip event={chartMarks.next} today={today} />
+                  <NextEventChip event={chartMarks.next} today={chartMarks.today} />
                   {hasNews(info) && !isSecondInterval(shownInterval) && (
                     <NewsToggle className={styles.legendAction} />
                   )}
