@@ -41,11 +41,17 @@ test('Keys & privacy shows the keys and where what goes; the log level saves and
   const dialog = await section(page, 'Keys & privacy');
   const keys = dialog.getByRole('list', { name: 'Keys' }).getByRole('listitem');
   // The end-to-end backend has no key.
-  await expect(keys).toHaveCount(3);
+  await expect(keys).toHaveCount(4);
   await expect(keys.nth(0)).toContainText(/Alpaca market data.*Not set.*alpaca-keys\.ps1/);
   await expect(keys.nth(1)).toContainText('Add ANTHROPIC_API_KEY to .env');
+  await expect(keys.nth(3)).toContainText(/Telegram bot.*Not set.*telegram-setup\.ps1/); // NT1
   const out = dialog.getByRole('list', { name: 'What leaves the machine' });
-  for (const host of ['data.alpaca.markets', 'edge.boi.gov.il', 'api.anthropic.com']) {
+  for (const host of [
+    'data.alpaca.markets',
+    'edge.boi.gov.il',
+    'api.anthropic.com',
+    'api.telegram.org',
+  ]) {
     await expect(out).toContainText(host);
   }
   const level = dialog.getByRole('combobox', { name: 'Log level' });

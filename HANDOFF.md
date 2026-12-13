@@ -1196,7 +1196,7 @@
    cd $HOME\chartlab
    cd backend; uv run python -m pytest tests/unit/test_telegram.py tests/unit/test_telegram_safety.py tests/unit/test_alpaca_safety.py tests/unit/test_notify_service.py tests/api/test_notify.py tests/api/test_privacy_settings.py tests/api/test_agent_settings.py tests/unit/data/test_alerts.py
    cd ..\frontend; npx vitest run src/components src/store src/api
-   npm run e2e -- --trace off e2e/alerts.spec.ts e2e/agents-settings.spec.ts e2e/guide-coverage.spec.ts
+   npm run e2e -- --trace off e2e/alerts.spec.ts e2e/agents-settings.spec.ts e2e/keys-privacy.spec.ts e2e/guide-coverage.spec.ts
    ```
    צפוי: הכול passed.
 
@@ -1268,7 +1268,8 @@
     8. דף של proxy (4xx שאינו JSON) נחשב unknown. עכשיו הוא נחשב network.
     9. ‏Undo למחיקה של התראת Alert my plan איבד את הסוג `plan`.
   - ‏simplify לא רץ: אחרי ponytail והתיקונים לא נשארה כפילות ששווה להסיר.
-- **בדיקות:** ‏BACKEND_TESTS. ‏vitest של components, ‏store ו-api. ‏lint, ‏types ו-format בשני הצדדים. ‏E2E: ‏alerts, ‏agents-settings, ‏drawing-alerts ו-guide-coverage, ו-guide-shots צילם מחדש.
+- **בדיקות:** ‏backend מלא אחרי המיזוג עם LP9: ‏10432 passed, ונכשל רק מקרה הכיסוי המקומי הידוע של `test_odds`. ‏vitest מלא: ‏2284 passed. ‏lint, ‏types ו-format בשני הצדדים. ‏E2E: ‏alerts, ‏agents-settings, ‏drawing-alerts, ‏keys-privacy ו-guide-coverage. ‏guide-shots צילם מחדש. נכנסו רק התמונות שהסבב שינה (‏settings-* עם השורה החדשה בתפריט, ‏settings-notifications ו-drawing-alert). השאר השתנו רק בשעון ולכן הוחזרו.
+- **המיזוג עם LP9:** ה-screener לקח את ADR 0161 ואת צעדי הדמו 957–968 לפני. לכן ה-ADR של טלגרם עבר ל-0162 והדמו שלו ל-969–979. ל-`test_lp9_unchanged` נוספו השדות של NT1, באותה צורה כמו ב-LP8. ‏`keys-privacy.spec` ציפה לשלושה מפתחות, ועכשיו יש ארבעה (הבוט של טלגרם).
 - **CI:** CI_RESULT
 - **הבא:** ‏NT2 (watchers).
 
