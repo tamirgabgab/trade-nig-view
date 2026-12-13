@@ -110,6 +110,23 @@ Each was reproduced, and reproduced again on the QB9 code. QB9 changed none of t
 | QB-D26 | info | `ranking_board.py` | The regime sources are chosen on the first walk's out-of-sample rows and judged on the same rows, so "beats the base rate" is optimistic. It follows the user's answer; recorded for QB10. |
 | QB-D27 | info | `ranking_board.py`, `ranking_run.py` | The board's plan enters at the as-of close, while the IC tests and the forward record enter at the next close. A design question. |
 
+## QB10's outcome
+
+The user's decisions ("Answers (2026-12-13, before QB10)" in `docs/QB_PLAN.md`), carried out in QB10,
+[ADR 0159](adr/0159-qb10-review-decisions.md).
+
+| Id | Outcome | Commit |
+|---|---|---|
+| QB-D1, D2, D5, D25 | fixed: each stock's measured spread, gross and net spread, each board's own cost, finished bars only | `a342cc18` |
+| QB-D6, D7, D8, D9 | fixed: Quant's regression window, bars counted, members after each close, research-only factor cards | `c06091f8` |
+| QB-D4 | fixed: the skills send Settings › Quant | `56bb4395` |
+| QB-D12, D15, D16, D24 | fixed: the residual's gaps, the mirrored short, the 1% borrow, "Not enough data" | `33662d33` |
+| QB-D18, D19, D21 | fixed: Backtests' costs and a 1% borrow, ruin, the deflated Sharpe on a matching grid | `54ee75c8` |
+| QB-D11 | fixed: benchmark indicators on the periods both symbols have | `b7ec022b` |
+| QB-D13 | fixed: DT11's residual source on closed daily bars; QB-D14 kept, ADR 0142 corrected | `ee1cc456` |
+| QB-D3, D10, D14, D20, D23 | kept as they are (the user's decision) | |
+| QB-D17, D22, D26, D27, QB-26 | not asked yet: open for a later round | |
+
 ## The code review of QB9's own commits
 
 `code-review` at high on `65abb523..HEAD` found nine; all fixed in `9c3cd8b1`:
