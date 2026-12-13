@@ -1215,7 +1215,7 @@
   - ‏**vitest:** ‏api, ‏chart, ‏components ו-screener, ‏1424 בדיקות. ‏lint, ‏prettier ו-tsc נקיים.
   - ‏**E2E:** כל ה-specs של השלב (calendar, ‏chart-marks, ‏lessons, ‏drawing-alerts, ‏templates, ‏pairs, ‏higher-interval, ‏screener, ‏csv, ‏alerts, ‏agents), ‏20 passed, ואחריהם guide-coverage passed.
   - ‏**הצילומים:** כולם צולמו מחדש. 33 נשארו, כי הממשק השתנה מאז הצילום הקודם: הכפתור של ה-screener בסרגל הימני, הכלי anchor בסרגל הציור, הטאב Ranking ו-Notifications ב-Settings. חמישה הוחזרו, כי רק השעה או נתונים שתלויים בריצה השתנו בהם: bottom-bar, ‏screener, ‏settings-storage, ‏markets-israel-over-time ו-backfill. ב-alert-my-plan גם ההודעה השתנתה ("Already below the level" נעלם). היא נקבעת לפי המחיר האחרון מול רמות התוכנית בשעת הצילום, בקוד ש-LP11 לא נגע בו. אחרי המיזוג עם NT2 הכול צולם שוב: השתנו רק השעון והזמנים, ולכן הכול הוחזר.
-- **CI:** CI_RESULT_LP11
+- **CI:** ירוק על `4bfd6d0b` (המיזוג עם NT2 ותיקוני המסמכים): ‏Quality gates על ubuntu ועל Windows, ו-E2E על ubuntu ועל Windows. ה-commit הזה משנה רק את השורה הזו.
 - **ממצאים מחוץ ל-LP (ל-Phase NT):** שליחה שנכשלת ב-`httpx.ProxyError` לפני שהבקשה יוצאת מסומנת unconfirmed ולא נשלחת שוב. ההודעה "back after a gap" סופרת התראות מתחילת הפער ולא מההפעלה מחדש.
 - **הבא:** ‏Phase LP גמור. אחריו Phase NT ‏(NT2), או מה שתבחר.
 ### 2026-12-13 — ‏Phase LP: ‏LP10, ייצוא CSV בכל מקום שזה עוזר (‏ADR 0163)
