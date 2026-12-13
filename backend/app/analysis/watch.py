@@ -194,10 +194,12 @@ def describe(
         return "number"
 
     def number(v: float, field: str | None, k: Kind) -> str:
-        if field == "regime":
+        if field == "regime" and np.isfinite(v):
             return REGIMES[int(np.sign(v)) + 1]
-        if field == "sector":
+        if field == "sector" and 0 <= v < len(sectors):  # NaN compares false
             return sectors[int(v)]
+        if field in ("regime", "sector"):
+            return "—"  # undecided on this bar
         return fmt(v, k, decimals=decimals if k == "price" else None)
 
     def side(o: ScreenOperand, other: ScreenOperand) -> str:

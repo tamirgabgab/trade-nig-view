@@ -5,7 +5,7 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore, type WatcherSeed } from '../store/uiStore.ts';
 import { PRICE_ALERT } from '../test/alertsBody.ts';
 import { INDICATORS, jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
-import templates from './watcherTemplates.json';
+import templates from './watcherTemplatesSaved.json';
 import { WatcherDialog } from './WatcherDialog.tsx';
 
 const FIELDS = {

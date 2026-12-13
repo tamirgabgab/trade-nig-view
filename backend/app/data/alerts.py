@@ -68,7 +68,7 @@ import logging
 import threading
 import time
 import uuid
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from contextlib import ExitStack, suppress
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -100,7 +100,7 @@ from app.backtest.market import close_times, last_closed
 from app.backtest.signals import IndicatorSource, rule_outputs
 from app.backtest.strategy import StrategyIndicator, check_operand
 from app.data.adjust import dividend_adjust
-from app.data.bar_service import BarService, BarsResult
+from app.data.bar_service import EXTENDED_INTERVALS, BarService, BarsResult
 from app.data.day_move import previous_close, unadjusted_daily
 from app.data.live import Live, live_priced
 from app.data.trading_calendar import TIMEZONES, calendar_for, nyse_hours, utc_days
@@ -110,6 +110,7 @@ from app.indicators.catalog import get_spec
 from app.indicators.registry import check_higher, resolve_params
 from app.models.bars import BarFrame, FloatArray, Interval, ts_to_iso_dates
 from app.models.drawings import Drawing
+from app.models.layouts import DocumentName
 from app.models.screens import ScreenFilters, ScreenIndicator
 from app.models.settings import HHMM, AlertKind, AlertSettings, CheckSettings, Notifications
 from app.models.symbols import SymbolInfo
@@ -277,7 +278,7 @@ class WatchScope(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    watchlist: str | None = Field(default=None, min_length=1, max_length=80)
+    watchlist: DocumentName | None = None
     universe: Literal["trading", "research"] | None = None
 
     @model_validator(mode="after")
@@ -356,6 +357,8 @@ class WatcherRule(BaseModel):
                 "scope: the research universe is watched once a night on its daily bars: 1D, "
                 "the indicators on daily bars too"
             )
+        if self.extended and self.interval not in EXTENDED_INTERVALS:
+            raise ValueError("extended: extended hours are on 1m to 30m bars")
         names: list[set[str]] = []
         for i, ind in enumerate(self.filters.indicators):
             try:
@@ -602,6 +605,7 @@ class AlertService:
         self._turn: dict[tuple[str, Interval, bool, bool, int], BarsResult] = {}
         self._deadline = float("inf")  # the watchers' budget in this check (monotonic)
         self._more = False  # a watcher ran out of budget: watchers are due next turn
+        self._cursor: dict[str, int] = {}  # where such a watcher goes on, by alert id
         self._line_bars: dict[tuple[str, Interval, bool, date], tuple[float, BarFrame]] = {}
         self._lock = threading.Lock()
         held = store.get(DOCUMENT)
@@ -731,8 +735,15 @@ class AlertService:
         if isinstance(rule, IndicatorRule):  # bars it never has: refused now, not ignored later
             for interval in {rule.interval, *(i.interval for i in rule.indicators if i.interval)}:
                 self._rule_bars(info.symbol, rule, limit=1, interval=interval)
-        elif isinstance(rule, WatcherRule):
-            self._read(info.symbol, rule, rule.interval, 1)
+        elif isinstance(rule, WatcherRule):  # not through the check's cache: another thread's
+            self._bars.get_bars(
+                info.symbol,
+                rule.interval,
+                adjusted=rule.adjusted,
+                extended=rule.extended,
+                limit=1,
+                positive=False,
+            )
         elif isinstance(rule, DrawingRule):  # an ended line is refused, or put back expired (Undo)
             ended = self._check_drawing(info, rule, body.trigger, active=body.active)
         elif isinstance(rule, TimeRule) and cal not in ("nyse", "always"):
@@ -776,7 +787,7 @@ class AlertService:
                     f"At most {MAX_ALERTS} alerts ({held} set): delete {more} first"
                     + (f", or the {expired} expired ones" if expired else "")
                 )
-            self._capped([*self._alerts.values(), *alerts])
+            self._capped(self._alerts.values(), alerts)
             for alert in alerts:
                 self._alerts[alert.id] = alert
             self._expire(self._clock(), self._knobs().expired_days)  # a date already past
@@ -795,7 +806,7 @@ class AlertService:
                 return alert
             if active:
                 others = [a for a in self._alerts.values() if a.id != alert_id]
-                self._capped([*others, alert.model_copy(update={"active": True})])
+                self._capped(others, [alert.model_copy(update={"active": True})])
             update = {
                 "active": active,
                 "side": None,
@@ -1227,14 +1238,13 @@ class AlertService:
         day = date(1970, 1, 1) + timedelta(days=session)
         fresh: list[str] = []
         stale = 0
-        self._members = {}
-        for info in feed.members(day):
+        self._members = {info.symbol: info for info in feed.members(day)}  # their states are kept
+        for info in self._members.values():
             frame = feed.daily(info, 1)
             if frame is None or len(frame) == 0:
                 continue  # no bars yet: not counted
             if int(frame.time[-1]) // 86_400 >= session:
                 fresh.append(info.symbol)
-                self._members[info.symbol] = info
             else:
                 stale += 1
         have = len(fresh) + stale
@@ -1246,16 +1256,22 @@ class AlertService:
         notes = [f"{fmt(stale, 'count')} members without the bar of {day.isoformat()}: left out"]
         return fresh, notes if stale else []
 
-    def _capped(self, alerts: Sequence[Alert]) -> None:
-        """Refuse watchers whose watcher x symbol pairs pass Settings' cap (call with the lock
-        held)."""
+    def _pairs(self, alerts: Iterable[Alert]) -> int:
+        """The active watchers' watcher x symbol pairs (the research universe's not counted)."""
+        pairs = 0
+        for a in alerts:
+            if a.active and isinstance(a.rule, WatcherRule) and not a.rule.scope.research:
+                with suppress(ChartLabError):  # its watchlist was deleted: it watches nothing
+                    pairs += len(self._symbols(a, a.rule))
+        return pairs
+
+    def _capped(self, held: Iterable[Alert], more: Sequence[Alert]) -> None:
+        """Refuse ``more`` (added or resumed) when its watchers take the pairs over Settings' cap;
+        a cap lowered under the pairs held refuses new pairs only (call with the lock held)."""
         cap = self._notifications().watcher_cap
-        pairs = sum(
-            len(self._symbols(a, a.rule))
-            for a in alerts
-            if a.active and isinstance(a.rule, WatcherRule) and not a.rule.scope.research
-        )
-        if pairs > cap:
+        added = self._pairs(more)
+        pairs = self._pairs(held) + added
+        if added and pairs > cap:
             raise TooManyAlertsError(
                 f"{fmt(pairs, 'count')} watcher x symbol pairs, over the cap of "
                 f"{fmt(cap, 'count')}: narrow a scope or raise the cap in Settings > Notifications"
@@ -1263,8 +1279,12 @@ class AlertService:
 
     def _read(self, symbol: str, rule: WatcherRule, interval: Interval, limit: int) -> BarsResult:
         """A symbol's newest ``limit`` bars, read once a check for every watcher."""
-        own = interval == rule.interval
-        key = (symbol, interval, rule.adjusted, rule.extended and own, limit)
+        extended = (  # a scope's crypto or TASE symbol has none
+            rule.extended
+            and interval == rule.interval
+            and self._bars.has_extended_hours(self._bars.resolve(symbol))
+        )
+        key = (symbol, interval, rule.adjusted, extended, limit)
         member = self._members.get(symbol) if rule.scope.research else None
         if member is not None:  # the research universe's own bars, kept apart from the chart's
             key = (f"research:{symbol}", *key[1:])
@@ -1286,7 +1306,7 @@ class AlertService:
                 symbol,
                 interval,
                 adjusted=rule.adjusted,
-                extended=rule.extended and own,
+                extended=extended,
                 limit=limit,
                 positive=False,
             )
@@ -1299,7 +1319,10 @@ class AlertService:
         research members once a night, else its scope, cut at Settings' cap."""
         if rule.scope.research:
             return self._nightly(alert, now)
-        symbols = self._symbols(alert, rule)
+        try:
+            symbols = self._symbols(alert, rule)
+        except ChartLabError as e:  # its watchlist was deleted
+            return [], [e.detail]
         cap = self._notifications().watcher_cap
         if len(symbols) <= cap:
             return symbols, []
@@ -1324,9 +1347,10 @@ class AlertService:
         states = dict(alert.states)
         fired: list[Fired] = []
         whole, missing, gaps = True, 0, 0
-        for symbol in symbols:
+        start = self._cursor.pop(alert.id, 0)  # out of budget last turn: on from there
+        for i, symbol in enumerate(symbols[start:], start):
             if time.monotonic() > self._deadline:
-                whole = False
+                whole, self._cursor[alert.id] = False, i
                 break
             try:
                 one = self._watch_one(alert, rule, symbol, states.get(symbol), cutoff, now)
@@ -1342,7 +1366,8 @@ class AlertService:
             if firing is not None:
                 fired.append(firing)
         if whole:
-            kept = set(symbols)  # a symbol that left the scope forgets its state
+            # a symbol that left the scope forgets its state
+            kept = set(self._members) if rule.scope.research else set(symbols)
             states = {k: v for k, v in states.items() if k in kept}
         else:
             self._more = True

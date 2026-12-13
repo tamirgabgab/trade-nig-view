@@ -135,6 +135,23 @@ def test_the_first_night_takes_the_state_when_the_bar_closed_before_it(tmp_path:
     assert len(service.snapshot().alerts[0].states) == N
 
 
+def test_a_member_late_one_night_keeps_its_state(tmp_path: Any) -> None:
+    feed = Feed(N, set())
+    feed.time = feed.time[:-1]  # the bars to the session before D
+    clock = [(int(DAYS[D - 1]) + 1) * 86_400 + 6 * 3600 + 60.0]  # that night's research_at
+    service = _service(tmp_path, feed, clock)
+    service.create(_body())
+    _check(service)
+    assert len(service.snapshot().alerts[0].states) == N
+    feed.time = DAYS[D - 299 : D + 1].astype(np.int64) * 86_400
+    feed.fresh -= {"M019"}  # D's bar is late for one member
+    clock[0] = AT + 60
+    _check(service)
+    held = service.snapshot().alerts[0]
+    assert held.note == "1 members without the bar of 2026-12-08: left out"
+    assert len(held.states) == N  # its state waits for its bar, no new first night
+
+
 def test_a_research_watcher_needs_load_and_daily_bars(tmp_path: Any) -> None:
     feed = Feed(N, set())
     feed.loaded = False

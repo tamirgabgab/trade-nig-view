@@ -13,9 +13,9 @@ from hypothesis.extra.numpy import arrays
 
 from app.analysis.conditions import Op
 from app.analysis.screen import judge
-from app.analysis.watch import WatchState, step, tail_bars, verdicts
+from app.analysis.watch import WatchState, describe, step, tail_bars, verdicts
 from app.models.bars import BarFrame, FloatArray
-from app.models.screens import FilterGroup, FilterRow, ScreenOperand
+from app.models.screens import FilterGroup, FilterRow, ScreenFilters, ScreenOperand
 
 OPS: list[Op] = ["lt", "gt", "crosses_above", "crosses_below", "eq"]
 
@@ -188,3 +188,19 @@ def test_the_state_machine_matches_its_scalar_model(
 @pytest.mark.parametrize(("lookback", "bars"), [(0, 500), (20, 500), (100, 2000), (999, 5000)])
 def test_the_tail(lookback: int, bars: int) -> None:
     assert tail_bars(lookback) == bars
+
+
+def test_an_undecided_regime_or_sector_reads_a_dash() -> None:
+    """A row the bar left undecided (NaN) still names its values: ``—``, never a crash."""
+    filters = ScreenFilters(
+        groups=[FilterGroup(op="or", rows=[
+            FilterRow(left=ScreenOperand(field="regime"), op="eq", right=ScreenOperand(value=1)),
+            FilterRow(left=ScreenOperand(field="sector"), op="eq", right=ScreenOperand(value=2)),
+        ])]
+    )  # fmt: skip
+    nan = np.full(3, np.nan)
+    text = describe(
+        filters, [], [], frame_of(np.ones(3)), [{"regime": nan, "sector": nan}], 2,
+        decimals=2, sectors=["Energy", "Tech", "Health"],
+    )  # fmt: skip
+    assert text == "Regime — = trend OR Sector — = Health"

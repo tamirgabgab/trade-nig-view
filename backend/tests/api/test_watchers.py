@@ -232,6 +232,7 @@ def test_the_cap_refuses_a_save_over_it(
         ({"filters": {"indicators": [{"id": "obv"}], "groups": [{"rows": [
             {"left": {"indicator": 0, "output": "obv"}, "op": "gt", "right": {"value": 1}}]}]}},
          "whole history"),
+        ({"extended": True}, "extended hours are on 1m to 30m bars"),
         ({"filters": {"groups": []}}, "at least one row"),
     ],
 )  # fmt: skip
@@ -278,3 +279,37 @@ def test_an_undone_delete_posts_a_watchlist_watcher_back(
     again = e2e_client.post("/api/alerts", json=body)
     assert again.status_code == 201, again.text
     assert again.json()["rule"]["scope"] == {"watchlist": "Tech", "universe": None}
+
+
+PRICE = {"symbol": "AAPL", "title": "Above 1,000", "trigger": "once",
+         "rule": {"kind": "price", "level": 1000}}  # fmt: skip
+
+
+def test_a_deleted_watchlist_or_a_lowered_cap_refuses_no_other_alert(
+    e2e_client: TestClient, service: AlertService, clock: list[float]
+) -> None:
+    saved = e2e_client.put(
+        "/api/watchlists/Tech", json={"revision": 0, "sections": [{"title": "T", "symbols":
+                                                                   ["AAPL", "MSFT", "NVDA"]}]},
+    )  # fmt: skip
+    assert saved.status_code == 200, saved.text
+    clock[0] = _after_close(_daily(e2e_client), 3000)
+    made = _watch(e2e_client, scope={"watchlist": "Tech"})
+    low = Notifications().model_copy(update={"watcher_cap": 2})  # under Settings' floor, for 3
+    service._notifications = lambda: low  # pyright: ignore[reportPrivateUsage]
+    price = e2e_client.post("/api/alerts", json=PRICE)
+    assert price.status_code == 201, price.text  # 3 pairs held over a cap of 2: new pairs only
+    more = {"symbol": "AAPL", "title": "x", "trigger": "every",
+            "rule": {"kind": "watcher", "filters": ABOVE}}  # fmt: skip
+    assert e2e_client.post("/api/alerts", json=more).status_code == 422  # a new pair is refused
+    gone = e2e_client.delete("/api/watchlists/Tech", params={"revision": saved.json()["revision"]})
+    assert gone.status_code == 204, gone.text
+    assert e2e_client.post("/api/alerts", json=PRICE).status_code == 201
+    paused = e2e_client.put(f"/api/alerts/{made['id']}", json={"active": False})
+    assert paused.status_code == 200, paused.text
+    resumed = e2e_client.put(f"/api/alerts/{made['id']}", json={"active": True})
+    assert resumed.status_code == 200, resumed.text  # it watches nothing now
+    _check(service)
+    held = next(a for a in service.snapshot().alerts if a.id == made["id"])
+    assert held.note is not None
+    assert "Tech" in held.note

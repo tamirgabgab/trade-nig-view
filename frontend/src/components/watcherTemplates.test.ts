@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { toFilters } from '../screener/screenDraft.ts';
-import saved from './watcherTemplates.json';
+import saved from './watcherTemplatesSaved.json';
 import { WATCHER_TEMPLATES } from './watcherTemplates.ts';
 
 /** The backend validates the same JSON (`tests/api/test_watcher_templates.py`): a template the

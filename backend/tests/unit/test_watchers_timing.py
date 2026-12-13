@@ -4,12 +4,16 @@ closed bar each, within a written bound on CI's ubuntu runner. The bars come fro
 
 from __future__ import annotations
 
+import itertools
 import time
 from functools import cache
+from types import SimpleNamespace
 from typing import Any, cast
 
 import numpy as np
+import pytest
 
+from app.data import alerts as alerts_module
 from app.data.alerts import AlertIn, AlertService
 from app.data.bar_service import BarService, BarsResult
 from app.errors import ChartLabError
@@ -70,6 +74,7 @@ class Minutes:
 
     def __init__(self, clock: list[float]) -> None:
         self.clock = clock
+        self.extended: dict[str, bool] = {}
         rng = np.random.default_rng(7)
         n = 8000
         close = 100 * np.exp(np.cumsum(rng.normal(0, 1e-3, n)))
@@ -85,7 +90,19 @@ class Minutes:
             timezone="UTC",
         )  # fmt: skip
 
-    def get_bars(self, symbol: str, interval: Interval, *, limit: int = 5000, **_: Any) -> Any:
+    def has_extended_hours(self, info: SymbolInfo) -> bool:
+        return info.symbol == "S000"  # one US stock among the coins
+
+    def get_bars(
+        self,
+        symbol: str,
+        interval: Interval,
+        *,
+        limit: int = 5000,
+        extended: bool = False,
+        **_: Any,
+    ) -> Any:
+        self.extended[symbol] = extended
         frame = self.frame.take(self.frame.time < self.clock[0])
         return BarsResult(
             symbol=self.resolve(symbol), interval=interval, adjusted=True,
@@ -94,10 +111,8 @@ class Minutes:
         )  # fmt: skip
 
 
-def test_a_thousand_pairs_on_1m_are_checked_within_the_bound(tmp_path: Any) -> None:
-    clock = [float(START + 60 * 7000 + 5)]
+def _service(tmp_path: Any, clock: list[float], symbols: list[str]) -> tuple[AlertService, Minutes]:
     bars = Minutes(clock)
-    symbols = [f"S{i:03d}" for i in range(N_SYMBOLS)]
     service = AlertService(
         DocumentStore(tmp_path / "app.db", "alerts", ChartLabError),
         cast(BarService, bars),
@@ -107,13 +122,24 @@ def test_a_thousand_pairs_on_1m_are_checked_within_the_bound(tmp_path: Any) -> N
         scope=lambda _: symbols,
     )
     service._start = lambda: None  # pyright: ignore[reportPrivateUsage]
+    return service, bars
+
+
+def _watch(service: AlertService, i: int, rule: dict[str, Any], **more: Any) -> None:
+    body = {
+        "symbol": "*", "title": f"W{i}", "trigger": "every",
+        "rule": {"kind": "watcher", "interval": "1m", "filters": rule,
+                 "scope": {"universe": "trading"}, **more},
+    }  # fmt: skip
+    service.create(AlertIn.model_validate(body))
+
+
+def test_a_thousand_pairs_on_1m_are_checked_within_the_bound(tmp_path: Any) -> None:
+    clock = [float(START + 60 * 7000 + 5)]
+    symbols = [f"S{i:03d}" for i in range(N_SYMBOLS)]
+    service, _ = _service(tmp_path, clock, symbols)
     for i, rule in enumerate(RULES):
-        body = {
-            "symbol": "*", "title": f"W{i}", "trigger": "every",
-            "rule": {"kind": "watcher", "interval": "1m", "filters": rule,
-                     "scope": {"universe": "trading"}},
-        }  # fmt: skip
-        service.create(AlertIn.model_validate(body))
+        _watch(service, i, rule)
     service._check()  # pyright: ignore[reportPrivateUsage]  # the first takes the states
     assert all(len(a.states) == N_SYMBOLS for a in service.snapshot().alerts)
     clock[0] += 60  # one new closed bar each
@@ -123,4 +149,32 @@ def test_a_thousand_pairs_on_1m_are_checked_within_the_bound(tmp_path: Any) -> N
     held = service.snapshot().alerts
     assert all(s.checked == int(START + 60 * 7000) for a in held for s in a.states.values())
     assert took < BOUND_S, f"{took:.2f} s for {N_SYMBOLS * N_WATCHERS} pairs"
+    service.stop()
+
+
+def test_a_watcher_past_its_budget_goes_on_where_it_stopped(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Five symbols a turn (each look at the clock is a second, the budget five): a new bar every
+    turn would bring the first five back for ever if each turn began at the top."""
+    ticks = itertools.count()
+    monkeypatch.setattr(alerts_module, "time", SimpleNamespace(monotonic=lambda: next(ticks)))
+    clock = [float(START + 60 * 7000 + 5)]
+    service, _ = _service(tmp_path, clock, [f"S{i:03d}" for i in range(N_SYMBOLS)])
+    _watch(service, 0, RULES[1])
+    for _ in range(N_SYMBOLS // 5):
+        service._check()  # pyright: ignore[reportPrivateUsage]
+        clock[0] += 60
+    held = service.snapshot().alerts[0]
+    assert len(held.states) == N_SYMBOLS
+    assert held.checked is not None  # the whole scope, over twenty turns
+    service.stop()
+
+
+def test_extended_hours_reach_only_the_symbols_that_have_them(tmp_path: Any) -> None:
+    clock = [float(START + 60 * 7000 + 5)]
+    service, bars = _service(tmp_path, clock, ["S000", "S001"])
+    _watch(service, 0, RULES[1], extended=True)
+    service._check()  # pyright: ignore[reportPrivateUsage]
+    assert bars.extended == {"S000": True, "S001": False}
     service.stop()

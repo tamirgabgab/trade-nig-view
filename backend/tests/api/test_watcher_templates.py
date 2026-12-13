@@ -1,4 +1,4 @@
-"""The watchers' templates (NT2) as the frontend sends them (``watcherTemplates.json``, checked
+"""The watchers' templates (NT2) as the frontend sends them (``watcherTemplatesSaved.json``, checked
 against ``watcherTemplates.ts`` by its vitest): each a valid watcher on daily bars."""
 
 import json
@@ -8,7 +8,7 @@ import pytest
 
 from app.data.alerts import WatcherRule
 
-SAVED = Path(__file__).parents[3] / "frontend" / "src" / "components" / "watcherTemplates.json"
+SAVED = Path(__file__).parents[3] / "frontend" / "src" / "components" / "watcherTemplatesSaved.json"
 TEMPLATES: dict[str, dict[str, object]] = json.loads(SAVED.read_text(encoding="utf-8"))
 
 
