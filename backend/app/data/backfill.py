@@ -81,7 +81,7 @@ from app.data.providers.alpaca import (
 )
 from app.data.providers.base import ProviderError
 from app.data.research import ResearchUniverse
-from app.data.trading_calendar import sessions
+from app.data.trading_calendar import nyse_hours, sessions
 from app.data.universe import Universe
 from app.errors import ChartLabError, DataUnavailableError, NoDataError, RevisionConflictError
 from app.models.bars import BarFrame, Interval, ts_to_date
@@ -275,7 +275,8 @@ class BackfillQueue:
         }
         self._research_since = research_since
         self._research_fallback = research_fallback  # Alpaca's adjusted daily bars, when on
-        self._research_done: set[tuple[str, date]] = set()  # loaded in this run, from that day
+        # Loaded from that first day, after that NYSE close (QB-D8: read again after each close).
+        self._research_done: set[tuple[str, date, int]] = set()
         self._always = always  # scripts/backfill: intraday whatever the stored "running" says
         self._clock = clock
         self._today = today
@@ -681,12 +682,13 @@ class BackfillQueue:
         if self._research is None or not state.get("research"):
             return
         missing = self.research_missing(state)
-        since = self._research_since()
+        since, close = self._research_since(), self._last_close()
         for symbol in self._research_by:
             member = self._research.member(symbol)
             last = None if member is None else member.stays[-1].last
             left = last is not None and last < since  # out of the index before the first year
-            if not left and (symbol, since) not in self._research_done and symbol not in missing:
+            done = (symbol, since, close) in self._research_done
+            if not left and not done and symbol not in missing:
                 yield Job("research", symbol)
 
     def _intraday(self, marked: set[str]) -> Iterator[Job]:
@@ -774,7 +776,7 @@ class BackfillQueue:
         not its own, store it as missing: done, not an error."""
         if self._research is None:
             return None
-        since = self._research_since()
+        since, close = self._research_since(), self._last_close()
         reason: str | None
         try:
             with self._background():
@@ -797,8 +799,14 @@ class BackfillQueue:
                 )
 
             self._mutate(change)
-        self._research_done.add((info.symbol, since))
+        self._research_done.add((info.symbol, since, close))
         return None
+
+    def _last_close(self) -> int:
+        """The last NYSE regular close by now (UTC seconds; 0: none known)."""
+        _, _, closes = nyse_hours()
+        k = int(np.searchsorted(closes, self._clock(), side="right"))
+        return int(closes[k - 1]) if k else 0
 
     def _research_of(self, research: ResearchUniverse) -> str:
         """What the stored missing members hold for: the membership file, the first year and

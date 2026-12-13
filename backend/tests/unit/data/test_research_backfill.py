@@ -300,3 +300,20 @@ def test_a_failing_member_is_counted_apart_from_those_waiting(world: World) -> N
     assert waited is not None
     assert waited > 0
     assert queue.research_failing() == {"NEW"}
+
+
+def test_the_members_are_read_again_after_the_next_close(world: World) -> None:
+    """QB-D8: with the app open across a close, the members join the queue again (once), so a
+    run after the close sees their new day beside SPY's."""
+    queue = world.queue()
+    queue.load_research()
+    drain(queue)
+    first = [j for j in world.done if j.kind == "research"]
+    world.done.clear()
+    drain(queue)
+    assert world.done == []  # the same close: nothing again
+    # Friday 23:00 UTC to Tuesday 23:00 (Monday is a holiday): one more close.
+    queue._clock = lambda: NOW + 4 * 86_400  # pyright: ignore[reportPrivateUsage]
+    drain(queue)
+    again = [j for j in world.done if j.kind == "research"]
+    assert {j.symbol for j in again} == {j.symbol for j in first} - {"NONE", "REUSED"}

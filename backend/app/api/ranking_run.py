@@ -628,7 +628,7 @@ class Ranking:
 
     def _caught_up(self, newest: date) -> bool:
         """Most trading stocks with bars have one on ``newest`` (the research members are read
-        once per app run, as QB5's)."""
+        again after each close, as QB5's)."""
         frames = [self._frame(info, 1) for info in self._trading()]
         have = [f for f in frames if f is not None]
         day = newest.toordinal() - EPOCH

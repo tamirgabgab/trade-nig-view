@@ -8,7 +8,7 @@ and SPY beside them. Each symbol's newest daily bars are read from the cache, on
 (nothing downloads here: the backfill queue does that; offline, the fixtures); a member
 missing from the research universe (``research_missing``: bars not its own, or none) is left
 out. Live, the reads go through the backfill queue, which asks for a stale trading symbol (a
-research member is loaded once per app run).
+research member is read again after each NYSE close, QB-D8).
 
 **The run** (Performance rules 1 to 5, QB_PLAN): the panel is read in the job's thread, then the
 math runs in one worker process (spawned, the same on Windows and Linux), in stages a Cancel
@@ -94,6 +94,7 @@ class Params:
     history: int
     fdr_q: float
     fdr_method: FdrMethod
+    regression: int  # the residuals' regression window (Settings > Quant's, as Residuals reads)
 
     @classmethod
     def of(cls, s: AppSettings) -> Params:
@@ -106,6 +107,7 @@ class Params:
             q.break_history,
             q.fdr_q,
             q.fdr_method,
+            q.window,
         )
 
     def key(self) -> str:
@@ -115,7 +117,7 @@ class Params:
     def rows(self) -> int:
         """Days the run needs: the matrix's window (and QB1's before it), or the breaks' last
         year with the calibration and the two windows before it."""
-        extra = beta.WINDOW if self.source == "residuals" else 0
+        extra = self.regression if self.source == "residuals" else 0
         need = breaks.MEASURED + 2 * self.break_window + self.history
         return max(self.window + 1 + extra, need)
 
@@ -167,10 +169,13 @@ def matrix_stage(panel: Panel, p: Params) -> Matrix:
                 continue
             y = log_returns(panel.close[:, i])
             s = rb[:, panel.benchmarks.index(etf)]
-            series[:, i] = beta.rolling_fit(y, market, s).resid[-p.window :]
+            series[:, i] = beta.rolling_fit(y, market, s, p.regression).resid[-p.window :]
         r = series
     have = np.isfinite(r).sum(axis=0)
-    thin = have < MIN_COVERED * p.window
+    # Bars present out of the window's trading days (QB-D7): a missing bar costs one day here,
+    # not the two returns (or the window of residuals) it blanks.
+    bars = np.isfinite(panel.close[-p.window :]).sum(axis=0)
+    thin = bars < MIN_COVERED * p.window
     for i in np.flatnonzero(thin):
         if not any(i in v for v in left.values()):
             reason = f"bars on under {fmt(MIN_COVERED, 'fraction')} of the window's days"
@@ -473,8 +478,9 @@ class Relations:
     def _caught_up(self, newest: date) -> bool:
         """95% of the stocks with bars (those ``_panel`` keeps) have one on ``newest``, so a run
         after the close does not see yesterday's bars. Reading through the queue asks it for a
-        stale trading symbol; a research member is read once per app run (after Load), so after
-        the close the run waits for the next run's load. Before Load, the trading stocks alone."""
+        stale trading symbol; a research member is read again after each close (after Load,
+        QB-D8), so after the close the run waits for the members' new day. Before Load, the
+        trading stocks alone."""
         missing = self._queue.research_missing()
         stocks = self._stocks(set(self._research.on(newest)))
         frames = [self._frame(info, 1) for s, info in stocks.items() if s not in missing]

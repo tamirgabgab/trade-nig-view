@@ -208,3 +208,11 @@ def test_a_stopped_run_stores_nothing(e2e_client: TestClient) -> None:
     stopped = e2e_client.get(f"/api/relations/jobs/{job['id']}")
     assert (stopped.status_code, stopped.json()["code"]) == (409, "job_cancelled")
     _nothing_stored(e2e_client, lab)
+
+
+def test_a_research_only_stocks_factors_resolve(e2e_client: TestClient) -> None:
+    """QB-D9: GONE (a past member, in the research universe only) is not a 404: its bars are
+    asked for like any other stock's."""
+    response = e2e_client.get("/api/relations/factors", params={"symbol": "GONE"})
+    assert response.status_code != 404, response.text
+    assert e2e_client.get("/api/relations/factors", params={"symbol": "NOPE"}).status_code == 404

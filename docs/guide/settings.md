@@ -438,7 +438,7 @@ covariance, optimum and constraints of Sectors › [Portfolio](learn:guide-resea
 
 ![Settings › Quant](img/settings-quant.png)
 
-- **Residual s-score:** **Regression window** (days, 60 at first, 20 to 500), **Shortest half-life** and **Longest
+- **Residual s-score:** **Regression window** (days, 60 at first, 20 to 500; Relations' residuals and Ranking read it too), **Shortest half-life** and **Longest
   half-life** (days, 2 and 30: the band where the s-score is shown; on an intraday plan the Odds tab's residual source
   reads them as bars of the plan's interval) and **Candidate beyond |s|** (1.25: the rows
   marked in bold). A change that would put the shortest half-life above the longest is not kept. More in [Residual mean

@@ -30,6 +30,7 @@ from app.api.relations_run import (
     scan_q,
     states,
 )
+from app.api.research_universe import Research
 from app.api.sectors import Daily
 from app.data.alerts import BreakCheck
 from app.data.backfill import BackfillQueue
@@ -412,11 +413,14 @@ def stock_factors(
     service: Annotated[BarService, Depends(get_bar_service)],
     queue: Annotated[BackfillQueue, Depends(get_backfill)],
     universe: Annotated[Universe, Depends(get_universe)],
+    research: Research,
     symbol: Annotated[str, Query(min_length=1, max_length=20)],
 ) -> FactorExposure:
-    """A stock's daily returns over Settings > Quant's ``factor_window`` days."""
+    """A stock's daily returns over Settings > Quant's ``factor_window`` days; a stock of the
+    research universe only (the breaks table's) resolves there (QB-D9)."""
     window = _quant(request).factor_window
-    info = service.resolve(symbol)
+    member = research.member(symbol)
+    info = service.resolve(symbol) if member is None else member.info
     daily = Daily(service, queue, window + window // 5 + 10)
     frame = daily.get(info)
     if frame is None:
