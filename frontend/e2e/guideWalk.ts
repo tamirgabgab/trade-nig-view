@@ -363,6 +363,15 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
   await collect('Calendar: agenda');
   await calendar.getByRole('radio', { name: 'Month' }).click();
 
+  // The screener (LP9): the rail's page, its filters, then a run's results.
+  await page.getByRole('button', { name: 'Open screener' }).click();
+  const screener = page.getByRole('region', { name: 'Screener', exact: true });
+  await screener.waitFor();
+  await collect('Screener');
+  await screener.getByRole('button', { name: 'Run screen' }).click();
+  await screener.getByRole('table', { name: 'Screen results' }).waitFor();
+  await collect('Screener: results');
+
   // Relations computed first, then the other views tab by tab (ending on the Planner), its runs.
   await walkRelations(page, collect);
   const views = page.getByRole('navigation', { name: 'Views' });

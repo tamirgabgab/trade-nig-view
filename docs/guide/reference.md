@@ -249,7 +249,7 @@ dialog says under the table. `Esc` also cancels a drawing in progress.
 |---|---|---|
 | Every view | `Ctrl+K` | Open the command palette (symbols, indicators, actions) |
 | Every view | `?` | Show keyboard shortcuts |
-| Every view | `Alt+Shift+1–6` | Go to Chart, Markets, Sectors, Planner, Agents or the Calendar |
+| Every view | `Alt+Shift+1–7` | Go to Chart, Markets, Sectors, Planner, Agents, the Calendar or the Screener |
 | Every view | `Alt+←` | Back: the place before, or close the open dialog |
 | Every view | `Ctrl+S` | Save the layout |
 | Every view | `Esc` | Close a dialog, panel or menu |

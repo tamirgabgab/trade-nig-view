@@ -478,6 +478,40 @@ page of dated events: what the market does, and what the watchlists' symbols do.
 - Dividends, splits and Yahoo's dates are read once a day in the background; a symbol not read yet says so, and its
   events fill in by themselves. An event without a known date is not shown.
 
+## The screener
+
+![The screener](img/screener.png)
+
+The rail's **Open screener** (or `Ctrl+K` › **Open screener**, `Alt+Shift+7`, the address `#/screener`) filters a
+watchlist or the trading universe on each symbol's **last closed daily bar**: no live price, and nothing from a bar
+still forming. Values of the past, not advice.
+
+- **Screen:** **The trading universe** (the app's symbols) or **Watchlist: …** (one of yours). The research universe
+  is not offered.
+- **Groups and rows.** A row is a **field**, an operator (**>**, **<**, **crosses above**, **crosses below**, **=**,
+  **is one of**) and a number or another field, as in the strategy editor; **bars ago** reads a field earlier.
+  Each group passes when **all of these (AND)**, **any of these (OR)** or **an odd number of these (XOR)** of its
+  rows hold, and a symbol passes when **every group** does. **Add row**, **Add group** and the **×** buttons build
+  them.
+- **The fields:** **Price** and its **Age (days)**, **Change %** (the close against the previous close), **Gap %**
+  (the open against the previous close), **Volume** and **Volume ÷ 20-day mean** (over the 20 bars before), **From
+  52w high %** and **From 52w low %** (252 bars), **ATR %** (ATR 14 over the close), **Volatility pct.** (as the
+  strategy screener's), **Regime** and **Sector** (picked by name); and any indicator output with its parameters,
+  on **daily bars** or on **1W** or **1M** closed bars (as on the chart). VWAP, Opening range, Order flow and Pivots
+  are not offered: they have no honest value on a daily bar.
+- **Run screen** runs in the background (the top bar shows it; **Stop** keeps the symbols it reached, marked
+  stopped). The result: a row per symbol that passes with every value its rows read; a header sorts by its column
+  (again: the other way); a symbol opens its chart. **Add to …** puts the symbols shown in the watchlist on the
+  chart's side.
+- **Left out**, with the reason: no data, too young for a field (it names the bars it needs), an indicator with no
+  value on the last bar, no volume, or a **stale** last bar (older than the newest of the run's symbols on the same
+  exchange calendar). A symbol whose row is decided false is counted, not listed; an empty value is never read as
+  false.
+- **Saved screens:** **Name** and **Save screen** keep the groups and the source (a name that exists is replaced,
+  with Undo); **Saved** loads one with its last whole run and when it was computed; **Rename**; **Delete** (with
+  Undo). They are in `app.db` (so in the backup) and in the settings file's **Export…**/**Import…**, merged by
+  name; the results stay out of the file.
+
 ## Keyboard shortcuts and the command palette
 
 - **Show keyboard shortcuts** (`?`) lists every shortcut, as does
