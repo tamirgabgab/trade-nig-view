@@ -13,7 +13,7 @@ import {
   backtestEquity,
   backtestTrades,
   chartBars,
-  journal,
+  journalDecisions,
   leaderboard,
   rankingBoard,
   rankingForward,
@@ -223,7 +223,7 @@ describe('the decision journal', () => {
   });
 
   it('writes each decision with its outcome and its tags by group', () => {
-    const table = journal(
+    const table = journalDecisions(
       [entry, { ...entry, outcome: null, tags: [], notes: [], void: { time: 3, text: 'typo' } }],
       tags,
       zoneOf,

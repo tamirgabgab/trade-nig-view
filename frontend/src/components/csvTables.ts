@@ -17,6 +17,11 @@ import { valueOutputs } from './useChartIndicators.ts';
 /** A symbol's exchange zone (`SymbolInfo.timezone`); null: not known. */
 export type ZoneOf = (symbol: string) => string | null;
 
+export const zonesOf =
+  (symbols: readonly { symbol: string; timezone: string }[] | undefined): ZoneOf =>
+  (symbol) =>
+    symbols?.find((s) => s.symbol === symbol)?.timezone ?? null;
+
 /** The named fields of each row, the names being the headers. */
 function fields<T>(rows: readonly T[], keys: readonly (keyof T & string)[]): CsvTable {
   return { headers: keys, rows: rows.map((row) => keys.map((key) => row[key] as CsvCell)) };
@@ -107,7 +112,7 @@ export function chartBars(data: ChartData, zone: string | null): CsvTable {
 }
 
 /** The decision journal's entries as listed (LP3's tags by group, names joined by "; "). */
-export function journal(
+export function journalDecisions(
   entries: readonly JournalEntry[],
   tags: readonly JournalTag[],
   zoneOf: ZoneOf,

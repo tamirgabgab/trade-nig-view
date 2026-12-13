@@ -2,6 +2,7 @@ import { NotebookPen } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 import { errorText } from '../api/client.ts';
+import { useSymbols } from '../api/market.ts';
 import {
   TAG_GROUPS,
   useJournal,
@@ -16,6 +17,9 @@ import {
 import { useChartStore } from '../store/chartStore.ts';
 import { Badge } from './Badge.tsx';
 import { Button } from './Button.tsx';
+import { CsvButton } from './CsvButton.tsx';
+import { csvFileName } from './csv.ts';
+import { journalDecisions, zonesOf } from './csvTables.ts';
 import { EmptyState } from './EmptyState.tsx';
 import { EventTime } from './EventTime.tsx';
 import styles from './ForecastPanel.module.css';
@@ -43,6 +47,7 @@ const pct = (x: number | null) => format(x, 'fraction');
 export function JournalPanel() {
   const journal = useJournal();
   const symbol = useChartStore((s) => s.symbol);
+  const symbols = useSymbols().data;
   const [mine, setMine] = useState(false);
   const tagList = useJournalTags();
   const tags = tagList.data ?? [];
@@ -157,6 +162,12 @@ export function JournalPanel() {
             ))}
           </select>
         </label>
+        <CsvButton
+          size="sm"
+          name="decisions"
+          table={() => journalDecisions(shown, tags, zonesOf(symbols))}
+          file={() => csvFileName(['journal', mine ? symbol : null])}
+        />
         {day !== null && (
           <p className={styles.note}>
             Outcomes closed on {day}{' '}

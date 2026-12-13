@@ -1,10 +1,12 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import type { Journal, JournalDiagram, JournalEntry } from '../api/journal.ts';
 import { CALCULATIONS_DEFAULTS } from '../store/calcSettings.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { QUANT_DEFAULTS } from '../store/quantSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
+import { captureDownloads } from '../test/downloads.ts';
 import { renderWithQuery } from '../test/render.tsx';
 import { JournalPanel } from './JournalPanel.tsx';
 import { JOURNAL_DEFAULTS } from './journalView.ts';
@@ -329,4 +331,28 @@ it('sends the lessons’ settings only when they are not the default (LP4)', asy
       calls.some((c) => c.url === '/api/accounts/lessons?confidence=0.95&min_tag=8&q=0.05&seed=4'),
     ).toBe(true);
   });
+});
+
+it('downloads the decisions as listed, with their tags by group', async () => {
+  const user = userEvent.setup();
+  const files = captureDownloads();
+  renderWithQuery(<JournalPanel />);
+  await screen.findByRole('list', { name: 'Recorded decisions' });
+  await waitFor(() => {
+    expect(screen.getByRole('option', { name: 'FOMO' })).toBeInTheDocument();
+  });
+  fireEvent.change(screen.getByLabelText('Tag'), { target: { value: '9' } });
+  await user.click(screen.getByRole('button', { name: 'Download CSV: decisions' }));
+  files.restore();
+  expect(files.names()).toEqual([expect.stringMatching(/^journal_\d{4}-\d{2}-\d{2}\.csv$/)]);
+  const lines = (await files.text(0)).split('\r\n');
+  expect(lines[0]?.split(',').slice(-4)).toEqual([
+    'setup_tags',
+    'mistake_tags',
+    'emotion_tags',
+    'exchange_tz',
+  ]);
+  // Only the decision the tag filter shows: AAPL's, tagged Breakout and FOMO.
+  expect(lines.slice(1, -1)).toHaveLength(1);
+  expect(lines[1]).toMatch(/^2026-11-18T\d\d:\d\d:\d\dZ,AAPL,.*,Breakout,,FOMO,$/);
 });
