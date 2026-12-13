@@ -549,10 +549,17 @@ a number on the screen; each "keep" is documented as kept.
 - **QB-D13:** daily bars always: the residual source computes the s-score on closed daily bars (up to the day before)
   on an intraday plan too, as ADR 0142 says.
 - **QB-D14:** keep the sector: 'auto' stays the sector SPDR, an industry ETF is picked by hand; ADR 0142 is corrected.
-- **Not asked yet (the session resumed after a context summary before the last batch):** QB-D17 and QB-D22 (TA35 on
-  price returns and in dollars), QB-D26 (the regime sources chosen and judged on the same rows), QB-D27 (the board's
-  entry against the tests' next close) and QB-26 (a Residuals cache). They change nothing in QB10 and wait for the
-  user's answer.
+- **Asked after QB10 closed (2026-12-13, QB10c):**
+  - **QB-D17:** drop TA35 (a price-only index) from its group's set: Portfolio's Tel Aviv 35 set holds the shares only,
+    and the ETF lab lists no lab whose yardstick is a price-only index (TA35 against Tel Aviv 35 goes).
+  - **QB-D22:** with "Add the other markets' indexes", a shekel series is put in dollars before the covariance (the
+    app's one rate, DEF5, the last one published before each day, as LP7's pairs).
+  - **QB-D26:** split the rows: the regime sources are chosen on the earlier half of the first walk's out-of-sample
+    rows (only rows whose label is known before the later half starts), and "beats the base rate" and the skill are
+    judged on the later half only.
+  - **QB-D27:** keep the entries and say so on the board: the plan enters at the as-of close, the IC tests and the
+    forward record at the next close.
+  - QB-26 (a Residuals cache) was not asked and stays open.
 
 ## Questions still open (asked before QB1)
 1. **When:** after DEF11 and DT16, or now beside them?
