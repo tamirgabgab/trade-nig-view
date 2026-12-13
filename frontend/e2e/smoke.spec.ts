@@ -99,7 +99,7 @@ test('range buttons switch interval and chart types redraw', async ({ page }) =>
   );
 
   await page.getByRole('button', { name: /Chart type/ }).click();
-  await page.getByRole('menuitemradio', { name: 'Line' }).click();
+  await page.getByRole('menuitemradio', { name: 'Line', exact: true }).click();
   await page.mouse.move(0, 0);
   await expect(field(page, 'C')).toHaveText(price(last.close));
 
