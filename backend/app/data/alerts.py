@@ -85,7 +85,7 @@ from app.analysis.conditions import Condition, evaluate
 from app.analysis.pre_trade import REGULAR_CLOSE, session_window, trading_day
 from app.analysis.session_clock import parse_time
 from app.analysis.transforms import Transform
-from app.backtest.market import last_closed
+from app.backtest.market import close_times, last_closed
 from app.backtest.signals import IndicatorSource, rule_outputs
 from app.backtest.strategy import StrategyIndicator, check_operand
 from app.data.bar_service import BarService, BarsResult
@@ -95,7 +95,7 @@ from app.data.trading_calendar import TIMEZONES, calendar_for, nyse_hours, utc_d
 from app.display import fmt
 from app.errors import ChartLabError
 from app.indicators.catalog import get_spec
-from app.indicators.registry import resolve_params
+from app.indicators.registry import check_higher, resolve_params
 from app.models.bars import BarFrame, Interval, ts_to_iso_dates
 from app.models.drawings import Drawing
 from app.models.settings import HHMM, AlertSettings, CheckSettings
@@ -174,11 +174,11 @@ class IndicatorRule(BaseModel):
             raise ValueError(f"condition: {self.condition.op} is not one of {', '.join(OPS)}")
         outputs: list[list[str]] = []
         for i, ind in enumerate(self.indicators):
-            if ind.interval is not None:
-                raise ValueError(f"indicators[{i}]: an alert's indicators run on its interval")
             try:
                 spec = get_spec(ind.id)
                 resolve_params(spec, ind.params)
+                if ind.interval is not None:  # a longer interval's (LP8)
+                    check_higher(spec, ind.interval, self.interval)
             except ChartLabError as e:
                 raise ValueError(f"indicators[{i}]: {e.detail}") from None
             outputs.append([o.name for o in spec.outputs])
@@ -941,13 +941,18 @@ class AlertService:
         new = alert.model_copy(update={"checked": int(closed.time[-1])})
         if alert.checked is None:
             return new, None
+
+        def longer(interval: Interval) -> BarFrame:  # an indicator's own (LP8): closed bars
+            frame = self._rule_bars(alert.symbol, rule, interval=interval).frame
+            return frame.take(close_times(frame.time, interval, result.symbol) <= now)
+
         source = IndicatorSource(
             closed,
             rule.interval,
-            lambda _: closed,
-            (),
+            longer,
+            [ind.interval for ind in rule.indicators if ind.interval is not None],
             result.symbol,
-            lambda other, _: self._rule_bars(other, rule).frame,  # the s-score's benchmarks
+            lambda other, iv: self._rule_bars(other, rule, interval=iv).frame,  # benchmarks
         )
         signal = evaluate([rule.condition], closed, rule_outputs(rule.indicators, source))
         hits = np.flatnonzero(signal & (closed.time > alert.checked))
@@ -1145,13 +1150,21 @@ class AlertService:
             return self._bars.quote(info.symbol).last
         return float(frame.close[-1]) if len(frame) else None
 
-    def _rule_bars(self, symbol: str, rule: IndicatorRule, limit: int = 5000) -> BarsResult:
+    def _rule_bars(
+        self,
+        symbol: str,
+        rule: IndicatorRule,
+        limit: int = 5000,
+        interval: Interval | None = None,
+    ) -> BarsResult:
+        """The rule's series on its interval, or on ``interval`` (a longer one's bars: regular
+        hours, as only 1m to 30m have extended ones)."""
         return self._bars.get_bars(
             symbol,
-            rule.interval,
+            interval or rule.interval,
             adjusted=rule.adjusted,
             transform=rule.transform,
-            extended=rule.extended,
+            extended=rule.extended and interval in (None, rule.interval),
             limit=limit,
             positive=False,  # an alert on a spread at or below zero too (LP7)
         )

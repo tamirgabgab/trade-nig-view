@@ -68,6 +68,7 @@ class Bars:
     asked: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
     broken: bool = False
     five: BarFrame | None = None  # the 5m bars (an ORB alert)
+    weekly: BarFrame | None = None  # the 1W bars (an indicator on a longer interval, LP8)
 
     def resolve(self, symbol: str) -> SymbolInfo:
         if symbol.upper() != INFO.symbol:
@@ -82,6 +83,8 @@ class Bars:
             return Result(bars([date(2026, 11, 18)][: len(closes)], closes))
         if interval is Interval.MIN5 and self.five is not None:
             return Result(self.five)
+        if interval is Interval.W1 and self.weekly is not None:
+            return Result(self.weekly)
         if self.broken:
             raise IndexError("a bug")
         self.asked.append(kwargs)
@@ -399,6 +402,38 @@ def test_an_indicator_alert_checks_each_bar_once(store: DocumentStore) -> None:
     assert alerts.snapshot().alerts[0].active  # `every` stays on
 
 
+def test_an_alert_on_a_longer_intervals_indicator_fires_after_its_bar_closes(
+    store: DocumentStore,
+) -> None:
+    """LP8: a daily close above the weekly SMA 1 (the close of the last week closed by then).
+    Week 1's bar reaches the daily bars of week 2 only: Thursday's 12 fires nothing (no week has
+    closed yet), Monday's 11 does, against week 1's close of 10."""
+    week1 = [date(2026, 11, d) for d in (16, 17, 18, 19, 20)]
+    monday = date(2026, 11, 23)
+    data, clock = Bars(), Clock(ny(18, 17))  # Wednesday after the close
+    data.daily = bars(week1[:3], [10.0] * 3)
+    data.weekly = bars(week1[:1], [10.0])  # this week so far
+    alerts = service(store, data, clock)
+    alerts.create(
+        rule_alert(
+            {"left": {"price": "close"}, "op": "gt", "right": {"indicator": 0, "output": "ma"}},
+            indicators=[{"id": "sma", "params": {"length": 1}, "interval": "1W"}],
+        ).model_copy(update={"trigger": "every"})
+    )
+    for day, closes in ((19, [10.0, 10.0, 10.0, 12.0]), (20, [10.0, 10.0, 10.0, 12.0, 10.0])):
+        data.daily = bars(week1[: len(closes)], closes)
+        data.weekly = bars(week1[:1], closes[-1:])
+        clock.now = ny(day, 17)  # Thursday, then Friday, after the close
+        check(alerts)
+        assert alerts.snapshot().log == []
+    data.daily = bars([*week1, monday], [10.0, 10.0, 10.0, 12.0, 10.0, 11.0])
+    data.weekly = bars([week1[0], monday], [10.0, 11.0])
+    clock.now = ny(23, 17)  # Monday after the close
+    check(alerts)
+    (fired,) = alerts.snapshot().log
+    assert (fired.bar, fired.price) == ("2026-11-23", 11.0)
+
+
 def test_bars_the_symbol_never_has_are_refused_at_creation(store: DocumentStore) -> None:
     alerts = service(store, Bars(), Clock(ny(18, 17)))
     rule = {"left": {"price": "close"}, "op": "gt", "right": {"value": 1}}
@@ -428,8 +463,13 @@ def test_bars_the_symbol_never_has_are_refused_at_creation(store: DocumentStore)
         ),
         (
             {"left": {"price": "close"}, "op": "gt", "right": {"value": 1}},
-            {"indicators": [{"id": "sma", "interval": "1W"}]},
-            "run on its interval",
+            {"indicators": [{"id": "sma", "interval": "1D"}]},
+            "must be longer than the chart's 1D",
+        ),
+        (
+            {"left": {"price": "close"}, "op": "gt", "right": {"value": 1}},
+            {"indicators": [{"id": "vwap", "interval": "1W"}]},
+            "cannot be computed on another interval",
         ),
         (
             {"left": {"price": "close"}, "op": "gt", "right": {"value": 1}},
