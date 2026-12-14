@@ -54,6 +54,7 @@ from app.models.calc import (
     VarLevels,
 )
 from app.models.drawings import DrawingStyle, DrawingType, HexColor, IconName
+from app.models.follow_ups import FollowUpSettings
 from app.models.layouts import (
     INTERVAL_DESCRIPTION,
     MAX_INDICATORS,
@@ -1335,7 +1336,8 @@ class Quant(BaseModel):
 
 
 AlertKind = Literal[
-    "price", "indicator", "time", "bell", "move", "orb", "break", "plan", "drawing", "watcher"
+    "price", "indicator", "time", "bell", "move", "orb", "break", "plan", "drawing", "watcher",
+    "follow_up",
 ]  # fmt: skip
 ALERT_KINDS: tuple[AlertKind, ...] = get_args(AlertKind)
 
@@ -1387,6 +1389,10 @@ class Notifications(BaseModel):
     watcher_cap: int = Field(default=1000, ge=10, le=10_000)
     watcher_rearm_bars: int = Field(default=3, ge=1, le=50)
     research_at: str = Field(default="06:00", pattern=HHMM)
+    #: Money amounts in messages (NT4's follow-ups are the first to carry one: a unit's profit).
+    money: bool = True
+    #: The follow-ups (NT4, ADR 0167): the default plan, check-ins, record and spread assumed.
+    follow_up: FollowUpSettings = Field(default_factory=FollowUpSettings)
 
 
 class AppSettings(BaseModel):
