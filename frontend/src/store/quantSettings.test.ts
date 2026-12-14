@@ -42,6 +42,14 @@ describe('sanitizeQuant (QB1, QB2a, QB2b, QB3, QB4, QB5, QB8)', () => {
       event_horizons: [2, 15],
       event_horizon: 15,
       event_minimum: 40,
+      agent_holdout_pct: 20,
+      agent_budget: 500,
+      agent_finalists: 10,
+      agent_proposals: 3,
+      agent_horizon: 5,
+      agent_nightly: true,
+      agent_nightly_set: 'universe',
+      agent_telegram: false,
     };
     expect(sanitizeQuant(q)).toEqual(q);
     expect(sanitizeQuant({ map_nodes: 5000, relations_source: 'prices' })).toEqual(QUANT_DEFAULTS);
@@ -100,5 +108,19 @@ describe('sanitizeQuant (QB1, QB2a, QB2b, QB3, QB4, QB5, QB8)', () => {
     ]);
     expect(sanitizeQuant({ event_horizons: [1, 5], event_horizon: 10 })).toEqual(d);
     expect(sanitizeQuant({ event_minimum: 1 }).event_minimum).toBe(20);
+  });
+
+  it("drops an agent field out of range and keeps the switches' defaults (NT7)", () => {
+    const d = QUANT_DEFAULTS;
+    expect(d).toMatchObject({
+      agent_holdout_pct: 30,
+      agent_budget: 1000,
+      agent_nightly: false,
+      agent_telegram: true,
+    });
+    expect(sanitizeQuant({ agent_holdout_pct: 60, agent_budget: 49 })).toEqual(d);
+    expect(sanitizeQuant({ agent_horizon: 2.5, agent_proposals: 0 })).toEqual(d);
+    expect(sanitizeQuant({ agent_nightly: 'yes', agent_telegram: 0 })).toEqual(d);
+    expect(sanitizeQuant({ agent_nightly_set: 'everything' })).toEqual(d);
   });
 });

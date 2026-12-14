@@ -521,6 +521,20 @@ test('markets and research', async ({ page }) => {
   await page.mouse.move(0, 0);
   await page.waitForTimeout(1000);
   await page.screenshot(shot('research-events'));
+  // Agent (NT7): a run on the trading universe, its facts and the finalists' gates.
+  await research.getByRole('tab', { name: 'Agent' }).click();
+  const candidates = research.getByRole('spinbutton', { name: 'Candidates' });
+  await candidates.fill('300');
+  await candidates.press('Enter');
+  const agentRun = research.getByRole('button', { name: 'Run the agent' });
+  await agentRun.click();
+  await expect(research.getByLabel('The run')).toContainText('300 in this run', {
+    timeout: 120_000,
+  });
+  await expect(agentRun).toBeEnabled();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(1000);
+  await page.screenshot(shot('research-agent'));
 });
 
 test('planner', async ({ page }) => {

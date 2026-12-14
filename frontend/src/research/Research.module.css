@@ -96,7 +96,8 @@
   padding-left: 28px;
 }
 
-.table td.note {
+.table td.note,
+.table thead th.note {
   text-align: left;
   white-space: normal;
 }

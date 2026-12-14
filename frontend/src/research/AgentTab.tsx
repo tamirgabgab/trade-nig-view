@@ -1,15 +1,16 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
 import { errorText } from '../api/client.ts';
 import { isStopped, type JobProgress } from '../api/jobs.ts';
 import {
+  AGENT_LOG_KEY,
   runAgent,
   useAgentLog,
   type AgentRequest,
   type AgentRun,
   type Template,
 } from '../api/researchAgent.ts';
-import { AGENT_LOG_KEY } from '../api/researchAgent.ts';
 import { useWatchlists } from '../api/watchlists.ts';
 import { Button } from '../components/Button.tsx';
 import { computedAgo } from '../components/formatClock.ts';
@@ -18,7 +19,6 @@ import { NumberField } from '../components/NumberField.tsx';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import { PlannerProgress } from '../planner/PlannerProgress.tsx';
 import { useSettingsStore } from '../store/settingsStore.ts';
-import { useQueryClient } from '@tanstack/react-query';
 import { dayOf } from './format.ts';
 import { ProposalCard } from './ProposalCard.tsx';
 import styles from './Research.module.css';
@@ -90,7 +90,9 @@ function RunFacts({ run }: { run: AgentRun }) {
                 <th scope="col">Holdout n</th>
                 <th scope="col">Holdout mean net</th>
                 <th scope="col">q</th>
-                <th scope="col">Why not</th>
+                <th scope="col" className={styles.note}>
+                  Why not
+                </th>
               </tr>
             </thead>
             <tbody data-digits>
@@ -104,7 +106,7 @@ function RunFacts({ run }: { run: AgentRun }) {
                   <td>{count(f.evidence.holdout.n)}</td>
                   <td>{pct(f.evidence.holdout.mean_net)}</td>
                   <td>{stat(f.evidence.q)}</td>
-                  <td>{f.evidence.why_not ?? 'survived'}</td>
+                  <td className={styles.note}>{f.evidence.why_not ?? 'survived'}</td>
                 </tr>
               ))}
             </tbody>
