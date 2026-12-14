@@ -16,8 +16,9 @@ export const SHORTCUT_SECTIONS: { title: string; shortcuts: Shortcut[] }[] = [
       { keys: ['Ctrl+K'], action: 'Open the command palette (symbols, indicators, actions)' },
       { keys: ['?'], action: 'Show keyboard shortcuts' },
       {
-        keys: ['Alt+Shift+1–7'],
-        action: 'Go to Chart, Markets, Sectors, Planner, Agents, the Calendar or the Screener',
+        keys: ['Alt+Shift+1–8'],
+        action:
+          'Go to Chart, Markets, Sectors, Planner, Agents, the Calendar, the Screener or the Watch board',
       },
       { keys: ['Alt+←'], action: 'Back: the place before, or close the open dialog' },
       { keys: ['Ctrl+S'], action: 'Save the layout' },

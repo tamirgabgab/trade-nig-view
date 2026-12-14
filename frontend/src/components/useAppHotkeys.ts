@@ -46,7 +46,7 @@ export function useAppHotkeys(): void {
   useGlobalHotkey(opensIndicators, () => {
     ui().openModal('indicators');
   });
-  // On every view (UX5): `?`, the palette and Alt+Shift+1–7 to a view (6 and 7: LP1, LP9).
+  // On every view (UX5): `?`, the palette and Alt+Shift+1–8 to a view (6, 7, 8: LP1, LP9, NT6).
   useGlobalHotkey(
     opensShortcuts,
     () => {

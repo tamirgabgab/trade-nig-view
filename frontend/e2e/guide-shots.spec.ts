@@ -6,7 +6,7 @@ import { removeModel, saveEdgeModel, SYMBOLS } from './agentModel.ts';
 import { drawnDesk } from './deskScan.ts';
 import { clearDrawings, freshStart, openDetails, reload } from './fixtures.ts';
 import { TRADE } from './followUpTrade.ts';
-import { measure, undo } from './guideWalk.ts';
+import { measure, undo, WATCHER } from './guideWalk.ts';
 import { stubLessons } from './lessonsStub.ts';
 
 /**
@@ -135,6 +135,27 @@ test('the screener', async ({ page }) => {
   await expect(screener.getByRole('table', { name: 'Screen results' })).toBeVisible();
   await page.mouse.move(0, 0);
   await page.screenshot(shot('screener'));
+});
+
+test('the watch board', async ({ page }) => {
+  await freshStart(page);
+  const made = (await (await page.request.post('/api/alerts', { data: WATCHER })).json()) as {
+    id: string;
+  };
+  try {
+    await page.getByRole('button', { name: 'Open watch board' }).click();
+    const board = page.getByRole('region', { name: 'Watch board', exact: true });
+    await board
+      .getByRole('row')
+      .filter({ hasText: 'AAPL' })
+      .getByRole('button', { name: /^(Met|Not met)/ })
+      .click();
+    await expect(board.getByRole('table', { name: 'Conditions' })).toBeVisible();
+    await page.mouse.move(0, 0);
+    await page.screenshot(shot('watch-board'));
+  } finally {
+    await page.request.delete(`/api/alerts/${made.id}`);
+  }
 });
 
 test('the chart', async ({ page }) => {

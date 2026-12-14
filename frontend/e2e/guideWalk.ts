@@ -19,6 +19,23 @@ const ROLES = new Set([
   'slider',
   'spinbutton',
 ]);
+/** A watcher on AAPL's daily bars (NT2), for the Watch board's row (NT6): its spec, the walk and
+ *  the guide's shot. */
+export const WATCHER = {
+  symbol: 'AAPL',
+  title: 'Above SMA 20',
+  trigger: 'every',
+  rule: {
+    kind: 'watcher',
+    filters: {
+      indicators: [{ id: 'sma', params: { length: 20 } }],
+      groups: [
+        { op: 'and', rows: [{ left: { field: 'price' }, op: 'gt', right: { indicator: 0, output: 'ma' } }] },
+      ],
+    },
+  },
+}; // prettier-ignore
+
 /** The named containers that key a control, so the interval "1 day" and the range "1 day" differ. */
 const CONTAINERS = new Set([
   'toolbar',
@@ -386,6 +403,29 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
   await screener.getByRole('button', { name: 'Run screen' }).click();
   await screener.getByRole('table', { name: 'Screen results' }).waitFor();
   await collect('Screener: results');
+
+  // The Watch board (NT6): the rail's page, empty, then a watcher's row, its columns and conditions.
+  await page
+    .getByRole('navigation', { name: 'Views' })
+    .getByRole('button', { name: 'Chart' })
+    .click();
+  await page.getByRole('button', { name: 'Open watch board' }).click();
+  const board = page.getByRole('region', { name: 'Watch board', exact: true });
+  await board.getByText(/No active watchers/).waitFor();
+  await collect('Watch board: empty');
+  const made = (await (await page.request.post('/api/alerts', { data: WATCHER })).json()) as {
+    id: string;
+  };
+  try {
+    const row = board.getByRole('row').filter({ hasText: 'AAPL' });
+    await row.getByRole('button', { name: /^(Met|Not met)/ }).click();
+    await board.getByRole('table', { name: 'Conditions' }).waitFor();
+    await board.getByRole('button', { name: 'Columns' }).click();
+    await collect('Watch board');
+  } finally {
+    // The e2e backend is shared: the specs after the walk see no watcher.
+    await page.request.delete(`/api/alerts/${made.id}`);
+  }
 
   // Relations computed first, then the other views tab by tab (ending on the Planner), its runs.
   await walkRelations(page, collect);

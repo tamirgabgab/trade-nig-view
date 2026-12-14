@@ -28063,6 +28063,7 @@
               "research",
               "planner",
               "agents",
+              "board",
               "last"
             ],
             "title": "Start View",

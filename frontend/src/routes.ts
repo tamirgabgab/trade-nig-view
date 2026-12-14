@@ -58,6 +58,7 @@ const VIEW_SLUG: Record<View, string> = {
   agents: 'agents',
   calendar: 'calendar',
   screener: 'screener',
+  board: 'board',
 };
 
 const slug = (name: string) => name.toLowerCase().replaceAll(' ', '-');

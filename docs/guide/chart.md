@@ -195,7 +195,8 @@ tells you when a symbol starts to meet it. A matched rule, not advice; paper onl
 
 ![Create watcher with the Moving averages lined up template: the name, the template, the symbols, the bars and the rows of its AND group](img/watcher.png)
 
-- **The Alerts tab › Watchers:** **Create watcher**; **Your watchers**, each with what it watches and on which bars
+- **The Alerts tab › Watchers:** **Create watcher**; **Open the board** (the [Watch board](#the-watch-board));
+  **Your watchers**, each with what it watches and on which bars
   (**watchlist Tech · 1D bars**), Pause or Resume and Delete (with Undo), and its note (symbols without bars, a
   check that waits). Its firings are in the same log as the alerts'.
 - **Create watcher:**
@@ -660,6 +661,45 @@ watchlist's, which is on raw prices). Values of the past, not advice.
   with Undo); **Saved** loads one with its last whole run and when it was computed; **Rename**; **Delete** (with
   Undo). They are in `app.db` (so in the backup) and in the settings file's **Export…**/**Import…**, merged by
   name; the results stay out of the file.
+
+## The watch board
+
+![The Watch board: a watcher's row with its state, conditions met, distance in % and ATR, last price and its age, the next check and Telegram](img/watch-board.png)
+
+The rail's **Open watch board** (or `Ctrl+K` › **Open watch board**, `Alt+Shift+8`, the address `#/board`, or
+**Open the board** in Alerts › Watchers; it can also be Settings › General's start view) shows every active
+[watcher](#watchers) × symbol as its last check left it, live: a row changes the moment a check or a price changes it,
+with nothing to refresh. Values of closed bars and of trades that already arrived, not advice.
+
+- **The columns:** **Watcher**; **Symbol** (a click opens it on the chart at the watcher's bars, with the indicators its
+  rows read); **State**: **Met**, **Not met**, **Fired** (its last check fired), **Cooling down (N bars left)**,
+  **Paused** or **No data** (the reason is in the row's tooltip and its conditions), with **re-arms after N more
+  false bars** while a re-arming watcher waits and **warming up** while its indicators have no value yet;
+  **Conditions** (**N of M** rows that hold; **Strategy** for a Python strategy's watcher, which has its state only);
+  **Distance** to firing; **Last price** in the symbol's tick, with its age (the live price when there is one, else
+  the last closed bar's close); **Feed**: **Live** (traded on the stream), **Polled** (past the stream's 30 symbols),
+  **Delayed** (no live source) or **Nightly** (the research universe); **Last check** and **Next check** (when the
+  next bar closes; **due** once that time has passed and the bar is not in yet); **Telegram**: **OK**, **Quiet
+  hours**, **Daily cap reached**, **Error**, **Off**, **Not set up**, **Offline**, **Muted** (this row), or **Not on
+  for this watcher** (its channels leave Telegram out).
+- **The distance** is read off the arrays the check already computed, on closed bars only: for each row,
+  `100 × (threshold − value) ÷ |threshold|` in % (above it for a `<` row: how far it still has to rise or fall) and,
+  when both sides are prices, the same gap in ATR 14. A group of **all of these (AND)** is as far as its farthest
+  row, **any of these (OR)** as its nearest, and **an odd number (XOR)** has none; the watcher is as far as its
+  farthest group. A threshold of 0, an **=**, **is one of**, a sector, a regime, an expression that is not a
+  comparison and a strategy have no distance (—). A crossing already past says **must cross back first**.
+- **Closest to firing** (the default order): the rows by their distance, the ones already past first, then those
+  without a distance, then **Paused** and **No data**. A header sorts by its column (again: the other way).
+  **Watcher** and **State** filter the rows (**Clear filters** when none is left).
+- **A row's state** (a click on it) shows its conditions under the table: each row's group, its value and threshold,
+  whether it holds and its distance; the one that decides is in bold.
+- **Pause** and **Resume** stop and start one symbol of a watcher: a paused row is not checked, and on Resume it takes
+  its state at the next check without firing on what it missed. **Mute** and **Unmute** hold that row's Telegram
+  messages only: its firings are still logged, shown and followed up.
+- **Columns** hides or shows a column (kept in this browser). **Download CSV** saves the rows shown, in their order,
+  every column in full precision, as a [CSV file](#csv-files).
+- The prices move at most every **Board prices every (s)** seconds (Settings › Notifications, 2); the other columns
+  move at each bar close. The board is kept in `app.db`, so it shows the last values at once after a restart.
 
 ## CSV files
 

@@ -5,6 +5,7 @@ import {
   BookOpen,
   CalendarRange,
   ListFilter,
+  MonitorDot,
   Database,
   ChartColumnBig,
   ChartSpline,
@@ -323,6 +324,15 @@ export function RightSidebar({ className }: RightSidebarProps) {
             tooltipSide="left"
             onClick={() => {
               useUiStore.getState().setView('screener');
+            }}
+          />
+          <IconButton
+            label="Open watch board"
+            tooltip="Open the watch board: every watcher × symbol, its state and distance to firing"
+            icon={<MonitorDot size={20} />}
+            tooltipSide="left"
+            onClick={() => {
+              useUiStore.getState().setView('board');
             }}
           />
         </div>

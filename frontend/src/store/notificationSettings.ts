@@ -5,7 +5,7 @@ import { HHMM } from '../components/exitRulesView.ts';
  * Settings › Notifications (NT1, ADR 0162): Telegram, each kind of alert's channels, the quiet
  * hours, the day's cap, when an unsent message is stale, and the "back up" and "alive" messages;
  * NT2 (ADR 0165): the watchers' cap of watcher × symbol pairs, their re-arm bars and the nightly
- * research check's time.
+ * research check's time. NT6 (ADR 0169): how often the Watch board's prices move.
  * The copies are checked against the backend's model (`notificationSettings.test.ts`); the
  * sanitizer keeps exactly what the backend accepts.
  */
@@ -90,11 +90,18 @@ export const NOTIFICATION_DEFAULTS: NotificationSettings = {
   watcher_cap: 1000,
   watcher_rearm_bars: 3,
   research_at: '06:00',
+  board_price_s: 2,
   money: true,
   follow_up: FOLLOW_UP_DEFAULTS,
 };
 
-type Ranged = 'daily_cap' | 'stale_hours' | 'gap_minutes' | 'watcher_cap' | 'watcher_rearm_bars';
+type Ranged =
+  | 'daily_cap'
+  | 'stale_hours'
+  | 'gap_minutes'
+  | 'watcher_cap'
+  | 'watcher_rearm_bars'
+  | 'board_price_s';
 type Clock = 'quiet_from' | 'quiet_to' | 'alive_at' | 'research_at';
 type Switch = 'telegram' | 'quiet' | 'quiet_drop' | 'gap_message' | 'alive' | 'money';
 /** Whole numbers, [min, max] as the backend's model says. */
@@ -104,6 +111,7 @@ export const NOTIFICATION_RANGES: Record<Ranged, readonly [number, number]> = {
   gap_minutes: [5, 1440],
   watcher_cap: [10, 10_000],
   watcher_rearm_bars: [1, 50],
+  board_price_s: [1, 30],
 };
 
 /** The channels a firing of `kind` rings on; an old firing without a kind rings everywhere. */
@@ -151,6 +159,7 @@ export function sanitizeNotifications(raw: unknown): NotificationSettings {
     watcher_cap: ranged('watcher_cap'),
     watcher_rearm_bars: ranged('watcher_rearm_bars'),
     research_at: clock('research_at'),
+    board_price_s: ranged('board_price_s'),
     money: on('money'),
     follow_up: followUp(r['follow_up']),
   };

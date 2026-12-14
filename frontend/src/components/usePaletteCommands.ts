@@ -307,6 +307,15 @@ export function usePaletteCommands(): Command[] {
       },
     },
     {
+      id: 'go-board',
+      group: 'View',
+      label: 'Open watch board',
+      keywords: 'watchers live board distance closest firing state telegram',
+      run: () => {
+        ui().setView('board');
+      },
+    },
+    {
       id: 'go-markets',
       group: 'View',
       label: 'Go to markets',

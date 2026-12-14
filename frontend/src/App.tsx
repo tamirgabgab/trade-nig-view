@@ -73,6 +73,9 @@ const CalendarPage = lazy(() =>
 const ScreenerPage = lazy(() =>
   import('./screener/ScreenerPage.tsx').then((m) => ({ default: m.ScreenerPage })),
 );
+const WatchBoard = lazy(() =>
+  import('./board/WatchBoard.tsx').then((m) => ({ default: m.WatchBoard })),
+);
 const AgentsPage = lazy(() =>
   import('./agents/AgentsPage.tsx').then((m) => ({ default: m.AgentsPage })),
 );
@@ -87,6 +90,7 @@ const PAGES: [View, string, PageComponent][] = [
   ['agents', 'agents', AgentsPage],
   ['calendar', 'calendar', CalendarPage],
   ['screener', 'screener', ScreenerPage],
+  ['board', 'watch board', WatchBoard],
 ];
 
 /** Application shell: five regions laid out like a desktop charting terminal, and the backtest

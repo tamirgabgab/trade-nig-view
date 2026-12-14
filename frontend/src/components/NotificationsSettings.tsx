@@ -209,13 +209,15 @@ export function NotificationsSettings() {
           {number('watcher_cap', 'Watcher × symbol pairs')}
           {number('watcher_rearm_bars', 'Re-arm after (bars)')}
           {clock('research_at', 'Research check at')}
+          {number('board_price_s', 'Board prices every (s)')}
         </div>
         <p className={styles.hint}>
           A watcher over a watchlist or the universe counts one pair per symbol; a save over the
           limit is refused. A new watcher re-arms after this many bars without its rule. The
           research universe&apos;s watchers run once after each NYSE session, from this time in
           Settings › Dates &amp; time&apos;s zone, once its daily bars are in (not counted in the
-          limit).
+          limit). The Watch board moves its prices at most this often; its other columns change at
+          each bar close.
         </p>
       </fieldset>
       <fieldset className={styles.group}>

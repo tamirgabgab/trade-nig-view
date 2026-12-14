@@ -68,7 +68,8 @@ const permissionNow = (): Permission =>
  * pause or resume and delete (Undo in the toast), then the log of firings, newest first. DT7 (ADR
  * 0127): an alert's date, Expired (with Delete expired), the re-arm state, why it is silent today,
  * a late ring, and the symbols whose price is polled past the stream's 30. NT2 (ADR 0165): the
- * Watchers tab, with its own Create watcher. NT4 (ADR 0167): the Follow-ups tab.
+ * Watchers tab, with its own Create watcher. NT4 (ADR 0167): the Follow-ups tab. NT6 (ADR 0169):
+ * Open the board.
  */
 export function AlertsPanel() {
   const zone = useDisplayTimeZone();
@@ -82,6 +83,7 @@ export function AlertsPanel() {
   const showToast = useUiStore((s) => s.showToast);
   const setSymbol = useChartStore((s) => s.setSymbol);
   const openPage = useUiStore((s) => s.openPage);
+  const setView = useUiStore((s) => s.setView);
   const [clearing, setClearing] = useState(false);
   const [permission, setPermission] = useState(permissionNow);
   const failed = (e: unknown) => {
@@ -122,6 +124,15 @@ export function AlertsPanel() {
               <Button variant="primary" onClick={create}>
                 {createLabel}
               </Button>
+              {watchers && (
+                <Button
+                  onClick={() => {
+                    setView('board');
+                  }}
+                >
+                  Open the board
+                </Button>
+              )}
               {permission === 'default' && (
                 <button
                   type="button"

@@ -11630,7 +11630,7 @@ export interface components {
              * @default chart
              * @enum {string}
              */
-            start_view: "chart" | "markets" | "research" | "planner" | "agents" | "last";
+            start_view: "chart" | "markets" | "research" | "planner" | "agents" | "board" | "last";
             start_tabs?: components["schemas"]["StartTabs"];
             /**
              * Agents Newest

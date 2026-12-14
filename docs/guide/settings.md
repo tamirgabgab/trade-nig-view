@@ -36,7 +36,7 @@ The background picture of **My image** stays in this browser only (it is large).
 ## General
 
 - **Start-up view:** where ChartLab opens: **Chart** (the default), **Markets**, **Sectors**, **Planner**,
-  **Agents**, or **Last view** (the one open when you closed it). **Sectors opens on**, **Planner opens on** and
+  **Agents**, **Watch board** (NT6), or **Last view** (the one open when you closed it). **Sectors opens on**, **Planner opens on** and
   **Agents opens on:** the tab each page opens on, its first by default, or **Last tab**. An address or a link
   (`#/planner/withdraw`, say) always opens its own place.
 - **Agents opens on the newest model’s profile:** on (the default), Agents moves to the profile of the model you
@@ -601,7 +601,8 @@ message; the script finds the chat and sends a test). This section never shows t
   active. **A daily "alive" message** (on) at **Alive message at** (08:00).
 - **Watchers** (NT2): **Watcher × symbol pairs** (1,000, 10 to 10,000): a save over it is refused; **Re-arm after
   (bars)** (3, 1 to 50): a new watcher's re-arm; **Research check at** (06:00, this zone): when the research
-  universe's watchers run after each NYSE session ([Watchers](learn:guide-chart#watchers)).
+  universe's watchers run after each NYSE session ([Watchers](learn:guide-chart#watchers)); **Board prices every
+  (s)** (2, 1 to 30): how often the [Watch board](learn:guide-chart#the-watch-board)'s prices move.
 - **Follow-ups** (NT4, [Follow-ups](learn:guide-chart#follow-ups)): **Follow every watcher's firings** (on) and the
   default plan (**Side**, **Horizon**, **Counted in**, **Benchmark**, **Stop**, **Target**, **Exit condition**: None or
   When the rule turns false), used by every watcher without its own; **Check-ins after** (1h, 1d, 1w: up to six
