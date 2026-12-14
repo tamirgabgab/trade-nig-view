@@ -24,7 +24,8 @@ export interface Line {
 /**
  * Daily lines on one axis (the research pages' chart): the first solid in the accent colour, a
  * second one dashed, each named at its right end; a dashed level (100 for a relative strength, 0
- * for a correlation); and the day under the pointer read out above the plot.
+ * for a correlation); a shaded band under them (NT5's average path, 10 to 90 %); and the day
+ * under the pointer read out above the plot.
  */
 export function LineChart({
   time,
@@ -34,6 +35,7 @@ export function LineChart({
   domain,
   height = 260,
   readout,
+  band,
 }: {
   time: readonly string[];
   lines: readonly Line[];
@@ -46,12 +48,14 @@ export function LineChart({
   height?: number;
   /** The text above the plot for the day under the pointer (the last day without one). */
   readout: (index: number) => string;
+  /** A shaded range, its low and high per point; a point without both is left out of it. */
+  band?: { low: readonly (number | null)[]; high: readonly (number | null)[] };
 }) {
   const [ref, width] = useChartWidth();
   const [hover, setHover] = useState<number | null>(null);
   const n = time.length;
   const last = n - 1;
-  const all = lines.flatMap((l) => l.values);
+  const all = [...lines.flatMap((l) => l.values), ...(band?.low ?? []), ...(band?.high ?? [])];
   const [lo, hi] = domain ?? extent(level === undefined ? all : [...all, level], 0.06);
   const x = (i: number) => LEFT + ((width - LEFT - RIGHT) * i) / Math.max(last, 1);
   const y = scale([lo, hi], [height - BOTTOM, TOP]);
@@ -64,6 +68,23 @@ export function LineChart({
           : `${i > 0 && values[i - 1] !== null ? 'L' : 'M'}${tenth(x(i))},${tenth(y(v))}`,
       )
       .join('');
+  // The band's outline: along its highs, then back along its lows (points with both only).
+  const banded =
+    band === undefined
+      ? []
+      : time.flatMap((_, i) => {
+          const [l, h] = [band.low[i] ?? null, band.high[i] ?? null];
+          return l === null || h === null ? [] : [{ i, l, h }];
+        });
+  const area =
+    banded.length < 2
+      ? null
+      : [
+          ...banded.map((p) => [p.i, p.h] as const),
+          ...banded.toReversed().map((p) => [p.i, p.l] as const),
+        ]
+          .map(([i, v], k) => `${k === 0 ? 'M' : 'L'}${tenth(x(i))},${tenth(y(v))}`)
+          .join('') + 'Z';
   const onMove = (event: PointerEvent<SVGSVGElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     const fraction = (event.clientX - box.left - LEFT) / Math.max(box.width - LEFT - RIGHT, 1);
@@ -104,6 +125,7 @@ export function LineChart({
             </text>
           </g>
         ))}
+        {area !== null && <path className={styles.band} d={area} />}
         {level !== undefined && (
           <line className={styles.base} x1={LEFT} x2={width - RIGHT} y1={y(level)} y2={y(level)} />
         )}

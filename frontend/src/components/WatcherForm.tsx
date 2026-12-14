@@ -19,6 +19,7 @@ import {
   fromFilters,
   newGroup,
   toFilters,
+  UNWATCHABLE,
   withSavedWrittenOut,
   type Group,
 } from '../screener/screenDraft.ts';
@@ -44,8 +45,6 @@ type Trigger = 'rearm' | 'every';
 const SYMBOL = '';
 const UNIVERSE = '\u0000trading';
 const RESEARCH = '\u0000research';
-/** Read the whole history (no honest value on a tail) or later bars: the backend refuses them. */
-const UNWATCHABLE = new Set(['obv', 'avwap', 'pivots']);
 const WATCH_INTERVALS = INTERVALS.filter((i) => !isSecondInterval(i));
 
 const scopeKey = (s: Scope) =>

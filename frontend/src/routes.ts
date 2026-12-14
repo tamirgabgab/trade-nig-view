@@ -27,6 +27,7 @@ export const PAGE_TABS = {
     ['etfs', 'ETF lab'],
     ['relations', 'Relations'],
     ['universe', 'Universe'],
+    ['events', 'Events'],
   ],
   planner: [
     ['market', 'Market'],

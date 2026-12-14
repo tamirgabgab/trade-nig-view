@@ -22780,7 +22780,7 @@ export interface components {
              * @default returns
              * @enum {string}
              */
-            research: "returns" | "map" | "strength" | "correlation" | "rotation" | "breadth" | "residuals" | "portfolio" | "etfs" | "relations" | "universe" | "last";
+            research: "returns" | "map" | "strength" | "correlation" | "rotation" | "breadth" | "residuals" | "portfolio" | "etfs" | "relations" | "universe" | "events" | "last";
             /**
              * Planner
              * @default market

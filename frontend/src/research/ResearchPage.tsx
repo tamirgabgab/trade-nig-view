@@ -11,6 +11,7 @@ import { useUiStore } from '../store/uiStore.ts';
 import { BreadthTab } from './BreadthTab.tsx';
 import { CorrelationTab } from './CorrelationTab.tsx';
 import { EtfLabTab } from './EtfLabTab.tsx';
+import { EventsTab } from './EventsTab.tsx';
 import { PortfolioTab } from './PortfolioTab.tsx';
 import { RelationsTab } from './RelationsTab.tsx';
 import { ResidualsTab } from './ResidualsTab.tsx';
@@ -36,6 +37,7 @@ const GUIDE: Record<Tab, string> = {
   etfs: 'guide-research#etf-lab',
   relations: 'guide-research#relations',
   universe: 'guide-research#universe',
+  events: 'guide-research#events',
 };
 const BASES: [Basis, string][] = [
   ['total', 'Total return'],
@@ -46,7 +48,7 @@ const BASES: [Basis, string][] = [
  * The research pages (E2 and E3, ADR 0067 and 0068; the map, G4): the sectors of the universe,
  * their returns, a map of their members, relative strength, correlation, rotation and breadth;
  * residuals (QB1), optimal weights (QB2a), the ETF lab (QB2b), the relationships lab (QB5) and the
- * research universe (QB4). The chart stays mounted under the page; a
+ * research universe (QB4); event studies (NT5). The chart stays mounted under the page; a
  * symbol's name charts it.
  */
 export function ResearchPage({ className }: { className: string | undefined }) {
@@ -82,8 +84,10 @@ export function ResearchPage({ className }: { className: string | undefined }) {
         guide={GUIDE[tab]}
       />
       {/* Breadth reads closes, Residuals, Portfolio and the ETF lab adjusted closes whatever the
-          basis, and the Universe tab has no returns: no switch there. */}
-      {!['breadth', 'residuals', 'portfolio', 'etfs', 'relations', 'universe'].includes(tab) && (
+          basis, and the Universe and Events tabs have no returns basis: no switch there. */}
+      {!['breadth', 'residuals', 'portfolio', 'etfs', 'relations', 'universe', 'events'].includes(
+        tab,
+      ) && (
         <div className={styles.bar}>
           <SegmentedControl
             label="Returns"
@@ -123,6 +127,7 @@ export function ResearchPage({ className }: { className: string | undefined }) {
         {tab === 'etfs' && <EtfLabTab />}
         {tab === 'relations' && <RelationsTab />}
         {tab === 'universe' && <UniverseTab />}
+        {tab === 'events' && <EventsTab />}
       </div>
     </section>
   );

@@ -6,6 +6,7 @@
 import type { AccountView } from '../api/accounts.ts';
 import type { Firing } from '../api/alerts.ts';
 import type { BacktestResult, BacktestTrade } from '../api/backtest.ts';
+import type { StudyResult } from '../api/eventResearch.ts';
 import type { FollowUpRecord, ShadowTrade } from '../api/followUps.ts';
 import type { JournalEntry, JournalTag } from '../api/journal.ts';
 import type { LeaderboardRow } from '../api/leaderboard.ts';
@@ -448,4 +449,79 @@ export function rankingBoard(rows: readonly BoardRow[]): CsvTable {
 
 export function rankingForward(summary: RankingSummary): CsvTable {
   return fields(summary.forward, ['as_of', 'h', 'stocks', 'board', 'universe']);
+}
+
+const HORIZON = [
+  'n',
+  'too_few',
+  'mean_net',
+  'mean_gross',
+  'median_net',
+  'hit_rate',
+  'mfe',
+  'mae',
+  'baseline_n',
+  'baseline_mean',
+  'baseline_hit',
+  'edge',
+  'dates',
+  'p',
+  'q',
+  'significant',
+  'nw_t',
+  'nw_p',
+  'nw_n',
+  'random_mean',
+  'random_percentile',
+] as const;
+const HORIZON_BOUNDS = ['mean_ci', 'hit_ci', 'edge_ci', 'random_band'] as const;
+const QUANTILES = ['q05', 'q25', 'q50', 'q75', 'q95'] as const;
+
+/** NT5's summary: a row per variant and horizon, an interval as its two ends. */
+export function eventSummary(result: StudyResult): CsvTable {
+  return {
+    headers: [
+      'value',
+      'horizon',
+      ...HORIZON,
+      ...QUANTILES,
+      ...HORIZON_BOUNDS.flatMap((b) => [`${b}_low`, `${b}_high`]),
+    ],
+    rows: result.variants.flatMap((v) =>
+      v.horizons.map((h) => [
+        v.value,
+        h.horizon,
+        ...HORIZON.map((key) => (h[key] ?? null) as CsvCell),
+        ...QUANTILES.map((_, i) => h.quantiles[i] ?? null),
+        ...HORIZON_BOUNDS.flatMap((b) => [h[b]?.low ?? null, h[b]?.high ?? null]),
+      ]),
+    ),
+  };
+}
+
+/** NT5's occurrences: the net at each horizon (empty: its window is open) and whether it counted. */
+export function eventOccurrences(result: StudyResult, zoneOf: ZoneOf): CsvTable {
+  const daily = result.request.interval === '1D';
+  return {
+    headers: [
+      'symbol',
+      'time',
+      'value',
+      'entry',
+      ...result.horizons.flatMap((h) => [`net_${String(h)}`, `counted_${String(h)}`]),
+      'mfe',
+      'mae',
+      'exchange_tz',
+    ],
+    rows: result.occurrences.map((o) => [
+      o.symbol,
+      csvTime(daily ? new Date(o.time * 1000).toISOString().slice(0, 10) : o.time),
+      result.variants[o.variant]?.value ?? null,
+      o.entry,
+      ...result.horizons.flatMap((_, k) => [o.nets[k] ?? null, o.counted[k] ?? null]),
+      o.mfe ?? null,
+      o.mae ?? null,
+      zoneOf(o.symbol),
+    ]),
+  };
 }

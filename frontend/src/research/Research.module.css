@@ -169,6 +169,13 @@
   stroke-width: 2;
 }
 
+/* A range under the lines (the average path's 10 to 90 %). */
+.band {
+  fill: var(--color-accent);
+  fill-opacity: 0.15;
+  stroke: none;
+}
+
 /* A second line: the text colour, dashed (its name is written at its end). */
 .second {
   fill: none;
@@ -702,4 +709,26 @@
 .virtual tbody tr[data-state='break'] td:last-child {
   color: var(--color-warning);
   font-weight: 600;
+}
+
+/* A row of toggles (NT5's time window): the picked days, months or hours, any when none. */
+.toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: var(--space-2) 0;
+  border: none;
+}
+
+.toggles legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.toggles label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
 }
