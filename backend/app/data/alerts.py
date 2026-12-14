@@ -1139,6 +1139,7 @@ class AlertService:
         takes its symbols' states at its first check, replaying the bars closed by now without
         firing (a whole universe is not read in the request)."""
         if isinstance(alert.rule, WatcherRule):
+            self._more = True  # on the next wake, not at the watchers' next turn (its board row)
             self._wake.set()
             return alert
         self._tell(self._apply(alert, self._clock(), arming=True))

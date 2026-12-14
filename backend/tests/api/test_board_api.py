@@ -205,6 +205,17 @@ def test_only_a_watchers_symbols_are_paused_one_by_one(
     assert got.status_code == 422
 
 
+def test_a_new_watcher_is_checked_on_the_next_wake_not_the_next_watchers_turn(
+    e2e_client: TestClient, service: AlertService, clock: list[float]
+) -> None:
+    result = _daily(e2e_client)
+    clock[0] = _after_close(result, len(result.frame) - 50)
+    _check(service)  # the watchers' turn taken: the next is a minute away
+    _watch(e2e_client)
+    _check(service)  # its wake, at the same moment
+    assert [r["symbol"] for r in _rows(e2e_client)] == ["AAPL"]
+
+
 def test_a_watcher_deleted_during_its_check_leaves_no_row(
     e2e_client: TestClient,
     service: AlertService,
