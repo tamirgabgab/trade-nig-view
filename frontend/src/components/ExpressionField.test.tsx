@@ -67,8 +67,7 @@ describe('ExpressionField (NT3)', () => {
     await user.keyboard('{Tab}');
     expect(text).toHaveValue('rising(');
     await user.type(text, 'sm');
-    // an indicator: the list comes with the indicators' query, which may still be loading
-    expect(await screen.findByRole('button', { name: 'sma(' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'sma(' })).toBeInTheDocument(); // an indicator
     expect(screen.getByRole('button', { name: 'smma(' })).toBeInTheDocument();
     await user.clear(text);
     await user.type(text, 'rsi(14)');
@@ -82,6 +81,21 @@ describe('ExpressionField (NT3)', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('textbox', { name: 'Expression text' })).toBeNull();
     expect(outer).not.toHaveBeenCalled();
+  });
+
+  it('keeps typing after a completion in order, before the next frame is drawn', async () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => frames.push(f));
+    const user = userEvent.setup();
+    renderWithQuery(<Host />);
+    await user.click(screen.getByRole('button', { name: 'Edit Row' }));
+    const text = await screen.findByRole('textbox', { name: 'Expression text' });
+    await user.type(text, 'ris');
+    await screen.findByRole('button', { name: 'rising(' });
+    await user.keyboard('{Tab}s'); // typed before a frame: a late frame must not move the caret
+    for (const f of frames.splice(0)) f(0);
+    await user.keyboard('m');
+    expect(text).toHaveValue('rising(sm');
   });
 
   it('puts the editor’s text into the field', async () => {

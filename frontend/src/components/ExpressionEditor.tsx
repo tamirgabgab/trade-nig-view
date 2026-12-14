@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 import type { Interval } from '../api/bars.ts';
 import { errorText } from '../api/client.ts';
@@ -46,6 +46,15 @@ export function ExpressionEditor({
 }) {
   const client = useQueryClient();
   const area = useRef<HTMLTextAreaElement>(null);
+  const placed = useRef<number | null>(null);
+  // the caret after an insert, set as the text is committed: before the next key, not a frame later
+  useLayoutEffect(() => {
+    const at = placed.current;
+    if (at === null) return;
+    placed.current = null;
+    area.current?.focus();
+    area.current?.setSelectionRange(at, at);
+  });
   const [draft, setDraft] = useState(text);
   const [caret, setCaret] = useState(text.length);
   const [name, setName] = useState('');
@@ -72,10 +81,7 @@ export function ExpressionEditor({
     const at = Math.min(start + piece.length, next.length);
     setDraft(next);
     setCaret(at);
-    requestAnimationFrame(() => {
-      area.current?.focus();
-      area.current?.setSelectionRange(at, at);
-    });
+    placed.current = at;
   };
   const refresh = () => client.invalidateQueries({ queryKey: EXPRESSIONS_KEY });
   const save = async () => {
