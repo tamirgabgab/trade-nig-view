@@ -7,6 +7,7 @@ this thread here (``_Inline``) except in the tests of the real worker process.""
 from __future__ import annotations
 
 import json
+import threading
 import time
 from collections.abc import Callable
 from concurrent.futures import Future
@@ -25,11 +26,18 @@ from app.api.trials import counted
 from app.assistant.agent_goal import DraftSpace
 from app.assistant.claude import Usage
 from app.backtest.signals import IndicatorSource
-from app.data.alerts import AlertIn, WatcherRule, WatchScope
+from app.data.alerts import AlertIn, AlertService, WatcherRule, WatchScope
 from app.data.bar_service import BarService
 from app.data.follow_ups import FollowUpService
 from app.data.trading_calendar import calendar_for
-from app.models.agent import Family, FollowUpView, Proposal, ProposalEvidence, Sample
+from app.models.agent import (
+    Family,
+    FollowUpView,
+    Proposal,
+    ProposalDecision,
+    ProposalEvidence,
+    Sample,
+)
 from app.models.bars import Interval
 from app.models.event_research import StudySet
 from app.models.follow_ups import Bounds
@@ -469,3 +477,46 @@ def test_a_goal_whose_templates_are_all_unchecked_says_so(
         state.claude = None
     newest = e2e_client.get("/api/research/agent/log").json()["runs"][0]
     assert "Claude's templates for this goal are all unchecked" in newest["error"]
+
+
+def test_two_approvals_at_once_make_one_watcher(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A double click (two requests in the server's thread pool): the second is refused, not a
+    second watcher."""
+    _store(e2e_client, _proposal("p8", StudySet(kind="universe")))
+    alerts = cast("AlertService", e2e_client.app.state.alerts)  # type: ignore[attr-defined]
+    research = cast("agent.ResearchAgent", e2e_client.app.state.research_agent)  # type: ignore[attr-defined]
+    create = alerts.create
+
+    created: list[str] = []
+
+    def slow(body: AlertIn) -> Any:
+        time.sleep(0.3)  # both requests read "proposed" before either saves
+        alert = create(body)
+        created.append(alert.id)
+        return alert
+
+    monkeypatch.setattr(alerts, "create", slow)
+    made: list[str] = []
+    refused: list[str] = []
+
+    def approve() -> None:
+        try:
+            p = research.decide("p8", ProposalDecision(state="approved"), alerts)
+            made.append(cast("str", p.watcher))
+        except agent.AgentError as e:
+            refused.append(str(e))
+
+    threads = [threading.Thread(target=approve) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    try:
+        assert len(created) == 1, created
+        assert made == created
+        assert refused == ["This proposal is already approved"]
+    finally:
+        for watcher in created:
+            e2e_client.delete(f"/api/alerts/{watcher}")

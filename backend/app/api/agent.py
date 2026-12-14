@@ -293,6 +293,9 @@ class ResearchAgent:
         self._claude, self._meter, self._secrets = claude, meter, secrets
         self._notifier, self._market = notifier, market
         self._lock = threading.Lock()
+        self._deciding = (
+            threading.Lock()
+        )  # one decision at a time: a double click makes one watcher
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         if thread:
@@ -339,17 +342,20 @@ class ResearchAgent:
         """Approve (a watcher with a follow-up plan, linked to the holdout) or Dismiss (kept in
         the log, and counted)."""
         name = PROPOSAL + proposal_id
-        found = self._store.get(name)
-        if found is None:
-            raise ProposalNotFoundError(f"No proposal {proposal_id!r}")
-        p = Proposal.model_validate(found[1]["proposal"])
-        if p.state != "proposed":
-            raise AgentError(f"This proposal is already {p.state}")
-        update: dict[str, object] = {"state": body.state, "decided": _now()}
-        if body.state == "approved":
-            update["watcher"] = self._watch(p, alerts)
-        p = p.model_copy(update=update)
-        self._store.put(name, found[0], {"schema_version": SCHEMA_VERSION, "proposal": _dump(p)})
+        with self._deciding:
+            found = self._store.get(name)
+            if found is None:
+                raise ProposalNotFoundError(f"No proposal {proposal_id!r}")
+            p = Proposal.model_validate(found[1]["proposal"])
+            if p.state != "proposed":
+                raise AgentError(f"This proposal is already {p.state}")
+            update: dict[str, object] = {"state": body.state, "decided": _now()}
+            if body.state == "approved":
+                update["watcher"] = self._watch(p, alerts)
+            p = p.model_copy(update=update)
+            self._store.put(
+                name, found[0], {"schema_version": SCHEMA_VERSION, "proposal": _dump(p)}
+            )
         return p
 
     def _watch(self, p: Proposal, alerts: AlertService) -> str:
