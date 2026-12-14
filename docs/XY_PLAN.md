@@ -70,25 +70,51 @@
   free number at the push: a parallel session may take numbers).
 
 ## Rounds at a glance
-| Round | Track | Theme | Size | Needs |
-|---|---|---|---|---|
-| XY1 | A | The backtest report: drawdown periods, underwater, rolling Sharpe, volatility and beta | M | — |
-| XY2 | A | Saved runs, and two runs side by side | M | — |
-| XY3 | A | A one-page report to print or save as PDF | S | XY1 (XY2 optional) |
-| XY4 | A | Watchlist columns and the journal's daily note | M | — |
-| XY5 | B | Ichimoku, Parabolic SAR, Aroon | M | — |
-| XY6 | B | CCI, MFI, Williams %R, ROC | M | — |
-| XY7 | C | One tool catalogue over the API, and a read-only MCP server on it | M | — |
-| XY8 | C | The chat panel: streaming answers, questions about the interface from the guide | M | — |
-| XY9 | C | The chat reads the app: XY7's tools and the screen's context | M | XY7, XY8 |
-| XY10 | C | The chat proposes on the chart: drawings, indicators, alerts, screens, a strategy draft | L | XY9 |
-| XY11 | C | The chat and the bot: watchers and paper agents, through the existing gates | M | XY10 |
-| XY12 | D | The ledger: accounts, transactions, CSV import, holdings, cost basis | L | — |
-| XY13 | D | Value and performance: the daily value, TWR and MWR, shekels and dollars, price against the dollar | M | XY12 |
-| XY14 | D | Allocation, targets and a rebalancing plan with its tax and fees | M | XY13 |
-| XY15 | D | Risk, income and tax by year | M | XY13 |
-| XY16 | D | The portfolio in the rest of the app: the chart, the Planner, net worth, Claude behind the switch | M | XY14, XY15 (XY9 for Claude) |
-| XY17 | — | The close: a review of the phase, the guide, the learn pages, one combined demo | M | all |
+**Model** (as Phase NT): Opus 5.5 for statistics whose correctness is hard to see on the screen, shared code, money
+and tax, anything about secrets, privacy or what Claude may do; Sonnet 5.5 for work that follows a pattern the
+project already has (a table screen, a settings section, print styles). **Join with:** rounds that can be built in one
+session, because they touch the same code and together stay within one session's size.
+
+| Round | Track | Theme | Size | Model | Needs | Join with |
+|---|---|---|---|---|---|---|
+| XY1 | A | The backtest report: drawdown periods, underwater, rolling Sharpe, volatility and beta | M | Opus 5.5, high | — | — |
+| XY2 | A | Saved runs, and two runs side by side | M | Opus 5.5, high | — | XY3 |
+| XY3 | A | A one-page report to print or save as PDF | S | Sonnet 5.5, medium | XY1 (XY2 optional) | XY2 |
+| XY4 | A | Watchlist columns and the journal's daily note | M | Sonnet 5.5, high | — | — |
+| XY5 | B | Ichimoku, Parabolic SAR, Aroon | M | Opus 5.5, high | — | XY6 |
+| XY6 | B | CCI, MFI, Williams %R, ROC | M | Opus 5.5, high (Sonnet 5.5, high alone) | — | XY5 |
+| XY7 | C | One tool catalogue over the API, and a read-only MCP server on it | M | Opus 5.5, high | — | — |
+| XY8 | C | The chat panel: streaming answers, questions about the interface from the guide | M | Opus 5.5, high | — | XY9 |
+| XY9 | C | The chat reads the app: XY7's tools and the screen's context | M | Opus 5.5, high | XY7, XY8 | XY8 |
+| XY10 | C | The chat proposes on the chart: drawings, indicators, alerts, screens, a strategy draft | L | Opus 5.5, high | XY9 | — |
+| XY11 | C | The chat and the bot: watchers and paper agents, through the existing gates | M | Opus 5.5, high | XY10 | — |
+| XY12 | D | The ledger: accounts, transactions, CSV import, holdings, cost basis | L | Opus 5.5, high | — | — |
+| XY13 | D | Value and performance: the daily value, TWR and MWR, shekels and dollars, price against the dollar | M | Opus 5.5, high | XY12 | — |
+| XY14 | D | Allocation, targets and a rebalancing plan with its tax and fees | M | Opus 5.5, high | XY13 | XY15 |
+| XY15 | D | Risk, income and tax by year | M | Opus 5.5, high | XY13 | XY14 |
+| XY16 | D | The portfolio in the rest of the app: the chart, the Planner, net worth, Claude behind the switch | M | Opus 5.5, high | XY14, XY15 (XY9 for Claude) | — |
+| XY17 | — | The close: a review of the phase, the guide, the learn pages, one combined demo | M | Opus 5.5, high | all | — |
+
+### Sessions, with the joins (13 instead of 17)
+| Session | Rounds | Why together, or why alone | Size |
+|---|---|---|---|
+| 1 | XY1 | New statistics on the results panel; XY3 prints them | M |
+| 2 | XY2 + XY3 | Both about a run kept and shown again; the report prints a saved run too | M–L |
+| 3 | XY4 | Two small features on two screens that need no other round | M |
+| 4 | XY5 + XY6 | One harness for seven indicators; MFI, CCI and %R follow the pattern XY5 sets | L |
+| 5 | XY7 | A new dependency and a safety test; the catalogue must be right before the chat uses it | M |
+| 6 | XY8 + XY9 | The chat's loop is built once, with its tools: streaming and tool calls share one request path | L |
+| 7 | XY10 | Proposals, Apply and Undo on the chart: the largest round of the chat | L |
+| 8 | XY11 | The gates of NT7 and the paper agents: kept apart, so a skipped gate is easy to see | M |
+| 9 | XY12 | The ledger and the safety amendment: everything in track D stands on it | L |
+| 10 | XY13 | TWR and MWR, each against a scalar model | M |
+| 11 | XY14 + XY15 | Both read the holdings and the Planner's tax; one review covers the tax code once | L |
+| 12 | XY16 | The portfolio across the app and the privacy switch | M |
+| 13 | XY17 | The close | M |
+
+Not joined, on purpose: XY1 with XY2 (two large changes to the same panel in one review), XY7 with XY8 (the MCP
+server ships on its own, useful before the chat), XY10 with XY11 (a gate is the part not to rush), XY12 with XY13
+(the ledger's lots must be settled before values are built on them).
 
 The four tracks do not depend on each other (except XY16's Claude part), so they can run in parallel sessions.
 
