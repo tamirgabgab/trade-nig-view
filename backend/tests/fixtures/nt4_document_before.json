@@ -1,0 +1,709 @@
+{
+ "alerts": [
+  {
+   "active": true,
+   "armed_at": 1780952400.0,
+   "broken": [],
+   "checked": null,
+   "created_at": 1780952400.0,
+   "date": null,
+   "day": null,
+   "disarmed": false,
+   "expired": false,
+   "fired": 0,
+   "fired_at": null,
+   "id": "00000000000000000000000000000000",
+   "note": null,
+   "plan": false,
+   "rearm_pct": 0.2,
+   "rule": {
+    "direction": "crossing",
+    "kind": "price",
+    "level": 1.0
+   },
+   "side": null,
+   "symbol": "AAPL",
+   "telegram": null,
+   "title": "price",
+   "trigger": "once"
+  },
+  {
+   "active": true,
+   "armed_at": 1780952400.0,
+   "broken": [],
+   "checked": null,
+   "created_at": 1780952400.0,
+   "date": null,
+   "day": null,
+   "disarmed": false,
+   "expired": false,
+   "fired": 0,
+   "fired_at": null,
+   "id": "00000000000000000000000000000001",
+   "note": null,
+   "plan": false,
+   "rearm_pct": 0.2,
+   "rule": {
+    "direction": "crossing_up",
+    "kind": "price",
+    "level": 1000000.0
+   },
+   "side": null,
+   "symbol": "AAPL",
+   "telegram": false,
+   "title": "price up",
+   "trigger": "rearm"
+  },
+  {
+   "active": true,
+   "armed_at": 1780952400.0,
+   "broken": [],
+   "checked": 1783468800,
+   "created_at": 1780952400.0,
+   "date": null,
+   "day": null,
+   "disarmed": false,
+   "expired": false,
+   "fired": 0,
+   "fired_at": null,
+   "id": "00000000000000000000000000000002",
+   "note": null,
+   "plan": false,
+   "rearm_pct": 0.2,
+   "rule": {
+    "adjusted": true,
+    "condition": {
+     "left": {
+      "ago": 0,
+      "indicator": 0,
+      "output": "rsi",
+      "price": null,
+      "value": null,
+      "values": null
+     },
+     "op": "crosses_above",
+     "right": {
+      "ago": 0,
+      "indicator": null,
+      "output": null,
+      "price": null,
+      "value": 70.0,
+      "values": null
+     }
+    },
+    "extended": false,
+    "indicators": [
+     {
+      "id": "rsi",
+      "interval": null,
+      "params": {
+       "length": 14
+      }
+     }
+    ],
+    "interval": "1D",
+    "kind": "indicator",
+    "transform": "none"
+   },
+   "side": null,
+   "symbol": "AAPL",
+   "telegram": null,
+   "title": "indicator",
+   "trigger": "every"
+  },
+  {
+   "active": false,
+   "armed_at": 1780952400.0,
+   "broken": [],
+   "checked": null,
+   "created_at": 1780952400.0,
+   "date": null,
+   "day": "2026-06-09",
+   "disarmed": false,
+   "expired": false,
+   "fired": 1,
+   "fired_at": 1781038800.0,
+   "id": "00000000000000000000000000000003",
+   "note": null,
+   "plan": false,
+   "rearm_pct": 0.2,
+   "rule": {
+    "at": "10:30",
+    "before_close": false,
+    "kind": "time"
+   },
+   "side": null,
+   "symbol": "AAPL",
+   "telegram": true,
+   "title": "time",
+   "trigger": "once"
+  },
+  {
+   "active": true,
+   "armed_at": 1780952400.0,
+   "broken": [],
+   "checked": null,
+   "created_at": 1780952400.0,
+   "date": null,
+   "day": "2026-07-08",
+   "disarmed": false,
+   "expired": false,
+   "fired": 20,
+   "fired_at": 1783544400.0,
+   "id": "00000000000000000000000000000004",
+   "note": null,
+   "plan": false,
+   "rearm_pct": 0.2,
+   "rule": {
+    "at": "09:45",
+    "before_close": false,
+    "kind": "time"
+   },
+   "side": null,
+   "symbol": "AAPL",
+   "telegram": null,
+   "title": "late time",
+   "trigger": "every"
+  },
+  {
+   "active": false,
+   "armed_at": 1780952400.0,
+   "broken": [],
+   "checked": null,
+   "created_at": 1780952400.0,
+   "date": null,
+   "day": "2026-06-09",
+   "disarmed": false,
+   "expired": false,
+   "fired": 1,
+   "fired_at": 1781038800.0,
+   "id": "00000000000000000000000000000005",
+   "note": null,
+   "plan": false,
+   "rearm_pct": 0.2,
+   "rule": {
+    "after_min": 5,
+    "kind": "bell"
+   },
+   "side": null,
+   "symbol": "AAPL",
+   "telegram": null,
+   "title": "bell",
+   "trigger": "once"
+  },
+  {
+   "active": true,
+   "armed_at": 1780952400.0,
+   "broken": [],
+   "checked": null,
+   "created_at": 1780952400.0,
+   "date": null,
+   "day": null,
+   "disarmed": false,
+   "expired": false,
+   "fired": 0,
+   "fired_at": null,
+   "id": "00000000000000000000000000000006",
+   "note": null,
+   "plan": false,
+   "rearm_pct": 0.2,
+   "rule": {
+    "direction": "either",
+    "kind": "move",
+    "pct": 3.0
+   },
+   "side": null,
+   "symbol": "AAPL",
+   "telegram": null,
+   "title": "move",
+   "trigger": "once"
+  },
+  {
+   "active": true,
+   "armed_at": 1780952400.0,
+   "broken": [],
+   "checked": null,
+   "created_at": 1780952400.0,
+   "date": "2026-12-10",
+   "day": null,
+   "disarmed": false,
+   "expired": false,
+   "fired": 0,
+   "fired_at": null,
+   "id": "00000000000000000000000000000008",
+   "note": null,
+   "plan": false,
+   "rearm_pct": 0.2,
+   "rule": {
+    "direction": "crossing",
+    "kind": "price",
+    "level": 2.0
+   },
+   "side": null,
+   "symbol": "AAPL",
+   "telegram": null,
+   "title": "dated",
+   "trigger": "once"
+  },
+  {
+   "active": true,
+   "armed_at": 1780952400.0,
+   "broken": [],
+   "checked": 1783544400,
+   "created_at": 1780952400.0,
+   "date": null,
+   "day": null,
+   "disarmed": false,
+   "expired": false,
+   "fired": 1,
+   "fired_at": 1783544400.0,
+   "id": "00000000000000000000000000000009",
+   "note": null,
+   "plan": false,
+   "rearm_pct": 0.2,
+   "rule": {
+    "adjusted": true,
+    "cooldown": 2,
+    "extended": false,
+    "filters": {
+     "groups": [
+      {
+       "op": "and",
+       "rows": [
+        {
+         "left": {
+          "ago": 0,
+          "field": "price",
+          "indicator": null,
+          "output": null,
+          "value": null,
+          "values": null
+         },
+         "op": "gt",
+         "right": {
+          "ago": 0,
+          "field": null,
+          "indicator": 0,
+          "output": "ma",
+          "value": null,
+          "values": null
+         }
+        }
+       ]
+      }
+     ],
+     "indicators": [
+      {
+       "id": "sma",
+       "params": {
+        "length": 20
+       }
+      }
+     ]
+    },
+    "interval": "1D",
+    "kind": "watcher",
+    "rearm_bars": 3,
+    "scope": {
+     "universe": null,
+     "watchlist": null
+    }
+   },
+   "side": null,
+   "states": {
+    "AAPL": {
+     "armed": false,
+     "checked": 1783468800,
+     "cool": 2,
+     "false_run": 0,
+     "met": true
+    }
+   },
+   "symbol": "AAPL",
+   "telegram": null,
+   "title": "Above SMA 20",
+   "trigger": "every"
+  },
+  {
+   "active": true,
+   "armed_at": 1780952400.0,
+   "broken": [],
+   "checked": 1783544400,
+   "created_at": 1780952400.0,
+   "date": null,
+   "day": null,
+   "disarmed": false,
+   "expired": false,
+   "fired": 1,
+   "fired_at": 1783544400.0,
+   "id": "0000000000000000000000000000000a",
+   "note": null,
+   "plan": false,
+   "rearm_pct": 0.2,
+   "rule": {
+    "adjusted": true,
+    "cooldown": 2,
+    "extended": false,
+    "filters": {
+     "groups": [
+      {
+       "op": "and",
+       "rows": [
+        {
+         "left": {
+          "ago": 0,
+          "expr": "close > sma(20)",
+          "field": null,
+          "indicator": null,
+          "output": null,
+          "value": null,
+          "values": null
+         }
+        }
+       ]
+      }
+     ],
+     "indicators": []
+    },
+    "interval": "1D",
+    "kind": "watcher",
+    "rearm_bars": 3,
+    "scope": {
+     "universe": null,
+     "watchlist": null
+    }
+   },
+   "side": null,
+   "states": {
+    "AAPL": {
+     "armed": false,
+     "checked": 1783468800,
+     "cool": 2,
+     "false_run": 0,
+     "met": true
+    }
+   },
+   "symbol": "AAPL",
+   "telegram": null,
+   "title": "Above SMA 20, an expression",
+   "trigger": "every"
+  }
+ ],
+ "log": [
+  {
+   "alert_id": "0000000000000000000000000000000a",
+   "bar": "2026-07-08",
+   "due": null,
+   "earlier": 0,
+   "kind": "watcher",
+   "late": false,
+   "price": 19.7802,
+   "seq": 24,
+   "symbol": "AAPL",
+   "time": 1783544400.0,
+   "title": "Above SMA 20, an expression: close > sma(20) true"
+  },
+  {
+   "alert_id": "00000000000000000000000000000009",
+   "bar": "2026-07-08",
+   "due": null,
+   "earlier": 0,
+   "kind": "watcher",
+   "late": false,
+   "price": 19.7802,
+   "seq": 23,
+   "symbol": "AAPL",
+   "time": 1783544400.0,
+   "title": "Above SMA 20: Price 19.78 > SMA 20 19.78"
+  },
+  {
+   "alert_id": "00000000000000000000000000000004",
+   "bar": null,
+   "due": 1783518300.0,
+   "earlier": 0,
+   "kind": "time",
+   "late": true,
+   "price": null,
+   "seq": 22,
+   "symbol": "AAPL",
+   "time": 1783544400.0,
+   "title": "late time"
+  },
+  {
+   "alert_id": "00000000000000000000000000000004",
+   "bar": null,
+   "due": 1783431900.0,
+   "earlier": 0,
+   "kind": "time",
+   "late": true,
+   "price": null,
+   "seq": 21,
+   "symbol": "AAPL",
+   "time": 1783458000.0,
+   "title": "late time"
+  },
+  {
+   "alert_id": "00000000000000000000000000000004",
+   "bar": null,
+   "due": 1783345500.0,
+   "earlier": 0,
+   "kind": "time",
+   "late": true,
+   "price": null,
+   "seq": 20,
+   "symbol": "AAPL",
+   "time": 1783371600.0,
+   "title": "late time"
+  },
+  {
+   "alert_id": "00000000000000000000000000000004",
+   "bar": null,
+   "due": 1782999900.0,
+   "earlier": 0,
+   "kind": "time",
+   "late": true,
+   "price": null,
+   "seq": 19,
+   "symbol": "AAPL",
+   "time": 1783026000.0,
+   "title": "late time"
+  },
+  {
+   "alert_id": "00000000000000000000000000000004",
+   "bar": null,
+   "due": 1782913500.0,
+   "earlier": 0,
+   "kind": "time",
+   "late": true,
+   "price": null,
+   "seq": 18,
+   "symbol": "AAPL",
+   "time": 1782939600.0,
+   "title": "late time"
+  },
+  {
+   "alert_id": "00000000000000000000000000000004",
+   "bar": null,
+   "due": 1782827100.0,
+   "earlier": 0,
+   "kind": "time",
+   "late": true,
+   "price": null,
+   "seq": 17,
+   "symbol": "AAPL",
+   "time": 1782853200.0,
+   "title": "late time"
+  },
+  {
+   "alert_id": "00000000000000000000000000000004",
+   "bar": null,
+   "due": 1782740700.0,
+   "earlier": 0,
+   "kind": "time",
+   "late": true,
+   "price": null,
+   "seq": 16,
+   "symbol": "AAPL",
+   "time": 1782766800.0,
+   "title": "late time"
+  },
+  {
+   "alert_id": "00000000000000000000000000000004",
+   "bar": null,
+   "due": 1782481500.0,
+   "earlier": 0,
+   "kind": "time",
+   "late": true,
+   "price": null,
+   "seq": 15,
+   "symbol": "AAPL",
+   "time": 1782507600.0,
+   "title": "late time"
+  },
+  {
+   "alert_id": "00000000000000000000000000000004",
+   "bar": null,
+   "due": 1782395100.0,
+   "earlier": 0,
+   "kind": "time",
+   "late": true,
+   "price": null,
+   "seq": 14,
+   "symbol": "AAPL",
+   "time": 1782421200.0,
+   "title": "late time"
+  },
+  {
+   "alert_id": "00000000000000000000000000000004",
+   "bar": null,
+   "due": 1782308700.0,
+   "earlier": 0,
+   "kind": "time",
+   "late": true,
+   "price": null,
+   "seq": 13,
+   "symbol": "AAPL",
+   "time": 1782334800.0,
+   "title": "late time"
+  },
+  {
+   "alert_id": "00000000000000000000000000000004",
+   "bar": null,
+   "due": 1782222300.0,
+   "earlier": 0,
+   "kind": "time",
+   "late": true,
+   "price": null,
+   "seq": 12,
+   "symbol": "AAPL",
+   "time": 1782248400.0,
+   "title": "late time"
+  },
+  {
+   "alert_id": "00000000000000000000000000000004",
+   "bar": null,
+   "due": 1782135900.0,
+   "earlier": 0,
+   "kind": "time",
+   "late": true,
+   "price": null,
+   "seq": 11,
+   "symbol": "AAPL",
+   "time": 1782162000.0,
+   "title": "late time"
+  },
+  {
+   "alert_id": "00000000000000000000000000000004",
+   "bar": null,
+   "due": 1781790300.0,
+   "earlier": 0,
+   "kind": "time",
+   "late": true,
+   "price": null,
+   "seq": 10,
+   "symbol": "AAPL",
+   "time": 1781816400.0,
+   "title": "late time"
+  },
+  {
+   "alert_id": "00000000000000000000000000000004",
+   "bar": null,
+   "due": 1781703900.0,
+   "earlier": 0,
+   "kind": "time",
+   "late": true,
+   "price": null,
+   "seq": 9,
+   "symbol": "AAPL",
+   "time": 1781730000.0,
+   "title": "late time"
+  },
+  {
+   "alert_id": "00000000000000000000000000000004",
+   "bar": null,
+   "due": 1781617500.0,
+   "earlier": 0,
+   "kind": "time",
+   "late": true,
+   "price": null,
+   "seq": 8,
+   "symbol": "AAPL",
+   "time": 1781643600.0,
+   "title": "late time"
+  },
+  {
+   "alert_id": "00000000000000000000000000000004",
+   "bar": null,
+   "due": 1781531100.0,
+   "earlier": 0,
+   "kind": "time",
+   "late": true,
+   "price": null,
+   "seq": 7,
+   "symbol": "AAPL",
+   "time": 1781557200.0,
+   "title": "late time"
+  },
+  {
+   "alert_id": "00000000000000000000000000000004",
+   "bar": null,
+   "due": 1781271900.0,
+   "earlier": 0,
+   "kind": "time",
+   "late": true,
+   "price": null,
+   "seq": 6,
+   "symbol": "AAPL",
+   "time": 1781298000.0,
+   "title": "late time"
+  },
+  {
+   "alert_id": "00000000000000000000000000000004",
+   "bar": null,
+   "due": 1781185500.0,
+   "earlier": 0,
+   "kind": "time",
+   "late": true,
+   "price": null,
+   "seq": 5,
+   "symbol": "AAPL",
+   "time": 1781211600.0,
+   "title": "late time"
+  },
+  {
+   "alert_id": "00000000000000000000000000000004",
+   "bar": null,
+   "due": 1781099100.0,
+   "earlier": 0,
+   "kind": "time",
+   "late": true,
+   "price": null,
+   "seq": 4,
+   "symbol": "AAPL",
+   "time": 1781125200.0,
+   "title": "late time"
+  },
+  {
+   "alert_id": "00000000000000000000000000000005",
+   "bar": null,
+   "due": 1781012100.0,
+   "earlier": 0,
+   "kind": "bell",
+   "late": true,
+   "price": null,
+   "seq": 3,
+   "symbol": "AAPL",
+   "time": 1781038800.0,
+   "title": "bell"
+  },
+  {
+   "alert_id": "00000000000000000000000000000004",
+   "bar": null,
+   "due": 1781012700.0,
+   "earlier": 0,
+   "kind": "time",
+   "late": true,
+   "price": null,
+   "seq": 2,
+   "symbol": "AAPL",
+   "time": 1781038800.0,
+   "title": "late time"
+  },
+  {
+   "alert_id": "00000000000000000000000000000003",
+   "bar": null,
+   "due": 1781015400.0,
+   "earlier": 0,
+   "kind": "time",
+   "late": true,
+   "price": null,
+   "seq": 1,
+   "symbol": "AAPL",
+   "time": 1781038800.0,
+   "title": "time"
+  }
+ ],
+ "polled": [],
+ "schema_version": 1,
+ "seq": 24
+}
