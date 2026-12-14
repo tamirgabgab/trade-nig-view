@@ -9,9 +9,10 @@ from typing import Annotated, cast
 from fastapi import APIRouter, Depends, Request, Response
 
 from app.api.agents import Desk, clock, get_desk
-from app.api.deps import get_bar_service, get_earnings, get_live_feed
+from app.api.deps import get_alerts, get_bar_service, get_earnings, get_live_feed
 from app.api.journal import DecisionIn, get_decisions, get_journal_tags, post_decision
 from app.api.trade_size import get_day_entries
+from app.data.alerts import AlertService
 from app.data.bar_service import BarService, LiveMinutes
 from app.data.follow_ups import FollowUpService
 from app.models.follow_ups import FollowUps, ShadowTrade
@@ -27,9 +28,14 @@ def get_follow_ups(request: Request) -> FollowUpService:
 
 
 @router.get("/follow-ups", response_model=FollowUps)
-def list_follow_ups(service: Annotated[FollowUpService, Depends(get_follow_ups)]) -> FollowUps:
-    """The trades (waiting, open, closed), newest first, and each alert's record."""
-    return FollowUps(trades=service.trades(), records=service.records())
+def list_follow_ups(
+    service: Annotated[FollowUpService, Depends(get_follow_ups)],
+    alerts: Annotated[AlertService, Depends(get_alerts)],
+) -> FollowUps:
+    """The trades (waiting, open, closed), newest first, and each alert's record (against the
+    study a watcher came from, NT5)."""
+    links = {a.id: a.research for a in alerts.snapshot().alerts if a.research is not None}
+    return FollowUps(trades=service.trades(), records=service.records(links))
 
 
 @router.post(

@@ -30,6 +30,7 @@ from app.models.screens import ScreenBody
 from app.models.settings import AppSettings, Dates
 from app.notify.service import alert_line
 from tests.api.nt4_settings import without_nt4
+from tests.api.nt5_settings import without_nt5
 from tests.api.test_nt2_unchanged import RULES
 from tests.api.test_screens import run, watchlist
 from tests.api.test_watchers import (
@@ -103,7 +104,7 @@ def test_the_settings_document_reads_as_before(api: TestClient) -> None:
         "/api/settings", json={"revision": 0, "settings": AppSettings().model_dump(mode="json")}
     )
     assert saved.status_code == 200, saved.text
-    got = without_nt4(api.get("/api/settings").json()["settings"])
+    got = without_nt5(without_nt4(api.get("/api/settings").json()["settings"]))
     assert got == _before("settings", got)
 
 

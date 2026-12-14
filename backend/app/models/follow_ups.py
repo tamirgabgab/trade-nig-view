@@ -138,6 +138,28 @@ class Bounds(BaseModel):
     high: float
 
 
+class ResearchLink(BaseModel):
+    """The study a watcher came from (NT5's Watch this): its mean net return's interval at the
+    plan's horizon, which the watcher's live record is compared with."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    study: str = Field(min_length=1, max_length=200, description="The study in words")
+    horizon: int = Field(ge=1, le=1000, description="Bars, as the plan's")
+    side: Literal["long", "short"] = "long"
+    n: int = Field(ge=0, description="The study's counted occurrences")
+    mean_net: float
+    low: float
+    high: float
+
+
+class ResearchComparison(ResearchLink):
+    """The record against its study: ``decayed`` when the record has its minimum and its
+    interval of the mean does not overlap the study's ("the edge may have decayed")."""
+
+    decayed: bool = False
+
+
 class FollowUpRecord(BaseModel):
     """A watcher's (or alert's) record on its closed trades (``follow_up.record``): every rate
     null under Settings' minimum ("too few")."""
@@ -161,7 +183,9 @@ class FollowUpRecord(BaseModel):
     hold: float | None = Field(default=None, description="Buy-and-hold, same windows, mean net")
     random: float | None = Field(default=None, description="DT1's random bar, mean net")
     random_n: int = 0
-    research: None = Field(default=None, description="NT5's research comparison (empty)")
+    research: ResearchComparison | None = Field(
+        default=None, description="Against the study it came from (NT5's Watch this)"
+    )
 
 
 class FollowUps(BaseModel):

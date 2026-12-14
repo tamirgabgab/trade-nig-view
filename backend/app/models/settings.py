@@ -1321,6 +1321,14 @@ class Quant(BaseModel):
     regime_days: int = Field(default=63, ge=5, le=252)
     plan_stop_sigma: float = Field(default=1.0, gt=0, le=5)
     plan_target_sigma: float = Field(default=1.5, gt=0, le=10)
+    #: NT5 (ADR 0168): the event study (``app.analysis.event_research``). Its horizons in bars,
+    #: the one Watch this opens with (NT4's 10), and the fewest counted occurrences a rate needs.
+    #: Its block, FDR and draws are the family tests' above and Settings > Calculations'.
+    event_horizons: list[Annotated[int, Field(ge=1, le=252)]] = Field(
+        default_factory=lambda: [1, 5, 10, 21], min_length=1, max_length=6
+    )
+    event_horizon: int = Field(default=10, ge=1, le=252)
+    event_minimum: int = Field(default=20, ge=2, le=1000)
 
     @model_validator(mode="after")
     def _ordered(self) -> Quant:
@@ -1332,6 +1340,10 @@ class Quant(BaseModel):
             raise ValueError("ranking_horizons must not repeat")
         if self.ranking_pool < self.ranking_candidates:
             raise ValueError("ranking_pool must not be under ranking_candidates")
+        if self.event_horizon not in self.event_horizons:
+            raise ValueError("event_horizon must be one of event_horizons")
+        if len(set(self.event_horizons)) != len(self.event_horizons):
+            raise ValueError("event_horizons must not repeat")
         return self
 
 

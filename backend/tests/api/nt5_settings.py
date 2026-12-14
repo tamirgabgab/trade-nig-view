@@ -7,4 +7,8 @@ from typing import Any
 
 
 def without_nt5(settings: dict[str, Any]) -> dict[str, Any]:
+    q = settings["quant"]
+    assert q.pop("event_horizons") == [1, 5, 10, 21]
+    assert q.pop("event_horizon") == 10
+    assert q.pop("event_minimum") == 20
     return settings

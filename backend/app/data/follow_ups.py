@@ -55,6 +55,8 @@ from app.models.follow_ups import (
     FollowUpPlan,
     FollowUpRecord,
     FollowUpSettings,
+    ResearchComparison,
+    ResearchLink,
     ShadowTrade,
 )
 from app.models.settings import AppSettings
@@ -121,10 +123,10 @@ class FollowUpService:
         """Every trade, newest first."""
         return self._store.all()[::-1]
 
-    def records(self) -> list[FollowUpRecord]:
+    def records(self, links: Mapping[str, ResearchLink] | None = None) -> list[FollowUpRecord]:
         """Each alert's record (``follow_up.record``), its random bar on the bars of its trades'
         span through its newest trade's plan and costs (no exit condition: a random bar has no
-        rule to turn false)."""
+        rule to turn false), and against the study in ``links`` (alert id: NT5's Watch this)."""
         s = self._settings()
         f, calc = s.notifications.follow_up, s.calculations
         by_alert: dict[str, list[ShadowTrade]] = {}
@@ -181,6 +183,9 @@ class FollowUpService:
                     random_n=r.random_n,
                 )
             )
+            link = (links or {}).get(alert_id)
+            if link is not None:
+                out[-1].research = against(out[-1], link)
         return out
 
     def _random(self, done: list[ShadowTrade]) -> npt.NDArray[np.float64]:
@@ -825,6 +830,14 @@ class FollowUpService:
             return
         self._pruned_at = now
         self._store.prune(now - f.keep_days * SECONDS_PER_DAY)
+
+
+def against(record: FollowUpRecord, link: ResearchLink) -> ResearchComparison:
+    """The record against its study (NT5): decayed when the record has its minimum and its
+    interval of the mean net does not overlap the study's [low, high]."""
+    ci = record.mean_ci
+    decayed = not record.too_few and ci is not None and (ci.high < link.low or ci.low > link.high)
+    return ResearchComparison(**link.model_dump(), decayed=decayed)
 
 
 def _bounds(i: fu.Interval | None) -> Bounds | None:

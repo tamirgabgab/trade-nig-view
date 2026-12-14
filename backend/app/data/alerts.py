@@ -132,7 +132,7 @@ from app.indicators.registry import (
 )
 from app.models.bars import HIGHER_INTERVALS, BarFrame, FloatArray, Interval, ts_to_iso_dates
 from app.models.drawings import Drawing
-from app.models.follow_ups import FollowUpPlan, FollowUpSettings
+from app.models.follow_ups import FollowUpPlan, FollowUpSettings, ResearchLink
 from app.models.layouts import DocumentName, omit_null
 from app.models.screens import ScreenFilters, ScreenIndicator
 from app.models.settings import HHMM, AlertKind, AlertSettings, CheckSettings, Notifications
@@ -541,6 +541,17 @@ class AlertIn(BaseModel):
         "a price or indicator alert none)",
         exclude_if=omit_null,
     )
+    research: ResearchLink | None = Field(
+        default=None,
+        description="The study a watcher came from (NT5's Watch this)",
+        exclude_if=omit_null,
+    )
+
+    @model_validator(mode="after")
+    def _research(self) -> Self:
+        if self.research is not None and not isinstance(self.rule, WatcherRule):
+            raise ValueError("research: a study is linked to a watcher only")
+        return self
 
     @model_validator(mode="after")
     def _follow_up(self) -> Self:

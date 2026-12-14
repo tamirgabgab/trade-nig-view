@@ -15,7 +15,8 @@ from fastapi.testclient import TestClient
 
 from app.data.alerts import AlertService
 from app.data.bar_service import BarService
-from app.data.follow_ups import FollowUpService
+from app.data.follow_ups import FollowUpService, against
+from app.models.follow_ups import Bounds, FollowUpRecord, ResearchLink
 from tests.api.test_journal import LATE, MORNING, at
 from tests.api.test_watchers import (
     ABOVE,
@@ -291,3 +292,64 @@ def test_a_bad_exit_expression_in_settings_plan_never_stops_the_watchers(
     assert len(_check(service)) == 1  # the watcher still fires
     (t,) = follow.trades()
     assert t.signal_time is None
+
+
+LINK = {
+    "study": "Above SMA 20 on AAPL",
+    "horizon": 3,
+    "side": "long",
+    "n": 40,
+    "mean_net": 0.01,
+    "low": 0.002,
+    "high": 0.018,
+}
+
+
+def test_a_watcher_from_a_study_is_compared_with_it(
+    e2e_client: TestClient,
+    service: AlertService,  # noqa: F811
+    follow: FollowUpService,
+    clock: list[float],  # noqa: F811
+) -> None:
+    result, k = _edge(e2e_client)
+    clock[0] = _after_close(result, k - 1)
+    alert = _watcher(e2e_client, follow_up={"horizon": 3}, research=LINK)
+    assert alert["research"] == LINK
+    _check(service)
+    clock[0] = _after_close(result, k)
+    _check(service)
+    (rec,) = e2e_client.get("/api/follow-ups").json()["records"]
+    assert rec["research"] == {**LINK, "decayed": False}  # too few: never decayed
+    _watcher(
+        e2e_client,
+        422,
+        rule={"kind": "price", "direction": "crossing_up", "level": 200},
+        research=LINK,
+    )
+
+
+@pytest.mark.parametrize(
+    ("too_few", "low", "high", "decayed"),
+    [
+        (False, -0.02, 0.001, True),  # wholly below the study's interval
+        (False, 0.019, 0.03, True),  # wholly above
+        (False, -0.01, 0.002, False),  # touches it
+        (True, -0.02, 0.001, False),  # under the minimum
+    ],
+)
+def test_decayed_is_a_full_record_whose_interval_misses_the_studys(
+    too_few: bool, low: float, high: float, decayed: bool
+) -> None:
+    record = FollowUpRecord(
+        alert_id="a",
+        title="t",
+        kind="watcher",
+        n=30,
+        live=0,
+        fired_while_open=0,
+        too_few=too_few,
+        minimum=20,
+        mean_ci=None if too_few else Bounds(low=low, high=high),
+    )
+    got = against(record, ResearchLink.model_validate(LINK))
+    assert got.decayed is decayed
