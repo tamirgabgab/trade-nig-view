@@ -598,8 +598,16 @@ message; the script finds the chat and sends a test). This section never shows t
 - **Watchers** (NT2): **Watcher × symbol pairs** (1,000, 10 to 10,000): a save over it is refused; **Re-arm after
   (bars)** (3, 1 to 50): a new watcher's re-arm; **Research check at** (06:00, this zone): when the research
   universe's watchers run after each NYSE session ([Watchers](learn:guide-chart#watchers)).
+- **Follow-ups** (NT4, [Follow-ups](learn:guide-chart#follow-ups)): **Follow every watcher's firings** (on) and the
+  default plan (**Side**, **Horizon**, **Counted in**, **Benchmark**, **Stop**, **Target**, **Exit condition**: None or
+  When the rule turns false), used by every watcher without its own; **Check-ins after** (1h, 1d, 1w: up to six
+  delays of a count and m, h, d or w, in trading time; the exit always sends one); **Record's fewest trades** (20);
+  **Keep closed (days)** (0: forever); the half spread assumed a side where Alpaca measures none, **US** (0.02%),
+  **TASE** (0.10%) and **Crypto** (0.05%); the benchmarks, **US** (SPY), **TASE** (^TA125.TA) and **Crypto**
+  (BTC-USD); **Money amounts in messages** (on: a unit's profit after the returns).
 - **Channels:** for each kind of alert (**Price**, **Indicator**, **Time of day**, **Opening bell**, **% move**,
-  **ORB trigger**, **Correlation break**, **Alert my plan**, **Drawing**, **Watcher**) **App** (the message in the app),
+  **ORB trigger**, **Correlation break**, **Alert my plan**, **Drawing**, **Watcher**, **Follow-up**: its check-ins,
+  Telegram only) **App** (the message in the app),
   **Sound**, **Browser** and **Telegram**, all on at first. App, Sound and Browser also need [General](#general)'s
   own switches. A new alert's **Send to Telegram** starts from its kind's.
 

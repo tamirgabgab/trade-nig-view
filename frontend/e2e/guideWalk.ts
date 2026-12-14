@@ -259,6 +259,9 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
   await page.getByRole('tab', { name: 'Watchers' }).click();
   await collect('Alerts: Watchers');
   await visit('Create watcher', click('Create watcher'));
+  // The Follow-ups tab (NT4): empty on the E2E data.
+  await page.getByRole('tab', { name: 'Follow-ups' }).click();
+  await collect('Alerts: Follow-ups');
   await page.getByRole('tab', { name: 'Alerts', exact: true }).click();
 
   // The tabs a drawing feeds: a Statistics range, then a Trade plan; both undone after.

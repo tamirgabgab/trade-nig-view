@@ -245,6 +245,46 @@ tells you when a symbol starts to meet it. A matched rule, not advice; paper onl
   minute or more late) and its pace (about two symbols a second, so 100 symbols' minute bars take near a minute to
   refresh).
 
+### Follow-ups
+
+A follow-up (NT4, ADR 0167) answers "was the alert right?": each firing of a watcher, and of a price or indicator
+alert given a plan, opens a **shadow trade** on paper, one unit, played on the bars after it. Paper only: no broker,
+no account, no order; a record of what fired, not advice.
+
+![The Alerts tab's Follow-ups: an open trade with its entry, now, gross and net, the benchmark and its range, and a watcher's record with its intervals](img/follow-ups.png)
+
+- **The plan** (**Follow-up** in Create watcher and, for a price or indicator alert, in Create alert): **Shadow
+  trade** is **Settings' plan** (a watcher only: Settings › Notifications' default, 10 bars long, no stop or target),
+  **Its own plan** or **None** (an alert has none unless given one). Its own plan has **Side** (long or short; a
+  strategy watcher takes its side from the entry that fired), **Horizon** and **Counted in** (**Bars** or
+  **Sessions**), **Benchmark** (empty: the market's, Settings), **Stop** and **Target** (**None**, **% of the entry**
+  or **ATR multiples**, ATR 14 at the entry, with a **distance**), and for a rows watcher an **Exit condition**:
+  **None**, **When the rule turns false** or **An expression turns true** with its **Exit expression** (a strategy
+  exits on its file's `long_exit`/`short_exit`).
+- **Entry:** the first price after the firing: the next bar's open (a price alert: the next trade), never the close
+  of the bar that fired. One trade at a time per alert and symbol: a firing while one is open is counted, not traded.
+- **Exit:** whichever comes first of the stop, the target, the horizon (its last bar's close) and the exit condition
+  (the next bar's open), by the backtester's fills: a gap through the stop fills at the open, and a bar that touches
+  both takes the stop.
+- **Costs:** Settings › Backtests' commission and slippage on each side, and half the spread: Alpaca's measured one
+  where it exists, else Settings' assumption, which the trade shows. Returns in % gross and net, and in R when it has
+  a stop; a unit's money amount only with Settings' **Money amounts in messages**. Bars are unadjusted: a split is
+  followed by its ratio and a dividend is added as a payout.
+- **Check-ins:** to Telegram through the same outbox as the alerts (quiet hours, the day's limit), at Settings'
+  delays counted in trading time from the firing (1h, 1d, 1w at first), and one at the exit: `AAPL, Moving averages
+  lined up, fired 14/12 10:31: entry 231.20; now 236.10, +2.12% gross, +2.02% net; SPY +0.40% over the same time;
+  best +3.01%, worst −0.82%; stop not hit`. The research universe's trades send only the exit line.
+- **The Alerts tab › Follow-ups:** **Open** (waiting for the next bar, or open: the entry, now, gross and net, the
+  benchmark, best and worst, the stop and target, the spread assumed), **Closed** (how it ended) and **Records**:
+  each alert's closed trades, the mean net return with its bootstrap interval, the share won and the target first
+  with their Wilson intervals, the mean R, against buy-and-hold over the same windows and against the random bar
+  (DT1's: entries at random bars with the same exits). Under Settings' fewest trades (20) a record says **Too few**.
+  The comparison with the research comes with NT5. **Download CSV** saves the trades and the records.
+- **I took it** (an open trade): DT13's decision ([Journal](learn:guide-indicators-and-analysis#journal)), prefilled with the trade's entry,
+  stop and target in today's units: type **Your P(target before stop), %** (and **Units taken**, a **Note**), then
+  **Record as entered**; the decision goes to the journal, linked to the trade. **Cancel** closes it.
+- **Faults:** a trade that cannot be played (no bars, a symbol gone) shows why as its note; the alerts go on.
+
 ### Expressions
 
 An expression (NT3, ADR 0166) is your own mathematics over prices, volume, indicators and time, written as one

@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { removeModel, saveEdgeModel, SYMBOLS } from './agentModel.ts';
 import { drawnDesk } from './deskScan.ts';
 import { clearDrawings, freshStart, openDetails, reload } from './fixtures.ts';
+import { TRADE } from './followUpTrade.ts';
 import { measure, undo } from './guideWalk.ts';
 import { stubLessons } from './lessonsStub.ts';
 
@@ -94,6 +95,32 @@ test('the watcher dialog', async ({ page }) => {
   await page.mouse.move(0, 0);
   await page.waitForTimeout(500);
   await dialog.screenshot(shot('watcher'));
+});
+
+test('the follow-ups tab', async ({ page }) => {
+  // NT4: nothing fires on the offline E2E data, so the tab is served one open trade and a record.
+  await page.route('**/api/follow-ups', async (route) => {
+    const record = { alert_id: 'w1', title: TRADE.title, kind: 'watcher', n: 24, live: 1,
+      fired_while_open: 2, too_few: false, minimum: 20, mean_net: 0.0081,
+      mean_ci: { low: -0.0042, high: 0.0197 }, win_rate: 0.5833, win_ci: { low: 0.388, high: 0.755 },
+      mean_r: 0.41, r_ci: { low: -0.22, high: 1.02 }, hit_rate: 0.5417,
+      hit_ci: { low: 0.351, high: 0.72 }, hold: 0.0052, random: 0.0011, random_n: 2000 }; // prettier-ignore
+    await route.fulfill({ json: { trades: [TRADE], records: [record] } });
+  });
+  await freshStart(page);
+  await page
+    .getByRole('toolbar', { name: 'Sidebar widgets' })
+    .getByRole('button', { name: 'Show alerts' })
+    .click();
+  await page.getByRole('tab', { name: 'Follow-ups' }).click();
+  await page
+    .getByRole('region', { name: 'Records' })
+    .getByText(/^Mean /)
+    .waitFor();
+  await page.mouse.move(0, 0);
+  await page
+    .getByRole('complementary', { name: 'Watchlist and details' })
+    .screenshot(shot('follow-ups'));
 });
 
 test('the screener', async ({ page }) => {
