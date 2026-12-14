@@ -83,7 +83,9 @@
     "^Settings › Notifications › Channels › [^›]+(?: › [^›]+)?$": "guide-settings#notifications",
     "^Screener › Group \\d+ › (?:Group \\d+ operator|Remove group \\d+|Add row)$": "guide-chart#the-screener",
     "^Screener › Group \\d+ › Row \\d+\\.\\d+ › [^›]+$": "guide-chart#the-screener",
-    "^Screener › (?:Add to [^›]+|[A-Z0-9^][A-Z0-9.=^-]*)$": "guide-chart#the-screener"
+    "^Screener › (?:Add to [^›]+|[A-Z0-9^][A-Z0-9.=^-]*)$": "guide-chart#the-screener",
+    "^Sectors › Events › Weekdays › (Mon|Tue|Wed|Thu|Fri|Sat|Sun)$": "guide-research#events",
+    "^Sectors › Events › Months › (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$": "guide-research#events"
   },
   "controls": {
     "App toolbar › Alert": "guide-chart#alerts",
@@ -1591,7 +1593,19 @@
     "Settings › Notifications › Follow-ups › Crypto benchmark": "guide-settings#notifications",
     "Settings › Notifications › Follow-ups › Money amounts in messages (a unit’s profit)": "guide-settings#notifications",
     "Watchlist and details › Alerts › Alerts and watchers › Follow-ups": "guide-chart#follow-ups",
-    "Create watcher › Follow-up › Follow-up": "guide-chart#follow-ups"
+    "Create watcher › Follow-up › Follow-up": "guide-chart#follow-ups",
+    "Sectors › Sector research › Events": "guide-research#opening-sectors",
+    "Sectors › Events › Title": "guide-research#events",
+    "Sectors › Events › Set": "guide-research#events",
+    "Sectors › Events › Symbols": "guide-research#events",
+    "Sectors › Events › Fill from a group": "guide-research#events",
+    "Sectors › Events › Bars": "guide-research#events",
+    "Sectors › Events › Side": "guide-research#events",
+    "Sectors › Events › Add group": "guide-research#events",
+    "Sectors › Events › Around an event": "guide-research#events",
+    "Sectors › Events › Run the study": "guide-research#events",
+    "Sectors › Events › Save as": "guide-research#events",
+    "Sectors › Events › Save the study": "guide-research#events"
   },
   "manual": {
     "Planner › Compare › Cancel (while Simulate runs)": "guide-planner#compare",
@@ -1845,6 +1859,19 @@
     "Settings › Notifications › Follow-ups › Follow-up stop distance / target distance (with a stop or target)": "guide-settings#notifications",
     "Watchlist and details › Alerts › Follow-ups › I took it: <symbol> <alert> (an open trade)": "guide-chart#follow-ups",
     "Watchlist and details › Alerts › Follow-ups › I took it › Entry, Stop, Target, Your P(target before stop) %, Units taken, Note, Record as entered, Cancel": "guide-chart#follow-ups",
-    "Watchlist and details › Alerts › Follow-ups › Download CSV: follow-up trades / follow-up records (with trades)": "guide-chart#follow-ups"
+    "Watchlist and details › Alerts › Follow-ups › Download CSV: follow-up trades / follow-up records (with trades)": "guide-chart#follow-ups",
+    "Sectors › Events › Hours (the exchange's time) › 00 … 23 (on 1h and 5m bars)": "guide-research#events",
+    "Sectors › Events › From bar (around an event)": "guide-research#events",
+    "Sectors › Events › To bar (around an event)": "guide-research#events",
+    "Sectors › Events › Sweep (a row with a number on its right)": "guide-research#events",
+    "Sectors › Events › Values (a sweep)": "guide-research#events",
+    "Sectors › Events › Cancel (while a run goes)": "guide-research#events",
+    "Sectors › Events › Variant (a sweep's answer)": "guide-research#events",
+    "Sectors › Events › Horizon (an answer)": "guide-research#events",
+    "Sectors › Events › Watch this (an answer)": "guide-research#events",
+    "Sectors › Events › Download CSV: event study summary (an answer)": "guide-research#events",
+    "Sectors › Events › Download CSV: event study occurrences (an answer)": "guide-research#events",
+    "Sectors › Events › Saved studies (a study saved)": "guide-research#events",
+    "Sectors › Events › Delete the saved study (a saved study named)": "guide-research#events"
   }
 }

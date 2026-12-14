@@ -1,7 +1,7 @@
 # Sectors
 
 The sectors side by side: their returns, a map of their members, relative strength, correlation, rotation,
-breadth, each stock's residual against its sector and the optimal weights of a set against 1/N. A sector here is its ETF (XLK, XLF, …) and the Tel Aviv 35 group is the TA35 index; the members (5 leading
+breadth, each stock's residual against its sector, the optimal weights of a set against 1/N and event studies ("what happened after X?"). A sector here is its ETF (XLK, XLF, …) and the Tel Aviv 35 group is the TA35 index; the members (5 leading
 US stocks per sector, 12 TA35 shares) are shown one by one and counted only in breadth. Like Markets, it reads the
 daily bars already on disk and queues the missing ones for [the backfill](learn:guide-data#the-backfill).
 
@@ -61,9 +61,9 @@ once. More in [Tests on a family](learn:multiple-testing).
 - **Sectors:** the button in the top bar's **Views** group (Alt+Shift+3), or "Go to sectors" in the command
   palette. It opens on the **Returns** tab the first time, then on the tab you left.
 - **Sector research:** the tabs **Returns**, **Map**, **Relative strength**, **Correlation**, **Rotation**,
-  **Breadth**, **Residuals**, **Portfolio**, **ETF lab**, **Relations** and **Universe**.
+  **Breadth**, **Residuals**, **Portfolio**, **ETF lab**, **Relations**, **Universe** and **Events**.
 - **Returns** (the switch above the tabs' content): **Total return** (on adjusted closes, dividends reinvested, the
-  default) or **Price return** (on closes). It applies to every tab except Breadth, Residuals, Portfolio, ETF lab, Relations and Universe. Against an index (TA35) both
+  default) or **Price return** (on closes). It applies to every tab except Breadth, Residuals, Portfolio, ETF lab, Relations, Universe and Events. Against an index (TA35) both
   sides are price returns whatever you choose, since an index pays no dividends.
 - Each symbol's values are as of its own last bar, from its newest 1,200 daily bars (Relative strength reads the
   whole history). Tel Aviv can be a day ahead of New York.
@@ -317,6 +317,60 @@ refreshes it on your machine, with Alpaca's renamed tickers when its keys are in
 - **Survivorship:** a past member without bars is left out of every result over the universe; once the load ends the
   warning gives the share of the past members that are missing. A company that went bankrupt or was bought often has
   no bars left anywhere, so the more are missing, the better the past looks.
+
+## Events
+
+The first research (NT5): "what happened after X?". X is a condition, a time window, a window around a calendar
+event, or several of them together; the tab counts each time X turned true on a set of symbols and what followed,
+net of costs, against the same symbols' other bars and against random times.
+
+![Sectors › Events: Mondays on AAPL on the test data, each horizon's numbers](img/research-events.png)
+
+- **Title:** the study's name, in the saved list and in a watcher made from it.
+- **Set:** **Symbols** (one or several, with **Fill from a group** to take a sector's members), a watchlist, the
+  trading universe, or the research universe (daily bars only; its members point in time: a stock counts only on the
+  days it was in the S&P 500, and **Survivorship** under the answer gives the share of past members missing).
+- **Bars:** 1D, 1h or 5m. **Side:** long or short; a hit is a net return above 0 on that side.
+- **X: the condition:** the screener's groups (rows, AND/OR/XOR, NT3's expressions), as a watcher reads them on
+  closed bars: the daily fields on 1D only, and none of the indicators that read later bars. An occurrence is a bar
+  where X turns true (an edge, a watcher's **every turn**), not each bar it stays true.
+- **The time window:** **Weekdays**, **Months** and, on 1h and 5m bars, **Hours** (the exchange's time); none picked
+  allows any.
+- **Around an event:** earnings, a dividend's ex-date, a market holiday, an early close or a Bank of Israel rate
+  decision, with **From bar** and **To bar** (−20 to 20). Bar 0 is the first bar that closes after the event was known:
+  earnings before the open on that day's bar, after the close on the next; a holiday, an early close and a rate
+  decision are published in advance, so only they may start before 0. The calendar is read as it is today (LP1); a
+  symbol whose calendar is still being read is counted under the answer.
+- **Sweep:** with a row whose right side is a number, **Values** (2 to 10, "30, 40, 50") runs one variant per value;
+  every variant and horizon is one test of the family.
+- **Run the study:** a background job with its progress and **Cancel**. The same inputs on the same bars answer from
+  the cache. The horizons (in bars) and the least occurrences a horizon needs are Settings › Quant's
+  [Event studies](learn:guide-settings#quant); the costs are the backtests' (Settings › Backtests), with the spread as
+  the follow-ups measure it (NT4). A symbol that fails is left out with its reason; the run goes on.
+- **The answer:** the symbols studied, the occurrences, the costs, the tests (the FDR's family, the bootstrap's draws
+  and blocks, the conditions tried on this set so far) and the survivorship note. With a sweep, **Variant** picks the
+  value shown.
+- **Each horizon:** the occurrences counted (episodes: the next one counts only after the window of the last, as a
+  follow-up's next trade does) and their dates, the mean net with its interval (a block bootstrap over dates, so
+  occurrences on one day count as one cluster), the median, 5 to 95 %, the hit rate with its Wilson interval, the
+  baseline (every other bar of the same symbols), the edge over it with its interval, p and the FDR's q (marked
+  significant when it passes), Newey-West's t on every occurrence, the matched random times (the mean, and the
+  share of draws the study beats) and the mean best and worst along the way (MFE / MAE). Under the minimum a
+  horizon says **Too few**.
+- **By year and by regime:** at **Horizon**, each year's and each regime's (G1, at the occurrence) count, mean and hit
+  rate: an edge that lives in one year is luck more often than not.
+- **The average path:** the mean net return bar by bar after an occurrence, its 10 to 90 % band and the baseline.
+- **Each symbol** (several only) and **Occurrences:** the newest 2,000, each with its entry (the next bar's open) and
+  its net at each horizon (**open** while its window is not over); a click opens the chart at that bar.
+- **Watch this:** makes the condition an NT2 watcher (every turn) on the same symbol or watchlist, with an NT4
+  follow-up plan at **Horizon** and no stop or target; its record then shows against the study, and says when the edge
+  may have decayed ([Follow-ups](learn:guide-chart#follow-ups)). Off, with the reason, for a window around an event,
+  for symbols typed by name (save them as a watchlist first) and under the minimum.
+- **Download CSV:** the summary (a row per variant and horizon) and the occurrences, at full precision.
+- **Save as** and **Save the study:** keeps the answer by name (50 at most); **Saved studies** opens one with its
+  question back in the form; **Delete the saved study** removes the one named.
+- A study of the past, not a promise: each condition tried on a set is one more trial, and with enough of them one
+  passes by chance. More in [Multiple testing](learn:multiple-testing).
 
 ## Survivorship
 

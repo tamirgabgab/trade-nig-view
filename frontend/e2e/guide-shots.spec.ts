@@ -489,6 +489,17 @@ test('markets and research', async ({ page }) => {
   await page.mouse.move(0, 0);
   await page.waitForTimeout(1000);
   await page.screenshot(shot('research-relations'));
+  // Events (NT5): Mondays on AAPL, each horizon and the average path.
+  await research.getByRole('tab', { name: 'Events' }).click();
+  await research.getByRole('textbox', { name: 'Title' }).fill('Mondays');
+  await research.getByRole('textbox', { name: 'Symbols' }).fill('AAPL');
+  await research.getByRole('checkbox', { name: 'Mon', exact: true }).check();
+  await research.getByRole('button', { name: 'Run the study' }).click();
+  await research.getByRole('img', { name: /average net path/ }).waitFor({ timeout: 120_000 });
+  await research.getByRole('table', { name: 'Each horizon' }).scrollIntoViewIfNeeded();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(1000);
+  await page.screenshot(shot('research-events'));
 });
 
 test('planner', async ({ page }) => {

@@ -279,7 +279,7 @@ no account, no order; a record of what fired, not advice.
   each alert's closed trades, the mean net return with its bootstrap interval, the share won and the target first
   with their Wilson intervals, the mean R, against buy-and-hold over the same windows and against the random bar
   (DT1's: entries at random bars with the same exits). Under Settings' fewest trades (20) a record says **Too few**.
-  A watcher made by Research › [Events](learn:guide-research#events)' **Watch this** shows its study too: the study's
+  A watcher made by Sectors › [Events](learn:guide-research#events)' **Watch this** shows its study too: the study's
   mean net at the plan's horizon with its interval, and **The edge may have decayed** once the record has its fewest
   trades and its interval of the mean misses the study's. **Download CSV** saves the trades and the records (the study's
   columns with them).

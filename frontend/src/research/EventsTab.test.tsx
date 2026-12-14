@@ -202,6 +202,21 @@ describe('the Events tab', () => {
     expect(screen.getByText(/Too few occurrences at 1 bar/)).toBeInTheDocument();
   });
 
+  it('writes a count past a thousand with its separator', async () => {
+    stub({
+      ...result,
+      variants: result.variants.map((v) => ({
+        ...v,
+        horizons: v.horizons.map((h) => ({ ...h, n: 1300, dates: 1300 })),
+      })),
+    });
+    const user = await openTab();
+    await user.click(screen.getByRole('checkbox', { name: 'Mon' }));
+    await user.click(screen.getByRole('button', { name: 'Run the study' }));
+    const table = await screen.findByRole('table', { name: 'Each horizon' });
+    expect(within(table).getAllByRole('row')[2]).toHaveTextContent('1,300 on 1,300 dates');
+  });
+
   it('turns Watch this off with the server’s reason', async () => {
     stub({ ...result, watch_why: 'Several symbols: save these symbols as a watchlist first.' });
     const user = await openTab();
