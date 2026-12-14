@@ -72,7 +72,7 @@ from app.data.bar_service import BarService
 from app.data.follow_ups import FollowUpService
 from app.data.trading_calendar import calendar_for
 from app.data.universe import Universe
-from app.display import fmt
+from app.display import fmt, plural
 from app.errors import ChartLabError
 from app.indicators.catalog import get_spec
 from app.models.agent import (
@@ -774,7 +774,8 @@ def luck(ev: ProposalEvidence, family: Family) -> list[str]:
         f"Chosen from {fmt(family.candidates, 'count')} candidates in this run, and "
         f"{fmt(family.tried, 'count')} ever tried on this set, side and horizon: the best of "
         "many tries looks good by chance alone.",
-        f"{fmt(family.holdout_runs, 'count')} runs have looked at this holdout; its q counts all "
+        f"{plural(family.holdout_runs, 'run')} "
+        f"{'has' if family.holdout_runs == 1 else 'have'} looked at this holdout; its q counts all "
         f"{fmt(family.holdout_family, 'count')} candidates it has judged.",
         f"The holdout has {fmt(hold.n, 'count')} occurrences on {fmt(hold.dates, 'count')} dates, "
         f"positive in {fmt(up, 'count')} of {fmt(len(ev.years), 'count')} years.",
@@ -802,7 +803,7 @@ def _pct(x: float | None) -> float | None:
 def telegram_text(run: AgentRun, proposals: Sequence[Proposal]) -> str:
     """The nightly run's new proposals, as one Telegram message."""
     head = (
-        f"ChartLab research agent: {fmt(len(proposals), 'count')} new proposals "
+        f"ChartLab research agent: {plural(len(proposals), 'new proposal')} "
         f"({run.request.side}, {fmt(run.horizon, 'count')} bars)"
     )
     lines = [

@@ -182,3 +182,8 @@ def fmt(
     if rounded < 0:
         return f"({text})" if n.negative == "parens" else f"{MINUS}{text}"
     return f"+{text}" if signed and n.plus and rounded > 0 else text
+
+
+def plural(n: int, word: str) -> str:
+    """``n`` (a count) and ``word``, with an "s" unless one: the frontend's ``plural``."""
+    return f"{fmt(n, 'count')} {word}{'' if n == 1 else 's'}"

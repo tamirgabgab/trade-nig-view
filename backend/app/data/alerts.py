@@ -123,7 +123,7 @@ from app.data.board import BoardService, WatchRow, key_of, next_close
 from app.data.day_move import previous_close
 from app.data.live import Live, live_priced
 from app.data.trading_calendar import TIMEZONES, calendar_for, nyse_hours, utc_days
-from app.display import fmt
+from app.display import fmt, plural
 from app.errors import ChartLabError, PairNotPositiveError
 from app.indicators.catalog import get_spec
 from app.indicators.registry import (
@@ -1733,10 +1733,10 @@ class AlertService:
         else:
             self._more = True
         if missing:
-            notes.append(f"{fmt(missing, 'count')} symbols without bars now")
+            notes.append(f"{plural(missing, 'symbol')} without bars now")
         if gaps:
             notes.append(
-                f"{fmt(gaps, 'count')} symbols missed more bars than a check reads: their state "
+                f"{plural(gaps, 'symbol')} missed more bars than a check reads: their state "
                 "was taken without firing"
             )
         update: dict[str, object] = {"states": states, "note": "; ".join(notes) or None}

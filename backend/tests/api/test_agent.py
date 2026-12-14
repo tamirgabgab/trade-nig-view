@@ -11,6 +11,7 @@ import threading
 import time
 from collections.abc import Callable
 from concurrent.futures import Future
+from types import SimpleNamespace
 from typing import Any, ClassVar, cast
 
 import numpy as np
@@ -520,3 +521,16 @@ def test_two_approvals_at_once_make_one_watcher(
     finally:
         for watcher in created:
             e2e_client.delete(f"/api/alerts/{watcher}")
+
+
+def test_the_nightly_message_counts_one_proposal_in_the_singular() -> None:
+    run = cast("agent.AgentRun", SimpleNamespace(request=SimpleNamespace(side="long"), horizon=10))
+    one = agent.telegram_text(run, [_proposal("p1", StudySet(kind="universe"))])
+    assert one.startswith("ChartLab research agent: 1 new proposal (long, 10 bars)\n"), one
+    two = [_proposal(f"p{i}", StudySet(kind="universe")) for i in (1, 2)]
+    assert "2 new proposals (long, 10 bars)" in agent.telegram_text(run, two)
+
+
+def test_the_luck_lines_count_one_run_in_the_singular() -> None:
+    p = _proposal("p1", StudySet(kind="universe"))
+    assert "1 run has looked at this holdout" in agent.luck(p.evidence, p.family)[1]

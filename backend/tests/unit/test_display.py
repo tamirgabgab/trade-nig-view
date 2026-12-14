@@ -11,7 +11,7 @@ from hypothesis import strategies as st
 
 from app import display
 from app.assistant.review import shown
-from app.display import fmt
+from app.display import fmt, plural
 from app.models.settings import AppSettings, Currency, Numbers
 
 
@@ -113,3 +113,12 @@ def test_every_rounding_mode_moves_the_value_its_way(value: float, mode: str, di
     else:
         assert abs(shown - exact) <= step / 2
     assert shown == exact.quantize(step, rounding=_MODES[mode])
+
+
+def test_plural_counts_one_in_the_singular() -> None:
+    assert [plural(n, "run") for n in (0, 1, 2, 1234)] == [
+        "0 runs",
+        "1 run",
+        "2 runs",
+        "1,234 runs",
+    ]
