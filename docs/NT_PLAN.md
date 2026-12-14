@@ -1,6 +1,6 @@
 # Phase NT — Notifications, watchers and research that proposes them (plan)
 
-- Status: **NT1 done (2026-12-13, ADR 0162); NT2 done (2026-12-13, ADR 0165); NT3 done (2026-12-13, ADR 0166).** The answers before NT1, NT2 and NT3 are at the end; questions 7 and 10 wait for their
+- Status: **NT1 done (2026-12-13, ADR 0162); NT2 done (2026-12-13, ADR 0165); NT3 done (2026-12-13, ADR 0166); NT4 in progress (2026-12-14).** The answers before NT1, NT2, NT3 and NT4 are at the end; question 10 waits for its
   rounds.
 - Asked for by the user on 2026-12-12, in their words (translated): an alert after a given event, for example
   "the 20/50/200 moving averages line up rising", sent to **Telegram** (WhatsApp is not needed for now); the rule
@@ -367,3 +367,26 @@ already has (a settings section, a table screen, the docs).
 | — | A strategy that hangs or is slow | It runs in the alerts' thread; each run is timed, and a watcher whose one run passes the 5 s budget is paused with a note (as an error is) |
 | — | The Expression indicator | Two indicators: "Expression" in its own pane and "Expression (on price)" on the price, each with a text field (or a saved expression); a boolean expression is drawn as 1 / 0 |
 | — | Saved expressions inside expressions | Yes, bound when saved: `$trend` inside an expression; a watcher or a screen stores the expanded text, so a later edit of `trend` does not change it silently; a cycle is refused |
+
+## Answers (2026-12-14, before NT4)
+| # | Question | The user's answer |
+|---|---|---|
+| 7 | A price alert's entry | The next trade of the live feed after the firing (US stocks and ETFs); without a feed (TASE, coins, symbols past the stream's 30) the open of the next 1m bar. The exits are played on 1m bars |
+| 7 | The plan's defaults (Settings, each watcher may change them) | Long, a horizon of 10 bars of the alert's interval (two weeks on 1D), no stop and no target (a plain fixed-window return, comparable with buy-and-hold and the random bar); the benchmark SPY for US symbols, `^TA125.TA` for TASE stocks, `BTC-USD` for coins (SPY for BTC itself) |
+| 7 | The check-in delays | Trading time: 1h is an hour of the symbol's session (a firing at 15:30 New York checks in at 10:00 on the next session); 1d and 1w are the closes of the 1st and the 5th session after the firing, early closes included; coins around the clock |
+| — | A rows watcher's exit condition | A choice per watcher in its plan: none (the default), when the rule turns false (on a closed bar, out at the next open; an undecided bar does not count), or an exit expression of NT3 |
+| — | R without a stop | Not shown: the % return only; R and the hit rate against the target and the stop appear in the record only for a plan with a stop |
+| — | A firing while its shadow trade is open | One at a time per watcher and symbol: a firing while it is open is logged and counted ("fired while open") but opens no trade, so the record's trades never overlap and its Wilson and bootstrap intervals hold (DT1's rule) |
+| — | Which alerts take a plan | Watchers, price alerts and indicator alerts (an optional plan, off by default on the two); time, bell, % move, ORB, correlation break and drawing alerts take none; Alert my plan's three are a plan's exits, not entries |
+| — | Watchers saved before NT4; firings before NT4 | A watcher without a plan follows Settings' default plan (its stored document does not change), and each watcher has a Follow-up switch. Firings before NT4 get no shadow trade: the plan would be chosen after the outcomes are known (hindsight) |
+| — | The research universe's nightly watchers | Shadow trades and a record as any watcher, on the daily bars already loaded at night; their check-ins on screen only, Telegram gets their exit line only |
+| — | The spread assumption without a measured spread | Per market, in Settings: half a spread a side of 0.02 % for US stocks and ETFs, 0.10 % for TASE, 0.05 % for coins; shown beside the trade |
+| — | The money amount | For one unit, in the symbol's currency (e.g. +$4.90 on AAPL), behind the money switch (on by default) |
+| — | After tax | Not shown: gross and net only, as the backtester |
+| — | The record's interval of the mean | A short function beside `bootstrap_trades` in `app/backtest/evaluation.py`: the same resampling with replacement, Settings > Calculations' draws and seed, a percentile interval of the mean |
+| — | Telegram's volume | As NT1: one message per check with a line per trade due, counted toward the daily cap, held to the summary in quiet hours; a Follow-up row in Settings > Notifications' Channels |
+| — | Retention | Closed shadow trades are kept forever by default (Settings: Keep closed follow-ups, in days, 0 = forever); a deleted watcher's trades go with it. They live in a table of their own, not in the alerts' log of 200 |
+| — | "I took it" | Opens the Journal's decision form filled from the shadow trade (the symbol, the side, the entry, the plan's stop, target and horizon); what is missing (a stop or a target without a plan, the confidence) is filled by hand. The decision is linked to the trade, and the two are shown side by side |
+| — | Dividends and splits | The trade is played on unadjusted bars (real prices: the stored entry never moves); a split while it is open is adjusted by its ratio, and a dividend while it is open is added to the return as a payout (marked); the stop and the target are measured from the entry |
+| — | Split | One round (NT4 is not split into NT4a and NT4b); commits in order: the snapshot, the engine and the record, the API, Telegram, the screen |
+| — | Not asked, as stated defaults | The stop and the target in ATR (14, at the firing bar) or %; a short pays no borrow (as DT1); a stop and a target in one bar is the stop, a gap through a level fills at the open (the backtester's and DT1's walk); a strategy watcher's side from its `side` and its exit also from `long_exit` / `short_exit`; the record's minimum 20 (Settings); the place for NT5's research left empty until NT5 |
