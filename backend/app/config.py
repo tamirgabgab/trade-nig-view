@@ -62,6 +62,7 @@ class Settings(BaseSettings):
     notify_thread: bool = True  # NT1: the thread that sends the outbox (tests step it)
     relations_thread: bool = True  # QB5: the relationships lab's daily run (tests start it)
     ranking_thread: bool = True  # QB8: the ranking's nightly run (tests start it)
+    research_agent_thread: bool = True  # NT7: the research agent's nightly run
     learn_dir: Path = REPO_ROOT / "docs" / "indicators"  # learn pages, <learn_slug>.md
     guide_dir: Path = REPO_ROOT / "docs" / "guide"  # the user guide (Phase PU), <chapter>.md, img/
     strategies_dir: Path = REPO_ROOT / "strategies"  # the user's Python strategies, <name>.py

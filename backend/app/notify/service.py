@@ -402,6 +402,13 @@ class Notifier:
         self._outbox.add(rows, f"follow:{min(at for _, at, _, _ in lines)}")
         self._wake.set()
 
+    def enqueue_agent(self, key: str, text: str) -> None:
+        """Queue the research agent's new nightly proposals (NT7) as one message of their own."""
+        if not self._channel(self._settings()):
+            return
+        self._outbox.add([(key, self._clock(), {"system": "agent", "text": text}, "pending")], key)
+        self._wake.set()
+
     def reconcile(self, log: Sequence[Fired], alerts: Mapping[str, Alert]) -> None:
         """At the start: hand over the firings the alerts stored but never handed (a crash
         between the two writes), marked late; the first start hands over none (history)."""
@@ -557,6 +564,8 @@ class Notifier:
                 f"ChartLab is running: {fmt(self._active(), 'count')} active alerts{sent}. "
                 "Paper only."
             )
+        if system == "agent":
+            return str(head["text"])
         if system == "cap":
             return (
                 f"ChartLab: the daily cap of {fmt(s.notifications.daily_cap, 'count')} Telegram "

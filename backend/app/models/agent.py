@@ -107,6 +107,10 @@ class Proposal(BaseModel):
     state: ProposalState = "proposed"
     decided: str | None = None
     watcher: str | None = Field(default=None, description="The watcher Approve made")
+    flagged: bool = Field(
+        default=False,
+        description="Approved, and its live record fell out of the holdout's interval",
+    )
 
 
 class Finalist(BaseModel):

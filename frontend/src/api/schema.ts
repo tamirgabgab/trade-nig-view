@@ -2191,6 +2191,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/research/agent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Agent
+         * @description Start a run (a job: ``/planner/jobs/{id}`` has its progress and Stop).
+         */
+        post: operations["start_agent_api_research_agent_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/agent/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agent Result
+         * @description The run once its job has ended.
+         */
+        get: operations["agent_result_api_research_agent_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/agent/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agent Log
+         * @description The runs and the proposals, newest first; an approved one whose live record fell out of
+         *     the holdout's interval is flagged.
+         */
+        get: operations["agent_log_api_research_agent_log_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/agent/proposals/{proposal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Decide Proposal
+         * @description Approve (a watcher with a follow-up plan) or Dismiss (kept in the log, and counted).
+         */
+        put: operations["decide_proposal_api_research_agent_proposals__proposal_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/research-universe": {
         parameters: {
             query?: never;
@@ -4798,6 +4879,13 @@ export interface components {
             name: string;
             definition: components["schemas"]["AgentDefinition"];
         };
+        /** AgentLog */
+        AgentLog: {
+            /** Runs */
+            runs: components["schemas"]["AgentRun"][];
+            /** Proposals */
+            proposals: components["schemas"]["Proposal"][];
+        };
         /** AgentOut */
         AgentOut: {
             /** Id */
@@ -4817,6 +4905,96 @@ export interface components {
              * @description Its strategies as its first run copied them
              */
             frozen?: components["schemas"]["Frozen"][] | null;
+        };
+        /**
+         * AgentRequest
+         * @description One run: the set, the side and the horizon; the budget (null: Settings > Quant's); a goal
+         *     in words for Claude to narrow the space (empty: the plain space); QB8's features as
+         *     conditions.
+         */
+        AgentRequest: {
+            set: components["schemas"]["StudySet"];
+            /**
+             * Side
+             * @default long
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /**
+             * Horizon
+             * @description Null: Settings > Quant's
+             */
+            horizon?: number | null;
+            /** Budget */
+            budget?: number | null;
+            /**
+             * Goal
+             * @default
+             */
+            goal: string;
+            /**
+             * Qb8
+             * @default false
+             */
+            qb8: boolean;
+            /** Templates */
+            templates?: ("level" | "versus" | "cross" | "zscore" | "trend" | "time" | "qb8")[];
+        };
+        /** AgentRun */
+        AgentRun: {
+            /** Id */
+            id: string;
+            /** Started */
+            started: string;
+            /** Finished */
+            finished?: string | null;
+            /**
+             * Nightly
+             * @default false
+             */
+            nightly: boolean;
+            request: components["schemas"]["AgentRequest"];
+            /** Horizon */
+            horizon: number;
+            /** Holdout Pct */
+            holdout_pct: number;
+            /** Holdout From */
+            holdout_from?: number | null;
+            /**
+             * Seeded
+             * @description How the space was chosen, in words
+             */
+            seeded: string;
+            family?: components["schemas"]["Family"] | null;
+            /**
+             * Proposals
+             * @description Their ids
+             */
+            proposals?: string[];
+            /** Finalists */
+            finalists?: components["schemas"]["Finalist"][];
+            /**
+             * Set Size
+             * @default 0
+             */
+            set_size: number;
+            /**
+             * Studied
+             * @default 0
+             */
+            studied: number;
+            /**
+             * Notes
+             * @description A symbol's failure each
+             */
+            notes?: string[];
+            /**
+             * Survivorship
+             * @default
+             */
+            survivorship: string;
+            /** Error */
+            error?: string | null;
         };
         /** AgentRunResponse */
         AgentRunResponse: {
@@ -6279,7 +6457,7 @@ export interface components {
              */
             data_until: string | null;
             /** @description Null: saved before AG1b */
-            evidence: components["schemas"]["Evidence"] | null;
+            evidence: components["schemas"]["app__api__strategies__Evidence"] | null;
             /**
              * Capital
              * @description Each ticket is sized on 1/count of it
@@ -7762,6 +7940,14 @@ export interface components {
             why?: components["schemas"]["WhySettings"];
             journal?: components["schemas"]["JournalSettings"];
             desk?: components["schemas"]["DeskSettings"];
+        };
+        /** Decision */
+        Decision: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "approved" | "dismissed";
         };
         /**
          * DecisionCheck
@@ -10184,39 +10370,6 @@ export interface components {
              */
             regime: boolean;
         };
-        /**
-         * Evidence
-         * @description What the leaderboard knew of a model when it was saved (AG1b).
-         */
-        Evidence: {
-            /** Family */
-            family: string;
-            /** Side */
-            side: string;
-            /** Median Dsr */
-            median_dsr: number | null;
-            /**
-             * Beat
-             * @description Symbols that beat buy-and-hold out of sample
-             */
-            beat: number;
-            /** Scored */
-            scored: number;
-            /**
-             * Trades
-             * @description Out-of-sample trades, over the symbols
-             */
-            trades: number;
-            /**
-             * Holdout Beat
-             * @description Symbols that beat buy-and-hold on the holdout
-             */
-            holdout_beat: number;
-            /** Holdout Symbols */
-            holdout_symbols: number;
-            /** Symbols */
-            symbols: components["schemas"]["SymbolEvidence"][];
-        };
         /** EvidenceOut */
         EvidenceOut: {
             /**
@@ -10555,6 +10708,34 @@ export interface components {
              * @description Its part of the mean return a year, a fraction
              */
             contribution: number;
+        };
+        /** Family */
+        Family: {
+            /**
+             * Candidates
+             * @description Candidates this run tried
+             */
+            candidates: number;
+            /**
+             * Finalists
+             * @description Sent to the holdout by this run
+             */
+            finalists: number;
+            /**
+             * Tried
+             * @description Candidates ever tried on this set, side and horizon (N)
+             */
+            tried: number;
+            /**
+             * Holdout Family
+             * @description Candidates this holdout has ever judged
+             */
+            holdout_family: number;
+            /**
+             * Holdout Runs
+             * @description Runs that have looked at this holdout
+             */
+            holdout_runs: number;
         };
         /** FamilyOut */
         FamilyOut: {
@@ -11133,6 +11314,17 @@ export interface components {
             /** Features */
             features: (number | null)[];
         };
+        /**
+         * Finalist
+         * @description A run's finalist that did not become a proposal, with the gate it failed.
+         */
+        Finalist: {
+            /** Title */
+            title: string;
+            /** Expression */
+            expression: string;
+            evidence: components["schemas"]["app__models__agent__Evidence"];
+        };
         /** Fired */
         Fired: {
             /** Seq */
@@ -11393,6 +11585,28 @@ export interface components {
              * @default 0
              */
             keep_days: number;
+        };
+        /**
+         * FollowUpView
+         * @description What NT4's follow-up would have recorded over the holdout: one trade at a time per
+         *     symbol, in at the next open, out after the horizon, no stop and no target.
+         */
+        FollowUpView: {
+            /** Trades */
+            trades: number;
+            /** Wins */
+            wins: number;
+            /** Mean Net */
+            mean_net?: number | null;
+            /** Best */
+            best?: number | null;
+            /** Worst */
+            worst?: number | null;
+            /**
+             * Total
+             * @description The sum of the trades' net returns
+             */
+            total?: number | null;
         };
         /**
          * FollowUps
@@ -17869,6 +18083,65 @@ export interface components {
              */
             long_term: components["schemas"]["Limits"];
         };
+        /** Proposal */
+        Proposal: {
+            /** Id */
+            id: string;
+            /** Run */
+            run: string;
+            /** Created */
+            created: string;
+            /**
+             * Title
+             * @description The rule in words
+             */
+            title: string;
+            /**
+             * Expression
+             * @description The rule as one NT3 expression
+             */
+            expression: string;
+            filters: components["schemas"]["ScreenFilters"];
+            set: components["schemas"]["StudySet"];
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /** Horizon */
+            horizon: number;
+            /**
+             * Holdout From
+             * @description UTC s: the holdout's first day
+             */
+            holdout_from: number;
+            evidence: components["schemas"]["app__models__agent__Evidence"];
+            family: components["schemas"]["Family"];
+            /**
+             * Luck
+             * @description Why this may be luck
+             */
+            luck: string[];
+            /**
+             * State
+             * @default proposed
+             * @enum {string}
+             */
+            state: "proposed" | "approved" | "dismissed";
+            /** Decided */
+            decided?: string | null;
+            /**
+             * Watcher
+             * @description The watcher Approve made
+             */
+            watcher?: string | null;
+            /**
+             * Flagged
+             * @description Approved, and its live record fell out of the holdout's interval
+             * @default false
+             */
+            flagged: boolean;
+        };
         /** ProposeOut */
         ProposeOut: {
             /** Families */
@@ -18249,6 +18522,47 @@ export interface components {
              * @default 20
              */
             event_minimum: number;
+            /**
+             * Agent Holdout Pct
+             * @default 30
+             */
+            agent_holdout_pct: number;
+            /**
+             * Agent Budget
+             * @default 1000
+             */
+            agent_budget: number;
+            /**
+             * Agent Finalists
+             * @default 20
+             */
+            agent_finalists: number;
+            /**
+             * Agent Proposals
+             * @default 5
+             */
+            agent_proposals: number;
+            /**
+             * Agent Horizon
+             * @default 10
+             */
+            agent_horizon: number;
+            /**
+             * Agent Nightly
+             * @default false
+             */
+            agent_nightly: boolean;
+            /**
+             * Agent Nightly Set
+             * @default research
+             * @enum {string}
+             */
+            agent_nightly_set: "research" | "universe";
+            /**
+             * Agent Telegram
+             * @default true
+             */
+            agent_telegram: boolean;
         };
         /** QuoteOut */
         QuoteOut: {
@@ -20319,6 +20633,45 @@ export interface components {
              */
             betterment: components["schemas"]["BettermentIn"];
         };
+        /**
+         * Sample
+         * @description A candidate's numbers on one period (the counted occurrences: episodes, NT5's rule).
+         */
+        Sample: {
+            /** N */
+            n: number;
+            /** Mean Net */
+            mean_net?: number | null;
+            /** Mean Gross */
+            mean_gross?: number | null;
+            /** Median Net */
+            median_net?: number | null;
+            /** Hit Rate */
+            hit_rate?: number | null;
+            hit_ci?: components["schemas"]["Bounds"] | null;
+            /**
+             * Edge
+             * @description Mean net less its symbol's baseline
+             */
+            edge?: number | null;
+            /**
+             * T
+             * @description Discovery: Newey-West; holdout: StepM's
+             */
+            t?: number | null;
+            mean_ci?: components["schemas"]["Bounds"] | null;
+            edge_ci?: components["schemas"]["Bounds"] | null;
+            /**
+             * P
+             * @description Holdout: one-sided, against no rule
+             */
+            p?: number | null;
+            /**
+             * Dates
+             * @default 0
+             */
+            dates: number;
+        };
         /** SampleOut */
         SampleOut: {
             /** Strategy */
@@ -20403,7 +20756,7 @@ export interface components {
              */
             holdout_from?: string | null;
             /** @description Its leaderboard row's results (null: saved before AG1b) */
-            evidence?: components["schemas"]["Evidence"] | null;
+            evidence?: components["schemas"]["app__api__strategies__Evidence"] | null;
             /** @description How its family was walked (null: saved before AG5) */
             walk?: components["schemas"]["WalkOf"] | null;
         };
@@ -26938,6 +27291,39 @@ export interface components {
             /** Y Xirr */
             y_xirr: number | null;
         };
+        /**
+         * Evidence
+         * @description What the leaderboard knew of a model when it was saved (AG1b).
+         */
+        app__api__strategies__Evidence: {
+            /** Family */
+            family: string;
+            /** Side */
+            side: string;
+            /** Median Dsr */
+            median_dsr: number | null;
+            /**
+             * Beat
+             * @description Symbols that beat buy-and-hold out of sample
+             */
+            beat: number;
+            /** Scored */
+            scored: number;
+            /**
+             * Trades
+             * @description Out-of-sample trades, over the symbols
+             */
+            trades: number;
+            /**
+             * Holdout Beat
+             * @description Symbols that beat buy-and-hold on the holdout
+             */
+            holdout_beat: number;
+            /** Holdout Symbols */
+            holdout_symbols: number;
+            /** Symbols */
+            symbols: components["schemas"]["SymbolEvidence"][];
+        };
         /** AccountOut */
         app__api__trade_size__AccountOut: {
             /**
@@ -26951,6 +27337,68 @@ export interface components {
             equity: number;
             /** Cash */
             cash: number;
+        };
+        /** Evidence */
+        app__models__agent__Evidence: {
+            discovery: components["schemas"]["Sample"];
+            holdout: components["schemas"]["Sample"];
+            /**
+             * Double Cost Net
+             * @description Holdout mean net at double costs
+             */
+            double_cost_net: number | null;
+            /** Folds */
+            folds: number;
+            /**
+             * Folds Positive
+             * @description Discovery folds with a positive edge (purged)
+             */
+            folds_positive: number;
+            /**
+             * Years
+             * @description The holdout's edge by year (mean_net: the edge)
+             */
+            years: components["schemas"]["GroupStats"][];
+            /**
+             * Regimes
+             * @description The holdout by G1's regime
+             */
+            regimes: components["schemas"]["GroupStats"][];
+            /**
+             * Symbols
+             * @description Symbols with a holdout occurrence
+             */
+            symbols: number;
+            /**
+             * Symbols Positive
+             * @description Their share with a positive edge
+             */
+            symbols_positive: number | null;
+            /**
+             * Q
+             * @description Benjamini-Hochberg over every candidate this holdout saw
+             */
+            q: number | null;
+            /**
+             * Stepm
+             * @description Romano-Wolf's StepM keeps it against no rule
+             */
+            stepm: boolean;
+            /**
+             * Spa P
+             * @description Hansen's SPA of the run's finalists (consistent)
+             */
+            spa_p: number | null;
+            /**
+             * Dsr
+             * @description Deflated Sharpe with the set's true N
+             */
+            dsr: number | null;
+            follow_up: components["schemas"]["FollowUpView"];
+            /** Survived */
+            survived: boolean;
+            /** Why Not */
+            why_not?: string | null;
         };
         /** LeftOut */
         app__models__screens__LeftOut: {
@@ -31155,6 +31603,132 @@ export interface operations {
                 };
             };
             /** @description Not kept, or no such saved study (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_agent_api_research_agent_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agent_result_api_research_agent_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agent_log_api_research_agent_log_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentLog"];
+                };
+            };
+        };
+    };
+    decide_proposal_api_research_agent_proposals__proposal_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Decision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Proposal"];
+                };
+            };
+            /** @description No such proposal (problem+json) */
             404: {
                 headers: {
                     [name: string]: unknown;

@@ -3,7 +3,8 @@ caller (``app.api.agent``) reads the bars, evaluates the atoms (``agent_space``)
 in a worker process. Paper research: a proposal is a condition to watch, never an order.
 
 **The split.** A date :math:`\tau` (``cut``) splits the history: the bars before it are the
-**discovery** period, the bars from it on the **holdout**. :func:`discovery_slice` cuts every
+**discovery** period, the bars from it on the **holdout** (the last share of the set's bars,
+pooled over its symbols: :func:`holdout_cut`). :func:`discovery_slice` cuts every
 frame before :math:`\tau` and :func:`discover` refuses a frame that reaches it, so the search
 cannot read the holdout: an occurrence whose window :math:`[t + 1, t + h]` would end past the cut
 has no complete window in the cut frame and is not counted (the embargo of the horizon).
@@ -117,8 +118,12 @@ def edges(v: Int8Array) -> IntArray:
 
 
 def holdout_cut(frames: Sequence[BarFrame], pct: int) -> int:
-    """The first UTC day (s) of the last ``pct`` % of the set's trading days."""
-    days = np.unique(np.concatenate([f.time // SECONDS_PER_DAY for f in frames]))
+    """The first UTC day (s) of the holdout: the day of the bar past the first ``100 - pct`` %
+    of every symbol's bars pooled (unequal histories keep the split; that day's bars are all
+    the holdout's)."""
+    if not frames:
+        return 0
+    days = np.sort(np.concatenate([f.time // SECONDS_PER_DAY for f in frames]))
     if len(days) == 0:
         return 0
     k = min(len(days) - 1, math.floor(len(days) * (1 - pct / 100)))

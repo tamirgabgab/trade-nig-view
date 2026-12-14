@@ -86,6 +86,7 @@ from app.models.event_research import (
     MAX_SAVED,
     EventStudyRequest,
     Occurrence,
+    StudySet,
     TimeWindow,
     Variant,
 )
@@ -405,7 +406,7 @@ class EventResearch:
                 "the watcher with"
             )
         value, filters = variants_of(req)[body.variant]
-        scope, symbol = self._scope(req)
+        scope, symbol = self.scope_of(req.set)
         title = req.title if value is None else f"{req.title} ({fmt(value, 'number')})"
         link = ResearchLink(
             study=title[:200],
@@ -428,21 +429,22 @@ class EventResearch:
         )
         return alerts.create(alert)
 
-    def _scope(self, req: EventStudyRequest) -> tuple[WatchScope, str]:
-        s = req.set
+    def scope_of(self, study_set: StudySet) -> tuple[WatchScope, str]:
+        """A watcher's scope of the set, and the symbol it is filed under."""
+        s = study_set
         if s.kind == "research":
             return WatchScope(universe="research"), "SPY"
         if s.kind == "universe":
             return WatchScope(universe="trading"), self._universe.symbols[0].symbol
         if s.kind == "watchlist":
-            listed = self._listed(req)
+            listed = self.listed(s)
             return WatchScope(watchlist=s.watchlist), listed[0] if listed else "SPY"
         return WatchScope(), s.symbols[0]
 
     # ------------------------------------------------------------ the run
 
-    def _listed(self, req: EventStudyRequest) -> list[str]:
-        s = req.set
+    def listed(self, study_set: StudySet) -> list[str]:
+        s = study_set
         if s.kind == "symbols":
             listed = s.symbols
         else:
@@ -468,7 +470,7 @@ class EventResearch:
             fdr_method=q.fdr_method,
         )
         left: list[LeftOut] = []
-        reads, size, survivorship = self._read(req, left, tick)
+        reads, size, survivorship = self.read_set(req.set, req.bar_interval, left, tick)
         need = BYTES_A_BAR * (1 + len(horizons)) * sum(len(r.frame) for r in reads)
         if need > self._memory():
             raise EventStudyError(
@@ -480,7 +482,8 @@ class EventResearch:
         variants = variants_of(req)
         spread = None if self._spreads is None else TableSpread(self._spreads, "quoted")
         costs = {
-            r.info.symbol: self._costs(r.info, r.frame, req.bar_interval, s, spread) for r in reads
+            r.info.symbol: self.costs_of(r.info, r.frame, req.bar_interval, s, spread)
+            for r in reads
         }
         key = self._key(req, horizons, s, reads, known, costs)
         with self._lock:
@@ -528,14 +531,14 @@ class EventResearch:
         tick(1.0)
         return self._keep(result)
 
-    def _read(
-        self, req: EventStudyRequest, left: list[LeftOut], tick: Tick
+    def read_set(
+        self, study_set: StudySet, interval: Interval, left: list[LeftOut], tick: Tick
     ) -> tuple[list[_Read], int, str]:
         """Each symbol's closed bars (research: cached daily bars, its membership mask), the
         set's size and its survivorship note."""
         now = datetime.now(UTC)
         out: list[_Read] = []
-        if req.set.kind == "research":
+        if study_set.kind == "research":
             research = self._research
             if research is None or not self._queue.research_loading:
                 raise EventStudyError(
@@ -578,17 +581,17 @@ class EventResearch:
                 "left out (survivorship)"
             )
             return out, len(members), note
-        listed = self._listed(req)
+        listed = self.listed(study_set)
         for k, symbol in enumerate(listed):
             tick(0.3 * k / max(len(listed), 1))
             try:
                 got = self._service.get_bars(
-                    symbol, req.bar_interval, limit=EVERYTHING, seconds=True, positive=False
+                    symbol, interval, limit=EVERYTHING, seconds=True, positive=False
                 )
             except (ChartLabError, ValueError) as e:
                 left.append(LeftOut(symbol=symbol, reason=f"no data: {_why(e)}"))
                 continue
-            at = last_closed(got.frame.time, req.bar_interval, got.symbol, now)
+            at = last_closed(got.frame.time, interval, got.symbol, now)
             if at < 1:
                 left.append(LeftOut(symbol=symbol, reason="no closed bars yet"))
                 continue
@@ -704,7 +707,7 @@ class EventResearch:
         return peers
 
     @staticmethod
-    def _costs(
+    def costs_of(
         info: SymbolInfo,
         frame: BarFrame,
         interval: Interval,

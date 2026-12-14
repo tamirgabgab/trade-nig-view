@@ -411,3 +411,15 @@ def test_the_follow_up_channel_off_queues_nothing(tmp_path: Path) -> None:
     w.notifier.enqueue_follow_ups([("follow:t1:1h", w.now, "AAPL, Mine", "AAPL")])
     assert w.run() == []
     assert w.states() == {}
+
+
+def test_the_research_agents_nightly_proposals_are_one_message_of_their_own(
+    tmp_path: Path,
+) -> None:
+    w = World(tmp_path)
+    w.notifier.enqueue_agent("agent:r1", "ChartLab research agent: 1 new proposals\n- a rule")
+    w.notifier.enqueue_agent("agent:r1", "the same run again")  # stored once
+    assert w.run() == ["ChartLab research agent: 1 new proposals\n- a rule"]
+    w.offline = True  # no channel: nothing is queued
+    w.notifier.enqueue_agent("agent:r2", "offline")
+    assert w.states() == {"sent": 1}

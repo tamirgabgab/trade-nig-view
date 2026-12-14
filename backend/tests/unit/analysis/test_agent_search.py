@@ -208,3 +208,14 @@ def test_timing_of_the_search_on_a_research_universe_sized_panel() -> None:
     took = time.perf_counter() - started
     assert len(disc.samples) == 1000
     assert took < 240, f"took {took:.1f} s"
+
+
+def test_the_holdout_is_the_last_share_of_the_pooled_bars() -> None:
+    # Unequal histories (one symbol of 1000 bars, three of the last 100): a cut by calendar days
+    # would leave most of the bars to the holdout; the cut is a quantile of every symbol's bars.
+    long_ = frame([10.0] * 1000, [10.0] * 1000)
+    short = long_.take(slice(900, 1000))
+    cut = ag.holdout_cut([long_, short, short, short], 30)
+    before = sum(int(np.searchsorted(f.time, cut)) for f in (long_, short, short, short))
+    assert before / 1300 == pytest.approx(0.7, abs=0.01)
+    assert ag.holdout_cut([], 30) == 0

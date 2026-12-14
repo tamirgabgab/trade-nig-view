@@ -103,6 +103,7 @@ from app.api import (
     withdraw_retire,
     withdraw_study,
 )
+from app.api import agent as agent_research
 from app.api import follow_ups as follow_ups_api
 from app.api import (
     odds as odds_api,
@@ -437,6 +438,7 @@ def close_stores(app: FastAPI) -> None:
     """Close the connections to ``app.db`` an app opened (a throw-away app, before its data
     directory is deleted)."""
     app.state.relations.stop()  # first: its thread starts planner jobs
+    app.state.research_agent.stop()  # and this one
     app.state.ranking.stop()  # and this one
     app.state.leaderboard_jobs.stop_all()  # its thread writes to the stores
     app.state.planner_jobs.stop_all()  # its thread reads the bar cache
@@ -487,6 +489,7 @@ def close_stores(app: FastAPI) -> None:
         "reviews",
         "synthetic",
         "event_studies",
+        "agent_runs",
     )
     for name in stores:
         getattr(app.state, name).close()
@@ -818,6 +821,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
             base_url=ANTHROPIC_URL,  # Keys & privacy's host, whatever the environment says
         )
 
+    # NT7 (ADR 0170): the research agent's runs, proposals and holdout ledgers.
+    app.state.agent_runs = DocumentStore(app_db, "agent_runs", ChartLabError)
+    app.state.research_agent = agent_research.ResearchAgent(
+        app.state.agent_runs,
+        app.state.event_research,
+        universe,
+        app.state.trials,
+        app.state.planner_jobs,
+        live_settings.get,
+        live_settings.memory,
+        claude=lambda: app.state.claude,
+        meter=app.state.meter,
+        secrets=lambda: app.state.secrets,
+        notifier=notifier,
+        market=agent_research.market_bars(app.state.bar_service, universe),
+        thread=settings.research_agent_thread,
+    )
+
     for router in (
         health.router,
         symbols.router,
@@ -861,6 +882,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         backtest.router,
         research.router,
         event_research.router,
+        agent_research.router,
         research_universe.router,
         relations.router,
         ranking.router,
