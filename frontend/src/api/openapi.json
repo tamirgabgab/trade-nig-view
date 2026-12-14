@@ -10602,7 +10602,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RowIn"
+                "$ref": "#/components/schemas/BoardRowIn"
               }
             }
           }
@@ -16441,6 +16441,290 @@
         ],
         "title": "BoardPortfolio"
       },
+      "BoardPrice": {
+        "properties": {
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time",
+            "description": "The trade's time (UTC epoch seconds)"
+          },
+          "feed": {
+            "type": "string",
+            "enum": [
+              "live",
+              "polled",
+              "delayed",
+              "nightly"
+            ],
+            "title": "Feed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "feed"
+        ],
+        "title": "BoardPrice"
+      },
+      "BoardRow": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "rank": {
+            "type": "integer",
+            "title": "Rank",
+            "description": "Its place in the composite's ranking of the candidates"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score",
+            "description": "The composite"
+          },
+          "entry": {
+            "type": "number",
+            "title": "Entry"
+          },
+          "stop": {
+            "type": "number",
+            "title": "Stop"
+          },
+          "target": {
+            "type": "number",
+            "title": "Target"
+          },
+          "p": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P",
+            "description": "DT11's calibrated P(target before stop)"
+          },
+          "p_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Low"
+          },
+          "p_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P High"
+          },
+          "e_r": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "E R",
+            "description": "Expected R net of costs"
+          },
+          "e_r_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "E R Low"
+          },
+          "e_r_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "E R High"
+          },
+          "cost_r": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost R"
+          },
+          "neither": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Neither",
+            "description": "The past plays' share hitting neither side"
+          },
+          "labelled": {
+            "type": "integer",
+            "title": "Labelled",
+            "description": "The out-of-sample plays the verdict is judged on (their later half, QB-D26)"
+          },
+          "beats_constant": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beats Constant"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units",
+            "description": "DT4's size (whole shares)"
+          },
+          "binding": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "max_loss",
+                  "position_cap",
+                  "largest_order",
+                  "cash",
+                  "kelly",
+                  "ladder",
+                  "correlated"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Binding"
+          },
+          "check": {
+            "$ref": "#/components/schemas/VerdictOut"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceRow"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "name",
+          "rank",
+          "score",
+          "entry",
+          "stop",
+          "target",
+          "p",
+          "p_low",
+          "p_high",
+          "e_r",
+          "e_r_low",
+          "e_r_high",
+          "cost_r",
+          "neither",
+          "labelled",
+          "beats_constant",
+          "why",
+          "units",
+          "binding",
+          "check",
+          "sources"
+        ],
+        "title": "BoardRow"
+      },
+      "BoardRowIn": {
+        "properties": {
+          "paused": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused"
+          },
+          "muted": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Muted"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "BoardRowIn"
+      },
       "BoardSnapshot": {
         "properties": {
           "boot": {
@@ -16453,14 +16737,14 @@
           },
           "rows": {
             "items": {
-              "$ref": "#/components/schemas/app__data__board__BoardRow"
+              "$ref": "#/components/schemas/WatchRow"
             },
             "type": "array",
             "title": "Rows"
           },
           "prices": {
             "additionalProperties": {
-              "$ref": "#/components/schemas/Price"
+              "$ref": "#/components/schemas/BoardPrice"
             },
             "type": "object",
             "title": "Prices"
@@ -41715,48 +41999,6 @@
         "title": "PreviewRequest",
         "description": "A parametric symbol's statistics, its seed and its length (no name needed)."
       },
-      "Price": {
-        "properties": {
-          "price": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Price"
-          },
-          "time": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Time",
-            "description": "The trade's time (UTC epoch seconds)"
-          },
-          "feed": {
-            "type": "string",
-            "enum": [
-              "live",
-              "polled",
-              "delayed",
-              "nightly"
-            ],
-            "title": "Feed"
-          }
-        },
-        "type": "object",
-        "required": [
-          "feed"
-        ],
-        "title": "Price"
-      },
       "PriceRule": {
         "properties": {
           "kind": {
@@ -43027,7 +43269,7 @@
           },
           "board": {
             "items": {
-              "$ref": "#/components/schemas/app__api__ranking_run__BoardRow"
+              "$ref": "#/components/schemas/BoardRow"
             },
             "type": "array",
             "title": "Board"
@@ -46499,35 +46741,6 @@
           "failed"
         ],
         "title": "RotationResponse"
-      },
-      "RowIn": {
-        "properties": {
-          "paused": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Paused"
-          },
-          "muted": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Muted"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "title": "RowIn"
       },
       "RowOut": {
         "properties": {
@@ -60377,6 +60590,257 @@
         ],
         "title": "WalkResponse"
       },
+      "WatchRow": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "`<alert id>|<symbol>`"
+          },
+          "alert_id": {
+            "type": "string",
+            "title": "Alert Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "The watcher's title"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "research": {
+            "type": "boolean",
+            "title": "Research",
+            "description": "The research universe's nightly check",
+            "default": false
+          },
+          "strategy": {
+            "type": "boolean",
+            "title": "Strategy",
+            "description": "A Python strategy (NT3): no rows",
+            "default": false
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "met",
+              "not_met",
+              "fired",
+              "cooling",
+              "no_data",
+              "paused"
+            ],
+            "title": "State"
+          },
+          "rearm_in": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rearm In",
+            "description": "False bars still needed to re-arm"
+          },
+          "cool": {
+            "type": "integer",
+            "title": "Cool",
+            "description": "Bars of the cooldown left",
+            "default": 0
+          },
+          "warming": {
+            "type": "boolean",
+            "title": "Warming",
+            "description": "The last bar was undecided (a warm-up)",
+            "default": false
+          },
+          "met": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Met",
+            "description": "Conditions met (N of M)"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total",
+            "description": "Conditions (M)"
+          },
+          "pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pct",
+            "description": "The distance to firing, in %"
+          },
+          "atr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Atr",
+            "description": "The deciding row's distance, in ATR"
+          },
+          "deciding": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deciding",
+            "description": "The condition that decides it"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/BoardCondition"
+            },
+            "type": "array",
+            "title": "Conditions"
+          },
+          "bar": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar",
+            "description": "The last closed bar (UTC epoch seconds)"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At",
+            "description": "When that bar closed"
+          },
+          "close": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Close",
+            "description": "Its close"
+          },
+          "decimals": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decimals",
+            "description": "The symbol's tick (decimals)"
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At",
+            "description": "The last check that read it"
+          },
+          "next_check": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Check",
+            "description": "When its next bar closes"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why it has no data"
+          },
+          "paused": {
+            "type": "boolean",
+            "title": "Paused",
+            "default": false
+          },
+          "muted": {
+            "type": "boolean",
+            "title": "Muted",
+            "default": false
+          },
+          "telegram": {
+            "type": "boolean",
+            "title": "Telegram",
+            "description": "The watcher rings Telegram",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "alert_id",
+          "title",
+          "symbol",
+          "interval",
+          "state"
+        ],
+        "title": "WatchRow",
+        "description": "One watcher x symbol, as its last check left it."
+      },
       "WatchScope": {
         "properties": {
           "watchlist": {
@@ -62253,219 +62717,6 @@
         ],
         "title": "WindowOut"
       },
-      "app__api__ranking_run__BoardRow": {
-        "properties": {
-          "symbol": {
-            "type": "string",
-            "title": "Symbol"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "rank": {
-            "type": "integer",
-            "title": "Rank",
-            "description": "Its place in the composite's ranking of the candidates"
-          },
-          "score": {
-            "type": "number",
-            "title": "Score",
-            "description": "The composite"
-          },
-          "entry": {
-            "type": "number",
-            "title": "Entry"
-          },
-          "stop": {
-            "type": "number",
-            "title": "Stop"
-          },
-          "target": {
-            "type": "number",
-            "title": "Target"
-          },
-          "p": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "P",
-            "description": "DT11's calibrated P(target before stop)"
-          },
-          "p_low": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "P Low"
-          },
-          "p_high": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "P High"
-          },
-          "e_r": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "E R",
-            "description": "Expected R net of costs"
-          },
-          "e_r_low": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "E R Low"
-          },
-          "e_r_high": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "E R High"
-          },
-          "cost_r": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Cost R"
-          },
-          "neither": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Neither",
-            "description": "The past plays' share hitting neither side"
-          },
-          "labelled": {
-            "type": "integer",
-            "title": "Labelled",
-            "description": "The out-of-sample plays the verdict is judged on (their later half, QB-D26)"
-          },
-          "beats_constant": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Beats Constant"
-          },
-          "why": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Why"
-          },
-          "units": {
-            "type": "number",
-            "title": "Units",
-            "description": "DT4's size (whole shares)"
-          },
-          "binding": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "max_loss",
-                  "position_cap",
-                  "largest_order",
-                  "cash",
-                  "kelly",
-                  "ladder",
-                  "correlated"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Binding"
-          },
-          "check": {
-            "$ref": "#/components/schemas/VerdictOut"
-          },
-          "sources": {
-            "items": {
-              "$ref": "#/components/schemas/SourceRow"
-            },
-            "type": "array",
-            "title": "Sources"
-          }
-        },
-        "type": "object",
-        "required": [
-          "symbol",
-          "name",
-          "rank",
-          "score",
-          "entry",
-          "stop",
-          "target",
-          "p",
-          "p_low",
-          "p_high",
-          "e_r",
-          "e_r_low",
-          "e_r_high",
-          "cost_r",
-          "neither",
-          "labelled",
-          "beats_constant",
-          "why",
-          "units",
-          "binding",
-          "check",
-          "sources"
-        ],
-        "title": "BoardRow"
-      },
       "app__api__ranking_run__LeftOut": {
         "properties": {
           "reason": {
@@ -62631,257 +62882,6 @@
           "cash"
         ],
         "title": "AccountOut"
-      },
-      "app__data__board__BoardRow": {
-        "properties": {
-          "key": {
-            "type": "string",
-            "title": "Key",
-            "description": "`<alert id>|<symbol>`"
-          },
-          "alert_id": {
-            "type": "string",
-            "title": "Alert Id"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title",
-            "description": "The watcher's title"
-          },
-          "symbol": {
-            "type": "string",
-            "title": "Symbol"
-          },
-          "interval": {
-            "$ref": "#/components/schemas/Interval"
-          },
-          "research": {
-            "type": "boolean",
-            "title": "Research",
-            "description": "The research universe's nightly check",
-            "default": false
-          },
-          "strategy": {
-            "type": "boolean",
-            "title": "Strategy",
-            "description": "A Python strategy (NT3): no rows",
-            "default": false
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "met",
-              "not_met",
-              "fired",
-              "cooling",
-              "no_data",
-              "paused"
-            ],
-            "title": "State"
-          },
-          "rearm_in": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Rearm In",
-            "description": "False bars still needed to re-arm"
-          },
-          "cool": {
-            "type": "integer",
-            "title": "Cool",
-            "description": "Bars of the cooldown left",
-            "default": 0
-          },
-          "warming": {
-            "type": "boolean",
-            "title": "Warming",
-            "description": "The last bar was undecided (a warm-up)",
-            "default": false
-          },
-          "met": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Met",
-            "description": "Conditions met (N of M)"
-          },
-          "total": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Total",
-            "description": "Conditions (M)"
-          },
-          "pct": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Pct",
-            "description": "The distance to firing, in %"
-          },
-          "atr": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Atr",
-            "description": "The deciding row's distance, in ATR"
-          },
-          "deciding": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Deciding",
-            "description": "The condition that decides it"
-          },
-          "conditions": {
-            "items": {
-              "$ref": "#/components/schemas/BoardCondition"
-            },
-            "type": "array",
-            "title": "Conditions"
-          },
-          "bar": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Bar",
-            "description": "The last closed bar (UTC epoch seconds)"
-          },
-          "closed_at": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Closed At",
-            "description": "When that bar closed"
-          },
-          "close": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Close",
-            "description": "Its close"
-          },
-          "decimals": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Decimals",
-            "description": "The symbol's tick (decimals)"
-          },
-          "checked_at": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Checked At",
-            "description": "The last check that read it"
-          },
-          "next_check": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next Check",
-            "description": "When its next bar closes"
-          },
-          "reason": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reason",
-            "description": "Why it has no data"
-          },
-          "paused": {
-            "type": "boolean",
-            "title": "Paused",
-            "default": false
-          },
-          "muted": {
-            "type": "boolean",
-            "title": "Muted",
-            "default": false
-          },
-          "telegram": {
-            "type": "boolean",
-            "title": "Telegram",
-            "description": "The watcher rings Telegram",
-            "default": true
-          }
-        },
-        "type": "object",
-        "required": [
-          "key",
-          "alert_id",
-          "title",
-          "symbol",
-          "interval",
-          "state"
-        ],
-        "title": "BoardRow",
-        "description": "One watcher x symbol, as its last check left it."
       },
       "app__models__screens__LeftOut": {
         "properties": {

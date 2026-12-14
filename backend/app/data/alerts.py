@@ -119,7 +119,7 @@ from app.backtest.signals import IndicatorSource, Signals, rule_outputs
 from app.backtest.strategy import StrategyIndicator, check_operand
 from app.data.adjust import dividend_adjust
 from app.data.bar_service import EXTENDED_INTERVALS, BarService, BarsResult
-from app.data.board import BoardRow, BoardService, key_of, next_close
+from app.data.board import BoardService, WatchRow, key_of, next_close
 from app.data.day_move import previous_close
 from app.data.live import Live, live_priced
 from app.data.trading_calendar import TIMEZONES, calendar_for, nyse_hours, utc_days
@@ -786,7 +786,7 @@ class AlertService:
         self._strategies = strategies  # the strategy watchers' files (NT3)
         self._follow = follow  # the follow-ups (NT4)
         self._board = board  # the live board (NT6)
-        self._board_rows: list[BoardRow] = []  # a check's rows, written once at its end
+        self._board_rows: list[WatchRow] = []  # a check's rows, written once at its end
         self._board_gone: list[str] = []
         self._view: dict[str, object] = {}  # what the last _watch_one read, for its board row
         self._atr: dict[tuple[str, Interval, bool, int], float] = {}  # a check's ATR 14, per bar
@@ -1795,7 +1795,7 @@ class AlertService:
             closed_at = float(close_times(times, rule.interval, info)[0])
             next_at = self._next_check(rule, info, bar)
         self._board_rows.append(
-            BoardRow(
+            WatchRow(
                 key=key_of(alert.id, symbol),
                 alert_id=alert.id,
                 title=alert.title,
@@ -1831,7 +1831,7 @@ class AlertService:
             return
         held = self._board.row(key_of(alert.id, symbol))
         if held is None:
-            held = BoardRow(
+            held = WatchRow(
                 key=key_of(alert.id, symbol), alert_id=alert.id, title=alert.title,
                 symbol=symbol, interval=rule.interval, research=rule.scope.research,
                 strategy=rule.strategy is not None, state="paused", telegram=self._rings(alert),

@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 from app.analysis.board import measure
 from app.api.board import events, resume_from
 from app.data.alerts import AlertService, Fired
-from app.data.board import BoardRow, BoardService, BoardStore, TelegramState, key_of
+from app.data.board import BoardService, BoardStore, TelegramState, WatchRow, key_of
 from app.models.bars import Interval
 from tests.api.test_watchers import (
     _after_close,  # pyright: ignore[reportPrivateUsage]
@@ -207,9 +207,9 @@ def _ok() -> TelegramState:
     return TelegramState(state="ok")
 
 
-def _row(key: str, state: str = "not_met") -> BoardRow:
+def _row(key: str, state: str = "not_met") -> WatchRow:
     alert, symbol = key.split("|")
-    return BoardRow(
+    return WatchRow(
         key=key, alert_id=alert, title="w", symbol=symbol, interval=Interval.D1,
         state=state,  # pyright: ignore[reportArgumentType]
     )  # fmt: skip

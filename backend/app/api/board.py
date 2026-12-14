@@ -39,7 +39,7 @@ def get_board(request: Request) -> BoardService:
     return cast("BoardService", request.app.state.board)
 
 
-class RowIn(BaseModel):
+class BoardRowIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     paused: bool | None = None
@@ -139,7 +139,7 @@ async def get_board_events(
 def set_board_row(
     alert_id: AlertId,
     symbol: Symbol,
-    body: RowIn,
+    body: BoardRowIn,
     service: Annotated[AlertService, Depends(get_alerts)],
 ) -> Alert:
     """Pause or mute one symbol of a watcher. Muted: Telegram only (the firing is still logged,

@@ -6341,6 +6341,95 @@ export interface components {
              */
             cash: number;
         };
+        /** BoardPrice */
+        BoardPrice: {
+            /** Price */
+            price?: number | null;
+            /**
+             * Time
+             * @description The trade's time (UTC epoch seconds)
+             */
+            time?: number | null;
+            /**
+             * Feed
+             * @enum {string}
+             */
+            feed: "live" | "polled" | "delayed" | "nightly";
+        };
+        /** BoardRow */
+        BoardRow: {
+            /** Symbol */
+            symbol: string;
+            /** Name */
+            name: string;
+            /**
+             * Rank
+             * @description Its place in the composite's ranking of the candidates
+             */
+            rank: number;
+            /**
+             * Score
+             * @description The composite
+             */
+            score: number;
+            /** Entry */
+            entry: number;
+            /** Stop */
+            stop: number;
+            /** Target */
+            target: number;
+            /**
+             * P
+             * @description DT11's calibrated P(target before stop)
+             */
+            p: number | null;
+            /** P Low */
+            p_low: number | null;
+            /** P High */
+            p_high: number | null;
+            /**
+             * E R
+             * @description Expected R net of costs
+             */
+            e_r: number | null;
+            /** E R Low */
+            e_r_low: number | null;
+            /** E R High */
+            e_r_high: number | null;
+            /** Cost R */
+            cost_r: number | null;
+            /**
+             * Neither
+             * @description The past plays' share hitting neither side
+             */
+            neither: number | null;
+            /**
+             * Labelled
+             * @description The out-of-sample plays the verdict is judged on (their later half, QB-D26)
+             */
+            labelled: number;
+            /** Beats Constant */
+            beats_constant: boolean | null;
+            /** Why */
+            why: string | null;
+            /**
+             * Units
+             * @description DT4's size (whole shares)
+             */
+            units: number;
+            /** Binding */
+            binding: ("max_loss" | "position_cap" | "largest_order" | "cash" | "kelly" | "ladder" | "correlated") | null;
+            check: components["schemas"]["VerdictOut"];
+            /** Sources */
+            sources: components["schemas"]["SourceRow"][];
+        };
+        /** BoardRowIn */
+        BoardRowIn: {
+            /** Paused */
+            paused?: boolean | null;
+            /** Muted */
+            muted?: boolean | null;
+        };
         /** BoardSnapshot */
         BoardSnapshot: {
             /** Boot */
@@ -6348,10 +6437,10 @@ export interface components {
             /** Seq */
             seq: number;
             /** Rows */
-            rows: components["schemas"]["app__data__board__BoardRow"][];
+            rows: components["schemas"]["WatchRow"][];
             /** Prices */
             prices: {
-                [key: string]: components["schemas"]["Price"];
+                [key: string]: components["schemas"]["BoardPrice"];
             };
             telegram: components["schemas"]["TelegramState"];
         };
@@ -17644,21 +17733,6 @@ export interface components {
              */
             bars: number;
         };
-        /** Price */
-        Price: {
-            /** Price */
-            price?: number | null;
-            /**
-             * Time
-             * @description The trade's time (UTC epoch seconds)
-             */
-            time?: number | null;
-            /**
-             * Feed
-             * @enum {string}
-             */
-            feed: "live" | "polled" | "delayed" | "nightly";
-        };
         /** PriceRule */
         PriceRule: {
             /**
@@ -18313,7 +18387,7 @@ export interface components {
              */
             candidates: number;
             /** Board */
-            board: components["schemas"]["app__api__ranking_run__BoardRow"][];
+            board: components["schemas"]["BoardRow"][];
             /** Skipped */
             skipped: components["schemas"]["Skipped"][];
             /**
@@ -19842,13 +19916,6 @@ export interface components {
             missing: string[];
             /** Failed */
             failed: string[];
-        };
-        /** RowIn */
-        RowIn: {
-            /** Paused */
-            paused?: boolean | null;
-            /** Muted */
-            muted?: boolean | null;
         };
         /** RowOut */
         RowOut: {
@@ -25841,6 +25908,139 @@ export interface components {
             idea: components["schemas"]["IdeaOut"];
         };
         /**
+         * WatchRow
+         * @description One watcher x symbol, as its last check left it.
+         */
+        WatchRow: {
+            /**
+             * Key
+             * @description `<alert id>|<symbol>`
+             */
+            key: string;
+            /** Alert Id */
+            alert_id: string;
+            /**
+             * Title
+             * @description The watcher's title
+             */
+            title: string;
+            /** Symbol */
+            symbol: string;
+            interval: components["schemas"]["Interval"];
+            /**
+             * Research
+             * @description The research universe's nightly check
+             * @default false
+             */
+            research: boolean;
+            /**
+             * Strategy
+             * @description A Python strategy (NT3): no rows
+             * @default false
+             */
+            strategy: boolean;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "met" | "not_met" | "fired" | "cooling" | "no_data" | "paused";
+            /**
+             * Rearm In
+             * @description False bars still needed to re-arm
+             */
+            rearm_in?: number | null;
+            /**
+             * Cool
+             * @description Bars of the cooldown left
+             * @default 0
+             */
+            cool: number;
+            /**
+             * Warming
+             * @description The last bar was undecided (a warm-up)
+             * @default false
+             */
+            warming: boolean;
+            /**
+             * Met
+             * @description Conditions met (N of M)
+             */
+            met?: number | null;
+            /**
+             * Total
+             * @description Conditions (M)
+             */
+            total?: number | null;
+            /**
+             * Pct
+             * @description The distance to firing, in %
+             */
+            pct?: number | null;
+            /**
+             * Atr
+             * @description The deciding row's distance, in ATR
+             */
+            atr?: number | null;
+            /**
+             * Deciding
+             * @description The condition that decides it
+             */
+            deciding?: number | null;
+            /** Conditions */
+            conditions?: components["schemas"]["BoardCondition"][];
+            /**
+             * Bar
+             * @description The last closed bar (UTC epoch seconds)
+             */
+            bar?: number | null;
+            /**
+             * Closed At
+             * @description When that bar closed
+             */
+            closed_at?: number | null;
+            /**
+             * Close
+             * @description Its close
+             */
+            close?: number | null;
+            /**
+             * Decimals
+             * @description The symbol's tick (decimals)
+             */
+            decimals?: number | null;
+            /**
+             * Checked At
+             * @description The last check that read it
+             */
+            checked_at?: number | null;
+            /**
+             * Next Check
+             * @description When its next bar closes
+             */
+            next_check?: number | null;
+            /**
+             * Reason
+             * @description Why it has no data
+             */
+            reason?: string | null;
+            /**
+             * Paused
+             * @default false
+             */
+            paused: boolean;
+            /**
+             * Muted
+             * @default false
+             */
+            muted: boolean;
+            /**
+             * Telegram
+             * @description The watcher rings Telegram
+             * @default true
+             */
+            telegram: boolean;
+        };
+        /**
          * WatchScope
          * @description A watcher's symbols: a watchlist by name, the trading universe, the research universe
          *     (nightly, on daily bars), or (neither) the alert's own symbol.
@@ -26682,73 +26882,6 @@ export interface components {
              */
             symbols: number;
         };
-        /** BoardRow */
-        app__api__ranking_run__BoardRow: {
-            /** Symbol */
-            symbol: string;
-            /** Name */
-            name: string;
-            /**
-             * Rank
-             * @description Its place in the composite's ranking of the candidates
-             */
-            rank: number;
-            /**
-             * Score
-             * @description The composite
-             */
-            score: number;
-            /** Entry */
-            entry: number;
-            /** Stop */
-            stop: number;
-            /** Target */
-            target: number;
-            /**
-             * P
-             * @description DT11's calibrated P(target before stop)
-             */
-            p: number | null;
-            /** P Low */
-            p_low: number | null;
-            /** P High */
-            p_high: number | null;
-            /**
-             * E R
-             * @description Expected R net of costs
-             */
-            e_r: number | null;
-            /** E R Low */
-            e_r_low: number | null;
-            /** E R High */
-            e_r_high: number | null;
-            /** Cost R */
-            cost_r: number | null;
-            /**
-             * Neither
-             * @description The past plays' share hitting neither side
-             */
-            neither: number | null;
-            /**
-             * Labelled
-             * @description The out-of-sample plays the verdict is judged on (their later half, QB-D26)
-             */
-            labelled: number;
-            /** Beats Constant */
-            beats_constant: boolean | null;
-            /** Why */
-            why: string | null;
-            /**
-             * Units
-             * @description DT4's size (whole shares)
-             */
-            units: number;
-            /** Binding */
-            binding: ("max_loss" | "position_cap" | "largest_order" | "cash" | "kelly" | "ladder" | "correlated") | null;
-            check: components["schemas"]["VerdictOut"];
-            /** Sources */
-            sources: components["schemas"]["SourceRow"][];
-        };
         /** LeftOut */
         app__api__ranking_run__LeftOut: {
             /** Reason */
@@ -26813,139 +26946,6 @@ export interface components {
             equity: number;
             /** Cash */
             cash: number;
-        };
-        /**
-         * BoardRow
-         * @description One watcher x symbol, as its last check left it.
-         */
-        app__data__board__BoardRow: {
-            /**
-             * Key
-             * @description `<alert id>|<symbol>`
-             */
-            key: string;
-            /** Alert Id */
-            alert_id: string;
-            /**
-             * Title
-             * @description The watcher's title
-             */
-            title: string;
-            /** Symbol */
-            symbol: string;
-            interval: components["schemas"]["Interval"];
-            /**
-             * Research
-             * @description The research universe's nightly check
-             * @default false
-             */
-            research: boolean;
-            /**
-             * Strategy
-             * @description A Python strategy (NT3): no rows
-             * @default false
-             */
-            strategy: boolean;
-            /**
-             * State
-             * @enum {string}
-             */
-            state: "met" | "not_met" | "fired" | "cooling" | "no_data" | "paused";
-            /**
-             * Rearm In
-             * @description False bars still needed to re-arm
-             */
-            rearm_in?: number | null;
-            /**
-             * Cool
-             * @description Bars of the cooldown left
-             * @default 0
-             */
-            cool: number;
-            /**
-             * Warming
-             * @description The last bar was undecided (a warm-up)
-             * @default false
-             */
-            warming: boolean;
-            /**
-             * Met
-             * @description Conditions met (N of M)
-             */
-            met?: number | null;
-            /**
-             * Total
-             * @description Conditions (M)
-             */
-            total?: number | null;
-            /**
-             * Pct
-             * @description The distance to firing, in %
-             */
-            pct?: number | null;
-            /**
-             * Atr
-             * @description The deciding row's distance, in ATR
-             */
-            atr?: number | null;
-            /**
-             * Deciding
-             * @description The condition that decides it
-             */
-            deciding?: number | null;
-            /** Conditions */
-            conditions?: components["schemas"]["BoardCondition"][];
-            /**
-             * Bar
-             * @description The last closed bar (UTC epoch seconds)
-             */
-            bar?: number | null;
-            /**
-             * Closed At
-             * @description When that bar closed
-             */
-            closed_at?: number | null;
-            /**
-             * Close
-             * @description Its close
-             */
-            close?: number | null;
-            /**
-             * Decimals
-             * @description The symbol's tick (decimals)
-             */
-            decimals?: number | null;
-            /**
-             * Checked At
-             * @description The last check that read it
-             */
-            checked_at?: number | null;
-            /**
-             * Next Check
-             * @description When its next bar closes
-             */
-            next_check?: number | null;
-            /**
-             * Reason
-             * @description Why it has no data
-             */
-            reason?: string | null;
-            /**
-             * Paused
-             * @default false
-             */
-            paused: boolean;
-            /**
-             * Muted
-             * @default false
-             */
-            muted: boolean;
-            /**
-             * Telegram
-             * @description The watcher rings Telegram
-             * @default true
-             */
-            telegram: boolean;
         };
         /** LeftOut */
         app__models__screens__LeftOut: {
@@ -33875,7 +33875,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RowIn"];
+                "application/json": components["schemas"]["BoardRowIn"];
             };
         };
         responses: {

@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS watch_board (
 """
 
 
-class BoardRow(BaseModel):
+class WatchRow(BaseModel):
     """One watcher x symbol, as its last check left it."""
 
     key: str = Field(description="`<alert id>|<symbol>`")
@@ -85,7 +85,7 @@ class BoardRow(BaseModel):
     telegram: bool = Field(default=True, description="The watcher rings Telegram")
 
 
-class Price(BaseModel):
+class BoardPrice(BaseModel):
     price: float | None = None
     time: float | None = Field(default=None, description="The trade's time (UTC epoch seconds)")
     feed: Feed
@@ -99,16 +99,16 @@ class TelegramState(BaseModel):
 class BoardSnapshot(BaseModel):
     boot: str
     seq: int
-    rows: list[BoardRow]
-    prices: dict[str, Price]
+    rows: list[WatchRow]
+    prices: dict[str, BoardPrice]
     telegram: TelegramState
 
 
 class BoardChanges(BaseModel):
     seq: int
-    rows: list[BoardRow] = Field(default_factory=list[BoardRow])
+    rows: list[WatchRow] = Field(default_factory=list[WatchRow])
     removed: list[str] = Field(default_factory=list[str])
-    prices: dict[str, Price] = Field(default_factory=dict[str, Price])
+    prices: dict[str, BoardPrice] = Field(default_factory=dict[str, BoardPrice])
     telegram: TelegramState | None = None
 
 
@@ -152,18 +152,18 @@ class BoardStore:
         with self._lock, self._conn:
             self._conn.executescript(_SCHEMA)
 
-    def load(self) -> list[BoardRow]:
+    def load(self) -> list[WatchRow]:
         with self._lock:
             found = self._conn.execute("SELECT body FROM watch_board").fetchall()
-        rows: list[BoardRow] = []
+        rows: list[WatchRow] = []
         for (body,) in found:
             try:
-                rows.append(BoardRow.model_validate_json(body))
+                rows.append(WatchRow.model_validate_json(body))
             except ValueError:  # a later version dropped a field's value: the next check writes it
                 logger.warning("Dropped a stored board row that is no longer valid")
         return rows
 
-    def write(self, rows: Sequence[BoardRow], removed: Iterable[str]) -> None:
+    def write(self, rows: Sequence[WatchRow], removed: Iterable[str]) -> None:
         with self._lock, self._conn:
             self._conn.executemany("DELETE FROM watch_board WHERE key = ?", [(k,) for k in removed])
             self._conn.executemany(
@@ -193,10 +193,10 @@ class BoardService:
         self.boot = uuid.uuid4().hex[:12]
         self._lock = threading.Lock()
         self._seq = 0
-        self._rows: dict[str, tuple[int, BoardRow]] = {}
+        self._rows: dict[str, tuple[int, WatchRow]] = {}
         self._removed: dict[str, int] = {}
         self.floor = 0
-        self._prices: dict[str, tuple[int, Price]] = {}
+        self._prices: dict[str, tuple[int, BoardPrice]] = {}
         self._said: tuple[int, TelegramState] | None = None
         self._listeners: dict[int, Callable[[], None]] = {}
         self._next = 0
@@ -208,7 +208,7 @@ class BoardService:
 
     # ------------------------------------------------------------ the alerts' side
 
-    def apply(self, rows: Sequence[BoardRow], removed: Iterable[str] = ()) -> None:
+    def apply(self, rows: Sequence[WatchRow], removed: Iterable[str] = ()) -> None:
         """Write a check's rows and remove the keys gone (one transaction), then wake the
         subscribers. A row equal to the one held is not a change."""
         with self._lock:
@@ -236,7 +236,7 @@ class BoardService:
         with self._lock:
             return [k for k, (_, r) in self._rows.items() if r.alert_id == alert_id]
 
-    def row(self, key: str) -> BoardRow | None:
+    def row(self, key: str) -> WatchRow | None:
         with self._lock:
             held = self._rows.get(key)
             return None if held is None else held[1]
@@ -322,18 +322,18 @@ class BoardService:
             return "delayed"
         return "polled" if symbol in polled else "live"
 
-    def _prices_of(self, rows: Iterable[BoardRow]) -> dict[str, Price]:
+    def _prices_of(self, rows: Iterable[WatchRow]) -> dict[str, BoardPrice]:
         """Each row's symbol's price: the live one held, else its feed alone."""
         polled = [] if self._live is None else self._live.polled()
         with self._lock:
             held = {k: p for k, (_, p) in self._prices.items()}
-        out: dict[str, Price] = {}
+        out: dict[str, BoardPrice] = {}
         for r in rows:
             if r.symbol in out:
                 continue
             feed = self._feed(r.symbol, r.research, polled)
             got = held.get(r.symbol)
-            out[r.symbol] = Price(
+            out[r.symbol] = BoardPrice(
                 price=None if got is None else got.price,
                 time=None if got is None else got.time,
                 feed=feed,
@@ -384,7 +384,7 @@ class BoardService:
                 for t in ticks:
                     feed: Feed = "polled" if t.symbol in polled else "live"
                     self._seq += 1
-                    self._prices[t.symbol] = (self._seq, Price(price=t.price, time=t.time,
+                    self._prices[t.symbol] = (self._seq, BoardPrice(price=t.price, time=t.time,
                                                                feed=feed))  # fmt: skip
                     changed = True
         now = self._telegram()
